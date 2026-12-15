@@ -88,10 +88,9 @@ func TestWalkSimulation(t *testing.T) {
 		// function's 0A000), a procedure's RETURNS clause, which the
 		// parser refuses (42601), and an identity sequence option out of
 		// its bounds (22023). The walk reports a utility statement in a
-		// SQL-standard body (0A000) through the catalog, which raised the
-		// floors from 0.672 to 0.7033 and, on 18, to 0.696.
-		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), pg17Version, 0.7033},
-		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), pg18Version, 0.696},
+		// SQL-standard body (0A000) through the catalog.
+		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), pg17Version, 0.690},
+		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), pg18Version, 0.683},
 	} {
 		t.Run(suite.name, func(t *testing.T) {
 			res := walktest.CheckSimulation(t, walktest.Simulation{

@@ -479,6 +479,9 @@ func queryReferencesTempRelation(c *Catalog, q *Query) bool {
 			if r := c.relationByOID[rte.RelOID]; r != nil && r.Persistence == 't' {
 				return true
 			}
+			if seq := c.sequenceByOID[rte.RelOID]; seq != nil && seq.Persistence == 't' {
+				return true
+			}
 		}
 		if rte.Subquery != nil && queryReferencesTempRelation(c, rte.Subquery) {
 			return true
@@ -724,7 +727,7 @@ func (w *viewDepWalker) query(q *Query) {
 		switch rte.Kind {
 		case RTERelation:
 			if rte.RelOID != 0 {
-				w.c.recordDependency('r', w.viewOID, 0, 'r', rte.RelOID, 0, DepNormal)
+				w.c.recordDependency('r', w.viewOID, 0, w.c.relationRefType(rte.RelOID), rte.RelOID, 0, DepNormal)
 			}
 		case RTESubquery:
 			w.query(rte.Subquery)
@@ -960,7 +963,7 @@ func (w *viewDepWalker) varDep(v *VarExpr) {
 	switch rte := q.RangeTable[v.RangeIdx]; rte.Kind {
 	case RTERelation:
 		if rte.RelOID != 0 {
-			w.c.recordDependency('r', w.viewOID, 0, 'r', rte.RelOID, int32(v.AttNum), DepNormal)
+			w.c.recordDependency('r', w.viewOID, 0, w.c.relationRefType(rte.RelOID), rte.RelOID, int32(v.AttNum), DepNormal)
 		}
 	case RTEJoin:
 		if int(v.AttNum) > len(rte.JoinAliasVars) {

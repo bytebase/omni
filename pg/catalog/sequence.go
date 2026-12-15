@@ -63,6 +63,17 @@ type Sequence struct {
 	Identity    bool // the owner column's identity sequence, not one OWNED BY it
 }
 
+// relation is the sequence as the one-row relation a query reads.
+//
+// pg: src/include/commands/sequence.h — FormData_pg_sequence_data
+func (s *Sequence) relation() *Relation {
+	return &Relation{OID: s.OID, Name: s.Name, Schema: s.Schema, RelKind: 'S', Columns: []*Column{
+		{AttNum: 1, Name: "last_value", TypeOID: INT8OID, TypeMod: -1, NotNull: true},
+		{AttNum: 2, Name: "log_cnt", TypeOID: INT8OID, TypeMod: -1, NotNull: true},
+		{AttNum: 3, Name: "is_called", TypeOID: BOOLOID, TypeMod: -1, NotNull: true},
+	}}
+}
+
 // sequence type bounds
 var seqBounds = map[uint32][2]int64{
 	INT2OID: {math.MinInt16, math.MaxInt16},

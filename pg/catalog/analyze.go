@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"reflect"
@@ -469,25 +470,12 @@ func (c *Catalog) analyzeSimpleSelect(stmt *nodes.SelectStmt, opts AnalyzeOption
 	}
 
 	// 7. Process LIMIT/OFFSET.
-	if stmt.LimitCount != nil {
-		lc, err := ac.transformExpr(stmt.LimitCount)
-		if err != nil {
-			return nil, err
-		}
-		if err := checkLimitExprCalls(lc, "LIMIT"); err != nil {
-			return nil, err
-		}
-		q.LimitCount = lc
+	var err error
+	if q.LimitCount, err = ac.transformLimit(stmt.LimitCount, "LIMIT"); err != nil {
+		return nil, err
 	}
-	if stmt.LimitOffset != nil {
-		lo, err := ac.transformExpr(stmt.LimitOffset)
-		if err != nil {
-			return nil, err
-		}
-		if err := checkLimitExprCalls(lo, "OFFSET"); err != nil {
-			return nil, err
-		}
-		q.LimitOffset = lo
+	if q.LimitOffset, err = ac.transformLimit(stmt.LimitOffset, "OFFSET"); err != nil {
+		return nil, err
 	}
 
 	// 8. DISTINCT / DISTINCT ON.
@@ -838,7 +826,11 @@ func (ac *analyzeCtx) transformRangeVar(rv *nodes.RangeVar) (JoinNode, error) {
 
 	_, rel, err := ac.catalog.findRelation(rv.Schemaname, rv.Relname)
 	if err != nil {
-		return nil, err
+		seq, seqErr := ac.catalog.findSequence(rv.Schemaname, rv.Relname)
+		if seqErr != nil || seq == nil {
+			return nil, err
+		}
+		rel = seq.relation()
 	}
 
 	alias := ""
@@ -1849,7 +1841,11 @@ func (ac *analyzeCtx) transformTargetEntry(rt *nodes.ResTarget, startIdx int) ([
 	// Check for star expression.
 	if cr, ok := rt.Val.(*nodes.ColumnRef); ok {
 		if isStar(cr) {
-			return ac.expandStar(cr, startIdx)
+			entries, err := ac.expandStar(cr, startIdx)
+			if param := ac.fnParam(cr.Fields.Items, err); param != nil {
+				return ac.transformTargetEntry(&nodes.ResTarget{Name: rt.Name, Val: param}, startIdx)
+			}
+			return entries, err
 		}
 	}
 	if ind, ok := rt.Val.(*nodes.A_Indirection); ok && ind.Indirection != nil && len(ind.Indirection.Items) > 0 {
@@ -2172,7 +2168,11 @@ func (ac *analyzeCtx) transformColumnRef(cr *nodes.ColumnRef) (AnalyzedExpr, err
 	// Qualified whole-row star reference (rel.* or schema.rel.*).
 	if len(items) >= 2 {
 		if _, isStar := items[len(items)-1].(*nodes.A_Star); isStar {
-			return ac.resolveWholeRowStar(items[:len(items)-1])
+			v, err := ac.resolveWholeRowStar(items[:len(items)-1])
+			if param := ac.fnParam(items, err); param != nil {
+				return ac.transformExpr(param)
+			}
+			return v, err
 		}
 	}
 	if len(items) > 4 {
@@ -2194,12 +2194,29 @@ func (ac *analyzeCtx) transformColumnRef(cr *nodes.ColumnRef) (AnalyzedExpr, err
 		}, nil
 	}
 
-	return ac.resolveColumnRef(tableName, colName)
+	v, err := ac.resolveColumnRef(tableName, colName)
+	if param := ac.fnParam(items, err); param != nil {
+		ref, paramErr := ac.transformExpr(param)
+		if _, field := param.(*nodes.A_Indirection); field && paramErr != nil {
+			return nil, err // not a field of the parameter, so not a reference to it
+		}
+		return ref, paramErr
+	}
+	return v, err
 }
 
-// resolveColumnRef resolves a column name to a VarExpr.
-// If the column is not found in the current query's range table, and a parent
-// context exists, it searches the parent for correlated subquery references.
+// fnParam returns the parameter of the SQL function being analyzed that a
+// name refers to, given the error of looking the name up as a column, or nil.
+//
+// pg: src/backend/executor/functions.c — sql_fn_post_column_ref
+func (ac *analyzeCtx) fnParam(name []nodes.Node, err error) nodes.Node {
+	var refusal *Error
+	if ac.opts.fn == nil || !errors.As(err, &refusal) || refusal.Code != CodeUndefinedColumn && refusal.Code != CodeUndefinedTable {
+		return nil
+	}
+	return ac.opts.fn.reference(name)
+}
+
 // resolveColumnRef resolves a column name to a VarExpr, searching this
 // query level and then the enclosing ones. Under
 // AnalyzeOptions.OpaqueUnknownFunctions, a name no level has becomes a
@@ -3443,6 +3460,9 @@ func (c *Catalog) coerceToBoolean(expr AnalyzedExpr, construct string) (Analyzed
 		return expr, nil
 	}
 	coerced, err := c.coerceToTargetTypeWithFormat(expr, typ, BOOLOID, 'a', 'i')
+	if err != nil && typ == UNKNOWNOID {
+		return nil, err // a literal boolean's input function refuses
+	}
 	if err != nil {
 		return nil, &Error{Code: CodeDatatypeMismatch, Message: fmt.Sprintf("argument of %s must be type boolean, not type %s", construct, c.typeName(typ))}
 	}
@@ -3598,21 +3618,18 @@ func (ac *analyzeCtx) transformAExpr(ae *nodes.A_Expr) (AnalyzedExpr, error) {
 	}
 
 	var left AnalyzedExpr
-	var leftOID uint32
 	if ae.Lexpr != nil {
 		var err error
 		left, err = ac.transformExpr(ae.Lexpr)
 		if err != nil {
 			return nil, err
 		}
-		leftOID = left.exprType()
 	}
 
 	right, err := ac.transformExpr(ae.Rexpr)
 	if err != nil {
 		return nil, err
 	}
-	rightOID := right.exprType()
 
 	// Row comparison: (a,b) op (c,d) → RowCompareExpr.
 	// pg: src/backend/parser/parse_expr.c — make_row_comparison_op
@@ -3644,10 +3661,21 @@ func (ac *analyzeCtx) transformAExpr(ae *nodes.A_Expr) (AnalyzedExpr, error) {
 		}
 	}
 
-	isPrefix := ae.Lexpr == nil
+	return ac.makeOp(opName, left, right)
+}
 
-	// Resolve operator.
-	op, resolvedLeft, resolvedRight, err := ac.catalog.resolveOperator(opName, leftOID, rightOID, isPrefix)
+// makeOp resolves an operator on analyzed operands, left nil for a prefix
+// operator, and coerces them to the types it takes.
+//
+// pg: src/backend/parser/parse_oper.c — make_op
+func (ac *analyzeCtx) makeOp(opName string, left, right AnalyzedExpr) (AnalyzedExpr, error) {
+	var leftOID uint32
+	if left != nil {
+		leftOID = left.exprType()
+	}
+	rightOID := right.exprType()
+
+	op, resolvedLeft, resolvedRight, err := ac.catalog.resolveOperator(opName, leftOID, rightOID, left == nil)
 	if err != nil {
 		return nil, err
 	}
@@ -3737,6 +3765,12 @@ func (ac *analyzeCtx) transformTypeCast(tc *nodes.TypeCast) (AnalyzedExpr, error
 		return arg, nil
 	}
 
+	if srcType == RECORDOID {
+		if rel := ac.catalog.typeRelation(ac.catalog.getBaseType(targetOID)); rel != nil {
+			return ac.coerceRecordToComplex(arg, targetOID, rel)
+		}
+	}
+
 	// A cast with no pathway is 42846 here; other callers of
 	// coerceToTargetType report their own 42804.
 	// pg: src/backend/parser/parse_expr.c — transformTypeCast
@@ -3771,6 +3805,37 @@ func (ac *analyzeCtx) transformTypeCast(tc *nodes.TypeCast) (AnalyzedExpr, error
 		}
 	}
 	return result, nil
+}
+
+// coerceRecordToComplex casts a record to the composite type rel defines,
+// each field of a ROW constructor to its column's type.
+//
+// pg: src/backend/parser/parse_coerce.c — coerce_record_to_complex
+func (ac *analyzeCtx) coerceRecordToComplex(arg AnalyzedExpr, targetOID uint32, rel *Relation) (AnalyzedExpr, error) {
+	if row, ok := arg.(*RowExprQ); ok {
+		refuse := func(detail string) error {
+			return &Error{Code: CodeCannotCoerce, Message: fmt.Sprintf("cannot cast type record to %s: %s", ac.catalog.typeName(targetOID), detail)}
+		}
+		if len(row.Args) < len(rel.Columns) {
+			return nil, refuse("Input has too few columns.")
+		}
+		if len(row.Args) > len(rel.Columns) {
+			return nil, refuse("Input has too many columns.")
+		}
+		fields := make([]AnalyzedExpr, len(row.Args))
+		for i, field := range row.Args {
+			from, to := field.exprType(), rel.Columns[i].TypeOID
+			if pathway, _ := ac.catalog.FindCoercionPathway(from, to, 'e'); from != UNKNOWNOID && pathway == CoercionNone {
+				return nil, refuse(fmt.Sprintf("Cannot cast type %s to %s in column %d.", ac.catalog.typeName(from), ac.catalog.typeName(to), i+1))
+			}
+			var err error
+			if fields[i], err = ac.catalog.coerceToTargetTypeWithFormat(field, from, to, 'e', 'i'); err != nil {
+				return nil, err
+			}
+		}
+		arg = &RowExprQ{Args: fields, ResultType: row.ResultType, RowFormat: row.RowFormat}
+	}
+	return &RelabelExpr{Arg: arg, ResultType: targetOID, TypeMod: -1, Format: 'e'}, nil
 }
 
 // transformBoolExpr transforms AND/OR/NOT expressions.
@@ -4244,25 +4309,12 @@ func (ac *analyzeCtx) analyzeSubSelectWithOptions(stmt *nodes.SelectStmt, disall
 		return nil, err
 	}
 
-	if stmt.LimitCount != nil {
-		lc, err := subAc.transformExpr(stmt.LimitCount)
-		if err != nil {
-			return nil, err
-		}
-		if err := checkLimitExprCalls(lc, "LIMIT"); err != nil {
-			return nil, err
-		}
-		q.LimitCount = lc
+	var err error
+	if q.LimitCount, err = subAc.transformLimit(stmt.LimitCount, "LIMIT"); err != nil {
+		return nil, err
 	}
-	if stmt.LimitOffset != nil {
-		lo, err := subAc.transformExpr(stmt.LimitOffset)
-		if err != nil {
-			return nil, err
-		}
-		if err := checkLimitExprCalls(lo, "OFFSET"); err != nil {
-			return nil, err
-		}
-		q.LimitOffset = lo
+	if q.LimitOffset, err = subAc.transformLimit(stmt.LimitOffset, "OFFSET"); err != nil {
+		return nil, err
 	}
 
 	if stmt.DistinctClause != nil {
@@ -4586,6 +4638,28 @@ func (ac *analyzeCtx) transformAExprIn(ae *nodes.A_Expr) (AnalyzedExpr, error) {
 		return nil, err
 	}
 
+	arrayType := ac.catalog.findArrayType(elemType)
+	if elemType == 0 || ac.catalog.getBaseElementType(arrayType) == 0 {
+		// Operands with no common type, or one that has no array type, such
+		// as an array's own, are compared to each element in turn.
+		var tests []AnalyzedExpr
+		for _, elem := range rightExprs {
+			test, err := ac.makeOp(opName, left, elem)
+			if err != nil {
+				return nil, err
+			}
+			tests = append(tests, test)
+		}
+		if len(tests) == 1 {
+			return tests[0], nil
+		}
+		op := BoolAnd
+		if useOr {
+			op = BoolOr
+		}
+		return &BoolExprQ{Op: op, Args: tests}, nil
+	}
+
 	// Coerce elements to common type.
 	for i, elem := range rightExprs {
 		et := elem.exprType()
@@ -4597,7 +4671,6 @@ func (ac *analyzeCtx) transformAExprIn(ae *nodes.A_Expr) (AnalyzedExpr, error) {
 		}
 	}
 
-	arrayType := ac.catalog.findArrayType(elemType)
 	arrayExpr := &ArrayExprQ{
 		ElementType: elemType,
 		ArrayType:   arrayType,
@@ -4957,6 +5030,11 @@ func (ac *analyzeCtx) transformIndirection(ind *nodes.A_Indirection) (AnalyzedEx
 			resultType := result.exprType()
 			// Try to resolve the field from composite type.
 			fieldType, fieldTypMod, fieldColl, fieldNum := ac.catalog.resolveCompositeField(resultType, fieldName)
+			if fieldNum == 0 && !ac.catalog.snapshot {
+				if err := ac.catalog.checkFieldMissing(resultType, fieldName); err != nil {
+					return nil, err
+				}
+			}
 			result = &FieldSelectExprQ{
 				Arg:        result,
 				FieldNum:   int16(fieldNum),
@@ -5027,6 +5105,10 @@ func (ac *analyzeCtx) expandIndirectionStar(ind *nodes.A_Indirection, startIdx i
 	}
 	rel := ac.catalog.typeRelation(row.exprType())
 	if rel == nil {
+		base := ac.catalog.getBaseType(row.exprType())
+		if bt := ac.catalog.typeByOID[base]; bt != nil && bt.Type != 'c' && bt.Type != 'p' && !ac.catalog.snapshot {
+			return nil, true, &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("type %s is not composite", ac.catalog.typeName(row.exprType()))}
+		}
 		return nil, false, nil
 	}
 	for i, col := range rel.Columns {
@@ -5054,7 +5136,7 @@ func (ac *analyzeCtx) transformNamedArgExpr(nae *nodes.NamedArgExpr) (AnalyzedEx
 //
 // pg: src/backend/parser/parse_param.c — variable_paramref_hook
 func (ac *analyzeCtx) transformParamRef(pr *nodes.ParamRef) (AnalyzedExpr, error) {
-	if ac.opts.DisallowParams {
+	if ac.opts.DisallowParams || ac.opts.fn != nil && (pr.Number < 1 || pr.Number > len(ac.opts.ParamTypes)) {
 		return nil, &Error{
 			Code:    CodeUndefinedParameter,
 			Message: fmt.Sprintf("there is no parameter $%d", pr.Number),
@@ -5598,6 +5680,25 @@ func (c *Catalog) resolveCompositeField(compositeType uint32, fieldName string) 
 	return UNKNOWNOID, -1, 0, 0
 }
 
+// checkFieldMissing returns the error for selecting a field that a type does
+// not have, or nil where the type's fields are not known, or where the name
+// is a function that the notation calls.
+//
+// pg: src/backend/parser/parse_expr.c — unknown_attribute
+func (c *Catalog) checkFieldMissing(typeOID uint32, field string) error {
+	bt := c.typeByOID[c.getBaseType(typeOID)]
+	if bt == nil || bt.OID == RECORDOID || bt.OID == UNKNOWNOID || isPolymorphic(bt.OID) || len(c.procByName[field]) > 0 {
+		return nil
+	}
+	if bt.Type != 'c' {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("column notation .%s applied to type %s, which is not a composite type", field, c.typeName(typeOID))}
+	}
+	if c.typeRelation(bt.OID) == nil {
+		return nil
+	}
+	return &Error{Code: CodeUndefinedColumn, Message: fmt.Sprintf("column %q not found in data type %s", field, c.typeName(typeOID))}
+}
+
 // typeRelation looks up the relation that defines a composite type.
 func (c *Catalog) typeRelation(typeOID uint32) *Relation {
 	for _, s := range c.schemas {
@@ -5621,16 +5722,32 @@ func (c *Catalog) coerceToTargetTypeWithFormat(expr AnalyzedExpr, srcType, targe
 	if srcType == targetType {
 		return expr, nil
 	}
+	if targetType == RECORDOID && c.IsBinaryCoercible(srcType, RECORDOID) {
+		return expr, nil // any composite type is a record
+	}
+	if targetType == RECORDARRAYOID && c.IsBinaryCoercible(c.getBaseElementType(srcType), RECORDOID) {
+		return expr, nil // and an array of one an array of records
+	}
 	if srcType == UNKNOWNOID {
 		// pg: src/backend/parser/parse_coerce.c — coerce_type
 		// For UNKNOWN Const, PG directly changes the Const's type rather than
-		// wrapping in a coercion node.
-		if c, ok := expr.(*ConstExpr); ok {
+		// wrapping in a coercion node, and the type's input function reads the
+		// literal now. A snapshot's literals have been read by the server.
+		if lit, ok := expr.(*ConstExpr); ok {
+			if !lit.IsNull && !c.snapshot {
+				if err := c.validateLiteralForType(lit.Value, targetType); err != nil {
+					return nil, err
+				}
+			}
+			value := lit.Value
+			if targetType == BOOLOID && !lit.IsNull {
+				value = strconv.FormatBool(boolLiteral(value))
+			}
 			return &ConstExpr{
 				TypeOID: targetType,
 				TypeMod: -1,
-				IsNull:  c.IsNull,
-				Value:   c.Value,
+				IsNull:  lit.IsNull,
+				Value:   value,
 			}, nil
 		}
 		if p, ok := expr.(*ParamExpr); ok {
@@ -5744,38 +5861,27 @@ func (c *Catalog) resolveOperator(name string, leftType, rightType uint32, isPre
 		return nil, 0, 0, errUndefinedFunction(name, []uint32{rightType})
 	}
 
-	// Binary operator: exact match.
-	if ops := c.filterOperatorsBySearchPath(c.operByKey[operKey{name: name, left: leftType, right: rightType}]); len(ops) > 0 {
-		return ops[0], leftType, rightType, nil
+	// Binary operator: exact match, an unknown operand taken to have the
+	// other's type.
+	// pg: src/backend/parser/parse_oper.c — binary_oper_exact
+	l, r := leftType, rightType
+	if l == UNKNOWNOID {
+		l = r
+	} else if r == UNKNOWNOID {
+		r = l
 	}
-
-	// If one side is UNKNOWN, try substituting.
-	if leftType == UNKNOWNOID && rightType != UNKNOWNOID {
-		if ops := c.filterOperatorsBySearchPath(c.operByKey[operKey{name: name, left: rightType, right: rightType}]); len(ops) > 0 {
-			return ops[0], rightType, rightType, nil
-		}
-		// pg: src/backend/parser/parse_func.c — func_select_candidate (step 4d)
-		// Try the preferred type of the same category.
-		if pref := c.preferredTypeForCategory(rightType); pref != 0 && pref != rightType {
-			if ops := c.filterOperatorsBySearchPath(c.operByKey[operKey{name: name, left: pref, right: pref}]); len(ops) > 0 {
-				return ops[0], pref, pref, nil
+	if l == UNKNOWNOID {
+		l, r = TEXTOID, TEXTOID
+	}
+	if ops := c.filterOperatorsBySearchPath(c.operByKey[operKey{name: name, left: l, right: r}]); len(ops) > 0 {
+		return ops[0], l, r, nil
+	}
+	if leftType == UNKNOWNOID || rightType == UNKNOWNOID {
+		// The other operand may be a domain.
+		if base := c.getBaseType(l); base != l {
+			if ops := c.filterOperatorsBySearchPath(c.operByKey[operKey{name: name, left: base, right: base}]); len(ops) > 0 {
+				return ops[0], base, base, nil
 			}
-		}
-	}
-	if rightType == UNKNOWNOID && leftType != UNKNOWNOID {
-		if ops := c.filterOperatorsBySearchPath(c.operByKey[operKey{name: name, left: leftType, right: leftType}]); len(ops) > 0 {
-			return ops[0], leftType, leftType, nil
-		}
-		// pg: src/backend/parser/parse_func.c — func_select_candidate (step 4d)
-		if pref := c.preferredTypeForCategory(leftType); pref != 0 && pref != leftType {
-			if ops := c.filterOperatorsBySearchPath(c.operByKey[operKey{name: name, left: pref, right: pref}]); len(ops) > 0 {
-				return ops[0], pref, pref, nil
-			}
-		}
-	}
-	if leftType == UNKNOWNOID && rightType == UNKNOWNOID {
-		if ops := c.filterOperatorsBySearchPath(c.operByKey[operKey{name: name, left: TEXTOID, right: TEXTOID}]); len(ops) > 0 {
-			return ops[0], TEXTOID, TEXTOID, nil
 		}
 	}
 
@@ -5812,6 +5918,9 @@ func (c *Catalog) canCoerceArgs(inputTypes, candidateTypes []uint32) bool {
 				continue
 			}
 			return false
+		}
+		if candidateTypes[i] == RECORDOID && c.IsBinaryCoercible(inputTypes[i], RECORDOID) {
+			continue
 		}
 		if !c.CanCoerce(inputTypes[i], candidateTypes[i], 'i') {
 			return false
@@ -6056,6 +6165,8 @@ func (c *Catalog) resolveOpWithCoercionFull(name string, leftType, rightType uin
 		}
 	}
 
+	slices.SortFunc(allCandidates, func(a, b funcCandidate) int { return cmp.Compare(a.op.OID, b.op.OID) })
+
 	// 2. Filter to coercible candidates (func_match_argtypes equivalent).
 	var coercible []funcCandidate
 	for _, cand := range allCandidates {
@@ -6066,28 +6177,28 @@ func (c *Catalog) resolveOpWithCoercionFull(name string, leftType, rightType uin
 	if len(coercible) == 0 {
 		return nil, 0, 0, errUndefinedFunction(name, []uint32{leftType, rightType})
 	}
-	if len(coercible) == 1 {
-		best := &coercible[0]
-		resolvedLeft := best.op.Left
-		resolvedRight := best.op.Right
-		if isPolymorphic(resolvedLeft) {
-			resolvedLeft = leftType
+	best := &coercible[0]
+	if len(coercible) > 1 {
+		// 3. Delegate to funcSelectCandidate for multi-phase resolution.
+		best = c.funcSelectCandidate(inputTypes, coercible)
+		if best == nil {
+			return nil, 0, 0, errUndefinedFunction(name, []uint32{leftType, rightType})
 		}
-		if isPolymorphic(resolvedRight) {
-			resolvedRight = rightType
-		}
-		return best.op, resolvedLeft, resolvedRight, nil
 	}
 
-	// 3. Delegate to funcSelectCandidate for multi-phase resolution.
-	best := c.funcSelectCandidate(inputTypes, coercible)
-	if best == nil {
-		return nil, 0, 0, errUndefinedFunction(name, []uint32{leftType, rightType})
-	}
-
-	// Resolve polymorphic types: replace with actual input types.
+	// Resolve polymorphic types: replace with actual input types. Two
+	// operands of one polymorphic type have the same actual type, which an
+	// unknown literal takes from the other.
+	// pg: src/backend/parser/parse_coerce.c — enforce_generic_type_consistency
 	resolvedLeft := best.op.Left
 	resolvedRight := best.op.Right
+	if resolvedLeft == resolvedRight && isPolymorphic(resolvedLeft) {
+		if leftType == UNKNOWNOID {
+			leftType = rightType
+		} else if rightType == UNKNOWNOID {
+			rightType = leftType
+		}
+	}
 	if isPolymorphic(resolvedLeft) {
 		resolvedLeft = leftType
 	}
@@ -6740,6 +6851,10 @@ type AnalyzeOptions struct {
 	ParamTypes []uint32
 	// DisallowParams rejects $N parameter references with 42P02 (used for views).
 	DisallowParams bool
+	// fn is the SQL function whose body holds the query: ParamTypes are the
+	// types of its parameters, $N has no others, and a name no column takes
+	// is one of them.
+	fn *sqlFnParams
 }
 
 // AnalyzeSelectStmtWithOptions is AnalyzeSelectStmt with the relaxations
@@ -7966,6 +8081,39 @@ func (ac *analyzeCtx) transformJsonSerializeExpr(n *nodes.JsonSerializeExpr) (An
 		ResultType:      TEXTOID,
 		ResultTypeMod:   -1,
 	}, nil
+}
+
+// transformLimit transforms a LIMIT or OFFSET argument, nil for none.
+//
+// pg: src/backend/parser/parse_clause.c — transformLimitClause
+func (ac *analyzeCtx) transformLimit(n nodes.Node, construct string) (AnalyzedExpr, error) {
+	if n == nil {
+		return nil, nil
+	}
+	expr, err := ac.transformExpr(n)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkLimitExprCalls(expr, construct); err != nil {
+		return nil, err
+	}
+	if ac.catalog.snapshot {
+		return expr, nil
+	}
+	if typ := expr.exprType(); typ != UNKNOWNOID && !ac.catalog.CanCoerce(typ, INT8OID, 'a') {
+		return nil, errDatatypeMismatch(fmt.Sprintf("argument of %s must be type bigint, not type %s", construct, ac.catalog.typeName(typ)))
+	}
+	readsColumn := false
+	WalkAnalyzedExpr(expr, func(e AnalyzedExpr) bool {
+		if v, ok := e.(*VarExpr); ok && v.LevelsUp == 0 {
+			readsColumn = true
+		}
+		return !readsColumn
+	})
+	if readsColumn {
+		return nil, &Error{Code: CodeInvalidColumnReference, Message: "argument of " + construct + " must not contain variables"}
+	}
+	return expr, nil
 }
 
 // checkLimitExprCalls refuses aggregate and window calls of the query's own

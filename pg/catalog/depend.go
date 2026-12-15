@@ -277,7 +277,7 @@ func (c *Catalog) walkExprRefsWithRel(expr AnalyzedExpr, relOID uint32, refs *[]
 				// pg: find_expr_references_walker — Query case records each RTE_RELATION.
 				for _, rte := range v.SubQuery.RangeTable {
 					if rte.Kind == RTERelation {
-						addRef('r', rte.RelOID, 0)
+						addRef(c.relationRefType(rte.RelOID), rte.RelOID, 0)
 					}
 				}
 			}
@@ -285,6 +285,15 @@ func (c *Catalog) walkExprRefsWithRel(expr AnalyzedExpr, relOID uint32, refs *[]
 		}
 		return true
 	})
+}
+
+// relationRefType is the type recordDependency takes for the relation a query
+// reads: a sequence's, or a table's or view's.
+func (c *Catalog) relationRefType(oid uint32) byte {
+	if c.sequenceByOID[oid] != nil {
+		return 's'
+	}
+	return 'r'
 }
 
 // depRef is an object reference found in an expression tree.

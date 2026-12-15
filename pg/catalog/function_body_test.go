@@ -3,8 +3,12 @@ package catalog
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/simulate"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -104,6 +108,58 @@ func TestSnapshotFunctionBodyChecked(t *testing.T) {
 			if got != want {
 				t.Errorf("%s (check %v): code = %q, want %q", tc.sql, check, got, want)
 			}
+		}
+	}
+}
+
+// TestQuotedBodyAgreesWithView runs each query of testdata/queries, which
+// PostgreSQL judged as a view's, as a quoted SQL function body, which
+// PostgreSQL analyzes the same way: it answers the same for all but a SELECT
+// INTO, a utility statement in a body, and a column whose type only a view
+// refuses.
+func TestQuotedBodyAgreesWithView(t *testing.T) {
+	// gaps are the queries the analyzer answers with another code.
+	gaps := map[string]bool{
+		"SELECT DISTINCT a INTO a":                    true,
+		"SELECT JSON_OBJECT(a VALUE a RETURNING a)":   true,
+		"SELECT JSON_ARRAY(a RETURNING a)":            true,
+		"SELECT JSON_ARRAY(SELECT FORMAT JSON)":       true,
+		"SELECT JSON_ARRAY(SELECT RETURNING a)":       true,
+		"SELECT JSON_EXISTS(a, a DEFAULT a ON ERROR)": true,
+	}
+	file, err := simulate.ReadFile(filepath.Join("testdata", "queries", "simulate.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixtures := map[string]*Catalog{}
+	for _, row := range file.Rows {
+		c := fixtures[row.Fixture]
+		if c == nil {
+			sql, err := os.ReadFile(filepath.Join("testdata", "fixtures", row.Fixture+".sql"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c, err = LoadSQL(string(sql)); err != nil {
+				t.Fatal(err)
+			}
+			fixtures[row.Fixture] = c
+		}
+		query := strings.TrimPrefix(row.Statement, "CREATE VIEW _v AS ")
+		want := row.Expected
+		if row.Accepted() || want == CodeFeatureNotSupported && strings.Contains(query, "INTO") || want == CodeInvalidTableDefinition {
+			want = ""
+		}
+		got := ""
+		results, err := c.Clone().Exec("CREATE FUNCTION _f() RETURNS void LANGUAGE sql AS $body$"+query+"$body$", nil)
+		if err != nil {
+			t.Fatalf("%s: %v", query, err)
+		}
+		var refusal *Error
+		if errors.As(results[0].Error, &refusal) {
+			got = refusal.Code
+		}
+		if agrees := got == want; agrees == gaps[query] {
+			t.Errorf("%s: the body answers %q, PostgreSQL %q, known gap %v", query, got, want, gaps[query])
 		}
 	}
 }

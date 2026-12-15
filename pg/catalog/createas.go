@@ -374,6 +374,21 @@ func (c *Catalog) ExecRefreshMatView(stmt *nodes.RefreshMatViewStmt) error {
 	return errWrongObjectType(rel.Name, "a materialized view")
 }
 
+// boolLiteral reads a literal validateLiteralForType takes as a boolean: a
+// prefix of true or yes, on, or 1 is true.
+//
+// pg: src/backend/utils/adt/bool.c — parse_bool_with_len
+func boolLiteral(val string) bool {
+	switch v := strings.ToLower(strings.TrimSpace(val)); v {
+	case "":
+		return false
+	case "on", "1":
+		return true
+	default:
+		return strings.HasPrefix("true", v) || strings.HasPrefix("yes", v)
+	}
+}
+
 func (c *Catalog) validateLiteralForType(val string, targetType uint32) error {
 	for dt := c.domainTypes[targetType]; dt != nil; dt = c.domainTypes[targetType] {
 		targetType = dt.BaseTypeOID
@@ -426,6 +441,9 @@ func (c *Catalog) validateLiteralForType(val string, targetType uint32) error {
 		bitSize := 64
 		if targetType == FLOAT4OID {
 			bitSize = 32
+		}
+		if hex := strings.ToLower(trimmed); strings.Contains(hex, "0x") && !strings.Contains(hex, "p") {
+			trimmed += "p0" // strtod takes a hexadecimal number without the exponent Go requires
 		}
 		if _, err := strconv.ParseFloat(trimmed, bitSize); err != nil {
 			if errors.Is(err, strconv.ErrRange) {

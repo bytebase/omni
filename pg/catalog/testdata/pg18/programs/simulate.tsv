@@ -52,6 +52,38 @@ ok:0992aa18b0be	ok:0992aa18b0be	engine	programs@objects	program:function-sql	CRE
 42P01	42P01	engine	programs@objects	program:function-sql	CREATE OR REPLACE FUNCTION f_double(x int) RETURNS int LANGUAGE sql AS 'SELECT nope FROM missing_t'
 42809	42809	engine	programs@objects	program:function-sql	CREATE OR REPLACE FUNCTION p_log(m text) RETURNS void LANGUAGE sql AS 'SELECT'
 ok:617b68fcdc24	ok:617b68fcdc24	engine	programs@objects	program:function-sql	CREATE OR REPLACE FUNCTION f_log_count() RETURNS bigint LANGUAGE sql AS 'SELECT count(*) FROM audit'
+ok:2e4bb081e748	ok:2e4bb081e748	engine	programs@objects	program:function-sql	CREATE FUNCTION f(id int) RETURNS void LANGUAGE sql AS $b$SELECT name FROM customers WHERE customers.id = id$b$
+ok:de7b8c38fc0f	ok:de7b8c38fc0f	engine	programs@objects	program:function-sql	CREATE FUNCTION f(c int) RETURNS void LANGUAGE sql AS $b$SELECT (SELECT c), name FROM customers ORDER BY c LIMIT c$b$
+ok:6084902de214	ok:6084902de214	engine	programs@objects	program:function-sql	CREATE FUNCTION f(c int) RETURNS void LANGUAGE sql AS $b$WITH w AS (SELECT c) SELECT * FROM w JOIN customers ON customers.id = f.c$b$
+ok:ada66fb02f31	ok:ada66fb02f31	engine	programs@objects	program:function-sql	CREATE FUNCTION f(c int) RETURNS void LANGUAGE sql AS $b$SELECT c FROM (SELECT 'x' AS c) s$b$
+42P01	42P01	engine	programs@objects	program:function-sql	CREATE FUNCTION f(c int) RETURNS void LANGUAGE sql AS $b$SELECT other.c$b$
+42P01	42P01	engine	programs@objects	program:function-sql	CREATE FUNCTION f(c int) RETURNS void LANGUAGE sql AS $b$SELECT c.x$b$
+42809	42809	engine	programs@objects	program:function-sql	CREATE FUNCTION f(c int) RETURNS void LANGUAGE sql AS $b$SELECT c.*$b$
+42P02	42P02	engine	programs@objects	program:function-sql	CREATE FUNCTION f(c int) RETURNS void LANGUAGE sql AS $b$SELECT $2$b$
+ok:d818f88d752b	ok:d818f88d752b	engine	programs@objects	program:function-sql	CREATE FUNCTION f(r customers) RETURNS void LANGUAGE sql AS $b$SELECT r.name, f.r.id, (r).region$b$
+ok:8087ef2c4d6f	ok:8087ef2c4d6f	engine	programs@objects	program:function-sql	CREATE FUNCTION f(r customers) RETURNS void LANGUAGE sql AS $b$SELECT r.*$b$
+42P01	42P01	engine	programs@objects	program:function-sql	CREATE FUNCTION f(r customers) RETURNS void LANGUAGE sql AS $b$SELECT r.nope$b$
+42703	42703	engine	programs@objects	program:function-sql	CREATE FUNCTION f(r customers) RETURNS void LANGUAGE sql AS $b$SELECT (r).nope$b$
+ok:5e061774855e	ok:5e061774855e	engine	programs@objects	program:function-sql	CREATE FUNCTION f(r customers) RETURNS void LANGUAGE sql AS $b$SELECT row_to_json(r)$b$
+42P10	42P10	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT name FROM customers LIMIT id$b$
+42804	42804	engine	programs@objects	program:function-sql	CREATE FUNCTION f(t text) RETURNS void LANGUAGE sql AS $b$SELECT name FROM customers LIMIT t$b$
+ok:53215924237c	ok:53215924237c	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT relname FROM pg_class$b$
+ok:65717fb4f89f	ok:65717fb4f89f	engine	programs@objects	program:function-sql	CREATE FUNCTION f(xs int[]) RETURNS void LANGUAGE sql AS $b$SELECT xs = '{1,2}', xs IN ('{1}', '{2}')$b$
+22P02	22P02	engine	programs@objects	program:function-sql	CREATE FUNCTION f(m mood) RETURNS void LANGUAGE sql AS $b$SELECT m IN ('happy', 'nope')$b$
+ok:d4bb8fcd59c3	ok:d4bb8fcd59c3	engine	programs@objects	program:function-sql	CREATE FUNCTION f(m mood) RETURNS void LANGUAGE sql AS $b$SELECT COALESCE(m, 'sad') = 'happy'$b$
+22P02	22P02	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT INT 'x'$b$
+42P18	42P18	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT ARRAY[]$b$
+22P02	22P02	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT id = 'x' FROM customers$b$
+ok:364899baed58	ok:364899baed58	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT id = ' 7 ' FROM customers$b$
+ok:9f5c60c3dea6	ok:9f5c60c3dea6	engine	programs@objects	program:function-sql	CREATE FUNCTION f(a int, b text) RETURNS items LANGUAGE sql AS $b$SELECT ROW(a, b, a, b)::items$b$
+22P02	22P02	engine	programs@objects	program:view	CREATE VIEW v AS SELECT id FROM customers WHERE id = 'x'
+22P02	22P02	engine	programs@objects	program:view	CREATE VIEW v AS SELECT id FROM orders WHERE amount > '1.5x'
+22P02	22P02	engine	programs@objects	program:view	CREATE VIEW v AS SELECT 'happy'::mood = 'nope' AS x
+ok:ccc9658fc93b	ok:ccc9658fc93b	engine	programs@objects	program:view	CREATE VIEW v AS SELECT 'happy'::mood = 'sad' AS x
+ok:4481998cd69b	ok:4481998cd69b	engine	programs@objects	program:view	CREATE VIEW v AS SELECT ARRAY[1] = '{1,2}' AS x
+42703	42703	engine	programs@objects	program:view	CREATE VIEW v AS SELECT (c).nope FROM customers c
+42P10	42P10	engine	programs@objects	program:view	CREATE VIEW v AS SELECT id FROM customers LIMIT id
+ok:b094789c2723	ok:b094789c2723	engine	programs@objects	program:view	CREATE VIEW v AS SELECT (id > 1) = 'on' AS x FROM customers
 ok:36e79a602416	ok:36e79a602416	engine	programs@objects	program:function-atomic	CREATE FUNCTION f(i int) RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT qty FROM items WHERE id = i; END
 42P01	42P01	engine	programs@objects	program:function-atomic	CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT qty FROM missing_t; END
 42703	42703	engine	programs@objects	program:function-atomic	CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT nope FROM items; END

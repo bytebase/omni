@@ -50,8 +50,10 @@ func (c *Catalog) FindCoercionPathway(source, target uint32, context byte) (Coer
 	}
 
 	// Array coercion: if both source and target are array types, check element coercion.
+	// Nothing is coerced to oidvector or int2vector this way, which would
+	// capture comparisons that belong to the real array types.
 	// pg: src/backend/parser/parse_coerce.c — find_coercion_pathway (array coercion)
-	if cast == nil {
+	if cast == nil && target != OIDVECTOROID && target != INT2VECTOROID {
 		sourceType := c.typeByOID[source]
 		targetType := c.typeByOID[target]
 		if sourceType != nil && targetType != nil &&

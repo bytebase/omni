@@ -42,6 +42,27 @@ func (p *sqlFnParams) lookup(name string) int {
 	return 0
 }
 
+// reference returns what a name refers to when its first part is a parameter,
+// bare or after the function's name: the parameter, or a field or all the
+// fields of it. It returns nil for any other name.
+func (p *sqlFnParams) reference(name []nodes.Node) nodes.Node {
+	num, fields := 0, []nodes.Node(nil)
+	if len(name) > 1 && stringVal(name[0]) == p.name {
+		num, fields = p.lookup(stringVal(name[1])), name[2:]
+	}
+	if num == 0 && len(name) < 3 {
+		num, fields = p.lookup(stringVal(name[0])), name[1:]
+	}
+	if num == 0 {
+		return nil
+	}
+	param := &nodes.ParamRef{Number: num}
+	if len(fields) == 0 {
+		return param
+	}
+	return &nodes.A_Indirection{Arg: param, Indirection: &nodes.List{Items: fields}}
+}
+
 // deparse prints a parameter reference as get_parameter does.
 //
 // pg: src/backend/utils/adt/ruleutils.c — get_parameter
@@ -114,26 +135,38 @@ func sqlBodyStmts(sqlBody nodes.Node) []nodes.Node {
 // bindSQLFunctionBody binds each statement of a SQL function's body as parse
 // analysis does at CREATE, which refuses a body naming what does not exist.
 // A utility statement is not analyzed, and nothing a statement would create
-// is there for the statements after it.
+// is there for the statements after it. fn is nil for a statement outside any
+// function. It returns the last statement as analyzed, nil for one the
+// bindings hold.
 //
 // pg: src/backend/executor/functions.c — fmgr_sql_validator
 // pg: src/backend/commands/functioncmds.c — interpret_AS_clause
-func (c *Catalog) bindSQLFunctionBody(stmts []nodes.Node, fn *sqlFnParams) (*ruleBindings, error) {
+func (c *Catalog) bindSQLFunctionBody(stmts []nodes.Node, fn *sqlFnParams) (*ruleBindings, *Query, error) {
 	b := newRuleBindings(0, 0)
 	b.fn = fn
+	var last *Query
 	for _, s := range stmts {
 		if raw, ok := s.(*nodes.RawStmt); ok {
 			s = raw.Stmt
 		}
 		var err error
+		last = nil
 		switch v := s.(type) {
 		case *nodes.SelectStmt:
 			if v.IntoClause != nil {
 				// SELECT INTO is CREATE TABLE AS, a utility statement.
 				continue
 			}
-			b.fnQualify = false
-			err = c.bindRuleStmt(b, v, &ruleEvalContext{})
+			if readsSystemRelation(v) {
+				b.fnQualify = false
+				err = c.bindRuleStmt(b, v, &ruleEvalContext{})
+				break
+			}
+			opts := AnalyzeOptions{DisallowParams: fn == nil, fn: fn}
+			if fn != nil {
+				opts.ParamTypes = fn.types
+			}
+			last, err = c.analyzeSelectStmtWithOptions(v, opts)
 		case *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt:
 			b.fnQualify = true
 			err = c.bindRuleStmt(b, v, &ruleEvalContext{})
@@ -145,10 +178,10 @@ func (c *Catalog) bindSQLFunctionBody(stmts []nodes.Node, fn *sqlFnParams) (*rul
 			err = c.checkCall(b, v.Funccall, &ruleEvalContext{})
 		}
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
-	return b, nil
+	return b, last, nil
 }
 
 // bindSQLStandardBody binds a SQL-standard body (RETURN, or BEGIN ATOMIC's
@@ -241,11 +274,11 @@ func (c *Catalog) checkSQLFunctionBody(body string, fn *sqlFnParams, kind byte, 
 		stmts = list.Items
 	}
 	return c.bindStrictly(func() error {
-		b, err := c.bindSQLFunctionBody(stmts, fn)
+		b, last, err := c.bindSQLFunctionBody(stmts, fn)
 		if err != nil {
 			return err
 		}
-		return c.checkSQLFunctionResult(b, stmts, kind, retType, outTypes)
+		return c.checkSQLFunctionResult(b, stmts, last, kind, retType, outTypes)
 	})
 }
 
@@ -278,10 +311,11 @@ func (c *Catalog) checkFunctionBodies() bool {
 
 // checkSQLFunctionResult checks that the last statement of a SQL function
 // returns what the function is declared to: one column coercible by
-// assignment to a scalar result, or the columns of a row result.
+// assignment to a scalar result, or the columns of a row result. query is
+// that statement as analyzed, or nil for one b holds.
 //
 // pg: src/backend/executor/functions.c — check_sql_fn_retval
-func (c *Catalog) checkSQLFunctionResult(b *ruleBindings, stmts []nodes.Node, kind byte, retType uint32, outTypes []uint32) error {
+func (c *Catalog) checkSQLFunctionResult(b *ruleBindings, stmts []nodes.Node, query *Query, kind byte, retType uint32, outTypes []uint32) error {
 	if retType == VOIDOID || kind == 'p' || isPolymorphic(retType) {
 		return nil
 	}
@@ -303,6 +337,12 @@ func (c *Catalog) checkSQLFunctionResult(b *ruleBindings, stmts []nodes.Node, ki
 	case *nodes.SelectStmt:
 		if v.IntoClause != nil {
 			return mismatch("Function's final statement must be SELECT or INSERT/UPDATE/DELETE/MERGE RETURNING.")
+		}
+		if query != nil {
+			for _, te := range nonJunkTargetEntries(query.TargetList) {
+				cols = append(cols, te.Expr.exprType())
+			}
+			break
 		}
 		types, unknown := c.extractRuleQueryColTypes(b, v)
 		if unknown {
@@ -344,7 +384,7 @@ func (c *Catalog) checkSQLFunctionResult(b *ruleBindings, stmts []nodes.Node, ki
 	}
 	switch {
 	case typ.Type == 'c' || retType == RECORDOID:
-		if len(cols) == 1 && kind != 'p' && cols[0] != 0 && coercible(cols[0], retType) {
+		if len(cols) == 1 && kind != 'p' && cols[0] != 0 && (cols[0] == RECORDOID || coercible(cols[0], retType)) {
 			return nil
 		}
 		var want []uint32
@@ -532,6 +572,19 @@ func (c *Catalog) procBody(up *UserProc) string {
 		return c.deparseSqlBody(up.sqlBody, up.bodyBindings)
 	}
 	return up.Body
+}
+
+// readsSystemRelation reports whether a query names a relation the catalog
+// does not hold (systemRelationName), which only the bindings let pass.
+func readsSystemRelation(n nodes.Node) bool {
+	found := false
+	nodes.Inspect(n, func(n nodes.Node) bool {
+		if rv, ok := n.(*nodes.RangeVar); ok && systemRelationName(rv) {
+			found = true
+		}
+		return !found
+	})
+	return found
 }
 
 // systemRelationName reports whether rv may name a system catalog or an

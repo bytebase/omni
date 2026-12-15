@@ -220,7 +220,12 @@ func TestCreateIndexWithWhere(t *testing.T) {
 	}, nil, false), 'r')
 
 	stmt := makeIndexStmt("", "t", "myidx", []string{"a"}, false, false)
-	stmt.WhereClause = &nodes.A_Const{Val: &nodes.String{Str: "a > 0"}}
+	stmt.WhereClause = &nodes.A_Expr{
+		Kind:  nodes.AEXPR_OP,
+		Name:  &nodes.List{Items: []nodes.Node{&nodes.String{Str: ">"}}},
+		Lexpr: &nodes.ColumnRef{Fields: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "a"}}}},
+		Rexpr: &nodes.A_Const{Val: &nodes.Integer{Ival: 0}},
+	}
 	err := c.DefineIndex(stmt)
 	if err != nil {
 		t.Fatal(err)
