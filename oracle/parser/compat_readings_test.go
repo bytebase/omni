@@ -1086,3 +1086,23 @@ func TestCompatRefusalOffsets(t *testing.T) {
 		}
 	}
 }
+
+// TestTableLevelDomainOption checks that a table-level DOMAIN clause becomes a
+// DDLOption rather than a column.
+func TestTableLevelDomainOption(t *testing.T) {
+	domList, err := Parse(`CREATE TABLE t (c1 NUMBER, c2 NUMBER, DOMAIN hr.my_dom (c1, c2))`)
+	if err != nil {
+		t.Fatalf("Parse table-level DOMAIN: %v", err)
+	}
+	ct := domList.Items[0].(*ast.RawStmt).Stmt.(*ast.CreateTableStmt)
+	if ct.Columns.Len() != 2 {
+		t.Fatalf("expected 2 columns, got %d", ct.Columns.Len())
+	}
+	if ct.Options == nil || ct.Options.Len() != 1 {
+		t.Fatalf("expected 1 DDLOption for DOMAIN, got %v", ct.Options)
+	}
+	opt := ct.Options.Items[0].(*ast.DDLOption)
+	if opt.Key != "DOMAIN" {
+		t.Fatalf("expected DDLOption key DOMAIN, got %q", opt.Key)
+	}
+}
