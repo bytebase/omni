@@ -157,3 +157,51 @@ func checkSyntaxError(t *testing.T, call string, err error, line int) {
 		t.Errorf("%s error is at %d:%d, want line %d within the statement", call, p.Line, p.Column, line)
 	}
 }
+
+// TestQuerySpansWithoutCatalog holds QuerySpans to Catalog's contract: a nil
+// function is something the caller knows nothing of, not a panic.
+func TestQuerySpansWithoutCatalog(t *testing.T) {
+	for _, kind := range kinds() {
+		resolver, ok := Capability[analysis.QuerySpanResolver](kind)
+		if !ok {
+			continue
+		}
+		t.Run(kind.String(), func(t *testing.T) {
+			statement := analysis.QuerySpanStatement{Text: "SELECT a FROM t", Start: analysis.Position{Line: 1, Column: 1}}
+			spans, err := resolver.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db"}, []analysis.QuerySpanStatement{statement})
+			if err == nil && len(spans) != 1 {
+				t.Errorf("got %d spans and no error", len(spans))
+			}
+		})
+	}
+}
+
+// TestQuerySpansOfUnreadableView fails for an engine that reports a stored
+// view it cannot parse as a syntax error in the query that reads it.
+func TestQuerySpansOfUnreadableView(t *testing.T) {
+	database := &analysis.Database{Name: "db", Metadata: &metadata.DatabaseSchemaMetadata{Name: "db"}}
+	for _, schema := range []string{"", "public", "dbo"} {
+		database.Metadata.Schemas = append(database.Metadata.Schemas, &metadata.SchemaMetadata{
+			Name:  schema,
+			Views: []*metadata.ViewMetadata{{Name: "v", Definition: "CREATE VIEW v AS SELECT a FROM WHERE", Columns: []*metadata.ColumnMetadata{{Name: "a", Type: "int"}}}},
+		})
+	}
+	get := func(context.Context, string) (*analysis.Database, error) { return database, nil }
+	request := analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: analysis.Catalog{
+		ListDatabaseNames:   func(context.Context) ([]string, error) { return []string{"db"}, nil },
+		GetDatabase:         get,
+		GetInstanceDatabase: func(ctx context.Context, _, name string) (*analysis.Database, error) { return get(ctx, name) },
+	}}
+	for _, kind := range kinds() {
+		resolver, ok := Capability[analysis.QuerySpanResolver](kind)
+		if !ok {
+			continue
+		}
+		t.Run(kind.String(), func(t *testing.T) {
+			_, err := resolver.QuerySpans(context.Background(), request, []analysis.QuerySpanStatement{{Text: "SELECT a FROM v", Start: analysis.Position{Line: 1, Column: 1}}})
+			if syntaxErr, ok := errors.AsType[*analysis.SyntaxError](err); ok {
+				t.Errorf("the query is valid, got %v", syntaxErr)
+			}
+		})
+	}
+}

@@ -103,8 +103,9 @@ func parseBatches(script string) error {
 // syntaxError converts a parse error in text, which starts at base in the
 // script, into a *analysis.SyntaxError. Any other error is returned as is.
 func syntaxError(text string, err error, base analysis.Position) error {
-	var parseErr *parser.ParseError
-	if !errors.As(err, &parseErr) {
+	// A wrapped parse error is in another text, such as a view's definition.
+	parseErr, ok := err.(*parser.ParseError)
+	if !ok {
 		return err
 	}
 	position := analysis.PositionAt(text, parseErr.Position).Shift(base)

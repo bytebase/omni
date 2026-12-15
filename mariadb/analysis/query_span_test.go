@@ -157,6 +157,7 @@ func TestResolveQuerySpanErrors(t *testing.T) {
 	boom := errors.New("boom")
 	_, err = querySpan("SELECT * FROM t1", "db", omnianalysis.Catalog{
 		ListDatabaseNames: func(context.Context) ([]string, error) { return nil, boom },
+		GetDatabase:       func(context.Context, string) (*omnianalysis.Database, error) { return nil, nil },
 	})
 	require.ErrorIs(t, err, boom)
 	require.EqualError(t, err, "failed to list databases: boom")

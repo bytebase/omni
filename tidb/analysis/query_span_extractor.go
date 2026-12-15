@@ -1420,7 +1420,7 @@ func (q *querySpanExtractor) getColumnsForView(databaseName, viewName, definitio
 	newQ.viewResolutionStack[key] = true
 	span, err := newQ.getQuerySpan(definition)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to get columns for view %q: %w", viewName, err)
 	}
 	if span.NotFoundError != nil {
 		return nil, span.NotFoundError
@@ -1449,6 +1449,9 @@ func cloneQuerySpanResults(results []analysis.QuerySpanResult) []analysis.QueryS
 func (q *querySpanExtractor) getDatabaseMetadata(databaseName string) (Database, error) {
 	if meta, ok := q.metaCache[databaseName]; ok {
 		return meta, nil
+	}
+	if q.catalog.GetDatabase == nil {
+		return nil, errors.New("the catalog cannot look databases up")
 	}
 	meta, err := q.catalog.GetDatabase(databaseName)
 	if err != nil {

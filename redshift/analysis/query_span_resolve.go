@@ -9,6 +9,7 @@ import (
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/redshift/ast"
 	"github.com/bytebase/omni/redshift/catalog"
+	"github.com/bytebase/omni/redshift/parser"
 )
 
 const redshiftGetDatabaseMetadataError = "failed to get database metadata for database: %s"
@@ -1634,6 +1635,21 @@ func (q *querySpanResolver) functionBodySourcesForCall(call *ast.FuncCall, funct
 	functionStack[cacheKey] = true
 	span, querySpanErr := q.getQuerySpanWithFunctionStack(body, functionStack)
 	delete(functionStack, cacheKey)
+	// A body the parser cannot read is the function's fault, not a syntax
+	// error in the query that calls it.
+	var parseErr *parser.ParseError
+	if errors.As(querySpanErr, &parseErr) {
+		return functionBodySources{
+			accessTables: analysis.ColumnSet{},
+			issues: functionBodyIssues{
+				functionNotSupportedError: &analysis.FunctionNotSupportedError{
+					Err:        fmt.Errorf("failed to parse function body: %w", querySpanErr),
+					Function:   functionSchema + "." + function.GetName(),
+					Definition: function.GetDefinition(),
+				},
+			},
+		}, nil
+	}
 	if querySpanErr != nil {
 		return functionBodySources{}, fmt.Errorf("failed to get query span for function: %s.%s: %w", functionSchema, functionName, querySpanErr)
 	}
