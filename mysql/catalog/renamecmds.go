@@ -86,7 +86,7 @@ func (c *Catalog) renameTable(stmt *nodes.RenameTableStmt) error {
 		oldDBName := oldDB.Name
 		oldTableName := tbl.Name
 		delete(oldDB.Tables, oldKey)
-		tbl.Name = pair.New.Name
+		tbl.rename(pair.New.Name)
 		tbl.Database = newDB
 		newDB.Tables[newKey] = tbl
 		stripTableQualifiersFromTableExprs(tbl, oldDBName, oldTableName, true, nil)

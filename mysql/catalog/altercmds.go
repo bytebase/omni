@@ -78,6 +78,11 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		return err
 	}
 	repartition := alterRepartition(stmt.Commands)
+	// redefines is true when the statement also gives the table columns the
+	// partitioning may read, which are judged once it has them.
+	redefines := slices.ContainsFunc(stmt.Commands, func(cmd *nodes.AlterTableCmd) bool {
+		return cmd != nil && (cmd.Type == nodes.ATRenameColumn || len(alterColumnDefs(cmd)) > 0)
+	})
 	if err := c.validateAlterTablespaceOptions(tbl, stmt.Commands, repartition); err != nil {
 		return err
 	}
@@ -98,8 +103,10 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		// cover it are judged after the commands, by validateAlteredUniqueKeys, since
 		// they are the keys the statement leaves: a statement that drops one of them
 		// leaves a table the clause covers.
-		if err := validatePartitionClauseShape(tbl, repartition); err != nil {
-			return err
+		if !redefines {
+			if err := validatePartitionClauseShape(tbl, repartition); err != nil {
+				return err
+			}
 		}
 		if err := c.validatePartitionTablespaces(tbl.Name, tbl.Temporary, alterTargetEngine(tbl, stmt.Commands), repartition.Partitions); err != nil {
 			return err
@@ -117,7 +124,10 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	// MySQL leaves the table as it found it, so hold a copy to put back when the
 	// option is what the statement fails on.
 	origEngine := tbl.Engine
-	rowOption := refusedRowOption(tbl, stmt.Commands)
+	rowOption := ""
+	if c.session.InnoDBStrictMode {
+		rowOption = refusedRowOption(tbl, stmt.Commands)
+	}
 	autoextendBytes, hasAutoextendOpt, autoextendErr := c.resolveAlterAutoextendSize(tbl, stmt.Commands)
 	var optionSnapshot Table
 	if rowOption != "" || autoextendErr != nil {
@@ -169,6 +179,12 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	snapshot := cloneTable(tbl)
 	if err := afterCommands(c.alterTableCommands(db, tbl, key, stmt)); err != nil {
 		return err
+	}
+	if repartition != nil && redefines {
+		if err := validatePartitionClauseShape(tbl, repartition); err != nil {
+			undoAlter(db, key, tbl, snapshot)
+			return err
+		}
 	}
 	if err := validateAlteredUniqueKeys(tbl, before, repartition); err != nil {
 		undoAlter(db, key, tbl, snapshot)
@@ -1349,15 +1365,21 @@ func (c *Catalog) addSingleColumn(tbl *Table, colDef *nodes.ColumnDef, first boo
 	if err := c.validateColumnLiteralDefault(col, columnDefEffectiveDefaultExpr(colDef)); err != nil {
 		return err
 	}
-	isSerial := colDef.TypeName != nil && strings.EqualFold(colDef.TypeName.Name, "serial")
 	if col.AutoIncrement && tableHasOtherAutoIncrementColumn(tbl, "") {
 		return errIncorrectAutoIncrementDefinition()
 	}
 	if err := insertColumn(tbl, col, first, after); err != nil {
 		return err
 	}
+	return c.addColumnKeys(tbl, col, colDef)
+}
+
+// addColumnKeys installs the keys and CHECK constraints that colDef, the
+// definition ADD, MODIFY or CHANGE gives col, declares beside the column. A
+// replaced column keeps the keys it had.
+func (c *Catalog) addColumnKeys(tbl *Table, col *Column, colDef *nodes.ColumnDef) error {
 	// SERIAL implies a unique key, as it does on the CREATE TABLE path.
-	if isSerial {
+	if colDef.TypeName != nil && strings.EqualFold(colDef.TypeName.Name, "serial") {
 		idxName := allocIndexName(tbl, col.Name)
 		tbl.Indexes = append(tbl.Indexes, &Index{
 			Name:    idxName,
@@ -1682,33 +1704,9 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	if newKey != oldKey {
 		updateColumnRefsInIndexes(tbl, oldName, colDef.Name)
 	}
-	for _, cc := range colDef.Constraints {
-		if cc != nil && cc.Type == nodes.ColConstrCheck {
-			if err := c.addColumnCheck(tbl, colDef.Name, cc); err != nil {
-				return err
-			}
-		}
-	}
-
-	// SERIAL implies a unique key here too: a replacement keeps the keys the
-	// old definition had and adds the new one's, so MODIFY of a SERIAL column
-	// leaves two unique keys. Measured on mysql:8.0.46.
-	if colDef.TypeName != nil && strings.EqualFold(colDef.TypeName.Name, "serial") {
-		idxName := allocIndexName(tbl, col.Name)
-		tbl.Indexes = append(tbl.Indexes, &Index{
-			Name:    idxName,
-			Table:   tbl,
-			Columns: []*IndexColumn{{Name: col.Name}},
-			Unique:  true,
-			Visible: true,
-		})
-		tbl.Constraints = append(tbl.Constraints, &Constraint{
-			Name:      idxName,
-			Type:      ConUniqueKey,
-			Table:     tbl,
-			Columns:   []string{col.Name},
-			IndexName: idxName,
-		})
+	rebuildColIndex(tbl)
+	if err := c.addColumnKeys(tbl, col, colDef); err != nil {
+		return err
 	}
 
 	// Handle repositioning.
@@ -1879,6 +1877,11 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 		}
 		if willBePartitioned {
 			return errForeignKeyOnPartitioned()
+		}
+		if !isInnoDBEngine(tbl.Engine) {
+			// Another engine keeps the index alone, as CREATE TABLE's does.
+			ensureFKBackingIndex(tbl, fkIndexName(con), cols, fkIdxCols)
+			return nil
 		}
 		conName := con.Name
 		if conName == "" {
@@ -2139,7 +2142,7 @@ func (c *Catalog) alterDropConstraint(tbl *Table, cmd *nodes.AlterTableCmd, drop
 	}
 
 	if !found {
-		if cmd.IfExists {
+		if cmd.IfExists || foreignOnly && !isInnoDBEngine(tbl.Engine) {
 			return nil
 		}
 		// The engine names the spelling it was given, so a name no
@@ -2277,7 +2280,7 @@ func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTab
 	oldDBName := oldDB.Name
 	oldTableName := tbl.Name
 	delete(oldDB.tables(tbl.Temporary), oldKey)
-	tbl.Name = newName
+	tbl.rename(newName)
 	tbl.Database = newDB
 	newDB.tables(tbl.Temporary)[newKey] = tbl
 	stripTableQualifiersFromTableExprs(tbl, oldDBName, oldTableName, true, preExprs)

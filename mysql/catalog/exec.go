@@ -337,6 +337,13 @@ func init() {
 			func(c *Catalog) bool { return c.session.ExplicitDefaultsForTimestamp },
 			func(c *Catalog, v bool) { c.session.ExplicitDefaultsForTimestamp = v },
 		),
+		"innodb_strict_mode": makeBoolSysvarSpec(
+			true,
+			func(c *Catalog) bool { return c.globalInnoDBStrictMode },
+			func(c *Catalog, v bool) { c.globalInnoDBStrictMode = v },
+			func(c *Catalog) bool { return c.session.InnoDBStrictMode },
+			func(c *Catalog, v bool) { c.session.InnoDBStrictMode = v },
+		),
 		"default_table_encryption": makeBoolSysvarSpec(
 			false,
 			func(c *Catalog) bool { return c.globalDefaultTableEncrypt },

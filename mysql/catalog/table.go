@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"strings"
 	"time"
 
 	nodes "github.com/bytebase/omni/mysql/ast"
@@ -333,6 +334,20 @@ func clonePartitionInfo(src *PartitionInfo) *PartitionInfo {
 		pi.Partitions[i] = &pd
 	}
 	return &pi
+}
+
+// rename gives the table a name, which the foreign key and CHECK names the
+// server made from the old one follow.
+func (tbl *Table) rename(name string) {
+	for _, con := range tbl.Constraints {
+		for _, suffix := range []string{"_ibfk_", "_chk_"} {
+			if number, ok := strings.CutPrefix(con.Name, tbl.Name+suffix); ok && (con.Type == ConForeignKey || con.Type == ConCheck) {
+				con.Name = name + suffix + number
+				break
+			}
+		}
+	}
+	tbl.Name = name
 }
 
 func cloneTable(src *Table) Table {
