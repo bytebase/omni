@@ -1,6 +1,10 @@
 package catalog
 
-import nodes "github.com/bytebase/omni/mysql/ast"
+import (
+	"slices"
+
+	nodes "github.com/bytebase/omni/mysql/ast"
+)
 
 // Every unique key of a partitioned table, the primary key included, must include
 // every column its partitioning and subpartitioning functions read, and include it
@@ -10,12 +14,34 @@ import nodes "github.com/bytebase/omni/mysql/ast"
 // (sql_partition.cc, check_primary_key and check_unique_keys).
 
 // partitionKeyColumns returns the columns pc's partitioning and subpartitioning
-// functions read: the column list of a COLUMNS or KEY partitioning, the column
-// references of a RANGE, LIST or HASH expression, and for KEY () the primary key,
-// which MySQL partitions by. A KEY () on a table with no primary key contributes
+// functions read: the ones they name, and for KEY () the primary key, which
+// MySQL partitions by. A KEY () on a table with no primary key contributes
 // nothing, so the check never asks for a column the engine does not.
 func partitionKeyColumns(tbl *Table, pc *nodes.PartitionClause) []string {
-	var cols []string
+	names, followsPrimaryKey := namedPartitionColumns(pc)
+	return withPrimaryKey(tbl, names, followsPrimaryKey)
+}
+
+// withPrimaryKey adds the columns of tbl's primary key to names when the
+// partitioning follows it.
+func withPrimaryKey(tbl *Table, names []string, followsPrimaryKey bool) []string {
+	if !followsPrimaryKey {
+		return names
+	}
+	names = slices.Clone(names)
+	for _, name := range effectivePrimaryKeyColumns(tbl) {
+		if !containsFold(names, name) {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// namedPartitionColumns returns the columns pc names: the column list of a
+// COLUMNS or KEY partitioning, and the column references of a RANGE, LIST or
+// HASH expression. followsPrimaryKey is true when it has a KEY (), which reads
+// the primary key whatever its columns become.
+func namedPartitionColumns(pc *nodes.PartitionClause) (cols []string, followsPrimaryKey bool) {
 	add := func(names []string) {
 		for _, name := range names {
 			if !containsFold(cols, name) {
@@ -27,19 +53,17 @@ func partitionKeyColumns(tbl *Table, pc *nodes.PartitionClause) []string {
 	case len(pc.Columns) > 0:
 		add(pc.Columns)
 	case pc.Type == nodes.PartitionKey:
-		add(effectivePrimaryKeyColumns(tbl))
+		followsPrimaryKey = true
 	default:
 		add(exprColumnNames(pc.Expr))
 	}
 	switch {
 	case len(pc.SubPartColumns) > 0:
 		add(pc.SubPartColumns)
-	case pc.SubPartType == nodes.PartitionKey:
-		add(effectivePrimaryKeyColumns(tbl))
 	case pc.SubPartExpr != nil:
 		add(exprColumnNames(pc.SubPartExpr))
 	}
-	return cols
+	return cols, followsPrimaryKey
 }
 
 func exprColumnNames(expr nodes.ExprNode) []string {
@@ -196,7 +220,7 @@ func validateAlteredUniqueKeys(tbl *Table, before map[*Index]bool, repartition *
 	if tbl.Partitioning == nil {
 		return nil
 	}
-	return checkUniqueKeysCoverPartitionColumns(tbl, tbl.Partitioning.keyColumns, func(idx *Index) bool { return !before[idx] })
+	return checkUniqueKeysCoverPartitionColumns(tbl, withPrimaryKey(tbl, tbl.Partitioning.keyColumns, tbl.Partitioning.followsPrimaryKey), func(idx *Index) bool { return !before[idx] })
 }
 
 // validateNewIndexCoversPartitioning checks the index CREATE INDEX is about to add,
@@ -207,7 +231,7 @@ func validateNewIndexCoversPartitioning(tbl *Table, idx *Index) error {
 	}
 	n := len(tbl.Indexes)
 	tbl.Indexes = append(tbl.Indexes, idx)
-	err := checkUniqueKeysCoverPartitionColumns(tbl, tbl.Partitioning.keyColumns, func(i *Index) bool { return i == idx })
+	err := checkUniqueKeysCoverPartitionColumns(tbl, withPrimaryKey(tbl, tbl.Partitioning.keyColumns, tbl.Partitioning.followsPrimaryKey), func(i *Index) bool { return i == idx })
 	tbl.Indexes = tbl.Indexes[:n]
 	return err
 }

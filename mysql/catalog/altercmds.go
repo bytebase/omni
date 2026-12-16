@@ -183,6 +183,13 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	if err := afterCommands(c.alterTableCommands(db, tbl, key, stmt)); err != nil {
 		return err
 	}
+	if pi := tbl.Partitioning; pi != nil && pi.followsPrimaryKey && repartition == nil {
+		if effectivePrimaryKey(tbl) == nil && effectivePrimaryKey(&snapshot) != nil {
+			undoAlter(db, key, tbl, snapshot)
+			return errPartitionFieldNotFound()
+		}
+		pi.Columns = primaryKeyColumns(tbl)
+	}
 	if repartition != nil && redefines {
 		if err := validatePartitionClauseShape(tbl, repartition); err != nil {
 			undoAlter(db, key, tbl, snapshot)
@@ -982,7 +989,7 @@ func isHashOrKeyPartitioning(pi *PartitionInfo) bool {
 
 func partitionUsesColumn(tbl *Table, colName string) bool {
 	pi := tbl.Partitioning
-	return pi != nil && !pi.followsPrimaryKey && containsFold(pi.keyColumns, colName)
+	return pi != nil && containsFold(pi.keyColumns, colName)
 }
 
 // alterExchangeSelf refuses an EXCHANGE PARTITION that names the table being

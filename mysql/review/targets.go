@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mysql/catalog"
 	"github.com/bytebase/omni/review"
 )
 
@@ -36,10 +37,11 @@ type schemaTarget struct {
 	lowerCaseTableNames int
 	otherSpecs          bool
 	foreignKeyChecks    review.Switch
+	version             catalog.Version
 }
 
 func targetKey(t review.Target) schemaTarget {
-	return schemaTarget{t.Schema, t.BackupDatabaseExists, t.LowerCaseTableNames, t.OtherSpecs, t.ForeignKeyChecks}
+	return schemaTarget{t.Schema, t.BackupDatabaseExists, t.LowerCaseTableNames, t.OtherSpecs, t.ForeignKeyChecks, catalogVersion(t)}
 }
 
 // targetGroup is the targets with the same inputs, reviewed once.
@@ -49,8 +51,8 @@ type targetGroup struct {
 }
 
 // groupTargets folds targets passing the same schema, backup database
-// presence, lower_case_table_names, other specs, and foreign_key_checks
-// into one group each, in first-seen order. The rules read nothing else
+// presence, lower_case_table_names, other specs, foreign_key_checks, and
+// release the catalog simulates into one group each, in first-seen order. The rules read nothing else
 // of a target. Equal schemas passed as different values are reviewed
 // apart: comparing them would cost more than reviewing them.
 func groupTargets(targets []review.Target) []targetGroup {

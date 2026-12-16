@@ -772,6 +772,176 @@
 |   PRIMARY KEY (`a`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT,_b_INT,_c_INT_NOT_NULL,_PRIMARY_KEY_(a,_b))_PARTITION_BY_KEY_()_PARTITIONS_2;_ALTER_TABLE_t_ADD_UNIQUE_u_(a);_ALTER_TABLE_t_REMOVE_PARTITIONING default#1
+> exec
+| CREATE TABLE t (a INT, b INT, c INT NOT NULL, PRIMARY KEY (a, b)) PARTITION BY KEY () PARTITIONS 2
+< ok 0 0
+> exec
+| ALTER TABLE t ADD UNIQUE u (a)
+< error
+| 1503 HY000 A UNIQUE INDEX must include all columns in the table's partitioning function (prefixed columns are not considered).
+> exec
+| ALTER TABLE t REMOVE PARTITIONING
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int NOT NULL,
+|   `b` int NOT NULL,
+|   `c` int NOT NULL,
+|   PRIMARY KEY (`a`,`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT,_b_INT,_c_INT_NOT_NULL,_PRIMARY_KEY_(a,_b))_PARTITION_BY_KEY_()_PARTITIONS_2;_ALTER_TABLE_t_DROP_COLUMN_b;_ALTER_TABLE_t_ADD_UNIQUE_u_(a);_ALTER_TABLE_t_REMOVE_PARTITIONING default#1
+> exec
+| CREATE TABLE t (a INT, b INT, c INT NOT NULL, PRIMARY KEY (a, b)) PARTITION BY KEY () PARTITIONS 2
+< ok 0 0
+> exec
+| ALTER TABLE t DROP COLUMN b
+< ok 0 0
+> exec
+| ALTER TABLE t ADD UNIQUE u (a)
+< ok 0 0
+> exec
+| ALTER TABLE t REMOVE PARTITIONING
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int NOT NULL,
+|   `c` int NOT NULL,
+|   PRIMARY KEY (`a`),
+|   UNIQUE KEY `u` (`a`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT,_b_INT,_c_INT_NOT_NULL,_PRIMARY_KEY_(a,_b))_PARTITION_BY_KEY_()_PARTITIONS_2;_ALTER_TABLE_t_DROP_PRIMARY_KEY,_ADD_PRIMARY_KEY_(c),_ADD_UNIQUE_u_(a,_b);_ALTER_TABLE_t_REMOVE_PARTITIONING default#1
+> exec
+| CREATE TABLE t (a INT, b INT, c INT NOT NULL, PRIMARY KEY (a, b)) PARTITION BY KEY () PARTITIONS 2
+< ok 0 0
+> exec
+| ALTER TABLE t DROP PRIMARY KEY, ADD PRIMARY KEY (c), ADD UNIQUE u (a, b)
+< error
+| 1503 HY000 A UNIQUE INDEX must include all columns in the table's partitioning function (prefixed columns are not considered).
+> exec
+| ALTER TABLE t REMOVE PARTITIONING
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int NOT NULL,
+|   `b` int NOT NULL,
+|   `c` int NOT NULL,
+|   PRIMARY KEY (`a`,`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT,_b_INT,_c_INT_NOT_NULL,_PRIMARY_KEY_(a,_b))_PARTITION_BY_KEY_()_PARTITIONS_2;_ALTER_TABLE_t_DROP_PRIMARY_KEY,_ADD_PRIMARY_KEY_(c);_ALTER_TABLE_t_ADD_UNIQUE_u_(c);_ALTER_TABLE_t_REMOVE_PARTITIONING default#1
+> exec
+| CREATE TABLE t (a INT, b INT, c INT NOT NULL, PRIMARY KEY (a, b)) PARTITION BY KEY () PARTITIONS 2
+< ok 0 0
+> exec
+| ALTER TABLE t DROP PRIMARY KEY, ADD PRIMARY KEY (c)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD UNIQUE u (c)
+< ok 0 0
+> exec
+| ALTER TABLE t REMOVE PARTITIONING
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int NOT NULL,
+|   `b` int NOT NULL,
+|   `c` int NOT NULL,
+|   PRIMARY KEY (`c`),
+|   UNIQUE KEY `u` (`c`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT,_b_INT,_c_INT_NOT_NULL,_PRIMARY_KEY_(a,_b))_PARTITION_BY_KEY_()_PARTITIONS_2;_ALTER_TABLE_t_DROP_PRIMARY_KEY;_ALTER_TABLE_t_REMOVE_PARTITIONING default#1
+> exec
+| CREATE TABLE t (a INT, b INT, c INT NOT NULL, PRIMARY KEY (a, b)) PARTITION BY KEY () PARTITIONS 2
+< ok 0 0
+> exec
+| ALTER TABLE t DROP PRIMARY KEY
+< error
+| 1488 HY000 Field in list of fields for partition function not found in table
+> exec
+| ALTER TABLE t REMOVE PARTITIONING
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int NOT NULL,
+|   `b` int NOT NULL,
+|   `c` int NOT NULL,
+|   PRIMARY KEY (`a`,`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT,_b_INT,_c_INT_NOT_NULL,_PRIMARY_KEY_(a,_b))_PARTITION_BY_KEY_()_PARTITIONS_2;_ALTER_TABLE_t_RENAME_COLUMN_b_TO_z;_CREATE_UNIQUE_INDEX_u_ON_t_(a,_z);_ALTER_TABLE_t_REMOVE_PARTITIONING default#1
+> exec
+| CREATE TABLE t (a INT, b INT, c INT NOT NULL, PRIMARY KEY (a, b)) PARTITION BY KEY () PARTITIONS 2
+< ok 0 0
+> exec
+| ALTER TABLE t RENAME COLUMN b TO z
+< ok 0 0
+> exec
+| CREATE UNIQUE INDEX u ON t (a, z)
+< ok 0 0
+> exec
+| ALTER TABLE t REMOVE PARTITIONING
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int NOT NULL,
+|   `z` int NOT NULL,
+|   `c` int NOT NULL,
+|   PRIMARY KEY (`a`,`z`),
+|   UNIQUE KEY `u` (`a`,`z`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT_PRIMARY_KEY,_b_VARCHAR(10)_UNIQUE,_x_INT,_FOREIGN_KEY_(x)_REFERENCES_t_(a));_ALTER_TABLE_t_CHANGE_a_b_INT_NOT_NULL,_CHANGE_b_a_VARCHAR(10) default#1
 > exec
 | CREATE TABLE t (a INT PRIMARY KEY, b VARCHAR(10) UNIQUE, x INT, FOREIGN KEY (x) REFERENCES t (a))

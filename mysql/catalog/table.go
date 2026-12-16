@@ -77,10 +77,10 @@ type PartitionInfo struct {
 	// partition_info::use_default_num_subpartitions.
 	UseDefaultSubpartitions    bool
 	UseDefaultNumSubpartitions bool
-	// followsPrimaryKey is true of KEY (), which reads the primary key
-	// whatever its columns are, so none of them is held (3855).
+	// followsPrimaryKey is true of a KEY (), which reads the primary key
+	// whatever its columns become.
 	followsPrimaryKey bool
-	// keyColumns are the columns the partitioning and subpartitioning functions read,
+	// keyColumns are the columns the partitioning and subpartitioning functions name,
 	// which every unique key must include (partition_key_coverage.go). Empty when the
 	// catalog cannot tell them, which skips the check.
 	keyColumns []string

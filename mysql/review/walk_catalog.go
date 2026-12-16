@@ -39,9 +39,7 @@ func catalogRefusal(ctx context.Context, sql string, stmts []statement, snap *my
 		schema = &metadata.DatabaseSchemaMetadata{Name: schema.GetName(), CharacterSet: schema.GetCharacterSet(), Collation: schema.GetCollation()}
 	}
 	c := catalog.New()
-	if strings.HasPrefix(t.EngineVersion, "8.4.") || strings.HasPrefix(t.EngineVersion, "9.") {
-		c.SetVersion(catalog.MySQL84)
-	}
+	c.SetVersion(catalogVersion(t))
 	report, err := c.LoadMetadata(ctx, schema)
 	if err != nil {
 		return nil
@@ -62,7 +60,7 @@ func catalogRefusal(ctx context.Context, sql string, stmts []statement, snap *my
 	if strings.HasPrefix(refusal.Message, "parameter marker") {
 		code, ok = review.UnsupportedForm, true
 	}
-	if !ok || uncertainName(refusal, stmts[last.Index].node, snap) {
+	if !ok || uncertainName(refusal, stmts[last.Index].node, snap) || code != review.UnsupportedForm && namesPartial(stmts[last.Index].node, snap) {
 		return nil
 	}
 	partly := partlyLoaded(report, schema)
@@ -77,6 +75,14 @@ func catalogRefusal(ctx context.Context, sql string, stmts []statement, snap *my
 		Check:     walk.Check{Note: &walkNote{rng: rangeOf(stmts[last.Index].loc), present: message, presentCode: code}},
 		Got:       walk.Present,
 	}
+}
+
+// catalogVersion returns the release whose rules the replay takes for a target.
+func catalogVersion(t review.Target) catalog.Version {
+	if strings.HasPrefix(t.EngineVersion, "8.4.") || strings.HasPrefix(t.EngineVersion, "9.") {
+		return catalog.MySQL84
+	}
+	return catalog.MySQL80
 }
 
 // changesSchema reports whether a statement may be one the catalog judges:
@@ -112,6 +118,22 @@ func uncertainName(refusal *catalog.Error, n ast.Node, snap *mysqlSnapshot) bool
 		return strings.Contains(message, "'"+gipkColumn+"'")
 	}
 	return false
+}
+
+// namesPartial reports whether a statement is on a table with a name outside
+// ASCII the sync lists, or in a database with such a foreign key: MySQL may
+// take it for another spelling, which the catalog does not.
+func namesPartial(n ast.Node, snap *mysqlSnapshot) bool {
+	tables := map[string]bool{}
+	for k := range snap.partial {
+		switch {
+		case k[0] == spaceForeignKey:
+			return true
+		case k[1] != "":
+			tables[strings.ToLower(k[1])] = true
+		}
+	}
+	return namesAny(n, tables)
 }
 
 // createsIfMissing reports whether a statement may leave a table it did not

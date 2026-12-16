@@ -463,6 +463,24 @@ func TestWalkThroughMySQLCatalog(t *testing.T) {
 	oneFinding(t, "CREATE TABLE x (b int, b int);", 0, twice, other)
 	noFinding(t, "CREATE TABLE IF NOT EXISTS x (a int);\nALTER TABLE x ADD INDEX j (b);", other)
 
+	// MySQL may take a name outside ASCII for the one written.
+	accented := review.Target{Schema: schemaOf("CREATE TABLE r (id int PRIMARY KEY); CREATE TABLE t (id int, a int, KEY i (id), CONSTRAINT `fé` FOREIGN KEY (id) REFERENCES r (id)); CREATE TABLE u (`\u212a` int);")}
+	noFinding(t, "ALTER TABLE t DROP FOREIGN KEY fe;", accented)
+	noFinding(t, "ALTER TABLE u ADD INDEX j (k);", accented)
+	oneFinding(t, "ALTER TABLE t ADD COLUMN s text, ADD INDEX j (s);", 0, longer, accented)
+
+	// Targets of one schema on two releases are judged apart.
+	shared := schemaOf("CREATE TABLE p (id int PRIMARY KEY, a int, KEY i (a));")
+	fk := "CREATE TABLE c (a int, FOREIGN KEY (a) REFERENCES p (a));"
+	for _, versions := range [][2]string{{"8.0.46", "8.4.13"}, {"8.4.13", "8.0.46"}} {
+		got := walkFindings(t, fk,
+			review.Target{Schema: shared, ForeignKeyChecks: review.SwitchOn, EngineVersion: versions[0]},
+			review.Target{Schema: shared, ForeignKeyChecks: review.SwitchOn, EngineVersion: versions[1]})
+		if len(got) != 1 || len(got[0].Targets) != 1 || versions[got[0].Targets[0]] != "8.4.13" {
+			t.Errorf("%v: findings = %+v, want one for 8.4.13", versions, got)
+		}
+	}
+
 	// The catalog cannot keep apart two names that differ in case.
 	cased := walkSchema()
 	tables := &cased.Schemas[0].Tables

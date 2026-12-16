@@ -1197,9 +1197,8 @@ func rebuildColByNamePreservePositions(tbl *Table) {
 // buildPartitionInfo converts an AST PartitionClause to a catalog PartitionInfo.
 func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *PartitionInfo {
 	pi := &PartitionInfo{
-		Linear:     pc.Linear,
-		NumParts:   pc.NumParts,
-		keyColumns: partitionKeyColumns(tbl, pc),
+		Linear:   pc.Linear,
+		NumParts: pc.NumParts,
 	}
 	if pi.NumParts == 0 && len(pc.Partitions) == 0 && (pc.Type == nodes.PartitionHash || pc.Type == nodes.PartitionKey) {
 		pi.NumParts = 1
@@ -1212,6 +1211,7 @@ func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *P
 		pi.NumParts = 0
 	}
 
+	pi.keyColumns, pi.followsPrimaryKey = namedPartitionColumns(pc)
 	switch pc.Type {
 	case nodes.PartitionRange:
 		if len(pc.Columns) > 0 {
@@ -1236,7 +1236,6 @@ func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *P
 		pi.Type = "KEY"
 		pi.Columns = pc.Columns
 		if len(pi.Columns) == 0 {
-			pi.followsPrimaryKey = true
 			pi.Columns = primaryKeyColumns(tbl)
 		}
 		pi.Algorithm = pc.Algorithm
