@@ -2110,15 +2110,7 @@ func (p *Parser) parseRelationExprWithAlias() (nodes.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	alias, err := p.parseOptAliasClause()
-	if err != nil {
-		return nil, err
-	}
-	if rel != nil && alias != nil {
-		rel.Alias = alias
-		rel.Loc.End = alias.Loc.End
-	}
-	return rel, nil
+	return p.finishRelationTable(rel)
 }
 
 // ---------------------------------------------------------------------------

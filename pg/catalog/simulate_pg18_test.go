@@ -1449,7 +1449,7 @@ CREATE TABLE c_pkc (id int NOT NULL, CONSTRAINT c_pkc_pkey CHECK (id > 0));
 	c, err := LoadSQLWithVersion(`CREATE VIEW v_json AS SELECT
 		JSON_VALUE('{"k": 1}'::jsonb, '$."k"' RETURNING int) AS v,
 		JSON_QUERY('{"k": [1, 2]}'::jsonb, '$."k"') AS q,
-		JSON_QUERY('{"k": [1, 2]}'::jsonb, '$."k"' RETURNING text WITH CONDITIONAL WRAPPER OMIT QUOTES) AS q2`, PG18)
+		JSON_QUERY('{"k": [1, 2]}'::jsonb, '$."k"' RETURNING text WITH CONDITIONAL WRAPPER) AS q2`, PG18)
 	if err != nil {
 		t.Fatalf("LoadSQLWithVersion: %v", err)
 	}
@@ -1473,7 +1473,7 @@ CREATE TABLE c_pkc (id int NOT NULL, CONSTRAINT c_pkc_pkey CHECK (id > 0));
 	for _, sub := range []string{
 		"RETURNING integer",
 		"RETURNING jsonb WITHOUT WRAPPER KEEP QUOTES",
-		"RETURNING text WITH CONDITIONAL WRAPPER OMIT QUOTES",
+		"RETURNING text WITH CONDITIONAL WRAPPER KEEP QUOTES",
 	} {
 		if !strings.Contains(def, sub) {
 			t.Errorf("view def %q missing %q", def, sub)

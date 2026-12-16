@@ -1313,7 +1313,7 @@ func (c *Catalog) resolveExclusionOperatorOID(opSchema, opName string, colType u
 	if c.snapshot || c.installingSnapshot {
 		return 0, nil
 	}
-	op, _, _, err := c.resolveOpWithCoercionFull(opName, colType, colType)
+	op, _, _, err := c.resolveOpWithCoercionFull(opRef{name: opName}, colType, colType)
 	if err != nil {
 		return 0, err
 	}

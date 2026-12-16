@@ -1,6 +1,10 @@
 package catalog
 
-import "fmt"
+import (
+	"fmt"
+
+	nodes "github.com/bytebase/omni/pg/ast"
+)
 
 // Analyzed query types, translated from PG's parsenodes.h and primnodes.h.
 // These represent the post-analysis (semantically resolved) form of a SELECT statement.
@@ -57,14 +61,18 @@ type ResultColumn struct {
 //
 // pg: src/include/nodes/parsenodes.h — Query
 type Query struct {
-	TargetList     []*TargetEntry
-	RangeTable     []*RangeTableEntry
-	JoinTree       *JoinTree
+	TargetList []*TargetEntry
+	RangeTable []*RangeTableEntry
+	JoinTree   *JoinTree
+	// GroupClause is the distinct expressions GROUP BY names; GroupingSets
+	// says how they combine when it is not plain.
 	GroupClause    []*SortGroupClause
+	GroupDistinct  bool // GROUP BY DISTINCT
 	HavingQual     AnalyzedExpr
 	SortClause     []*SortGroupClause
 	LimitCount     AnalyzedExpr
 	LimitOffset    AnalyzedExpr
+	LimitWithTies  bool      // FETCH FIRST ... WITH TIES
 	SetOp          SetOpType // SetOpNone for simple SELECT
 	AllSetOp       bool      // true for ALL variants
 	LArg           *Query    // left side of set op
@@ -96,9 +104,17 @@ type TargetEntry struct {
 //
 // pg: src/include/nodes/parsenodes.h — SortGroupClause
 type SortGroupClause struct {
-	TLESortGroupRef uint32 // index into TargetList (0-based)
-	Descending      bool
-	NullsFirst      bool
+	TLESortGroupRef uint32 // the TargetEntry's ResSortGroupRef
+	SortOrder              // for ORDER BY
+}
+
+// SortOrder is the order of one ORDER BY item.
+type SortOrder struct {
+	Descending bool
+	NullsFirst bool
+	// UsingOp is the operator of ORDER BY ... USING when it is not the type's
+	// own < or >; Descending is then whether it sorts like >.
+	UsingOp uint32
 }
 
 // AnalyzedExpr is the interface for post-analysis expression nodes.
@@ -153,6 +169,7 @@ type FuncCallExpr struct {
 	Collation    uint32 // result collation
 	Args         []AnalyzedExpr
 	CoerceFormat byte // 0=normal func, 'e'=explicit cast, 'i'=implicit cast
+	SQLSyntax    bool // written in SQL's own syntax, as EXTRACT(year FROM x)
 	// FuncVariadic is set when the last argument is the variadic array:
 	// written with VARIADIC, or gathered from the trailing arguments of a
 	// call written without it (funcvariadic).
@@ -191,9 +208,8 @@ func (a *AggExpr) exprCollation() uint32 { return a.Collation }
 //
 // pg: src/include/nodes/primnodes.h — Aggref.aggorder (SortGroupClause over Aggref.args)
 type AggSortBy struct {
-	Expr       AnalyzedExpr
-	Descending bool
-	NullsFirst bool
+	Expr AnalyzedExpr
+	SortOrder
 }
 
 // SetOpColumnExpr is an output column of a set operation: column ResNo of
@@ -341,8 +357,9 @@ func (n *NullTestExpr) exprCollation() uint32 { return 0 }
 // pg: src/include/nodes/primnodes.h — SubLink
 type SubLinkExpr struct {
 	SubLinkType SubLinkType
-	TestExpr    AnalyzedExpr // left side of IN/ANY/ALL; nil for EXISTS/scalar
-	OpName      string       // the operator of ANY/ALL, = for IN
+	TestExpr    AnalyzedExpr // what the subquery's rows are compared with, a RowExprQ for a row; nil for EXISTS, scalar and ARRAY
+	OpName      string       // the operator they are compared by
+	OpOIDs      []uint32     // it, for each column
 	SubQuery    *Query
 	ResultType  uint32
 }
@@ -369,11 +386,12 @@ func (s *SubLinkExpr) exprCollation() uint32 {
 type SubLinkType int
 
 const (
-	SubLinkExprType   SubLinkType = iota // scalar subquery
-	SubLinkExistsType                    // EXISTS subquery
-	SubLinkAnyType                       // ANY/IN subquery
-	SubLinkAllType                       // ALL subquery
-	SubLinkArrayType                     // ARRAY(subquery)
+	SubLinkExprType       SubLinkType = iota // scalar subquery
+	SubLinkExistsType                        // EXISTS subquery
+	SubLinkAnyType                           // ANY/IN subquery
+	SubLinkAllType                           // ALL subquery
+	SubLinkArrayType                         // ARRAY(subquery)
+	SubLinkRowCompareType                    // row op (subquery)
 )
 
 // NullIfExprQ represents an analyzed NULLIF expression.
@@ -492,7 +510,6 @@ type DistinctExprQ struct {
 	ResultType uint32
 	Left       AnalyzedExpr
 	Right      AnalyzedExpr
-	IsNot      bool // true for IS NOT DISTINCT FROM
 }
 
 func (d *DistinctExprQ) exprType() uint32      { return d.ResultType }
@@ -540,7 +557,6 @@ func (a *ArrayExprQ) exprCollation() uint32 {
 type RowExprQ struct {
 	Args       []AnalyzedExpr
 	ResultType uint32 // RECORDOID typically
-	RowFormat  byte   // 0=implicit, 'e'=explicit ROW keyword
 }
 
 func (r *RowExprQ) exprType() uint32      { return r.ResultType }
@@ -614,8 +630,10 @@ func (w *WindowFuncExpr) exprCollation() uint32 { return w.Collation }
 // pg: src/include/nodes/parsenodes.h — WindowClause
 type WindowClauseQ struct {
 	Name         string             // window name (empty if inline OVER)
+	RefName      string             // the window it copies, whose partitioning is its own
 	PartitionBy  []*SortGroupClause // PARTITION BY
 	OrderBy      []*SortGroupClause // ORDER BY
+	CopiedOrder  bool               // OrderBy is RefName's
 	FrameOptions int                // bitmask
 	StartOffset  AnalyzedExpr       // frame start expression
 	EndOffset    AnalyzedExpr       // frame end expression
@@ -630,10 +648,88 @@ type CommonTableExprQ struct {
 	Query        *Query
 	Recursive    bool
 	Materialized int // 0=default, 1=materialized, 2=not materialized
+	Search       *CTESearchQ
+	Cycle        *CTECycleQ
 
 	// analyzing is set while a WITH RECURSIVE item is being analyzed. Query
 	// is then its non-recursive term, or nil before that is analyzed.
 	analyzing bool
+}
+
+// CTESearchQ is a recursive CTE's SEARCH clause.
+//
+// pg: src/include/nodes/parsenodes.h — CTESearchClause
+type CTESearchQ struct {
+	BreadthFirst bool
+	Columns      []string
+	SeqColumn    string
+}
+
+// CTECycleQ is a recursive CTE's CYCLE clause.
+//
+// pg: src/include/nodes/parsenodes.h — CTECycleClause
+type CTECycleQ struct {
+	Columns                []string
+	MarkColumn, PathColumn string
+	MarkValue, MarkDefault AnalyzedExpr
+}
+
+// addedColumns returns the columns SEARCH and CYCLE add after the query's own,
+// each with an expression of its type.
+//
+// pg: src/backend/parser/parse_relation.c — addRangeTableEntryForCTE
+func (cte *CommonTableExprQ) addedColumns() []*TargetEntry {
+	var out []*TargetEntry
+	add := func(name string, typ uint32) {
+		out = append(out, &TargetEntry{ResName: name, Expr: &ConstExpr{TypeOID: typ, TypeMod: -1, IsNull: true}})
+	}
+	if s := cte.Search; s != nil {
+		typ := uint32(RECORDARRAYOID)
+		if s.BreadthFirst {
+			typ = RECORDOID
+		}
+		add(s.SeqColumn, typ)
+	}
+	if c := cte.Cycle; c != nil {
+		out = append(out, &TargetEntry{ResName: c.MarkColumn, Expr: c.MarkValue})
+		add(c.PathColumn, RECORDARRAYOID)
+	}
+	return out
+}
+
+// AddedColumn returns, for a column of a reference to the CTE that its SEARCH
+// or CYCLE clause adds after its query's own, the query's output columns
+// (1-based) whose values it holds: the search columns for the sequence
+// column, the cycle columns for the path, and none for the cycle mark. ok is
+// false for a column of the query itself.
+func (cte *CommonTableExprQ) AddedColumn(attNum int) (sources []int, ok bool) {
+	output := nonJunkTargetEntries(cte.Query.TargetList)
+	n := attNum - len(output)
+	if n <= 0 {
+		return nil, false
+	}
+	var names []string
+	if cte.Search != nil {
+		if n == 1 {
+			names = cte.Search.Columns
+		}
+		n--
+	}
+	if cte.Cycle != nil && n == 2 {
+		names = cte.Cycle.Columns
+	}
+	for i, te := range output {
+		name := te.ResName
+		if i < len(cte.Aliases) {
+			name = cte.Aliases[i]
+		}
+		for _, want := range names {
+			if name == want {
+				sources = append(sources, i+1)
+			}
+		}
+	}
+	return sources, true
 }
 
 // GroupingSetQ represents GROUPING SETS / CUBE / ROLLUP.
@@ -641,8 +737,8 @@ type CommonTableExprQ struct {
 // pg: src/include/nodes/parsenodes.h — GroupingSet
 type GroupingSetQ struct {
 	Kind    GroupingSetKind
-	Content []*SortGroupClause // the columns in this set
-	Sets    []*GroupingSetQ    // for GROUPING SETS containing nested sets
+	Content []*SortGroupClause // a plain item's expressions; none for ()
+	Sets    []*GroupingSetQ    // the items of any other kind
 }
 
 // GroupingSetKind identifies the type of grouping set.
@@ -678,6 +774,7 @@ type RangeTableEntry struct {
 	RelOID        uint32   // for RTERelation
 	RelName       string   // original table name
 	SchemaName    string   // schema name (for deparse)
+	Only          bool     // for RTERelation: FROM ONLY
 	Alias         string   // user-provided alias (empty = none)
 	ERef          string   // effective reference name for deparse
 	ColNames      []string // column names visible from this RTE
@@ -778,10 +875,19 @@ type TableFuncColQ struct {
 //
 // pg: src/include/nodes/primnodes.h — TableFunc
 type TableFuncQ struct {
-	DocExpr    AnalyzedExpr
-	RowExpr    AnalyzedExpr
+	DocExpr    AnalyzedExpr // the document; for JSON_TABLE a JsonExprQ with its path and PASSING
+	RowExpr    AnalyzedExpr // XMLTABLE's row path
 	Namespaces []TableFuncNamespaceQ
 	Columns    []TableFuncColQ
+	Json       *JsonTableLevelQ // set for JSON_TABLE: how its columns nest
+}
+
+// JsonTableLevelQ is one COLUMNS list of a JSON_TABLE.
+type JsonTableLevelQ struct {
+	Path     string // a NESTED PATH's; the outermost is DocExpr's
+	PathName string
+	Columns  []int // indexes into TableFuncQ.Columns
+	Nested   []*JsonTableLevelQ
 }
 
 // TablesampleClauseQ represents a TABLESAMPLE clause on a relation.
@@ -1214,6 +1320,7 @@ type XmlExprQ struct {
 	Xmloption int            // DOCUMENT or CONTENT
 	TypeOID   uint32         // result type
 	TypeMod   int32          // result type modifier
+	Indent    bool           // XMLSERIALIZE ... INDENT
 }
 
 func (x *XmlExprQ) exprType() uint32      { return x.TypeOID }
@@ -1228,7 +1335,6 @@ type JsonConstructorType int
 const (
 	JsonConstructorObject JsonConstructorType = iota
 	JsonConstructorArray
-	JsonConstructorArrayQuery
 	JsonConstructorArrayAgg
 	JsonConstructorObjectAgg
 	JsonConstructorScalar
@@ -1243,8 +1349,6 @@ const (
 type JsonConstructorExprQ struct {
 	ConstructorType JsonConstructorType
 	Args            []AnalyzedExpr
-	Subquery        *Query       // for JsonConstructorArrayQuery
-	Format          int          // 0=default, 1=FORMAT JSON, 2=FORMAT JSONB (for JsonConstructorArrayQuery)
 	AggOrder        []*AggSortBy // ORDER BY for JSON_ARRAYAGG
 	AggFilter       AnalyzedExpr // FILTER (WHERE ...) for JSON_ARRAYAGG / JSON_OBJECTAGG
 	HasOver         bool         // true when OVER clause is present
@@ -1274,6 +1378,7 @@ const (
 	JsonExprExists JsonExprOpQ = iota
 	JsonExprQuery
 	JsonExprValue
+	JsonExprTable // the document JSON_TABLE reads
 )
 
 // JsonExprQ represents JSON_VALUE(...), JSON_QUERY(...), JSON_EXISTS(...).
@@ -1281,22 +1386,26 @@ const (
 // pg: src/include/nodes/primnodes.h — JsonExpr (PG16+)
 type JsonExprQ struct {
 	Op           JsonExprOpQ
-	Expr         AnalyzedExpr // context item expression
-	Path         string       // JSON path string
+	Expr         AnalyzedExpr // context item; nil for a JSON_TABLE column
+	Path         AnalyzedExpr
+	Passing      []AnalyzedExpr
+	PassingNames []string
 	ResultType   uint32
 	ResultTypMod int32
-	HasReturning bool
 	Wrapper      int // matches nodes.JsonWrapper (JSW_*)
 	Quotes       int // matches nodes.JsonQuotes (JS_QUOTES_*)
+	OnEmpty      *JsonBehaviorQ
+	OnError      *JsonBehaviorQ
 }
 
-func (j *JsonExprQ) exprType() uint32 { return j.ResultType }
-func (j *JsonExprQ) exprTypMod() int32 {
-	if j.HasReturning {
-		return j.ResultTypMod
-	}
-	return -1
+// JsonBehaviorQ is what a SQL/JSON query function gives ON EMPTY or ON ERROR.
+type JsonBehaviorQ struct {
+	Type nodes.JsonBehaviorType
+	Expr AnalyzedExpr // for DEFAULT
 }
+
+func (j *JsonExprQ) exprType() uint32    { return j.ResultType }
+func (j *JsonExprQ) exprTypMod() int32   { return j.ResultTypMod }
 func (*JsonExprQ) exprCollation() uint32 { return 0 }
 
 // JsonIsPredicateExpr represents expr IS [NOT] JSON [OBJECT|ARRAY|SCALAR].

@@ -270,6 +270,9 @@ func (c *Catalog) walkExprRefsWithRel(expr AnalyzedExpr, relOID uint32, refs *[]
 			addRef('L', v.CollOID, 0)
 		case *SubLinkExpr:
 			c.walkExprRefsWithRel(v.TestExpr, relOID, refs, seen)
+			for _, op := range v.OpOIDs {
+				addOperRef(op)
+			}
 			if v.SubQuery != nil {
 				for _, te := range v.SubQuery.TargetList {
 					c.walkExprRefsWithRel(te.Expr, relOID, refs, seen)

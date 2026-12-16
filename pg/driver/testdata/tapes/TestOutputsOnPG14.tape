@@ -22636,21 +22636,21 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968678
+: int64 4294968714
 : string
 | Mixed
 : string
 | postgres
 : null
 < row
-: int64 4294968679
+: int64 4294968715
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294968680
+: int64 4294968716
 : string
 | bbdataarchive
 : string
@@ -24049,7 +24049,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968681
+: int64 4294968717
 : string
 | Mixed
 : string
@@ -24066,7 +24066,7 @@
 : string
 | []
 < row
-: int64 4294968682
+: int64 4294968718
 : string
 | app
 : string
@@ -24083,7 +24083,7 @@
 : string
 | []
 < row
-: int64 4294968683
+: int64 4294968719
 : string
 | app
 : string
@@ -24100,7 +24100,7 @@
 : string
 | []
 < row
-: int64 4294968684
+: int64 4294968720
 : string
 | public
 : string
@@ -24117,7 +24117,7 @@
 : string
 | []
 < row
-: int64 4294968685
+: int64 4294968721
 : string
 | public
 : string
@@ -24134,7 +24134,7 @@
 : string
 | []
 < row
-: int64 4294968686
+: int64 4294968722
 : string
 | public
 : string
@@ -24151,7 +24151,7 @@
 : string
 | []
 < row
-: int64 4294968687
+: int64 4294968723
 : string
 | public
 : string
@@ -24406,8 +24406,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968688
-: int64 4294968685
+: int64 4294968724
+: int64 4294968721
 : int64 1
 > query
 |
@@ -24447,7 +24447,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968688
+: int64 4294968724
 : string
 | public
 : string
@@ -55311,7 +55311,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 5;
+|  FETCH FIRST (5) ROWS WITH TIES;
 | ALTER INDEX r13.docs_body SET (deduplicate_items='on');
 | CREATE TRIGGER "parted_stamp" BEFORE INSERT OR UPDATE ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"()
 < ok 0 -
@@ -56584,7 +56584,7 @@
 |     docs.n
 |    FROM r13.docs
 |   ORDER BY docs.n
-|  LIMIT 5;
+|  FETCH FIRST (5) ROWS WITH TIES;
 : null
 : null
 > query
@@ -57107,7 +57107,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 5;
+|  FETCH FIRST (5) ROWS WITH TIES;
 | ALTER INDEX r13.docs_body SET (deduplicate_items='on');
 | CREATE TRIGGER "parted_stamp" BEFORE INSERT OR UPDATE ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"()
 < ok 0 -
@@ -58362,7 +58362,7 @@
 |     docs.n
 |    FROM r13.docs
 |   ORDER BY docs.n
-|  LIMIT 5;
+|  FETCH FIRST (5) ROWS WITH TIES;
 : null
 : null
 > query
@@ -58885,7 +58885,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 5;
+|  FETCH FIRST (5) ROWS WITH TIES;
 | ALTER INDEX r13.docs_body SET (deduplicate_items='on');
 | CREATE TRIGGER "parted_stamp" BEFORE INSERT OR UPDATE ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"()
 < ok 0 -
@@ -60149,7 +60149,7 @@
 |     docs.n
 |    FROM r13.docs
 |   ORDER BY docs.n
-|  LIMIT 5;
+|  FETCH FIRST (5) ROWS WITH TIES;
 : null
 : null
 > query
@@ -64263,7 +64263,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 | ALTER INDEX r13.docs_body SET (deduplicate_items=off);
 | CREATE TRIGGER "parted_stamp" BEFORE INSERT ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"()
 < ok 0 -
@@ -65581,7 +65581,7 @@
 |     docs.n
 |    FROM r13.docs
 |   ORDER BY docs.n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 : null
 : null
 > query
@@ -66104,7 +66104,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 | ALTER INDEX r13.docs_body SET (deduplicate_items=off);
 | CREATE TRIGGER "parted_stamp" BEFORE INSERT ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"()
 < ok 0 -
@@ -67404,7 +67404,7 @@
 |     docs.n
 |    FROM r13.docs
 |   ORDER BY docs.n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 : null
 : null
 > query
@@ -67927,7 +67927,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 | ALTER INDEX r13.docs_body SET (deduplicate_items=off);
 | CREATE TRIGGER "parted_stamp" BEFORE INSERT ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"()
 < ok 0 -
@@ -69236,7 +69236,7 @@
 |     docs.n
 |    FROM r13.docs
 |   ORDER BY docs.n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 : null
 : null
 > query
@@ -73049,252 +73049,12 @@
 |  SELECT sum(spans.n) AS sum FROM r14.spans;
 | END;
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'] AS a,
+|     ('{"a": 1}'::jsonb)['a'] AS a,
 |     ranges
 |    FROM r14.spans
-< error
-| 42601 syntax error at or near "'a'"
-| position: 647
-> exec
-| DROP VIEW IF EXISTS "r14"."subscripted";
 < ok 0 -
-> exec
-|
-| DROP PROCEDURE "r14"."split"(integer);
-< ok 0 -
-> exec
-|
-| DROP FUNCTION "r14"."total"();
-< ok 0 -
-> exec
-|
-| CREATE PROCEDURE "r14"."split"("i" integer, OUT "a" integer, OUT "b" integer)
-| LANGUAGE plpgsql
-| AS $$ BEGIN a := i; b := i; END $$;
-< ok 0 -
-> exec
-|
-| CREATE OR REPLACE FUNCTION "r14"."twice"("i" integer)
-| RETURNS integer
-| LANGUAGE sql
-| IMMUTABLE
-| RETURN (i * 3);
-< ok 0 -
-> exec
-|
-| ALTER TABLE r14.spans ADD COLUMN more nummultirange;
-< ok 0 -
-> exec
-|
-| ALTER TABLE r14.spans ALTER COLUMN n TYPE bigint;
-< ok 0 -
-> exec
-|
-| CREATE FUNCTION "r14"."total"()
-| RETURNS numeric
-| LANGUAGE sql
-| BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
-| END;
-< ok 0 -
-> exec
-|
-| CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'] AS a,
-|     ranges
-|    FROM r14.spans
-< error
-| 42601 syntax error at or near "'a'"
-| position: 71
 
-== TestOutputsOnPG14/migration/r14/forward/metadata pg14#1
-> exec
-| CREATE SCHEMA r14;
-| CREATE TABLE r14.spans (id int PRIMARY KEY, ranges int4multirange, n int);
-| CREATE FUNCTION r14.twice(i int) RETURNS int LANGUAGE sql IMMUTABLE RETURN i * 2;
-| CREATE FUNCTION r14.total() RETURNS bigint LANGUAGE sql BEGIN ATOMIC SELECT sum(n) FROM r14.spans; END;
-| CREATE PROCEDURE r14.split(IN i int, OUT a int) LANGUAGE plpgsql AS $$ BEGIN a := i; END $$;
-| CREATE VIEW r14.subscripted AS SELECT id, ('{"a": 1}'::jsonb)['a'] AS a FROM r14.spans;
-|
-< ok 0 -
-> exec
-| DROP VIEW IF EXISTS "r14"."subscripted";
-| DROP PROCEDURE "r14"."split"(integer);
-| DROP FUNCTION "r14"."total"();
-| CREATE PROCEDURE "r14"."split"("i" integer, OUT "a" integer, OUT "b" integer)
-| LANGUAGE plpgsql
-| AS $$ BEGIN a := i; b := i; END $$;
-| CREATE OR REPLACE FUNCTION "r14"."twice"("i" integer)
-| RETURNS integer
-| LANGUAGE sql
-| IMMUTABLE
-| RETURN (i * 3);
-| ALTER TABLE r14.spans ADD COLUMN more nummultirange;
-| ALTER TABLE r14.spans ALTER COLUMN n TYPE bigint;
-| CREATE FUNCTION "r14"."total"()
-| RETURNS numeric
-| LANGUAGE sql
-| BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
-| END;
-| CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'::text] AS a,
-|     ranges
-|    FROM r14.spans
-< error
-| 42601 syntax error at or near "'a'"
-| position: 647
-> exec
-| DROP VIEW IF EXISTS "r14"."subscripted";
-< ok 0 -
-> exec
-|
-| DROP PROCEDURE "r14"."split"(integer);
-< ok 0 -
-> exec
-|
-| DROP FUNCTION "r14"."total"();
-< ok 0 -
-> exec
-|
-| CREATE PROCEDURE "r14"."split"("i" integer, OUT "a" integer, OUT "b" integer)
-| LANGUAGE plpgsql
-| AS $$ BEGIN a := i; b := i; END $$;
-< ok 0 -
-> exec
-|
-| CREATE OR REPLACE FUNCTION "r14"."twice"("i" integer)
-| RETURNS integer
-| LANGUAGE sql
-| IMMUTABLE
-| RETURN (i * 3);
-< ok 0 -
-> exec
-|
-| ALTER TABLE r14.spans ADD COLUMN more nummultirange;
-< ok 0 -
-> exec
-|
-| ALTER TABLE r14.spans ALTER COLUMN n TYPE bigint;
-< ok 0 -
-> exec
-|
-| CREATE FUNCTION "r14"."total"()
-| RETURNS numeric
-| LANGUAGE sql
-| BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
-| END;
-< ok 0 -
-> exec
-|
-| CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'::text] AS a,
-|     ranges
-|    FROM r14.spans
-< error
-| 42601 syntax error at or near "'a'"
-| position: 71
-
-== TestOutputsOnPG14/migration/r14/forward/sdl pg14#1
-> exec
-| CREATE SCHEMA r14;
-| CREATE TABLE r14.spans (id int PRIMARY KEY, ranges int4multirange, n int);
-| CREATE FUNCTION r14.twice(i int) RETURNS int LANGUAGE sql IMMUTABLE RETURN i * 2;
-| CREATE FUNCTION r14.total() RETURNS bigint LANGUAGE sql BEGIN ATOMIC SELECT sum(n) FROM r14.spans; END;
-| CREATE PROCEDURE r14.split(IN i int, OUT a int) LANGUAGE plpgsql AS $$ BEGIN a := i; END $$;
-| CREATE VIEW r14.subscripted AS SELECT id, ('{"a": 1}'::jsonb)['a'] AS a FROM r14.spans;
-|
-< ok 0 -
-> exec
-| DROP VIEW IF EXISTS "r14"."subscripted";
-| DROP PROCEDURE "r14"."split"(integer);
-| DROP FUNCTION "r14"."total"();
-| CREATE PROCEDURE "r14"."split"("i" integer, OUT "a" integer, OUT "b" integer)
-| LANGUAGE plpgsql
-| AS $$ BEGIN a := i; b := i; END $$;
-| CREATE OR REPLACE FUNCTION "r14"."twice"("i" integer)
-| RETURNS integer
-| LANGUAGE sql
-| IMMUTABLE
-| RETURN (i * 3);
-| ALTER TABLE r14.spans ADD COLUMN more nummultirange;
-| ALTER TABLE r14.spans ALTER COLUMN n TYPE bigint;
-| CREATE FUNCTION "r14"."total"()
-| RETURNS numeric
-| LANGUAGE sql
-| BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
-| END;
-| CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'::text] AS a,
-|     ranges
-|    FROM r14.spans
-< error
-| 42601 syntax error at or near "'a'"
-| position: 647
-> exec
-| DROP VIEW IF EXISTS "r14"."subscripted";
-< ok 0 -
-> exec
-|
-| DROP PROCEDURE "r14"."split"(integer);
-< ok 0 -
-> exec
-|
-| DROP FUNCTION "r14"."total"();
-< ok 0 -
-> exec
-|
-| CREATE PROCEDURE "r14"."split"("i" integer, OUT "a" integer, OUT "b" integer)
-| LANGUAGE plpgsql
-| AS $$ BEGIN a := i; b := i; END $$;
-< ok 0 -
-> exec
-|
-| CREATE OR REPLACE FUNCTION "r14"."twice"("i" integer)
-| RETURNS integer
-| LANGUAGE sql
-| IMMUTABLE
-| RETURN (i * 3);
-< ok 0 -
-> exec
-|
-| ALTER TABLE r14.spans ADD COLUMN more nummultirange;
-< ok 0 -
-> exec
-|
-| ALTER TABLE r14.spans ALTER COLUMN n TYPE bigint;
-< ok 0 -
-> exec
-|
-| CREATE FUNCTION "r14"."total"()
-| RETURNS numeric
-| LANGUAGE sql
-| BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
-| END;
-< ok 0 -
-> exec
-|
-| CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'::text] AS a,
-|     ranges
-|    FROM r14.spans
-< error
-| 42601 syntax error at or near "'a'"
-| position: 71
-
-== TestOutputsOnPG14/migration/r14/reverse pg14#1
-> exec
-| CREATE SCHEMA r14;
-| CREATE TABLE r14.spans (id int PRIMARY KEY, ranges int4multirange, n int);
-| CREATE FUNCTION r14.twice(i int) RETURNS int LANGUAGE sql IMMUTABLE RETURN i * 2;
-| CREATE FUNCTION r14.total() RETURNS bigint LANGUAGE sql BEGIN ATOMIC SELECT sum(n) FROM r14.spans; END;
-| CREATE PROCEDURE r14.split(IN i int, OUT a int) LANGUAGE plpgsql AS $$ BEGIN a := i; END $$;
-| CREATE VIEW r14.subscripted AS SELECT id, ('{"a": 1}'::jsonb)['a'] AS a FROM r14.spans;
-|
-< ok 0 -
+== TestOutputsOnPG14/migration/r14/forward/ddl pg14#2
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
 < result
@@ -73574,7 +73334,1713 @@
 | postgres
 < row
 : string
-| omni_m_r14_r_to
+| omni_release_corpus
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_dump
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_sdl_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_multi_file
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_start
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_testoutputsonpg14
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| postgres
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| template0
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| template1
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+> query
+| SHOW server_version_num
+< result
+< column "server_version_num" "TEXT"
+< row
+: string
+| 140025
+> query
+| SHOW search_path
+< result
+< column "search_path" "TEXT"
+< row
+: string
+| "$user", public
+> begin
+< ok
+> exec
+| SELECT pg_catalog.set_config('search_path', $1, true);
+: string
+|
+< ok 1 -
+> query
+|
+| SELECT
+| 	objid
+| FROM
+| 	pg_depend
+| WHERE
+| 	deptype = 'e'
+| ORDER BY objid
+|
+< result
+< column "objid" "OID"
+< row
+: int64 13865
+< row
+: int64 13866
+< row
+: int64 13867
+< row
+: int64 13868
+> query
+|
+| SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
+|        obj_description(oid, 'pg_namespace') as schema_comment
+| FROM pg_catalog.pg_namespace
+| WHERE nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND nspname NOT LIKE 'pg_temp%'
+|   AND nspname NOT LIKE 'pg_toast%'
+| ORDER BY nspname;
+|
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "schema_owner" "NAME"
+< column "schema_comment" "TEXT"
+< row
+: int64 2200
+: string
+| public
+: string
+| postgres
+: string
+| standard public schema
+< row
+: int64 4294968678
+: string
+| r14
+: string
+| postgres
+: null
+> query
+|
+| SELECT
+| 	nc.nspname AS table_schema,
+| 	c.relname AS table_name,
+| 	a.attname AS column_name,
+| 	CASE
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
+| 	END AS data_type,
+| 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
+| 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
+| 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
+| 	a.attnum AS ordinal_position,
+| 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
+| 	a.attgenerated AS generation_kind,
+| 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	co.collname AS collation_name,
+| 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
+| 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
+| 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
+| FROM pg_catalog.pg_attribute a
+| 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
+| 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
+| 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
+| 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
+| 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
+| WHERE a.attnum > 0
+| 	AND NOT a.attisdropped
+| 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
+| 	AND nc.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND nc.nspname NOT LIKE 'pg_temp%'
+| 	AND nc.nspname NOT LIKE 'pg_toast%'
+| ORDER BY nc.nspname, c.relname, a.attnum;
+< result
+< column "table_schema" "NAME"
+< column "table_name" "NAME"
+< column "column_name" "NAME"
+< column "data_type" "TEXT"
+< column "character_maximum_length" "INT4"
+< column "numeric_precision" "INT4"
+< column "numeric_scale" "INT4"
+< column "datetime_type" "TEXT"
+< column "ordinal_position" "INT2"
+< column "column_default" "TEXT"
+< column "generation_kind" "CHAR"
+< column "generation_expression" "TEXT"
+< column "is_nullable" "TEXT"
+< column "collation_name" "NAME"
+< column "collation_schema" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
+< column "identity_generation" "TEXT"
+< column "column_comment" "TEXT"
+< column "column_options" "TEXT"
+< column "inherited" "BOOL"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| ranges
+: string
+| int4multirange
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4multirange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| n
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| more
+: string
+| nummultirange
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| nummultirange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| a
+: string
+| jsonb
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| jsonb
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| ranges
+: string
+| int4multirange
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4multirange
+: null
+: null
+: string
+| []
+: bool false
+> query
+|
+| SELECT
+|   sc.nspname,
+|   cc.relname,
+|   sp.nspname,
+|   cp.relname
+| FROM
+|   pg_catalog.pg_inherits i
+|   left JOIN pg_catalog.pg_class cp ON cp.oid = i.inhparent
+|   left join pg_catalog.pg_class cc ON cc.oid = i.inhrelid
+|   left join pg_catalog.pg_namespace sp on cp.relnamespace = sp.oid
+|   left join pg_catalog.pg_namespace sc on cc.relnamespace = sc.oid
+| WHERE (cp.relkind = 'i' or cp.relkind = 'I') and (cc.relkind = 'i' or cc.relkind = 'I')
+| ORDER BY sc.nspname, cc.relname, sp.nspname, cp.relname
+|
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+> query
+|
+| SELECT 
+|     n.nspname as schema_name,
+|     t.relname as table_name,
+|     i.relname as index_name,
+|     am.amname as index_method,
+|     ix.indisunique as is_unique,
+|     ix.indisprimary as is_primary,
+|     pg_get_indexdef(i.oid) as index_definition,
+|     -- Get array of key expressions
+|     (SELECT array_agg(pg_get_indexdef(i.oid, k + 1, true) ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_expressions,
+|     (SELECT array_agg(op.opcname ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      JOIN pg_opclass op ON ix.indclass[k] = op.oid
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_opclass_names,
+|     (SELECT array_agg(op.opcdefault ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      JOIN pg_opclass op ON ix.indclass[k] = op.oid
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_opclass_defaults,
+|     -- Check if it's a constraint (primary key, unique, or exclude constraint)
+|     CASE
+|         WHEN ix.indisprimary THEN true
+|         WHEN EXISTS (
+|             SELECT 1 FROM pg_constraint c
+|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|         ) THEN true
+|         ELSE false
+|     END as is_constraint,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
+|     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
+| FROM pg_class i
+| JOIN pg_index ix ON i.oid = ix.indexrelid
+| JOIN pg_class t ON ix.indrelid = t.oid
+| JOIN pg_namespace n ON t.relnamespace = n.oid
+| JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.relname, i.relname;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "index_name" "NAME"
+< column "index_method" "NAME"
+< column "is_unique" "BOOL"
+< column "is_primary" "BOOL"
+< column "index_definition" "TEXT"
+< column "key_expressions" "_TEXT"
+< column "key_opclass_names" "_NAME"
+< column "key_opclass_defaults" "_BOOL"
+< column "is_constraint" "BOOL"
+< column "comment" "TEXT"
+< column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| spans_pkey
+: string
+| btree
+: bool true
+: bool true
+: string
+| CREATE UNIQUE INDEX spans_pkey ON r14.spans USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pn.nspname as schema_name,
+| 		pc.relname as table_name,
+| 		pt.tgname as trigger_name,
+| 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		obj_description(pt.oid) as trigger_comment
+| 	FROM pg_trigger as pt
+| 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
+| 		LEFT JOIN pg_namespace as pn ON pn.oid = pc.relnamespace
+| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information') AND pt.tgisinternal = false AND pt.tgparentid = 0
+| 	ORDER BY pn.nspname, pc.relname, pt.tgname;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "trigger_name" "NAME"
+< column "trigger_def" "TEXT"
+< column "trigger_comment" "TEXT"
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
+|         WHERE contype = 'c' and nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, con.conname
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "obj_description" "TEXT"
+< column "?column?" "BOOL"
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
+|         WHERE contype = 'x' and nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, con.conname
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	n.nspname AS fk_schema,
+| 	fk_cls.relname AS fk_table,
+| 	conname AS fk_name,
+| 	ref_nsp.nspname AS fk_ref_schema,
+| 	ref_cls.relname AS fk_ref_table,
+| 	confdeltype AS delete_option,
+| 	confupdtype AS update_option,
+| 	confmatchtype AS match_option,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
+| FROM
+| 	pg_constraint c
+| 	JOIN pg_namespace n ON n.oid = c.connamespace
+| 	JOIN pg_class fk_cls ON fk_cls.oid = c.conrelid
+| 	JOIN pg_namespace fk_nsp ON fk_nsp.oid = fk_cls.relnamespace
+| 	JOIN pg_class ref_cls ON ref_cls.oid = c.confrelid
+| 	JOIN pg_namespace ref_nsp ON ref_nsp.oid = ref_cls.relnamespace
+| WHERE
+| 	n.nspname NOT IN('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| 	AND c.contype = 'f'
+| 	AND c.conparentid = 0
+| ORDER BY fk_schema, fk_table, fk_name;
+< result
+< column "fk_schema" "NAME"
+< column "fk_table" "NAME"
+< column "fk_name" "NAME"
+< column "fk_ref_schema" "NAME"
+< column "fk_ref_table" "NAME"
+< column "delete_option" "CHAR"
+< column "update_option" "CHAR"
+< column "match_option" "CHAR"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
+< column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
+> query
+| SELECT
+| 		n.nspname AS foreign_table_schema,
+| 		c.relname AS foreign_table_name,
+| 		current_database() AS foreign_server_catalog,
+| 		s.srvname AS foreign_server_name
+| 	FROM pg_catalog.pg_foreign_table t
+| 		JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
+| 		JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 		JOIN pg_catalog.pg_foreign_server s ON s.oid = t.ftserver
+| 	WHERE c.relkind = 'f'
+| 	ORDER BY n.nspname, c.relname;
+< result
+< column "foreign_table_schema" "NAME"
+< column "foreign_table_name" "NAME"
+< column "foreign_server_catalog" "NAME"
+< column "foreign_server_name" "NAME"
+> query
+|
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
+| FROM pg_catalog.pg_foreign_table t
+| 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE c.relkind = 'f'
+| ORDER BY n.nspname, c.relname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "coalesce" "TEXT"
+< column "oid" "OID"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+> query
+|
+| 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
+| 		pg_table_size(pc.oid),
+| 		pg_indexes_size(pc.oid),
+| 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
+| 		obj_description(pc.oid) AS comment,
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
+| 	FROM pg_catalog.pg_tables tbl
+| 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
+| 	WHERE tbl.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND tbl.schemaname NOT LIKE 'pg_temp%'
+| 	  AND tbl.schemaname NOT LIKE 'pg_toast%' AND pc.relispartition IS FALSE
+| 	ORDER BY tbl.schemaname, tbl.tablename;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "tablename" "NAME"
+< column "pg_table_size" "INT8"
+< column "pg_indexes_size" "INT8"
+< column "estimate" "INT8"
+< column "comment" "TEXT"
+< column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
+< row
+: int64 4294968679
+: string
+| r14
+: string
+| spans
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+> query
+|
+| SELECT
+| 	n.nspname AS schema_name,
+| 	c.relname AS table_name,
+| 	i2.nspname AS inh_schema_name,
+| 	i2.relname AS inh_table_name,
+| 	i2.partstrat AS partition_type,
+| 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
+| 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
+| FROM
+| 	pg_catalog.pg_class c
+| 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+|     LEFT JOIN (
+| 		pg_inherits i 
+| 		INNER JOIN pg_class c2 ON i.inhparent = c2.oid 
+| 		LEFT JOIN pg_namespace n2 ON n2.oid = c2.relnamespace
+| 		LEFT JOIN pg_partitioned_table p ON p.partrelid = c2.oid
+| 	) i2 ON i2.inhrelid = c.oid 
+| WHERE
+| 	((c.relkind = 'r'::"char") OR (c.relkind = 'f'::"char") OR (c.relkind = 'p'::"char"))
+| 	AND c.relispartition IS TRUE 
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY c.oid;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "inh_schema_name" "NAME"
+< column "inh_table_name" "NAME"
+< column "partition_type" "CHAR"
+< column "rel_part_bound" "TEXT"
+< column "part_key_def" "TEXT"
+< column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
+> query
+|
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| FROM pg_catalog.pg_views v
+| 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
+| WHERE v.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND v.schemaname NOT LIKE 'pg_temp%'
+|   AND v.schemaname NOT LIKE 'pg_toast%'
+| ORDER BY v.schemaname, v.viewname;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "viewname" "NAME"
+< column "definition" "TEXT"
+< column "obj_description" "TEXT"
+< column "upper" "TEXT"
+< row
+: int64 4294968680
+: string
+| r14
+: string
+| subscripted
+: string
+|  SELECT spans.id,
+|     ('{"a": 1}'::jsonb)['a'::text] AS a,
+|     spans.ranges
+|    FROM r14.spans;
+: null
+: null
+> query
+|
+| 		SELECT source_ns.nspname as source_schema,
+| 			source_table.relname as source_table,
+| 			COALESCE(pg_attribute.attname, '') as column_name
+| 		FROM pg_depend
+| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 				AND pg_depend.refobjsubid = pg_attribute.attnum
+| 				AND pg_attribute.attnum > 0
+| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| 		WHERE
+| 			dependency_ns.nspname = $1
+| 			AND dependency_view.relname = $2
+| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 			AND source_table.oid <> dependency_view.oid
+| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 			AND pg_rewrite.ev_type = '1'
+| 		ORDER BY 1,2,3;
+| 	
+: string
+| r14
+: string
+| subscripted
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| id
+< row
+: string
+| r14
+: string
+| spans
+: string
+| ranges
+> query
+|
+| 		WITH rule_data AS (
+| 			SELECT
+| 				n.nspname AS schema_name,
+| 				c.relname AS table_name,
+| 				r.rulename AS rule_name,
+| 				r.ev_type,
+| 				r.is_instead,
+| 				r.ev_enabled,
+| 				pg_get_ruledef(r.oid, true) AS definition
+| 			FROM pg_rewrite r
+| 			JOIN pg_class c ON c.oid = r.ev_class
+| 			JOIN pg_namespace n ON n.oid = c.relnamespace
+| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		)
+| 		SELECT
+| 			schema_name,
+| 			table_name,
+| 			rule_name,
+| 			CASE ev_type
+| 				WHEN '1' THEN 'SELECT'
+| 				WHEN '2' THEN 'UPDATE'
+| 				WHEN '3' THEN 'INSERT'
+| 				WHEN '4' THEN 'DELETE'
+| 			END AS event,
+| 			is_instead,
+| 			ev_enabled != 'D' AS is_enabled,
+| 			CASE
+| 				WHEN position(' WHERE ' IN definition) > 0
+| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
+| 					trim(substring(
+| 						definition
+| 						FROM position(' WHERE ' IN definition) + 7
+| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
+| 					))
+| 				ELSE NULL
+| 			END AS condition,
+| 			definition
+| 		FROM rule_data
+| 		ORDER BY schema_name, table_name, rule_name;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "rule_name" "NAME"
+< column "event" "TEXT"
+< column "is_instead" "BOOL"
+< column "is_enabled" "BOOL"
+< column "condition" "TEXT"
+< column "definition" "TEXT"
+> query
+|
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
+| FROM pg_catalog.pg_matviews m
+| 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
+| WHERE m.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND m.schemaname NOT LIKE 'pg_temp%'
+|   AND m.schemaname NOT LIKE 'pg_toast%'
+| ORDER BY m.schemaname, m.matviewname;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "matviewname" "NAME"
+< column "definition" "TEXT"
+< column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
+> query
+|
+| select
+| 	p.oid as function_oid,
+| 	pt.typrelid as table_oid
+| from pg_proc p
+| 	left join pg_depend d on p.oid = d.objid
+| 	left join pg_type pt on d.refobjid = pt.oid
+| 	left join pg_namespace n on p.pronamespace = n.oid
+| where n.nspname not in ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+|   AND p.prokind <> 'a'
+|   AND pt.typrelid IS NOT NULL
+| order by function_oid, table_oid
+|
+< result
+< column "function_oid" "OID"
+< column "table_oid" "OID"
+> query
+|
+| select p.oid, n.nspname as function_schema,
+| 	p.proname as function_name,
+| 	pg_catalog.pg_get_function_identity_arguments(p.oid) as arguments,
+| 	case when l.lanname = 'internal' then p.prosrc
+| 			else pg_get_functiondef(p.oid)
+| 			end as definition,
+| 	pg_catalog.obj_description(p.oid) as comment
+| from pg_proc p
+| left join pg_namespace n on p.pronamespace = n.oid
+| left join pg_language l on p.prolang = l.oid
+| left join pg_type t on t.oid = p.prorettype
+| where n.nspname not in ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+|   AND p.prokind <> 'a'
+|   AND p.oid NOT IN (
+| 	SELECT d.objid
+| 	FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_proc'::regclass
+| 		AND d.refclassid = 'pg_type'::regclass
+| 		AND d.deptype = 'i'
+| 		AND d.refobjid IN (
+| 			SELECT rngtypid FROM pg_catalog.pg_range
+| 			UNION SELECT rngmultitypid FROM pg_catalog.pg_range WHERE rngmultitypid <> 0
+| 		)
+|   )
+| order by function_schema, function_name, arguments;
+< result
+< column "oid" "OID"
+< column "function_schema" "NAME"
+< column "function_name" "NAME"
+< column "arguments" "TEXT"
+< column "definition" "TEXT"
+< column "comment" "TEXT"
+< row
+: int64 4294968681
+: string
+| r14
+: string
+| split
+: string
+| IN i integer, OUT a integer, OUT b integer
+: string
+| CREATE OR REPLACE PROCEDURE r14.split(IN i integer, OUT a integer, OUT b integer)
+|  LANGUAGE plpgsql
+| AS $procedure$ BEGIN a := i; b := i; END $procedure$
+|
+: null
+< row
+: int64 4294968682
+: string
+| r14
+: string
+| total
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION r14.total()
+|  RETURNS numeric
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  SELECT sum(spans.n) AS sum
+|     FROM r14.spans;
+| END
+|
+: null
+< row
+: int64 4294968683
+: string
+| r14
+: string
+| twice
+: string
+| i integer
+: string
+| CREATE OR REPLACE FUNCTION r14.twice(i integer)
+|  RETURNS integer
+|  LANGUAGE sql
+|  IMMUTABLE
+| RETURN (i * 3)
+|
+: null
+> query
+|
+| 	SELECT
+| 		c.oid,
+| 		refobjid AS owning_tab,
+| 		refobjsubid AS owning_col
+| 	FROM pg_class c
+|   		LEFT JOIN pg_depend d ON
+|   			(c.relkind =  'S' AND
+|                 d.classid = 'pg_class'::regclass AND d.objid = c.oid AND
+|                 d.objsubid = 0 AND
+|                 d.refclassid = 'pg_class'::regclass AND d.deptype IN ('a', 'i'))
+| 	WHERE refobjid is NOT NULL and refobjsubid is NOT NULL
+| 	ORDER BY c.oid;
+< result
+< column "oid" "OID"
+< column "owning_tab" "OID"
+< column "owning_col" "INT4"
+> query
+|
+| 	SELECT
+| 		pc.oid,
+| 		s.schemaname,
+| 		s.sequencename,
+| 		s.data_type,
+| 		s.start_value,
+| 		s.min_value,
+| 		s.max_value,
+| 		s.increment_by,
+| 		s.cycle,
+| 		s.cache_size,
+| 		s.last_value,
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
+| 	FROM pg_sequences s
+| 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
+| 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
+| 	WHERE s.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND s.schemaname NOT LIKE 'pg_temp%%'
+| 	  AND s.schemaname NOT LIKE 'pg_toast%%'
+| 	ORDER BY s.schemaname, s.sequencename;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "sequencename" "NAME"
+< column "data_type" "-"
+< column "start_value" "INT8"
+< column "min_value" "INT8"
+< column "max_value" "INT8"
+< column "increment_by" "INT8"
+< column "cycle" "BOOL"
+< column "cache_size" "INT8"
+< column "last_value" "INT8"
+< column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
+> query
+|
+| 		SELECT e.extname, e.extversion, n.nspname, c.description
+| 		FROM pg_catalog.pg_extension e
+| 		LEFT JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace
+| 		LEFT JOIN pg_catalog.pg_description c ON c.objoid = e.oid AND c.classoid = 'pg_catalog.pg_extension'::pg_catalog.regclass
+| 		WHERE n.nspname != 'pg_catalog'
+| 		ORDER BY e.extname;
+< result
+< column "extname" "NAME"
+< column "extversion" "TEXT"
+< column "nspname" "NAME"
+< column "description" "TEXT"
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pn.nspname as schema_name,
+| 		pt.typname as enum_name,
+| 		pe.enumlabel as enum_value,
+| 		pg_catalog.obj_description(pt.oid) as enum_comment
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND pn.nspname NOT LIKE 'pg_temp%'
+| 	  AND pn.nspname NOT LIKE 'pg_toast%'
+| 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "enum_name" "NAME"
+< column "enum_value" "NAME"
+< column "enum_comment" "TEXT"
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pc.oid,
+| 		pn.nspname AS schema_name,
+| 		pt.typname AS type_name,
+| 		pg_catalog.obj_description(pt.oid) AS type_comment,
+| 		a.attname AS attribute_name,
+| 		CASE
+| 			WHEN en.nspname IS NOT NULL
+| 				AND en.nspname NOT IN ('pg_catalog', 'information_schema')
+| 				AND position(quote_ident(en.nspname) || '.' IN pg_catalog.format_type(a.atttypid, a.atttypmod)) <> 1
+| 			THEN quote_ident(en.nspname) || '.' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 			ELSE pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 		END AS attribute_type,
+| 		CASE
+| 			WHEN co.collname IS NULL THEN NULL
+| 			WHEN nco.nspname <> 'pg_catalog' THEN quote_ident(nco.nspname) || '.' || quote_ident(co.collname)
+| 			ELSE quote_ident(co.collname)
+| 		END AS attribute_collation,
+| 		pg_catalog.col_description(pc.oid, a.attnum) AS attribute_comment
+| 	FROM pg_type pt
+| 		JOIN pg_class pc ON pc.oid = pt.typrelid AND pc.relkind = 'c'
+| 		JOIN pg_namespace pn ON pn.oid = pt.typnamespace
+| 		LEFT JOIN pg_attribute a ON a.attrelid = pc.oid AND a.attnum > 0 AND NOT a.attisdropped
+| 		LEFT JOIN pg_type at ON at.oid = a.atttypid
+| 		LEFT JOIN pg_type et ON et.oid = CASE WHEN at.typlen = -1 AND at.typelem <> 0 THEN at.typelem ELSE at.oid END
+| 		LEFT JOIN pg_namespace en ON en.oid = et.typnamespace
+| 		LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
+| 			ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 	WHERE pn.nspname NOT LIKE 'pg_temp%'
+| 	  AND pn.nspname NOT LIKE 'pg_toast%'
+| 	ORDER BY pn.nspname, pt.typname, a.attnum;
+< result
+< column "oid" "OID"
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "type_name" "NAME"
+< column "type_comment" "TEXT"
+< column "attribute_name" "NAME"
+< column "attribute_type" "TEXT"
+< column "attribute_collation" "TEXT"
+< column "attribute_comment" "TEXT"
+> query
+|
+| SELECT
+| 	c.oid,
+| 	n.nspname AS collation_schema,
+| 	c.collname AS collation_name,
+| 	c.collprovider AS provider,
+| 	c.collcollate AS lc_collate,
+| 	c.collctype AS lc_ctype,
+| 	CASE WHEN c.collprovider = 'i' THEN c.collcollate END AS locale,
+| 	c.collisdeterministic AS deterministic,
+| 	NULL AS rules,
+| 	pg_catalog.obj_description(c.oid, 'pg_collation') AS comment
+| FROM pg_catalog.pg_collation c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.collnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| 	AND (c.collencoding = -1
+| 		OR c.collencoding = (SELECT d.encoding FROM pg_catalog.pg_database d WHERE d.datname = pg_catalog.current_database()))
+| ORDER BY n.nspname, c.collname;
+< result
+< column "oid" "OID"
+< column "collation_schema" "NAME"
+< column "collation_name" "NAME"
+< column "provider" "CHAR"
+< column "lc_collate" "NAME"
+< column "lc_ctype" "NAME"
+< column "locale" "NAME"
+< column "deterministic" "BOOL"
+< column "rules" "TEXT"
+< column "comment" "TEXT"
+> query
+|
+| SELECT
+| 	r.rngtypid AS oid,
+| 	n.nspname AS schema_name,
+| 	t.typname AS type_name,
+| 	pg_catalog.format_type(r.rngsubtype, NULL) AS subtype,
+| 	CASE WHEN o.opcdefault THEN NULL ELSE quote_ident(opc_n.nspname) || '.' || quote_ident(o.opcname) END AS subtype_opclass,
+| 	CASE WHEN r.rngcollation <> 0 AND r.rngcollation <> st.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END AS collation,
+| 	NULLIF(r.rngcanonical, 0)::regproc::text AS canonical,
+| 	NULLIF(r.rngsubdiff, 0)::regproc::text AS subtype_diff,
+| 	CASE WHEN r.rngmultitypid <> 0 THEN pg_catalog.format_type(r.rngmultitypid, NULL) END AS multirange_name,
+| 	pg_catalog.obj_description(r.rngtypid, 'pg_type') AS comment
+| FROM pg_catalog.pg_range r
+| 	JOIN pg_catalog.pg_type t ON t.oid = r.rngtypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type st ON st.oid = r.rngsubtype
+| 	LEFT JOIN pg_catalog.pg_opclass o ON o.oid = r.rngsubopc
+| 	LEFT JOIN pg_catalog.pg_namespace opc_n ON opc_n.oid = o.opcnamespace
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = r.rngcollation
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "type_name" "NAME"
+< column "subtype" "TEXT"
+< column "subtype_opclass" "TEXT"
+< column "collation" "TEXT"
+< column "canonical" "TEXT"
+< column "subtype_diff" "TEXT"
+< column "multirange_name" "TEXT"
+< column "comment" "TEXT"
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+> query
+|
+| 	SELECT
+| 		et.oid,
+| 		et.evtname AS trigger_name,
+| 		et.evtevent AS event_type,
+| 		et.evttags AS tags,
+| 		n.nspname AS function_schema,
+| 		p.proname AS function_name,
+| 		et.evtenabled AS enabled,
+| 		obj_description(et.oid, 'pg_event_trigger') AS comment
+| 	FROM pg_event_trigger et
+| 	JOIN pg_proc p ON et.evtfoid = p.oid
+| 	JOIN pg_namespace n ON p.pronamespace = n.oid
+| 	ORDER BY et.evtname;
+< result
+< column "oid" "OID"
+< column "trigger_name" "NAME"
+< column "event_type" "NAME"
+< column "tags" "_TEXT"
+< column "function_schema" "NAME"
+< column "function_name" "NAME"
+< column "enabled" "CHAR"
+< column "comment" "TEXT"
+> query
+|
+| SELECT w.fdwname,
+| 	COALESCE(CASE WHEN w.fdwhandler = 0 THEN '' ELSE w.fdwhandler::regproc::text END, ''),
+| 	COALESCE(CASE WHEN w.fdwvalidator = 0 THEN '' ELSE w.fdwvalidator::regproc::text END, ''),
+| 	COALESCE(array_to_json(w.fdwoptions)::text, '[]')
+| FROM pg_catalog.pg_foreign_data_wrapper w
+| WHERE NOT EXISTS (
+| 	SELECT 1 FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_catalog.pg_foreign_data_wrapper'::regclass
+| 		AND d.objid = w.oid AND d.deptype = 'e'
+| )
+| ORDER BY w.fdwname;
+< result
+< column "fdwname" "NAME"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT s.srvname, w.fdwname, COALESCE(array_to_json(s.srvoptions)::text, '[]'), s.srvtype, s.srvversion
+| FROM pg_catalog.pg_foreign_server s
+| 	JOIN pg_catalog.pg_foreign_data_wrapper w ON w.oid = s.srvfdw
+| WHERE NOT EXISTS (
+| 	SELECT 1 FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_catalog.pg_foreign_server'::regclass
+| 		AND d.objid = s.oid AND d.deptype = 'e'
+| )
+| ORDER BY s.srvname;
+< result
+< column "srvname" "NAME"
+< column "fdwname" "NAME"
+< column "coalesce" "TEXT"
+< column "srvtype" "TEXT"
+< column "srvversion" "TEXT"
+> commit
+< ok
+
+== TestOutputsOnPG14/migration/r14/forward/metadata pg14#1
+> exec
+| CREATE SCHEMA r14;
+| CREATE TABLE r14.spans (id int PRIMARY KEY, ranges int4multirange, n int);
+| CREATE FUNCTION r14.twice(i int) RETURNS int LANGUAGE sql IMMUTABLE RETURN i * 2;
+| CREATE FUNCTION r14.total() RETURNS bigint LANGUAGE sql BEGIN ATOMIC SELECT sum(n) FROM r14.spans; END;
+| CREATE PROCEDURE r14.split(IN i int, OUT a int) LANGUAGE plpgsql AS $$ BEGIN a := i; END $$;
+| CREATE VIEW r14.subscripted AS SELECT id, ('{"a": 1}'::jsonb)['a'] AS a FROM r14.spans;
+|
+< ok 0 -
+> exec
+| DROP VIEW IF EXISTS "r14"."subscripted";
+| DROP PROCEDURE "r14"."split"(integer);
+| DROP FUNCTION "r14"."total"();
+| CREATE PROCEDURE "r14"."split"("i" integer, OUT "a" integer, OUT "b" integer)
+| LANGUAGE plpgsql
+| AS $$ BEGIN a := i; b := i; END $$;
+| CREATE OR REPLACE FUNCTION "r14"."twice"("i" integer)
+| RETURNS integer
+| LANGUAGE sql
+| IMMUTABLE
+| RETURN (i * 3);
+| ALTER TABLE r14.spans ADD COLUMN more nummultirange;
+| ALTER TABLE r14.spans ALTER COLUMN n TYPE bigint;
+| CREATE FUNCTION "r14"."total"()
+| RETURNS numeric
+| LANGUAGE sql
+| BEGIN ATOMIC
+|  SELECT sum(spans.n) AS sum FROM r14.spans;
+| END;
+| CREATE VIEW "r14"."subscripted" AS  SELECT id,
+|     ('{"a": 1}'::jsonb)['a'::text] AS a,
+|     ranges
+|    FROM r14.spans
+< ok 0 -
+
+== TestOutputsOnPG14/migration/r14/forward/metadata pg14#2
+> query
+| SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
+< result
+< column "datname" "NAME"
+< column "pg_encoding_to_char" "NAME"
+< column "datcollate" "NAME"
+< column "db_owner" "NAME"
+< row
+: string
+| omni_m_enum_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_to
 : string
 | UTF8
 : string
@@ -73900,9 +75366,9 @@
 : string
 | n
 : string
-| integer
+| bigint
 : null
-: int64 32
+: int64 64
 : int64 0
 : null
 : int64 3
@@ -73917,7 +75383,38 @@
 : string
 | pg_catalog
 : string
-| int4
+| int8
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| more
+: string
+| nummultirange
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| nummultirange
 : null
 : null
 : string
@@ -73980,6 +75477,37 @@
 | pg_catalog
 : string
 | jsonb
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| ranges
+: string
+| int4multirange
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4multirange
 : null
 : null
 : string
@@ -74400,7 +75928,8 @@
 | subscripted
 : string
 |  SELECT spans.id,
-|     ('{"a": 1}'::jsonb)['a'::text] AS a
+|     ('{"a": 1}'::jsonb)['a'::text] AS a,
+|     spans.ranges
 |    FROM r14.spans;
 : null
 : null
@@ -74442,6 +75971,13 @@
 | spans
 : string
 | id
+< row
+: string
+| r14
+: string
+| spans
+: string
+| ranges
 > query
 |
 | 		WITH rule_data AS (
@@ -74575,11 +76111,11 @@
 : string
 | split
 : string
-| IN i integer, OUT a integer
+| IN i integer, OUT a integer, OUT b integer
 : string
-| CREATE OR REPLACE PROCEDURE r14.split(IN i integer, OUT a integer)
+| CREATE OR REPLACE PROCEDURE r14.split(IN i integer, OUT a integer, OUT b integer)
 |  LANGUAGE plpgsql
-| AS $procedure$ BEGIN a := i; END $procedure$
+| AS $procedure$ BEGIN a := i; b := i; END $procedure$
 |
 : null
 < row
@@ -74592,7 +76128,7 @@
 |
 : string
 | CREATE OR REPLACE FUNCTION r14.total()
-|  RETURNS bigint
+|  RETURNS numeric
 |  LANGUAGE sql
 | BEGIN ATOMIC
 |  SELECT sum(spans.n) AS sum
@@ -74613,7 +76149,7 @@
 |  RETURNS integer
 |  LANGUAGE sql
 |  IMMUTABLE
-| RETURN (i * 2)
+| RETURN (i * 3)
 |
 : null
 > query
@@ -74930,16 +76466,43 @@
 > commit
 < ok
 
-== TestOutputsOnPG14/migration/r14/reverse pg14#2
+== TestOutputsOnPG14/migration/r14/forward/sdl pg14#1
 > exec
 | CREATE SCHEMA r14;
-| CREATE TABLE r14.spans (id int PRIMARY KEY, ranges int4multirange, n bigint, more nummultirange);
-| CREATE FUNCTION r14.twice(i int) RETURNS int LANGUAGE sql IMMUTABLE RETURN i * 3;
-| CREATE FUNCTION r14.total() RETURNS numeric LANGUAGE sql BEGIN ATOMIC SELECT sum(n) FROM r14.spans; END;
-| CREATE PROCEDURE r14.split(IN i int, OUT a int, OUT b int) LANGUAGE plpgsql AS $$ BEGIN a := i; b := i; END $$;
-| CREATE VIEW r14.subscripted AS SELECT id, ('{"a": 1}'::jsonb)['a'] AS a, ranges FROM r14.spans;
+| CREATE TABLE r14.spans (id int PRIMARY KEY, ranges int4multirange, n int);
+| CREATE FUNCTION r14.twice(i int) RETURNS int LANGUAGE sql IMMUTABLE RETURN i * 2;
+| CREATE FUNCTION r14.total() RETURNS bigint LANGUAGE sql BEGIN ATOMIC SELECT sum(n) FROM r14.spans; END;
+| CREATE PROCEDURE r14.split(IN i int, OUT a int) LANGUAGE plpgsql AS $$ BEGIN a := i; END $$;
+| CREATE VIEW r14.subscripted AS SELECT id, ('{"a": 1}'::jsonb)['a'] AS a FROM r14.spans;
 |
 < ok 0 -
+> exec
+| DROP VIEW IF EXISTS "r14"."subscripted";
+| DROP PROCEDURE "r14"."split"(integer);
+| DROP FUNCTION "r14"."total"();
+| CREATE PROCEDURE "r14"."split"("i" integer, OUT "a" integer, OUT "b" integer)
+| LANGUAGE plpgsql
+| AS $$ BEGIN a := i; b := i; END $$;
+| CREATE OR REPLACE FUNCTION "r14"."twice"("i" integer)
+| RETURNS integer
+| LANGUAGE sql
+| IMMUTABLE
+| RETURN (i * 3);
+| ALTER TABLE r14.spans ADD COLUMN more nummultirange;
+| ALTER TABLE r14.spans ALTER COLUMN n TYPE bigint;
+| CREATE FUNCTION "r14"."total"()
+| RETURNS numeric
+| LANGUAGE sql
+| BEGIN ATOMIC
+|  SELECT sum(spans.n) AS sum FROM r14.spans;
+| END;
+| CREATE VIEW "r14"."subscripted" AS  SELECT id,
+|     ('{"a": 1}'::jsonb)['a'::text] AS a,
+|     ranges
+|    FROM r14.spans
+< ok 0 -
+
+== TestOutputsOnPG14/migration/r14/forward/sdl pg14#2
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
 < result
@@ -75174,15 +76737,6 @@
 | postgres
 < row
 : string
-| omni_m_r14_f_ddl
-: string
-| UTF8
-: string
-| en_US.utf8
-: string
-| postgres
-< row
-: string
 | omni_m_r14_f_from
 : string
 | UTF8
@@ -75211,24 +76765,6 @@
 < row
 : string
 | omni_m_r14_f_to
-: string
-| UTF8
-: string
-| en_US.utf8
-: string
-| postgres
-< row
-: string
-| omni_m_r14_r_from
-: string
-| UTF8
-: string
-| en_US.utf8
-: string
-| postgres
-< row
-: string
-| omni_m_r14_r_to
 : string
 | UTF8
 : string
@@ -76654,6 +78190,3375 @@
 > commit
 < ok
 
+== TestOutputsOnPG14/migration/r14/reverse pg14#1
+> exec
+| CREATE SCHEMA r14;
+| CREATE TABLE r14.spans (id int PRIMARY KEY, ranges int4multirange, n int);
+| CREATE FUNCTION r14.twice(i int) RETURNS int LANGUAGE sql IMMUTABLE RETURN i * 2;
+| CREATE FUNCTION r14.total() RETURNS bigint LANGUAGE sql BEGIN ATOMIC SELECT sum(n) FROM r14.spans; END;
+| CREATE PROCEDURE r14.split(IN i int, OUT a int) LANGUAGE plpgsql AS $$ BEGIN a := i; END $$;
+| CREATE VIEW r14.subscripted AS SELECT id, ('{"a": 1}'::jsonb)['a'] AS a FROM r14.spans;
+|
+< ok 0 -
+> query
+| SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
+< result
+< column "datname" "NAME"
+< column "pg_encoding_to_char" "NAME"
+< column "datcollate" "NAME"
+< column "db_owner" "NAME"
+< row
+: string
+| omni_m_enum_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_corpus
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_dump
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_sdl_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_multi_file
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_start
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_testoutputsonpg14
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| postgres
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| template0
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| template1
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+> query
+| SHOW server_version_num
+< result
+< column "server_version_num" "TEXT"
+< row
+: string
+| 140025
+> query
+| SHOW search_path
+< result
+< column "search_path" "TEXT"
+< row
+: string
+| "$user", public
+> begin
+< ok
+> exec
+| SELECT pg_catalog.set_config('search_path', $1, true);
+: string
+|
+< ok 1 -
+> query
+|
+| SELECT
+| 	objid
+| FROM
+| 	pg_depend
+| WHERE
+| 	deptype = 'e'
+| ORDER BY objid
+|
+< result
+< column "objid" "OID"
+< row
+: int64 13865
+< row
+: int64 13866
+< row
+: int64 13867
+< row
+: int64 13868
+> query
+|
+| SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
+|        obj_description(oid, 'pg_namespace') as schema_comment
+| FROM pg_catalog.pg_namespace
+| WHERE nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND nspname NOT LIKE 'pg_temp%'
+|   AND nspname NOT LIKE 'pg_toast%'
+| ORDER BY nspname;
+|
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "schema_owner" "NAME"
+< column "schema_comment" "TEXT"
+< row
+: int64 2200
+: string
+| public
+: string
+| postgres
+: string
+| standard public schema
+< row
+: int64 4294968684
+: string
+| r14
+: string
+| postgres
+: null
+> query
+|
+| SELECT
+| 	nc.nspname AS table_schema,
+| 	c.relname AS table_name,
+| 	a.attname AS column_name,
+| 	CASE
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
+| 	END AS data_type,
+| 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
+| 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
+| 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
+| 	a.attnum AS ordinal_position,
+| 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
+| 	a.attgenerated AS generation_kind,
+| 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	co.collname AS collation_name,
+| 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
+| 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
+| 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
+| FROM pg_catalog.pg_attribute a
+| 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
+| 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
+| 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
+| 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
+| 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
+| WHERE a.attnum > 0
+| 	AND NOT a.attisdropped
+| 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
+| 	AND nc.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND nc.nspname NOT LIKE 'pg_temp%'
+| 	AND nc.nspname NOT LIKE 'pg_toast%'
+| ORDER BY nc.nspname, c.relname, a.attnum;
+< result
+< column "table_schema" "NAME"
+< column "table_name" "NAME"
+< column "column_name" "NAME"
+< column "data_type" "TEXT"
+< column "character_maximum_length" "INT4"
+< column "numeric_precision" "INT4"
+< column "numeric_scale" "INT4"
+< column "datetime_type" "TEXT"
+< column "ordinal_position" "INT2"
+< column "column_default" "TEXT"
+< column "generation_kind" "CHAR"
+< column "generation_expression" "TEXT"
+< column "is_nullable" "TEXT"
+< column "collation_name" "NAME"
+< column "collation_schema" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
+< column "identity_generation" "TEXT"
+< column "column_comment" "TEXT"
+< column "column_options" "TEXT"
+< column "inherited" "BOOL"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| ranges
+: string
+| int4multirange
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4multirange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| n
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| a
+: string
+| jsonb
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| jsonb
+: null
+: null
+: string
+| []
+: bool false
+> query
+|
+| SELECT
+|   sc.nspname,
+|   cc.relname,
+|   sp.nspname,
+|   cp.relname
+| FROM
+|   pg_catalog.pg_inherits i
+|   left JOIN pg_catalog.pg_class cp ON cp.oid = i.inhparent
+|   left join pg_catalog.pg_class cc ON cc.oid = i.inhrelid
+|   left join pg_catalog.pg_namespace sp on cp.relnamespace = sp.oid
+|   left join pg_catalog.pg_namespace sc on cc.relnamespace = sc.oid
+| WHERE (cp.relkind = 'i' or cp.relkind = 'I') and (cc.relkind = 'i' or cc.relkind = 'I')
+| ORDER BY sc.nspname, cc.relname, sp.nspname, cp.relname
+|
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+> query
+|
+| SELECT 
+|     n.nspname as schema_name,
+|     t.relname as table_name,
+|     i.relname as index_name,
+|     am.amname as index_method,
+|     ix.indisunique as is_unique,
+|     ix.indisprimary as is_primary,
+|     pg_get_indexdef(i.oid) as index_definition,
+|     -- Get array of key expressions
+|     (SELECT array_agg(pg_get_indexdef(i.oid, k + 1, true) ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_expressions,
+|     (SELECT array_agg(op.opcname ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      JOIN pg_opclass op ON ix.indclass[k] = op.oid
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_opclass_names,
+|     (SELECT array_agg(op.opcdefault ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      JOIN pg_opclass op ON ix.indclass[k] = op.oid
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_opclass_defaults,
+|     -- Check if it's a constraint (primary key, unique, or exclude constraint)
+|     CASE
+|         WHEN ix.indisprimary THEN true
+|         WHEN EXISTS (
+|             SELECT 1 FROM pg_constraint c
+|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|         ) THEN true
+|         ELSE false
+|     END as is_constraint,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
+|     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
+| FROM pg_class i
+| JOIN pg_index ix ON i.oid = ix.indexrelid
+| JOIN pg_class t ON ix.indrelid = t.oid
+| JOIN pg_namespace n ON t.relnamespace = n.oid
+| JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.relname, i.relname;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "index_name" "NAME"
+< column "index_method" "NAME"
+< column "is_unique" "BOOL"
+< column "is_primary" "BOOL"
+< column "index_definition" "TEXT"
+< column "key_expressions" "_TEXT"
+< column "key_opclass_names" "_NAME"
+< column "key_opclass_defaults" "_BOOL"
+< column "is_constraint" "BOOL"
+< column "comment" "TEXT"
+< column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| spans_pkey
+: string
+| btree
+: bool true
+: bool true
+: string
+| CREATE UNIQUE INDEX spans_pkey ON r14.spans USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pn.nspname as schema_name,
+| 		pc.relname as table_name,
+| 		pt.tgname as trigger_name,
+| 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		obj_description(pt.oid) as trigger_comment
+| 	FROM pg_trigger as pt
+| 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
+| 		LEFT JOIN pg_namespace as pn ON pn.oid = pc.relnamespace
+| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information') AND pt.tgisinternal = false AND pt.tgparentid = 0
+| 	ORDER BY pn.nspname, pc.relname, pt.tgname;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "trigger_name" "NAME"
+< column "trigger_def" "TEXT"
+< column "trigger_comment" "TEXT"
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
+|         WHERE contype = 'c' and nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, con.conname
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "obj_description" "TEXT"
+< column "?column?" "BOOL"
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
+|         WHERE contype = 'x' and nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, con.conname
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	n.nspname AS fk_schema,
+| 	fk_cls.relname AS fk_table,
+| 	conname AS fk_name,
+| 	ref_nsp.nspname AS fk_ref_schema,
+| 	ref_cls.relname AS fk_ref_table,
+| 	confdeltype AS delete_option,
+| 	confupdtype AS update_option,
+| 	confmatchtype AS match_option,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
+| FROM
+| 	pg_constraint c
+| 	JOIN pg_namespace n ON n.oid = c.connamespace
+| 	JOIN pg_class fk_cls ON fk_cls.oid = c.conrelid
+| 	JOIN pg_namespace fk_nsp ON fk_nsp.oid = fk_cls.relnamespace
+| 	JOIN pg_class ref_cls ON ref_cls.oid = c.confrelid
+| 	JOIN pg_namespace ref_nsp ON ref_nsp.oid = ref_cls.relnamespace
+| WHERE
+| 	n.nspname NOT IN('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| 	AND c.contype = 'f'
+| 	AND c.conparentid = 0
+| ORDER BY fk_schema, fk_table, fk_name;
+< result
+< column "fk_schema" "NAME"
+< column "fk_table" "NAME"
+< column "fk_name" "NAME"
+< column "fk_ref_schema" "NAME"
+< column "fk_ref_table" "NAME"
+< column "delete_option" "CHAR"
+< column "update_option" "CHAR"
+< column "match_option" "CHAR"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
+< column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
+> query
+| SELECT
+| 		n.nspname AS foreign_table_schema,
+| 		c.relname AS foreign_table_name,
+| 		current_database() AS foreign_server_catalog,
+| 		s.srvname AS foreign_server_name
+| 	FROM pg_catalog.pg_foreign_table t
+| 		JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
+| 		JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 		JOIN pg_catalog.pg_foreign_server s ON s.oid = t.ftserver
+| 	WHERE c.relkind = 'f'
+| 	ORDER BY n.nspname, c.relname;
+< result
+< column "foreign_table_schema" "NAME"
+< column "foreign_table_name" "NAME"
+< column "foreign_server_catalog" "NAME"
+< column "foreign_server_name" "NAME"
+> query
+|
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
+| FROM pg_catalog.pg_foreign_table t
+| 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE c.relkind = 'f'
+| ORDER BY n.nspname, c.relname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "coalesce" "TEXT"
+< column "oid" "OID"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+> query
+|
+| 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
+| 		pg_table_size(pc.oid),
+| 		pg_indexes_size(pc.oid),
+| 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
+| 		obj_description(pc.oid) AS comment,
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
+| 	FROM pg_catalog.pg_tables tbl
+| 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
+| 	WHERE tbl.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND tbl.schemaname NOT LIKE 'pg_temp%'
+| 	  AND tbl.schemaname NOT LIKE 'pg_toast%' AND pc.relispartition IS FALSE
+| 	ORDER BY tbl.schemaname, tbl.tablename;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "tablename" "NAME"
+< column "pg_table_size" "INT8"
+< column "pg_indexes_size" "INT8"
+< column "estimate" "INT8"
+< column "comment" "TEXT"
+< column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
+< row
+: int64 4294968685
+: string
+| r14
+: string
+| spans
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+> query
+|
+| SELECT
+| 	n.nspname AS schema_name,
+| 	c.relname AS table_name,
+| 	i2.nspname AS inh_schema_name,
+| 	i2.relname AS inh_table_name,
+| 	i2.partstrat AS partition_type,
+| 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
+| 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
+| FROM
+| 	pg_catalog.pg_class c
+| 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+|     LEFT JOIN (
+| 		pg_inherits i 
+| 		INNER JOIN pg_class c2 ON i.inhparent = c2.oid 
+| 		LEFT JOIN pg_namespace n2 ON n2.oid = c2.relnamespace
+| 		LEFT JOIN pg_partitioned_table p ON p.partrelid = c2.oid
+| 	) i2 ON i2.inhrelid = c.oid 
+| WHERE
+| 	((c.relkind = 'r'::"char") OR (c.relkind = 'f'::"char") OR (c.relkind = 'p'::"char"))
+| 	AND c.relispartition IS TRUE 
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY c.oid;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "inh_schema_name" "NAME"
+< column "inh_table_name" "NAME"
+< column "partition_type" "CHAR"
+< column "rel_part_bound" "TEXT"
+< column "part_key_def" "TEXT"
+< column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
+> query
+|
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| FROM pg_catalog.pg_views v
+| 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
+| WHERE v.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND v.schemaname NOT LIKE 'pg_temp%'
+|   AND v.schemaname NOT LIKE 'pg_toast%'
+| ORDER BY v.schemaname, v.viewname;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "viewname" "NAME"
+< column "definition" "TEXT"
+< column "obj_description" "TEXT"
+< column "upper" "TEXT"
+< row
+: int64 4294968686
+: string
+| r14
+: string
+| subscripted
+: string
+|  SELECT spans.id,
+|     ('{"a": 1}'::jsonb)['a'::text] AS a
+|    FROM r14.spans;
+: null
+: null
+> query
+|
+| 		SELECT source_ns.nspname as source_schema,
+| 			source_table.relname as source_table,
+| 			COALESCE(pg_attribute.attname, '') as column_name
+| 		FROM pg_depend
+| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 				AND pg_depend.refobjsubid = pg_attribute.attnum
+| 				AND pg_attribute.attnum > 0
+| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| 		WHERE
+| 			dependency_ns.nspname = $1
+| 			AND dependency_view.relname = $2
+| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 			AND source_table.oid <> dependency_view.oid
+| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 			AND pg_rewrite.ev_type = '1'
+| 		ORDER BY 1,2,3;
+| 	
+: string
+| r14
+: string
+| subscripted
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| id
+> query
+|
+| 		WITH rule_data AS (
+| 			SELECT
+| 				n.nspname AS schema_name,
+| 				c.relname AS table_name,
+| 				r.rulename AS rule_name,
+| 				r.ev_type,
+| 				r.is_instead,
+| 				r.ev_enabled,
+| 				pg_get_ruledef(r.oid, true) AS definition
+| 			FROM pg_rewrite r
+| 			JOIN pg_class c ON c.oid = r.ev_class
+| 			JOIN pg_namespace n ON n.oid = c.relnamespace
+| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		)
+| 		SELECT
+| 			schema_name,
+| 			table_name,
+| 			rule_name,
+| 			CASE ev_type
+| 				WHEN '1' THEN 'SELECT'
+| 				WHEN '2' THEN 'UPDATE'
+| 				WHEN '3' THEN 'INSERT'
+| 				WHEN '4' THEN 'DELETE'
+| 			END AS event,
+| 			is_instead,
+| 			ev_enabled != 'D' AS is_enabled,
+| 			CASE
+| 				WHEN position(' WHERE ' IN definition) > 0
+| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
+| 					trim(substring(
+| 						definition
+| 						FROM position(' WHERE ' IN definition) + 7
+| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
+| 					))
+| 				ELSE NULL
+| 			END AS condition,
+| 			definition
+| 		FROM rule_data
+| 		ORDER BY schema_name, table_name, rule_name;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "rule_name" "NAME"
+< column "event" "TEXT"
+< column "is_instead" "BOOL"
+< column "is_enabled" "BOOL"
+< column "condition" "TEXT"
+< column "definition" "TEXT"
+> query
+|
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
+| FROM pg_catalog.pg_matviews m
+| 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
+| WHERE m.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND m.schemaname NOT LIKE 'pg_temp%'
+|   AND m.schemaname NOT LIKE 'pg_toast%'
+| ORDER BY m.schemaname, m.matviewname;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "matviewname" "NAME"
+< column "definition" "TEXT"
+< column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
+> query
+|
+| select
+| 	p.oid as function_oid,
+| 	pt.typrelid as table_oid
+| from pg_proc p
+| 	left join pg_depend d on p.oid = d.objid
+| 	left join pg_type pt on d.refobjid = pt.oid
+| 	left join pg_namespace n on p.pronamespace = n.oid
+| where n.nspname not in ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+|   AND p.prokind <> 'a'
+|   AND pt.typrelid IS NOT NULL
+| order by function_oid, table_oid
+|
+< result
+< column "function_oid" "OID"
+< column "table_oid" "OID"
+> query
+|
+| select p.oid, n.nspname as function_schema,
+| 	p.proname as function_name,
+| 	pg_catalog.pg_get_function_identity_arguments(p.oid) as arguments,
+| 	case when l.lanname = 'internal' then p.prosrc
+| 			else pg_get_functiondef(p.oid)
+| 			end as definition,
+| 	pg_catalog.obj_description(p.oid) as comment
+| from pg_proc p
+| left join pg_namespace n on p.pronamespace = n.oid
+| left join pg_language l on p.prolang = l.oid
+| left join pg_type t on t.oid = p.prorettype
+| where n.nspname not in ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+|   AND p.prokind <> 'a'
+|   AND p.oid NOT IN (
+| 	SELECT d.objid
+| 	FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_proc'::regclass
+| 		AND d.refclassid = 'pg_type'::regclass
+| 		AND d.deptype = 'i'
+| 		AND d.refobjid IN (
+| 			SELECT rngtypid FROM pg_catalog.pg_range
+| 			UNION SELECT rngmultitypid FROM pg_catalog.pg_range WHERE rngmultitypid <> 0
+| 		)
+|   )
+| order by function_schema, function_name, arguments;
+< result
+< column "oid" "OID"
+< column "function_schema" "NAME"
+< column "function_name" "NAME"
+< column "arguments" "TEXT"
+< column "definition" "TEXT"
+< column "comment" "TEXT"
+< row
+: int64 4294968687
+: string
+| r14
+: string
+| split
+: string
+| IN i integer, OUT a integer
+: string
+| CREATE OR REPLACE PROCEDURE r14.split(IN i integer, OUT a integer)
+|  LANGUAGE plpgsql
+| AS $procedure$ BEGIN a := i; END $procedure$
+|
+: null
+< row
+: int64 4294968688
+: string
+| r14
+: string
+| total
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION r14.total()
+|  RETURNS bigint
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  SELECT sum(spans.n) AS sum
+|     FROM r14.spans;
+| END
+|
+: null
+< row
+: int64 4294968689
+: string
+| r14
+: string
+| twice
+: string
+| i integer
+: string
+| CREATE OR REPLACE FUNCTION r14.twice(i integer)
+|  RETURNS integer
+|  LANGUAGE sql
+|  IMMUTABLE
+| RETURN (i * 2)
+|
+: null
+> query
+|
+| 	SELECT
+| 		c.oid,
+| 		refobjid AS owning_tab,
+| 		refobjsubid AS owning_col
+| 	FROM pg_class c
+|   		LEFT JOIN pg_depend d ON
+|   			(c.relkind =  'S' AND
+|                 d.classid = 'pg_class'::regclass AND d.objid = c.oid AND
+|                 d.objsubid = 0 AND
+|                 d.refclassid = 'pg_class'::regclass AND d.deptype IN ('a', 'i'))
+| 	WHERE refobjid is NOT NULL and refobjsubid is NOT NULL
+| 	ORDER BY c.oid;
+< result
+< column "oid" "OID"
+< column "owning_tab" "OID"
+< column "owning_col" "INT4"
+> query
+|
+| 	SELECT
+| 		pc.oid,
+| 		s.schemaname,
+| 		s.sequencename,
+| 		s.data_type,
+| 		s.start_value,
+| 		s.min_value,
+| 		s.max_value,
+| 		s.increment_by,
+| 		s.cycle,
+| 		s.cache_size,
+| 		s.last_value,
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
+| 	FROM pg_sequences s
+| 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
+| 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
+| 	WHERE s.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND s.schemaname NOT LIKE 'pg_temp%%'
+| 	  AND s.schemaname NOT LIKE 'pg_toast%%'
+| 	ORDER BY s.schemaname, s.sequencename;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "sequencename" "NAME"
+< column "data_type" "-"
+< column "start_value" "INT8"
+< column "min_value" "INT8"
+< column "max_value" "INT8"
+< column "increment_by" "INT8"
+< column "cycle" "BOOL"
+< column "cache_size" "INT8"
+< column "last_value" "INT8"
+< column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
+> query
+|
+| 		SELECT e.extname, e.extversion, n.nspname, c.description
+| 		FROM pg_catalog.pg_extension e
+| 		LEFT JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace
+| 		LEFT JOIN pg_catalog.pg_description c ON c.objoid = e.oid AND c.classoid = 'pg_catalog.pg_extension'::pg_catalog.regclass
+| 		WHERE n.nspname != 'pg_catalog'
+| 		ORDER BY e.extname;
+< result
+< column "extname" "NAME"
+< column "extversion" "TEXT"
+< column "nspname" "NAME"
+< column "description" "TEXT"
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pn.nspname as schema_name,
+| 		pt.typname as enum_name,
+| 		pe.enumlabel as enum_value,
+| 		pg_catalog.obj_description(pt.oid) as enum_comment
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND pn.nspname NOT LIKE 'pg_temp%'
+| 	  AND pn.nspname NOT LIKE 'pg_toast%'
+| 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "enum_name" "NAME"
+< column "enum_value" "NAME"
+< column "enum_comment" "TEXT"
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pc.oid,
+| 		pn.nspname AS schema_name,
+| 		pt.typname AS type_name,
+| 		pg_catalog.obj_description(pt.oid) AS type_comment,
+| 		a.attname AS attribute_name,
+| 		CASE
+| 			WHEN en.nspname IS NOT NULL
+| 				AND en.nspname NOT IN ('pg_catalog', 'information_schema')
+| 				AND position(quote_ident(en.nspname) || '.' IN pg_catalog.format_type(a.atttypid, a.atttypmod)) <> 1
+| 			THEN quote_ident(en.nspname) || '.' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 			ELSE pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 		END AS attribute_type,
+| 		CASE
+| 			WHEN co.collname IS NULL THEN NULL
+| 			WHEN nco.nspname <> 'pg_catalog' THEN quote_ident(nco.nspname) || '.' || quote_ident(co.collname)
+| 			ELSE quote_ident(co.collname)
+| 		END AS attribute_collation,
+| 		pg_catalog.col_description(pc.oid, a.attnum) AS attribute_comment
+| 	FROM pg_type pt
+| 		JOIN pg_class pc ON pc.oid = pt.typrelid AND pc.relkind = 'c'
+| 		JOIN pg_namespace pn ON pn.oid = pt.typnamespace
+| 		LEFT JOIN pg_attribute a ON a.attrelid = pc.oid AND a.attnum > 0 AND NOT a.attisdropped
+| 		LEFT JOIN pg_type at ON at.oid = a.atttypid
+| 		LEFT JOIN pg_type et ON et.oid = CASE WHEN at.typlen = -1 AND at.typelem <> 0 THEN at.typelem ELSE at.oid END
+| 		LEFT JOIN pg_namespace en ON en.oid = et.typnamespace
+| 		LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
+| 			ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 	WHERE pn.nspname NOT LIKE 'pg_temp%'
+| 	  AND pn.nspname NOT LIKE 'pg_toast%'
+| 	ORDER BY pn.nspname, pt.typname, a.attnum;
+< result
+< column "oid" "OID"
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "type_name" "NAME"
+< column "type_comment" "TEXT"
+< column "attribute_name" "NAME"
+< column "attribute_type" "TEXT"
+< column "attribute_collation" "TEXT"
+< column "attribute_comment" "TEXT"
+> query
+|
+| SELECT
+| 	c.oid,
+| 	n.nspname AS collation_schema,
+| 	c.collname AS collation_name,
+| 	c.collprovider AS provider,
+| 	c.collcollate AS lc_collate,
+| 	c.collctype AS lc_ctype,
+| 	CASE WHEN c.collprovider = 'i' THEN c.collcollate END AS locale,
+| 	c.collisdeterministic AS deterministic,
+| 	NULL AS rules,
+| 	pg_catalog.obj_description(c.oid, 'pg_collation') AS comment
+| FROM pg_catalog.pg_collation c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.collnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| 	AND (c.collencoding = -1
+| 		OR c.collencoding = (SELECT d.encoding FROM pg_catalog.pg_database d WHERE d.datname = pg_catalog.current_database()))
+| ORDER BY n.nspname, c.collname;
+< result
+< column "oid" "OID"
+< column "collation_schema" "NAME"
+< column "collation_name" "NAME"
+< column "provider" "CHAR"
+< column "lc_collate" "NAME"
+< column "lc_ctype" "NAME"
+< column "locale" "NAME"
+< column "deterministic" "BOOL"
+< column "rules" "TEXT"
+< column "comment" "TEXT"
+> query
+|
+| SELECT
+| 	r.rngtypid AS oid,
+| 	n.nspname AS schema_name,
+| 	t.typname AS type_name,
+| 	pg_catalog.format_type(r.rngsubtype, NULL) AS subtype,
+| 	CASE WHEN o.opcdefault THEN NULL ELSE quote_ident(opc_n.nspname) || '.' || quote_ident(o.opcname) END AS subtype_opclass,
+| 	CASE WHEN r.rngcollation <> 0 AND r.rngcollation <> st.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END AS collation,
+| 	NULLIF(r.rngcanonical, 0)::regproc::text AS canonical,
+| 	NULLIF(r.rngsubdiff, 0)::regproc::text AS subtype_diff,
+| 	CASE WHEN r.rngmultitypid <> 0 THEN pg_catalog.format_type(r.rngmultitypid, NULL) END AS multirange_name,
+| 	pg_catalog.obj_description(r.rngtypid, 'pg_type') AS comment
+| FROM pg_catalog.pg_range r
+| 	JOIN pg_catalog.pg_type t ON t.oid = r.rngtypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type st ON st.oid = r.rngsubtype
+| 	LEFT JOIN pg_catalog.pg_opclass o ON o.oid = r.rngsubopc
+| 	LEFT JOIN pg_catalog.pg_namespace opc_n ON opc_n.oid = o.opcnamespace
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = r.rngcollation
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "type_name" "NAME"
+< column "subtype" "TEXT"
+< column "subtype_opclass" "TEXT"
+< column "collation" "TEXT"
+< column "canonical" "TEXT"
+< column "subtype_diff" "TEXT"
+< column "multirange_name" "TEXT"
+< column "comment" "TEXT"
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+> query
+|
+| 	SELECT
+| 		et.oid,
+| 		et.evtname AS trigger_name,
+| 		et.evtevent AS event_type,
+| 		et.evttags AS tags,
+| 		n.nspname AS function_schema,
+| 		p.proname AS function_name,
+| 		et.evtenabled AS enabled,
+| 		obj_description(et.oid, 'pg_event_trigger') AS comment
+| 	FROM pg_event_trigger et
+| 	JOIN pg_proc p ON et.evtfoid = p.oid
+| 	JOIN pg_namespace n ON p.pronamespace = n.oid
+| 	ORDER BY et.evtname;
+< result
+< column "oid" "OID"
+< column "trigger_name" "NAME"
+< column "event_type" "NAME"
+< column "tags" "_TEXT"
+< column "function_schema" "NAME"
+< column "function_name" "NAME"
+< column "enabled" "CHAR"
+< column "comment" "TEXT"
+> query
+|
+| SELECT w.fdwname,
+| 	COALESCE(CASE WHEN w.fdwhandler = 0 THEN '' ELSE w.fdwhandler::regproc::text END, ''),
+| 	COALESCE(CASE WHEN w.fdwvalidator = 0 THEN '' ELSE w.fdwvalidator::regproc::text END, ''),
+| 	COALESCE(array_to_json(w.fdwoptions)::text, '[]')
+| FROM pg_catalog.pg_foreign_data_wrapper w
+| WHERE NOT EXISTS (
+| 	SELECT 1 FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_catalog.pg_foreign_data_wrapper'::regclass
+| 		AND d.objid = w.oid AND d.deptype = 'e'
+| )
+| ORDER BY w.fdwname;
+< result
+< column "fdwname" "NAME"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT s.srvname, w.fdwname, COALESCE(array_to_json(s.srvoptions)::text, '[]'), s.srvtype, s.srvversion
+| FROM pg_catalog.pg_foreign_server s
+| 	JOIN pg_catalog.pg_foreign_data_wrapper w ON w.oid = s.srvfdw
+| WHERE NOT EXISTS (
+| 	SELECT 1 FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_catalog.pg_foreign_server'::regclass
+| 		AND d.objid = s.oid AND d.deptype = 'e'
+| )
+| ORDER BY s.srvname;
+< result
+< column "srvname" "NAME"
+< column "fdwname" "NAME"
+< column "coalesce" "TEXT"
+< column "srvtype" "TEXT"
+< column "srvversion" "TEXT"
+> commit
+< ok
+
+== TestOutputsOnPG14/migration/r14/reverse pg14#2
+> exec
+| CREATE SCHEMA r14;
+| CREATE TABLE r14.spans (id int PRIMARY KEY, ranges int4multirange, n bigint, more nummultirange);
+| CREATE FUNCTION r14.twice(i int) RETURNS int LANGUAGE sql IMMUTABLE RETURN i * 3;
+| CREATE FUNCTION r14.total() RETURNS numeric LANGUAGE sql BEGIN ATOMIC SELECT sum(n) FROM r14.spans; END;
+| CREATE PROCEDURE r14.split(IN i int, OUT a int, OUT b int) LANGUAGE plpgsql AS $$ BEGIN a := i; b := i; END $$;
+| CREATE VIEW r14.subscripted AS SELECT id, ('{"a": 1}'::jsonb)['a'] AS a, ranges FROM r14.spans;
+|
+< ok 0 -
+> query
+| SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
+< result
+< column "datname" "NAME"
+< column "pg_encoding_to_char" "NAME"
+< column "datcollate" "NAME"
+< column "db_owner" "NAME"
+< row
+: string
+| omni_m_enum_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_corpus
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_dump
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_sdl_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_multi_file
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_start
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_testoutputsonpg14
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| postgres
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| template0
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| template1
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+> query
+| SHOW server_version_num
+< result
+< column "server_version_num" "TEXT"
+< row
+: string
+| 140025
+> query
+| SHOW search_path
+< result
+< column "search_path" "TEXT"
+< row
+: string
+| "$user", public
+> begin
+< ok
+> exec
+| SELECT pg_catalog.set_config('search_path', $1, true);
+: string
+|
+< ok 1 -
+> query
+|
+| SELECT
+| 	objid
+| FROM
+| 	pg_depend
+| WHERE
+| 	deptype = 'e'
+| ORDER BY objid
+|
+< result
+< column "objid" "OID"
+< row
+: int64 13865
+< row
+: int64 13866
+< row
+: int64 13867
+< row
+: int64 13868
+> query
+|
+| SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
+|        obj_description(oid, 'pg_namespace') as schema_comment
+| FROM pg_catalog.pg_namespace
+| WHERE nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND nspname NOT LIKE 'pg_temp%'
+|   AND nspname NOT LIKE 'pg_toast%'
+| ORDER BY nspname;
+|
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "schema_owner" "NAME"
+< column "schema_comment" "TEXT"
+< row
+: int64 2200
+: string
+| public
+: string
+| postgres
+: string
+| standard public schema
+< row
+: int64 4294968690
+: string
+| r14
+: string
+| postgres
+: null
+> query
+|
+| SELECT
+| 	nc.nspname AS table_schema,
+| 	c.relname AS table_name,
+| 	a.attname AS column_name,
+| 	CASE
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
+| 	END AS data_type,
+| 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
+| 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
+| 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
+| 	a.attnum AS ordinal_position,
+| 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
+| 	a.attgenerated AS generation_kind,
+| 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	co.collname AS collation_name,
+| 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
+| 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
+| 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
+| FROM pg_catalog.pg_attribute a
+| 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
+| 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
+| 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
+| 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
+| 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
+| WHERE a.attnum > 0
+| 	AND NOT a.attisdropped
+| 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
+| 	AND nc.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND nc.nspname NOT LIKE 'pg_temp%'
+| 	AND nc.nspname NOT LIKE 'pg_toast%'
+| ORDER BY nc.nspname, c.relname, a.attnum;
+< result
+< column "table_schema" "NAME"
+< column "table_name" "NAME"
+< column "column_name" "NAME"
+< column "data_type" "TEXT"
+< column "character_maximum_length" "INT4"
+< column "numeric_precision" "INT4"
+< column "numeric_scale" "INT4"
+< column "datetime_type" "TEXT"
+< column "ordinal_position" "INT2"
+< column "column_default" "TEXT"
+< column "generation_kind" "CHAR"
+< column "generation_expression" "TEXT"
+< column "is_nullable" "TEXT"
+< column "collation_name" "NAME"
+< column "collation_schema" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
+< column "identity_generation" "TEXT"
+< column "column_comment" "TEXT"
+< column "column_options" "TEXT"
+< column "inherited" "BOOL"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| ranges
+: string
+| int4multirange
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4multirange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| n
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| more
+: string
+| nummultirange
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| nummultirange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| a
+: string
+| jsonb
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| jsonb
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| ranges
+: string
+| int4multirange
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4multirange
+: null
+: null
+: string
+| []
+: bool false
+> query
+|
+| SELECT
+|   sc.nspname,
+|   cc.relname,
+|   sp.nspname,
+|   cp.relname
+| FROM
+|   pg_catalog.pg_inherits i
+|   left JOIN pg_catalog.pg_class cp ON cp.oid = i.inhparent
+|   left join pg_catalog.pg_class cc ON cc.oid = i.inhrelid
+|   left join pg_catalog.pg_namespace sp on cp.relnamespace = sp.oid
+|   left join pg_catalog.pg_namespace sc on cc.relnamespace = sc.oid
+| WHERE (cp.relkind = 'i' or cp.relkind = 'I') and (cc.relkind = 'i' or cc.relkind = 'I')
+| ORDER BY sc.nspname, cc.relname, sp.nspname, cp.relname
+|
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+> query
+|
+| SELECT 
+|     n.nspname as schema_name,
+|     t.relname as table_name,
+|     i.relname as index_name,
+|     am.amname as index_method,
+|     ix.indisunique as is_unique,
+|     ix.indisprimary as is_primary,
+|     pg_get_indexdef(i.oid) as index_definition,
+|     -- Get array of key expressions
+|     (SELECT array_agg(pg_get_indexdef(i.oid, k + 1, true) ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_expressions,
+|     (SELECT array_agg(op.opcname ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      JOIN pg_opclass op ON ix.indclass[k] = op.oid
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_opclass_names,
+|     (SELECT array_agg(op.opcdefault ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      JOIN pg_opclass op ON ix.indclass[k] = op.oid
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_opclass_defaults,
+|     -- Check if it's a constraint (primary key, unique, or exclude constraint)
+|     CASE
+|         WHEN ix.indisprimary THEN true
+|         WHEN EXISTS (
+|             SELECT 1 FROM pg_constraint c
+|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|         ) THEN true
+|         ELSE false
+|     END as is_constraint,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
+|     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
+| FROM pg_class i
+| JOIN pg_index ix ON i.oid = ix.indexrelid
+| JOIN pg_class t ON ix.indrelid = t.oid
+| JOIN pg_namespace n ON t.relnamespace = n.oid
+| JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.relname, i.relname;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "index_name" "NAME"
+< column "index_method" "NAME"
+< column "is_unique" "BOOL"
+< column "is_primary" "BOOL"
+< column "index_definition" "TEXT"
+< column "key_expressions" "_TEXT"
+< column "key_opclass_names" "_NAME"
+< column "key_opclass_defaults" "_BOOL"
+< column "is_constraint" "BOOL"
+< column "comment" "TEXT"
+< column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| spans_pkey
+: string
+| btree
+: bool true
+: bool true
+: string
+| CREATE UNIQUE INDEX spans_pkey ON r14.spans USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pn.nspname as schema_name,
+| 		pc.relname as table_name,
+| 		pt.tgname as trigger_name,
+| 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		obj_description(pt.oid) as trigger_comment
+| 	FROM pg_trigger as pt
+| 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
+| 		LEFT JOIN pg_namespace as pn ON pn.oid = pc.relnamespace
+| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information') AND pt.tgisinternal = false AND pt.tgparentid = 0
+| 	ORDER BY pn.nspname, pc.relname, pt.tgname;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "trigger_name" "NAME"
+< column "trigger_def" "TEXT"
+< column "trigger_comment" "TEXT"
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
+|         WHERE contype = 'c' and nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, con.conname
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "obj_description" "TEXT"
+< column "?column?" "BOOL"
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
+|         WHERE contype = 'x' and nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, con.conname
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	n.nspname AS fk_schema,
+| 	fk_cls.relname AS fk_table,
+| 	conname AS fk_name,
+| 	ref_nsp.nspname AS fk_ref_schema,
+| 	ref_cls.relname AS fk_ref_table,
+| 	confdeltype AS delete_option,
+| 	confupdtype AS update_option,
+| 	confmatchtype AS match_option,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
+| FROM
+| 	pg_constraint c
+| 	JOIN pg_namespace n ON n.oid = c.connamespace
+| 	JOIN pg_class fk_cls ON fk_cls.oid = c.conrelid
+| 	JOIN pg_namespace fk_nsp ON fk_nsp.oid = fk_cls.relnamespace
+| 	JOIN pg_class ref_cls ON ref_cls.oid = c.confrelid
+| 	JOIN pg_namespace ref_nsp ON ref_nsp.oid = ref_cls.relnamespace
+| WHERE
+| 	n.nspname NOT IN('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| 	AND c.contype = 'f'
+| 	AND c.conparentid = 0
+| ORDER BY fk_schema, fk_table, fk_name;
+< result
+< column "fk_schema" "NAME"
+< column "fk_table" "NAME"
+< column "fk_name" "NAME"
+< column "fk_ref_schema" "NAME"
+< column "fk_ref_table" "NAME"
+< column "delete_option" "CHAR"
+< column "update_option" "CHAR"
+< column "match_option" "CHAR"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
+< column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
+> query
+| SELECT
+| 		n.nspname AS foreign_table_schema,
+| 		c.relname AS foreign_table_name,
+| 		current_database() AS foreign_server_catalog,
+| 		s.srvname AS foreign_server_name
+| 	FROM pg_catalog.pg_foreign_table t
+| 		JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
+| 		JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 		JOIN pg_catalog.pg_foreign_server s ON s.oid = t.ftserver
+| 	WHERE c.relkind = 'f'
+| 	ORDER BY n.nspname, c.relname;
+< result
+< column "foreign_table_schema" "NAME"
+< column "foreign_table_name" "NAME"
+< column "foreign_server_catalog" "NAME"
+< column "foreign_server_name" "NAME"
+> query
+|
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
+| FROM pg_catalog.pg_foreign_table t
+| 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE c.relkind = 'f'
+| ORDER BY n.nspname, c.relname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "coalesce" "TEXT"
+< column "oid" "OID"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+> query
+|
+| 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
+| 		pg_table_size(pc.oid),
+| 		pg_indexes_size(pc.oid),
+| 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
+| 		obj_description(pc.oid) AS comment,
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
+| 	FROM pg_catalog.pg_tables tbl
+| 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
+| 	WHERE tbl.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND tbl.schemaname NOT LIKE 'pg_temp%'
+| 	  AND tbl.schemaname NOT LIKE 'pg_toast%' AND pc.relispartition IS FALSE
+| 	ORDER BY tbl.schemaname, tbl.tablename;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "tablename" "NAME"
+< column "pg_table_size" "INT8"
+< column "pg_indexes_size" "INT8"
+< column "estimate" "INT8"
+< column "comment" "TEXT"
+< column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
+< row
+: int64 4294968691
+: string
+| r14
+: string
+| spans
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+> query
+|
+| SELECT
+| 	n.nspname AS schema_name,
+| 	c.relname AS table_name,
+| 	i2.nspname AS inh_schema_name,
+| 	i2.relname AS inh_table_name,
+| 	i2.partstrat AS partition_type,
+| 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
+| 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
+| FROM
+| 	pg_catalog.pg_class c
+| 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+|     LEFT JOIN (
+| 		pg_inherits i 
+| 		INNER JOIN pg_class c2 ON i.inhparent = c2.oid 
+| 		LEFT JOIN pg_namespace n2 ON n2.oid = c2.relnamespace
+| 		LEFT JOIN pg_partitioned_table p ON p.partrelid = c2.oid
+| 	) i2 ON i2.inhrelid = c.oid 
+| WHERE
+| 	((c.relkind = 'r'::"char") OR (c.relkind = 'f'::"char") OR (c.relkind = 'p'::"char"))
+| 	AND c.relispartition IS TRUE 
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY c.oid;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "inh_schema_name" "NAME"
+< column "inh_table_name" "NAME"
+< column "partition_type" "CHAR"
+< column "rel_part_bound" "TEXT"
+< column "part_key_def" "TEXT"
+< column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
+> query
+|
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| FROM pg_catalog.pg_views v
+| 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
+| WHERE v.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND v.schemaname NOT LIKE 'pg_temp%'
+|   AND v.schemaname NOT LIKE 'pg_toast%'
+| ORDER BY v.schemaname, v.viewname;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "viewname" "NAME"
+< column "definition" "TEXT"
+< column "obj_description" "TEXT"
+< column "upper" "TEXT"
+< row
+: int64 4294968692
+: string
+| r14
+: string
+| subscripted
+: string
+|  SELECT spans.id,
+|     ('{"a": 1}'::jsonb)['a'::text] AS a,
+|     spans.ranges
+|    FROM r14.spans;
+: null
+: null
+> query
+|
+| 		SELECT source_ns.nspname as source_schema,
+| 			source_table.relname as source_table,
+| 			COALESCE(pg_attribute.attname, '') as column_name
+| 		FROM pg_depend
+| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 				AND pg_depend.refobjsubid = pg_attribute.attnum
+| 				AND pg_attribute.attnum > 0
+| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| 		WHERE
+| 			dependency_ns.nspname = $1
+| 			AND dependency_view.relname = $2
+| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 			AND source_table.oid <> dependency_view.oid
+| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 			AND pg_rewrite.ev_type = '1'
+| 		ORDER BY 1,2,3;
+| 	
+: string
+| r14
+: string
+| subscripted
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| id
+< row
+: string
+| r14
+: string
+| spans
+: string
+| ranges
+> query
+|
+| 		WITH rule_data AS (
+| 			SELECT
+| 				n.nspname AS schema_name,
+| 				c.relname AS table_name,
+| 				r.rulename AS rule_name,
+| 				r.ev_type,
+| 				r.is_instead,
+| 				r.ev_enabled,
+| 				pg_get_ruledef(r.oid, true) AS definition
+| 			FROM pg_rewrite r
+| 			JOIN pg_class c ON c.oid = r.ev_class
+| 			JOIN pg_namespace n ON n.oid = c.relnamespace
+| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		)
+| 		SELECT
+| 			schema_name,
+| 			table_name,
+| 			rule_name,
+| 			CASE ev_type
+| 				WHEN '1' THEN 'SELECT'
+| 				WHEN '2' THEN 'UPDATE'
+| 				WHEN '3' THEN 'INSERT'
+| 				WHEN '4' THEN 'DELETE'
+| 			END AS event,
+| 			is_instead,
+| 			ev_enabled != 'D' AS is_enabled,
+| 			CASE
+| 				WHEN position(' WHERE ' IN definition) > 0
+| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
+| 					trim(substring(
+| 						definition
+| 						FROM position(' WHERE ' IN definition) + 7
+| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
+| 					))
+| 				ELSE NULL
+| 			END AS condition,
+| 			definition
+| 		FROM rule_data
+| 		ORDER BY schema_name, table_name, rule_name;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "rule_name" "NAME"
+< column "event" "TEXT"
+< column "is_instead" "BOOL"
+< column "is_enabled" "BOOL"
+< column "condition" "TEXT"
+< column "definition" "TEXT"
+> query
+|
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
+| FROM pg_catalog.pg_matviews m
+| 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
+| WHERE m.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND m.schemaname NOT LIKE 'pg_temp%'
+|   AND m.schemaname NOT LIKE 'pg_toast%'
+| ORDER BY m.schemaname, m.matviewname;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "matviewname" "NAME"
+< column "definition" "TEXT"
+< column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
+> query
+|
+| select
+| 	p.oid as function_oid,
+| 	pt.typrelid as table_oid
+| from pg_proc p
+| 	left join pg_depend d on p.oid = d.objid
+| 	left join pg_type pt on d.refobjid = pt.oid
+| 	left join pg_namespace n on p.pronamespace = n.oid
+| where n.nspname not in ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+|   AND p.prokind <> 'a'
+|   AND pt.typrelid IS NOT NULL
+| order by function_oid, table_oid
+|
+< result
+< column "function_oid" "OID"
+< column "table_oid" "OID"
+> query
+|
+| select p.oid, n.nspname as function_schema,
+| 	p.proname as function_name,
+| 	pg_catalog.pg_get_function_identity_arguments(p.oid) as arguments,
+| 	case when l.lanname = 'internal' then p.prosrc
+| 			else pg_get_functiondef(p.oid)
+| 			end as definition,
+| 	pg_catalog.obj_description(p.oid) as comment
+| from pg_proc p
+| left join pg_namespace n on p.pronamespace = n.oid
+| left join pg_language l on p.prolang = l.oid
+| left join pg_type t on t.oid = p.prorettype
+| where n.nspname not in ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+|   AND p.prokind <> 'a'
+|   AND p.oid NOT IN (
+| 	SELECT d.objid
+| 	FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_proc'::regclass
+| 		AND d.refclassid = 'pg_type'::regclass
+| 		AND d.deptype = 'i'
+| 		AND d.refobjid IN (
+| 			SELECT rngtypid FROM pg_catalog.pg_range
+| 			UNION SELECT rngmultitypid FROM pg_catalog.pg_range WHERE rngmultitypid <> 0
+| 		)
+|   )
+| order by function_schema, function_name, arguments;
+< result
+< column "oid" "OID"
+< column "function_schema" "NAME"
+< column "function_name" "NAME"
+< column "arguments" "TEXT"
+< column "definition" "TEXT"
+< column "comment" "TEXT"
+< row
+: int64 4294968693
+: string
+| r14
+: string
+| split
+: string
+| IN i integer, OUT a integer, OUT b integer
+: string
+| CREATE OR REPLACE PROCEDURE r14.split(IN i integer, OUT a integer, OUT b integer)
+|  LANGUAGE plpgsql
+| AS $procedure$ BEGIN a := i; b := i; END $procedure$
+|
+: null
+< row
+: int64 4294968694
+: string
+| r14
+: string
+| total
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION r14.total()
+|  RETURNS numeric
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  SELECT sum(spans.n) AS sum
+|     FROM r14.spans;
+| END
+|
+: null
+< row
+: int64 4294968695
+: string
+| r14
+: string
+| twice
+: string
+| i integer
+: string
+| CREATE OR REPLACE FUNCTION r14.twice(i integer)
+|  RETURNS integer
+|  LANGUAGE sql
+|  IMMUTABLE
+| RETURN (i * 3)
+|
+: null
+> query
+|
+| 	SELECT
+| 		c.oid,
+| 		refobjid AS owning_tab,
+| 		refobjsubid AS owning_col
+| 	FROM pg_class c
+|   		LEFT JOIN pg_depend d ON
+|   			(c.relkind =  'S' AND
+|                 d.classid = 'pg_class'::regclass AND d.objid = c.oid AND
+|                 d.objsubid = 0 AND
+|                 d.refclassid = 'pg_class'::regclass AND d.deptype IN ('a', 'i'))
+| 	WHERE refobjid is NOT NULL and refobjsubid is NOT NULL
+| 	ORDER BY c.oid;
+< result
+< column "oid" "OID"
+< column "owning_tab" "OID"
+< column "owning_col" "INT4"
+> query
+|
+| 	SELECT
+| 		pc.oid,
+| 		s.schemaname,
+| 		s.sequencename,
+| 		s.data_type,
+| 		s.start_value,
+| 		s.min_value,
+| 		s.max_value,
+| 		s.increment_by,
+| 		s.cycle,
+| 		s.cache_size,
+| 		s.last_value,
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
+| 	FROM pg_sequences s
+| 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
+| 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
+| 	WHERE s.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND s.schemaname NOT LIKE 'pg_temp%%'
+| 	  AND s.schemaname NOT LIKE 'pg_toast%%'
+| 	ORDER BY s.schemaname, s.sequencename;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "sequencename" "NAME"
+< column "data_type" "-"
+< column "start_value" "INT8"
+< column "min_value" "INT8"
+< column "max_value" "INT8"
+< column "increment_by" "INT8"
+< column "cycle" "BOOL"
+< column "cache_size" "INT8"
+< column "last_value" "INT8"
+< column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
+> query
+|
+| 		SELECT e.extname, e.extversion, n.nspname, c.description
+| 		FROM pg_catalog.pg_extension e
+| 		LEFT JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace
+| 		LEFT JOIN pg_catalog.pg_description c ON c.objoid = e.oid AND c.classoid = 'pg_catalog.pg_extension'::pg_catalog.regclass
+| 		WHERE n.nspname != 'pg_catalog'
+| 		ORDER BY e.extname;
+< result
+< column "extname" "NAME"
+< column "extversion" "TEXT"
+< column "nspname" "NAME"
+< column "description" "TEXT"
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pn.nspname as schema_name,
+| 		pt.typname as enum_name,
+| 		pe.enumlabel as enum_value,
+| 		pg_catalog.obj_description(pt.oid) as enum_comment
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND pn.nspname NOT LIKE 'pg_temp%'
+| 	  AND pn.nspname NOT LIKE 'pg_toast%'
+| 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "enum_name" "NAME"
+< column "enum_value" "NAME"
+< column "enum_comment" "TEXT"
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pc.oid,
+| 		pn.nspname AS schema_name,
+| 		pt.typname AS type_name,
+| 		pg_catalog.obj_description(pt.oid) AS type_comment,
+| 		a.attname AS attribute_name,
+| 		CASE
+| 			WHEN en.nspname IS NOT NULL
+| 				AND en.nspname NOT IN ('pg_catalog', 'information_schema')
+| 				AND position(quote_ident(en.nspname) || '.' IN pg_catalog.format_type(a.atttypid, a.atttypmod)) <> 1
+| 			THEN quote_ident(en.nspname) || '.' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 			ELSE pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 		END AS attribute_type,
+| 		CASE
+| 			WHEN co.collname IS NULL THEN NULL
+| 			WHEN nco.nspname <> 'pg_catalog' THEN quote_ident(nco.nspname) || '.' || quote_ident(co.collname)
+| 			ELSE quote_ident(co.collname)
+| 		END AS attribute_collation,
+| 		pg_catalog.col_description(pc.oid, a.attnum) AS attribute_comment
+| 	FROM pg_type pt
+| 		JOIN pg_class pc ON pc.oid = pt.typrelid AND pc.relkind = 'c'
+| 		JOIN pg_namespace pn ON pn.oid = pt.typnamespace
+| 		LEFT JOIN pg_attribute a ON a.attrelid = pc.oid AND a.attnum > 0 AND NOT a.attisdropped
+| 		LEFT JOIN pg_type at ON at.oid = a.atttypid
+| 		LEFT JOIN pg_type et ON et.oid = CASE WHEN at.typlen = -1 AND at.typelem <> 0 THEN at.typelem ELSE at.oid END
+| 		LEFT JOIN pg_namespace en ON en.oid = et.typnamespace
+| 		LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
+| 			ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 	WHERE pn.nspname NOT LIKE 'pg_temp%'
+| 	  AND pn.nspname NOT LIKE 'pg_toast%'
+| 	ORDER BY pn.nspname, pt.typname, a.attnum;
+< result
+< column "oid" "OID"
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "type_name" "NAME"
+< column "type_comment" "TEXT"
+< column "attribute_name" "NAME"
+< column "attribute_type" "TEXT"
+< column "attribute_collation" "TEXT"
+< column "attribute_comment" "TEXT"
+> query
+|
+| SELECT
+| 	c.oid,
+| 	n.nspname AS collation_schema,
+| 	c.collname AS collation_name,
+| 	c.collprovider AS provider,
+| 	c.collcollate AS lc_collate,
+| 	c.collctype AS lc_ctype,
+| 	CASE WHEN c.collprovider = 'i' THEN c.collcollate END AS locale,
+| 	c.collisdeterministic AS deterministic,
+| 	NULL AS rules,
+| 	pg_catalog.obj_description(c.oid, 'pg_collation') AS comment
+| FROM pg_catalog.pg_collation c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.collnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| 	AND (c.collencoding = -1
+| 		OR c.collencoding = (SELECT d.encoding FROM pg_catalog.pg_database d WHERE d.datname = pg_catalog.current_database()))
+| ORDER BY n.nspname, c.collname;
+< result
+< column "oid" "OID"
+< column "collation_schema" "NAME"
+< column "collation_name" "NAME"
+< column "provider" "CHAR"
+< column "lc_collate" "NAME"
+< column "lc_ctype" "NAME"
+< column "locale" "NAME"
+< column "deterministic" "BOOL"
+< column "rules" "TEXT"
+< column "comment" "TEXT"
+> query
+|
+| SELECT
+| 	r.rngtypid AS oid,
+| 	n.nspname AS schema_name,
+| 	t.typname AS type_name,
+| 	pg_catalog.format_type(r.rngsubtype, NULL) AS subtype,
+| 	CASE WHEN o.opcdefault THEN NULL ELSE quote_ident(opc_n.nspname) || '.' || quote_ident(o.opcname) END AS subtype_opclass,
+| 	CASE WHEN r.rngcollation <> 0 AND r.rngcollation <> st.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END AS collation,
+| 	NULLIF(r.rngcanonical, 0)::regproc::text AS canonical,
+| 	NULLIF(r.rngsubdiff, 0)::regproc::text AS subtype_diff,
+| 	CASE WHEN r.rngmultitypid <> 0 THEN pg_catalog.format_type(r.rngmultitypid, NULL) END AS multirange_name,
+| 	pg_catalog.obj_description(r.rngtypid, 'pg_type') AS comment
+| FROM pg_catalog.pg_range r
+| 	JOIN pg_catalog.pg_type t ON t.oid = r.rngtypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type st ON st.oid = r.rngsubtype
+| 	LEFT JOIN pg_catalog.pg_opclass o ON o.oid = r.rngsubopc
+| 	LEFT JOIN pg_catalog.pg_namespace opc_n ON opc_n.oid = o.opcnamespace
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = r.rngcollation
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "type_name" "NAME"
+< column "subtype" "TEXT"
+< column "subtype_opclass" "TEXT"
+< column "collation" "TEXT"
+< column "canonical" "TEXT"
+< column "subtype_diff" "TEXT"
+< column "multirange_name" "TEXT"
+< column "comment" "TEXT"
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+> query
+|
+| 	SELECT
+| 		et.oid,
+| 		et.evtname AS trigger_name,
+| 		et.evtevent AS event_type,
+| 		et.evttags AS tags,
+| 		n.nspname AS function_schema,
+| 		p.proname AS function_name,
+| 		et.evtenabled AS enabled,
+| 		obj_description(et.oid, 'pg_event_trigger') AS comment
+| 	FROM pg_event_trigger et
+| 	JOIN pg_proc p ON et.evtfoid = p.oid
+| 	JOIN pg_namespace n ON p.pronamespace = n.oid
+| 	ORDER BY et.evtname;
+< result
+< column "oid" "OID"
+< column "trigger_name" "NAME"
+< column "event_type" "NAME"
+< column "tags" "_TEXT"
+< column "function_schema" "NAME"
+< column "function_name" "NAME"
+< column "enabled" "CHAR"
+< column "comment" "TEXT"
+> query
+|
+| SELECT w.fdwname,
+| 	COALESCE(CASE WHEN w.fdwhandler = 0 THEN '' ELSE w.fdwhandler::regproc::text END, ''),
+| 	COALESCE(CASE WHEN w.fdwvalidator = 0 THEN '' ELSE w.fdwvalidator::regproc::text END, ''),
+| 	COALESCE(array_to_json(w.fdwoptions)::text, '[]')
+| FROM pg_catalog.pg_foreign_data_wrapper w
+| WHERE NOT EXISTS (
+| 	SELECT 1 FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_catalog.pg_foreign_data_wrapper'::regclass
+| 		AND d.objid = w.oid AND d.deptype = 'e'
+| )
+| ORDER BY w.fdwname;
+< result
+< column "fdwname" "NAME"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT s.srvname, w.fdwname, COALESCE(array_to_json(s.srvoptions)::text, '[]'), s.srvtype, s.srvversion
+| FROM pg_catalog.pg_foreign_server s
+| 	JOIN pg_catalog.pg_foreign_data_wrapper w ON w.oid = s.srvfdw
+| WHERE NOT EXISTS (
+| 	SELECT 1 FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_catalog.pg_foreign_server'::regclass
+| 		AND d.objid = s.oid AND d.deptype = 'e'
+| )
+| ORDER BY s.srvname;
+< result
+< column "srvname" "NAME"
+< column "fdwname" "NAME"
+< column "coalesce" "TEXT"
+< column "srvtype" "TEXT"
+< column "srvversion" "TEXT"
+> commit
+< ok
+
 == TestOutputsOnPG14/migration/r14/reverse/ddl pg14#1
 > exec
 | CREATE SCHEMA r14;
@@ -76685,61 +81590,1681 @@
 |  SELECT sum(spans.n) AS sum FROM r14.spans;
 | END;
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'] AS a
+|     ('{"a": 1}'::jsonb)['a'] AS a
 |    FROM r14.spans
-< error
-| 42601 syntax error at or near "'a'"
-| position: 609
-> exec
-| DROP VIEW IF EXISTS "r14"."subscripted";
 < ok 0 -
+
+== TestOutputsOnPG14/migration/r14/reverse/ddl pg14#2
+> query
+| SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
+< result
+< column "datname" "NAME"
+< column "pg_encoding_to_char" "NAME"
+< column "datcollate" "NAME"
+< column "db_owner" "NAME"
+< row
+: string
+| omni_m_enum_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_corpus
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_dump
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_sdl_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_multi_file
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_start
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_testoutputsonpg14
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| postgres
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| template0
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| template1
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+> query
+| SHOW server_version_num
+< result
+< column "server_version_num" "TEXT"
+< row
+: string
+| 140025
+> query
+| SHOW search_path
+< result
+< column "search_path" "TEXT"
+< row
+: string
+| "$user", public
+> begin
+< ok
 > exec
+| SELECT pg_catalog.set_config('search_path', $1, true);
+: string
 |
-| DROP PROCEDURE "r14"."split"(integer);
-< ok 0 -
-> exec
+< ok 1 -
+> query
 |
-| DROP FUNCTION "r14"."total"();
-< ok 0 -
-> exec
+| SELECT
+| 	objid
+| FROM
+| 	pg_depend
+| WHERE
+| 	deptype = 'e'
+| ORDER BY objid
 |
-| ALTER TABLE r14.spans DROP COLUMN more;
-< ok 0 -
-> exec
+< result
+< column "objid" "OID"
+< row
+: int64 13865
+< row
+: int64 13866
+< row
+: int64 13867
+< row
+: int64 13868
+> query
 |
-| CREATE PROCEDURE "r14"."split"("i" integer, OUT "a" integer)
-| LANGUAGE plpgsql
-| AS $$ BEGIN a := i; END $$;
-< ok 0 -
-> exec
+| SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
+|        obj_description(oid, 'pg_namespace') as schema_comment
+| FROM pg_catalog.pg_namespace
+| WHERE nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND nspname NOT LIKE 'pg_temp%'
+|   AND nspname NOT LIKE 'pg_toast%'
+| ORDER BY nspname;
 |
-| CREATE OR REPLACE FUNCTION "r14"."twice"("i" integer)
-| RETURNS integer
-| LANGUAGE sql
-| IMMUTABLE
-| RETURN (i * 2);
-< ok 0 -
-> exec
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "schema_owner" "NAME"
+< column "schema_comment" "TEXT"
+< row
+: int64 2200
+: string
+| public
+: string
+| postgres
+: string
+| standard public schema
+< row
+: int64 4294968708
+: string
+| r14
+: string
+| postgres
+: null
+> query
 |
-| ALTER TABLE r14.spans ALTER COLUMN n TYPE integer;
-< ok 0 -
-> exec
+| SELECT
+| 	nc.nspname AS table_schema,
+| 	c.relname AS table_name,
+| 	a.attname AS column_name,
+| 	CASE
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
+| 	END AS data_type,
+| 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
+| 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
+| 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
+| 	a.attnum AS ordinal_position,
+| 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
+| 	a.attgenerated AS generation_kind,
+| 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	co.collname AS collation_name,
+| 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
+| 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
+| 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
+| FROM pg_catalog.pg_attribute a
+| 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
+| 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
+| 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
+| 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
+| 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
+| WHERE a.attnum > 0
+| 	AND NOT a.attisdropped
+| 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
+| 	AND nc.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND nc.nspname NOT LIKE 'pg_temp%'
+| 	AND nc.nspname NOT LIKE 'pg_toast%'
+| ORDER BY nc.nspname, c.relname, a.attnum;
+< result
+< column "table_schema" "NAME"
+< column "table_name" "NAME"
+< column "column_name" "NAME"
+< column "data_type" "TEXT"
+< column "character_maximum_length" "INT4"
+< column "numeric_precision" "INT4"
+< column "numeric_scale" "INT4"
+< column "datetime_type" "TEXT"
+< column "ordinal_position" "INT2"
+< column "column_default" "TEXT"
+< column "generation_kind" "CHAR"
+< column "generation_expression" "TEXT"
+< column "is_nullable" "TEXT"
+< column "collation_name" "NAME"
+< column "collation_schema" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
+< column "identity_generation" "TEXT"
+< column "column_comment" "TEXT"
+< column "column_options" "TEXT"
+< column "inherited" "BOOL"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
 |
-| CREATE FUNCTION "r14"."total"()
-| RETURNS bigint
-| LANGUAGE sql
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| ranges
+: string
+| int4multirange
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4multirange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| n
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| a
+: string
+| jsonb
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| jsonb
+: null
+: null
+: string
+| []
+: bool false
+> query
+|
+| SELECT
+|   sc.nspname,
+|   cc.relname,
+|   sp.nspname,
+|   cp.relname
+| FROM
+|   pg_catalog.pg_inherits i
+|   left JOIN pg_catalog.pg_class cp ON cp.oid = i.inhparent
+|   left join pg_catalog.pg_class cc ON cc.oid = i.inhrelid
+|   left join pg_catalog.pg_namespace sp on cp.relnamespace = sp.oid
+|   left join pg_catalog.pg_namespace sc on cc.relnamespace = sc.oid
+| WHERE (cp.relkind = 'i' or cp.relkind = 'I') and (cc.relkind = 'i' or cc.relkind = 'I')
+| ORDER BY sc.nspname, cc.relname, sp.nspname, cp.relname
+|
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+> query
+|
+| SELECT 
+|     n.nspname as schema_name,
+|     t.relname as table_name,
+|     i.relname as index_name,
+|     am.amname as index_method,
+|     ix.indisunique as is_unique,
+|     ix.indisprimary as is_primary,
+|     pg_get_indexdef(i.oid) as index_definition,
+|     -- Get array of key expressions
+|     (SELECT array_agg(pg_get_indexdef(i.oid, k + 1, true) ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_expressions,
+|     (SELECT array_agg(op.opcname ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      JOIN pg_opclass op ON ix.indclass[k] = op.oid
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_opclass_names,
+|     (SELECT array_agg(op.opcdefault ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      JOIN pg_opclass op ON ix.indclass[k] = op.oid
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_opclass_defaults,
+|     -- Check if it's a constraint (primary key, unique, or exclude constraint)
+|     CASE
+|         WHEN ix.indisprimary THEN true
+|         WHEN EXISTS (
+|             SELECT 1 FROM pg_constraint c
+|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|         ) THEN true
+|         ELSE false
+|     END as is_constraint,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
+|     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
+| FROM pg_class i
+| JOIN pg_index ix ON i.oid = ix.indexrelid
+| JOIN pg_class t ON ix.indrelid = t.oid
+| JOIN pg_namespace n ON t.relnamespace = n.oid
+| JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.relname, i.relname;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "index_name" "NAME"
+< column "index_method" "NAME"
+< column "is_unique" "BOOL"
+< column "is_primary" "BOOL"
+< column "index_definition" "TEXT"
+< column "key_expressions" "_TEXT"
+< column "key_opclass_names" "_NAME"
+< column "key_opclass_defaults" "_BOOL"
+< column "is_constraint" "BOOL"
+< column "comment" "TEXT"
+< column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| spans_pkey
+: string
+| btree
+: bool true
+: bool true
+: string
+| CREATE UNIQUE INDEX spans_pkey ON r14.spans USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pn.nspname as schema_name,
+| 		pc.relname as table_name,
+| 		pt.tgname as trigger_name,
+| 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		obj_description(pt.oid) as trigger_comment
+| 	FROM pg_trigger as pt
+| 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
+| 		LEFT JOIN pg_namespace as pn ON pn.oid = pc.relnamespace
+| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information') AND pt.tgisinternal = false AND pt.tgparentid = 0
+| 	ORDER BY pn.nspname, pc.relname, pt.tgname;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "trigger_name" "NAME"
+< column "trigger_def" "TEXT"
+< column "trigger_comment" "TEXT"
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
+|         WHERE contype = 'c' and nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, con.conname
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "obj_description" "TEXT"
+< column "?column?" "BOOL"
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
+|         WHERE contype = 'x' and nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, con.conname
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	n.nspname AS fk_schema,
+| 	fk_cls.relname AS fk_table,
+| 	conname AS fk_name,
+| 	ref_nsp.nspname AS fk_ref_schema,
+| 	ref_cls.relname AS fk_ref_table,
+| 	confdeltype AS delete_option,
+| 	confupdtype AS update_option,
+| 	confmatchtype AS match_option,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
+| FROM
+| 	pg_constraint c
+| 	JOIN pg_namespace n ON n.oid = c.connamespace
+| 	JOIN pg_class fk_cls ON fk_cls.oid = c.conrelid
+| 	JOIN pg_namespace fk_nsp ON fk_nsp.oid = fk_cls.relnamespace
+| 	JOIN pg_class ref_cls ON ref_cls.oid = c.confrelid
+| 	JOIN pg_namespace ref_nsp ON ref_nsp.oid = ref_cls.relnamespace
+| WHERE
+| 	n.nspname NOT IN('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| 	AND c.contype = 'f'
+| 	AND c.conparentid = 0
+| ORDER BY fk_schema, fk_table, fk_name;
+< result
+< column "fk_schema" "NAME"
+< column "fk_table" "NAME"
+< column "fk_name" "NAME"
+< column "fk_ref_schema" "NAME"
+< column "fk_ref_table" "NAME"
+< column "delete_option" "CHAR"
+< column "update_option" "CHAR"
+< column "match_option" "CHAR"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
+< column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
+> query
+| SELECT
+| 		n.nspname AS foreign_table_schema,
+| 		c.relname AS foreign_table_name,
+| 		current_database() AS foreign_server_catalog,
+| 		s.srvname AS foreign_server_name
+| 	FROM pg_catalog.pg_foreign_table t
+| 		JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
+| 		JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 		JOIN pg_catalog.pg_foreign_server s ON s.oid = t.ftserver
+| 	WHERE c.relkind = 'f'
+| 	ORDER BY n.nspname, c.relname;
+< result
+< column "foreign_table_schema" "NAME"
+< column "foreign_table_name" "NAME"
+< column "foreign_server_catalog" "NAME"
+< column "foreign_server_name" "NAME"
+> query
+|
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
+| FROM pg_catalog.pg_foreign_table t
+| 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE c.relkind = 'f'
+| ORDER BY n.nspname, c.relname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "coalesce" "TEXT"
+< column "oid" "OID"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+> query
+|
+| 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
+| 		pg_table_size(pc.oid),
+| 		pg_indexes_size(pc.oid),
+| 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
+| 		obj_description(pc.oid) AS comment,
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
+| 	FROM pg_catalog.pg_tables tbl
+| 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
+| 	WHERE tbl.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND tbl.schemaname NOT LIKE 'pg_temp%'
+| 	  AND tbl.schemaname NOT LIKE 'pg_toast%' AND pc.relispartition IS FALSE
+| 	ORDER BY tbl.schemaname, tbl.tablename;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "tablename" "NAME"
+< column "pg_table_size" "INT8"
+< column "pg_indexes_size" "INT8"
+< column "estimate" "INT8"
+< column "comment" "TEXT"
+< column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
+< row
+: int64 4294968709
+: string
+| r14
+: string
+| spans
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+> query
+|
+| SELECT
+| 	n.nspname AS schema_name,
+| 	c.relname AS table_name,
+| 	i2.nspname AS inh_schema_name,
+| 	i2.relname AS inh_table_name,
+| 	i2.partstrat AS partition_type,
+| 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
+| 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
+| FROM
+| 	pg_catalog.pg_class c
+| 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+|     LEFT JOIN (
+| 		pg_inherits i 
+| 		INNER JOIN pg_class c2 ON i.inhparent = c2.oid 
+| 		LEFT JOIN pg_namespace n2 ON n2.oid = c2.relnamespace
+| 		LEFT JOIN pg_partitioned_table p ON p.partrelid = c2.oid
+| 	) i2 ON i2.inhrelid = c.oid 
+| WHERE
+| 	((c.relkind = 'r'::"char") OR (c.relkind = 'f'::"char") OR (c.relkind = 'p'::"char"))
+| 	AND c.relispartition IS TRUE 
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY c.oid;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "inh_schema_name" "NAME"
+< column "inh_table_name" "NAME"
+< column "partition_type" "CHAR"
+< column "rel_part_bound" "TEXT"
+< column "part_key_def" "TEXT"
+< column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
+> query
+|
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| FROM pg_catalog.pg_views v
+| 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
+| WHERE v.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND v.schemaname NOT LIKE 'pg_temp%'
+|   AND v.schemaname NOT LIKE 'pg_toast%'
+| ORDER BY v.schemaname, v.viewname;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "viewname" "NAME"
+< column "definition" "TEXT"
+< column "obj_description" "TEXT"
+< column "upper" "TEXT"
+< row
+: int64 4294968710
+: string
+| r14
+: string
+| subscripted
+: string
+|  SELECT spans.id,
+|     ('{"a": 1}'::jsonb)['a'::text] AS a
+|    FROM r14.spans;
+: null
+: null
+> query
+|
+| 		SELECT source_ns.nspname as source_schema,
+| 			source_table.relname as source_table,
+| 			COALESCE(pg_attribute.attname, '') as column_name
+| 		FROM pg_depend
+| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 				AND pg_depend.refobjsubid = pg_attribute.attnum
+| 				AND pg_attribute.attnum > 0
+| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| 		WHERE
+| 			dependency_ns.nspname = $1
+| 			AND dependency_view.relname = $2
+| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 			AND source_table.oid <> dependency_view.oid
+| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 			AND pg_rewrite.ev_type = '1'
+| 		ORDER BY 1,2,3;
+| 	
+: string
+| r14
+: string
+| subscripted
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| id
+> query
+|
+| 		WITH rule_data AS (
+| 			SELECT
+| 				n.nspname AS schema_name,
+| 				c.relname AS table_name,
+| 				r.rulename AS rule_name,
+| 				r.ev_type,
+| 				r.is_instead,
+| 				r.ev_enabled,
+| 				pg_get_ruledef(r.oid, true) AS definition
+| 			FROM pg_rewrite r
+| 			JOIN pg_class c ON c.oid = r.ev_class
+| 			JOIN pg_namespace n ON n.oid = c.relnamespace
+| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		)
+| 		SELECT
+| 			schema_name,
+| 			table_name,
+| 			rule_name,
+| 			CASE ev_type
+| 				WHEN '1' THEN 'SELECT'
+| 				WHEN '2' THEN 'UPDATE'
+| 				WHEN '3' THEN 'INSERT'
+| 				WHEN '4' THEN 'DELETE'
+| 			END AS event,
+| 			is_instead,
+| 			ev_enabled != 'D' AS is_enabled,
+| 			CASE
+| 				WHEN position(' WHERE ' IN definition) > 0
+| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
+| 					trim(substring(
+| 						definition
+| 						FROM position(' WHERE ' IN definition) + 7
+| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
+| 					))
+| 				ELSE NULL
+| 			END AS condition,
+| 			definition
+| 		FROM rule_data
+| 		ORDER BY schema_name, table_name, rule_name;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "rule_name" "NAME"
+< column "event" "TEXT"
+< column "is_instead" "BOOL"
+< column "is_enabled" "BOOL"
+< column "condition" "TEXT"
+< column "definition" "TEXT"
+> query
+|
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
+| FROM pg_catalog.pg_matviews m
+| 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
+| WHERE m.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND m.schemaname NOT LIKE 'pg_temp%'
+|   AND m.schemaname NOT LIKE 'pg_toast%'
+| ORDER BY m.schemaname, m.matviewname;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "matviewname" "NAME"
+< column "definition" "TEXT"
+< column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
+> query
+|
+| select
+| 	p.oid as function_oid,
+| 	pt.typrelid as table_oid
+| from pg_proc p
+| 	left join pg_depend d on p.oid = d.objid
+| 	left join pg_type pt on d.refobjid = pt.oid
+| 	left join pg_namespace n on p.pronamespace = n.oid
+| where n.nspname not in ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+|   AND p.prokind <> 'a'
+|   AND pt.typrelid IS NOT NULL
+| order by function_oid, table_oid
+|
+< result
+< column "function_oid" "OID"
+< column "table_oid" "OID"
+> query
+|
+| select p.oid, n.nspname as function_schema,
+| 	p.proname as function_name,
+| 	pg_catalog.pg_get_function_identity_arguments(p.oid) as arguments,
+| 	case when l.lanname = 'internal' then p.prosrc
+| 			else pg_get_functiondef(p.oid)
+| 			end as definition,
+| 	pg_catalog.obj_description(p.oid) as comment
+| from pg_proc p
+| left join pg_namespace n on p.pronamespace = n.oid
+| left join pg_language l on p.prolang = l.oid
+| left join pg_type t on t.oid = p.prorettype
+| where n.nspname not in ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+|   AND p.prokind <> 'a'
+|   AND p.oid NOT IN (
+| 	SELECT d.objid
+| 	FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_proc'::regclass
+| 		AND d.refclassid = 'pg_type'::regclass
+| 		AND d.deptype = 'i'
+| 		AND d.refobjid IN (
+| 			SELECT rngtypid FROM pg_catalog.pg_range
+| 			UNION SELECT rngmultitypid FROM pg_catalog.pg_range WHERE rngmultitypid <> 0
+| 		)
+|   )
+| order by function_schema, function_name, arguments;
+< result
+< column "oid" "OID"
+< column "function_schema" "NAME"
+< column "function_name" "NAME"
+< column "arguments" "TEXT"
+< column "definition" "TEXT"
+< column "comment" "TEXT"
+< row
+: int64 4294968711
+: string
+| r14
+: string
+| split
+: string
+| IN i integer, OUT a integer
+: string
+| CREATE OR REPLACE PROCEDURE r14.split(IN i integer, OUT a integer)
+|  LANGUAGE plpgsql
+| AS $procedure$ BEGIN a := i; END $procedure$
+|
+: null
+< row
+: int64 4294968712
+: string
+| r14
+: string
+| total
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION r14.total()
+|  RETURNS bigint
+|  LANGUAGE sql
 | BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
-| END;
-< ok 0 -
-> exec
+|  SELECT sum(spans.n) AS sum
+|     FROM r14.spans;
+| END
 |
-| CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'] AS a
-|    FROM r14.spans
-< error
-| 42601 syntax error at or near "'a'"
-| position: 71
+: null
+< row
+: int64 4294968713
+: string
+| r14
+: string
+| twice
+: string
+| i integer
+: string
+| CREATE OR REPLACE FUNCTION r14.twice(i integer)
+|  RETURNS integer
+|  LANGUAGE sql
+|  IMMUTABLE
+| RETURN (i * 2)
+|
+: null
+> query
+|
+| 	SELECT
+| 		c.oid,
+| 		refobjid AS owning_tab,
+| 		refobjsubid AS owning_col
+| 	FROM pg_class c
+|   		LEFT JOIN pg_depend d ON
+|   			(c.relkind =  'S' AND
+|                 d.classid = 'pg_class'::regclass AND d.objid = c.oid AND
+|                 d.objsubid = 0 AND
+|                 d.refclassid = 'pg_class'::regclass AND d.deptype IN ('a', 'i'))
+| 	WHERE refobjid is NOT NULL and refobjsubid is NOT NULL
+| 	ORDER BY c.oid;
+< result
+< column "oid" "OID"
+< column "owning_tab" "OID"
+< column "owning_col" "INT4"
+> query
+|
+| 	SELECT
+| 		pc.oid,
+| 		s.schemaname,
+| 		s.sequencename,
+| 		s.data_type,
+| 		s.start_value,
+| 		s.min_value,
+| 		s.max_value,
+| 		s.increment_by,
+| 		s.cycle,
+| 		s.cache_size,
+| 		s.last_value,
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
+| 	FROM pg_sequences s
+| 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
+| 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
+| 	WHERE s.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND s.schemaname NOT LIKE 'pg_temp%%'
+| 	  AND s.schemaname NOT LIKE 'pg_toast%%'
+| 	ORDER BY s.schemaname, s.sequencename;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "sequencename" "NAME"
+< column "data_type" "-"
+< column "start_value" "INT8"
+< column "min_value" "INT8"
+< column "max_value" "INT8"
+< column "increment_by" "INT8"
+< column "cycle" "BOOL"
+< column "cache_size" "INT8"
+< column "last_value" "INT8"
+< column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
+> query
+|
+| 		SELECT e.extname, e.extversion, n.nspname, c.description
+| 		FROM pg_catalog.pg_extension e
+| 		LEFT JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace
+| 		LEFT JOIN pg_catalog.pg_description c ON c.objoid = e.oid AND c.classoid = 'pg_catalog.pg_extension'::pg_catalog.regclass
+| 		WHERE n.nspname != 'pg_catalog'
+| 		ORDER BY e.extname;
+< result
+< column "extname" "NAME"
+< column "extversion" "TEXT"
+< column "nspname" "NAME"
+< column "description" "TEXT"
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pn.nspname as schema_name,
+| 		pt.typname as enum_name,
+| 		pe.enumlabel as enum_value,
+| 		pg_catalog.obj_description(pt.oid) as enum_comment
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND pn.nspname NOT LIKE 'pg_temp%'
+| 	  AND pn.nspname NOT LIKE 'pg_toast%'
+| 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "enum_name" "NAME"
+< column "enum_value" "NAME"
+< column "enum_comment" "TEXT"
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pc.oid,
+| 		pn.nspname AS schema_name,
+| 		pt.typname AS type_name,
+| 		pg_catalog.obj_description(pt.oid) AS type_comment,
+| 		a.attname AS attribute_name,
+| 		CASE
+| 			WHEN en.nspname IS NOT NULL
+| 				AND en.nspname NOT IN ('pg_catalog', 'information_schema')
+| 				AND position(quote_ident(en.nspname) || '.' IN pg_catalog.format_type(a.atttypid, a.atttypmod)) <> 1
+| 			THEN quote_ident(en.nspname) || '.' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 			ELSE pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 		END AS attribute_type,
+| 		CASE
+| 			WHEN co.collname IS NULL THEN NULL
+| 			WHEN nco.nspname <> 'pg_catalog' THEN quote_ident(nco.nspname) || '.' || quote_ident(co.collname)
+| 			ELSE quote_ident(co.collname)
+| 		END AS attribute_collation,
+| 		pg_catalog.col_description(pc.oid, a.attnum) AS attribute_comment
+| 	FROM pg_type pt
+| 		JOIN pg_class pc ON pc.oid = pt.typrelid AND pc.relkind = 'c'
+| 		JOIN pg_namespace pn ON pn.oid = pt.typnamespace
+| 		LEFT JOIN pg_attribute a ON a.attrelid = pc.oid AND a.attnum > 0 AND NOT a.attisdropped
+| 		LEFT JOIN pg_type at ON at.oid = a.atttypid
+| 		LEFT JOIN pg_type et ON et.oid = CASE WHEN at.typlen = -1 AND at.typelem <> 0 THEN at.typelem ELSE at.oid END
+| 		LEFT JOIN pg_namespace en ON en.oid = et.typnamespace
+| 		LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
+| 			ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 	WHERE pn.nspname NOT LIKE 'pg_temp%'
+| 	  AND pn.nspname NOT LIKE 'pg_toast%'
+| 	ORDER BY pn.nspname, pt.typname, a.attnum;
+< result
+< column "oid" "OID"
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "type_name" "NAME"
+< column "type_comment" "TEXT"
+< column "attribute_name" "NAME"
+< column "attribute_type" "TEXT"
+< column "attribute_collation" "TEXT"
+< column "attribute_comment" "TEXT"
+> query
+|
+| SELECT
+| 	c.oid,
+| 	n.nspname AS collation_schema,
+| 	c.collname AS collation_name,
+| 	c.collprovider AS provider,
+| 	c.collcollate AS lc_collate,
+| 	c.collctype AS lc_ctype,
+| 	CASE WHEN c.collprovider = 'i' THEN c.collcollate END AS locale,
+| 	c.collisdeterministic AS deterministic,
+| 	NULL AS rules,
+| 	pg_catalog.obj_description(c.oid, 'pg_collation') AS comment
+| FROM pg_catalog.pg_collation c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.collnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| 	AND (c.collencoding = -1
+| 		OR c.collencoding = (SELECT d.encoding FROM pg_catalog.pg_database d WHERE d.datname = pg_catalog.current_database()))
+| ORDER BY n.nspname, c.collname;
+< result
+< column "oid" "OID"
+< column "collation_schema" "NAME"
+< column "collation_name" "NAME"
+< column "provider" "CHAR"
+< column "lc_collate" "NAME"
+< column "lc_ctype" "NAME"
+< column "locale" "NAME"
+< column "deterministic" "BOOL"
+< column "rules" "TEXT"
+< column "comment" "TEXT"
+> query
+|
+| SELECT
+| 	r.rngtypid AS oid,
+| 	n.nspname AS schema_name,
+| 	t.typname AS type_name,
+| 	pg_catalog.format_type(r.rngsubtype, NULL) AS subtype,
+| 	CASE WHEN o.opcdefault THEN NULL ELSE quote_ident(opc_n.nspname) || '.' || quote_ident(o.opcname) END AS subtype_opclass,
+| 	CASE WHEN r.rngcollation <> 0 AND r.rngcollation <> st.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END AS collation,
+| 	NULLIF(r.rngcanonical, 0)::regproc::text AS canonical,
+| 	NULLIF(r.rngsubdiff, 0)::regproc::text AS subtype_diff,
+| 	CASE WHEN r.rngmultitypid <> 0 THEN pg_catalog.format_type(r.rngmultitypid, NULL) END AS multirange_name,
+| 	pg_catalog.obj_description(r.rngtypid, 'pg_type') AS comment
+| FROM pg_catalog.pg_range r
+| 	JOIN pg_catalog.pg_type t ON t.oid = r.rngtypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type st ON st.oid = r.rngsubtype
+| 	LEFT JOIN pg_catalog.pg_opclass o ON o.oid = r.rngsubopc
+| 	LEFT JOIN pg_catalog.pg_namespace opc_n ON opc_n.oid = o.opcnamespace
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = r.rngcollation
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "type_name" "NAME"
+< column "subtype" "TEXT"
+< column "subtype_opclass" "TEXT"
+< column "collation" "TEXT"
+< column "canonical" "TEXT"
+< column "subtype_diff" "TEXT"
+< column "multirange_name" "TEXT"
+< column "comment" "TEXT"
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+> query
+|
+| 	SELECT
+| 		et.oid,
+| 		et.evtname AS trigger_name,
+| 		et.evtevent AS event_type,
+| 		et.evttags AS tags,
+| 		n.nspname AS function_schema,
+| 		p.proname AS function_name,
+| 		et.evtenabled AS enabled,
+| 		obj_description(et.oid, 'pg_event_trigger') AS comment
+| 	FROM pg_event_trigger et
+| 	JOIN pg_proc p ON et.evtfoid = p.oid
+| 	JOIN pg_namespace n ON p.pronamespace = n.oid
+| 	ORDER BY et.evtname;
+< result
+< column "oid" "OID"
+< column "trigger_name" "NAME"
+< column "event_type" "NAME"
+< column "tags" "_TEXT"
+< column "function_schema" "NAME"
+< column "function_name" "NAME"
+< column "enabled" "CHAR"
+< column "comment" "TEXT"
+> query
+|
+| SELECT w.fdwname,
+| 	COALESCE(CASE WHEN w.fdwhandler = 0 THEN '' ELSE w.fdwhandler::regproc::text END, ''),
+| 	COALESCE(CASE WHEN w.fdwvalidator = 0 THEN '' ELSE w.fdwvalidator::regproc::text END, ''),
+| 	COALESCE(array_to_json(w.fdwoptions)::text, '[]')
+| FROM pg_catalog.pg_foreign_data_wrapper w
+| WHERE NOT EXISTS (
+| 	SELECT 1 FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_catalog.pg_foreign_data_wrapper'::regclass
+| 		AND d.objid = w.oid AND d.deptype = 'e'
+| )
+| ORDER BY w.fdwname;
+< result
+< column "fdwname" "NAME"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT s.srvname, w.fdwname, COALESCE(array_to_json(s.srvoptions)::text, '[]'), s.srvtype, s.srvversion
+| FROM pg_catalog.pg_foreign_server s
+| 	JOIN pg_catalog.pg_foreign_data_wrapper w ON w.oid = s.srvfdw
+| WHERE NOT EXISTS (
+| 	SELECT 1 FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_catalog.pg_foreign_server'::regclass
+| 		AND d.objid = s.oid AND d.deptype = 'e'
+| )
+| ORDER BY s.srvname;
+< result
+< column "srvname" "NAME"
+< column "fdwname" "NAME"
+< column "coalesce" "TEXT"
+< column "srvtype" "TEXT"
+< column "srvversion" "TEXT"
+> commit
+< ok
 
 == TestOutputsOnPG14/migration/r14/reverse/metadata pg14#1
 > exec
@@ -76772,61 +83297,1663 @@
 |  SELECT sum(spans.n) AS sum FROM r14.spans;
 | END;
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'::text] AS a
+|     ('{"a": 1}'::jsonb)['a'::text] AS a
 |    FROM r14.spans
-< error
-| 42601 syntax error at or near "'a'"
-| position: 609
-> exec
-| DROP VIEW IF EXISTS "r14"."subscripted";
 < ok 0 -
+
+== TestOutputsOnPG14/migration/r14/reverse/metadata pg14#2
+> query
+| SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
+< result
+< column "datname" "NAME"
+< column "pg_encoding_to_char" "NAME"
+< column "datcollate" "NAME"
+< column "db_owner" "NAME"
+< row
+: string
+| omni_m_enum_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_corpus
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_dump
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_sdl_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_multi_file
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_start
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_testoutputsonpg14
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| postgres
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| template0
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| template1
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+> query
+| SHOW server_version_num
+< result
+< column "server_version_num" "TEXT"
+< row
+: string
+| 140025
+> query
+| SHOW search_path
+< result
+< column "search_path" "TEXT"
+< row
+: string
+| "$user", public
+> begin
+< ok
 > exec
+| SELECT pg_catalog.set_config('search_path', $1, true);
+: string
 |
-| DROP PROCEDURE "r14"."split"(integer);
-< ok 0 -
-> exec
+< ok 1 -
+> query
 |
-| DROP FUNCTION "r14"."total"();
-< ok 0 -
-> exec
+| SELECT
+| 	objid
+| FROM
+| 	pg_depend
+| WHERE
+| 	deptype = 'e'
+| ORDER BY objid
 |
-| ALTER TABLE r14.spans DROP COLUMN more;
-< ok 0 -
-> exec
+< result
+< column "objid" "OID"
+< row
+: int64 13865
+< row
+: int64 13866
+< row
+: int64 13867
+< row
+: int64 13868
+> query
 |
-| CREATE PROCEDURE "r14"."split"("i" integer, OUT "a" integer)
-| LANGUAGE plpgsql
-| AS $$ BEGIN a := i; END $$;
-< ok 0 -
-> exec
+| SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
+|        obj_description(oid, 'pg_namespace') as schema_comment
+| FROM pg_catalog.pg_namespace
+| WHERE nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND nspname NOT LIKE 'pg_temp%'
+|   AND nspname NOT LIKE 'pg_toast%'
+| ORDER BY nspname;
 |
-| CREATE OR REPLACE FUNCTION "r14"."twice"("i" integer)
-| RETURNS integer
-| LANGUAGE sql
-| IMMUTABLE
-| RETURN (i * 2);
-< ok 0 -
-> exec
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "schema_owner" "NAME"
+< column "schema_comment" "TEXT"
+< row
+: int64 2200
+: string
+| public
+: string
+| postgres
+: string
+| standard public schema
+< row
+: int64 4294968696
+: string
+| r14
+: string
+| postgres
+: null
+> query
 |
-| ALTER TABLE r14.spans ALTER COLUMN n TYPE integer;
-< ok 0 -
-> exec
+| SELECT
+| 	nc.nspname AS table_schema,
+| 	c.relname AS table_name,
+| 	a.attname AS column_name,
+| 	CASE
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
+| 	END AS data_type,
+| 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
+| 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
+| 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
+| 	a.attnum AS ordinal_position,
+| 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
+| 	a.attgenerated AS generation_kind,
+| 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	co.collname AS collation_name,
+| 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
+| 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
+| 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
+| FROM pg_catalog.pg_attribute a
+| 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
+| 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
+| 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
+| 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
+| 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
+| WHERE a.attnum > 0
+| 	AND NOT a.attisdropped
+| 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
+| 	AND nc.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND nc.nspname NOT LIKE 'pg_temp%'
+| 	AND nc.nspname NOT LIKE 'pg_toast%'
+| ORDER BY nc.nspname, c.relname, a.attnum;
+< result
+< column "table_schema" "NAME"
+< column "table_name" "NAME"
+< column "column_name" "NAME"
+< column "data_type" "TEXT"
+< column "character_maximum_length" "INT4"
+< column "numeric_precision" "INT4"
+< column "numeric_scale" "INT4"
+< column "datetime_type" "TEXT"
+< column "ordinal_position" "INT2"
+< column "column_default" "TEXT"
+< column "generation_kind" "CHAR"
+< column "generation_expression" "TEXT"
+< column "is_nullable" "TEXT"
+< column "collation_name" "NAME"
+< column "collation_schema" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
+< column "identity_generation" "TEXT"
+< column "column_comment" "TEXT"
+< column "column_options" "TEXT"
+< column "inherited" "BOOL"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
 |
-| CREATE FUNCTION "r14"."total"()
-| RETURNS bigint
-| LANGUAGE sql
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| ranges
+: string
+| int4multirange
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4multirange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| n
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| a
+: string
+| jsonb
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| jsonb
+: null
+: null
+: string
+| []
+: bool false
+> query
+|
+| SELECT
+|   sc.nspname,
+|   cc.relname,
+|   sp.nspname,
+|   cp.relname
+| FROM
+|   pg_catalog.pg_inherits i
+|   left JOIN pg_catalog.pg_class cp ON cp.oid = i.inhparent
+|   left join pg_catalog.pg_class cc ON cc.oid = i.inhrelid
+|   left join pg_catalog.pg_namespace sp on cp.relnamespace = sp.oid
+|   left join pg_catalog.pg_namespace sc on cc.relnamespace = sc.oid
+| WHERE (cp.relkind = 'i' or cp.relkind = 'I') and (cc.relkind = 'i' or cc.relkind = 'I')
+| ORDER BY sc.nspname, cc.relname, sp.nspname, cp.relname
+|
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+> query
+|
+| SELECT 
+|     n.nspname as schema_name,
+|     t.relname as table_name,
+|     i.relname as index_name,
+|     am.amname as index_method,
+|     ix.indisunique as is_unique,
+|     ix.indisprimary as is_primary,
+|     pg_get_indexdef(i.oid) as index_definition,
+|     -- Get array of key expressions
+|     (SELECT array_agg(pg_get_indexdef(i.oid, k + 1, true) ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_expressions,
+|     (SELECT array_agg(op.opcname ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      JOIN pg_opclass op ON ix.indclass[k] = op.oid
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_opclass_names,
+|     (SELECT array_agg(op.opcdefault ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      JOIN pg_opclass op ON ix.indclass[k] = op.oid
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_opclass_defaults,
+|     -- Check if it's a constraint (primary key, unique, or exclude constraint)
+|     CASE
+|         WHEN ix.indisprimary THEN true
+|         WHEN EXISTS (
+|             SELECT 1 FROM pg_constraint c
+|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|         ) THEN true
+|         ELSE false
+|     END as is_constraint,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
+|     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
+| FROM pg_class i
+| JOIN pg_index ix ON i.oid = ix.indexrelid
+| JOIN pg_class t ON ix.indrelid = t.oid
+| JOIN pg_namespace n ON t.relnamespace = n.oid
+| JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.relname, i.relname;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "index_name" "NAME"
+< column "index_method" "NAME"
+< column "is_unique" "BOOL"
+< column "is_primary" "BOOL"
+< column "index_definition" "TEXT"
+< column "key_expressions" "_TEXT"
+< column "key_opclass_names" "_NAME"
+< column "key_opclass_defaults" "_BOOL"
+< column "is_constraint" "BOOL"
+< column "comment" "TEXT"
+< column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| spans_pkey
+: string
+| btree
+: bool true
+: bool true
+: string
+| CREATE UNIQUE INDEX spans_pkey ON r14.spans USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pn.nspname as schema_name,
+| 		pc.relname as table_name,
+| 		pt.tgname as trigger_name,
+| 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		obj_description(pt.oid) as trigger_comment
+| 	FROM pg_trigger as pt
+| 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
+| 		LEFT JOIN pg_namespace as pn ON pn.oid = pc.relnamespace
+| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information') AND pt.tgisinternal = false AND pt.tgparentid = 0
+| 	ORDER BY pn.nspname, pc.relname, pt.tgname;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "trigger_name" "NAME"
+< column "trigger_def" "TEXT"
+< column "trigger_comment" "TEXT"
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
+|         WHERE contype = 'c' and nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, con.conname
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "obj_description" "TEXT"
+< column "?column?" "BOOL"
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
+|         WHERE contype = 'x' and nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, con.conname
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	n.nspname AS fk_schema,
+| 	fk_cls.relname AS fk_table,
+| 	conname AS fk_name,
+| 	ref_nsp.nspname AS fk_ref_schema,
+| 	ref_cls.relname AS fk_ref_table,
+| 	confdeltype AS delete_option,
+| 	confupdtype AS update_option,
+| 	confmatchtype AS match_option,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
+| FROM
+| 	pg_constraint c
+| 	JOIN pg_namespace n ON n.oid = c.connamespace
+| 	JOIN pg_class fk_cls ON fk_cls.oid = c.conrelid
+| 	JOIN pg_namespace fk_nsp ON fk_nsp.oid = fk_cls.relnamespace
+| 	JOIN pg_class ref_cls ON ref_cls.oid = c.confrelid
+| 	JOIN pg_namespace ref_nsp ON ref_nsp.oid = ref_cls.relnamespace
+| WHERE
+| 	n.nspname NOT IN('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| 	AND c.contype = 'f'
+| 	AND c.conparentid = 0
+| ORDER BY fk_schema, fk_table, fk_name;
+< result
+< column "fk_schema" "NAME"
+< column "fk_table" "NAME"
+< column "fk_name" "NAME"
+< column "fk_ref_schema" "NAME"
+< column "fk_ref_table" "NAME"
+< column "delete_option" "CHAR"
+< column "update_option" "CHAR"
+< column "match_option" "CHAR"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
+< column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
+> query
+| SELECT
+| 		n.nspname AS foreign_table_schema,
+| 		c.relname AS foreign_table_name,
+| 		current_database() AS foreign_server_catalog,
+| 		s.srvname AS foreign_server_name
+| 	FROM pg_catalog.pg_foreign_table t
+| 		JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
+| 		JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 		JOIN pg_catalog.pg_foreign_server s ON s.oid = t.ftserver
+| 	WHERE c.relkind = 'f'
+| 	ORDER BY n.nspname, c.relname;
+< result
+< column "foreign_table_schema" "NAME"
+< column "foreign_table_name" "NAME"
+< column "foreign_server_catalog" "NAME"
+< column "foreign_server_name" "NAME"
+> query
+|
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
+| FROM pg_catalog.pg_foreign_table t
+| 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE c.relkind = 'f'
+| ORDER BY n.nspname, c.relname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "coalesce" "TEXT"
+< column "oid" "OID"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+> query
+|
+| 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
+| 		pg_table_size(pc.oid),
+| 		pg_indexes_size(pc.oid),
+| 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
+| 		obj_description(pc.oid) AS comment,
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
+| 	FROM pg_catalog.pg_tables tbl
+| 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
+| 	WHERE tbl.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND tbl.schemaname NOT LIKE 'pg_temp%'
+| 	  AND tbl.schemaname NOT LIKE 'pg_toast%' AND pc.relispartition IS FALSE
+| 	ORDER BY tbl.schemaname, tbl.tablename;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "tablename" "NAME"
+< column "pg_table_size" "INT8"
+< column "pg_indexes_size" "INT8"
+< column "estimate" "INT8"
+< column "comment" "TEXT"
+< column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
+< row
+: int64 4294968697
+: string
+| r14
+: string
+| spans
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+> query
+|
+| SELECT
+| 	n.nspname AS schema_name,
+| 	c.relname AS table_name,
+| 	i2.nspname AS inh_schema_name,
+| 	i2.relname AS inh_table_name,
+| 	i2.partstrat AS partition_type,
+| 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
+| 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
+| FROM
+| 	pg_catalog.pg_class c
+| 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+|     LEFT JOIN (
+| 		pg_inherits i 
+| 		INNER JOIN pg_class c2 ON i.inhparent = c2.oid 
+| 		LEFT JOIN pg_namespace n2 ON n2.oid = c2.relnamespace
+| 		LEFT JOIN pg_partitioned_table p ON p.partrelid = c2.oid
+| 	) i2 ON i2.inhrelid = c.oid 
+| WHERE
+| 	((c.relkind = 'r'::"char") OR (c.relkind = 'f'::"char") OR (c.relkind = 'p'::"char"))
+| 	AND c.relispartition IS TRUE 
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY c.oid;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "inh_schema_name" "NAME"
+< column "inh_table_name" "NAME"
+< column "partition_type" "CHAR"
+< column "rel_part_bound" "TEXT"
+< column "part_key_def" "TEXT"
+< column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
+> query
+|
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| FROM pg_catalog.pg_views v
+| 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
+| WHERE v.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND v.schemaname NOT LIKE 'pg_temp%'
+|   AND v.schemaname NOT LIKE 'pg_toast%'
+| ORDER BY v.schemaname, v.viewname;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "viewname" "NAME"
+< column "definition" "TEXT"
+< column "obj_description" "TEXT"
+< column "upper" "TEXT"
+< row
+: int64 4294968698
+: string
+| r14
+: string
+| subscripted
+: string
+|  SELECT spans.id,
+|     ('{"a": 1}'::jsonb)['a'::text] AS a
+|    FROM r14.spans;
+: null
+: null
+> query
+|
+| 		SELECT source_ns.nspname as source_schema,
+| 			source_table.relname as source_table,
+| 			COALESCE(pg_attribute.attname, '') as column_name
+| 		FROM pg_depend
+| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 				AND pg_depend.refobjsubid = pg_attribute.attnum
+| 				AND pg_attribute.attnum > 0
+| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| 		WHERE
+| 			dependency_ns.nspname = $1
+| 			AND dependency_view.relname = $2
+| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 			AND source_table.oid <> dependency_view.oid
+| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 			AND pg_rewrite.ev_type = '1'
+| 		ORDER BY 1,2,3;
+| 	
+: string
+| r14
+: string
+| subscripted
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| id
+> query
+|
+| 		WITH rule_data AS (
+| 			SELECT
+| 				n.nspname AS schema_name,
+| 				c.relname AS table_name,
+| 				r.rulename AS rule_name,
+| 				r.ev_type,
+| 				r.is_instead,
+| 				r.ev_enabled,
+| 				pg_get_ruledef(r.oid, true) AS definition
+| 			FROM pg_rewrite r
+| 			JOIN pg_class c ON c.oid = r.ev_class
+| 			JOIN pg_namespace n ON n.oid = c.relnamespace
+| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		)
+| 		SELECT
+| 			schema_name,
+| 			table_name,
+| 			rule_name,
+| 			CASE ev_type
+| 				WHEN '1' THEN 'SELECT'
+| 				WHEN '2' THEN 'UPDATE'
+| 				WHEN '3' THEN 'INSERT'
+| 				WHEN '4' THEN 'DELETE'
+| 			END AS event,
+| 			is_instead,
+| 			ev_enabled != 'D' AS is_enabled,
+| 			CASE
+| 				WHEN position(' WHERE ' IN definition) > 0
+| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
+| 					trim(substring(
+| 						definition
+| 						FROM position(' WHERE ' IN definition) + 7
+| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
+| 					))
+| 				ELSE NULL
+| 			END AS condition,
+| 			definition
+| 		FROM rule_data
+| 		ORDER BY schema_name, table_name, rule_name;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "rule_name" "NAME"
+< column "event" "TEXT"
+< column "is_instead" "BOOL"
+< column "is_enabled" "BOOL"
+< column "condition" "TEXT"
+< column "definition" "TEXT"
+> query
+|
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
+| FROM pg_catalog.pg_matviews m
+| 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
+| WHERE m.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND m.schemaname NOT LIKE 'pg_temp%'
+|   AND m.schemaname NOT LIKE 'pg_toast%'
+| ORDER BY m.schemaname, m.matviewname;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "matviewname" "NAME"
+< column "definition" "TEXT"
+< column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
+> query
+|
+| select
+| 	p.oid as function_oid,
+| 	pt.typrelid as table_oid
+| from pg_proc p
+| 	left join pg_depend d on p.oid = d.objid
+| 	left join pg_type pt on d.refobjid = pt.oid
+| 	left join pg_namespace n on p.pronamespace = n.oid
+| where n.nspname not in ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+|   AND p.prokind <> 'a'
+|   AND pt.typrelid IS NOT NULL
+| order by function_oid, table_oid
+|
+< result
+< column "function_oid" "OID"
+< column "table_oid" "OID"
+> query
+|
+| select p.oid, n.nspname as function_schema,
+| 	p.proname as function_name,
+| 	pg_catalog.pg_get_function_identity_arguments(p.oid) as arguments,
+| 	case when l.lanname = 'internal' then p.prosrc
+| 			else pg_get_functiondef(p.oid)
+| 			end as definition,
+| 	pg_catalog.obj_description(p.oid) as comment
+| from pg_proc p
+| left join pg_namespace n on p.pronamespace = n.oid
+| left join pg_language l on p.prolang = l.oid
+| left join pg_type t on t.oid = p.prorettype
+| where n.nspname not in ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+|   AND p.prokind <> 'a'
+|   AND p.oid NOT IN (
+| 	SELECT d.objid
+| 	FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_proc'::regclass
+| 		AND d.refclassid = 'pg_type'::regclass
+| 		AND d.deptype = 'i'
+| 		AND d.refobjid IN (
+| 			SELECT rngtypid FROM pg_catalog.pg_range
+| 			UNION SELECT rngmultitypid FROM pg_catalog.pg_range WHERE rngmultitypid <> 0
+| 		)
+|   )
+| order by function_schema, function_name, arguments;
+< result
+< column "oid" "OID"
+< column "function_schema" "NAME"
+< column "function_name" "NAME"
+< column "arguments" "TEXT"
+< column "definition" "TEXT"
+< column "comment" "TEXT"
+< row
+: int64 4294968699
+: string
+| r14
+: string
+| split
+: string
+| IN i integer, OUT a integer
+: string
+| CREATE OR REPLACE PROCEDURE r14.split(IN i integer, OUT a integer)
+|  LANGUAGE plpgsql
+| AS $procedure$ BEGIN a := i; END $procedure$
+|
+: null
+< row
+: int64 4294968700
+: string
+| r14
+: string
+| total
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION r14.total()
+|  RETURNS bigint
+|  LANGUAGE sql
 | BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
-| END;
-< ok 0 -
-> exec
+|  SELECT sum(spans.n) AS sum
+|     FROM r14.spans;
+| END
 |
-| CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'::text] AS a
-|    FROM r14.spans
-< error
-| 42601 syntax error at or near "'a'"
-| position: 71
+: null
+< row
+: int64 4294968701
+: string
+| r14
+: string
+| twice
+: string
+| i integer
+: string
+| CREATE OR REPLACE FUNCTION r14.twice(i integer)
+|  RETURNS integer
+|  LANGUAGE sql
+|  IMMUTABLE
+| RETURN (i * 2)
+|
+: null
+> query
+|
+| 	SELECT
+| 		c.oid,
+| 		refobjid AS owning_tab,
+| 		refobjsubid AS owning_col
+| 	FROM pg_class c
+|   		LEFT JOIN pg_depend d ON
+|   			(c.relkind =  'S' AND
+|                 d.classid = 'pg_class'::regclass AND d.objid = c.oid AND
+|                 d.objsubid = 0 AND
+|                 d.refclassid = 'pg_class'::regclass AND d.deptype IN ('a', 'i'))
+| 	WHERE refobjid is NOT NULL and refobjsubid is NOT NULL
+| 	ORDER BY c.oid;
+< result
+< column "oid" "OID"
+< column "owning_tab" "OID"
+< column "owning_col" "INT4"
+> query
+|
+| 	SELECT
+| 		pc.oid,
+| 		s.schemaname,
+| 		s.sequencename,
+| 		s.data_type,
+| 		s.start_value,
+| 		s.min_value,
+| 		s.max_value,
+| 		s.increment_by,
+| 		s.cycle,
+| 		s.cache_size,
+| 		s.last_value,
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
+| 	FROM pg_sequences s
+| 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
+| 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
+| 	WHERE s.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND s.schemaname NOT LIKE 'pg_temp%%'
+| 	  AND s.schemaname NOT LIKE 'pg_toast%%'
+| 	ORDER BY s.schemaname, s.sequencename;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "sequencename" "NAME"
+< column "data_type" "-"
+< column "start_value" "INT8"
+< column "min_value" "INT8"
+< column "max_value" "INT8"
+< column "increment_by" "INT8"
+< column "cycle" "BOOL"
+< column "cache_size" "INT8"
+< column "last_value" "INT8"
+< column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
+> query
+|
+| 		SELECT e.extname, e.extversion, n.nspname, c.description
+| 		FROM pg_catalog.pg_extension e
+| 		LEFT JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace
+| 		LEFT JOIN pg_catalog.pg_description c ON c.objoid = e.oid AND c.classoid = 'pg_catalog.pg_extension'::pg_catalog.regclass
+| 		WHERE n.nspname != 'pg_catalog'
+| 		ORDER BY e.extname;
+< result
+< column "extname" "NAME"
+< column "extversion" "TEXT"
+< column "nspname" "NAME"
+< column "description" "TEXT"
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pn.nspname as schema_name,
+| 		pt.typname as enum_name,
+| 		pe.enumlabel as enum_value,
+| 		pg_catalog.obj_description(pt.oid) as enum_comment
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND pn.nspname NOT LIKE 'pg_temp%'
+| 	  AND pn.nspname NOT LIKE 'pg_toast%'
+| 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "enum_name" "NAME"
+< column "enum_value" "NAME"
+< column "enum_comment" "TEXT"
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pc.oid,
+| 		pn.nspname AS schema_name,
+| 		pt.typname AS type_name,
+| 		pg_catalog.obj_description(pt.oid) AS type_comment,
+| 		a.attname AS attribute_name,
+| 		CASE
+| 			WHEN en.nspname IS NOT NULL
+| 				AND en.nspname NOT IN ('pg_catalog', 'information_schema')
+| 				AND position(quote_ident(en.nspname) || '.' IN pg_catalog.format_type(a.atttypid, a.atttypmod)) <> 1
+| 			THEN quote_ident(en.nspname) || '.' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 			ELSE pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 		END AS attribute_type,
+| 		CASE
+| 			WHEN co.collname IS NULL THEN NULL
+| 			WHEN nco.nspname <> 'pg_catalog' THEN quote_ident(nco.nspname) || '.' || quote_ident(co.collname)
+| 			ELSE quote_ident(co.collname)
+| 		END AS attribute_collation,
+| 		pg_catalog.col_description(pc.oid, a.attnum) AS attribute_comment
+| 	FROM pg_type pt
+| 		JOIN pg_class pc ON pc.oid = pt.typrelid AND pc.relkind = 'c'
+| 		JOIN pg_namespace pn ON pn.oid = pt.typnamespace
+| 		LEFT JOIN pg_attribute a ON a.attrelid = pc.oid AND a.attnum > 0 AND NOT a.attisdropped
+| 		LEFT JOIN pg_type at ON at.oid = a.atttypid
+| 		LEFT JOIN pg_type et ON et.oid = CASE WHEN at.typlen = -1 AND at.typelem <> 0 THEN at.typelem ELSE at.oid END
+| 		LEFT JOIN pg_namespace en ON en.oid = et.typnamespace
+| 		LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
+| 			ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 	WHERE pn.nspname NOT LIKE 'pg_temp%'
+| 	  AND pn.nspname NOT LIKE 'pg_toast%'
+| 	ORDER BY pn.nspname, pt.typname, a.attnum;
+< result
+< column "oid" "OID"
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "type_name" "NAME"
+< column "type_comment" "TEXT"
+< column "attribute_name" "NAME"
+< column "attribute_type" "TEXT"
+< column "attribute_collation" "TEXT"
+< column "attribute_comment" "TEXT"
+> query
+|
+| SELECT
+| 	c.oid,
+| 	n.nspname AS collation_schema,
+| 	c.collname AS collation_name,
+| 	c.collprovider AS provider,
+| 	c.collcollate AS lc_collate,
+| 	c.collctype AS lc_ctype,
+| 	CASE WHEN c.collprovider = 'i' THEN c.collcollate END AS locale,
+| 	c.collisdeterministic AS deterministic,
+| 	NULL AS rules,
+| 	pg_catalog.obj_description(c.oid, 'pg_collation') AS comment
+| FROM pg_catalog.pg_collation c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.collnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| 	AND (c.collencoding = -1
+| 		OR c.collencoding = (SELECT d.encoding FROM pg_catalog.pg_database d WHERE d.datname = pg_catalog.current_database()))
+| ORDER BY n.nspname, c.collname;
+< result
+< column "oid" "OID"
+< column "collation_schema" "NAME"
+< column "collation_name" "NAME"
+< column "provider" "CHAR"
+< column "lc_collate" "NAME"
+< column "lc_ctype" "NAME"
+< column "locale" "NAME"
+< column "deterministic" "BOOL"
+< column "rules" "TEXT"
+< column "comment" "TEXT"
+> query
+|
+| SELECT
+| 	r.rngtypid AS oid,
+| 	n.nspname AS schema_name,
+| 	t.typname AS type_name,
+| 	pg_catalog.format_type(r.rngsubtype, NULL) AS subtype,
+| 	CASE WHEN o.opcdefault THEN NULL ELSE quote_ident(opc_n.nspname) || '.' || quote_ident(o.opcname) END AS subtype_opclass,
+| 	CASE WHEN r.rngcollation <> 0 AND r.rngcollation <> st.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END AS collation,
+| 	NULLIF(r.rngcanonical, 0)::regproc::text AS canonical,
+| 	NULLIF(r.rngsubdiff, 0)::regproc::text AS subtype_diff,
+| 	CASE WHEN r.rngmultitypid <> 0 THEN pg_catalog.format_type(r.rngmultitypid, NULL) END AS multirange_name,
+| 	pg_catalog.obj_description(r.rngtypid, 'pg_type') AS comment
+| FROM pg_catalog.pg_range r
+| 	JOIN pg_catalog.pg_type t ON t.oid = r.rngtypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type st ON st.oid = r.rngsubtype
+| 	LEFT JOIN pg_catalog.pg_opclass o ON o.oid = r.rngsubopc
+| 	LEFT JOIN pg_catalog.pg_namespace opc_n ON opc_n.oid = o.opcnamespace
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = r.rngcollation
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "type_name" "NAME"
+< column "subtype" "TEXT"
+< column "subtype_opclass" "TEXT"
+< column "collation" "TEXT"
+< column "canonical" "TEXT"
+< column "subtype_diff" "TEXT"
+< column "multirange_name" "TEXT"
+< column "comment" "TEXT"
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+> query
+|
+| 	SELECT
+| 		et.oid,
+| 		et.evtname AS trigger_name,
+| 		et.evtevent AS event_type,
+| 		et.evttags AS tags,
+| 		n.nspname AS function_schema,
+| 		p.proname AS function_name,
+| 		et.evtenabled AS enabled,
+| 		obj_description(et.oid, 'pg_event_trigger') AS comment
+| 	FROM pg_event_trigger et
+| 	JOIN pg_proc p ON et.evtfoid = p.oid
+| 	JOIN pg_namespace n ON p.pronamespace = n.oid
+| 	ORDER BY et.evtname;
+< result
+< column "oid" "OID"
+< column "trigger_name" "NAME"
+< column "event_type" "NAME"
+< column "tags" "_TEXT"
+< column "function_schema" "NAME"
+< column "function_name" "NAME"
+< column "enabled" "CHAR"
+< column "comment" "TEXT"
+> query
+|
+| SELECT w.fdwname,
+| 	COALESCE(CASE WHEN w.fdwhandler = 0 THEN '' ELSE w.fdwhandler::regproc::text END, ''),
+| 	COALESCE(CASE WHEN w.fdwvalidator = 0 THEN '' ELSE w.fdwvalidator::regproc::text END, ''),
+| 	COALESCE(array_to_json(w.fdwoptions)::text, '[]')
+| FROM pg_catalog.pg_foreign_data_wrapper w
+| WHERE NOT EXISTS (
+| 	SELECT 1 FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_catalog.pg_foreign_data_wrapper'::regclass
+| 		AND d.objid = w.oid AND d.deptype = 'e'
+| )
+| ORDER BY w.fdwname;
+< result
+< column "fdwname" "NAME"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT s.srvname, w.fdwname, COALESCE(array_to_json(s.srvoptions)::text, '[]'), s.srvtype, s.srvversion
+| FROM pg_catalog.pg_foreign_server s
+| 	JOIN pg_catalog.pg_foreign_data_wrapper w ON w.oid = s.srvfdw
+| WHERE NOT EXISTS (
+| 	SELECT 1 FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_catalog.pg_foreign_server'::regclass
+| 		AND d.objid = s.oid AND d.deptype = 'e'
+| )
+| ORDER BY s.srvname;
+< result
+< column "srvname" "NAME"
+< column "fdwname" "NAME"
+< column "coalesce" "TEXT"
+< column "srvtype" "TEXT"
+< column "srvversion" "TEXT"
+> commit
+< ok
 
 == TestOutputsOnPG14/migration/r14/reverse/sdl pg14#1
 > exec
@@ -76859,61 +84986,1672 @@
 |  SELECT sum(spans.n) AS sum FROM r14.spans;
 | END;
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'::text] AS a
+|     ('{"a": 1}'::jsonb)['a'::text] AS a
 |    FROM r14.spans
-< error
-| 42601 syntax error at or near "'a'"
-| position: 609
-> exec
-| DROP VIEW IF EXISTS "r14"."subscripted";
 < ok 0 -
+
+== TestOutputsOnPG14/migration/r14/reverse/sdl pg14#2
+> query
+| SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
+< result
+< column "datname" "NAME"
+< column "pg_encoding_to_char" "NAME"
+< column "datcollate" "NAME"
+< column "db_owner" "NAME"
+< row
+: string
+| omni_m_enum_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_enum_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_planner_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r13_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_ddl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_f_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_from
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_metadata
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_m_r14_r_to
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_corpus
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_dump
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_sdl_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_loadable
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_multi_file
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_sdl
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_start
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_testoutputsonpg14
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| postgres
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| template0
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| template1
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+> query
+| SHOW server_version_num
+< result
+< column "server_version_num" "TEXT"
+< row
+: string
+| 140025
+> query
+| SHOW search_path
+< result
+< column "search_path" "TEXT"
+< row
+: string
+| "$user", public
+> begin
+< ok
 > exec
+| SELECT pg_catalog.set_config('search_path', $1, true);
+: string
 |
-| DROP PROCEDURE "r14"."split"(integer);
-< ok 0 -
-> exec
+< ok 1 -
+> query
 |
-| DROP FUNCTION "r14"."total"();
-< ok 0 -
-> exec
+| SELECT
+| 	objid
+| FROM
+| 	pg_depend
+| WHERE
+| 	deptype = 'e'
+| ORDER BY objid
 |
-| ALTER TABLE r14.spans DROP COLUMN more;
-< ok 0 -
-> exec
+< result
+< column "objid" "OID"
+< row
+: int64 13865
+< row
+: int64 13866
+< row
+: int64 13867
+< row
+: int64 13868
+> query
 |
-| CREATE PROCEDURE "r14"."split"("i" integer, OUT "a" integer)
-| LANGUAGE plpgsql
-| AS $$ BEGIN a := i; END $$;
-< ok 0 -
-> exec
+| SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
+|        obj_description(oid, 'pg_namespace') as schema_comment
+| FROM pg_catalog.pg_namespace
+| WHERE nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND nspname NOT LIKE 'pg_temp%'
+|   AND nspname NOT LIKE 'pg_toast%'
+| ORDER BY nspname;
 |
-| CREATE OR REPLACE FUNCTION "r14"."twice"("i" integer)
-| RETURNS integer
-| LANGUAGE sql
-| IMMUTABLE
-| RETURN (i * 2);
-< ok 0 -
-> exec
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "schema_owner" "NAME"
+< column "schema_comment" "TEXT"
+< row
+: int64 2200
+: string
+| public
+: string
+| postgres
+: string
+| standard public schema
+< row
+: int64 4294968702
+: string
+| r14
+: string
+| postgres
+: null
+> query
 |
-| ALTER TABLE r14.spans ALTER COLUMN n TYPE integer;
-< ok 0 -
-> exec
+| SELECT
+| 	nc.nspname AS table_schema,
+| 	c.relname AS table_name,
+| 	a.attname AS column_name,
+| 	CASE
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
+| 	END AS data_type,
+| 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
+| 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
+| 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
+| 	a.attnum AS ordinal_position,
+| 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
+| 	a.attgenerated AS generation_kind,
+| 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	co.collname AS collation_name,
+| 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
+| 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
+| 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
+| FROM pg_catalog.pg_attribute a
+| 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
+| 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
+| 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
+| 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
+| 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
+| WHERE a.attnum > 0
+| 	AND NOT a.attisdropped
+| 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
+| 	AND nc.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND nc.nspname NOT LIKE 'pg_temp%'
+| 	AND nc.nspname NOT LIKE 'pg_toast%'
+| ORDER BY nc.nspname, c.relname, a.attnum;
+< result
+< column "table_schema" "NAME"
+< column "table_name" "NAME"
+< column "column_name" "NAME"
+< column "data_type" "TEXT"
+< column "character_maximum_length" "INT4"
+< column "numeric_precision" "INT4"
+< column "numeric_scale" "INT4"
+< column "datetime_type" "TEXT"
+< column "ordinal_position" "INT2"
+< column "column_default" "TEXT"
+< column "generation_kind" "CHAR"
+< column "generation_expression" "TEXT"
+< column "is_nullable" "TEXT"
+< column "collation_name" "NAME"
+< column "collation_schema" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
+< column "identity_generation" "TEXT"
+< column "column_comment" "TEXT"
+< column "column_options" "TEXT"
+< column "inherited" "BOOL"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
 |
-| CREATE FUNCTION "r14"."total"()
-| RETURNS bigint
-| LANGUAGE sql
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| ranges
+: string
+| int4multirange
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4multirange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| spans
+: string
+| n
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| r14
+: string
+| subscripted
+: string
+| a
+: string
+| jsonb
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| jsonb
+: null
+: null
+: string
+| []
+: bool false
+> query
+|
+| SELECT
+|   sc.nspname,
+|   cc.relname,
+|   sp.nspname,
+|   cp.relname
+| FROM
+|   pg_catalog.pg_inherits i
+|   left JOIN pg_catalog.pg_class cp ON cp.oid = i.inhparent
+|   left join pg_catalog.pg_class cc ON cc.oid = i.inhrelid
+|   left join pg_catalog.pg_namespace sp on cp.relnamespace = sp.oid
+|   left join pg_catalog.pg_namespace sc on cc.relnamespace = sc.oid
+| WHERE (cp.relkind = 'i' or cp.relkind = 'I') and (cc.relkind = 'i' or cc.relkind = 'I')
+| ORDER BY sc.nspname, cc.relname, sp.nspname, cp.relname
+|
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+> query
+|
+| SELECT 
+|     n.nspname as schema_name,
+|     t.relname as table_name,
+|     i.relname as index_name,
+|     am.amname as index_method,
+|     ix.indisunique as is_unique,
+|     ix.indisprimary as is_primary,
+|     pg_get_indexdef(i.oid) as index_definition,
+|     -- Get array of key expressions
+|     (SELECT array_agg(pg_get_indexdef(i.oid, k + 1, true) ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_expressions,
+|     (SELECT array_agg(op.opcname ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      JOIN pg_opclass op ON ix.indclass[k] = op.oid
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_opclass_names,
+|     (SELECT array_agg(op.opcdefault ORDER BY k)
+|      FROM generate_subscripts(ix.indkey, 1) as k
+|      JOIN pg_opclass op ON ix.indclass[k] = op.oid
+|      WHERE k < ix.indnkeyatts  -- Only key columns, not included columns
+|     ) as key_opclass_defaults,
+|     -- Check if it's a constraint (primary key, unique, or exclude constraint)
+|     CASE
+|         WHEN ix.indisprimary THEN true
+|         WHEN EXISTS (
+|             SELECT 1 FROM pg_constraint c
+|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|         ) THEN true
+|         ELSE false
+|     END as is_constraint,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
+|     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
+| FROM pg_class i
+| JOIN pg_index ix ON i.oid = ix.indexrelid
+| JOIN pg_class t ON ix.indrelid = t.oid
+| JOIN pg_namespace n ON t.relnamespace = n.oid
+| JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.relname, i.relname;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "index_name" "NAME"
+< column "index_method" "NAME"
+< column "is_unique" "BOOL"
+< column "is_primary" "BOOL"
+< column "index_definition" "TEXT"
+< column "key_expressions" "_TEXT"
+< column "key_opclass_names" "_NAME"
+< column "key_opclass_defaults" "_BOOL"
+< column "is_constraint" "BOOL"
+< column "comment" "TEXT"
+< column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| spans_pkey
+: string
+| btree
+: bool true
+: bool true
+: string
+| CREATE UNIQUE INDEX spans_pkey ON r14.spans USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pn.nspname as schema_name,
+| 		pc.relname as table_name,
+| 		pt.tgname as trigger_name,
+| 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		obj_description(pt.oid) as trigger_comment
+| 	FROM pg_trigger as pt
+| 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
+| 		LEFT JOIN pg_namespace as pn ON pn.oid = pc.relnamespace
+| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information') AND pt.tgisinternal = false AND pt.tgparentid = 0
+| 	ORDER BY pn.nspname, pc.relname, pt.tgname;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "trigger_name" "NAME"
+< column "trigger_def" "TEXT"
+< column "trigger_comment" "TEXT"
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
+|         WHERE contype = 'c' and nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, con.conname
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "obj_description" "TEXT"
+< column "?column?" "BOOL"
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+|     FROM pg_catalog.pg_constraint con
+|         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+|         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
+|         WHERE contype = 'x' and nsp.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|         AND nsp.nspname NOT LIKE 'pg_temp%'
+|         AND nsp.nspname NOT LIKE 'pg_toast%'
+|         ORDER BY nsp.nspname, rel.relname, con.conname
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	n.nspname AS fk_schema,
+| 	fk_cls.relname AS fk_table,
+| 	conname AS fk_name,
+| 	ref_nsp.nspname AS fk_ref_schema,
+| 	ref_cls.relname AS fk_ref_table,
+| 	confdeltype AS delete_option,
+| 	confupdtype AS update_option,
+| 	confmatchtype AS match_option,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
+| FROM
+| 	pg_constraint c
+| 	JOIN pg_namespace n ON n.oid = c.connamespace
+| 	JOIN pg_class fk_cls ON fk_cls.oid = c.conrelid
+| 	JOIN pg_namespace fk_nsp ON fk_nsp.oid = fk_cls.relnamespace
+| 	JOIN pg_class ref_cls ON ref_cls.oid = c.confrelid
+| 	JOIN pg_namespace ref_nsp ON ref_nsp.oid = ref_cls.relnamespace
+| WHERE
+| 	n.nspname NOT IN('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| 	AND c.contype = 'f'
+| 	AND c.conparentid = 0
+| ORDER BY fk_schema, fk_table, fk_name;
+< result
+< column "fk_schema" "NAME"
+< column "fk_table" "NAME"
+< column "fk_name" "NAME"
+< column "fk_ref_schema" "NAME"
+< column "fk_ref_table" "NAME"
+< column "delete_option" "CHAR"
+< column "update_option" "CHAR"
+< column "match_option" "CHAR"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
+< column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
+> query
+| SELECT
+| 		n.nspname AS foreign_table_schema,
+| 		c.relname AS foreign_table_name,
+| 		current_database() AS foreign_server_catalog,
+| 		s.srvname AS foreign_server_name
+| 	FROM pg_catalog.pg_foreign_table t
+| 		JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
+| 		JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 		JOIN pg_catalog.pg_foreign_server s ON s.oid = t.ftserver
+| 	WHERE c.relkind = 'f'
+| 	ORDER BY n.nspname, c.relname;
+< result
+< column "foreign_table_schema" "NAME"
+< column "foreign_table_name" "NAME"
+< column "foreign_server_catalog" "NAME"
+< column "foreign_server_name" "NAME"
+> query
+|
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
+| FROM pg_catalog.pg_foreign_table t
+| 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE c.relkind = 'f'
+| ORDER BY n.nspname, c.relname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "coalesce" "TEXT"
+< column "oid" "OID"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+> query
+|
+| 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
+| 		pg_table_size(pc.oid),
+| 		pg_indexes_size(pc.oid),
+| 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
+| 		obj_description(pc.oid) AS comment,
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
+| 	FROM pg_catalog.pg_tables tbl
+| 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
+| 	WHERE tbl.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND tbl.schemaname NOT LIKE 'pg_temp%'
+| 	  AND tbl.schemaname NOT LIKE 'pg_toast%' AND pc.relispartition IS FALSE
+| 	ORDER BY tbl.schemaname, tbl.tablename;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "tablename" "NAME"
+< column "pg_table_size" "INT8"
+< column "pg_indexes_size" "INT8"
+< column "estimate" "INT8"
+< column "comment" "TEXT"
+< column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
+< row
+: int64 4294968703
+: string
+| r14
+: string
+| spans
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+> query
+|
+| SELECT
+| 	n.nspname AS schema_name,
+| 	c.relname AS table_name,
+| 	i2.nspname AS inh_schema_name,
+| 	i2.relname AS inh_table_name,
+| 	i2.partstrat AS partition_type,
+| 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
+| 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
+| FROM
+| 	pg_catalog.pg_class c
+| 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+|     LEFT JOIN (
+| 		pg_inherits i 
+| 		INNER JOIN pg_class c2 ON i.inhparent = c2.oid 
+| 		LEFT JOIN pg_namespace n2 ON n2.oid = c2.relnamespace
+| 		LEFT JOIN pg_partitioned_table p ON p.partrelid = c2.oid
+| 	) i2 ON i2.inhrelid = c.oid 
+| WHERE
+| 	((c.relkind = 'r'::"char") OR (c.relkind = 'f'::"char") OR (c.relkind = 'p'::"char"))
+| 	AND c.relispartition IS TRUE 
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY c.oid;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "inh_schema_name" "NAME"
+< column "inh_table_name" "NAME"
+< column "partition_type" "CHAR"
+< column "rel_part_bound" "TEXT"
+< column "part_key_def" "TEXT"
+< column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
+> query
+|
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| FROM pg_catalog.pg_views v
+| 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
+| WHERE v.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND v.schemaname NOT LIKE 'pg_temp%'
+|   AND v.schemaname NOT LIKE 'pg_toast%'
+| ORDER BY v.schemaname, v.viewname;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "viewname" "NAME"
+< column "definition" "TEXT"
+< column "obj_description" "TEXT"
+< column "upper" "TEXT"
+< row
+: int64 4294968704
+: string
+| r14
+: string
+| subscripted
+: string
+|  SELECT spans.id,
+|     ('{"a": 1}'::jsonb)['a'::text] AS a
+|    FROM r14.spans;
+: null
+: null
+> query
+|
+| 		SELECT source_ns.nspname as source_schema,
+| 			source_table.relname as source_table,
+| 			COALESCE(pg_attribute.attname, '') as column_name
+| 		FROM pg_depend
+| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 				AND pg_depend.refobjsubid = pg_attribute.attnum
+| 				AND pg_attribute.attnum > 0
+| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| 		WHERE
+| 			dependency_ns.nspname = $1
+| 			AND dependency_view.relname = $2
+| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 			AND source_table.oid <> dependency_view.oid
+| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 			AND pg_rewrite.ev_type = '1'
+| 		ORDER BY 1,2,3;
+| 	
+: string
+| r14
+: string
+| subscripted
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r14
+: string
+| spans
+: string
+| id
+> query
+|
+| 		WITH rule_data AS (
+| 			SELECT
+| 				n.nspname AS schema_name,
+| 				c.relname AS table_name,
+| 				r.rulename AS rule_name,
+| 				r.ev_type,
+| 				r.is_instead,
+| 				r.ev_enabled,
+| 				pg_get_ruledef(r.oid, true) AS definition
+| 			FROM pg_rewrite r
+| 			JOIN pg_class c ON c.oid = r.ev_class
+| 			JOIN pg_namespace n ON n.oid = c.relnamespace
+| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		)
+| 		SELECT
+| 			schema_name,
+| 			table_name,
+| 			rule_name,
+| 			CASE ev_type
+| 				WHEN '1' THEN 'SELECT'
+| 				WHEN '2' THEN 'UPDATE'
+| 				WHEN '3' THEN 'INSERT'
+| 				WHEN '4' THEN 'DELETE'
+| 			END AS event,
+| 			is_instead,
+| 			ev_enabled != 'D' AS is_enabled,
+| 			CASE
+| 				WHEN position(' WHERE ' IN definition) > 0
+| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
+| 					trim(substring(
+| 						definition
+| 						FROM position(' WHERE ' IN definition) + 7
+| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
+| 					))
+| 				ELSE NULL
+| 			END AS condition,
+| 			definition
+| 		FROM rule_data
+| 		ORDER BY schema_name, table_name, rule_name;
+< result
+< column "schema_name" "NAME"
+< column "table_name" "NAME"
+< column "rule_name" "NAME"
+< column "event" "TEXT"
+< column "is_instead" "BOOL"
+< column "is_enabled" "BOOL"
+< column "condition" "TEXT"
+< column "definition" "TEXT"
+> query
+|
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
+| FROM pg_catalog.pg_matviews m
+| 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
+| 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
+| WHERE m.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND m.schemaname NOT LIKE 'pg_temp%'
+|   AND m.schemaname NOT LIKE 'pg_toast%'
+| ORDER BY m.schemaname, m.matviewname;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "matviewname" "NAME"
+< column "definition" "TEXT"
+< column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
+> query
+|
+| select
+| 	p.oid as function_oid,
+| 	pt.typrelid as table_oid
+| from pg_proc p
+| 	left join pg_depend d on p.oid = d.objid
+| 	left join pg_type pt on d.refobjid = pt.oid
+| 	left join pg_namespace n on p.pronamespace = n.oid
+| where n.nspname not in ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+|   AND p.prokind <> 'a'
+|   AND pt.typrelid IS NOT NULL
+| order by function_oid, table_oid
+|
+< result
+< column "function_oid" "OID"
+< column "table_oid" "OID"
+> query
+|
+| select p.oid, n.nspname as function_schema,
+| 	p.proname as function_name,
+| 	pg_catalog.pg_get_function_identity_arguments(p.oid) as arguments,
+| 	case when l.lanname = 'internal' then p.prosrc
+| 			else pg_get_functiondef(p.oid)
+| 			end as definition,
+| 	pg_catalog.obj_description(p.oid) as comment
+| from pg_proc p
+| left join pg_namespace n on p.pronamespace = n.oid
+| left join pg_language l on p.prolang = l.oid
+| left join pg_type t on t.oid = p.prorettype
+| where n.nspname not in ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+|   AND n.nspname NOT LIKE 'pg_temp%'
+|   AND n.nspname NOT LIKE 'pg_toast%'
+|   AND p.prokind <> 'a'
+|   AND p.oid NOT IN (
+| 	SELECT d.objid
+| 	FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_proc'::regclass
+| 		AND d.refclassid = 'pg_type'::regclass
+| 		AND d.deptype = 'i'
+| 		AND d.refobjid IN (
+| 			SELECT rngtypid FROM pg_catalog.pg_range
+| 			UNION SELECT rngmultitypid FROM pg_catalog.pg_range WHERE rngmultitypid <> 0
+| 		)
+|   )
+| order by function_schema, function_name, arguments;
+< result
+< column "oid" "OID"
+< column "function_schema" "NAME"
+< column "function_name" "NAME"
+< column "arguments" "TEXT"
+< column "definition" "TEXT"
+< column "comment" "TEXT"
+< row
+: int64 4294968705
+: string
+| r14
+: string
+| split
+: string
+| IN i integer, OUT a integer
+: string
+| CREATE OR REPLACE PROCEDURE r14.split(IN i integer, OUT a integer)
+|  LANGUAGE plpgsql
+| AS $procedure$ BEGIN a := i; END $procedure$
+|
+: null
+< row
+: int64 4294968706
+: string
+| r14
+: string
+| total
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION r14.total()
+|  RETURNS bigint
+|  LANGUAGE sql
 | BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
-| END;
-< ok 0 -
-> exec
+|  SELECT sum(spans.n) AS sum
+|     FROM r14.spans;
+| END
 |
-| CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'::text] AS a
-|    FROM r14.spans
-< error
-| 42601 syntax error at or near "'a'"
-| position: 71
+: null
+< row
+: int64 4294968707
+: string
+| r14
+: string
+| twice
+: string
+| i integer
+: string
+| CREATE OR REPLACE FUNCTION r14.twice(i integer)
+|  RETURNS integer
+|  LANGUAGE sql
+|  IMMUTABLE
+| RETURN (i * 2)
+|
+: null
+> query
+|
+| 	SELECT
+| 		c.oid,
+| 		refobjid AS owning_tab,
+| 		refobjsubid AS owning_col
+| 	FROM pg_class c
+|   		LEFT JOIN pg_depend d ON
+|   			(c.relkind =  'S' AND
+|                 d.classid = 'pg_class'::regclass AND d.objid = c.oid AND
+|                 d.objsubid = 0 AND
+|                 d.refclassid = 'pg_class'::regclass AND d.deptype IN ('a', 'i'))
+| 	WHERE refobjid is NOT NULL and refobjsubid is NOT NULL
+| 	ORDER BY c.oid;
+< result
+< column "oid" "OID"
+< column "owning_tab" "OID"
+< column "owning_col" "INT4"
+> query
+|
+| 	SELECT
+| 		pc.oid,
+| 		s.schemaname,
+| 		s.sequencename,
+| 		s.data_type,
+| 		s.start_value,
+| 		s.min_value,
+| 		s.max_value,
+| 		s.increment_by,
+| 		s.cycle,
+| 		s.cache_size,
+| 		s.last_value,
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
+| 	FROM pg_sequences s
+| 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
+| 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
+| 	WHERE s.schemaname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND s.schemaname NOT LIKE 'pg_temp%%'
+| 	  AND s.schemaname NOT LIKE 'pg_toast%%'
+| 	ORDER BY s.schemaname, s.sequencename;
+< result
+< column "oid" "OID"
+< column "schemaname" "NAME"
+< column "sequencename" "NAME"
+< column "data_type" "-"
+< column "start_value" "INT8"
+< column "min_value" "INT8"
+< column "max_value" "INT8"
+< column "increment_by" "INT8"
+< column "cycle" "BOOL"
+< column "cache_size" "INT8"
+< column "last_value" "INT8"
+< column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
+> query
+|
+| 		SELECT e.extname, e.extversion, n.nspname, c.description
+| 		FROM pg_catalog.pg_extension e
+| 		LEFT JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace
+| 		LEFT JOIN pg_catalog.pg_description c ON c.objoid = e.oid AND c.classoid = 'pg_catalog.pg_extension'::pg_catalog.regclass
+| 		WHERE n.nspname != 'pg_catalog'
+| 		ORDER BY e.extname;
+< result
+< column "extname" "NAME"
+< column "extversion" "TEXT"
+< column "nspname" "NAME"
+< column "description" "TEXT"
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pn.nspname as schema_name,
+| 		pt.typname as enum_name,
+| 		pe.enumlabel as enum_value,
+| 		pg_catalog.obj_description(pt.oid) as enum_comment
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	  AND pn.nspname NOT LIKE 'pg_temp%'
+| 	  AND pn.nspname NOT LIKE 'pg_toast%'
+| 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "enum_name" "NAME"
+< column "enum_value" "NAME"
+< column "enum_comment" "TEXT"
+> query
+|
+| 	SELECT
+| 		pt.oid,
+| 		pc.oid,
+| 		pn.nspname AS schema_name,
+| 		pt.typname AS type_name,
+| 		pg_catalog.obj_description(pt.oid) AS type_comment,
+| 		a.attname AS attribute_name,
+| 		CASE
+| 			WHEN en.nspname IS NOT NULL
+| 				AND en.nspname NOT IN ('pg_catalog', 'information_schema')
+| 				AND position(quote_ident(en.nspname) || '.' IN pg_catalog.format_type(a.atttypid, a.atttypmod)) <> 1
+| 			THEN quote_ident(en.nspname) || '.' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 			ELSE pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 		END AS attribute_type,
+| 		CASE
+| 			WHEN co.collname IS NULL THEN NULL
+| 			WHEN nco.nspname <> 'pg_catalog' THEN quote_ident(nco.nspname) || '.' || quote_ident(co.collname)
+| 			ELSE quote_ident(co.collname)
+| 		END AS attribute_collation,
+| 		pg_catalog.col_description(pc.oid, a.attnum) AS attribute_comment
+| 	FROM pg_type pt
+| 		JOIN pg_class pc ON pc.oid = pt.typrelid AND pc.relkind = 'c'
+| 		JOIN pg_namespace pn ON pn.oid = pt.typnamespace
+| 		LEFT JOIN pg_attribute a ON a.attrelid = pc.oid AND a.attnum > 0 AND NOT a.attisdropped
+| 		LEFT JOIN pg_type at ON at.oid = a.atttypid
+| 		LEFT JOIN pg_type et ON et.oid = CASE WHEN at.typlen = -1 AND at.typelem <> 0 THEN at.typelem ELSE at.oid END
+| 		LEFT JOIN pg_namespace en ON en.oid = et.typnamespace
+| 		LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
+| 			ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 	WHERE pn.nspname NOT LIKE 'pg_temp%'
+| 	  AND pn.nspname NOT LIKE 'pg_toast%'
+| 	ORDER BY pn.nspname, pt.typname, a.attnum;
+< result
+< column "oid" "OID"
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "type_name" "NAME"
+< column "type_comment" "TEXT"
+< column "attribute_name" "NAME"
+< column "attribute_type" "TEXT"
+< column "attribute_collation" "TEXT"
+< column "attribute_comment" "TEXT"
+> query
+|
+| SELECT
+| 	c.oid,
+| 	n.nspname AS collation_schema,
+| 	c.collname AS collation_name,
+| 	c.collprovider AS provider,
+| 	c.collcollate AS lc_collate,
+| 	c.collctype AS lc_ctype,
+| 	CASE WHEN c.collprovider = 'i' THEN c.collcollate END AS locale,
+| 	c.collisdeterministic AS deterministic,
+| 	NULL AS rules,
+| 	pg_catalog.obj_description(c.oid, 'pg_collation') AS comment
+| FROM pg_catalog.pg_collation c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.collnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| 	AND (c.collencoding = -1
+| 		OR c.collencoding = (SELECT d.encoding FROM pg_catalog.pg_database d WHERE d.datname = pg_catalog.current_database()))
+| ORDER BY n.nspname, c.collname;
+< result
+< column "oid" "OID"
+< column "collation_schema" "NAME"
+< column "collation_name" "NAME"
+< column "provider" "CHAR"
+< column "lc_collate" "NAME"
+< column "lc_ctype" "NAME"
+< column "locale" "NAME"
+< column "deterministic" "BOOL"
+< column "rules" "TEXT"
+< column "comment" "TEXT"
+> query
+|
+| SELECT
+| 	r.rngtypid AS oid,
+| 	n.nspname AS schema_name,
+| 	t.typname AS type_name,
+| 	pg_catalog.format_type(r.rngsubtype, NULL) AS subtype,
+| 	CASE WHEN o.opcdefault THEN NULL ELSE quote_ident(opc_n.nspname) || '.' || quote_ident(o.opcname) END AS subtype_opclass,
+| 	CASE WHEN r.rngcollation <> 0 AND r.rngcollation <> st.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END AS collation,
+| 	NULLIF(r.rngcanonical, 0)::regproc::text AS canonical,
+| 	NULLIF(r.rngsubdiff, 0)::regproc::text AS subtype_diff,
+| 	CASE WHEN r.rngmultitypid <> 0 THEN pg_catalog.format_type(r.rngmultitypid, NULL) END AS multirange_name,
+| 	pg_catalog.obj_description(r.rngtypid, 'pg_type') AS comment
+| FROM pg_catalog.pg_range r
+| 	JOIN pg_catalog.pg_type t ON t.oid = r.rngtypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type st ON st.oid = r.rngsubtype
+| 	LEFT JOIN pg_catalog.pg_opclass o ON o.oid = r.rngsubopc
+| 	LEFT JOIN pg_catalog.pg_namespace opc_n ON opc_n.oid = o.opcnamespace
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = r.rngcollation
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "schema_name" "NAME"
+< column "type_name" "NAME"
+< column "subtype" "TEXT"
+< column "subtype_opclass" "TEXT"
+< column "collation" "TEXT"
+< column "canonical" "TEXT"
+< column "subtype_diff" "TEXT"
+< column "multirange_name" "TEXT"
+< column "comment" "TEXT"
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+> query
+|
+| 	SELECT
+| 		et.oid,
+| 		et.evtname AS trigger_name,
+| 		et.evtevent AS event_type,
+| 		et.evttags AS tags,
+| 		n.nspname AS function_schema,
+| 		p.proname AS function_name,
+| 		et.evtenabled AS enabled,
+| 		obj_description(et.oid, 'pg_event_trigger') AS comment
+| 	FROM pg_event_trigger et
+| 	JOIN pg_proc p ON et.evtfoid = p.oid
+| 	JOIN pg_namespace n ON p.pronamespace = n.oid
+| 	ORDER BY et.evtname;
+< result
+< column "oid" "OID"
+< column "trigger_name" "NAME"
+< column "event_type" "NAME"
+< column "tags" "_TEXT"
+< column "function_schema" "NAME"
+< column "function_name" "NAME"
+< column "enabled" "CHAR"
+< column "comment" "TEXT"
+> query
+|
+| SELECT w.fdwname,
+| 	COALESCE(CASE WHEN w.fdwhandler = 0 THEN '' ELSE w.fdwhandler::regproc::text END, ''),
+| 	COALESCE(CASE WHEN w.fdwvalidator = 0 THEN '' ELSE w.fdwvalidator::regproc::text END, ''),
+| 	COALESCE(array_to_json(w.fdwoptions)::text, '[]')
+| FROM pg_catalog.pg_foreign_data_wrapper w
+| WHERE NOT EXISTS (
+| 	SELECT 1 FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_catalog.pg_foreign_data_wrapper'::regclass
+| 		AND d.objid = w.oid AND d.deptype = 'e'
+| )
+| ORDER BY w.fdwname;
+< result
+< column "fdwname" "NAME"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT s.srvname, w.fdwname, COALESCE(array_to_json(s.srvoptions)::text, '[]'), s.srvtype, s.srvversion
+| FROM pg_catalog.pg_foreign_server s
+| 	JOIN pg_catalog.pg_foreign_data_wrapper w ON w.oid = s.srvfdw
+| WHERE NOT EXISTS (
+| 	SELECT 1 FROM pg_catalog.pg_depend d
+| 	WHERE d.classid = 'pg_catalog.pg_foreign_server'::regclass
+| 		AND d.objid = s.oid AND d.deptype = 'e'
+| )
+| ORDER BY s.srvname;
+< result
+< column "srvname" "NAME"
+< column "fdwname" "NAME"
+< column "coalesce" "TEXT"
+< column "srvtype" "TEXT"
+< column "srvversion" "TEXT"
+> commit
+< ok
 
 == TestOutputsOnPG14/migration_from_empty pg14#1
 > exec
@@ -93357,14 +103095,14 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 | CREATE INDEX docs_body ON r13.docs USING btree (body) WITH (deduplicate_items=off);
 | ALTER TABLE "r13"."parted" OWNER TO postgres;
 | CREATE TABLE "r13"."parted_a" PARTITION OF "r13"."parted" FOR VALUES IN ('a');
 | CREATE TRIGGER "parted_stamp" BEFORE INSERT ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"();
 | ALTER TABLE "r14"."spans" OWNER TO postgres;
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'::text] AS a
+|     ('{"a": 1}'::jsonb)['a'::text] AS a
 |    FROM r14.spans;
 | ALTER TABLE "app"."Own Measure 2025" OWNER TO postgres;
 | CREATE INDEX "Own Measure 2025_Id_idx" ON app."Own Measure 2025" USING btree ("Id");
@@ -93432,8 +103170,7 @@
 | ALTER TABLE app.ref_source ADD CONSTRAINT ref_source_x_y_fkey FOREIGN KEY (x, y) REFERENCES app.ref_target (a, b) MATCH FULL ON DELETE SET DEFAULT;
 | COMMENT ON CONSTRAINT "orders_customer_fk" ON "app"."orders" IS 'an order belongs to a customer'
 < error
-| 42601 syntax error at or near "'a'"
-| position: 15108
+| 42809 "scratch_id_seq" is not a table
 > exec
 | CREATE SCHEMA "Mixed Case";
 < ok 0 -
@@ -94250,7 +103987,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 < ok 0 -
 > exec
 |
@@ -94275,11 +104012,9 @@
 > exec
 |
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'::text] AS a
+|     ('{"a": 1}'::jsonb)['a'::text] AS a
 |    FROM r14.spans;
-< error
-| 42601 syntax error at or near "'a'"
-| position: 71
+< ok 0 -
 > exec
 |
 | ALTER TABLE "app"."Own Measure 2025" OWNER TO postgres;
@@ -94900,9 +104635,9 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'::text] AS a
+|     ('{"a": 1}'::jsonb)['a'::text] AS a
 |    FROM r14.spans;
 | CREATE INDEX measurement_2025_eu_city_id_logdate_idx ON app.measurement_2025_eu (city_id, logdate);
 | CREATE UNIQUE INDEX measurement_2025_eu_city_id_logdate_region_idx ON app.measurement_2025_eu (city_id, logdate, region);
@@ -94978,8 +104713,8 @@
 | ALTER TABLE app.ref_source ADD CONSTRAINT ref_source_x_y_fkey FOREIGN KEY (x, y) REFERENCES app.ref_target (a, b) MATCH FULL ON DELETE SET DEFAULT;
 | COMMENT ON CONSTRAINT "orders_customer_fk" ON "app"."orders" IS 'an order belongs to a customer'
 < error
-| 42601 syntax error at or near "'a'"
-| position: 11923
+| 42704 type "app.dog_row" does not exist
+| position: 3796
 > exec
 | CREATE SCHEMA "Mixed Case";
 < ok 0 -
@@ -95619,16 +105354,14 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 < ok 0 -
 > exec
 |
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     '{"a": 1}'::jsonb['a'::text] AS a
+|     ('{"a": 1}'::jsonb)['a'::text] AS a
 |    FROM r14.spans;
-< error
-| 42601 syntax error at or near "'a'"
-| position: 71
+< ok 0 -
 > exec
 |
 | CREATE INDEX measurement_2025_eu_city_id_logdate_idx ON app.measurement_2025_eu (city_id, logdate);

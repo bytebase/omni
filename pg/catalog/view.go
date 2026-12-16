@@ -442,122 +442,29 @@ func (c *Catalog) replaceView(schema *Schema, rel *Relation, newCols []*ResultCo
 	return nil
 }
 
+// queryReferencesTempRelation reports whether a query reads a temporary table
+// or sequence, at any depth.
 func queryReferencesTempRelation(c *Catalog, q *Query) bool {
-	if c == nil || q == nil {
-		return false
-	}
-	exprHasTemp := func(expr AnalyzedExpr) bool {
-		if expr == nil {
-			return false
+	found := false
+	walkQueryParts(q, func(rte *RangeTableEntry) {
+		if rte.Kind != RTERelation || rte.RelOID == 0 {
+			return
 		}
-		found := false
-		WalkAnalyzedExpr(expr, func(e AnalyzedExpr) bool {
-			if found {
-				return false
+		if r := c.relationByOID[rte.RelOID]; r != nil && r.Persistence == 't' {
+			found = true
+		}
+		if seq := c.sequenceByOID[rte.RelOID]; seq != nil && seq.Persistence == 't' {
+			found = true
+		}
+	}, func(e AnalyzedExpr) {
+		WalkAnalyzedExpr(e, func(e AnalyzedExpr) bool {
+			if sl, ok := e.(*SubLinkExpr); ok {
+				found = found || queryReferencesTempRelation(c, sl.SubQuery)
 			}
-			if sl, ok := e.(*SubLinkExpr); ok && queryReferencesTempRelation(c, sl.SubQuery) {
-				found = true
-				return false
-			}
-			if jc, ok := e.(*JsonConstructorExprQ); ok && jc.Subquery != nil && queryReferencesTempRelation(c, jc.Subquery) {
-				found = true
-				return false
-			}
-			return true
+			return !found
 		})
-		return found
-	}
-	var joinHasTemp func(jn JoinNode) bool
-	joinHasTemp = func(jn JoinNode) bool {
-		if je, ok := jn.(*JoinExprNode); ok && je != nil {
-			return joinHasTemp(je.Left) || joinHasTemp(je.Right) || exprHasTemp(je.Quals)
-		}
-		return false
-	}
-	for _, rte := range q.RangeTable {
-		if rte.Kind == RTERelation && rte.RelOID != 0 {
-			if r := c.relationByOID[rte.RelOID]; r != nil && r.Persistence == 't' {
-				return true
-			}
-			if seq := c.sequenceByOID[rte.RelOID]; seq != nil && seq.Persistence == 't' {
-				return true
-			}
-		}
-		if rte.Subquery != nil && queryReferencesTempRelation(c, rte.Subquery) {
-			return true
-		}
-		for _, fe := range rte.FuncExprs {
-			if exprHasTemp(fe) {
-				return true
-			}
-		}
-		for _, row := range rte.ValuesLists {
-			for _, e := range row {
-				if exprHasTemp(e) {
-					return true
-				}
-			}
-		}
-		if rte.TableFunc != nil {
-			if exprHasTemp(rte.TableFunc.DocExpr) || exprHasTemp(rte.TableFunc.RowExpr) {
-				return true
-			}
-			for _, ns := range rte.TableFunc.Namespaces {
-				if exprHasTemp(ns.Expr) {
-					return true
-				}
-			}
-			for _, col := range rte.TableFunc.Columns {
-				if exprHasTemp(col.ColExpr) || exprHasTemp(col.DefaultExpr) {
-					return true
-				}
-			}
-		}
-		if rte.Tablesample != nil {
-			for _, a := range rte.Tablesample.Args {
-				if exprHasTemp(a) {
-					return true
-				}
-			}
-			if exprHasTemp(rte.Tablesample.Repeatable) {
-				return true
-			}
-		}
-	}
-	for _, cte := range q.CTEList {
-		if cte != nil && queryReferencesTempRelation(c, cte.Query) {
-			return true
-		}
-	}
-	if q.SetOp != SetOpNone {
-		if queryReferencesTempRelation(c, q.LArg) || queryReferencesTempRelation(c, q.RArg) {
-			return true
-		}
-	}
-	for _, te := range q.TargetList {
-		if te != nil && exprHasTemp(te.Expr) {
-			return true
-		}
-	}
-	if q.JoinTree != nil {
-		for _, jn := range q.JoinTree.FromList {
-			if joinHasTemp(jn) {
-				return true
-			}
-		}
-		if exprHasTemp(q.JoinTree.Quals) {
-			return true
-		}
-	}
-	if exprHasTemp(q.HavingQual) || exprHasTemp(q.LimitCount) || exprHasTemp(q.LimitOffset) {
-		return true
-	}
-	for _, wc := range q.WindowClause {
-		if wc != nil && (exprHasTemp(wc.StartOffset) || exprHasTemp(wc.EndOffset)) {
-			return true
-		}
-	}
-	return false
+	}, func(sub *Query) { found = found || queryReferencesTempRelation(c, sub) })
+	return found
 }
 
 // checkViewAutoUpdatable verifies that a view query satisfies PostgreSQL's
@@ -873,10 +780,6 @@ func (w *viewDepWalker) varDeps(expr AnalyzedExpr) {
 			w.varDeps(v.TestExpr)
 			w.query(v.SubQuery)
 			return false
-		case *JsonConstructorExprQ:
-			if v.Subquery != nil {
-				w.query(v.Subquery)
-			}
 		}
 		return true
 	})

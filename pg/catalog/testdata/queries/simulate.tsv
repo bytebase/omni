@@ -557,7 +557,7 @@ ok:eb91dce5d3cb	ok:eb91dce5d3cb	engine	one_table@column	func_expr_common_subexpr
 42703	42601	engine	one_table@column	func_expr_common_subexpr/JSON_ARRAY_(_select_no_parens_json_format_clause_opt_json_returning_clause_opt_)+json_format_clause_opt	CREATE VIEW _v AS SELECT JSON_ARRAY(SELECT FORMAT JSON)
 42703	42703	engine	one_table@column	func_expr_common_subexpr/JSON_ARRAY_(_select_no_parens_json_format_clause_opt_json_returning_clause_opt_)+json_format_clause_opt!drop-4	CREATE VIEW _v AS SELECT JSON_ARRAY(SELECT JSON)
 42703	42703	engine	one_table@column	func_expr_common_subexpr/JSON_ARRAY_(_select_no_parens_json_format_clause_opt_json_returning_clause_opt_)+json_format_clause_opt!drop-5	CREATE VIEW _v AS SELECT JSON_ARRAY(SELECT FORMAT)
-42846	42601	engine	one_table@column	func_expr_common_subexpr/JSON_ARRAY_(_select_no_parens_json_format_clause_opt_json_returning_clause_opt_)+json_returning_clause_opt	CREATE VIEW _v AS SELECT JSON_ARRAY(SELECT RETURNING a)
+42601	42601	engine	one_table@column	func_expr_common_subexpr/JSON_ARRAY_(_select_no_parens_json_format_clause_opt_json_returning_clause_opt_)+json_returning_clause_opt	CREATE VIEW _v AS SELECT JSON_ARRAY(SELECT RETURNING a)
 42703	42703	engine	one_table@column	func_expr_common_subexpr/JSON_ARRAY_(_select_no_parens_json_format_clause_opt_json_returning_clause_opt_)+json_returning_clause_opt!drop-4	CREATE VIEW _v AS SELECT JSON_ARRAY(SELECT a)
 ok:68722c215031	ok:68722c215031	engine	one_table@column	func_expr_common_subexpr/JSON_ARRAY_(_json_returning_clause_opt_)	CREATE VIEW _v AS SELECT JSON_ARRAY()
 ok:ca1bd8038723	ok:ca1bd8038723	engine	one_table@column	func_expr_common_subexpr/JSON_ARRAY_(_json_returning_clause_opt_)!insert	CREATE VIEW _v AS SELECT JSON_ARRAY() zzz
@@ -713,7 +713,7 @@ ok:9c067d3748d7	ok:9c067d3748d7	engine	one_table@column	opt_window_exclusion_cla
 42703	42703	engine	one_table@column	json_behavior_clause_opt/json_behavior_ON_EMPTY_P_json_behavior_ON_ERROR_P+json_behavior/DEFAULT_a_expr	CREATE VIEW _v AS SELECT JSON_QUERY(a, a DEFAULT a ON EMPTY ERROR ON ERROR)
 42703	42703	engine	one_table@column	json_behavior_clause_opt/json_behavior_ON_EMPTY_P_json_behavior_ON_ERROR_P+json_behavior/DEFAULT_a_expr#2	CREATE VIEW _v AS SELECT JSON_QUERY(a, a ERROR ON EMPTY DEFAULT a ON ERROR)
 42703	42703	engine	one_table@column	json_on_error_clause_opt/json_behavior_ON_ERROR_P	CREATE VIEW _v AS SELECT JSON_EXISTS(a, a ERROR ON ERROR)
-42703	42601	engine	one_table@column	json_on_error_clause_opt/json_behavior_ON_ERROR_P+json_behavior/DEFAULT_a_expr	CREATE VIEW _v AS SELECT JSON_EXISTS(a, a DEFAULT a ON ERROR)
+42601	42601	engine	one_table@column	json_on_error_clause_opt/json_behavior_ON_ERROR_P+json_behavior/DEFAULT_a_expr	CREATE VIEW _v AS SELECT JSON_EXISTS(a, a DEFAULT a ON ERROR)
 42703	42703	engine	one_table@column	json_format_clause/FORMAT_LA_JSON	CREATE VIEW _v AS SELECT JSON_ARRAYAGG(a FORMAT JSON)
 42703	42703	engine	one_table@column	json_quotes_clause_opt/KEEP_QUOTES_ON_SCALAR_STRING_P	CREATE VIEW _v AS SELECT JSON_QUERY(a, a KEEP QUOTES ON SCALAR STRING)
 42703	42703	engine	one_table@column	json_quotes_clause_opt/KEEP_QUOTES	CREATE VIEW _v AS SELECT JSON_QUERY(a, a KEEP QUOTES)

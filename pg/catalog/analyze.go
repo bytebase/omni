@@ -151,6 +151,9 @@ func (ac *analyzeCtx) analyzeSetOp(stmt *nodes.SelectStmt) (*Query, error) {
 	q.AllSetOp = stmt.All
 	q.LArg = lQuery
 	q.RArg = rQuery
+	if err := ac.transformSetOpTail(stmt); err != nil {
+		return nil, err
+	}
 	if stmt.LockingClause != nil && len(stmt.LockingClause.Items) > 0 && ac.strict() {
 		return nil, ac.catalog.checkLocking(q)
 	}
@@ -294,6 +297,7 @@ func (ac *analyzeCtx) analyzeSelect(stmt *nodes.SelectStmt) (*Query, error) {
 			return nil, err
 		}
 	}
+	ac.nameWindows(stmt.WindowClause)
 	if stmt.FromClause != nil {
 		for _, item := range stmt.FromClause.Items {
 			jn, err := ac.transformFromClauseItem(item)
@@ -349,36 +353,22 @@ func (ac *analyzeCtx) analyzeSelect(stmt *nodes.SelectStmt) (*Query, error) {
 		}
 		q.JoinTree.Quals = where
 	}
-	if err := ac.transformGroupClause(stmt.GroupClause); err != nil {
-		return nil, err
-	}
 	if q.HavingQual, err = ac.transformCondition(stmt.HavingClause, clauseHaving, "HAVING"); err != nil {
 		return nil, err
 	}
-	if stmt.WindowClause != nil {
-		for _, item := range stmt.WindowClause.Items {
-			wd, ok := item.(*nodes.WindowDef)
-			if !ok {
-				continue
-			}
-			if _, err := ac.defineWindowDef(wd); err != nil {
-				return nil, err
-			}
-		}
+	if q.SortClause, err = ac.transformSortClause(stmt.SortClause, clauseOrderBy); err != nil {
+		return nil, err
 	}
-	if err := ac.transformSortClause(stmt.SortClause); err != nil {
+	if err := ac.transformGroupClause(stmt.GroupClause, stmt.GroupDistinct); err != nil {
 		return nil, err
 	}
 	if err := ac.transformDistinctClause(stmt.DistinctClause); err != nil {
 		return nil, err
 	}
-	if err := ac.checkDefinedWindows(); err != nil {
+	if err := ac.transformLimits(stmt); err != nil {
 		return nil, err
 	}
-	if q.LimitCount, err = ac.transformLimit(stmt.LimitCount, clauseLimit); err != nil {
-		return nil, err
-	}
-	if q.LimitOffset, err = ac.transformLimit(stmt.LimitOffset, clauseOffset); err != nil {
+	if err := ac.defineWindows(); err != nil {
 		return nil, err
 	}
 
@@ -406,115 +396,6 @@ func (ac *analyzeCtx) analyzeSelect(stmt *nodes.SelectStmt) (*Query, error) {
 	}
 	orderTargetList(q)
 	return q, nil
-}
-
-// transformGroupClause analyzes GROUP BY.
-//
-// pg: src/backend/parser/parse_clause.c — transformGroupClause
-func (ac *analyzeCtx) transformGroupClause(list *nodes.List) error {
-	if list == nil {
-		return nil
-	}
-	q := ac.query
-	items := flattenGroupItems(list.Items)
-	if slices.ContainsFunc(items, func(n nodes.Node) bool { _, ok := n.(*nodes.GroupingSet); return ok }) {
-		for _, item := range items {
-			gs, err := ac.transformGroupingSet(item)
-			if err != nil {
-				return err
-			}
-			q.GroupingSets = append(q.GroupingSets, gs)
-			// Also add flat refs to GroupClause for deparse of simple columns.
-			ac.flattenGroupingSetRefs(gs, q)
-		}
-		return nil
-	}
-	for _, item := range items {
-		sgc, err := ac.transformGroupItem(item)
-		if err != nil {
-			return err
-		}
-		q.GroupClause = addSortGroupClause(q.GroupClause, sgc)
-	}
-	return nil
-}
-
-// flattenGroupItems replaces each row written without ROW, such as the (a, b)
-// of GROUP BY (a, b), by its fields.
-//
-// pg: src/backend/parser/parse_clause.c — flatten_grouping_sets
-func flattenGroupItems(items []nodes.Node) []nodes.Node {
-	var out []nodes.Node
-	for _, item := range items {
-		if row, ok := item.(*nodes.RowExpr); ok && row.RowFormat != nodes.COERCE_EXPLICIT_CALL && row.Args != nil {
-			out = append(out, flattenGroupItems(row.Args.Items)...)
-			continue
-		}
-		out = append(out, item)
-	}
-	return out
-}
-
-// transformGroupItem analyzes an expression a query groups by.
-func (ac *analyzeCtx) transformGroupItem(n nodes.Node) (*SortGroupClause, error) {
-	tle, err := ac.findTargetlistEntry(n, clauseGroupBy)
-	if err != nil {
-		return nil, err
-	}
-	if err := ac.catalog.checkEqualityOp(tle.Expr.exprType()); err != nil {
-		return nil, err
-	}
-	return &SortGroupClause{TLESortGroupRef: ac.assignSortGroupRef(tle)}, nil
-}
-
-// addSortGroupClause appends sgc unless list has one of the same expression.
-func addSortGroupClause(list []*SortGroupClause, sgc *SortGroupClause) []*SortGroupClause {
-	if slices.ContainsFunc(list, func(have *SortGroupClause) bool { return have.TLESortGroupRef == sgc.TLESortGroupRef }) {
-		return list
-	}
-	return append(list, sgc)
-}
-
-// transformSortClause analyzes ORDER BY, adding to the target list as junk
-// what it does not hold.
-//
-// pg: src/backend/parser/parse_clause.c — transformSortClause
-func (ac *analyzeCtx) transformSortClause(list *nodes.List) error {
-	if list == nil {
-		return nil
-	}
-	for _, item := range list.Items {
-		sb, ok := item.(*nodes.SortBy)
-		if !ok {
-			continue
-		}
-		tle, err := ac.findTargetlistEntry(sb.Node, clauseOrderBy)
-		if err != nil {
-			return err
-		}
-		// pg: addTargetToSortList — SORTBY_ASC/DESC/DEFAULT + NULLS
-		desc := sb.SortbyDir == nodes.SORTBY_DESC
-		nullsFirst := desc
-		switch sb.SortbyNulls {
-		case nodes.SORTBY_NULLS_FIRST:
-			nullsFirst = true
-		case nodes.SORTBY_NULLS_LAST:
-			nullsFirst = false
-		}
-		op := "<"
-		if desc {
-			op = ">"
-		}
-		if typ := tle.Expr.exprType(); typ != UNKNOWNOID && ac.strict() && !ac.catalog.hasOrderingOp(typ, op) {
-			return errNoOrderingOp(ac.catalog.typeName(typ))
-		}
-		ac.query.SortClause = addSortGroupClause(ac.query.SortClause, &SortGroupClause{
-			TLESortGroupRef: ac.assignSortGroupRef(tle),
-			Descending:      desc,
-			NullsFirst:      nullsFirst,
-		})
-	}
-	return nil
 }
 
 // transformDistinctClause analyzes SELECT DISTINCT, written in the parse tree
@@ -550,16 +431,16 @@ func (ac *analyzeCtx) transformDistinctClause(list *nodes.List) error {
 		if item == nil {
 			continue
 		}
-		tle, err := ac.findTargetlistEntry(item, clauseDistinctOn)
+		tle, err := ac.findTargetEntry(item, clauseDistinctOn)
 		if err != nil {
 			return err
 		}
 		if err := ac.catalog.checkEqualityOp(tle.Expr.exprType()); err != nil {
 			return err
 		}
-		ref := ac.assignSortGroupRef(tle)
-		distinctRefs[ref] = true
-		q.DistinctOn = append(q.DistinctOn, &SortGroupClause{TLESortGroupRef: ref})
+		c := ac.groupRef(tle)
+		distinctRefs[c.TLESortGroupRef] = true
+		q.DistinctOn = append(q.DistinctOn, c)
 	}
 	matched := make(map[uint32]bool)
 	for _, sc := range q.SortClause {
@@ -612,10 +493,10 @@ type analyzeCtx struct {
 	domainBaseTypMod    int32        // base type modifier for domain VALUE keyword
 	domainBaseCollation uint32       // base type collation for domain VALUE keyword
 	opts                AnalyzeOptions
-	onNamespace         []JoinNode        // while analyzing a JOIN's ON condition, the join's two inputs
-	onVisible           map[int]bool      // the range table entries of onNamespace, built by visibleRTEs when first asked
-	definedWindows      map[string]bool   // named WINDOW definitions seen in this query's WINDOW clause
-	recursive           *CommonTableExprQ // the recursive WITH item whose UNION this context analyzes
+	onNamespace         []JoinNode         // while analyzing a JOIN's ON condition, the join's two inputs
+	onVisible           map[int]bool       // the range table entries of onNamespace, built by visibleRTEs when first asked
+	windowDefs          []*nodes.WindowDef // the definitions of the query's WindowClause
+	recursive           *CommonTableExprQ  // the recursive WITH item whose UNION this context analyzes
 
 	// The analyzer nests each arm of a left-deep UNION one level inside the
 	// next, and the level of a set operation has no range table, nor CTEs
@@ -682,6 +563,8 @@ func (ac *analyzeCtx) transformFromClauseItem(n nodes.Node) (JoinNode, error) {
 		return ac.transformRangeTableFunc(v)
 	case *nodes.RangeTableSample:
 		return ac.transformRangeTableSampleItem(v)
+	case *nodes.JsonTable:
+		return ac.transformJsonTable(v)
 	default:
 		return nil, fmt.Errorf("unsupported FROM clause item: %T", n)
 	}
@@ -823,6 +706,7 @@ func (ac *analyzeCtx) transformRangeVar(rv *nodes.RangeVar) (JoinNode, error) {
 		RelOID:        rel.OID,
 		RelName:       rv.Relname,
 		SchemaName:    rv.Schemaname,
+		Only:          !rv.Inh,
 		Alias:         alias,
 		ERef:          eref,
 		ColNames:      colNames,
@@ -1042,7 +926,7 @@ func usingColumnIndex(names []string, name, side string) (int, error) {
 //
 // pg: src/backend/parser/parse_clause.c — transformJoinUsingClause
 func (ac *analyzeCtx) usingCondition(l, r *VarExpr) (AnalyzedExpr, error) {
-	op, lType, rType, err := ac.catalog.resolveOperator("=", l.TypeOID, r.TypeOID, false)
+	op, lType, rType, err := ac.catalog.resolveOperator(opRef{name: "="}, l.TypeOID, r.TypeOID, false)
 	if err != nil {
 		return nil, err
 	}
@@ -1585,7 +1469,7 @@ func (ac *analyzeCtx) addRangeTableEntryForFunction(
 		FuncExprs:      funcExprs,
 		FuncColCounts:  funcColCounts,
 		Ordinality:     rf.Ordinality,
-		Lateral:        rf.Lateral,
+		Lateral:        rf.Lateral || readsThisLevel(funcExprs...),
 		UnknownColumns: unknownColumns,
 		aliasColumns:   aliasColumns,
 		funcColDefs:    colDefs,
@@ -3185,6 +3069,13 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 			return nil, err
 		}
 		agg := newAggExpr(fc, proc.OID, funcName, retType, aggColl, args, nDirect, aggOrder, aggFilter)
+		if fc.AggDistinct && ac.strict() {
+			for _, arg := range agg.Args {
+				if typ := arg.exprType(); typ != UNKNOWNOID && !ac.catalog.hasOrderingOp(typ, "<") {
+					return nil, errNoOrderingOp(ac.catalog.typeName(typ))
+				}
+			}
+		}
 		if err := ac.catalog.prepareAggSort(agg.AggOrder); err != nil {
 			return nil, err
 		}
@@ -3234,6 +3125,7 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		ResultTypMod: -1,
 		Collation:    funcColl,
 		Args:         args,
+		SQLSyntax:    nodes.CoercionForm(fc.FuncFormat) == nodes.COERCE_SQL_SYNTAX,
 		FuncVariadic: funcVariadic,
 	}, nil
 }
@@ -3452,6 +3344,9 @@ func (c *Catalog) prepareAggSort(aggOrder []*AggSortBy) error {
 			}
 			sb.Expr, typ = coerced, TEXTOID
 		}
+		if sb.UsingOp != 0 {
+			continue
+		}
 		op := "<"
 		if sb.Descending {
 			op = ">"
@@ -3475,7 +3370,10 @@ func (c *Catalog) hasOrderingOp(typ uint32, op string) bool {
 	if builtinTypesWithoutBtreeOrder[typ] {
 		return false
 	}
-	_, _, _, err := c.resolveOperator(op, typ, typ, false)
+	if rel := c.typeRelation(typ); rel != nil {
+		return !slices.ContainsFunc(rel.Columns, func(col *Column) bool { return !c.hasOrderingOp(col.TypeOID, op) })
+	}
+	_, _, _, err := c.resolveOperator(opRef{name: op}, typ, typ, false)
 	return err == nil
 }
 
@@ -3483,21 +3381,14 @@ func errNoOrderingOp(typ string) error {
 	return &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("could not identify an ordering operator for type %s", typ)}
 }
 
-// checkEqualityOp refuses a type whose values cannot be grouped: it has no =
-// operator, or for an array its element type has none.
+// checkEqualityOp refuses a type whose values cannot be grouped.
 //
 // pg: src/backend/parser/parse_oper.c — get_sort_group_operators
 func (c *Catalog) checkEqualityOp(typ uint32) error {
-	if c.snapshot || typ == UNKNOWNOID {
+	if c.snapshot || typ == UNKNOWNOID || c.hasOrderingOp(typ, "=") {
 		return nil
 	}
-	if elem := c.getBaseElementType(typ); elem != 0 {
-		return c.checkEqualityOp(elem)
-	}
-	if _, _, _, err := c.resolveOperator("=", typ, typ, false); err != nil {
-		return &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("could not identify an equality operator for type %s", c.typeName(typ))}
-	}
-	return nil
+	return &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("could not identify an equality operator for type %s", c.typeName(typ))}
 }
 
 // coerceToBoolean casts the expression of a boolean clause, such as FILTER,
@@ -3583,60 +3474,6 @@ func (ac *analyzeCtx) opaqueFuncCall(fc *nodes.FuncCall, name string, args []Ana
 	}, nil
 }
 
-// transformAggOrder transforms the ORDER BY items of an aggregate call.
-//
-// pg: src/backend/parser/parse_clause.c — addTargetToSortList (direction and NULLS)
-func (ac *analyzeCtx) transformAggOrder(list *nodes.List) ([]*AggSortBy, error) {
-	if list == nil {
-		return nil, nil
-	}
-	out := make([]*AggSortBy, 0, len(list.Items))
-	for _, item := range list.Items {
-		sb, ok := item.(*nodes.SortBy)
-		if !ok {
-			return nil, fmt.Errorf("unexpected aggregate ORDER BY item %T", item)
-		}
-		expr, err := ac.transformExpr(sb.Node)
-		if err != nil {
-			return nil, err
-		}
-		desc := false
-		switch sb.SortbyDir {
-		case nodes.SORTBY_DESC:
-			desc = true
-		case nodes.SORTBY_USING:
-			// Only the built-in < and >, unqualified or in pg_catalog, can
-			// be kept, as ASC and DESC.
-			var parts []string
-			if sb.UseOp != nil {
-				for _, item := range sb.UseOp.Items {
-					parts = append(parts, stringVal(item))
-				}
-			}
-			op := ""
-			if len(parts) == 1 || (len(parts) == 2 && parts[0] == "pg_catalog") {
-				op = parts[len(parts)-1]
-			}
-			switch op {
-			case "<":
-			case ">":
-				desc = true
-			default:
-				return nil, &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("ORDER BY USING %s in an aggregate call is not supported", strings.Join(parts, "."))}
-			}
-		}
-		nullsFirst := desc
-		switch sb.SortbyNulls {
-		case nodes.SORTBY_NULLS_FIRST:
-			nullsFirst = true
-		case nodes.SORTBY_NULLS_LAST:
-			nullsFirst = false
-		}
-		out = append(out, &AggSortBy{Expr: expr, Descending: desc, NullsFirst: nullsFirst})
-	}
-	return out, nil
-}
-
 // transformAExpr transforms an operator expression.
 //
 // pg: src/backend/parser/parse_expr.c — transformAExprOp
@@ -3657,81 +3494,39 @@ func (ac *analyzeCtx) transformAExpr(ae *nodes.A_Expr) (AnalyzedExpr, error) {
 	case nodes.AEXPR_OP, nodes.AEXPR_LIKE, nodes.AEXPR_ILIKE, nodes.AEXPR_SIMILAR:
 		// These all use normal operator resolution — fall through.
 	case nodes.AEXPR_OVERLAPS:
-		// pg: src/backend/parser/gram.y — row OVERLAPS row calls pg_catalog.overlaps
-		left, lok := ae.Lexpr.(*nodes.RowExpr)
-		right, rok := ae.Rexpr.(*nodes.RowExpr)
-		if lok && rok && left.Args != nil && right.Args != nil {
-			return ac.transformFuncCall(&nodes.FuncCall{
-				Funcname: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "pg_catalog"}, &nodes.String{Str: "overlaps"}}},
-				Args:     &nodes.List{Items: append(slices.Clone(left.Args.Items), right.Args.Items...)},
-			})
-		}
+		return ac.transformOverlaps(ae)
 	case nodes.AEXPR_OP_ANY:
 		return ac.transformAExprOpAny(ae)
 	case nodes.AEXPR_OP_ALL:
 		return ac.transformAExprOpAll(ae)
 	}
 
-	opName := ""
-	if ae.Name != nil && len(ae.Name.Items) > 0 {
-		opName = stringVal(ae.Name.Items[len(ae.Name.Items)-1])
-	}
+	opName := opRefOf(ae.Name)
 
+	if row, ok := ae.Lexpr.(*nodes.RowExpr); ok {
+		if sl, ok := ae.Rexpr.(*nodes.SubLink); ok && nodes.SubLinkType(sl.SubLinkType) == nodes.EXPR_SUBLINK {
+			return ac.transformSubLink(&nodes.SubLink{SubLinkType: int(nodes.ROWCOMPARE_SUBLINK), Testexpr: row, OperName: ae.Name, Subselect: sl.Subselect})
+		}
+	}
 	var left AnalyzedExpr
 	if ae.Lexpr != nil {
 		var err error
-		left, err = ac.transformExpr(ae.Lexpr)
-		if err != nil {
+		if left, err = ac.transformExpr(ae.Lexpr); err != nil {
 			return nil, err
 		}
 	}
-
 	right, err := ac.transformExpr(ae.Rexpr)
 	if err != nil {
 		return nil, err
 	}
-
-	// Row comparison: (a,b) op (c,d) → RowCompareExpr.
-	// pg: src/backend/parser/parse_expr.c — make_row_comparison_op
-	if leftRow, lok := left.(*RowExprQ); lok {
-		if rightRow, rok := right.(*RowExprQ); rok {
-			rcType := opNameToRowCompareType(opName)
-			if rcType != 0 {
-				if len(leftRow.Args) != len(rightRow.Args) && ac.strict() {
-					return nil, &Error{Code: CodeSyntaxError, Message: "unequal number of entries in row expressions"}
-				}
-				// Resolve operators per-column.
-				var opNos []uint32
-				for i := range leftRow.Args {
-					if i >= len(rightRow.Args) {
-						break
-					}
-					lType := leftRow.Args[i].exprType()
-					rType := rightRow.Args[i].exprType()
-					colOp, _, _, err := ac.catalog.resolveOperator(opName, lType, rType, false)
-					if err != nil {
-						return nil, err
-					}
-					opNos = append(opNos, colOp.OID)
-				}
-				return &RowCompareExprQ{
-					RCType: rcType,
-					LArgs:  leftRow.Args,
-					RArgs:  rightRow.Args,
-					OpNos:  opNos,
-				}, nil
-			}
-		}
-	}
-
-	return ac.makeOp(opName, left, right)
+	return ac.compare(opName, left, right)
 }
 
 // makeOp resolves an operator on analyzed operands, left nil for a prefix
 // operator, and coerces them to the types it takes.
 //
 // pg: src/backend/parser/parse_oper.c — make_op
-func (ac *analyzeCtx) makeOp(opName string, left, right AnalyzedExpr) (AnalyzedExpr, error) {
+func (ac *analyzeCtx) makeOp(opName opRef, left, right AnalyzedExpr) (AnalyzedExpr, error) {
 	var leftOID uint32
 	if left != nil {
 		leftOID = left.exprType()
@@ -3886,7 +3681,7 @@ func (ac *analyzeCtx) coerceRecordToComplex(arg AnalyzedExpr, targetOID uint32, 
 	}
 	row, ok := arg.(*RowExprQ)
 	if v, _ := ac.wholeRow(arg); v != nil {
-		row, ok = &RowExprQ{ResultType: RECORDOID, RowFormat: 'e'}, true
+		row, ok = &RowExprQ{ResultType: RECORDOID}, true
 		_, columns := ac.wholeRowColumns(arg)
 		for _, column := range columns {
 			row.Args = append(row.Args, column)
@@ -3916,7 +3711,7 @@ func (ac *analyzeCtx) coerceRecordToComplex(arg AnalyzedExpr, targetOID uint32, 
 		}
 		fields[i] = field
 	}
-	arg = &RowExprQ{Args: fields, ResultType: row.ResultType, RowFormat: row.RowFormat}
+	arg = &RowExprQ{Args: fields, ResultType: row.ResultType}
 	return &RelabelExpr{Arg: arg, ResultType: targetOID, TypeMod: -1, Format: 'e'}, nil
 }
 
@@ -3985,7 +3780,7 @@ func (ac *analyzeCtx) transformCaseExpr(ce *nodes.CaseExpr) (AnalyzedExpr, error
 				if arg.exprType() == UNKNOWNOID {
 					arg = &ConstExpr{TypeOID: TEXTOID, TypeMod: -1}
 				}
-				if _, err := ac.makeOp("=", arg, cond); err != nil {
+				if _, err := ac.makeOp(opRef{name: "="}, arg, cond); err != nil {
 					return nil, err
 				}
 			}
@@ -4126,114 +3921,92 @@ func (ac *analyzeCtx) transformCoalesceExpr(ce *nodes.CoalesceExpr) (AnalyzedExp
 	return &CoalesceExprQ{Args: args, ResultType: common, Collation: coalColl}, nil
 }
 
-// transformSubLink transforms a subquery expression (scalar or EXISTS).
+// transformSubLink transforms a subquery expression.
 //
 // pg: src/backend/parser/parse_expr.c — transformSubLink
 func (ac *analyzeCtx) transformSubLink(sl *nodes.SubLink) (AnalyzedExpr, error) {
 	if ac.clause == clauseDefault {
 		return nil, &Error{Code: CodeFeatureNotSupported, Message: "cannot use subquery in DEFAULT expression"}
 	}
-
 	sub, ok := sl.Subselect.(*nodes.SelectStmt)
 	if !ok {
 		return nil, fmt.Errorf("subquery is not a SELECT")
 	}
-
-	// Analyze subquery with parent context for correlated subqueries.
-	subQuery, err := ac.analyzeSubSelect(sub)
+	query, err := ac.analyzeSubSelect(sub)
 	if err != nil {
 		return nil, err
 	}
-
-	checkSingleColumn := func(outputTargetList []*TargetEntry) error {
-		if len(outputTargetList) < 1 {
-			return &Error{Code: CodeSyntaxError, Message: "subquery must return a column"}
-		}
-		if len(outputTargetList) > 1 {
-			return &Error{Code: CodeSyntaxError, Message: "subquery must return only one column"}
-		}
-		return nil
+	output := nonJunkTargetEntries(query.TargetList)
+	kind := nodes.SubLinkType(sl.SubLinkType)
+	if kind == nodes.ANY_SUBLINK || kind == nodes.ALL_SUBLINK || kind == nodes.ROWCOMPARE_SUBLINK {
+		return ac.compareSubLink(kind, sl, query, output)
 	}
-
-	switch nodes.SubLinkType(sl.SubLinkType) {
-	case nodes.EXISTS_SUBLINK:
-		return &SubLinkExpr{
-			SubLinkType: SubLinkExistsType,
-			SubQuery:    subQuery,
-			ResultType:  BOOLOID,
-		}, nil
-	case nodes.ANY_SUBLINK, nodes.ALL_SUBLINK:
-		link := &SubLinkExpr{SubLinkType: SubLinkAnyType, SubQuery: subQuery, ResultType: BOOLOID, OpName: "="}
-		if nodes.SubLinkType(sl.SubLinkType) == nodes.ALL_SUBLINK {
-			link.SubLinkType = SubLinkAllType
-		}
-		if sl.OperName != nil && len(sl.OperName.Items) > 0 {
-			link.OpName = stringVal(sl.OperName.Items[len(sl.OperName.Items)-1])
-		}
-		if sl.Testexpr != nil {
-			if link.TestExpr, err = ac.transformExpr(sl.Testexpr); err != nil {
-				return nil, err
-			}
-		}
-		return link, ac.checkSubLinkComparison(link)
-	case nodes.ARRAY_SUBLINK:
-		outputTargetList := nonJunkTargetEntries(subQuery.TargetList)
-		if err := checkSingleColumn(outputTargetList); err != nil {
-			return nil, err
-		}
-		elemType := outputTargetList[0].Expr.exprType()
-		arrType := ac.catalog.findArrayType(elemType)
-		if arrType == 0 {
-			arrType = elemType
-		}
-		return &SubLinkExpr{
-			SubLinkType: SubLinkArrayType,
-			SubQuery:    subQuery,
-			ResultType:  arrType,
-		}, nil
-	default:
-		// EXPR_SUBLINK (scalar subquery)
-		outputTargetList := nonJunkTargetEntries(subQuery.TargetList)
-		if err := checkSingleColumn(outputTargetList); err != nil {
-			return nil, err
-		}
-		return &SubLinkExpr{
-			SubLinkType: SubLinkExprType,
-			SubQuery:    subQuery,
-			ResultType:  outputTargetList[0].Expr.exprType(),
-		}, nil
+	out := &SubLinkExpr{SubLinkType: SubLinkExistsType, SubQuery: query, ResultType: BOOLOID}
+	if kind == nodes.EXISTS_SUBLINK {
+		return out, nil
 	}
+	if len(output) < 1 {
+		return nil, &Error{Code: CodeSyntaxError, Message: "subquery must return a column"}
+	}
+	if len(output) > 1 {
+		return nil, &Error{Code: CodeSyntaxError, Message: "subquery must return only one column"}
+	}
+	out.SubLinkType, out.ResultType = SubLinkExprType, output[0].Expr.exprType()
+	if kind == nodes.ARRAY_SUBLINK {
+		out.SubLinkType = SubLinkArrayType
+		if arr := ac.catalog.findArrayType(out.ResultType); arr != 0 {
+			out.ResultType = arr
+		}
+	}
+	return out, nil
 }
 
-// checkSubLinkComparison refuses x op ANY (subquery), or ALL, unless the
-// subquery returns a column for each of x's, which op compares.
-//
-// pg: src/backend/parser/parse_expr.c — transformSubLink, make_row_comparison_op
-func (ac *analyzeCtx) checkSubLinkComparison(link *SubLinkExpr) error {
-	if !ac.strict() || link.TestExpr == nil {
-		return nil
+// compareSubLink analyzes an expression, or a row of them, compared with what
+// a subquery returns: IN, op ANY, op ALL, and a row with a one-row subquery.
+func (ac *analyzeCtx) compareSubLink(kind nodes.SubLinkType, sl *nodes.SubLink, query *Query, output []*TargetEntry) (AnalyzedExpr, error) {
+	opName := opRef{name: "="}
+	if sl.OperName != nil && len(sl.OperName.Items) > 0 {
+		opName = opRefOf(sl.OperName)
 	}
-	left := []AnalyzedExpr{link.TestExpr}
-	if row, ok := link.TestExpr.(*RowExprQ); ok {
-		left = row.Args
+	test, err := ac.transformExpr(sl.Testexpr)
+	if err != nil {
+		return nil, err
 	}
-	right := nonJunkTargetEntries(link.SubQuery.TargetList)
-	if len(left) < len(right) {
-		return &Error{Code: CodeSyntaxError, Message: "subquery has too many columns"}
+	left := []AnalyzedExpr{test}
+	row, isRow := test.(*RowExprQ)
+	if isRow {
+		left = slices.Clone(row.Args)
 	}
-	if len(left) > len(right) {
-		return &Error{Code: CodeSyntaxError, Message: "subquery has too few columns"}
+	if len(left) < len(output) {
+		return nil, &Error{Code: CodeSyntaxError, Message: "subquery has too many columns"}
 	}
-	for i := range left {
-		op, err := ac.makeOp(link.OpName, left[i], right[i].Expr)
+	if len(left) > len(output) {
+		return nil, &Error{Code: CodeSyntaxError, Message: "subquery has too few columns"}
+	}
+	out := &SubLinkExpr{SubLinkType: SubLinkAnyType, OpName: opName.name, SubQuery: query, ResultType: BOOLOID}
+	switch kind {
+	case nodes.ALL_SUBLINK:
+		out.SubLinkType = SubLinkAllType
+	case nodes.ROWCOMPARE_SUBLINK:
+		out.SubLinkType = SubLinkRowCompareType
+	}
+	for i, te := range output {
+		cmp, err := ac.makeOp(opName, left[i], &ParamExpr{ParamType: te.Expr.exprType()})
 		if err != nil {
-			return err
+			return nil, err
 		}
-		if typ := op.exprType(); typ != BOOLOID {
-			return errDatatypeMismatch(fmt.Sprintf("row comparison operator must yield type boolean, not type %s", ac.catalog.typeName(typ)))
+		op := cmp.(*OpExpr)
+		if op.ResultType != BOOLOID {
+			return nil, &Error{Code: CodeDatatypeMismatch, Message: fmt.Sprintf("row comparison operator must yield type boolean, not type %s", ac.catalog.typeName(op.ResultType))}
 		}
+		left[i] = op.Left
+		out.OpOIDs = append(out.OpOIDs, op.OpOID)
 	}
-	return nil
+	out.TestExpr = left[0]
+	if isRow {
+		out.TestExpr = &RowExprQ{Args: left, ResultType: row.ResultType}
+	}
+	return out, nil
 }
 
 // transformNullTest transforms IS [NOT] NULL.
@@ -4445,7 +4218,7 @@ func (ac *analyzeCtx) transformNullIf(ae *nodes.A_Expr) (AnalyzedExpr, error) {
 	rightOID := right.exprType()
 
 	// Resolve the equality operator for the two args.
-	op, resolvedLeft, resolvedRight, err := ac.catalog.resolveOperator("=", leftOID, rightOID, false)
+	op, resolvedLeft, resolvedRight, err := ac.catalog.resolveOperator(opRef{name: "="}, leftOID, rightOID, false)
 	if err != nil {
 		return nil, err
 	}
@@ -4476,7 +4249,7 @@ func (ac *analyzeCtx) transformNullIf(ae *nodes.A_Expr) (AnalyzedExpr, error) {
 // This is the shared core for IN-list, = ANY(array), and op ALL(array).
 //
 // pg: src/backend/parser/parse_oper.c — make_scalar_array_op
-func (ac *analyzeCtx) makeScalarArrayOp(opName string, useOr bool,
+func (ac *analyzeCtx) makeScalarArrayOp(opName opRef, useOr bool,
 	left, right AnalyzedExpr) (AnalyzedExpr, error) {
 	leftOID := left.exprType()
 	rightOID := right.exprType()
@@ -4490,7 +4263,7 @@ func (ac *analyzeCtx) makeScalarArrayOp(opName string, useOr bool,
 		} else {
 			return nil, &Error{
 				Code:    CodeDatatypeMismatch,
-				Message: fmt.Sprintf("op %s requires array on right side, got %s", opName, ac.catalog.typeName(rightOID)),
+				Message: fmt.Sprintf("op %s requires array on right side, got %s", opName.name, ac.catalog.typeName(rightOID)),
 			}
 		}
 	}
@@ -4505,7 +4278,7 @@ func (ac *analyzeCtx) makeScalarArrayOp(opName string, useOr bool,
 	if op.Result != BOOLOID {
 		return nil, &Error{
 			Code:    CodeDatatypeMismatch,
-			Message: fmt.Sprintf("op %s must return boolean for ANY/ALL, got %s", opName, ac.catalog.typeName(op.Result)),
+			Message: fmt.Sprintf("op %s must return boolean for ANY/ALL, got %s", opName.name, ac.catalog.typeName(op.Result)),
 		}
 	}
 
@@ -4537,174 +4310,138 @@ func (ac *analyzeCtx) makeScalarArrayOp(opName string, useOr bool,
 	}, nil
 }
 
-// transformAExprIn transforms x IN (a, b, c) to ScalarArrayOpExpr.
+// transformAExprIn transforms IN and NOT IN over a list. Constant items, two
+// or more of a common type, become one array to compare with; every other item
+// is compared on its own.
 //
 // pg: src/backend/parser/parse_expr.c — transformAExprIn
 func (ac *analyzeCtx) transformAExprIn(ae *nodes.A_Expr) (AnalyzedExpr, error) {
+	opName := opRefOf(ae.Name)
+	isIn := opName.name == "=" // IN is = ANY, NOT IN is <> ALL
 	left, err := ac.transformExpr(ae.Lexpr)
 	if err != nil {
 		return nil, err
 	}
-
-	// The right side is a List of expressions.
-	opName := "="
-	if ae.Name != nil && len(ae.Name.Items) > 0 {
-		opName = stringVal(ae.Name.Items[len(ae.Name.Items)-1])
+	items := []nodes.Node{ae.Rexpr}
+	if list, ok := ae.Rexpr.(*nodes.List); ok {
+		items = list.Items
 	}
-
-	useOr := opName == "=" // IN → = ANY, NOT IN → <> ALL
-
-	var rightExprs []AnalyzedExpr
-	switch r := ae.Rexpr.(type) {
-	case *nodes.List:
-		for _, item := range r.Items {
-			expr, err := ac.transformExpr(item)
-			if err != nil {
-				return nil, err
-			}
-			rightExprs = append(rightExprs, expr)
-		}
-	default:
-		expr, err := ac.transformExpr(ae.Rexpr)
+	var constant, each []AnalyzedExpr
+	for _, item := range items {
+		expr, err := ac.transformExpr(item)
 		if err != nil {
 			return nil, err
 		}
-		rightExprs = append(rightExprs, expr)
+		if readsThisLevel(expr) {
+			each = append(each, expr)
+		} else {
+			constant = append(constant, expr)
+		}
 	}
 
-	// Determine common element type and build ArrayExprQ.
-	// pg: src/backend/parser/parse_expr.c — transformAExprIn
-	// PG includes the left expression: allexprs = list_concat(list_make1(lexpr), rnonvars)
-	allExprs := make([]AnalyzedExpr, 0, 1+len(rightExprs))
-	allExprs = append(allExprs, left)
-	allExprs = append(allExprs, rightExprs...)
-	elemType, err := ac.catalog.selectCommonType(allExprs, "")
-	if err != nil {
-		return nil, err
-	}
-
+	var out AnalyzedExpr
+	elemType, _ := ac.catalog.selectCommonType(append([]AnalyzedExpr{left}, constant...), "")
 	arrayType := ac.catalog.findArrayType(elemType)
-	if elemType == 0 || ac.catalog.getBaseElementType(arrayType) == 0 {
-		// Operands with no common type, or one that has no array type, such
-		// as an array's own, are compared to each element in turn.
-		var tests []AnalyzedExpr
-		for _, elem := range rightExprs {
-			test, err := ac.makeOp(opName, left, elem)
-			if err != nil {
-				return nil, err
-			}
-			tests = append(tests, test)
-		}
-		if len(tests) == 1 {
-			return tests[0], nil
-		}
-		op := BoolAnd
-		if useOr {
-			op = BoolOr
-		}
-		return &BoolExprQ{Op: op, Args: tests}, nil
-	}
-
-	// Coerce elements to common type.
-	for i, elem := range rightExprs {
-		et := elem.exprType()
-		if et != elemType {
-			rightExprs[i], err = ac.catalog.coerceToTargetType(elem, et, elemType, 'i')
-			if err != nil {
+	if len(constant) > 1 && elemType != 0 && elemType != RECORDOID && ac.catalog.getBaseElementType(arrayType) != 0 {
+		for i, elem := range constant {
+			if constant[i], err = ac.catalog.coerceToTargetType(elem, elem.exprType(), elemType, 'i'); err != nil {
 				return nil, err
 			}
 		}
+		out, err = ac.makeScalarArrayOp(opName, isIn, left, &ArrayExprQ{ElementType: elemType, ArrayType: arrayType, Elements: constant})
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		each = append(constant, each...)
 	}
-
-	arrayExpr := &ArrayExprQ{
-		ElementType: elemType,
-		ArrayType:   arrayType,
-		Elements:    rightExprs,
+	for _, item := range each {
+		test, err := ac.compare(opName, left, item)
+		if err != nil {
+			return nil, err
+		}
+		switch {
+		case out == nil:
+			out = test
+		case isIn:
+			out = &BoolExprQ{Op: BoolOr, Args: []AnalyzedExpr{out, test}}
+		default:
+			out = &BoolExprQ{Op: BoolAnd, Args: []AnalyzedExpr{out, test}}
+		}
 	}
-
-	return ac.makeScalarArrayOp(opName, useOr, left, arrayExpr)
+	return out, nil
 }
 
-// transformBetween transforms x BETWEEN a AND b (or NOT BETWEEN / SYMMETRIC).
-// PG transforms BETWEEN to (x >= a AND x <= b).
+// compare applies an operator to two expressions, column by column to two
+// rows.
+//
+// pg: src/backend/parser/parse_expr.c — make_row_comparison_op
+func (ac *analyzeCtx) compare(opName opRef, left, right AnalyzedExpr) (AnalyzedExpr, error) {
+	l, lok := left.(*RowExprQ)
+	r, rok := right.(*RowExprQ)
+	if !lok || !rok {
+		return ac.makeOp(opName, left, right)
+	}
+	if len(l.Args) != len(r.Args) {
+		return nil, &Error{Code: CodeSyntaxError, Message: "unequal number of entries in row expressions"}
+	}
+	if len(l.Args) == 0 {
+		return nil, &Error{Code: CodeFeatureNotSupported, Message: "cannot compare rows of zero length"}
+	}
+	rcType := opNameToRowCompareType(opName.name)
+	if rcType == 0 {
+		return nil, &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("could not determine interpretation of row comparison operator %s", opName.name)}
+	}
+	cmp := &RowCompareExprQ{RCType: rcType}
+	var ops []AnalyzedExpr
+	for i := range l.Args {
+		e, err := ac.makeOp(opName, l.Args[i], r.Args[i])
+		if err != nil {
+			return nil, err
+		}
+		op := e.(*OpExpr)
+		ops = append(ops, op)
+		cmp.LArgs = append(cmp.LArgs, op.Left)
+		cmp.RArgs = append(cmp.RArgs, op.Right)
+		cmp.OpNos = append(cmp.OpNos, op.OpOID)
+	}
+	switch {
+	case len(ops) == 1:
+		return ops[0], nil
+	case rcType == RowCompareEQ:
+		return &BoolExprQ{Op: BoolAnd, Args: ops}, nil
+	case rcType == RowCompareNE:
+		return &BoolExprQ{Op: BoolOr, Args: ops}, nil
+	}
+	return cmp, nil
+}
+
+// transformBetween rewrites BETWEEN to the comparisons it stands for.
 //
 // pg: src/backend/parser/parse_expr.c — transformAExprBetween
 func (ac *analyzeCtx) transformBetween(ae *nodes.A_Expr) (AnalyzedExpr, error) {
-	left, err := ac.transformExpr(ae.Lexpr)
-	if err != nil {
-		return nil, err
-	}
-
-	// Rexpr is a list of exactly 2 items: [low, high].
-	rList, ok := ae.Rexpr.(*nodes.List)
-	if !ok || len(rList.Items) != 2 {
+	bounds, ok := ae.Rexpr.(*nodes.List)
+	if !ok || len(bounds.Items) != 2 {
 		return nil, fmt.Errorf("BETWEEN requires exactly 2 arguments on the right side")
 	}
-
-	low, err := ac.transformExpr(rList.Items[0])
-	if err != nil {
-		return nil, err
-	}
-	high, err := ac.transformExpr(rList.Items[1])
-	if err != nil {
-		return nil, err
-	}
-
-	leftOID := left.exprType()
-	lowOID := low.exprType()
-	highOID := high.exprType()
-
-	// Resolve >= operator.
-	geOp, resolvedLeftGe, resolvedRightGe, err := ac.catalog.resolveOperator(">=", leftOID, lowOID, false)
-	if err != nil {
-		return nil, err
-	}
-	// Resolve <= operator.
-	leOp, resolvedLeftLe, resolvedRightLe, err := ac.catalog.resolveOperator("<=", leftOID, highOID, false)
-	if err != nil {
-		return nil, err
-	}
-
-	// Coerce if needed.
-	leftForGe := left
-	if leftOID != resolvedLeftGe {
-		leftForGe, err = ac.catalog.coerceToTargetType(left, leftOID, resolvedLeftGe, 'i')
-		if err != nil {
-			return nil, err
+	a, b, c := ae.Lexpr, bounds.Items[0], bounds.Items[1]
+	pair := func(bool2 nodes.BoolExprType, op1 string, r1 nodes.Node, op2 string, r2 nodes.Node) nodes.Node {
+		cmp := func(op string, r nodes.Node) nodes.Node {
+			return &nodes.A_Expr{Kind: nodes.AEXPR_OP, Name: &nodes.List{Items: []nodes.Node{&nodes.String{Str: op}}}, Lexpr: a, Rexpr: r}
 		}
+		return &nodes.BoolExpr{Boolop: bool2, Args: &nodes.List{Items: []nodes.Node{cmp(op1, r1), cmp(op2, r2)}}}
 	}
-	if lowOID != resolvedRightGe {
-		low, err = ac.catalog.coerceToTargetType(low, lowOID, resolvedRightGe, 'i')
-		if err != nil {
-			return nil, err
-		}
+	within := pair(nodes.AND_EXPR, ">=", b, "<=", c)
+	outside := pair(nodes.OR_EXPR, "<", b, ">", c)
+	switch ae.Kind {
+	case nodes.AEXPR_NOT_BETWEEN:
+		return ac.transformExpr(outside)
+	case nodes.AEXPR_BETWEEN_SYM:
+		return ac.transformExpr(&nodes.BoolExpr{Boolop: nodes.OR_EXPR, Args: &nodes.List{Items: []nodes.Node{within, pair(nodes.AND_EXPR, ">=", c, "<=", b)}}})
+	case nodes.AEXPR_NOT_BETWEEN_SYM:
+		return ac.transformExpr(&nodes.BoolExpr{Boolop: nodes.AND_EXPR, Args: &nodes.List{Items: []nodes.Node{outside, pair(nodes.OR_EXPR, "<", c, ">", b)}}})
 	}
-
-	leftForLe := left
-	if leftOID != resolvedLeftLe {
-		leftForLe, err = ac.catalog.coerceToTargetType(left, leftOID, resolvedLeftLe, 'i')
-		if err != nil {
-			return nil, err
-		}
-	}
-	if highOID != resolvedRightLe {
-		high, err = ac.catalog.coerceToTargetType(high, highOID, resolvedRightLe, 'i')
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	geExpr := &OpExpr{OpOID: geOp.OID, OpName: geOp.Name, ResultType: geOp.Result, Left: leftForGe, Right: low}
-	leExpr := &OpExpr{OpOID: leOp.OID, OpName: leOp.Name, ResultType: leOp.Result, Left: leftForLe, Right: high}
-
-	result := AnalyzedExpr(&BoolExprQ{Op: BoolAnd, Args: []AnalyzedExpr{geExpr, leExpr}})
-
-	// NOT BETWEEN / NOT BETWEEN SYMMETRIC wraps in NOT.
-	if ae.Kind == nodes.AEXPR_NOT_BETWEEN || ae.Kind == nodes.AEXPR_NOT_BETWEEN_SYM {
-		result = &BoolExprQ{Op: BoolNot, Args: []AnalyzedExpr{result}}
-	}
-
-	return result, nil
+	return ac.transformExpr(within)
 }
 
 // transformDistinct transforms IS [NOT] DISTINCT FROM.
@@ -4719,37 +4456,52 @@ func (ac *analyzeCtx) transformDistinct(ae *nodes.A_Expr) (AnalyzedExpr, error) 
 	if err != nil {
 		return nil, err
 	}
-
-	leftOID := left.exprType()
-	rightOID := right.exprType()
-
-	// Resolve the equality operator.
-	op, resolvedLeft, resolvedRight, err := ac.catalog.resolveOperator("=", leftOID, rightOID, false)
+	isNot := ae.Kind == nodes.AEXPR_NOT_DISTINCT
+	for _, side := range [][2]AnalyzedExpr{{right, left}, {left, right}} {
+		if c, ok := side[0].(*ConstExpr); ok && c.IsNull && c.TypeOID == UNKNOWNOID {
+			return &NullTestExpr{Arg: side[1], IsNull: isNot}, nil
+		}
+	}
+	out, err := ac.distinct(left, right)
 	if err != nil {
 		return nil, err
 	}
+	if isNot {
+		out = &BoolExprQ{Op: BoolNot, Args: []AnalyzedExpr{out}}
+	}
+	return out, nil
+}
 
-	if leftOID != resolvedLeft {
-		left, err = ac.catalog.coerceToTargetType(left, leftOID, resolvedLeft, 'i')
+// pg: src/backend/parser/parse_expr.c — make_row_distinct_op, make_distinct_op
+func (ac *analyzeCtx) distinct(left, right AnalyzedExpr) (AnalyzedExpr, error) {
+	l, lok := left.(*RowExprQ)
+	r, rok := right.(*RowExprQ)
+	if !lok || !rok {
+		e, err := ac.makeOp(opRef{name: "="}, left, right)
 		if err != nil {
 			return nil, err
 		}
+		op := e.(*OpExpr)
+		return &DistinctExprQ{OpOID: op.OpOID, OpName: op.OpName, ResultType: BOOLOID, Left: op.Left, Right: op.Right}, nil
 	}
-	if rightOID != resolvedRight {
-		right, err = ac.catalog.coerceToTargetType(right, rightOID, resolvedRight, 'i')
+	if len(l.Args) != len(r.Args) {
+		return nil, &Error{Code: CodeSyntaxError, Message: "unequal number of entries in row expressions"}
+	}
+	var out AnalyzedExpr
+	for i := range l.Args {
+		d, err := ac.distinct(l.Args[i], r.Args[i])
 		if err != nil {
 			return nil, err
 		}
+		if out != nil {
+			d = &BoolExprQ{Op: BoolOr, Args: []AnalyzedExpr{out, d}}
+		}
+		out = d
 	}
-
-	return &DistinctExprQ{
-		OpOID:      op.OID,
-		OpName:     op.Name,
-		ResultType: BOOLOID,
-		Left:       left,
-		Right:      right,
-		IsNot:      ae.Kind == nodes.AEXPR_NOT_DISTINCT,
-	}, nil
+	if out == nil {
+		out = &ConstExpr{TypeOID: BOOLOID, TypeMod: -1, Value: "false"}
+	}
+	return out, nil
 }
 
 // transformAExprOpAny transforms op ANY (array) expressions.
@@ -4765,10 +4517,7 @@ func (ac *analyzeCtx) transformAExprOpAny(ae *nodes.A_Expr) (AnalyzedExpr, error
 		return nil, err
 	}
 
-	opName := ""
-	if ae.Name != nil && len(ae.Name.Items) > 0 {
-		opName = stringVal(ae.Name.Items[len(ae.Name.Items)-1])
-	}
+	opName := opRefOf(ae.Name)
 
 	return ac.makeScalarArrayOp(opName, true, left, right)
 }
@@ -4786,10 +4535,7 @@ func (ac *analyzeCtx) transformAExprOpAll(ae *nodes.A_Expr) (AnalyzedExpr, error
 		return nil, err
 	}
 
-	opName := ""
-	if ae.Name != nil && len(ae.Name.Items) > 0 {
-		opName = stringVal(ae.Name.Items[len(ae.Name.Items)-1])
-	}
+	opName := opRefOf(ae.Name)
 
 	return ac.makeScalarArrayOp(opName, false, left, right)
 }
@@ -4913,28 +4659,40 @@ func (ac *analyzeCtx) transformExprList(items []nodes.Node) ([]AnalyzedExpr, err
 	return out, nil
 }
 
-// transformRowExpr transforms a ROW(...) expression.
+// transformOverlaps makes (a, b) OVERLAPS (c, d) the function call it is.
+//
+// pg: src/backend/parser/gram.y — row OVERLAPS row
+func (ac *analyzeCtx) transformOverlaps(ae *nodes.A_Expr) (AnalyzedExpr, error) {
+	var args []nodes.Node
+	for _, side := range []nodes.Node{ae.Lexpr, ae.Rexpr} {
+		switch v := side.(type) {
+		case *nodes.RowExpr:
+			if v.Args != nil {
+				args = append(args, v.Args.Items...)
+			}
+		case *nodes.List:
+			args = append(args, v.Items...)
+		}
+	}
+	return ac.transformFuncCall(&nodes.FuncCall{
+		Funcname:   &nodes.List{Items: []nodes.Node{&nodes.String{Str: "pg_catalog"}, &nodes.String{Str: "overlaps"}}},
+		Args:       &nodes.List{Items: args},
+		FuncFormat: int(nodes.COERCE_SQL_SYNTAX),
+	})
+}
+
+// transformRowExpr transforms a ROW constructor.
 //
 // pg: src/backend/parser/parse_expr.c — transformRowExpr
 func (ac *analyzeCtx) transformRowExpr(re *nodes.RowExpr) (AnalyzedExpr, error) {
-	var args []AnalyzedExpr
+	out := &RowExprQ{ResultType: RECORDOID}
 	if re.Args != nil {
 		var err error
-		if args, err = ac.transformExprList(re.Args.Items); err != nil {
+		if out.Args, err = ac.transformExprList(re.Args.Items); err != nil {
 			return nil, err
 		}
 	}
-
-	var format byte
-	if re.RowFormat == nodes.COERCE_EXPLICIT_CALL {
-		format = 'e' // explicit ROW keyword
-	}
-
-	return &RowExprQ{
-		Args:       args,
-		ResultType: RECORDOID,
-		RowFormat:  format,
-	}, nil
+	return out, nil
 }
 
 // transformIndirection transforms an A_Indirection node into either
@@ -5170,195 +4928,6 @@ func (ac *analyzeCtx) transformCollateClause(cc *nodes.CollateClause) (AnalyzedE
 	}, nil
 }
 
-// resolveWindowDef resolves an OVER clause (either an inline specification or a
-// bare named-window reference `OVER w`), returning its index in WindowClause.
-//
-// pg: src/backend/parser/parse_clause.c — transformWindowDefinitions
-func (ac *analyzeCtx) resolveWindowDef(overNode nodes.Node) (uint32, error) {
-	wd, ok := overNode.(*nodes.WindowDef)
-	if !ok {
-		return 0, fmt.Errorf("unsupported OVER clause type: %T", overNode)
-	}
-
-	// Bare named-window reference (`OVER w`): parseOverClause populates wd.Name
-	// with no inline clauses. Reuse an existing entry with that name (whether
-	// already defined or forward-referenced by another window function) instead
-	// of treating it as a duplicate WINDOW definition.
-	if wd.Name != "" && wd.Refname == "" && wd.PartitionClause == nil && wd.OrderClause == nil && wd.StartOffset == nil && wd.EndOffset == nil {
-		for i, wc := range ac.query.WindowClause {
-			if wc.Name == wd.Name {
-				return uint32(i), nil
-			}
-		}
-		idx := uint32(len(ac.query.WindowClause))
-		ac.query.WindowClause = append(ac.query.WindowClause, &WindowClauseQ{
-			Name:         wd.Name,
-			FrameOptions: wd.FrameOptions,
-		})
-		return idx, nil
-	}
-
-	return ac.buildWindowDef(wd, false)
-}
-
-// checkDefinedWindows verifies that every named window referenced by an OVER
-// clause in the query was declared in its WINDOW clause.
-func (ac *analyzeCtx) checkDefinedWindows() error {
-	for _, wc := range ac.query.WindowClause {
-		if wc.Name != "" && !ac.definedWindows[wc.Name] {
-			return &Error{
-				Code:    CodeUndefinedObject,
-				Message: fmt.Sprintf("window %q does not exist", wc.Name),
-			}
-		}
-	}
-	return nil
-}
-
-// defineWindowDef processes a named window definition in a query's WINDOW clause.
-//
-// pg: src/backend/parser/parse_clause.c — transformWindowDefinitions
-func (ac *analyzeCtx) defineWindowDef(wd *nodes.WindowDef) (uint32, error) {
-	if wd.Name != "" {
-		if ac.definedWindows == nil {
-			ac.definedWindows = make(map[string]bool)
-		}
-		if ac.definedWindows[wd.Name] {
-			return 0, &Error{
-				Code:    CodeWindowingError,
-				Message: fmt.Sprintf("window %q is already defined", wd.Name),
-			}
-		}
-		ac.definedWindows[wd.Name] = true
-	}
-	return ac.buildWindowDef(wd, true)
-}
-
-func (ac *analyzeCtx) buildWindowDef(wd *nodes.WindowDef, isDefinition bool) (uint32, error) {
-	// If referencing a named window, find it and inherit its clauses.
-	var refWC *WindowClauseQ
-	if wd.Refname != "" {
-		found := -1
-		if !isDefinition || ac.definedWindows[wd.Refname] {
-			for i, wc := range ac.query.WindowClause {
-				if wc.Name == wd.Refname {
-					found = i
-					break
-				}
-			}
-		}
-		if found < 0 {
-			return 0, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("window %q does not exist", wd.Refname)}
-		}
-		refWC = ac.query.WindowClause[found]
-		if !isDefinition && wd.PartitionClause == nil && wd.OrderClause == nil && wd.StartOffset == nil && wd.EndOffset == nil && wd.FrameOptions&nodes.FRAMEOPTION_NONDEFAULT == 0 {
-			return uint32(found), nil
-		}
-	}
-
-	// Build WindowClauseQ.
-	wc := &WindowClauseQ{
-		Name:         wd.Name,
-		FrameOptions: wd.FrameOptions,
-	}
-	if refWC != nil {
-		wc.PartitionBy = slices.Clone(refWC.PartitionBy)
-		wc.OrderBy = slices.Clone(refWC.OrderBy)
-	}
-
-	// PARTITION BY.
-	if wd.PartitionClause != nil {
-		for _, item := range wd.PartitionClause.Items {
-			tle, err := ac.findTargetlistEntry(item, clauseWindow)
-			if err != nil {
-				return 0, err
-			}
-			ref := ac.assignSortGroupRef(tle)
-			wc.PartitionBy = append(wc.PartitionBy, &SortGroupClause{
-				TLESortGroupRef: ref,
-			})
-		}
-	}
-
-	// ORDER BY.
-	if wd.OrderClause != nil {
-		for _, item := range wd.OrderClause.Items {
-			sb, ok := item.(*nodes.SortBy)
-			if !ok {
-				continue
-			}
-			tle, err := ac.findTargetlistEntry(sb.Node, clauseWindow)
-			if err != nil {
-				return 0, err
-			}
-			ref := ac.assignSortGroupRef(tle)
-			desc := sb.SortbyDir == nodes.SORTBY_DESC
-			nullsFirst := false
-			switch sb.SortbyNulls {
-			case nodes.SORTBY_NULLS_FIRST:
-				nullsFirst = true
-			case nodes.SORTBY_NULLS_LAST:
-				nullsFirst = false
-			default:
-				nullsFirst = desc
-			}
-			wc.OrderBy = append(wc.OrderBy, &SortGroupClause{
-				TLESortGroupRef: ref,
-				Descending:      desc,
-				NullsFirst:      nullsFirst,
-			})
-		}
-	}
-
-	// Validate frame options before analyzing offset expressions.
-	// pg: src/backend/parser/parse_clause.c — transformWindowDefinitions / transformFrameOffset
-	if wc.FrameOptions&nodes.FRAMEOPTION_GROUPS != 0 && len(wc.OrderBy) == 0 {
-		return 0, &Error{
-			Code:    CodeWindowingError,
-			Message: "GROUPS mode requires an ORDER BY clause",
-		}
-	}
-	if wc.FrameOptions&nodes.FRAMEOPTION_RANGE != 0 &&
-		wc.FrameOptions&(nodes.FRAMEOPTION_START_OFFSET|nodes.FRAMEOPTION_END_OFFSET) != 0 &&
-		len(wc.OrderBy) != 1 {
-		return 0, &Error{
-			Code:    CodeWindowingError,
-			Message: "RANGE with offset PRECEDING/FOLLOWING requires exactly one ORDER BY column",
-		}
-	}
-
-	// Frame offsets.
-	if wd.StartOffset != nil {
-		var err error
-		wc.StartOffset, err = ac.transformClause(wd.StartOffset, clauseWindowFrame)
-		if err != nil {
-			return 0, err
-		}
-	}
-	if wd.EndOffset != nil {
-		var err error
-		wc.EndOffset, err = ac.transformClause(wd.EndOffset, clauseWindowFrame)
-		if err != nil {
-			return 0, err
-		}
-	}
-
-	// If an earlier OVER w created a placeholder entry for this WINDOW definition,
-	// populate it in place so existing WindowFuncExpr.WinRef indexes resolve to it.
-	if isDefinition && wd.Name != "" {
-		for i, existing := range ac.query.WindowClause {
-			if existing.Name == wd.Name {
-				ac.query.WindowClause[i] = wc
-				return uint32(i), nil
-			}
-		}
-	}
-
-	idx := uint32(len(ac.query.WindowClause))
-	ac.query.WindowClause = append(ac.query.WindowClause, wc)
-	return idx, nil
-}
-
 // analyzeCTEs processes a WITH clause.
 //
 // pg: src/backend/parser/parse_cte.c — analyzeCTEList
@@ -5415,7 +4984,11 @@ func (ac *analyzeCtx) analyzeCTEs(withClause *nodes.WithClause) error {
 				return err
 			}
 		}
-		item.Query, item.analyzing = full, false
+		item.Query = full
+		if err := ac.transformSearchCycle(item, cte); err != nil {
+			return err
+		}
+		item.analyzing = false
 		if !withClause.Recursive {
 			q.CTEList = append(q.CTEList, item)
 		}
@@ -5501,6 +5074,14 @@ func (ac *analyzeCtx) transformCTERef(cte *CommonTableExprQ, idx int, aliasNode 
 		colTypes = append(colTypes, cteColumnType(te))
 		colTypMods = append(colTypMods, int32(-1))
 		colCollations = append(colCollations, te.Expr.exprCollation())
+	}
+	if !cte.analyzing {
+		for _, add := range cte.addedColumns() {
+			colNames = append(colNames, add.ResName)
+			colTypes = append(colTypes, add.Expr.exprType())
+			colTypMods = append(colTypMods, -1)
+			colCollations = append(colCollations, add.Expr.exprCollation())
+		}
 	}
 	aliasColumns, err := applyColumnAliases(aliasNode, eref, colNames)
 	if err != nil {
@@ -5763,6 +5344,40 @@ func (c *Catalog) filterProcsBySearchPath(fSchema string, procs []*BuiltinProc) 
 	return out
 }
 
+// opRef is an operator as written: its name, and the schema of OPERATOR(s.=).
+type opRef struct{ schema, name string }
+
+func opRefOf(list *nodes.List) opRef {
+	schema, name := qualifiedName(list)
+	return opRef{schema, name}
+}
+
+// operatorsIn returns the operators an operator named in schema can be, or one
+// without a schema.
+func (c *Catalog) operatorsIn(schema string, ops []*BuiltinOperator) []*BuiltinOperator {
+	if schema == "" {
+		return c.filterOperatorsBySearchPath(ops)
+	}
+	var out []*BuiltinOperator
+	for _, op := range ops {
+		if c.operatorSchema(op.OID) == schema {
+			out = append(out, op)
+		}
+	}
+	return out
+}
+
+// operatorSchema is the name of the schema an operator is in.
+func (c *Catalog) operatorSchema(oid uint32) string {
+	if oid < FirstNormalObjectId {
+		return "pg_catalog"
+	}
+	if s := c.schemas[c.operatorSchemas[oid]]; s != nil {
+		return s.Name
+	}
+	return ""
+}
+
 func (c *Catalog) filterOperatorsBySearchPath(ops []*BuiltinOperator) []*BuiltinOperator {
 	if len(ops) == 0 || c.schemaByName["pg_temp"] == nil {
 		return ops
@@ -5786,20 +5401,23 @@ func (c *Catalog) filterOperatorsBySearchPath(ops []*BuiltinOperator) []*Builtin
 
 // resolveOperator resolves an operator expression and returns the operator
 // along with the resolved types for left and right operands.
-func (c *Catalog) resolveOperator(name string, leftType, rightType uint32, isPrefix bool) (*BuiltinOperator, uint32, uint32, error) {
+func (c *Catalog) resolveOperator(name opRef, leftType, rightType uint32, isPrefix bool) (*BuiltinOperator, uint32, uint32, error) {
+	if name.schema != "" && c.schemaByName[name.schema] == nil && !c.snapshot {
+		return nil, 0, 0, errUndefinedSchema(name.schema)
+	}
 	if isPrefix {
 		// Prefix operator.
-		if ops := c.filterOperatorsBySearchPath(c.operByKey[operKey{name: name, left: 0, right: rightType}]); len(ops) > 0 {
+		if ops := c.operatorsIn(name.schema, c.operByKey[operKey{name: name.name, left: 0, right: rightType}]); len(ops) > 0 {
 			return ops[0], 0, rightType, nil
 		}
 		if rightType == UNKNOWNOID {
 			for _, commonType := range []uint32{TEXTOID, INT4OID, FLOAT8OID} {
-				if ops := c.filterOperatorsBySearchPath(c.operByKey[operKey{name: name, left: 0, right: commonType}]); len(ops) > 0 {
+				if ops := c.operatorsIn(name.schema, c.operByKey[operKey{name: name.name, left: 0, right: commonType}]); len(ops) > 0 {
 					return ops[0], 0, commonType, nil
 				}
 			}
 		}
-		return nil, 0, 0, errUndefinedFunction(name, []uint32{rightType})
+		return nil, 0, 0, errUndefinedFunction(name.name, []uint32{rightType})
 	}
 
 	// Binary operator: exact match, an unknown operand taken to have the
@@ -5814,13 +5432,13 @@ func (c *Catalog) resolveOperator(name string, leftType, rightType uint32, isPre
 	if l == UNKNOWNOID {
 		l, r = TEXTOID, TEXTOID
 	}
-	if ops := c.filterOperatorsBySearchPath(c.operByKey[operKey{name: name, left: l, right: r}]); len(ops) > 0 {
+	if ops := c.operatorsIn(name.schema, c.operByKey[operKey{name: name.name, left: l, right: r}]); len(ops) > 0 {
 		return ops[0], l, r, nil
 	}
 	if leftType == UNKNOWNOID || rightType == UNKNOWNOID {
 		// The other operand may be a domain.
 		if base := c.getBaseType(l); base != l {
-			if ops := c.filterOperatorsBySearchPath(c.operByKey[operKey{name: name, left: base, right: base}]); len(ops) > 0 {
+			if ops := c.operatorsIn(name.schema, c.operByKey[operKey{name: name.name, left: base, right: base}]); len(ops) > 0 {
 				return ops[0], base, base, nil
 			}
 		}
@@ -6086,16 +5704,16 @@ func (c *Catalog) funcSelectCandidate(inputTypes []uint32, candidates []funcCand
 // delegating to funcSelectCandidate.
 //
 // pg: src/backend/parser/parse_oper.c — oper_select_candidate (via func_select_candidate)
-func (c *Catalog) resolveOpWithCoercionFull(name string, leftType, rightType uint32) (*BuiltinOperator, uint32, uint32, error) {
+func (c *Catalog) resolveOpWithCoercionFull(name opRef, leftType, rightType uint32) (*BuiltinOperator, uint32, uint32, error) {
 	inputTypes := []uint32{leftType, rightType}
 
 	// 1. Collect all visible binary operators with matching name (excluding implicit pg_temp).
 	var allCandidates []funcCandidate
 	for key, ops := range c.operByKey {
-		if key.name != name {
+		if key.name != name.name {
 			continue
 		}
-		for _, op := range c.filterOperatorsBySearchPath(ops) {
+		for _, op := range c.operatorsIn(name.schema, ops) {
 			if op.Kind == 'l' {
 				continue // skip prefix operators
 			}
@@ -6116,14 +5734,14 @@ func (c *Catalog) resolveOpWithCoercionFull(name string, leftType, rightType uin
 		}
 	}
 	if len(coercible) == 0 {
-		return nil, 0, 0, errUndefinedFunction(name, []uint32{leftType, rightType})
+		return nil, 0, 0, errUndefinedFunction(name.name, []uint32{leftType, rightType})
 	}
 	best := &coercible[0]
 	if len(coercible) > 1 {
 		// 3. Delegate to funcSelectCandidate for multi-phase resolution.
 		best = c.funcSelectCandidate(inputTypes, coercible)
 		if best == nil {
-			return nil, 0, 0, errUndefinedFunction(name, []uint32{leftType, rightType})
+			return nil, 0, 0, errUndefinedFunction(name.name, []uint32{leftType, rightType})
 		}
 	}
 
@@ -6380,164 +5998,172 @@ func buildResolvedArgs(argTypes []uint32, candidateArgTypes []uint32) []uint32 {
 	return resolved
 }
 
-// figureColName determines the output column name for an expression.
+// figureColName is the name PostgreSQL gives an output column without one.
 //
 // pg: src/backend/parser/parse_target.c — FigureColname
 func figureColName(n nodes.Node) string {
-	if n == nil {
-		return "?column?"
+	if name, strength := colNameOf(n); strength > 0 && name != "" {
+		return name
 	}
+	return "?column?"
+}
+
+// colNameOf returns the name an expression suggests and how strongly: 2 for a
+// column, function or the like, 1 for one a better name replaces, 0 for none.
+//
+// pg: src/backend/parser/parse_target.c — FigureColnameInternal
+func colNameOf(n nodes.Node) (string, int) {
 	switch v := n.(type) {
 	case *nodes.ColumnRef:
-		if v.Fields != nil && len(v.Fields.Items) > 0 {
-			last := v.Fields.Items[len(v.Fields.Items)-1]
-			if s, ok := last.(*nodes.String); ok {
-				return s.Str
+		// t.* is named for t.
+		if v.Fields != nil {
+			for _, f := range slices.Backward(v.Fields.Items) {
+				if s, ok := f.(*nodes.String); ok {
+					return s.Str, 2
+				}
 			}
 		}
-		return "?column?"
+		return "", 0
 	case *nodes.FuncCall:
 		if v.Funcname != nil && len(v.Funcname.Items) > 0 {
-			return stringVal(v.Funcname.Items[len(v.Funcname.Items)-1])
+			return stringVal(v.Funcname.Items[len(v.Funcname.Items)-1]), 2
 		}
-		return "?column?"
+		return "", 0
 	case *nodes.TypeCast:
 		// Try inner expression first, then fall back to type name.
-		inner := figureColName(v.Arg)
-		if inner != "?column?" {
-			return inner
+		if name, strength := colNameOf(v.Arg); strength > 1 || v.TypeName == nil {
+			return name, strength
 		}
-		if v.TypeName != nil {
-			_, name := typeNameParts(v.TypeName)
-			if name != "" {
-				return name
-			}
-		}
-		return "?column?"
+		_, name := typeNameParts(v.TypeName)
+		return name, 1
 	case *nodes.A_Expr:
-		return "?column?"
+		switch v.Kind {
+		case nodes.AEXPR_NULLIF:
+			return "nullif", 2
+		case nodes.AEXPR_OVERLAPS:
+			return "overlaps", 2
+		}
+		return "", 0
 	case *nodes.SubLink:
 		switch nodes.SubLinkType(v.SubLinkType) {
 		case nodes.EXISTS_SUBLINK:
-			return "exists"
+			return "exists", 2
 		case nodes.ARRAY_SUBLINK:
-			return "array"
+			return "array", 2
 		case nodes.EXPR_SUBLINK:
 			// scalar subquery — use the subquery's first column name
 			if sub, ok := v.Subselect.(*nodes.SelectStmt); ok {
 				if sub.TargetList != nil && len(sub.TargetList.Items) > 0 {
 					if rt, ok := sub.TargetList.Items[0].(*nodes.ResTarget); ok {
 						if rt.Name != "" {
-							return rt.Name
+							return rt.Name, 2
 						}
-						return figureColName(rt.Val)
+						return colNameOf(rt.Val)
 					}
 				}
 			}
 		}
-		return "?column?"
+		return "", 0
 	case *nodes.CaseExpr:
-		return "case"
+		if name, strength := colNameOf(v.Defresult); strength > 1 {
+			return name, strength
+		}
+		return "case", 1
 	case *nodes.CoalesceExpr:
-		return "coalesce"
+		return "coalesce", 2
 	case *nodes.MinMaxExpr:
 		if v.Op == nodes.IS_GREATEST {
-			return "greatest"
+			return "greatest", 2
 		}
-		return "least"
+		return "least", 2
 	case *nodes.SQLValueFunction:
 		switch v.Op {
 		case nodes.SVFOP_CURRENT_DATE:
-			return "current_date"
+			return "current_date", 2
 		case nodes.SVFOP_CURRENT_TIME, nodes.SVFOP_CURRENT_TIME_N:
-			return "current_time"
+			return "current_time", 2
 		case nodes.SVFOP_CURRENT_TIMESTAMP, nodes.SVFOP_CURRENT_TIMESTAMP_N:
-			return "current_timestamp"
+			return "current_timestamp", 2
 		case nodes.SVFOP_LOCALTIME, nodes.SVFOP_LOCALTIME_N:
-			return "localtime"
+			return "localtime", 2
 		case nodes.SVFOP_LOCALTIMESTAMP, nodes.SVFOP_LOCALTIMESTAMP_N:
-			return "localtimestamp"
+			return "localtimestamp", 2
 		case nodes.SVFOP_CURRENT_ROLE:
-			return "current_role"
+			return "current_role", 2
 		case nodes.SVFOP_CURRENT_USER:
-			return "current_user"
+			return "current_user", 2
 		case nodes.SVFOP_USER:
-			return "user"
+			return "user", 2
 		case nodes.SVFOP_SESSION_USER:
-			return "session_user"
+			return "session_user", 2
 		case nodes.SVFOP_CURRENT_CATALOG:
-			return "current_catalog"
+			return "current_catalog", 2
 		case nodes.SVFOP_CURRENT_SCHEMA:
-			return "current_schema"
+			return "current_schema", 2
 		}
-		return "?column?"
-	case *nodes.BooleanTest:
-		return figureColName(v.Arg)
-	case *nodes.A_Const:
-		return "?column?"
+		return "", 0
 	case *nodes.A_ArrayExpr:
-		return "array"
+		return "array", 2
 	case *nodes.RowExpr:
-		return "row"
+		return "row", 2
 	case *nodes.CollateClause:
-		return figureColName(v.Arg)
+		return colNameOf(v.Arg)
 	case *nodes.JsonObjectConstructor:
-		return "json_object"
+		return "json_object", 2
 	case *nodes.JsonArrayConstructor, *nodes.JsonArrayQueryConstructor:
-		return "json_array"
+		return "json_array", 2
 	case *nodes.JsonObjectAgg:
-		return "json_objectagg"
+		return "json_objectagg", 2
 	case *nodes.JsonArrayAgg:
-		return "json_arrayagg"
+		return "json_arrayagg", 2
 	case *nodes.JsonParseExpr:
-		return "json"
+		return "json", 2
 	case *nodes.JsonScalarExpr:
-		return "json_scalar"
+		return "json_scalar", 2
 	case *nodes.JsonSerializeExpr:
-		return "json_serialize"
+		return "json_serialize", 2
 	case *nodes.JsonFuncExpr:
 		switch v.Op {
 		case nodes.JSON_EXISTS_OP:
-			return "json_exists"
+			return "json_exists", 2
 		case nodes.JSON_QUERY_OP:
-			return "json_query"
+			return "json_query", 2
 		case nodes.JSON_VALUE_OP:
-			return "json_value"
+			return "json_value", 2
 		}
-		return "?column?"
+		return "", 0
 	case *nodes.XmlExpr:
 		switch v.Op {
 		case nodes.IS_XMLCONCAT:
-			return "xmlconcat"
+			return "xmlconcat", 2
 		case nodes.IS_XMLELEMENT:
-			return "xmlelement"
+			return "xmlelement", 2
 		case nodes.IS_XMLFOREST:
-			return "xmlforest"
+			return "xmlforest", 2
 		case nodes.IS_XMLPARSE:
-			return "xmlparse"
+			return "xmlparse", 2
 		case nodes.IS_XMLPI:
-			return "xmlpi"
+			return "xmlpi", 2
 		case nodes.IS_XMLROOT:
-			return "xmlroot"
+			return "xmlroot", 2
 		case nodes.IS_XMLSERIALIZE:
-			return "xmlserialize"
+			return "xmlserialize", 2
 		}
-		return "?column?"
+		return "", 0
 	case *nodes.XmlSerialize:
-		return "xmlserialize"
+		return "xmlserialize", 2
 	case *nodes.GroupingFunc:
-		return "grouping"
+		return "grouping", 2
 	case *nodes.A_Indirection:
 		if v.Indirection != nil && len(v.Indirection.Items) > 0 {
 			last := v.Indirection.Items[len(v.Indirection.Items)-1]
 			if s, ok := last.(*nodes.String); ok {
-				return s.Str
+				return s.Str, 2
 			}
 		}
-		return "?column?"
-	default:
-		return "?column?"
+		return colNameOf(v.Arg)
 	}
+	return "", 0
 }
 
 // isStar checks if a ColumnRef is a star expression.
@@ -6580,108 +6206,6 @@ func convertSetOpType(op nodes.SetOperation) SetOpType {
 	default:
 		return SetOpNone
 	}
-}
-
-// findTargetlistEntry finds (or creates) a target list entry for a GROUP BY/ORDER BY expression.
-// Supports SQL92 (integer position, bare column name) and SQL99 (expression matching).
-//
-// pg: src/backend/parser/parse_clause.c — findTargetlistEntrySQL92 + findTargetlistEntrySQL99
-func (ac *analyzeCtx) findTargetlistEntry(n nodes.Node, clause *queryClause) (*TargetEntry, error) {
-	tlist := ac.query.TargetList
-	sql92 := clause != clauseWindow
-	// SQL92: integer constant → positional reference.
-	if ac2, ok := n.(*nodes.A_Const); ok && !ac2.Isnull && sql92 {
-		if iv, ok := ac2.Val.(*nodes.Integer); ok {
-			pos := int(iv.Ival)
-			// Count non-junk entries.
-			idx := 0
-			for _, te := range tlist {
-				if te.ResJunk {
-					continue
-				}
-				idx++
-				if idx == pos {
-					return te, ac.checkGroupedCalls(te, clause)
-				}
-			}
-			return nil, &Error{
-				Code:    CodeInvalidColumnReference,
-				Message: fmt.Sprintf("%s position %d is not in select list", clause.name, pos),
-			}
-		}
-	}
-	if _, ok := n.(*nodes.A_Const); ok && sql92 && ac.strict() {
-		return nil, &Error{Code: CodeSyntaxError, Message: "non-integer constant in " + clause.name}
-	}
-
-	// SQL92: bare column name → match by ResName. GROUP BY prefers a column
-	// of FROM to an output column of the same name.
-	if cr, ok := n.(*nodes.ColumnRef); ok && sql92 && cr.Fields != nil && len(cr.Fields.Items) == 1 {
-		colName := stringVal(cr.Fields.Items[0])
-		fromColumn := false
-		if clause == clauseGroupBy {
-			v, err := ac.findColumnRef("", colName)
-			fromColumn = err == nil && v.LevelsUp == 0 && v.AttNum != 0
-		}
-		var found *TargetEntry
-		for _, te := range tlist {
-			if fromColumn || te.ResJunk || te.ResName != colName {
-				continue
-			}
-			if found != nil && ac.strict() && !exprEqual(found.Expr, te.Expr) {
-				return nil, &Error{Code: CodeAmbiguousColumn, Message: fmt.Sprintf("%s %q is ambiguous", clause.name, colName)}
-			}
-			if found == nil {
-				found = te
-			}
-		}
-		if found != nil {
-			return found, ac.checkGroupedCalls(found, clause)
-		}
-	}
-
-	// SQL99: transform and match by expression.
-	expr, err := ac.transformClause(n, clause)
-	if err != nil {
-		return nil, err
-	}
-
-	// Search for matching expression in existing target list.
-	for _, te := range ac.query.TargetList {
-		if exprEqual(te.Expr, expr) {
-			return te, nil
-		}
-	}
-
-	// No match — create a resjunk target entry.
-	// pg: makeTargetEntry with resjunk=true, appended to tlist
-	resNo := int16(len(ac.query.TargetList) + 1)
-	name := figureColName(n)
-	te := &TargetEntry{
-		Expr:    expr,
-		ResNo:   resNo,
-		ResName: name,
-		ResJunk: true,
-	}
-	ac.query.TargetList = append(ac.query.TargetList, te)
-	return te, nil
-}
-
-// assignSortGroupRef assigns a sort/group reference number to a target entry.
-//
-// pg: src/backend/parser/parse_clause.c — assignSortGroupRef
-func (ac *analyzeCtx) assignSortGroupRef(tle *TargetEntry) uint32 {
-	if tle.ResSortGroupRef != 0 {
-		return tle.ResSortGroupRef
-	}
-	var maxRef uint32
-	for _, te := range ac.query.TargetList {
-		if te.ResSortGroupRef > maxRef {
-			maxRef = te.ResSortGroupRef
-		}
-	}
-	tle.ResSortGroupRef = maxRef + 1
-	return tle.ResSortGroupRef
 }
 
 // exprEqual reports whether two analyzed expressions are the same. As in
@@ -7014,99 +6538,6 @@ func (c *Catalog) buildRelationRTE(rel *Relation) *RangeTableEntry {
 	return rte
 }
 
-// transformGroupingSet transforms a GroupingSet or plain column reference into a GroupingSetQ.
-//
-// pg: src/backend/parser/parse_clause.c — transformGroupingSet
-func (ac *analyzeCtx) transformGroupingSet(n nodes.Node) (*GroupingSetQ, error) {
-	gs, ok := n.(*nodes.GroupingSet)
-	if !ok {
-		// An expression, or a row of them.
-		set := &GroupingSetQ{Kind: GroupingSetSimple}
-		for _, item := range flattenGroupItems([]nodes.Node{n}) {
-			sgc, err := ac.transformGroupItem(item)
-			if err != nil {
-				return nil, err
-			}
-			set.Content = append(set.Content, sgc)
-		}
-		return set, nil
-	}
-
-	switch gs.Kind {
-	case nodes.GROUPING_SET_ROLLUP:
-		gsq := &GroupingSetQ{Kind: GroupingSetRollup}
-		if gs.Content != nil {
-			for _, item := range gs.Content.Items {
-				sgc, err := ac.transformGroupItem(item)
-				if err != nil {
-					return nil, err
-				}
-				gsq.Content = append(gsq.Content, sgc)
-			}
-		}
-		return gsq, nil
-	case nodes.GROUPING_SET_CUBE:
-		gsq := &GroupingSetQ{Kind: GroupingSetCube}
-		if gs.Content != nil {
-			for _, item := range gs.Content.Items {
-				sgc, err := ac.transformGroupItem(item)
-				if err != nil {
-					return nil, err
-				}
-				gsq.Content = append(gsq.Content, sgc)
-			}
-		}
-		return gsq, nil
-	case nodes.GROUPING_SET_SETS:
-		gsq := &GroupingSetQ{Kind: GroupingSetSets}
-		if gs.Content != nil {
-			for _, item := range gs.Content.Items {
-				sub, err := ac.transformGroupingSet(item)
-				if err != nil {
-					return nil, err
-				}
-				gsq.Sets = append(gsq.Sets, sub)
-			}
-		}
-		return gsq, nil
-	case nodes.GROUPING_SET_EMPTY:
-		return &GroupingSetQ{Kind: GroupingSetSimple}, nil
-	default:
-		// GROUPING_SET_SIMPLE — plain column
-		gsq := &GroupingSetQ{Kind: GroupingSetSimple}
-		if gs.Content != nil {
-			for _, item := range gs.Content.Items {
-				sgc, err := ac.transformGroupItem(item)
-				if err != nil {
-					return nil, err
-				}
-				gsq.Content = append(gsq.Content, sgc)
-			}
-		}
-		return gsq, nil
-	}
-}
-
-// flattenGroupingSetRefs adds all column refs from a GroupingSetQ to the
-// query's GroupClause for target list resolution.
-func (ac *analyzeCtx) flattenGroupingSetRefs(gs *GroupingSetQ, q *Query) {
-	for _, sgc := range gs.Content {
-		isDup := false
-		for _, existing := range q.GroupClause {
-			if existing.TLESortGroupRef == sgc.TLESortGroupRef {
-				isDup = true
-				break
-			}
-		}
-		if !isDup {
-			q.GroupClause = append(q.GroupClause, sgc)
-		}
-	}
-	for _, sub := range gs.Sets {
-		ac.flattenGroupingSetRefs(sub, q)
-	}
-}
-
 // transformGroupingFunc transforms a GROUPING(...) expression.
 //
 // pg: src/backend/parser/parse_expr.c — transformGroupingFunc
@@ -7178,8 +6609,18 @@ func (ac *analyzeCtx) transformXmlExpr(xe *nodes.XmlExpr) (AnalyzedExpr, error) 
 				if err != nil {
 					return nil, err
 				}
+				name := rt.Name
+				if cr, ok := rt.Val.(*nodes.ColumnRef); ok && name == "" {
+					name = figureColName(cr)
+				}
+				if name == "" {
+					if xe.Op == nodes.IS_XMLELEMENT {
+						return nil, &Error{Code: CodeSyntaxError, Message: "unnamed XML attribute value must be a column reference"}
+					}
+					return nil, &Error{Code: CodeSyntaxError, Message: "unnamed XML element value must be a column reference"}
+				}
 				result.NamedArgs = append(result.NamedArgs, expr)
-				result.ArgNames = append(result.ArgNames, rt.Name)
+				result.ArgNames = append(result.ArgNames, name)
 			} else {
 				expr, err := ac.transformExpr(a)
 				if err != nil {
@@ -7200,12 +6641,17 @@ func (ac *analyzeCtx) transformXmlExpr(xe *nodes.XmlExpr) (AnalyzedExpr, error) 
 		}
 	}
 
-	// Args.
+	// XMLROOT's version is text.
 	if xe.Args != nil {
 		for _, a := range xe.Args.Items {
 			expr, err := ac.transformExpr(a)
 			if err != nil {
 				return nil, err
+			}
+			if xe.Op == nodes.IS_XMLROOT && len(result.Args) == 1 && expr.exprType() == UNKNOWNOID {
+				if expr, err = ac.catalog.coerceToTargetTypeWithFormat(expr, UNKNOWNOID, TEXTOID, 'i', 'i'); err != nil {
+					return nil, err
+				}
 			}
 			result.Args = append(result.Args, expr)
 		}
@@ -7242,6 +6688,7 @@ func (ac *analyzeCtx) transformXmlSerialize(xs *nodes.XmlSerialize) (AnalyzedExp
 
 	return &XmlExprQ{
 		Op:        XmlOpSerialize,
+		Indent:    xs.Indent,
 		Xmloption: serializeOpt,
 		Args:      []AnalyzedExpr{arg},
 		TypeOID:   typeOID,
@@ -7280,7 +6727,7 @@ func (ac *analyzeCtx) transformRangeTableSampleItem(rts *nodes.RangeTableSample)
 func (ac *analyzeCtx) transformRangeTableFunc(rtf *nodes.RangeTableFunc) (JoinNode, error) {
 	tf := &TableFuncQ{}
 	if rtf.Docexpr != nil {
-		expr, err := ac.transformClause(rtf.Docexpr, clauseFromFunction)
+		expr, err := ac.transformExpr(rtf.Docexpr)
 		if err != nil {
 			return nil, err
 		}
@@ -7291,7 +6738,7 @@ func (ac *analyzeCtx) transformRangeTableFunc(rtf *nodes.RangeTableFunc) (JoinNo
 		tf.DocExpr = expr
 	}
 	if rtf.Rowexpr != nil {
-		expr, err := ac.transformClause(rtf.Rowexpr, clauseFromFunction)
+		expr, err := ac.transformExpr(rtf.Rowexpr)
 		if err != nil {
 			return nil, err
 		}
@@ -7398,34 +6845,19 @@ func (ac *analyzeCtx) transformRangeTableFunc(rtf *nodes.RangeTableFunc) (JoinNo
 		}
 	}
 
-	alias := ""
-	if rtf.Alias != nil {
-		alias = rtf.Alias.Aliasname
-	}
-	eref := alias
-	if eref == "" {
-		eref = "xmltable"
-	}
-	aliasColumns, err := applyColumnAliases(rtf.Alias, eref, colNames)
-	if err != nil {
-		return nil, err
-	}
-
-	rtIdx := len(ac.query.RangeTable)
 	rte := &RangeTableEntry{
 		Kind:          RTETableFunc,
-		Alias:         alias,
-		ERef:          eref,
+		ERef:          "xmltable",
 		ColNames:      colNames,
 		ColTypes:      colTypes,
 		ColTypMods:    colTypMods,
 		ColCollations: colCollations,
 		TableFunc:     tf,
-		Lateral:       rtf.Lateral,
-		aliasColumns:  aliasColumns,
 	}
-	ac.query.RangeTable = append(ac.query.RangeTable, rte)
-	return &RangeTableRef{RTIndex: rtIdx}, nil
+	if rtf.Alias != nil && rtf.Alias.Aliasname != "" {
+		rte.Alias, rte.ERef = rtf.Alias.Aliasname, rtf.Alias.Aliasname
+	}
+	return ac.addTableFunc(rte, rtf.Alias, rtf.Lateral)
 }
 
 // transformRangeTableSample processes a TABLESAMPLE clause and attaches it to the RTE.
@@ -7553,93 +6985,6 @@ func (ac *analyzeCtx) transformJsonIsPredicate(n *nodes.JsonIsPredicate) (Analyz
 	}, nil
 }
 
-// transformJsonFuncExpr transforms JSON_VALUE, JSON_QUERY, JSON_EXISTS.
-//
-// pg: src/backend/parser/parse_expr.c — transformJsonFuncExpr
-func (ac *analyzeCtx) transformJsonFuncExpr(n *nodes.JsonFuncExpr) (AnalyzedExpr, error) {
-	// pg: src/backend/parser/parse_expr.c — transformJsonFuncExpr / transformJsonBehavior
-	// TRUE/FALSE/UNKNOWN behaviors are only valid for JSON_EXISTS.
-	if n.Op == nodes.JSON_QUERY_OP || n.Op == nodes.JSON_VALUE_OP {
-		for _, bh := range []*nodes.JsonBehavior{n.OnEmpty, n.OnError} {
-			if bh == nil {
-				continue
-			}
-			switch bh.Btype {
-			case nodes.JSON_BEHAVIOR_TRUE, nodes.JSON_BEHAVIOR_FALSE, nodes.JSON_BEHAVIOR_UNKNOWN:
-				return nil, &Error{
-					Code:    CodeSyntaxError,
-					Message: "invalid ON EMPTY/ON ERROR behavior for JSON function",
-				}
-			}
-		}
-	}
-
-	var expr AnalyzedExpr
-	if n.ContextItem != nil {
-		var err error
-		expr, err = ac.transformExpr(n.ContextItem.RawExpr)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	var pathStr string
-	if n.Pathspec != nil {
-		if s, ok := n.Pathspec.(*nodes.A_Const); ok && s.Val != nil {
-			if sv, ok := s.Val.(*nodes.String); ok {
-				pathStr = sv.Str
-			}
-		}
-		// Also try JsonTablePathSpec
-		if ps, ok := n.Pathspec.(*nodes.JsonTablePathSpec); ok && ps.String != nil {
-			if s, ok := ps.String.(*nodes.A_Const); ok && s.Val != nil {
-				if sv, ok := s.Val.(*nodes.String); ok {
-					pathStr = sv.Str
-				}
-			}
-		}
-	}
-
-	var op JsonExprOpQ
-	var resultType uint32
-	switch n.Op {
-	case nodes.JSON_EXISTS_OP:
-		op = JsonExprExists
-		resultType = BOOLOID
-	case nodes.JSON_QUERY_OP:
-		op = JsonExprQuery
-		resultType = JSONBOID
-	case nodes.JSON_VALUE_OP:
-		op = JsonExprValue
-		resultType = TEXTOID
-	default:
-		resultType = TEXTOID
-	}
-
-	resultTypMod := int32(-1)
-	hasReturning := false
-	if n.Output != nil && n.Output.TypeName != nil {
-		retOID, retMod, err := ac.catalog.resolveTypeName(n.Output.TypeName)
-		if err != nil {
-			return nil, err
-		}
-		resultType = retOID
-		resultTypMod = retMod
-		hasReturning = true
-	}
-
-	return &JsonExprQ{
-		Op:           op,
-		Expr:         expr,
-		Path:         pathStr,
-		ResultType:   resultType,
-		ResultTypMod: resultTypMod,
-		HasReturning: hasReturning,
-		Wrapper:      int(n.Wrapper),
-		Quotes:       int(n.Quotes),
-	}, nil
-}
-
 // resolveJsonOutput validates an optional SQL/JSON RETURNING output clause
 // and returns the resolved output type OID (defaulting to defaultType) and
 // whether an explicit RETURNING type was specified.
@@ -7674,6 +7019,11 @@ func (ac *analyzeCtx) transformJsonValueArg(jve *nodes.JsonValueExpr) (AnalyzedE
 	expr, err := ac.transformExpr(jve.RawExpr)
 	if err != nil {
 		return nil, err
+	}
+	if expr.exprType() == UNKNOWNOID {
+		if expr, err = ac.catalog.coerceToTargetTypeWithFormat(expr, UNKNOWNOID, TEXTOID, 'i', 'i'); err != nil {
+			return nil, err
+		}
 	}
 	if jve.Format != nil && jve.Format.FormatType != nodes.JS_FORMAT_DEFAULT {
 		return &JsonValueExprQ{
@@ -7757,45 +7107,38 @@ func (ac *analyzeCtx) transformJsonArrayConstructor(n *nodes.JsonArrayConstructo
 	}, nil
 }
 
-// transformJsonArrayQueryConstructor transforms JSON_ARRAY(subquery).
+// transformJsonArrayQueryConstructor rewrites JSON_ARRAY(query) to
+// (SELECT JSON_ARRAYAGG(a) FROM (query) q(a)).
 //
 // pg: src/backend/parser/parse_expr.c — transformJsonArrayQueryConstructor
 func (ac *analyzeCtx) transformJsonArrayQueryConstructor(n *nodes.JsonArrayQueryConstructor) (AnalyzedExpr, error) {
 	if ac.clause == clauseDefault {
 		return nil, &Error{Code: CodeFeatureNotSupported, Message: "cannot use subquery in DEFAULT expression"}
 	}
-	resultType, resultTypMod, hasReturning, err := ac.resolveJsonOutput(n.Output, JSONOID)
-	if err != nil {
-		return nil, err
-	}
 	sub, ok := n.Query.(*nodes.SelectStmt)
 	if !ok {
 		return nil, fmt.Errorf("JSON_ARRAY subquery is not a SELECT")
 	}
-	subQuery, err := ac.analyzeSubSelect(sub)
+	query, err := ac.analyzeSubSelect(sub)
 	if err != nil {
 		return nil, err
 	}
-	outputTargetList := nonJunkTargetEntries(subQuery.TargetList)
-	if len(outputTargetList) < 1 {
-		return nil, &Error{Code: CodeSyntaxError, Message: "subquery must return a column"}
-	}
-	if len(outputTargetList) > 1 {
+	if len(nonJunkTargetEntries(query.TargetList)) != 1 {
 		return nil, &Error{Code: CodeSyntaxError, Message: "subquery must return only one column"}
 	}
-	format := 0
-	if n.Format != nil {
-		format = int(n.Format.FormatType)
-	}
-	return &JsonConstructorExprQ{
-		ConstructorType: JsonConstructorArrayQuery,
-		Subquery:        subQuery,
-		Format:          format,
-		AbsentOnNull:    n.AbsentOnNull,
-		HasReturning:    hasReturning,
-		ResultType:      resultType,
-		ResultTypeMod:   resultTypMod,
-	}, nil
+	list := func(items ...nodes.Node) *nodes.List { return &nodes.List{Items: items} }
+	name := func(s string) nodes.Node { return &nodes.String{Str: s} }
+	return ac.transformSubLink(&nodes.SubLink{
+		SubLinkType: int(nodes.EXPR_SUBLINK),
+		Subselect: &nodes.SelectStmt{
+			TargetList: list(&nodes.ResTarget{Val: &nodes.JsonArrayAgg{
+				Arg:          &nodes.JsonValueExpr{RawExpr: &nodes.ColumnRef{Fields: list(name("q"), name("a"))}, Format: n.Format},
+				AbsentOnNull: true,
+				Constructor:  &nodes.JsonAggConstructor{Output: n.Output},
+			}}),
+			FromClause: list(&nodes.RangeSubselect{Subquery: sub, Alias: &nodes.Alias{Aliasname: "q", Colnames: list(name("a"))}}),
+		},
+	})
 }
 
 // transformJsonAggClauses analyzes common FILTER / ORDER BY / OVER / RETURNING
@@ -7959,7 +7302,7 @@ func (ac *analyzeCtx) transformJsonParseExpr(n *nodes.JsonParseExpr) (AnalyzedEx
 	var inner AnalyzedExpr
 	if n.Expr != nil {
 		var err error
-		inner, err = ac.transformExpr(n.Expr.RawExpr)
+		inner, err = ac.transformJsonValueArg(n.Expr)
 		if err != nil {
 			return nil, err
 		}
@@ -7967,6 +7310,7 @@ func (ac *analyzeCtx) transformJsonParseExpr(n *nodes.JsonParseExpr) (AnalyzedEx
 	return &JsonConstructorExprQ{
 		ConstructorType: JsonConstructorParse,
 		Args:            []AnalyzedExpr{inner},
+		UniqueKeys:      n.UniqueKeys,
 		ResultType:      JSONOID,
 		ResultTypeMod:   -1,
 	}, nil
@@ -7977,16 +7321,26 @@ func (ac *analyzeCtx) transformJsonSerializeExpr(n *nodes.JsonSerializeExpr) (An
 	var inner AnalyzedExpr
 	if n.Expr != nil {
 		var err error
-		inner, err = ac.transformExpr(n.Expr.RawExpr)
+		inner, err = ac.transformJsonValueArg(n.Expr)
 		if err != nil {
 			return nil, err
+		}
+	}
+	typ, typmod := uint32(TEXTOID), int32(-1)
+	if n.Output != nil && n.Output.TypeName != nil {
+		var err error
+		if typ, typmod, err = ac.catalog.resolveTypeName(n.Output.TypeName); err != nil {
+			return nil, err
+		}
+		if c := ac.catalog.typeByOID[ac.catalog.getBaseType(typ)]; typ != BYTEAOID && c != nil && c.Category != 'S' {
+			return nil, &Error{Code: CodeDatatypeMismatch, Message: fmt.Sprintf("cannot use type %s in RETURNING clause of JSON_SERIALIZE()", ac.catalog.typeName(typ))}
 		}
 	}
 	return &JsonConstructorExprQ{
 		ConstructorType: JsonConstructorSerialize,
 		Args:            []AnalyzedExpr{inner},
-		ResultType:      TEXTOID,
-		ResultTypeMod:   -1,
+		ResultType:      typ,
+		ResultTypeMod:   typmod,
 	}, nil
 }
 
@@ -8022,14 +7376,7 @@ func (ac *analyzeCtx) coerceToBigint(expr AnalyzedExpr, construct string) (Analy
 //
 // pg: src/backend/parser/parse_clause.c — checkExprIsVarFree
 func checkVarFree(expr AnalyzedExpr, construct string) error {
-	reads := false
-	walkLevels(expr, 0, func(e AnalyzedExpr, down int) bool {
-		if v, ok := e.(*VarExpr); ok && v.LevelsUp == down {
-			reads = true
-		}
-		return !reads
-	})
-	if reads {
+	if readsThisLevel(expr) {
 		return &Error{Code: CodeInvalidColumnReference, Message: "argument of " + construct + " must not contain variables"}
 	}
 	return nil

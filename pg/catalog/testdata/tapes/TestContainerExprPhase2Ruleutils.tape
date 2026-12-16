@@ -2145,7 +2145,7 @@
 < ok 0 -
 > exec
 | SET search_path TO "test_9", public;
-| CREATE VIEW "v" AS  SELECT XMLFOREST(name, city) AS "xmlforest"
+| CREATE VIEW "v" AS  SELECT XMLFOREST(name AS name, city AS city) AS "xmlforest"
 |    FROM t
 < ok 0 -
 > exec
@@ -3131,7 +3131,7 @@
 < ok 0 -
 > exec
 | SET search_path TO "test_13", public;
-| CREATE VIEW "v" AS  SELECT XMLPARSE(DOCUMENT doc) AS "xmlparse"
+| CREATE VIEW "v" AS  SELECT XMLPARSE(DOCUMENT doc STRIP WHITESPACE) AS "xmlparse"
 |    FROM t
 < ok 0 -
 > exec
@@ -4066,7 +4066,7 @@
 > exec
 | SET search_path TO "test_17", public;
 | CREATE VIEW "v" AS  SELECT id
-|    FROM t TABLESAMPLE bernoulli(10)
+|    FROM t TABLESAMPLE bernoulli (10)
 < ok 0 -
 > exec
 | SET search_path TO "test_18", public;

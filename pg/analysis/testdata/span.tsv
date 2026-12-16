@@ -211,10 +211,10 @@ v	v	engine	base	public	results	SELECT jt.* FROM orders, JSON_TABLE('[1, 2]'::jso
 -	~	engine	base	public	lineage	SELECT jt.* FROM orders, JSON_TABLE('[1, 2]'::jsonb, '$[*]' COLUMNS (v int PATH '$')) AS jt
 db.public.orders	db.public.orders	engine	base	public	tables	SELECT jt.* FROM orders, JSON_TABLE('[1, 2]'::jsonb, '$[*]' COLUMNS (v int PATH '$')) AS jt
 v	v	engine	base	public	results	SELECT jt.v FROM customers c, JSON_TABLE(to_jsonb(c.email), '$' COLUMNS (v text PATH '$')) AS jt
--	~	engine	base	public	lineage	SELECT jt.v FROM customers c, JSON_TABLE(to_jsonb(c.email), '$' COLUMNS (v text PATH '$')) AS jt
+db.public.customers.email	~	engine	base	public	lineage	SELECT jt.v FROM customers c, JSON_TABLE(to_jsonb(c.email), '$' COLUMNS (v text PATH '$')) AS jt
 db.public.customers	db.public.customers	engine	base	public	tables	SELECT jt.v FROM customers c, JSON_TABLE(to_jsonb(c.email), '$' COLUMNS (v text PATH '$')) AS jt
 id, name, email, region, n, v	id, name, email, region, n, v	engine	base	public	results	SELECT * FROM customers c, JSON_TABLE(to_jsonb(c.email), '$' COLUMNS (n FOR ORDINALITY, v text PATH '$')) AS jt
-db.public.customers.id | db.public.customers.name | db.public.customers.email | db.public.customers.region | - | db.public.customers.email	db.public.customers.id | db.public.customers.name | db.public.customers.email | db.public.customers.region | ~ | ~	engine	base	public	lineage	SELECT * FROM customers c, JSON_TABLE(to_jsonb(c.email), '$' COLUMNS (n FOR ORDINALITY, v text PATH '$')) AS jt
+db.public.customers.id | db.public.customers.name | db.public.customers.email | db.public.customers.region | db.public.customers.email | db.public.customers.email	db.public.customers.id | db.public.customers.name | db.public.customers.email | db.public.customers.region | ~ | ~	engine	base	public	lineage	SELECT * FROM customers c, JSON_TABLE(to_jsonb(c.email), '$' COLUMNS (n FOR ORDINALITY, v text PATH '$')) AS jt
 db.public.customers	db.public.customers	engine	base	public	tables	SELECT * FROM customers c, JSON_TABLE(to_jsonb(c.email), '$' COLUMNS (n FOR ORDINALITY, v text PATH '$')) AS jt
 id	id	engine	base	public	results	SELECT s.id FROM (SELECT id FROM customers UNION SELECT id FROM orders ORDER BY 1 LIMIT 2) s
 db.public.customers.id db.public.orders.id	~	engine	base	public	lineage	SELECT s.id FROM (SELECT id FROM customers UNION SELECT id FROM orders ORDER BY 1 LIMIT 2) s

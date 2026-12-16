@@ -67162,7 +67162,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 5;
+|  FETCH FIRST (5) ROWS WITH TIES;
 | ALTER INDEX r13.docs_body SET (deduplicate_items='on');
 | CREATE TRIGGER "parted_stamp" BEFORE INSERT OR UPDATE ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"()
 < ok 0 -
@@ -68426,7 +68426,7 @@
 |     docs.n
 |    FROM r13.docs
 |   ORDER BY docs.n
-|  LIMIT 5;
+|  FETCH FIRST (5) ROWS WITH TIES;
 : null
 : null
 > query
@@ -68948,7 +68948,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 5;
+|  FETCH FIRST (5) ROWS WITH TIES;
 | ALTER INDEX r13.docs_body SET (deduplicate_items='on');
 | CREATE TRIGGER "parted_stamp" BEFORE INSERT OR UPDATE ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"()
 < ok 0 -
@@ -70194,7 +70194,7 @@
 |     docs.n
 |    FROM r13.docs
 |   ORDER BY docs.n
-|  LIMIT 5;
+|  FETCH FIRST (5) ROWS WITH TIES;
 : null
 : null
 > query
@@ -70716,7 +70716,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 5;
+|  FETCH FIRST (5) ROWS WITH TIES;
 | ALTER INDEX r13.docs_body SET (deduplicate_items='on');
 | CREATE TRIGGER "parted_stamp" BEFORE INSERT OR UPDATE ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"()
 < ok 0 -
@@ -71971,7 +71971,7 @@
 |     docs.n
 |    FROM r13.docs
 |   ORDER BY docs.n
-|  LIMIT 5;
+|  FETCH FIRST (5) ROWS WITH TIES;
 : null
 : null
 > query
@@ -76064,7 +76064,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 | ALTER INDEX r13.docs_body SET (deduplicate_items=off);
 | CREATE TRIGGER "parted_stamp" BEFORE INSERT ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"()
 < ok 0 -
@@ -77373,7 +77373,7 @@
 |     docs.n
 |    FROM r13.docs
 |   ORDER BY docs.n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 : null
 : null
 > query
@@ -77895,7 +77895,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 | ALTER INDEX r13.docs_body SET (deduplicate_items=off);
 | CREATE TRIGGER "parted_stamp" BEFORE INSERT ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"()
 < ok 0 -
@@ -79186,7 +79186,7 @@
 |     docs.n
 |    FROM r13.docs
 |   ORDER BY docs.n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 : null
 : null
 > query
@@ -79708,7 +79708,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 | ALTER INDEX r13.docs_body SET (deduplicate_items=off);
 | CREATE TRIGGER "parted_stamp" BEFORE INSERT ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"()
 < ok 0 -
@@ -81008,7 +81008,7 @@
 |     docs.n
 |    FROM r13.docs
 |   ORDER BY docs.n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 : null
 : null
 > query
@@ -81890,7 +81890,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 | CREATE INDEX docs_body ON r13.docs USING btree (body) WITH (deduplicate_items=off);
 | ALTER TABLE "r13"."parted" OWNER TO postgres;
 | CREATE TABLE "r13"."parted_a" PARTITION OF "r13"."parted" FOR VALUES IN ('a');
@@ -82754,7 +82754,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 < ok 0 -
 > exec
 |
@@ -83375,7 +83375,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 | CREATE INDEX measurement_2025_eu_city_id_logdate_idx ON app.measurement_2025_eu (city_id, logdate);
 | CREATE UNIQUE INDEX measurement_2025_eu_city_id_logdate_region_idx ON app.measurement_2025_eu (city_id, logdate, region);
 | CREATE INDEX measurement_2025_other_city_id_logdate_idx ON app.measurement_2025_other (city_id, logdate);
@@ -84067,7 +84067,7 @@
 |     n
 |    FROM r13.docs
 |   ORDER BY n
-|  LIMIT 3;
+|  FETCH FIRST (3) ROWS WITH TIES;
 < ok 0 -
 > exec
 |

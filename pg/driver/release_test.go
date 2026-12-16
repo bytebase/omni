@@ -124,12 +124,10 @@ const (
 	triggerOrder   = everyRelease + "the SDL writes a table's triggers before the functions they execute"
 	atomicOrder    = everyRelease + "the dump and the SDL write functions by name, so one whose BEGIN ATOMIC body (14) calls a function named after it comes first"
 	atomicLoad     = everyRelease + "the catalog loads the SDL's functions in its order, so a BEGIN ATOMIC body (14) names a function before it exists, and the whole migration is refused"
-	unloadable     = everyRelease + "the catalog cannot load a column of a user multirange type or a view with SEARCH ... SET (14), and the whole migration is refused"
+	unloadable     = everyRelease + "the catalog cannot load a column of a user multirange type (14), and the whole migration is refused"
 	negativeScale  = everyRelease + "the sync reads numeric(5,-2) (a negative scale, 15) as numeric(5,2046)"
 	sequenceOwner  = everyRelease + "SequenceDefinition writes OWNED BY a table of another owner, and no OWNER TO first"
 	accessMethod   = everyRelease + "the sync records no access method, so the SDL migration to a DDL that creates one creates it again"
-	withTies       = everyRelease + "the migration writes a view's FETCH FIRST n ROWS WITH TIES (13) as LIMIT n"
-	castSubscript  = everyRelease + "the migration writes a view's subscript of a cast (14) without the parentheses it needs"
 )
 
 // releaseGaps lists, by case (the subtest name after TestOutputsOnPG<n>/),
@@ -354,66 +352,6 @@ var releaseGaps = map[string][]releaseGap{
 			{setExpression, "[42601] syntax error at or near \"EXPRESSION\": ALTER TABLE mig.gen_child ALTER COLUMN y SET EXPRESSION AS ((x * 2));"},
 		}},
 	},
-	"migration/r13/forward/ddl": {
-		{releases: "13-16", failures: []gapFailure{
-			{withTies, "differs: schemas/r13/views/top_docs"},
-		}},
-	},
-	"migration/r13/forward/metadata": {
-		{releases: "13-16", failures: []gapFailure{
-			{withTies, "differs: schemas/r13/views/top_docs"},
-		}},
-	},
-	"migration/r13/forward/sdl": {
-		{releases: "13-16", failures: []gapFailure{
-			{withTies, "differs: schemas/r13/views/top_docs"},
-		}},
-	},
-	"migration/r13/reverse/ddl": {
-		{releases: "13-16", failures: []gapFailure{
-			{withTies, "differs: schemas/r13/views/top_docs"},
-		}},
-	},
-	"migration/r13/reverse/metadata": {
-		{releases: "13-16", failures: []gapFailure{
-			{withTies, "differs: schemas/r13/views/top_docs"},
-		}},
-	},
-	"migration/r13/reverse/sdl": {
-		{releases: "13-16", failures: []gapFailure{
-			{withTies, "differs: schemas/r13/views/top_docs"},
-		}},
-	},
-	"migration/r14/forward/ddl": {
-		{releases: "14-16", failures: []gapFailure{
-			{castSubscript, "[42601] syntax error at or near \"'a'\": CREATE VIEW \"r14\".\"subscripted\" AS SELECT id, '{\"a\": 1}'::jsonb['a'] AS a, ranges FROM r14.spans"},
-		}},
-	},
-	"migration/r14/forward/metadata": {
-		{releases: "14-16", failures: []gapFailure{
-			{castSubscript, "[42601] syntax error at or near \"'a'\": CREATE VIEW \"r14\".\"subscripted\" AS SELECT id, '{\"a\": 1}'::jsonb['a'::text] AS a, ranges FROM r14.spans"},
-		}},
-	},
-	"migration/r14/forward/sdl": {
-		{releases: "14-16", failures: []gapFailure{
-			{castSubscript, "[42601] syntax error at or near \"'a'\": CREATE VIEW \"r14\".\"subscripted\" AS SELECT id, '{\"a\": 1}'::jsonb['a'::text] AS a, ranges FROM r14.spans"},
-		}},
-	},
-	"migration/r14/reverse/ddl": {
-		{releases: "14-16", failures: []gapFailure{
-			{castSubscript, "[42601] syntax error at or near \"'a'\": CREATE VIEW \"r14\".\"subscripted\" AS SELECT id, '{\"a\": 1}'::jsonb['a'] AS a FROM r14.spans"},
-		}},
-	},
-	"migration/r14/reverse/metadata": {
-		{releases: "14-16", failures: []gapFailure{
-			{castSubscript, "[42601] syntax error at or near \"'a'\": CREATE VIEW \"r14\".\"subscripted\" AS SELECT id, '{\"a\": 1}'::jsonb['a'::text] AS a FROM r14.spans"},
-		}},
-	},
-	"migration/r14/reverse/sdl": {
-		{releases: "14-16", failures: []gapFailure{
-			{castSubscript, "[42601] syntax error at or near \"'a'\": CREATE VIEW \"r14\".\"subscripted\" AS SELECT id, '{\"a\": 1}'::jsonb['a'::text] AS a FROM r14.spans"},
-		}},
-	},
 	"migration/r15/forward/ddl": {
 		{releases: "15-16", failures: []gapFailure{
 			{accessMethod, "[42710] access method \"heap3\" already exists: CREATE ACCESS METHOD heap3 TYPE TABLE HANDLER heap_tableam_handler;"},
@@ -430,19 +368,17 @@ var releaseGaps = map[string][]releaseGap{
 			{adoptedMissing, "[42P01] relation \"app.adopted\" does not exist: ALTER TABLE \"app\".\"adopted\" OWNER TO postgres;"},
 		}},
 		{releases: "14-16", failures: []gapFailure{
-			{unloadable, "omni: cannot generate a migration for objects whose definitions could not be loaded: rel:r14.floats: ERROR: type \"floatmr\" does not exist (SQLSTATE 42704); rel:r14.tree: ERROR: column \"is_cycle\" does not exist (SQLSTATE 42703)"},
+			{unloadable, "omni: cannot generate a migration for objects whose definitions could not be loaded: rel:r14.floats: ERROR: type \"floatmr\" does not exist (SQLSTATE 42704)"},
 		}},
 	},
 	"migration_from_empty/metadata_loadable": {
 		{releases: "14", failures: []gapFailure{
 			{setLogged, "[42809] \"scratch_id_seq\" is not a table: ALTER SEQUENCE \"audit\".\"scratch_id_seq\" SET LOGGED;"},
 			{adoptedMissing, "[42P01] relation \"app.adopted\" does not exist: ALTER TABLE \"app\".\"adopted\" OWNER TO postgres;"},
-			{castSubscript, "[42601] syntax error at or near \"'a'\": CREATE VIEW \"r14\".\"subscripted\" AS SELECT id, '{\"a\": 1}'::jsonb['a'::text] AS a FROM r14.spans;"},
 		}},
 		{releases: "15-16", failures: []gapFailure{
 			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
 			{adoptedMissing, "[42P01] relation \"app.adopted\" does not exist: ALTER TABLE \"app\".\"adopted\" OWNER TO postgres;"},
-			{castSubscript, "[42601] syntax error at or near \"'a'\": CREATE VIEW \"r14\".\"subscripted\" AS SELECT id, '{\"a\": 1}'::jsonb['a'::text] AS a FROM r14.spans;"},
 			{negativeScale, "[42P01] relation \"r15.money\" does not exist: ALTER TABLE \"r15\".\"money\" OWNER TO postgres;"},
 		}},
 	},
@@ -459,18 +395,15 @@ var releaseGaps = map[string][]releaseGap{
 		{releases: "14", failures: []gapFailure{
 			{rowTypeDomain, "[42704] type \"app.dog_row\" does not exist: CREATE TABLE \"app\".\"adopted\" ( \"d\" app.dog_row );"},
 			{childGeneration, "[42611] child column \"y\" specifies generation expression: CREATE TABLE \"app\".\"gen_child\" ( \"y\" integer NOT NULL GENERATED ALWAYS AS ((x * 2)) STORED ) INHERITS (\"app\".\"gen_parent\");"},
-			{castSubscript, "[42601] syntax error at or near \"'a'\": CREATE VIEW \"r14\".\"subscripted\" AS SELECT id, '{\"a\": 1}'::jsonb['a'::text] AS a FROM r14.spans;"},
 		}},
 		{releases: "15", failures: []gapFailure{
 			{rowTypeDomain, "[42704] type \"app.dog_row\" does not exist: CREATE TABLE \"app\".\"adopted\" ( \"d\" app.dog_row );"},
 			{childGeneration, "[42611] child column \"y\" specifies generation expression: CREATE TABLE \"app\".\"gen_child\" ( \"y\" integer NOT NULL GENERATED ALWAYS AS ((x * 2)) STORED ) INHERITS (\"app\".\"gen_parent\");"},
 			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
-			{castSubscript, "[42601] syntax error at or near \"'a'\": CREATE VIEW \"r14\".\"subscripted\" AS SELECT id, '{\"a\": 1}'::jsonb['a'::text] AS a FROM r14.spans;"},
 		}},
 		{releases: "16", failures: []gapFailure{
 			{rowTypeDomain, "[42704] type \"app.dog_row\" does not exist: CREATE TABLE \"app\".\"adopted\" ( \"d\" app.dog_row );"},
 			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
-			{castSubscript, "[42601] syntax error at or near \"'a'\": CREATE VIEW \"r14\".\"subscripted\" AS SELECT id, '{\"a\": 1}'::jsonb['a'::text] AS a FROM r14.spans;"},
 		}},
 	},
 }

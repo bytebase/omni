@@ -1490,7 +1490,7 @@
 < ok 0 -
 > exec
 | SET search_path TO "test_7", public;
-| ALTER TABLE t ADD CONSTRAINT chk CHECK (((a, b) < (c, d)))
+| ALTER TABLE t ADD CONSTRAINT chk CHECK ((ROW(a, b) < ROW(c, d)))
 < ok 0 -
 > exec
 | SET search_path TO "test_8", public;
@@ -2055,7 +2055,7 @@
 < ok 0 -
 > exec
 | SET search_path TO "test_9", public;
-| ALTER TABLE t ADD CONSTRAINT chk CHECK (((a, b) = (c, d)))
+| ALTER TABLE t ADD CONSTRAINT chk CHECK (((a = c) AND (b = d)))
 < ok 0 -
 > exec
 | SET search_path TO "test_10", public;

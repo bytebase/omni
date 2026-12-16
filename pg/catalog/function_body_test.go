@@ -124,8 +124,6 @@ func TestQuotedBodyAgreesWithView(t *testing.T) {
 		"SELECT JSON_OBJECT(a VALUE a RETURNING a)":   true,
 		"SELECT JSON_ARRAY(a RETURNING a)":            true,
 		"SELECT JSON_ARRAY(SELECT FORMAT JSON)":       true,
-		"SELECT JSON_ARRAY(SELECT RETURNING a)":       true,
-		"SELECT JSON_EXISTS(a, a DEFAULT a ON ERROR)": true,
 	}
 	file, err := simulate.ReadFile(filepath.Join("testdata", "queries", "simulate.tsv"))
 	if err != nil {

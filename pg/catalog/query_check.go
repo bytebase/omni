@@ -125,11 +125,8 @@ func walkLevels(expr AnalyzedExpr, down int, fn func(AnalyzedExpr, int) bool) {
 		if !fn(e, down) {
 			return false
 		}
-		switch v := e.(type) {
-		case *SubLinkExpr:
+		if v, ok := e.(*SubLinkExpr); ok {
 			walkQueryLevels(v.SubQuery, down+1, fn)
-		case *JsonConstructorExprQ:
-			walkQueryLevels(v.Subquery, down+1, fn)
 		}
 		return true
 	})

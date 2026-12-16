@@ -96,7 +96,13 @@ func AnalyzedExprChildren(expr AnalyzedExpr) []AnalyzedExpr {
 		}
 		add(v.AggFilter)
 	case *JsonExprQ:
-		add(v.Expr)
+		add(v.Expr, v.Path)
+		add(v.Passing...)
+		for _, b := range []*JsonBehaviorQ{v.OnEmpty, v.OnError} {
+			if b != nil {
+				add(b.Expr)
+			}
+		}
 	case *JsonIsPredicateExpr:
 		add(v.Expr)
 	case *JsonValueExprQ:
@@ -166,6 +172,10 @@ func walkQueryParts(q *Query, rte func(*RangeTableEntry), expr func(AnalyzedExpr
 	sub(q.RArg)
 	for _, cte := range q.CTEList {
 		sub(cte.Query)
+		if cte.Cycle != nil {
+			expr(cte.Cycle.MarkValue)
+			expr(cte.Cycle.MarkDefault)
+		}
 	}
 	// Junk entries carry the ORDER BY, GROUP BY, DISTINCT ON and window
 	// expressions that are not in the output.

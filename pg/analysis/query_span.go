@@ -596,6 +596,9 @@ func (c *plainChecker) isPlainVar(stack []*catalog.Query, expr catalog.AnalyzedE
 		for i := level; i >= 0; i-- {
 			for _, cte := range stack[i].CTEList {
 				if cte != nil && cte.Name == rte.CTEName {
+					if _, added := cte.AddedColumn(int(v.AttNum)); added {
+						return false
+					}
 					return c.isPlainOutput(appendQuery(stack[:i+1], cte.Query), int(v.AttNum))
 				}
 			}
@@ -733,14 +736,6 @@ func (e *querySpanExtractor) walkExprWithVisited(queryStack []*catalog.Query, ex
 		for _, child := range catalog.AnalyzedExprChildren(expr) {
 			e.walkExprWithVisited(queryStack, child, result, visited)
 		}
-		if v.Subquery != nil {
-			subQueryStack := appendQuery(queryStack, v.Subquery)
-			for _, te := range v.Subquery.TargetList {
-				if !te.ResJunk {
-					e.walkExprWithVisited(subQueryStack, te.Expr, result, visited)
-				}
-			}
-		}
 	case *catalog.SetOpColumnExpr:
 		// q is the set operation. EXCEPT returns only rows of its left branch.
 		branches := []*catalog.Query{q.LArg, q.RArg}
@@ -872,9 +867,15 @@ func (e *querySpanExtractor) resolveVar(queryStack []*catalog.Query, v *catalog.
 				}
 				return
 			}
-			if te := outputColumn(cte.Query, int(v.AttNum)); te != nil {
-				// The CTE's query sees the scopes of the query that defines it.
-				e.walkExprWithVisited(cteStack, te.Expr, result, visited)
+			columns, added := cte.AddedColumn(int(v.AttNum))
+			if !added {
+				columns = []int{int(v.AttNum)}
+			}
+			for _, col := range columns {
+				if te := outputColumn(cte.Query, col); te != nil {
+					// The CTE's query sees the scopes of the query that defines it.
+					e.walkExprWithVisited(cteStack, te.Expr, result, visited)
+				}
 			}
 		}
 

@@ -40,7 +40,7 @@ func TestRuleutilsGroupByCube(t *testing.T) {
 func TestRuleutilsGroupByGroupingSets(t *testing.T) {
 	c := setupRuleutilsCatalog(t)
 	def := viewDef(t, c, `CREATE VIEW v AS SELECT dept, product, sum(amount) FROM sales GROUP BY GROUPING SETS((dept), (product), ());`)
-	if !strings.Contains(def, "GROUPING SETS(") {
+	if !strings.Contains(def, "GROUPING SETS (") {
 		t.Errorf("expected GROUPING SETS in view def, got: %s", def)
 	}
 }
@@ -262,7 +262,7 @@ func TestRuleutilsJsonExprDeparseValue(t *testing.T) {
 	expr := &JsonExprQ{
 		Op:         JsonExprValue,
 		Expr:       &VarExpr{RangeIdx: 0, AttNum: 1, TypeOID: JSONBOID},
-		Path:       "$.key",
+		Path:       &ConstExpr{TypeOID: JSONPATHOID, TypeMod: -1, Value: "$.key"},
 		ResultType: TEXTOID,
 	}
 	rte := &RangeTableEntry{
@@ -285,7 +285,7 @@ func TestRuleutilsJsonExprDeparseQuery(t *testing.T) {
 	expr := &JsonExprQ{
 		Op:         JsonExprQuery,
 		Expr:       &ConstExpr{TypeOID: JSONBOID, Value: `{"arr":[1,2]}`},
-		Path:       "$.arr",
+		Path:       &ConstExpr{TypeOID: JSONPATHOID, TypeMod: -1, Value: "$.arr"},
 		ResultType: JSONBOID,
 	}
 	result := c.DeparseExpr(expr, nil, true)
@@ -299,7 +299,7 @@ func TestRuleutilsJsonExprDeparseExists(t *testing.T) {
 	expr := &JsonExprQ{
 		Op:         JsonExprExists,
 		Expr:       &ConstExpr{TypeOID: JSONBOID, Value: `{"key":1}`},
-		Path:       "$.key",
+		Path:       &ConstExpr{TypeOID: JSONPATHOID, TypeMod: -1, Value: "$.key"},
 		ResultType: BOOLOID,
 	}
 	result := c.DeparseExpr(expr, nil, true)
