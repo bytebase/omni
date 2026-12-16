@@ -157,7 +157,7 @@ func (c *Catalog) bindSQLFunctionBody(stmts []nodes.Node, fn *sqlFnParams) (*rul
 				// SELECT INTO is CREATE TABLE AS, a utility statement.
 				continue
 			}
-			if readsSystemRelation(v) {
+			if needsBindings(v) {
 				b.fnQualify = false
 				err = c.bindRuleStmt(b, v, &ruleEvalContext{})
 				break
@@ -574,13 +574,20 @@ func (c *Catalog) procBody(up *UserProc) string {
 	return up.Body
 }
 
-// readsSystemRelation reports whether a query names a relation the catalog
-// does not hold (systemRelationName), which only the bindings let pass.
-func readsSystemRelation(n nodes.Node) bool {
+// needsBindings reports whether a query holds what only the bindings take:
+// a relation the catalog does not hold (systemRelationName), a WITH item that
+// changes data or has SEARCH or CYCLE, or a window that copies another.
+func needsBindings(n nodes.Node) bool {
 	found := false
 	nodes.Inspect(n, func(n nodes.Node) bool {
-		if rv, ok := n.(*nodes.RangeVar); ok && systemRelationName(rv) {
-			found = true
+		switch v := n.(type) {
+		case *nodes.RangeVar:
+			found = found || systemRelationName(v)
+		case *nodes.CommonTableExpr:
+			_, reads := v.Ctequery.(*nodes.SelectStmt)
+			found = found || !reads || v.SearchClause != nil || v.CycleClause != nil
+		case *nodes.WindowDef:
+			found = found || v.Refname != ""
 		}
 		return !found
 	})

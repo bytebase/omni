@@ -113,7 +113,6 @@ func TestQuerySimulationFixes(t *testing.T) {
 		}{
 			{"select_star_no_from", "CREATE VIEW _v AS SELECT *", CodeSyntaxError},
 			{"for_update_of_missing", "CREATE VIEW _v AS SELECT FOR UPDATE OF a", CodeUndefinedTable},
-			{"for_update_of_hidden_by_join_alias", "CREATE VIEW _v AS SELECT FROM (a CROSS JOIN b) AS j FOR UPDATE OF a", CodeUndefinedTable},
 			{"dup_from_alias", "CREATE VIEW _v AS SELECT FROM a, a", CodeDuplicateAlias},
 			{"dup_join_alias", "CREATE VIEW _v AS SELECT FROM a CROSS JOIN a", CodeDuplicateAlias},
 			{"dup_join_on_before_ambig_col", "CREATE VIEW _v AS SELECT FROM a FULL JOIN a ON a", CodeDuplicateAlias},

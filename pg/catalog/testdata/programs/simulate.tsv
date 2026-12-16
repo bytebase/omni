@@ -84,6 +84,86 @@ ok:4481998cd69b	ok:4481998cd69b	engine	programs@objects	program:view	CREATE VIEW
 42703	42703	engine	programs@objects	program:view	CREATE VIEW v AS SELECT (c).nope FROM customers c
 42P10	42P10	engine	programs@objects	program:view	CREATE VIEW v AS SELECT id FROM customers LIMIT id
 ok:b094789c2723	ok:b094789c2723	engine	programs@objects	program:view	CREATE VIEW v AS SELECT (id > 1) = 'on' AS x FROM customers
+42804	42804	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 WHERE 1$b$
+ok:82b6a94ad5c7	ok:82b6a94ad5c7	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 WHERE 't'$b$
+42804	42804	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT count(*) FROM items HAVING 1$b$
+42804	42804	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 FROM items JOIN logs ON items.id$b$
+42804	42804	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT count(*) FILTER (WHERE qty) FROM items$b$
+42804	42804	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT CASE WHEN qty THEN 1 END FROM items$b$
+42804	42804	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT NOT qty FROM items$b$
+42804	42804	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT qty IS TRUE FROM items$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT qty, count(*) FROM items$b$
+ok:56a47b3e24a4	ok:56a47b3e24a4	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sku FROM items GROUP BY id$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sku FROM items GROUP BY qty$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT i.sku, l.msg FROM items i JOIN logs l ON l.id = i.id GROUP BY i.id$b$
+ok:3624ec609318	ok:3624ec609318	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT qty + 1 FROM items GROUP BY qty + 1$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT qty + 2 FROM items GROUP BY qty + 1$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT (SELECT sku) FROM items GROUP BY qty$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT qty AS sku FROM items GROUP BY sku$b$
+ok:144074d7e444	ok:144074d7e444	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sku FROM items GROUP BY GROUPING SETS ((id), (id, qty))$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sku FROM items GROUP BY GROUPING SETS ((id), (qty))$b$
+ok:0e43451d8ca3	ok:0e43451d8ca3	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sku FROM items GROUP BY (id, qty)$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT GROUPING(qty) FROM items GROUP BY sku$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT id FROM items FULL JOIN logs USING (id) GROUP BY items.id$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 FROM items WHERE count(*) > 1$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 FROM items GROUP BY count(*)$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT count(*) FROM items GROUP BY 1$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sum(count(*)) FROM items$b$
+ok:adb43133bf33	ok:adb43133bf33	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT count((SELECT count(*) FROM logs)) FROM items$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 FROM items WHERE (SELECT count(items.id)) > 1$b$
+42P20	42P20	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 FROM items WHERE row_number() OVER () = 1$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sum(row_number() OVER ()) FROM items$b$
+42P20	42P20	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sum(sum(qty) OVER ()) OVER () FROM items$b$
+0A000	0A000	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 FROM items WHERE generate_series(1, 2) = 1$b$
+0A000	0A000	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT COALESCE(generate_series(1, 2), 1)$b$
+0A000	0A000	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT * FROM generate_series(1, generate_series(1, 2)) g$b$
+0A000	0A000	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sum(generate_series(1, 2))$b$
+42803	42803	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$VALUES (count(*))$b$
+42P10	42P10	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT DISTINCT qty FROM items ORDER BY sku$b$
+ok:30281fc7923b	ok:30281fc7923b	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT DISTINCT qty + 1 FROM items ORDER BY qty + 1$b$
+42883	42883	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT DISTINCT to_json(qty) FROM items$b$
+ok:d1df0a4daad0	ok:d1df0a4daad0	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT DISTINCT ON (COALESCE(qty, 1)) sku FROM items ORDER BY COALESCE(qty, 1)$b$
+42P10	42P10	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT qty FROM items ORDER BY 2$b$
+42601	42601	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT qty FROM items ORDER BY 'x'$b$
+42712	42712	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$WITH w AS (SELECT 1), w AS (SELECT 2) SELECT * FROM w$b$
+0A000	0A000	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$WITH RECURSIVE a AS (SELECT * FROM b), b AS (SELECT * FROM a) SELECT * FROM a$b$
+ok:19c93d5a76f5	ok:19c93d5a76f5	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$WITH RECURSIVE a AS (SELECT * FROM b), b AS (SELECT 1) SELECT * FROM a$b$
+42P19	42P19	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$WITH RECURSIVE r AS (SELECT * FROM r) SELECT * FROM r$b$
+ok:a4a544262072	ok:a4a544262072	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r) SELECT * FROM r$b$
+42P19	42P19	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT r.n FROM r, r s) SELECT * FROM r$b$
+42804	42804	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT 1.5 FROM r) SELECT * FROM r$b$
+42P19	42P19	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT count(*)::int FROM r) SELECT * FROM r$b$
+42P19	42P19	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT 2 WHERE EXISTS (SELECT FROM r)) SELECT * FROM r$b$
+0A000	0A000	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT count(*) FROM items FOR UPDATE$b$
+0A000	0A000	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT * FROM (SELECT DISTINCT qty FROM items) s FOR UPDATE$b$
+0A000	0A000	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT * FROM generate_series(1, 2) g FOR UPDATE OF g$b$
+0A000	0A000	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$VALUES (1) FOR UPDATE$b$
+0A000	0A000	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 UNION SELECT 2 FOR UPDATE$b$
+ok:728f4e6af95b	ok:728f4e6af95b	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT * FROM (items CROSS JOIN (SELECT 1 AS one) s) j FOR UPDATE OF items$b$
+42846	42846	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT (SELECT ROW(1))::items$b$
+42846	42846	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT ROW(1, 'a')::logs, ROW(1)::logs$b$
+ok:137f916415ec	ok:137f916415ec	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT s::logs FROM (SELECT 1, 'a') s$b$
+ok:fafe516f4008	ok:fafe516f4008	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT s FROM (SELECT 1) s$b$
+ok:805cc89cc265	ok:805cc89cc265	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT (s).n FROM (SELECT 1 AS n) s$b$
+42703	42703	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT (ROW(1, 2)).f2, (ROW(1, 2)).f3$b$
+42601	42601	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT id IN (SELECT id, id FROM logs) FROM items$b$
+ok:c327ab79f59b	ok:c327ab79f59b	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT (id, sku) IN (SELECT id, msg FROM logs) FROM items$b$
+42883	42883	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT id = ANY (SELECT msg FROM logs) FROM items$b$
+0A000	0A000	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT * FROM v_customers TABLESAMPLE system (1)$b$
+42804	42804	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT id COLLATE "C" FROM items$b$
+ok:6df04da08f2c	ok:6df04da08f2c	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sum(qty) OVER (w ORDER BY sku) FROM items WINDOW w AS (PARTITION BY id)$b$
+42P20	42P20	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sum(qty) OVER (w PARTITION BY sku) FROM items WINDOW w AS (PARTITION BY id)$b$
+ok:2c257e7b61e1	ok:2c257e7b61e1	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r) SEARCH DEPTH FIRST BY n SET o CYCLE n SET c USING p SELECT n, o, c, p FROM r$b$
+ok:95b12bfd076d	ok:95b12bfd076d	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$WITH w AS (DELETE FROM items RETURNING *) SELECT * FROM w$b$
+42804	42804	engine	programs@objects	program:view	CREATE VIEW v AS SELECT id FROM items WHERE qty
+42803	42803	engine	programs@objects	program:view	CREATE VIEW v AS SELECT qty, count(*) AS n FROM items
+ok:25e15fb02314	ok:25e15fb02314	engine	programs@objects	program:view	CREATE VIEW v AS SELECT sku FROM items GROUP BY id
+42803	42803	engine	programs@objects	program:view	CREATE VIEW v AS SELECT id FROM items WHERE count(*) > 1
+42P10	42P10	engine	programs@objects	program:view	CREATE VIEW v AS SELECT DISTINCT qty FROM items ORDER BY sku
+ok:761b2d63d673	ok:761b2d63d673	engine	programs@objects	program:view	CREATE VIEW v AS SELECT id < ANY (SELECT id FROM logs) AS x, id >= ALL (SELECT id FROM logs) AS y FROM items
+42846	42846	engine	programs@objects	program:view	CREATE VIEW v AS SELECT (SELECT ROW(1, 2))::logs AS x
+ok:b140aeb16f7b	ok:b140aeb16f7b	engine	programs@objects	program:view	CREATE VIEW v AS WITH RECURSIVE a AS (SELECT * FROM b), b AS (SELECT 1 AS n) SELECT * FROM a
+ok:40cf2a429028	ok:40cf2a429028	engine	programs@objects	program:view	CREATE VIEW v AS SELECT DISTINCT ON (s.qty) s.sku FROM (SELECT DISTINCT ON (id) qty, sku FROM items) s
 ok:36e79a602416	ok:36e79a602416	engine	programs@objects	program:function-atomic	CREATE FUNCTION f(i int) RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT qty FROM items WHERE id = i; END
 42P01	42P01	engine	programs@objects	program:function-atomic	CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT qty FROM missing_t; END
 42703	42703	engine	programs@objects	program:function-atomic	CREATE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT nope FROM items; END

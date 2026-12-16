@@ -180,6 +180,7 @@ type AggExpr struct {
 	AggOrder       []*AggSortBy
 	AggWithinGroup bool         // AggOrder came from WITHIN GROUP
 	AggFilter      AnalyzedExpr // FILTER (WHERE ...), may be nil
+	LevelsUp       int          // how many queries up the one that aggregates is
 }
 
 func (a *AggExpr) exprType() uint32      { return a.ResultType }
@@ -341,6 +342,7 @@ func (n *NullTestExpr) exprCollation() uint32 { return 0 }
 type SubLinkExpr struct {
 	SubLinkType SubLinkType
 	TestExpr    AnalyzedExpr // left side of IN/ANY/ALL; nil for EXISTS/scalar
+	OpName      string       // the operator of ANY/ALL, = for IN
 	SubQuery    *Query
 	ResultType  uint32
 }
@@ -628,6 +630,10 @@ type CommonTableExprQ struct {
 	Query        *Query
 	Recursive    bool
 	Materialized int // 0=default, 1=materialized, 2=not materialized
+
+	// analyzing is set while a WITH RECURSIVE item is being analyzed. Query
+	// is then its non-recursive term, or nil before that is analyzed.
+	analyzing bool
 }
 
 // GroupingSetQ represents GROUPING SETS / CUBE / ROLLUP.
@@ -694,6 +700,7 @@ type RangeTableEntry struct {
 	Lateral        bool                // LATERAL subquery or function
 	CTEName        string              // for RTECTE: name of referenced CTE
 	CTEIndex       int                 // for RTECTE: index into Query.CTEList
+	selfReference  bool                // for RTECTE: a recursive query's reference to itself
 	FuncExprs      []AnalyzedExpr      // for RTEFunction: function call expressions
 	Ordinality     bool                // for RTEFunction: WITH ORDINALITY
 	TableFunc      *TableFuncQ         // for RTETableFunc: XMLTABLE definition
@@ -1169,6 +1176,8 @@ func (p *ParamExpr) exprCollation() uint32 { return 0 }
 type GroupingFuncExpr struct {
 	Args []AnalyzedExpr // arguments (column references)
 	Refs []int          // ressortgrouprefs of arguments
+	// LevelsUp is how many queries up the one that groups is.
+	LevelsUp int
 }
 
 func (g *GroupingFuncExpr) exprType() uint32      { return INT4OID }
@@ -1245,6 +1254,13 @@ type JsonConstructorExprQ struct {
 	HasReturning    bool         // explicit RETURNING type clause
 	ResultType      uint32
 	ResultTypeMod   int32
+	LevelsUp        int // for an aggregate, how many queries up the one that aggregates is
+}
+
+// isAgg reports whether j calls an aggregate, which with HasOver is called
+// as a window function.
+func (j *JsonConstructorExprQ) isAgg() bool {
+	return j.ConstructorType == JsonConstructorArrayAgg || j.ConstructorType == JsonConstructorObjectAgg
 }
 
 func (j *JsonConstructorExprQ) exprType() uint32    { return j.ResultType }

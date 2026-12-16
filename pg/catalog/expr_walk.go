@@ -119,3 +119,78 @@ func WalkAnalyzedExpr(expr AnalyzedExpr, fn func(AnalyzedExpr) bool) {
 		WalkAnalyzedExpr(child, fn)
 	}
 }
+
+// walkQueryParts calls rte, when not nil, for each range table entry of q,
+// expr for each of the query's own expressions, and sub for each query
+// directly under it. It enters no subquery of an expression.
+//
+// pg: src/backend/nodes/nodeFuncs.c — query_tree_walker, range_table_walker
+func walkQueryParts(q *Query, rte func(*RangeTableEntry), expr func(AnalyzedExpr), sub func(*Query)) {
+	if q == nil {
+		return
+	}
+	// The columns of a join are read from its inputs, so their expressions
+	// are not walked here.
+	for _, r := range q.RangeTable {
+		if rte != nil {
+			rte(r)
+		}
+		sub(r.Subquery)
+		for _, e := range r.FuncExprs {
+			expr(e)
+		}
+		for _, row := range r.ValuesLists {
+			for _, e := range row {
+				expr(e)
+			}
+		}
+		if tf := r.TableFunc; tf != nil {
+			expr(tf.DocExpr)
+			expr(tf.RowExpr)
+			for _, ns := range tf.Namespaces {
+				expr(ns.Expr)
+			}
+			for _, col := range tf.Columns {
+				expr(col.ColExpr)
+				expr(col.DefaultExpr)
+			}
+		}
+		if ts := r.Tablesample; ts != nil {
+			for _, e := range ts.Args {
+				expr(e)
+			}
+			expr(ts.Repeatable)
+		}
+	}
+	sub(q.LArg)
+	sub(q.RArg)
+	for _, cte := range q.CTEList {
+		sub(cte.Query)
+	}
+	// Junk entries carry the ORDER BY, GROUP BY, DISTINCT ON and window
+	// expressions that are not in the output.
+	for _, te := range q.TargetList {
+		expr(te.Expr)
+	}
+	if q.JoinTree != nil {
+		for _, jn := range q.JoinTree.FromList {
+			walkJoinConditions(jn, expr)
+		}
+		expr(q.JoinTree.Quals)
+	}
+	expr(q.HavingQual)
+	for _, wc := range q.WindowClause {
+		expr(wc.StartOffset)
+		expr(wc.EndOffset)
+	}
+	expr(q.LimitCount)
+	expr(q.LimitOffset)
+}
+
+func walkJoinConditions(jn JoinNode, expr func(AnalyzedExpr)) {
+	if j, ok := jn.(*JoinExprNode); ok {
+		walkJoinConditions(j.Left, expr)
+		walkJoinConditions(j.Right, expr)
+		expr(j.Quals)
+	}
+}

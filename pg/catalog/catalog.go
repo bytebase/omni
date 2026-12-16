@@ -212,12 +212,6 @@ type Catalog struct {
 	// constraint naming until all explicit table constraints have reserved
 	// their names.
 	deferImplicitNotNull bool
-
-	// Temporary CTE list for recursive CTE analysis. Set during analysis of
-	// the recursive term so that nested analyzeSelectStmt calls can see the
-	// partially-defined CTE.
-	// pg: src/backend/parser/analyze.c — determineRecursiveColTypes
-	visibleCTEs []*CommonTableExprQ
 }
 
 // New creates a fully initialized Catalog with all built-in data indexed.

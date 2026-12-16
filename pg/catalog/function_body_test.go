@@ -163,3 +163,49 @@ func TestQuotedBodyAgreesWithView(t *testing.T) {
 		}
 	}
 }
+
+// TestSnapshotConstraintsJudged checks that a constraint a statement adds to
+// a synced schema is judged, unlike the queries of its definitions.
+func TestSnapshotConstraintsJudged(t *testing.T) {
+	c, err := LoadSQL("CREATE TABLE t (a int, b int)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.snapshot = true
+	for _, sql := range []string{"ALTER TABLE t ADD CHECK (a)", "ALTER TABLE t ADD EXCLUDE (a WITH =) WHERE (b)"} {
+		results, err := c.Clone().Exec(sql, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertErrorCode(t, results[0].Error, CodeDatatypeMismatch)
+	}
+}
+
+// TestSnapshotQueriesNotJudged checks that a catalog loaded from a synced
+// schema takes a query PostgreSQL would refuse: its definitions are on the
+// server, whatever the analysis makes of them.
+func TestSnapshotQueriesNotJudged(t *testing.T) {
+	for _, query := range []string{
+		"SELECT 1 FROM t WHERE a",
+		"SELECT a, count(*) FROM t",
+		"SELECT a FROM t WHERE count(*) > 1",
+		"SELECT DISTINCT a FROM t ORDER BY b",
+		"SELECT count(*) FROM t FOR UPDATE",
+		"WITH w AS (SELECT 1), w AS (SELECT 2) SELECT * FROM w",
+	} {
+		c, err := LoadSQL("CREATE TABLE t (a int, b int)")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, snapshot := range []bool{false, true} {
+			c.snapshot = snapshot
+			results, err := c.Clone().Exec("CREATE VIEW v AS "+query, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if taken := results[0].Error == nil; taken != snapshot {
+				t.Errorf("%s: snapshot %v, error %v", query, snapshot, results[0].Error)
+			}
+		}
+	}
+}

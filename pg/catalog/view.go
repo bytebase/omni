@@ -722,68 +722,18 @@ func (w *viewDepWalker) query(q *Query) {
 	w.levels = append(w.levels, q)
 	defer func() { w.levels = w.levels[:len(w.levels)-1] }()
 
-	// Record deps from range table (tables, subqueries, functions in FROM).
-	for _, rte := range q.RangeTable {
-		switch rte.Kind {
-		case RTERelation:
-			if rte.RelOID != 0 {
-				w.c.recordDependency('r', w.viewOID, 0, w.c.relationRefType(rte.RelOID), rte.RelOID, 0, DepNormal)
-			}
-		case RTESubquery:
-			w.query(rte.Subquery)
-		case RTEFunction:
-			for _, fe := range rte.FuncExprs {
-				w.expr(fe)
-			}
-		case RTEValues:
-			for _, row := range rte.ValuesLists {
-				for _, e := range row {
-					w.expr(e)
-				}
-			}
-		case RTETableFunc:
-			if rte.TableFunc != nil {
-				w.expr(rte.TableFunc.DocExpr)
-				w.expr(rte.TableFunc.RowExpr)
-				for _, ns := range rte.TableFunc.Namespaces {
-					w.expr(ns.Expr)
-				}
-				for _, col := range rte.TableFunc.Columns {
-					if col.TypeOID >= FirstNormalObjectId {
-						w.c.recordDependency('r', w.viewOID, 0, 't', col.TypeOID, 0, DepNormal)
-					}
-					w.expr(col.ColExpr)
-					w.expr(col.DefaultExpr)
+	walkQueryParts(q, func(rte *RangeTableEntry) {
+		if rte.Kind == RTERelation && rte.RelOID != 0 {
+			w.c.recordDependency('r', w.viewOID, 0, w.c.relationRefType(rte.RelOID), rte.RelOID, 0, DepNormal)
+		}
+		if rte.TableFunc != nil {
+			for _, col := range rte.TableFunc.Columns {
+				if col.TypeOID >= FirstNormalObjectId {
+					w.c.recordDependency('r', w.viewOID, 0, 't', col.TypeOID, 0, DepNormal)
 				}
 			}
 		}
-	}
-
-	// Recurse into set-op branches.
-	if q.SetOp != SetOpNone {
-		w.query(q.LArg)
-		w.query(q.RArg)
-	}
-
-	// Recurse into CTEs.
-	for _, cte := range q.CTEList {
-		w.query(cte.Query)
-	}
-
-	// Junk entries carry the ORDER BY, GROUP BY, DISTINCT ON and window
-	// expressions that are not in the output.
-	for _, te := range q.TargetList {
-		w.expr(te.Expr)
-	}
-	if q.JoinTree != nil {
-		for _, jn := range q.JoinTree.FromList {
-			w.join(jn)
-		}
-		w.expr(q.JoinTree.Quals)
-	}
-	w.expr(q.HavingQual)
-	w.expr(q.LimitCount)
-	w.expr(q.LimitOffset)
+	}, w.expr, w.query)
 }
 
 // lacksCollation reports whether expr is of a collatable type with no
@@ -900,18 +850,6 @@ func isComputedExpr(e AnalyzedExpr) bool {
 		return false
 	}
 	return true
-}
-
-// join records the dependencies of the JOIN ON (or USING) conditions in a
-// FROM item.
-func (w *viewDepWalker) join(jn JoinNode) {
-	j, ok := jn.(*JoinExprNode)
-	if !ok {
-		return
-	}
-	w.join(j.Left)
-	w.join(j.Right)
-	w.expr(j.Quals)
 }
 
 // expr records what one expression of a view references: the functions and

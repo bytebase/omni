@@ -1631,7 +1631,11 @@ func (d *deparseCtx) getSubLink(s *SubLinkExpr) {
 		d.buf.WriteByte('(')
 		if s.TestExpr != nil {
 			d.getRuleExpr(s.TestExpr, true)
-			d.buf.WriteString(" IN (")
+			if s.OpName == "=" {
+				d.buf.WriteString(" IN (")
+			} else {
+				d.buf.WriteString(" " + s.OpName + " ANY (")
+			}
 		}
 		subCtx := d.subContext()
 		subCtx.hasParentNamespace = true
@@ -1647,7 +1651,7 @@ func (d *deparseCtx) getSubLink(s *SubLinkExpr) {
 		d.buf.WriteByte('(')
 		if s.TestExpr != nil {
 			d.getRuleExpr(s.TestExpr, true)
-			d.buf.WriteString(" <> ALL (")
+			d.buf.WriteString(" " + s.OpName + " ALL (")
 		}
 		subCtx := d.subContext()
 		subCtx.hasParentNamespace = true
@@ -1719,7 +1723,7 @@ func (d *deparseCtx) getBooleanTest(b *BooleanTestExpr) {
 	if !d.prettyParen {
 		d.buf.WriteByte('(')
 	}
-	d.getRuleExprParen(b.Arg, true, b)
+	d.getRuleExprParen(b.Arg, false, b)
 	switch b.TestType {
 	case BoolIsTrue:
 		d.buf.WriteString(" IS TRUE")
