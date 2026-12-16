@@ -12974,3 +12974,39 @@
 > exec
 | DROP VIEW _v
 < ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (json_table_path_0 int PATH '$')) jt
+< error
+| 42712 duplicate JSON_TABLE column or path name: json_table_path_0
+| position: 67
+> exec
+| CREATE VIEW _v AS SELECT ROW() IN (SELECT) AS x
+< error
+| 0A000 cannot compare rows of zero length
+| position: 32
+> exec
+| CREATE VIEW _v AS SELECT JSON_ARRAY(SELECT) AS x
+< error
+| 42601 subquery must return only one column
+| position: 26
+> exec
+| CREATE VIEW _v AS SELECT JSON_ARRAY(SELECT a, c FROM t) AS x
+< error
+| 42601 subquery must return only one column
+| position: 26
+> exec
+| CREATE VIEW _v AS SELECT JSON_ARRAY(SELECT JSON_ARRAY(SELECT JSON_ARRAY(SELECT 1))) AS x
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT ( SELECT JSON_ARRAYAGG(q.a RETURNING json) AS "json_arrayagg"
+|            FROM ( SELECT ( SELECT JSON_ARRAYAGG(q_1.a RETURNING json) AS "json_arrayagg"
+|                            FROM ( SELECT ( SELECT JSON_ARRAYAGG(q_2.a RETURNING json) AS "json_arrayagg"
+|    FROM ( SELECT 1 AS "?column?") q_2(a)) AS "json_array") q_1(a)) AS "json_array") q(a)) AS x;
+> exec
+| DROP VIEW _v
+< ok 0 -

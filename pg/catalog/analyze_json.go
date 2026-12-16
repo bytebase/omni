@@ -172,8 +172,13 @@ func (ac *analyzeCtx) transformJsonTable(jt *nodes.JsonTable) (JoinNode, error) 
 		if spec != nil && spec.Name != "" {
 			return spec.Name
 		}
-		paths++
-		return fmt.Sprintf("json_table_path_%d", paths-1)
+		for {
+			name := fmt.Sprintf("json_table_path_%d", paths)
+			paths++
+			if !names[name] {
+				return name
+			}
+		}
 	}
 	if tf.Json, err = ac.jsonTableLevel(tf, "", pathName(jt.Pathspec), jt.Columns, pathName); err != nil {
 		return nil, err

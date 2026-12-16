@@ -164,6 +164,10 @@ ok:52d2f04ec679	ok:52d2f04ec679	engine	programs@objects	program:function-sql	CRE
 ok:75ad3149b0e3	ok:75ad3149b0e3	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 OPERATOR(pg_catalog.=) ANY (SELECT 1)$b$
 42P10	42P10	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sum(qty) OVER (ROWS qty PRECEDING) FROM items$b$
 ok:92ba6f09ca0a	ok:92ba6f09ca0a	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sum(qty) OVER (ROWS 1 PRECEDING) FROM items$b$
+42846	42846	engine	programs@objects	program:function-sql	CREATE TYPE pair AS (a int, b int); CREATE FUNCTION f() RETURNS pair LANGUAGE sql AS 'SELECT ROW(1)'
+ok:c56fc360d189	ok:c56fc360d189	engine	programs@objects	program:function-sql	CREATE TYPE pair AS (a int, b int); CREATE FUNCTION f() RETURNS pair LANGUAGE sql AS 'SELECT ROW(1, 2)'
+42846	42846	engine	programs@objects	program:function-sql	CREATE TYPE pair AS (a int, b int); CREATE FUNCTION f() RETURNS pair LANGUAGE sql AS 'SELECT ROW(1, now())'
+ok:03a416b16348	ok:03a416b16348	engine	programs@objects	program:function-sql	CREATE FUNCTION f(OUT a int, OUT b int) LANGUAGE sql AS 'SELECT ROW(1)'
 42804	42804	engine	programs@objects	program:view	CREATE VIEW v AS SELECT id FROM items WHERE qty
 42803	42803	engine	programs@objects	program:view	CREATE VIEW v AS SELECT qty, count(*) AS n FROM items
 ok:25e15fb02314	ok:25e15fb02314	engine	programs@objects	program:view	CREATE VIEW v AS SELECT sku FROM items GROUP BY id

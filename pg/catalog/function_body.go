@@ -384,6 +384,13 @@ func (c *Catalog) checkSQLFunctionResult(b *ruleBindings, stmts []nodes.Node, qu
 	}
 	switch {
 	case typ.Type == 'c' || retType == RECORDOID:
+		if len(cols) == 1 && cols[0] == RECORDOID && retType != RECORDOID && query != nil {
+			ac := &analyzeCtx{catalog: c, query: query}
+			if rel := c.relationByOID[typ.RelID]; rel != nil {
+				_, err := ac.coerceRecordToComplex(nonJunkTargetEntry(query.TargetList, 1).Expr, retType, rel)
+				return err
+			}
+		}
 		if len(cols) == 1 && kind != 'p' && cols[0] != 0 && (cols[0] == RECORDOID || coercible(cols[0], retType)) {
 			return nil
 		}

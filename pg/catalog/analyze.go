@@ -3983,6 +3983,9 @@ func (ac *analyzeCtx) compareSubLink(kind nodes.SubLinkType, sl *nodes.SubLink, 
 	if len(left) > len(output) {
 		return nil, &Error{Code: CodeSyntaxError, Message: "subquery has too few columns"}
 	}
+	if len(left) == 0 {
+		return nil, &Error{Code: CodeFeatureNotSupported, Message: "cannot compare rows of zero length"}
+	}
 	out := &SubLinkExpr{SubLinkType: SubLinkAnyType, OpName: opName.name, SubQuery: query, ResultType: BOOLOID}
 	switch kind {
 	case nodes.ALL_SUBLINK:
@@ -7119,16 +7122,13 @@ func (ac *analyzeCtx) transformJsonArrayQueryConstructor(n *nodes.JsonArrayQuery
 	if !ok {
 		return nil, fmt.Errorf("JSON_ARRAY subquery is not a SELECT")
 	}
-	query, err := ac.analyzeSubSelect(sub)
-	if err != nil {
-		return nil, err
-	}
-	if len(nonJunkTargetEntries(query.TargetList)) != 1 {
-		return nil, &Error{Code: CodeSyntaxError, Message: "subquery must return only one column"}
+	onlyOne := &Error{Code: CodeSyntaxError, Message: "subquery must return only one column"}
+	if sub.Op == nodes.SETOP_NONE && sub.TargetList == nil && sub.ValuesLists == nil {
+		return nil, onlyOne
 	}
 	list := func(items ...nodes.Node) *nodes.List { return &nodes.List{Items: items} }
 	name := func(s string) nodes.Node { return &nodes.String{Str: s} }
-	return ac.transformSubLink(&nodes.SubLink{
+	expr, err := ac.transformSubLink(&nodes.SubLink{
 		SubLinkType: int(nodes.EXPR_SUBLINK),
 		Subselect: &nodes.SelectStmt{
 			TargetList: list(&nodes.ResTarget{Val: &nodes.JsonArrayAgg{
@@ -7139,6 +7139,10 @@ func (ac *analyzeCtx) transformJsonArrayQueryConstructor(n *nodes.JsonArrayQuery
 			FromClause: list(&nodes.RangeSubselect{Subquery: sub, Alias: &nodes.Alias{Aliasname: "q", Colnames: list(name("a"))}}),
 		},
 	})
+	if err == nil && len(expr.(*SubLinkExpr).SubQuery.RangeTable[0].ColNames) != 1 {
+		return nil, onlyOne
+	}
+	return expr, err
 }
 
 // transformJsonAggClauses analyzes common FILTER / ORDER BY / OVER / RETURNING

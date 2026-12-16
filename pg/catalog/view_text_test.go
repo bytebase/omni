@@ -33,6 +33,7 @@ func TestViewTextMatchesPostgreSQL(t *testing.T) {
 		"SELECT a FROM t WHERE a IN (SELECT a FROM u UNION SELECT c FROM t WHERE c > 1)":                   armAlias,
 		`SELECT * FROM JSON_TABLE('[1]', '$[*]?(@ > $"k")' PASSING 1 AS k COLUMNS (a int PATH '$')) jt(z)`: "the server forgets the column alias, which its SELECT list then names",
 		`SELECT jt.* FROM t, JSON_TABLE(j, '$[*]' COLUMNS (a int FORMAT JSON PATH '$."a"')) jt`:            accepts,
+		"SELECT * FROM JSON_TABLE('[1]', '$[*]' COLUMNS (json_table_path_0 int PATH '$')) jt":              "the server names the path as the column, which it cannot read back",
 		"SELECT EXTRACT('%9' FROM ts) AS n FROM t":                                                         "the server leaves the field unquoted, which it cannot read back",
 		"SELECT a = c = true AS r FROM t":                                                                  accepts,
 		"SELECT a = c = true FROM t":                                                                       accepts,
