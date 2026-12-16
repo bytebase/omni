@@ -37,7 +37,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 
 	tableName := stmt.Table.Name
 	key := toLower(tableName)
-	tbl := db.GetTable(tableName)
+	tbl := db.openTable(tableName)
 	if tbl == nil {
 		// ANALYZE, CHECK, OPTIMIZE and REPAIR PARTITION do not open the table
 		// when it is the statement's only action: mysql:8.0.46 takes each on a
@@ -157,6 +157,9 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		existing[con] = true
 	}
 	retarget := func() {
+		if tbl.Temporary {
+			return
+		}
 		if renames := alterColumnRenames(stmt.Commands); len(renames) > 0 || tbl.Database != origDB || tbl.Name != origName {
 			c.retargetReferences(tbl, origDB, origName, renames, existing)
 		}
@@ -951,6 +954,9 @@ func (c *Catalog) tableHasFKAfterAlter(db *Database, tbl *Table, commands []*nod
 				return true
 			}
 		}
+	}
+	if tbl.Temporary {
+		return false
 	}
 	_, _, referenced := c.findReferencingFK(db.Name, tbl.Name)
 	return referenced
@@ -2427,6 +2433,9 @@ func (c *Catalog) checkRedefinedForeignKeyColumns(tbl *Table, oldDB *Database, o
 				return err
 			}
 		}
+	}
+	if tbl.Temporary {
+		return nil
 	}
 	for _, ref := range c.referencingForeignKeysOf(oldDB.Name, oldName) {
 		if ref.child == tbl {

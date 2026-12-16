@@ -98,7 +98,7 @@ type fkRef struct {
 // referencingForeignKeys returns the foreign keys of every table, parent
 // itself included, that reference parent.
 func (c *Catalog) referencingForeignKeys(parent *Table) []fkRef {
-	if parent == nil || parent.Database == nil {
+	if parent == nil || parent.Database == nil || parent.Temporary {
 		return nil
 	}
 	return c.referencingForeignKeysOf(parent.Database.Name, parent.Name)

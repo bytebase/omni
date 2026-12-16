@@ -31,8 +31,8 @@ func checkWalkThrough(ctx context.Context, sql string, stmts []statement, t revi
 
 // walkThrough walks the change on one target and returns the first
 // violation, or nil. The walk judges the names a statement uses; what MySQL
-// refuses of a statement's form, the catalog judges, over the statements
-// before the one the walk stops at.
+// refuses of a statement's form, the catalog judges, as far as the walk
+// goes.
 func walkThrough(ctx context.Context, sql string, stmts []statement, t review.Target) (*walk.Violation, error) {
 	if t.Schema == nil {
 		return nil, nil
@@ -47,11 +47,17 @@ func walkThrough(ctx context.Context, sql string, stmts []statement, t review.Ta
 		w.anyFunction = true
 		w.fkGeneratedIndexes = make(map[walk.Key]map[string]bool)
 	}
-	v, err := walk.Run(ctx, len(stmts), snap, w.lower)
+	// The walk ends at a statement whose effect it cannot follow, such as a
+	// CALL, which the catalog does not follow either. What either refuses of
+	// that statement it refuses before it runs.
+	end := 0
+	v, err := walk.Run(ctx, len(stmts), snap, func(i int, l *walk.Ledger) *walk.Step {
+		end = i + 1
+		return w.lower(i, l)
+	})
 	if err != nil {
 		return nil, err
 	}
-	end := len(stmts)
 	if v != nil {
 		end = v.Statement
 	}

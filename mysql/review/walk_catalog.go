@@ -3,6 +3,7 @@ package review
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -68,8 +69,9 @@ func catalogRefusal(ctx context.Context, sql string, stmts []statement, snap *my
 	if !ok || uncertainName(refusal, stmts[last.Index].node, snap) {
 		return nil
 	}
+	partly := partlyLoaded(report, schema)
 	for _, s := range stmts[:last.Index+1] {
-		if namesOutsideASCII(sql, s.loc) || namesPartlyLoaded(s.node, report) || t.OtherSpecs && createsIfMissing(s.node) {
+		if namesOutsideASCII(sql, s.loc) || namesAny(s.node, partly) || t.OtherSpecs && createsIfMissing(s.node) {
 			return nil
 		}
 	}
@@ -278,10 +280,11 @@ var checkCodes = map[int]review.FindingCode{
 	3959: review.UnsupportedForm,
 }
 
-// namesPartlyLoaded reports whether a statement names a relation the catalog
-// could not load as the schema defines it: one whose definition it refuses, or
-// one of two whose names differ only in case, which it does not keep apart.
-func namesPartlyLoaded(n ast.Node, report *catalog.LoadMetadataReport) bool {
+// partlyLoaded returns the relations, in lower case, whose errors are not the
+// server's: those the catalog could not load as the schema defines them, which
+// include one of two whose names differ only in case, and those judged by one
+// of them, the tables a foreign key ties to it and every view.
+func partlyLoaded(report *catalog.LoadMetadataReport, schema *metadata.DatabaseSchemaMetadata) map[string]bool {
 	partly := map[string]bool{}
 	for _, objects := range []map[string]error{report.Degraded, report.Missing, report.Incomplete} {
 		for key := range objects {
@@ -290,12 +293,37 @@ func namesPartlyLoaded(n ast.Node, report *catalog.LoadMetadataReport) bool {
 			}
 		}
 	}
-	found := false
-	ast.Inspect(n, func(m ast.Node) bool {
-		if ref, ok := m.(*ast.TableRef); ok {
-			found = found || partly[strings.ToLower(ref.Name)]
+	if len(partly) == 0 {
+		return nil
+	}
+	tied := maps.Clone(partly)
+	for _, s := range schema.GetSchemas() {
+		for _, table := range s.GetTables() {
+			child := strings.ToLower(table.GetName())
+			for _, fk := range table.GetForeignKeys() {
+				parent := strings.ToLower(fk.GetReferencedTable())
+				if partly[child] || partly[parent] {
+					tied[child], tied[parent] = true, true
+				}
+			}
 		}
-		return !found
-	})
+		for _, view := range s.GetViews() {
+			tied[strings.ToLower(view.GetName())] = true
+		}
+	}
+	return tied
+}
+
+// namesAny reports whether a statement names one of relations.
+func namesAny(n ast.Node, relations map[string]bool) bool {
+	found := false
+	if len(relations) > 0 {
+		ast.Inspect(n, func(m ast.Node) bool {
+			if ref, ok := m.(*ast.TableRef); ok {
+				found = found || relations[strings.ToLower(ref.Name)]
+			}
+			return !found
+		})
+	}
 	return found
 }

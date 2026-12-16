@@ -99,7 +99,7 @@ func (c *Catalog) truncateTable(stmt *nodes.TruncateStmt) error {
 		if err != nil {
 			return err
 		}
-		tbl := db.GetTable(ref.Name)
+		tbl := db.openTable(ref.Name)
 		if tbl == nil {
 			return errNoSuchTable(db.Name, ref.Name)
 		}

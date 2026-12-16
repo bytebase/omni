@@ -343,11 +343,17 @@ func clonePartitionInfo(src *PartitionInfo) *PartitionInfo {
 // server made from the old one follow.
 func (tbl *Table) rename(name string) {
 	for _, con := range tbl.Constraints {
-		for _, suffix := range []string{"_ibfk_", "_chk_"} {
-			if number, ok := strings.CutPrefix(con.Name, tbl.Name+suffix); ok && (con.Type == ConForeignKey || con.Type == ConCheck) {
-				con.Name = name + suffix + number
-				break
-			}
+		suffix := ""
+		switch con.Type {
+		case ConForeignKey:
+			suffix = "_ibfk_"
+		case ConCheck:
+			suffix = "_chk_"
+		default:
+			continue
+		}
+		if number, ok := strings.CutPrefix(con.Name, tbl.Name+suffix); ok {
+			con.Name = name + suffix + number
 		}
 	}
 	tbl.Name = name

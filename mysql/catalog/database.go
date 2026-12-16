@@ -30,13 +30,19 @@ func newDatabase(name, charset, collation string) *Database {
 	}
 }
 
-// GetTable returns the table a statement means by name: a temporary table
-// before one of the database's.
+// GetTable returns the database's table of a name, which is what a foreign key
+// or a view names.
 func (db *Database) GetTable(name string) *Table {
+	return db.Tables[toLower(name)]
+}
+
+// openTable returns the table a statement means by a name: a temporary table
+// before one of the database's.
+func (db *Database) openTable(name string) *Table {
 	if tbl := db.temporary[toLower(name)]; tbl != nil {
 		return tbl
 	}
-	return db.Tables[toLower(name)]
+	return db.GetTable(name)
 }
 
 // tables returns the map that holds the database's temporary tables or the

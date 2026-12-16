@@ -450,6 +450,10 @@ func TestWalkThroughMySQLCatalog(t *testing.T) {
 	oneFinding(t, "ALTER TABLE t ADD COLUMN s text;\nALTER TABLE t ADD INDEX s (s);", 1, longer, shop)
 	// A table it doesn't follow ends its part.
 	noFinding(t, "CREATE TABLE x AS SELECT 1 AS b;\nALTER TABLE x ADD COLUMN c int;\nCREATE TABLE y (b int, b int);", shop)
+	// Nor does it follow what a procedure or a prepared statement does.
+	noFinding(t, "CALL p();\nALTER TABLE t ADD COLUMN c int, ADD INDEX j (nosuch);", shop)
+	noFinding(t, "CREATE TABLE x (b int);\nCALL p();\nALTER TABLE x ADD INDEX j (b), ADD COLUMN b int;", shop)
+	noFinding(t, "ALTER TABLE nokey ADD s SERIAL;\nALTER TABLE nokey ALTER INDEX s INVISIBLE;", shop)
 	// An object of another database is not missing.
 	noFinding(t, "ALTER TABLE q.x ADD COLUMN b int;\nDROP FUNCTION elsewhere;", shop)
 	// The server may hide an invisible primary key.
@@ -479,5 +483,7 @@ func TestWalkThroughMySQLCatalog(t *testing.T) {
 		}
 	}
 	noFinding(t, "ALTER TABLE t ADD COLUMN b text, ADD INDEX k (b);", review.Target{Schema: partly})
+	// Or on one a foreign key ties to it.
+	noFinding(t, "ALTER TABLE r MODIFY id int, ADD COLUMN b text, ADD INDEX k (b);", review.Target{Schema: partly})
 	oneFinding(t, "CREATE TABLE x (b int, b int);", 0, twice, review.Target{Schema: partly})
 }

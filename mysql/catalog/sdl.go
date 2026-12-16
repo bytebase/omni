@@ -192,7 +192,7 @@ func loadSDL(sql string, version Version, defaultDB string) (*Catalog, error) {
 		}
 		sort.Strings(names)
 		for _, tblName := range names {
-			tbl := db.GetTable(tblName)
+			tbl := db.openTable(tblName)
 			if tbl == nil {
 				continue
 			}

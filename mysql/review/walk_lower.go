@@ -382,12 +382,16 @@ func (b *builder) created(v *ast.CreateTableStmt, r tableRef) {
 	}
 }
 
-// columnKeys records the keys a column definition declares inline, and
-// reports whether one is the primary key. An inline REFERENCES makes no
+// columnKeys records the keys a column definition declares inline, SERIAL's
+// unique one among them, and reports whether one is the primary key. An inline REFERENCES makes no
 // foreign key (verified on 8.0); its generated name is a May-effect all
 // the same.
 func (b *builder) columnKeys(r tableRef, c *ast.ColumnDef) bool {
 	primary := false
+	if c.TypeName != nil && strings.EqualFold(c.TypeName.Name, "SERIAL") {
+		b.MayAdd(walk.Scope{Space: spaceIndex, Parent: tablePath(r.db, r.name)})
+		b.onIndexAdded(r, walk.Key{}, false)
+	}
 	for _, cc := range c.Constraints {
 		switch cc.Type {
 		case ast.ColConstrPrimaryKey:

@@ -2800,7 +2800,7 @@ func (c *Catalog) validateDroppedIndexesForFK(tbl, oldTbl *Table, dropped []*Ind
 			}
 		}
 	}
-	if tbl.Database == nil {
+	if tbl.Database == nil || tbl.Temporary {
 		return nil
 	}
 	dbKey := toLower(tbl.Database.Name)
@@ -4179,7 +4179,7 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 	if err != nil {
 		return err
 	}
-	srcTbl := srcDB.GetTable(stmt.Like.Name)
+	srcTbl := srcDB.openTable(stmt.Like.Name)
 	if srcTbl == nil {
 		if srcDB.Views[toLower(stmt.Like.Name)] != nil {
 			return errWrongObject(srcDB.Name, stmt.Like.Name, "BASE TABLE")
