@@ -125,6 +125,7 @@ func TestQueryExplainReportsTheGatewayError(t *testing.T) {
 	var responseErr *azcore.ResponseError
 	require.ErrorAs(t, results[0].Err, &responseErr)
 	assert.Equal(t, 404, responseErr.StatusCode)
+	assert.Equal(t, []driver.Column{{Name: "result", TypeName: "TEXT"}}, results[0].Columns)
 	assert.Nil(t, results[0].Plan)
 	assert.Empty(t, results[0].Rows)
 }

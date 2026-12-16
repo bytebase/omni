@@ -42,6 +42,19 @@ func (c *scriptedClient) Page(_ context.Context, req PageRequest) (PageAnswer, e
 	return c.answers[i], c.errs[i]
 }
 
+func (c *scriptedClient) StreamPages(_ context.Context, req PageRequest, onPage func(items [][]byte) bool) (int, error) {
+	c.requests = append(c.requests, req)
+	i := len(c.requests) - 1
+	if i >= len(c.answers) {
+		panic("scriptedClient: more StreamPages than answers")
+	}
+	ans := c.answers[i]
+	if len(ans.Items) > 0 && !onPage(ans.Items) {
+		return ans.Pages, nil
+	}
+	return ans.Pages, c.errs[i]
+}
+
 // gatewayRefusal is the answer the gateway gives a cross-partition query it
 // cannot merge itself.
 func gatewayRefusal() error {
@@ -70,10 +83,18 @@ func notFound() error {
 // read a page cannot resume from the engine, and its error is its answer.
 func TestQueryEveryPartition(t *testing.T) {
 	items := [][]byte{[]byte(`{"seq":1}`)}
+	collect := func(c *scriptedClient) (PageAnswer, error) {
+		var got [][]byte
+		pages, err := streamEveryPartition(context.Background(), c, PageRequest{Statement: "SELECT * FROM c"}, func(page [][]byte) bool {
+			got = append(got, page...)
+			return true
+		})
+		return PageAnswer{Items: got, Pages: pages}, err
+	}
 
 	t.Run("a query the gateway serves", func(t *testing.T) {
 		c := &scriptedClient{answers: []PageAnswer{{Items: items, Pages: 2}}, errs: []error{nil}}
-		answer, err := queryEveryPartition(context.Background(), c, PageRequest{Statement: "SELECT * FROM c"})
+		answer, err := collect(c)
 		require.NoError(t, err)
 		require.Equal(t, PageAnswer{Items: items, Pages: 2}, answer)
 		require.Len(t, c.requests, 1)
@@ -85,7 +106,7 @@ func TestQueryEveryPartition(t *testing.T) {
 			answers: []PageAnswer{{}, {Items: items, Pages: 1}},
 			errs:    []error{gatewayRefusal(), nil},
 		}
-		answer, err := queryEveryPartition(context.Background(), c, PageRequest{Statement: "SELECT * FROM c"})
+		answer, err := collect(c)
 		require.NoError(t, err)
 		require.Equal(t, PageAnswer{Items: items, Pages: 1}, answer)
 		require.Len(t, c.requests, 2)
@@ -98,7 +119,7 @@ func TestQueryEveryPartition(t *testing.T) {
 			answers: []PageAnswer{{Items: items, Pages: 1}},
 			errs:    []error{gatewayRefusal()},
 		}
-		answer, err := queryEveryPartition(context.Background(), c, PageRequest{Statement: "SELECT * FROM c"})
+		answer, err := collect(c)
 		require.Error(t, err)
 		require.Equal(t, PageAnswer{Items: items, Pages: 1}, answer, "the pages read are kept")
 		require.Len(t, c.requests, 1, "a query that read a page cannot resume through the engine")
@@ -106,14 +127,14 @@ func TestQueryEveryPartition(t *testing.T) {
 
 	t.Run("another failure before any page is the answer", func(t *testing.T) {
 		c := &scriptedClient{answers: []PageAnswer{{}}, errs: []error{notFound()}}
-		_, err := queryEveryPartition(context.Background(), c, PageRequest{Statement: "SELECT * FROM c"})
+		_, err := collect(c)
 		require.Error(t, err)
 		require.Len(t, c.requests, 1, "only the gateway's cross-partition refusal runs again")
 	})
 
 	t.Run("an error that is not the gateway's is the answer", func(t *testing.T) {
 		c := &scriptedClient{answers: []PageAnswer{{}}, errs: []error{errors.New("connection reset")}}
-		_, err := queryEveryPartition(context.Background(), c, PageRequest{Statement: "SELECT * FROM c"})
+		_, err := collect(c)
 		require.Error(t, err)
 		require.Len(t, c.requests, 1)
 	})

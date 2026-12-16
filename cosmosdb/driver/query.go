@@ -20,6 +20,8 @@ type session struct {
 	driver *Driver
 }
 
+var _ driver.StreamSession = (*session)(nil)
+
 func (*session) Close() error { return nil }
 
 // Query runs each statement of script in order in the container QueryOptions.Schema
@@ -35,8 +37,28 @@ func (*session) Close() error { return nil }
 // Bytebase's driver answered it; a call without a container is the call's
 // error, because there is no query to run at all.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	results, err := driver.CollectResults(ctx, s, script, opts)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range results {
+		if len(r.Columns) == 0 {
+			r.Columns = defaultResultColumns()
+		}
+	}
+	return results, nil
+}
+
+func defaultResultColumns() []driver.Column {
+	return []driver.Column{{Name: "result", TypeName: "TEXT"}}
+}
+
+// QueryStream runs each statement of script in order in the container
+// QueryOptions.Schema names and streams rows into stream without materializing
+// Result.Rows.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	if opts.Schema == "" {
-		return nil, errors.New("container argument is required for CosmosDB")
+		return errors.New("container argument is required for CosmosDB")
 	}
 
 	var statements []parser.Segment
@@ -47,34 +69,49 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		statements = append(statements, segment)
 	}
 	if len(statements) == 0 {
-		return nil, nil
+		return nil
 	}
 
-	var results []*driver.Result
-	for _, statement := range statements {
-		result := s.queryStatement(ctx, statement.Text, opts)
-		results = append(results, result)
-		if result.Err != nil {
+	for stmtIdx, statement := range statements {
+		stop, err := s.streamStatement(ctx, stmtIdx, statement.Text, opts, stream)
+		if err != nil {
+			return err
+		}
+		if stop {
 			break
 		}
 	}
-	return results, nil
+	return nil
 }
 
-// queryStatement runs one statement of a script, or reads its plan when the
+// streamStatement runs one statement of a script, or reads its plan when the
 // caller asked for that.
-func (s *session) queryStatement(ctx context.Context, statement string, opts driver.QueryOptions) *driver.Result {
+func (s *session) streamStatement(
+	ctx context.Context,
+	stmtIdx int,
+	statement string,
+	opts driver.QueryOptions,
+	stream driver.ResultStream,
+) (stop bool, streamErr error) {
 	startTime := time.Now()
-	result := &driver.Result{
-		Statement: statement,
-		Columns:   []driver.Column{{Name: "result", TypeName: "TEXT"}},
+	columns := defaultResultColumns()
+	if cbErr := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      statement,
+		Columns:        columns,
+	}); cbErr != nil {
+		return false, cbErr
 	}
-	defer func() { result.Latency = time.Since(startTime) }()
 
 	// Allow `SELECT * FROM {container} [alias]` only.
 	if _, err := parser.Parse(statement); err != nil {
-		result.Err = fmt.Errorf("support simple SELECT statement for Cosmos DB engine only, err: %s", err.Error())
-		return result
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Err:     fmt.Errorf("support simple SELECT statement for Cosmos DB engine only, err: %s", err.Error()),
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return true, nil
 	}
 
 	req := PageRequest{
@@ -83,8 +120,7 @@ func (s *session) queryStatement(ctx context.Context, statement string, opts dri
 		Statement: statement,
 	}
 	if opts.Explain {
-		s.explain(ctx, result, req)
-		return result
+		return s.streamExplain(ctx, req, stream, startTime)
 	}
 
 	req.Limit = opts.Limit
@@ -97,50 +133,87 @@ func (s *session) queryStatement(ctx context.Context, statement string, opts dri
 		req.PageSize = int32(min(opts.Limit, gatewayPageSize))
 	}
 
-	answer, err := queryEveryPartition(ctx, s.driver.client, req)
-	switch {
-	case err == nil:
-		totalBytes := driver.HeaderByteSize(result.Columns)
-		for _, item := range answer.Items {
-			row := []driver.Value{{Kind: driver.String, String: string(item)}}
-			result.Rows = append(result.Rows, row)
-			if opts.MaxResultBytes > 0 {
-				totalBytes += driver.RowByteSize(row)
-				if totalBytes > opts.MaxResultBytes {
-					// The client's pager is below this driver: the cap is
-					// applied to the rows it handed over, not to the read.
-					result.Truncated = true
-					break
-				}
+	batcher := driver.NewRowBatcher(columns, opts.MaxResultBytes, stream)
+	rowCount := 0
+	var cbErr error
+	emitItems := func(items [][]byte) bool {
+		for _, item := range items {
+			row := batcher.NextRow()
+			row[0] = driver.Value{Kind: driver.String, String: string(item)}
+			truncated, err := batcher.Commit()
+			if err != nil {
+				cbErr = err
+				return false
+			}
+			rowCount++
+			if truncated || (opts.Limit > 0 && rowCount >= opts.Limit) {
+				return false
 			}
 		}
-	case isContainerOpenError(err):
-		// The container the query names did not open, and its own failure is
-		// the one to report.
-		result.Err = err
-	default:
-		result.Err = fmt.Errorf("failed to read more items: %w", err)
+		return true
 	}
-	return result
+
+	_, err := streamEveryPartition(ctx, s.driver.client, req, emitItems)
+
+	if cbErr != nil {
+		return false, cbErr
+	}
+	if err != nil {
+		stmtErr := err
+		if !isContainerOpenError(err) {
+			stmtErr = fmt.Errorf("failed to read more items: %w", err)
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Err:     stmtErr,
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return true, nil
+	}
+	if cbErr := batcher.Flush(); cbErr != nil {
+		return false, cbErr
+	}
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		Truncated: batcher.Truncated(),
+		Latency:   time.Since(startTime),
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return false, nil
 }
 
-// explain fills result with the plan the gateway states for req.Statement,
-// which is the plan the client's query engine runs a cross-partition query
-// from. The statement does not run: the plan is one row of the gateway's JSON.
-func (s *session) explain(ctx context.Context, result *driver.Result, req PageRequest) {
+// streamExplain emits the plan the gateway states for req.Statement, which is
+// the plan the client's query engine runs a cross-partition query from. The
+// statement does not run: the plan is one row of the gateway's JSON.
+func (s *session) streamExplain(ctx context.Context, req PageRequest, stream driver.ResultStream, startTime time.Time) (bool, error) {
 	plan, err := s.driver.client.Plan(ctx, req)
-	switch {
-	case err != nil && isContainerOpenError(err):
-		result.Err = err
-	case err != nil:
-		result.Err = fmt.Errorf("failed to read the query plan: %w", err)
-	default:
-		result.Rows = [][]driver.Value{{{Kind: driver.String, String: string(plan)}}}
-		result.Plan = &driver.Plan{Format: "JSON"}
+	if err != nil {
+		stmtErr := err
+		if !isContainerOpenError(err) {
+			stmtErr = fmt.Errorf("failed to read the query plan: %w", err)
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Err:     stmtErr,
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return true, nil
 	}
+	if cbErr := stream.OnRows([][]driver.Value{{{Kind: driver.String, String: string(plan)}}}); cbErr != nil {
+		return false, cbErr
+	}
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		Latency: time.Since(startTime),
+		Plan:    &driver.Plan{Format: "JSON"},
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return false, nil
 }
 
-// queryEveryPartition reads every page of the query, and, when the gateway
+// streamEveryPartition streams every page of the query, and, when the gateway
 // refuses to serve a cross-partition query itself, runs it again through the
 // client's query engine.
 //
@@ -151,13 +224,21 @@ func (s *session) explain(ctx context.Context, result *driver.Result, req PageRe
 //
 // Only a query that has returned nothing yet can switch: once the gateway has
 // handed back a continuation token, the engine cannot resume from it.
-func queryEveryPartition(ctx context.Context, c Client, req PageRequest) (PageAnswer, error) {
-	answer, err := c.Page(ctx, req)
-	if err == nil || answer.Pages > 0 || !isCrossPartitionUnsupported(err) {
-		return answer, err
+func streamEveryPartition(ctx context.Context, c Client, req PageRequest, onPage func(items [][]byte) bool) (int, error) {
+	stopped := false
+	wrapped := func(items [][]byte) bool {
+		if !onPage(items) {
+			stopped = true
+			return false
+		}
+		return true
+	}
+	pages, err := c.StreamPages(ctx, req, wrapped)
+	if err == nil || stopped || pages > 0 || !isCrossPartitionUnsupported(err) {
+		return pages, err
 	}
 	req.Engine = true
-	return c.Page(ctx, req)
+	return c.StreamPages(ctx, req, onPage)
 }
 
 // isContainerOpenError reports whether err is the container the driver could

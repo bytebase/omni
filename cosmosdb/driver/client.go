@@ -31,6 +31,11 @@ type Client interface {
 	ListContainers(ctx context.Context, database string) ([]string, error)
 	// Page reads one container query, page by page.
 	Page(ctx context.Context, req PageRequest) (PageAnswer, error)
+	// StreamPages reads one container query, delivering each page's items to
+	// onPage until exhaustion or until onPage returns false. It returns the
+	// number of pages read so a caller can distinguish a query that failed
+	// outright from one that failed partway through.
+	StreamPages(ctx context.Context, req PageRequest, onPage func(items [][]byte) bool) (pages int, err error)
 	// Plan returns the plan the gateway states for req.Statement, as the JSON
 	// the client's query engine runs a cross-partition query from.
 	Plan(ctx context.Context, req PageRequest) ([]byte, error)
@@ -157,9 +162,32 @@ func (c *liveClient) Close() error {
 // Page reads one container query, page by page, until the pager is done or
 // limit items are in hand.
 func (c *liveClient) Page(ctx context.Context, req PageRequest) (PageAnswer, error) {
+	// The pages read are part of the answer even when the query failed: they
+	// tell a query that failed outright from one that failed partway through,
+	// and only the first may run again through the engine.
+	var items [][]byte
+	pages, err := c.StreamPages(ctx, req, func(pageItems [][]byte) bool {
+		for _, item := range pageItems {
+			items = append(items, item)
+			if req.Limit > 0 && len(items) >= req.Limit {
+				return false
+			}
+		}
+		return true
+	})
+	if err != nil {
+		return PageAnswer{Pages: pages}, err
+	}
+	return PageAnswer{Items: items, Pages: pages}, nil
+}
+
+// StreamPages pages a query until exhaustion or until onPage returns false,
+// reporting how many pages it read so the caller can tell a query that failed
+// outright from one that failed partway through.
+func (c *liveClient) StreamPages(ctx context.Context, req PageRequest, onPage func(items [][]byte) bool) (int, error) {
 	container, err := c.client.NewContainer(req.Database, req.Container)
 	if err != nil {
-		return PageAnswer{}, &containerOpenError{err: err}
+		return 0, &containerOpenError{err: err}
 	}
 	var options *azcosmos.QueryOptions
 	if req.PageSize > 0 || req.Engine {
@@ -168,34 +196,19 @@ func (c *liveClient) Page(ctx context.Context, req PageRequest) (PageAnswer, err
 			options.QueryEngine = gonative.Default()
 		}
 	}
-	// The pages read are part of the answer even when the query failed: they
-	// tell a query that failed outright from one that failed partway through,
-	// and only the first may run again through the engine.
-	items, pages, err := drainQuery(ctx, container, req.Statement, options, req.Limit)
-	return PageAnswer{Items: items, Pages: pages}, err
-}
-
-// drainQuery pages a query to exhaustion or to limit, reporting how many pages
-// it read so the caller can tell a query that failed outright from one that
-// failed partway through.
-func drainQuery(ctx context.Context, container *azcosmos.ContainerClient, statement string, o *azcosmos.QueryOptions, limit int) ([][]byte, int, error) {
-	pager := container.NewQueryItemsPager(statement, azcosmos.NewPartitionKey(), o)
-	var items [][]byte
+	pager := container.NewQueryItemsPager(req.Statement, azcosmos.NewPartitionKey(), options)
 	pages := 0
 	for pager.More() {
 		response, err := pager.NextPage(ctx)
 		if err != nil {
-			return nil, pages, err
+			return pages, err
 		}
 		pages++
-		for _, item := range response.Items {
-			items = append(items, item)
-			if limit > 0 && len(items) >= limit {
-				return items, pages, nil
-			}
+		if !onPage(response.Items) {
+			return pages, nil
 		}
 	}
-	return items, pages, nil
+	return pages, nil
 }
 
 // Plan asks the gateway for the plan of a statement. The client fetches that

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
@@ -16,6 +17,14 @@ import (
 	mssqlanalysis "github.com/bytebase/omni/mssql/analysis"
 	"github.com/bytebase/omni/mssql/ast"
 	"github.com/bytebase/omni/mssql/parser"
+)
+
+var _ driver.StreamSession = (*session)(nil)
+
+var (
+	errBatchMismatch = errors.New("cannot match the batch's result sets to its statements; a procedure call that returns rows must be the only statement in its batch that does, so separate the others with GO")
+	// The sentence is Bytebase's own, shown to the user as it stands.
+	errWithheldRows = errors.New("Rows returned by a procedure call or an OUTPUT clause are hidden because data masking can't be applied to them.") //nolint:staticcheck // the text is the message Bytebase shows
 )
 
 // stmtType says what a statement of a batch returns.
@@ -56,30 +65,33 @@ func (s *session) Close() error { return s.conn.Close() }
 // statement. A statement that fails ends the script: its Result carries the
 // error, and the error returned is nil. Errors wrapping SQL Server's own
 // unwrap to gomssqldb.Error, whose text the driver unpacks to every message
-// the server sent. A batch the parser cannot read, and a statement it can read
-// but not classify (control flow), is the call's error, with the results of the
-// batches before it.
+// the server sent. A batch the parser cannot read, a statement it can read
+// but not classify (control flow), or a multi-statement batch that fails on
+// the server is the call's error, with the results of the batches before it.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
-	// extras holds a procedure call's result sets after its first: they come
-	// after every statement's result of the script, not after their batch's, so
-	// a caller pairing results with the request's statements keeps its order.
-	var results, extras []*driver.Result
+	c := &mssqlQueryCollector{lastPrimaryIdx: -1}
+	err := s.QueryStream(ctx, script, opts, c)
+	return c.finish(), err
+}
+
+// QueryStream runs the script's batches in order and streams each statement's
+// results into stream without materializing Result.Rows.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
+	nextStmtIdx := 0
 	batch := mssqlanalysis.NewBatcher(script)
 	for {
 		command, err := batch.Next()
 		if err != nil {
 			if !errors.Is(err, io.EOF) {
-				return results, fmt.Errorf("failed to get next batch for statement: %s: %w", batch.Batch().Text, err)
+				return fmt.Errorf("failed to get next batch for statement: %s: %w", batch.Batch().Text, err)
 			}
 			if v := batch.Batch(); v != nil && v.Text != "" {
-				r, e, stop, err := s.queryBatch(ctx, v.Text, opts)
-				results = append(results, r...)
-				extras = append(extras, e...)
+				stop, err := s.queryBatch(ctx, v.Text, opts, &nextStmtIdx, stream)
 				if err != nil {
-					return append(results, extras...), err
+					return err
 				}
 				if stop {
-					return append(results, extras...), nil
+					return nil
 				}
 			}
 			break
@@ -89,27 +101,98 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		}
 		goCommand, ok := command.(*mssqlanalysis.GoCommand)
 		if !ok {
-			return results, fmt.Errorf("unsupported command type: %T", command)
+			return fmt.Errorf("unsupported command type: %T", command)
 		}
 		v := batch.Batch()
 		for i := uint(0); i < goCommand.Count; i++ {
-			r, e, stop, err := s.queryBatch(ctx, v.Text, opts)
-			results = append(results, r...)
-			extras = append(extras, e...)
+			stop, err := s.queryBatch(ctx, v.Text, opts, &nextStmtIdx, stream)
 			if err != nil {
-				return append(results, extras...), err
+				return err
 			}
 			if stop {
-				return append(results, extras...), nil
+				return nil
 			}
 		}
 		batch.Reset()
 	}
-	results = append(results, extras...)
-	if len(results) == 0 {
-		return nil, nil
+	return nil
+}
+
+type mssqlQueryCollector struct {
+	results              []*driver.Result
+	extra                []*driver.Result
+	current              *driver.Result
+	stmtIdx              int
+	lastPrimaryIdx       int
+	lastPrimaryExtraMark int
+}
+
+func (c *mssqlQueryCollector) OnResultStart(header driver.ResultHeader) error {
+	c.stmtIdx = header.StatementIndex
+	if header.StatementIndex != driver.ExtraResultStatement {
+		c.lastPrimaryIdx = len(c.results)
+		c.lastPrimaryExtraMark = len(c.extra)
 	}
-	return results, nil
+	c.current = &driver.Result{
+		Statement: header.Statement,
+		Columns:   header.Columns,
+	}
+	return nil
+}
+
+func (c *mssqlQueryCollector) OnRows(rows [][]driver.Value) error {
+	if c.current == nil {
+		return nil
+	}
+	for _, row := range rows {
+		c.current.Rows = append(c.current.Rows, slices.Clone(row))
+	}
+	return nil
+}
+
+func (c *mssqlQueryCollector) OnResultEnd(end driver.ResultEnd) error {
+	if c.current == nil {
+		return nil
+	}
+	failed := end.Err != nil && !errors.Is(end.Err, errWithheldRows)
+	// A statement that fails on an additional result set collapses to a single
+	// failed statement result with no extra results, matching Session.Query.
+	if c.stmtIdx == driver.ExtraResultStatement && failed {
+		if c.lastPrimaryIdx >= 0 && c.lastPrimaryIdx < len(c.results) {
+			c.results[c.lastPrimaryIdx] = &driver.Result{
+				Statement: c.results[c.lastPrimaryIdx].Statement,
+				Err:       end.Err,
+				Latency:   end.Latency,
+			}
+		}
+		c.extra = c.extra[:c.lastPrimaryExtraMark]
+		c.current = nil
+		return nil
+	}
+	if failed {
+		c.current.Columns = nil
+		c.current.Rows = nil
+	}
+	c.current.AffectedRows = end.AffectedRows
+	c.current.Truncated = end.Truncated
+	c.current.Err = end.Err
+	c.current.Latency = end.Latency
+	c.current.Messages = end.Messages
+	c.current.Plan = end.Plan
+	if c.stmtIdx == driver.ExtraResultStatement {
+		c.extra = append(c.extra, c.current)
+	} else {
+		c.results = append(c.results, c.current)
+	}
+	c.current = nil
+	return nil
+}
+
+func (c *mssqlQueryCollector) finish() []*driver.Result {
+	if len(c.results) == 0 && len(c.extra) == 0 {
+		return nil
+	}
+	return append(c.results, c.extra...)
 }
 
 // batchStatement is one statement of a batch.
@@ -118,17 +201,18 @@ type batchStatement struct {
 	node ast.Node
 }
 
-// queryBatch runs one batch and returns one result per statement, plus the
-// further result sets a procedure call returns. stop reports that a statement
-// failed, which ends the script; err reports that the batch could not be split
-// or classified at all.
-func (s *session) queryBatch(ctx context.Context, batch string, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
+// queryBatch runs one batch and streams one result per statement, plus any
+// additional result sets a statement returns (with ExtraResultStatement).
+// stop reports that a statement failed, which ends the script; err reports
+// that the batch could not be split or classified, or that a stream callback
+// failed.
+func (s *session) queryBatch(ctx context.Context, batch string, opts driver.QueryOptions, nextStmtIdx *int, stream driver.ResultStream) (bool, error) {
 	list, err := parser.Parse(batch)
 	if err != nil {
-		return nil, nil, true, err
+		return true, err
 	}
 	if len(list.Items) == 0 {
-		return nil, nil, false, nil
+		return false, nil
 	}
 	statements := make([]batchStatement, len(list.Items))
 	for i, segment := range parser.StatementSegments(batch, list) {
@@ -136,47 +220,99 @@ func (s *session) queryBatch(ctx context.Context, batch string, opts driver.Quer
 	}
 
 	if opts.Explain {
-		return s.explainBatch(ctx, statements, opts)
+		return s.explainBatch(ctx, statements, opts, nextStmtIdx, stream)
 	}
-	return s.runBatch(ctx, statements, opts)
+	return s.runBatch(ctx, statements, opts, nextStmtIdx, stream)
 }
 
-// explainBatch runs each statement under the session's plan output and returns
+// explainBatch runs each statement under the session's plan output and streams
 // the plan as the statement's result.
-func (s *session) explainBatch(ctx context.Context, statements []batchStatement, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
+func (s *session) explainBatch(ctx context.Context, statements []batchStatement, opts driver.QueryOptions, nextStmtIdx *int, stream driver.ResultStream) (bool, error) {
 	showplan := showplanStatistic(opts.ExplainFormat)
 	if _, err := s.conn.ExecContext(ctx, "SET "+showplan+" ON"); err != nil {
-		return nil, nil, true, fmt.Errorf("failed to enable explain mode: %w", err)
+		return true, fmt.Errorf("failed to enable explain mode: %w", err)
 	}
 	defer func() {
 		// A cancelled context cannot send the option; the session is dropped with it.
 		_, _ = s.conn.ExecContext(context.WithoutCancel(ctx), "SET "+showplan+" OFF")
 	}()
 
-	results := make([]*driver.Result, 0, len(statements))
 	for _, statement := range statements {
+		idx := *nextStmtIdx
+		*nextStmtIdx++
 		start := time.Now()
-		rows, err := s.conn.QueryContext(ctx, statement.text)
-		var result *driver.Result
+		stmtCtx, cancelStmt := context.WithCancel(ctx)
+		rows, err := s.conn.QueryContext(stmtCtx, statement.text)
 		if err != nil {
-			result = &driver.Result{Err: err}
-		} else {
-			result, err = readRows(rows, opts.MaxResultBytes, 0)
-			_ = rows.Close()
-			if err != nil {
-				result = &driver.Result{Err: err}
+			cancelStmt()
+			if cbErr := stream.OnResultStart(driver.ResultHeader{
+				StatementIndex: idx,
+				Statement:      statement.text,
+			}); cbErr != nil {
+				return false, cbErr
 			}
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     err,
+				Latency: time.Since(start),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
 		}
-		result.Statement = statement.text
-		result.Latency = time.Since(start)
-		if result.Err != nil {
-			results = append(results, result)
-			return results, nil, true, nil
+
+		columns, columnTypes, err := readColumns(rows)
+		if err != nil {
+			_ = rows.Close()
+			cancelStmt()
+			if cbErr := stream.OnResultStart(driver.ResultHeader{
+				StatementIndex: idx,
+				Statement:      statement.text,
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     err,
+				Latency: time.Since(start),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
 		}
-		result.Plan = &driver.Plan{Format: showplanFormat(opts.ExplainFormat)}
-		results = append(results, result)
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: idx,
+			Statement:      statement.text,
+			Columns:        columns,
+		}); cbErr != nil {
+			cancelStmt()
+			_ = rows.Close()
+			return false, cbErr
+		}
+		truncated, stmtErr, cbErr := streamRows(rows, columns, columnTypes, opts.MaxResultBytes, 0, false, stream)
+		if cbErr != nil {
+			cancelStmt()
+			_ = rows.Close()
+			return false, cbErr
+		}
+		_ = rows.Close()
+		cancelStmt()
+		if stmtErr != nil {
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     stmtErr,
+				Latency: time.Since(start),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Truncated: truncated,
+			Latency:   time.Since(start),
+			Plan:      &driver.Plan{Format: showplanFormat(opts.ExplainFormat)},
+		}); cbErr != nil {
+			return false, cbErr
+		}
 	}
-	return results, nil, false, nil
+	return false, nil
 }
 
 // showplanStatistic picks the session option that turns on the requested plan
@@ -208,57 +344,226 @@ func showplanFormat(format analysis.ExplainFormat) string {
 // *sqlexp.ReturnMessage message loop, whose MsgRowsAffected values are
 // interleaved with MsgNext and MsgNextResultSet; a tape cannot carry the message
 // object or that order, so only a lone statement's count is read.
-func (s *session) runBatch(ctx context.Context, statements []batchStatement, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
+func (s *session) runBatch(ctx context.Context, statements []batchStatement, opts driver.QueryOptions, nextStmtIdx *int, stream driver.ResultStream) (bool, error) {
 	if len(statements) == 1 {
-		results, extras, stop, err := s.runStatementAlone(ctx, statements[0], opts)
-		return results, extras, stop, err
+		return s.runStatementAlone(ctx, statements[0], opts, nextStmtIdx, stream)
 	}
-	return s.runBatchTogether(ctx, statements, opts)
+	return s.runBatchTogether(ctx, statements, opts, nextStmtIdx, stream)
 }
 
 // runStatementAlone runs a lone statement, which reports its own affected rows.
 // stop reports that the statement failed to run, which ends the script: a
 // result whose rows masking withheld carries an error too, and does not.
-func (s *session) runStatementAlone(ctx context.Context, statement batchStatement, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
+func (s *session) runStatementAlone(ctx context.Context, statement batchStatement, opts driver.QueryOptions, nextStmtIdx *int, stream driver.ResultStream) (bool, error) {
 	t, err := getStmtType(statement.node)
 	if err != nil {
-		return nil, nil, true, err
+		return true, err
 	}
+	idx := *nextStmtIdx
+	*nextStmtIdx++
+
 	text := statement.text
 	if t&(stmtTypeResultSetGenerating|stmtTypeProcedure) != 0 {
 		text = withResultLimit(text, opts.Limit)
 	}
 	start := time.Now()
-	var results []*driver.Result
 	switch {
 	case t&(stmtTypeResultSetGenerating|stmtTypeProcedure) != 0:
-		results, err = s.queryStatement(ctx, text, opts)
-	case t&stmtTypeRowCountGenerating != 0:
-		results, err = s.execStatement(ctx, text)
-	default:
-		results, err = s.runStatementWithoutACount(ctx, text)
-	}
-	if err != nil {
-		return []*driver.Result{{Statement: text, Err: unpackMSSQLError(err), Latency: time.Since(start)}}, nil, true, nil
-	}
-	for _, result := range results {
-		result.Statement = text
-		result.Latency = time.Since(start)
-		if opts.MaskingEnabled && t&(stmtTypeProcedure|stmtTypeOutput|stmtTypeUntraced) != 0 && len(result.Columns) > 0 {
-			withholdRows(result)
+		withheld := opts.MaskingEnabled && t&(stmtTypeProcedure|stmtTypeOutput|stmtTypeUntraced) != 0
+		stmtCtx, cancelStmt := context.WithCancel(ctx)
+		defer cancelStmt()
+		rows, err := s.conn.QueryContext(stmtCtx, text)
+		if err != nil {
+			if cbErr := stream.OnResultStart(driver.ResultHeader{
+				StatementIndex: idx,
+				Statement:      text,
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     unpackMSSQLError(err),
+				Latency: time.Since(start),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
 		}
+		defer rows.Close()
+
+		for setNum := 0; ; setNum++ {
+			resultStmtIdx := idx
+			if setNum > 0 {
+				// Additional result sets (from a procedure call or a query under
+				// SET STATISTICS XML ON) carry ExtraResultStatement so primary
+				// StatementIndex stays 1:1 with statements.
+				resultStmtIdx = driver.ExtraResultStatement
+			}
+			columns, columnTypes, err := readColumns(rows)
+			if err != nil {
+				_ = rows.Close()
+				if cbErr := stream.OnResultStart(driver.ResultHeader{
+					StatementIndex: resultStmtIdx,
+					Statement:      text,
+				}); cbErr != nil {
+					return false, cbErr
+				}
+				if cbErr := stream.OnResultEnd(driver.ResultEnd{
+					Err:     unpackMSSQLError(err),
+					Latency: time.Since(start),
+				}); cbErr != nil {
+					return false, cbErr
+				}
+				return true, nil
+			}
+			// A non-procedure statement must not emit duplicate results for
+			// trailing 0-column result sets.
+			if setNum > 0 && t&stmtTypeProcedure == 0 && len(columns) == 0 {
+				if rows.NextResultSet() {
+					continue
+				}
+				if err := rows.Err(); err != nil {
+					_ = rows.Close()
+					if cbErr := stream.OnResultStart(driver.ResultHeader{
+						StatementIndex: driver.ExtraResultStatement,
+						Statement:      text,
+					}); cbErr != nil {
+						return false, cbErr
+					}
+					if cbErr := stream.OnResultEnd(driver.ResultEnd{
+						Err:     unpackMSSQLError(err),
+						Latency: time.Since(start),
+					}); cbErr != nil {
+						return false, cbErr
+					}
+					return true, nil
+				}
+				_ = rows.Close()
+				break
+			}
+			if cbErr := stream.OnResultStart(driver.ResultHeader{
+				StatementIndex: resultStmtIdx,
+				Statement:      text,
+				Columns:        columns,
+			}); cbErr != nil {
+				cancelStmt()
+				_ = rows.Close()
+				return false, cbErr
+			}
+			withholdThis := withheld && len(columns) > 0
+			truncated, stmtErr, cbErr := streamRows(rows, columns, columnTypes, opts.MaxResultBytes, opts.Limit, withholdThis, stream)
+			if cbErr != nil {
+				cancelStmt()
+				_ = rows.Close()
+				return false, cbErr
+			}
+			if stmtErr != nil {
+				_ = rows.Close()
+				if cbErr := stream.OnResultEnd(driver.ResultEnd{
+					Err:     unpackMSSQLError(stmtErr),
+					Latency: time.Since(start),
+				}); cbErr != nil {
+					return false, cbErr
+				}
+				return true, nil
+			}
+			hasNext := rows.NextResultSet()
+			if !hasNext {
+				rowsErr := rows.Err()
+				_ = rows.Close()
+				if rowsErr != nil {
+					if cbErr := stream.OnResultEnd(driver.ResultEnd{
+						Err:     unpackMSSQLError(rowsErr),
+						Latency: time.Since(start),
+					}); cbErr != nil {
+						return false, cbErr
+					}
+					return true, nil
+				}
+			}
+			var endErr error
+			if withholdThis {
+				endErr = errWithheldRows
+			}
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Truncated: truncated,
+				Err:       endErr,
+				Latency:   time.Since(start),
+			}); cbErr != nil {
+				if hasNext {
+					cancelStmt()
+					_ = rows.Close()
+				}
+				return false, cbErr
+			}
+			if !hasNext {
+				break
+			}
+		}
+		return false, nil
+
+	case t&stmtTypeRowCountGenerating != 0:
+		sqlResult, err := s.conn.ExecContext(ctx, text)
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: idx,
+			Statement:      text,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		if err != nil {
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     unpackMSSQLError(err),
+				Latency: time.Since(start),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
+		}
+		affected, err := sqlResult.RowsAffected()
+		if err != nil {
+			// A DDL statement reports no count, which the client reports as an error.
+			affected = 0
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			AffectedRows: &affected,
+			Latency:      time.Since(start),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return false, nil
+
+	default:
+		_, err := s.conn.ExecContext(ctx, text)
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: idx,
+			Statement:      text,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		if err != nil {
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     unpackMSSQLError(err),
+				Latency: time.Since(start),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			AffectedRows: new(int64),
+			Latency:      time.Since(start),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return false, nil
 	}
-	// A procedure call's result sets after its first are extras: the
-	// statement's own result is the first one.
-	if t&stmtTypeProcedure != 0 && len(results) > 1 {
-		return results[:1], results[1:], false, nil
-	}
-	return results, nil, false, nil
 }
 
-// runBatchTogether sends the whole batch in one request and gives each statement
-// the result set the server returned for it.
-func (s *session) runBatchTogether(ctx context.Context, statements []batchStatement, opts driver.QueryOptions) ([]*driver.Result, []*driver.Result, bool, error) {
+// runBatchTogether sends a multi-statement batch in one request, reads every
+// result set before emitting, and matches them to statements via matchResults.
+// Buffering ensures statements classified stmtTypeUnknown (such as DBCC
+// USEROPTIONS or SET STATISTICS XML ON) that emit unexpected result sets fail
+// with errBatchMismatch instead of misattributing rows onto a later SELECT.
+func (s *session) runBatchTogether(ctx context.Context, statements []batchStatement, opts driver.QueryOptions, nextStmtIdx *int, stream driver.ResultStream) (bool, error) {
 	start := time.Now()
 	types := make([]stmtType, 0, len(statements))
 	texts := make([]string, 0, len(statements))
@@ -266,7 +571,7 @@ func (s *session) runBatchTogether(ctx context.Context, statements []batchStatem
 	for _, statement := range statements {
 		t, err := getStmtType(statement.node)
 		if err != nil {
-			return nil, nil, true, err
+			return true, err
 		}
 		types = append(types, t)
 		text := statement.text
@@ -278,9 +583,11 @@ func (s *session) runBatchTogether(ctx context.Context, statements []batchStatem
 		batchText.WriteString("\n")
 	}
 
-	rows, err := s.conn.QueryContext(ctx, batchText.String())
+	stmtCtx, cancelStmt := context.WithCancel(ctx)
+	defer cancelStmt()
+	rows, err := s.conn.QueryContext(stmtCtx, batchText.String())
 	if err != nil {
-		return nil, nil, true, unpackMSSQLError(err)
+		return true, unpackMSSQLError(err)
 	}
 	defer rows.Close()
 
@@ -288,7 +595,7 @@ func (s *session) runBatchTogether(ctx context.Context, statements []batchStatem
 	for {
 		result, err := readRows(rows, opts.MaxResultBytes, opts.Limit)
 		if err != nil {
-			return nil, nil, true, unpackMSSQLError(err)
+			return true, unpackMSSQLError(err)
 		}
 		// A statement that reports no rows answers with a columnless result, which
 		// belongs to no result set: matching counts only the sets that have columns.
@@ -300,16 +607,18 @@ func (s *session) runBatchTogether(ctx context.Context, statements []batchStatem
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, nil, true, unpackMSSQLError(err)
+		return true, unpackMSSQLError(err)
 	}
+	_ = rows.Close()
 
 	results, extras, err := matchResults(texts, types, resultSets)
 	if err != nil {
-		return nil, nil, true, err
+		return true, err
 	}
 	latency := time.Since(start)
-	out := make([]*driver.Result, 0, len(results))
 	for i, matched := range results {
+		idx := *nextStmtIdx
+		*nextStmtIdx++
 		result := matched.result
 		if result == nil {
 			result = &driver.Result{}
@@ -325,16 +634,43 @@ func (s *session) runBatchTogether(ctx context.Context, statements []batchStatem
 		if opts.MaskingEnabled && matched.withheld && len(result.Columns) > 0 {
 			withholdRows(result)
 		}
-		out = append(out, result)
+		if cbErr := replayResult(idx, result, stream); cbErr != nil {
+			return false, cbErr
+		}
 	}
-	extraResults := make([]*driver.Result, 0, len(extras))
 	for _, matched := range extras {
 		if opts.MaskingEnabled && matched.withheld && len(matched.result.Columns) > 0 {
 			withholdRows(matched.result)
 		}
-		extraResults = append(extraResults, matched.result)
+		if cbErr := replayResult(driver.ExtraResultStatement, matched.result, stream); cbErr != nil {
+			return false, cbErr
+		}
 	}
-	return out, extraResults, false, nil
+	return false, nil
+}
+
+func replayResult(stmtIdx int, res *driver.Result, stream driver.ResultStream) error {
+	if err := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      res.Statement,
+		Columns:        res.Columns,
+	}); err != nil {
+		return err
+	}
+	for start := 0; start < len(res.Rows); start += driver.DefaultStreamBatchRows {
+		end := min(start+driver.DefaultStreamBatchRows, len(res.Rows))
+		if err := stream.OnRows(res.Rows[start:end]); err != nil {
+			return err
+		}
+	}
+	return stream.OnResultEnd(driver.ResultEnd{
+		AffectedRows: res.AffectedRows,
+		Truncated:    res.Truncated,
+		Err:          res.Err,
+		Latency:      res.Latency,
+		Messages:     res.Messages,
+		Plan:         res.Plan,
+	})
 }
 
 // batchResult pairs a statement's result with whether masking withholds its
@@ -362,7 +698,7 @@ func matchResults(statements []string, types []stmtType, resultSets []*driver.Re
 	}
 	procedureReturnedSets := len(resultSets) != withResultSet
 	if procedureReturnedSets && (withResultSet > 0 || procedures != 1) {
-		return nil, nil, errors.New("cannot match the batch's result sets to its statements; a procedure call that returns rows must be the only statement in its batch that does, so separate the others with GO")
+		return nil, nil, errBatchMismatch
 	}
 
 	results := make([]batchResult, len(types))
@@ -401,66 +737,14 @@ func withResultLimit(text string, limit int) string {
 	return text
 }
 
-// queryStatement runs one statement that returns rows, one Result per result
-// set the server sends.
-func (s *session) queryStatement(ctx context.Context, statement string, opts driver.QueryOptions) ([]*driver.Result, error) {
-	rows, err := s.conn.QueryContext(ctx, statement)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var results []*driver.Result
-	for {
-		result, err := readRows(rows, opts.MaxResultBytes, opts.Limit)
-		if err != nil {
-			return results, err
-		}
-		results = append(results, result)
-		if !rows.NextResultSet() {
-			break
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return results, err
-	}
-	return results, nil
-}
-
-// runStatementWithoutACount runs one statement that reports neither rows nor a
-// count, such as DDL, SET, DECLARE or SELECT @v = ..., which affects 0 rows.
-func (s *session) runStatementWithoutACount(ctx context.Context, statement string) ([]*driver.Result, error) {
-	if _, err := s.conn.ExecContext(ctx, statement); err != nil {
-		return nil, err
-	}
-	return []*driver.Result{{AffectedRows: new(int64)}}, nil
-}
-
-// execStatement runs one statement that reports no rows, as its affected count.
-func (s *session) execStatement(ctx context.Context, statement string) ([]*driver.Result, error) {
-	sqlResult, err := s.conn.ExecContext(ctx, statement)
-	if err != nil {
-		return nil, err
-	}
-	affected, err := sqlResult.RowsAffected()
-	if err != nil {
-		// A DDL statement reports no count, which the client reports as an error.
-		affected = 0
-	}
-	return []*driver.Result{{AffectedRows: &affected}}, nil
-}
-
-// readRows reads one result set, stopping at maxResultBytes, and after
-// rowLimit's rows when the statement's text could not be rewritten for it (a
-// procedure call, an OUTPUT clause).
-func readRows(rows *sql.Rows, maxResultBytes int64, rowLimit int) (*driver.Result, error) {
+func readColumns(rows *sql.Rows) ([]driver.Column, []*sql.ColumnType, error) {
 	columnNames, err := rows.Columns()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	columnTypes, err := rows.ColumnTypes()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	columns := make([]driver.Column, len(columnNames))
 	for i, columnType := range columnTypes {
@@ -469,46 +753,121 @@ func readRows(rows *sql.Rows, maxResultBytes int64, rowLimit int) (*driver.Resul
 			TypeName: strings.ToUpper(columnType.DatabaseTypeName()),
 		}
 	}
-	result := &driver.Result{Columns: columns}
-	totalBytes := driver.HeaderByteSize(columns)
+	return columns, columnTypes, nil
+}
+
+// streamRows streams one result set into stream, stopping at maxResultBytes,
+// and after rowLimit's rows when the statement's text could not be rewritten
+// for it (a procedure call, an OUTPUT clause). When withheld is true, rows are
+// drained without being emitted so the wire advances to any next result set.
+func streamRows(
+	rows *sql.Rows,
+	columns []driver.Column,
+	columnTypes []*sql.ColumnType,
+	maxResultBytes int64,
+	rowLimit int,
+	withheld bool,
+	stream driver.ResultStream,
+) (truncated bool, stmtErr error, streamErr error) {
 	if len(columns) == 0 {
-		return result, nil
+		if err := rows.Err(); err != nil {
+			return false, err, nil
+		}
+		return false, nil, nil
 	}
+	if withheld {
+		for rows.Next() {
+		}
+		if err := rows.Err(); err != nil {
+			return false, err, nil
+		}
+		return false, nil, nil
+	}
+	batcher := driver.NewRowBatcher(columns, maxResultBytes, stream)
+	dest := make([]any, len(columns))
+	for i, columnType := range columnTypes {
+		dest[i] = makeValueByTypeName(columnType.DatabaseTypeName())
+	}
+	keptRows := 0
 	for rows.Next() {
 		// Past the row limit the set is still read to its end, so the server
 		// finishes it and the request can reach the next one; no more rows are
 		// kept.
-		if rowLimit > 0 && len(result.Rows) >= rowLimit {
+		if rowLimit > 0 && keptRows >= rowLimit {
 			continue
 		}
-		dest := make([]any, len(columns))
-		for i, columnType := range columnTypes {
-			dest[i] = makeValueByTypeName(columnType.DatabaseTypeName())
-		}
+		resetScanDest(dest)
 		if err := rows.Scan(dest...); err != nil {
-			return nil, err
+			return batcher.Truncated(), err, nil
 		}
-		row := make([]driver.Value, len(columns))
+		row := batcher.NextRow()
 		for i, columnType := range columnTypes {
 			row[i] = convertValue(columnType.DatabaseTypeName(), columnType, dest[i])
 		}
-		result.Rows = append(result.Rows, row)
-		if maxResultBytes > 0 {
-			totalBytes += driver.RowByteSize(row)
-			if totalBytes > maxResultBytes {
-				result.Truncated = true
-				// The client learns of the next result set only as it reads
-				// past this one's end, so the rest is read and dropped.
-				for rows.Next() {
-				}
-				break
+		keptRows++
+		trunc, cbErr := batcher.Commit()
+		if cbErr != nil {
+			return batcher.Truncated(), nil, cbErr
+		}
+		if trunc {
+			// The client learns of the next result set only as it reads
+			// past this one's end, so the rest is read and dropped.
+			for rows.Next() {
 			}
+			break
 		}
 	}
 	if err := rows.Err(); err != nil {
+		return batcher.Truncated(), err, nil
+	}
+	if cbErr := batcher.Flush(); cbErr != nil {
+		return batcher.Truncated(), nil, cbErr
+	}
+	return batcher.Truncated(), nil, nil
+}
+
+func resetScanDest(dest []any) {
+	for _, target := range dest {
+		switch raw := target.(type) {
+		case *[]byte:
+			*raw = nil
+		case *gomssqldb.NullUniqueIdentifier:
+			raw.Valid = false
+		}
+	}
+}
+
+type rowsCollector struct {
+	rows [][]driver.Value
+}
+
+func (*rowsCollector) OnResultStart(driver.ResultHeader) error { return nil }
+func (c *rowsCollector) OnRows(rows [][]driver.Value) error {
+	for _, row := range rows {
+		c.rows = append(c.rows, slices.Clone(row))
+	}
+	return nil
+}
+func (*rowsCollector) OnResultEnd(driver.ResultEnd) error { return nil }
+
+// readRows reads one result set, stopping at maxResultBytes, and after
+// rowLimit's rows when the statement's text could not be rewritten for it (a
+// procedure call, an OUTPUT clause).
+func readRows(rows *sql.Rows, maxResultBytes int64, rowLimit int) (*driver.Result, error) {
+	columns, columnTypes, err := readColumns(rows)
+	if err != nil {
 		return nil, err
 	}
-	return result, nil
+	collector := &rowsCollector{}
+	truncated, stmtErr, _ := streamRows(rows, columns, columnTypes, maxResultBytes, rowLimit, false, collector)
+	if stmtErr != nil {
+		return nil, stmtErr
+	}
+	return &driver.Result{
+		Columns:   columns,
+		Rows:      collector.rows,
+		Truncated: truncated,
+	}, nil
 }
 
 // withholdRows empties a result set of a procedure call or an OUTPUT clause,
@@ -518,8 +877,8 @@ func withholdRows(result *driver.Result) {
 		return
 	}
 	result.Rows = nil
-	// The sentence is Bytebase's own, shown to the user as it stands.
-	result.Err = errors.New("Rows returned by a procedure call or an OUTPUT clause are hidden because data masking can't be applied to them.") //nolint:staticcheck // the text is the message Bytebase shows
+	result.Truncated = false
+	result.Err = errWithheldRows
 }
 
 // getStmtType classifies the statement's AST, which the parser already read.

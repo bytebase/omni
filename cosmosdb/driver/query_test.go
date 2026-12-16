@@ -156,6 +156,7 @@ func TestQueryStatementValidation(t *testing.T) {
 	require.Len(t, results, 1)
 	require.Error(t, results[0].Err)
 	assert.Contains(t, results[0].Err.Error(), "support simple SELECT statement for Cosmos DB engine only")
+	assert.Equal(t, []driver.Column{{Name: "result", TypeName: "TEXT"}}, results[0].Columns)
 	assert.Empty(t, results[0].Rows)
 }
 
@@ -172,6 +173,7 @@ func TestQueryMissingContainer(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	require.Error(t, results[0].Err)
+	assert.Equal(t, []driver.Column{{Name: "result", TypeName: "TEXT"}}, results[0].Columns)
 	var responseErr *azcore.ResponseError
 	require.ErrorAs(t, results[0].Err, &responseErr)
 	assert.Equal(t, 404, responseErr.StatusCode)
@@ -370,6 +372,12 @@ func (*pageRequestClient) Plan(context.Context, PageRequest) ([]byte, error) { r
 func (c *pageRequestClient) Page(_ context.Context, req PageRequest) (PageAnswer, error) {
 	c.requests = append(c.requests, req)
 	return PageAnswer{Items: [][]byte{[]byte(`{"seq":0}`)}, Pages: 1}, nil
+}
+
+func (c *pageRequestClient) StreamPages(_ context.Context, req PageRequest, onPage func(items [][]byte) bool) (int, error) {
+	c.requests = append(c.requests, req)
+	onPage([][]byte{[]byte(`{"seq":0}`)})
+	return 1, nil
 }
 
 // TestQueryPageSize pins the page size the driver asks the gateway for: the

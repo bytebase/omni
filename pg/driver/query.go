@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/stdlib"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	pganalysis "github.com/bytebase/omni/pg/analysis"
 	"github.com/bytebase/omni/pg/ast"
@@ -79,6 +80,12 @@ func (s *session) takeMessages() []driver.Message {
 // *pgconn.PgError. A script the parser cannot read is the call's error and no
 // statement of it runs: every statement is parsed before the first is sent.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	return driver.CollectResults(ctx, s, script, opts)
+}
+
+// QueryStream runs each non-empty statement of script in order on the session's
+// connection and streams rows into stream without materializing Result.Rows.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	segments := parser.Split(script)
 	var statements []string
 	for _, seg := range segments {
@@ -87,7 +94,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		}
 	}
 	if len(statements) == 0 {
-		return nil, nil
+		return nil
 	}
 
 	type preparedStmt struct {
@@ -99,7 +106,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		if opts.Explain {
 			explained, err := pganalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			statement = explained
 		} else if opts.Limit > 0 {
@@ -112,7 +119,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 
 		list, err := parser.Parse(statement)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		nodes := make([]ast.Node, 0, len(list.Items))
 		for _, item := range list.Items {
@@ -122,65 +129,161 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		prepared = append(prepared, preparedStmt{text: statement, returnsData: returnsData})
 	}
 
-	var results []*driver.Result
-	for _, stmt := range prepared {
+	var explainFormat analysis.ExplainFormat
+	if opts.Explain {
+		explainFormat = driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
+	}
+
+	for stmtIdx, stmt := range prepared {
 		// Keep public after the selected schema because PostgreSQL extensions
 		// commonly install helper functions there and call them unqualified.
 		if opts.Schema != "" {
 			if _, err := s.conn.ExecContext(ctx, fmt.Sprintf("SET search_path TO %s, public;", quoteIdent(opts.Schema))); err != nil {
-				return nil, err
+				return err
 			}
 		}
 
 		_ = s.takeMessages()
 		startTime := time.Now()
-		res, err := s.runStatement(ctx, stmt.text, stmt.returnsData, opts.MaxResultBytes)
-		stop := false
+		stop, err := s.streamStatement(ctx, stmtIdx, stmt.text, stmt.returnsData, opts, explainFormat, stream, startTime)
 		if err != nil {
-			_ = s.takeMessages()
-			res = &driver.Result{Err: err}
-			stop = true
+			return err
 		}
-		res.Statement = stmt.text
-		res.Latency = time.Since(startTime)
-		results = append(results, res)
 		if stop {
 			break
 		}
 	}
-	if opts.Explain {
-		format := driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
-		for _, res := range results {
-			res.Plan = driver.ExplainPlan(res, format)
-		}
-	}
-	return results, nil
+	return nil
 }
 
-func (s *session) runStatement(ctx context.Context, statement string, returnsData bool, maxResultBytes int64) (*driver.Result, error) {
+func (s *session) streamStatement(
+	ctx context.Context,
+	stmtIdx int,
+	statement string,
+	returnsData bool,
+	opts driver.QueryOptions,
+	explainFormat analysis.ExplainFormat,
+	stream driver.ResultStream,
+	startTime time.Time,
+) (stop bool, streamErr error) {
 	if returnsData {
 		location := pgSessionLocation(s.conn)
-		rows, err := s.conn.QueryContext(ctx, statement)
+		stmtCtx, cancelStmt := context.WithCancel(ctx)
+		defer cancelStmt()
+		rows, err := s.conn.QueryContext(stmtCtx, statement)
 		if err != nil {
-			return nil, err
+			_ = s.takeMessages()
+			if cbErr := stream.OnResultStart(driver.ResultHeader{
+				StatementIndex: stmtIdx,
+				Statement:      statement,
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     err,
+				Latency: time.Since(startTime),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
 		}
 		defer rows.Close()
 
-		res, err := readRows(rows, location, maxResultBytes)
+		columnNames, err := rows.Columns()
 		if err != nil {
-			return nil, err
+			_ = rows.Close()
+			_ = s.takeMessages()
+			if cbErr := stream.OnResultStart(driver.ResultHeader{
+				StatementIndex: stmtIdx,
+				Statement:      statement,
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     err,
+				Latency: time.Since(startTime),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
 		}
-		res.Messages = s.takeMessages()
-		if err := rows.Err(); err != nil {
-			return nil, err
+		columnTypes, err := rows.ColumnTypes()
+		if err != nil {
+			_ = rows.Close()
+			_ = s.takeMessages()
+			if cbErr := stream.OnResultStart(driver.ResultHeader{
+				StatementIndex: stmtIdx,
+				Statement:      statement,
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     err,
+				Latency: time.Since(startTime),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
 		}
+		columns := make([]driver.Column, len(columnNames))
+		for i, ct := range columnTypes {
+			columns[i] = driver.Column{
+				Name:     columnNames[i],
+				TypeName: strings.ToUpper(ct.DatabaseTypeName()),
+			}
+		}
+
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      statement,
+			Columns:        columns,
+		}); cbErr != nil {
+			cancelStmt()
+			_ = rows.Close()
+			_ = s.takeMessages()
+			return false, cbErr
+		}
+
+		truncated, stmtErr, cbErr := streamRows(rows, columns, columnTypes, location, opts.MaxResultBytes, stream)
+		if cbErr != nil {
+			cancelStmt()
+			_ = rows.Close()
+			_ = s.takeMessages()
+			return false, cbErr
+		}
+		if stmtErr != nil {
+			_ = rows.Close()
+			_ = s.takeMessages()
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     stmtErr,
+				Latency: time.Since(startTime),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
+		}
+		msgs := s.takeMessages()
+		_ = rows.Close()
+		_ = s.takeMessages()
+		var plan *driver.Plan
 		if format, executed, ok := pganalysis.DescribeExplain(statement); ok {
-			res.Plan = &driver.Plan{
+			plan = &driver.Plan{
 				Format:   strings.ToUpper(format),
 				Executed: executed,
 			}
 		}
-		return res, nil
+		if opts.Explain {
+			plan = driver.ExplainPlan(&driver.Result{Truncated: truncated, Plan: plan}, explainFormat)
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Truncated: truncated,
+			Latency:   time.Since(startTime),
+			Messages:  msgs,
+			Plan:      plan,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return false, nil
 	}
 
 	// database/sql's Result states a count for every statement, so it cannot
@@ -188,7 +291,7 @@ func (s *session) runStatement(ctx context.Context, statement string, returnsDat
 	// reported 0 (UPDATE 0). Read PostgreSQL's command tag through pgx, as the
 	// executor does; a tape's connection has no pgx underneath, so fall back to
 	// database/sql there.
-	var result *driver.Result
+	var affectedRows *int64
 	usedPgx := false
 	err := s.conn.Raw(func(driverConn any) error {
 		sc, ok := driverConn.(*stdlib.Conn)
@@ -197,8 +300,7 @@ func (s *session) runStatement(ctx context.Context, statement string, returnsDat
 		}
 		usedPgx = true
 		mrr := sc.Conn().PgConn().Exec(ctx, statement)
-		result = &driver.Result{}
-		var affectedRows int64
+		var count int64
 		for mrr.NextResult() {
 			// Close drains any rows without retaining them: a DML statement with
 			// RETURNING, or a SELECT with a data-modifying CTE, is classified as
@@ -209,79 +311,94 @@ func (s *session) runStatement(ctx context.Context, statement string, returnsDat
 				return err
 			}
 			// A tag with no count (CREATE TABLE, SET) counts as 0.
-			affectedRows += tag.RowsAffected()
+			count += tag.RowsAffected()
 		}
 		if err := mrr.Close(); err != nil {
 			return err
 		}
-		result.AffectedRows = &affectedRows
+		affectedRows = &count
 		return nil
 	})
-	if err != nil {
-		return nil, err
-	}
-	if usedPgx {
-		result.Messages = s.takeMessages()
-		return result, nil
-	}
-
-	sqlResult, err := s.conn.ExecContext(ctx, statement)
-	if err != nil {
-		return nil, err
-	}
-	res := &driver.Result{Messages: s.takeMessages()}
-	if affectedRows, err := sqlResult.RowsAffected(); err == nil {
-		res.AffectedRows = &affectedRows
-	}
-	return res, nil
-}
-
-func readRows(rows *sql.Rows, location *time.Location, maxResultBytes int64) (*driver.Result, error) {
-	columnNames, err := rows.Columns()
-	if err != nil {
-		return nil, err
-	}
-	columnTypes, err := rows.ColumnTypes()
-	if err != nil {
-		return nil, err
-	}
-	columns := make([]driver.Column, len(columnNames))
-	for i, ct := range columnTypes {
-		columns[i] = driver.Column{
-			Name:     columnNames[i],
-			TypeName: strings.ToUpper(ct.DatabaseTypeName()),
+	if err == nil && !usedPgx {
+		sqlResult, execErr := s.conn.ExecContext(ctx, statement)
+		if execErr != nil {
+			err = execErr
+		} else if count, raErr := sqlResult.RowsAffected(); raErr == nil {
+			affectedRows = &count
 		}
 	}
-	res := &driver.Result{Columns: columns}
-	totalBytes := driver.HeaderByteSize(columns)
 
+	if cbErr := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      statement,
+	}); cbErr != nil {
+		_ = s.takeMessages()
+		return false, cbErr
+	}
+	if err != nil {
+		_ = s.takeMessages()
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Err:     err,
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return true, nil
+	}
+	msgs := s.takeMessages()
+	var plan *driver.Plan
+	if opts.Explain {
+		plan = driver.ExplainPlan(&driver.Result{}, explainFormat)
+	}
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		AffectedRows: affectedRows,
+		Latency:      time.Since(startTime),
+		Messages:     msgs,
+		Plan:         plan,
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return false, nil
+}
+
+func streamRows(
+	rows *sql.Rows,
+	columns []driver.Column,
+	columnTypes []*sql.ColumnType,
+	location *time.Location,
+	maxResultBytes int64,
+	stream driver.ResultStream,
+) (truncated bool, stmtErr error, streamErr error) {
+	batcher := driver.NewRowBatcher(columns, maxResultBytes, stream)
 	if len(columns) > 0 {
+		dest := make([]any, len(columns))
+		for i, col := range columns {
+			dest[i] = makeValueByTypeName(col.TypeName)
+		}
 		for rows.Next() {
-			dest := make([]any, len(columns))
-			for i, col := range columns {
-				dest[i] = makeValueByTypeName(col.TypeName)
-			}
 			if err := rows.Scan(dest...); err != nil {
-				return nil, err
+				return batcher.Truncated(), err, nil
 			}
-			row := make([]driver.Value, len(columns))
+			row := batcher.NextRow()
 			for i, col := range columns {
 				row[i] = convertValue(col.TypeName, columnTypes[i], dest[i], location)
 			}
-			res.Rows = append(res.Rows, row)
-			if maxResultBytes > 0 {
-				totalBytes += driver.RowByteSize(row)
-				if totalBytes > maxResultBytes {
-					res.Truncated = true
-					break
-				}
+			trunc, err := batcher.Commit()
+			if err != nil {
+				return batcher.Truncated(), nil, err
+			}
+			if trunc {
+				break
 			}
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return batcher.Truncated(), err, nil
 	}
-	return res, nil
+	if err := batcher.Flush(); err != nil {
+		return batcher.Truncated(), nil, err
+	}
+	return batcher.Truncated(), nil, nil
 }
 
 func makeValueByTypeName(typeName string) any {
