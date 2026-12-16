@@ -44,6 +44,8 @@ type session struct {
 	connID uint64
 }
 
+var _ driver.StreamSession = (*session)(nil)
+
 // Close discards the physical connection: see discardConn.
 func (s *session) Close() error {
 	discardConn(s.conn)
@@ -112,9 +114,15 @@ func (s *session) keepOmniLexing(ctx context.Context) (bool, error) {
 // otherwise than omni fails with errLexing once the session is set back, and
 // the script stops: see keepOmniLexing.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	return driver.CollectResults(ctx, s, script, opts)
+}
+
+// QueryStream runs each non-empty statement of script in order on the session's
+// connection and streams rows into stream without materializing Result.Rows.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	rawStmts := splitCommands(script)
 	if len(rawStmts) == 0 {
-		return nil, nil
+		return nil
 	}
 
 	type preparedStmt struct {
@@ -130,7 +138,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		if opts.Explain {
 			explained, err := mariadbanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			statement = explained
 		} else if opts.Limit > 0 {
@@ -139,7 +147,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 
 		parsed, err := mariadbparser.Parse(statement)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if len(parsed.Items) == 0 {
 			continue
@@ -155,13 +163,30 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		prepared = append(prepared, preparedStmt{text: statement, returnsData: returnsData, checkLexing: checkLexing})
 	}
 
-	var results []*driver.Result
-	for _, stmt := range prepared {
+	explainFormat := driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
+
+	for stmtIdx, stmt := range prepared {
 		startTime := time.Now()
-		res, err := s.runStatement(ctx, stmt.text, stmt.returnsData, opts.MaxResultBytes)
+		res := s.streamStatement(ctx, stmtIdx, stmt.text, stmt.returnsData, opts.MaxResultBytes, stream)
+		if res.streamErr != nil {
+			if !res.aborted {
+				s.killOnCancel(ctx, res.streamErr)
+			}
+			if stmt.checkLexing {
+				_, _ = s.keepOmniLexing(ctx)
+			}
+			return res.streamErr
+		}
+		err := res.stmtErr
+		if err != nil && !res.aborted {
+			s.driver.killQueryOnCancel(err, s.connID)
+		}
 		if stmt.checkLexing {
 			// A failed statement keeps its own error, but the check still runs.
 			setBack, checkErr := s.keepOmniLexing(ctx)
+			if checkErr != nil && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+				s.driver.killQueryOnCancel(checkErr, s.connID)
+			}
 			if err == nil {
 				err = checkErr
 				if err == nil && setBack {
@@ -169,26 +194,48 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 				}
 			}
 		}
-		stop := false
-		if err != nil {
-			s.driver.killQueryOnCancel(err, s.connID)
-			res = &driver.Result{Err: err}
-			stop = true
+		if !res.started {
+			if cbErr := stream.OnResultStart(driver.ResultHeader{
+				StatementIndex: stmtIdx,
+				Statement:      stmt.text,
+			}); cbErr != nil {
+				s.killOnCancel(ctx, cbErr)
+				return cbErr
+			}
 		}
-		res.Statement = stmt.text
-		res.Latency = time.Since(startTime)
-		results = append(results, res)
-		if stop {
+		if err != nil {
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     err,
+				Latency: time.Since(startTime),
+			}); cbErr != nil {
+				s.killOnCancel(ctx, cbErr)
+				return cbErr
+			}
 			break
 		}
-	}
-	if opts.Explain {
-		format := driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
-		for _, res := range results {
-			res.Plan = driver.ExplainPlan(res, format)
+		plan := res.plan
+		if opts.Explain {
+			plan = driver.ExplainPlan(&driver.Result{Truncated: res.truncated, Plan: plan}, explainFormat)
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			AffectedRows: res.affectedRows,
+			Truncated:    res.truncated,
+			Latency:      time.Since(startTime),
+			Plan:         plan,
+		}); cbErr != nil {
+			s.killOnCancel(ctx, cbErr)
+			return cbErr
 		}
 	}
-	return results, nil
+	return nil
+}
+
+func (s *session) killOnCancel(ctx context.Context, err error) {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		s.driver.killQueryOnCancel(err, s.connID)
+		return
+	}
+	s.driver.killQueryOnCancel(ctx.Err(), s.connID)
 }
 
 // mayChangeLexing reports whether node may change the session's sql_mode or
@@ -200,17 +247,113 @@ func mayChangeLexing(node ast.Node) bool {
 	return t == analysis.StatementTypeUnspecified || t == analysis.Execute
 }
 
-func (s *session) runStatement(ctx context.Context, statement string, returnsData bool, maxResultBytes int64) (*driver.Result, error) {
-	if returnsData {
-		rows, err := s.conn.QueryContext(ctx, s.driver.withAppComment(statement))
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
+type statementOutcome struct {
+	started      bool
+	aborted      bool
+	affectedRows *int64
+	truncated    bool
+	plan         *driver.Plan
+	stmtErr      error
+	streamErr    error
+}
 
-		res, err := readRows(rows, maxResultBytes)
+func (s *session) streamStatement(
+	ctx context.Context,
+	stmtIdx int,
+	statement string,
+	returnsData bool,
+	maxResultBytes int64,
+	stream driver.ResultStream,
+) statementOutcome {
+	if returnsData {
+		stmtCtx, cancelStmt := context.WithCancel(ctx)
+		defer cancelStmt()
+		rows, err := s.conn.QueryContext(stmtCtx, s.driver.withAppComment(statement))
 		if err != nil {
-			return nil, err
+			return statementOutcome{stmtErr: err}
+		}
+		rowsClosed := false
+		closeRows := func() {
+			if !rowsClosed {
+				rowsClosed = true
+				_ = rows.Close()
+			}
+		}
+		abortRows := func() {
+			if !rowsClosed {
+				rowsClosed = true
+				if !s.driver.killQuery(s.connID) {
+					cancelStmt()
+				}
+				_ = rows.Close()
+			}
+		}
+		defer closeRows()
+
+		closeOnErr := func(err error) bool {
+			if ctx.Err() != nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+				abortRows()
+				return true
+			}
+			closeRows()
+			return false
+		}
+
+		columnNames, err := rows.Columns()
+		if err != nil {
+			return statementOutcome{aborted: closeOnErr(err), stmtErr: err}
+		}
+		columnTypes, err := rows.ColumnTypes()
+		if err != nil {
+			return statementOutcome{aborted: closeOnErr(err), stmtErr: err}
+		}
+		columns := make([]driver.Column, len(columnNames))
+		for i, ct := range columnTypes {
+			columns[i] = driver.Column{
+				Name:     columnNames[i],
+				TypeName: strings.ToUpper(ct.DatabaseTypeName()),
+			}
+		}
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      statement,
+			Columns:        columns,
+		}); cbErr != nil {
+			abortRows()
+			return statementOutcome{aborted: true, streamErr: cbErr}
+		}
+
+		batcher := driver.NewRowBatcher(columns, maxResultBytes, stream)
+		if len(columns) > 0 {
+			dest := make([]any, len(columns))
+			for i, col := range columns {
+				dest[i] = makeValueByTypeName(col.TypeName)
+			}
+			for rows.Next() {
+				for _, d := range dest {
+					if raw, ok := d.(*[]byte); ok {
+						*raw = nil
+					}
+				}
+				if err := rows.Scan(dest...); err != nil {
+					return statementOutcome{started: true, aborted: closeOnErr(err), truncated: batcher.Truncated(), stmtErr: err}
+				}
+				row := batcher.NextRow()
+				for i, col := range columns {
+					row[i] = convertValue(col.TypeName, columnTypes[i], dest[i])
+				}
+				trunc, cbErr := batcher.Commit()
+				if cbErr != nil {
+					abortRows()
+					return statementOutcome{started: true, aborted: true, truncated: batcher.Truncated(), streamErr: cbErr}
+				}
+				if trunc {
+					break
+				}
+			}
+		}
+		if err := rows.Err(); err != nil {
+			return statementOutcome{started: true, aborted: closeOnErr(err), truncated: batcher.Truncated(), stmtErr: err}
 		}
 		// Only the first result set is the statement's result. The rest are
 		// drained rather than closed, because a later set can carry the
@@ -220,26 +363,35 @@ func (s *session) runStatement(ctx context.Context, statement string, returnsDat
 			}
 		}
 		if err := rows.Err(); err != nil {
-			return nil, err
+			return statementOutcome{started: true, aborted: closeOnErr(err), truncated: batcher.Truncated(), stmtErr: err}
 		}
+		closeRows()
+		if cbErr := batcher.Flush(); cbErr != nil {
+			return statementOutcome{started: true, truncated: batcher.Truncated(), streamErr: cbErr}
+		}
+		var plan *driver.Plan
 		if format, executed, ok := mariadbanalysis.DescribeExplain(statement); ok {
-			res.Plan = &driver.Plan{
+			plan = &driver.Plan{
 				Format:   strings.ToUpper(format),
 				Executed: executed,
 			}
 		}
-		return res, nil
+		return statementOutcome{
+			started:   true,
+			truncated: batcher.Truncated(),
+			plan:      plan,
+		}
 	}
 
 	sqlResult, err := s.conn.ExecContext(ctx, statement)
 	if err != nil {
-		return nil, err
+		return statementOutcome{stmtErr: err}
 	}
 	affectedRows, err := sqlResult.RowsAffected()
 	if err != nil {
 		affectedRows = 0
 	}
-	return &driver.Result{AffectedRows: &affectedRows}, nil
+	return statementOutcome{affectedRows: &affectedRows}
 }
 
 // serverReturnsRows reports whether the server answers node with a result set
@@ -261,54 +413,6 @@ func serverReturnsRows(node ast.Node) bool {
 		return len(stmt.Returning) > 0
 	}
 	return false
-}
-
-func readRows(rows *sql.Rows, maxResultBytes int64) (*driver.Result, error) {
-	columnNames, err := rows.Columns()
-	if err != nil {
-		return nil, err
-	}
-	columnTypes, err := rows.ColumnTypes()
-	if err != nil {
-		return nil, err
-	}
-	columns := make([]driver.Column, len(columnNames))
-	for i, ct := range columnTypes {
-		columns[i] = driver.Column{
-			Name:     columnNames[i],
-			TypeName: strings.ToUpper(ct.DatabaseTypeName()),
-		}
-	}
-	res := &driver.Result{Columns: columns}
-	totalBytes := driver.HeaderByteSize(columns)
-
-	if len(columns) > 0 {
-		for rows.Next() {
-			dest := make([]any, len(columns))
-			for i, col := range columns {
-				dest[i] = makeValueByTypeName(col.TypeName)
-			}
-			if err := rows.Scan(dest...); err != nil {
-				return nil, err
-			}
-			row := make([]driver.Value, len(columns))
-			for i, col := range columns {
-				row[i] = convertValue(col.TypeName, columnTypes[i], dest[i])
-			}
-			res.Rows = append(res.Rows, row)
-			if maxResultBytes > 0 {
-				totalBytes += driver.RowByteSize(row)
-				if totalBytes > maxResultBytes {
-					res.Truncated = true
-					break
-				}
-			}
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return res, nil
 }
 
 func makeValueByTypeName(typeName string) any {

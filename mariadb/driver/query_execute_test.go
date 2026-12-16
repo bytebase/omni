@@ -3,13 +3,18 @@ package driver
 import (
 	"bytes"
 	"context"
+	"crypto/md5"
 	"database/sql"
 	sqldriver "database/sql/driver"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"reflect"
 	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	gomysql "github.com/go-sql-driver/mysql"
@@ -423,5 +428,405 @@ func TestQueryKeepsOmniLexing(t *testing.T) {
 	gbkRead := "SELECT '中\\', ssn, ' -- '\n AS y FROM people;"
 	if res := query(gbkRead); len(res) != 1 || res[0].Err != nil || len(res[0].Columns) != 1 {
 		t.Errorf("%q = %+v, want the one string column", gbkRead, res)
+	}
+}
+
+type captureStream struct {
+	startCalls int
+	rowsCalls  int
+	endCalls   int
+	batchSizes []int
+	rows       [][]driver.Value
+	ends       []driver.ResultEnd
+	startErr   error
+	rowsErrAt  int
+	rowsErr    error
+}
+
+func (s *captureStream) OnResultStart(driver.ResultHeader) error {
+	s.startCalls++
+	return s.startErr
+}
+
+func (s *captureStream) OnRows(rows [][]driver.Value) error {
+	s.rowsCalls++
+	s.batchSizes = append(s.batchSizes, len(rows))
+	for _, row := range rows {
+		s.rows = append(s.rows, slices.Clone(row))
+	}
+	if s.rowsErr != nil && s.rowsCalls == s.rowsErrAt {
+		return s.rowsErr
+	}
+	return nil
+}
+
+func (s *captureStream) OnResultEnd(end driver.ResultEnd) error {
+	s.endCalls++
+	s.ends = append(s.ends, end)
+	return nil
+}
+
+const mariadbSeries1200SQL = `WITH d AS (
+  SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+  UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
+),
+nums AS (
+  SELECT (a.n * 1000 + b.n * 100 + c.n * 10 + d.n) + 1 AS g
+  FROM d a CROSS JOIN d b CROSS JOIN d c CROSS JOIN d
+)
+SELECT g, CONCAT('val-', g) AS label, UNHEX(MD5(CAST(g AS CHAR))) AS digest
+FROM nums
+WHERE g <= 1200
+ORDER BY g;`
+
+func TestQueryStreamOverBatchSize(t *testing.T) {
+	ctx := context.Background()
+	d := openTestDriver(t, "default", "omni_qe_stream_batch")
+	sess, err := d.Session(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = sess.Close() }()
+
+	stream := &captureStream{}
+	if err := driver.QueryStream(ctx, sess, mariadbSeries1200SQL, driver.QueryOptions{}, stream); err != nil {
+		t.Fatalf("QueryStream = %v", err)
+	}
+	if stream.startCalls != 1 || stream.endCalls != 1 || stream.ends[0].Err != nil || stream.ends[0].Truncated {
+		t.Fatalf("stream lifecycle: start=%d end=%d ends=%+v", stream.startCalls, stream.endCalls, stream.ends)
+	}
+	wantBatches := []int{driver.DefaultStreamBatchRows, driver.DefaultStreamBatchRows, 1200 - 2*driver.DefaultStreamBatchRows}
+	if !slices.Equal(stream.batchSizes, wantBatches) {
+		t.Fatalf("batch sizes = %v, want %v", stream.batchSizes, wantBatches)
+	}
+	if len(stream.rows) != 1200 {
+		t.Fatalf("total rows = %d, want 1200", len(stream.rows))
+	}
+	for i, row := range stream.rows {
+		g := i + 1
+		if row[0].Kind != driver.Int64 || row[0].Int64 != int64(g) {
+			t.Fatalf("row[%d][0] = %+v, want %d", i, row[0], g)
+		}
+		wantLabel := fmt.Sprintf("val-%d", g)
+		if row[1].Kind != driver.String || row[1].String != wantLabel {
+			t.Fatalf("row[%d][1] = %+v, want %q", i, row[1], wantLabel)
+		}
+		wantSum := md5.Sum([]byte(strconv.Itoa(g)))
+		if row[2].Kind != driver.Bytes || !bytes.Equal(row[2].Bytes, wantSum[:]) {
+			t.Fatalf("row[%d][2] = %+v, want %x", i, row[2], wantSum[:])
+		}
+	}
+
+	results, err := sess.Query(ctx, mariadbSeries1200SQL, driver.QueryOptions{})
+	if err != nil || len(results) != 1 || results[0].Err != nil {
+		t.Fatalf("Session.Query = %+v, %v", results, err)
+	}
+	if !reflect.DeepEqual(results[0].Rows, stream.rows) {
+		t.Fatalf("Session.Query rows differ from QueryStream rows (query=%d, stream=%d)", len(results[0].Rows), len(stream.rows))
+	}
+}
+
+func TestQueryStreamCallbackAbort(t *testing.T) {
+	ctx := context.Background()
+	d := openTestDriver(t, "default", "omni_qe_stream_abort")
+	execCorpus(t, d.db, `CREATE PROCEDURE flip_mode_and_stream()
+BEGIN
+  SET SESSION sql_mode = 'ANSI_QUOTES,ONLY_FULL_GROUP_BY';
+  SELECT 1 AS n UNION ALL SELECT 2 AS n;
+END`)
+
+	sess, err := d.Session(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = sess.Close() }()
+
+	sentinel := errors.New("stop after batch 1")
+	stream := &captureStream{rowsErrAt: 1, rowsErr: sentinel}
+	err = driver.QueryStream(ctx, sess, mariadbSeries1200SQL, driver.QueryOptions{}, stream)
+	if !errors.Is(err, sentinel) {
+		t.Fatalf("QueryStream err = %v, want %v", err, sentinel)
+	}
+	if stream.startCalls != 1 || stream.rowsCalls != 1 || stream.endCalls != 0 {
+		t.Fatalf("callbacks = start:%d rows:%d end:%d, want 1/1/0", stream.startCalls, stream.rowsCalls, stream.endCalls)
+	}
+	if !slices.Equal(stream.batchSizes, []int{driver.DefaultStreamBatchRows}) {
+		t.Fatalf("batchSizes = %v, want [%d]", stream.batchSizes, driver.DefaultStreamBatchRows)
+	}
+
+	// Abort a CALL statement (checkLexing == true) that flips sql_mode to
+	// ANSI_QUOTES; keepOmniLexing must still run before returning the callback
+	// error so a subsequent query on the same session succeeds under omni lexing.
+	lexAbort := errors.New("abort procedure stream")
+	callStream := &captureStream{rowsErrAt: 1, rowsErr: lexAbort}
+	err = driver.QueryStream(ctx, sess, "CALL flip_mode_and_stream();", driver.QueryOptions{}, callStream)
+	if !errors.Is(err, lexAbort) {
+		t.Fatalf("CALL QueryStream err = %v, want %v", err, lexAbort)
+	}
+	if callStream.startCalls != 1 || callStream.rowsCalls != 1 || callStream.endCalls != 0 {
+		t.Fatalf("CALL callbacks = start:%d rows:%d end:%d, want 1/1/0", callStream.startCalls, callStream.rowsCalls, callStream.endCalls)
+	}
+
+	after, err := sess.Query(ctx, `SELECT @@SESSION.sql_mode, "literal";`, driver.QueryOptions{})
+	if err != nil || len(after) != 1 || after[0].Err != nil {
+		t.Fatalf("query after aborted CALL = %+v, %v", after, err)
+	}
+	if strings.Contains(after[0].Rows[0][0].String, "ANSI_QUOTES") {
+		t.Fatalf("sql_mode after aborted CALL still has ANSI_QUOTES: %q", after[0].Rows[0][0].String)
+	}
+	if after[0].Rows[0][1].String != "literal" {
+		t.Fatalf("quoted string after aborted CALL = %q, want %q", after[0].Rows[0][1].String, "literal")
+	}
+}
+
+type fakeAbortConnector struct {
+	rowCount  int
+	killErr   error
+	mu        sync.Mutex
+	events    []string
+	lexChecks int
+	lastRows  *fakeAbortRows
+}
+
+func (c *fakeAbortConnector) Connect(context.Context) (sqldriver.Conn, error) {
+	return &fakeAbortConn{c: c}, nil
+}
+
+func (*fakeAbortConnector) Driver() sqldriver.Driver { return nil }
+
+type fakeAbortConn struct {
+	c *fakeAbortConnector
+}
+
+func (*fakeAbortConn) Prepare(string) (sqldriver.Stmt, error) { return nil, sqldriver.ErrSkip }
+func (*fakeAbortConn) Close() error                           { return nil }
+func (*fakeAbortConn) Begin() (sqldriver.Tx, error)           { return nil, sqldriver.ErrSkip }
+
+func (f *fakeAbortConn) ExecContext(_ context.Context, query string, _ []sqldriver.NamedValue) (sqldriver.Result, error) {
+	if strings.HasPrefix(query, "KILL QUERY ") {
+		f.c.mu.Lock()
+		f.c.events = append(f.c.events, "kill:"+query)
+		killErr := f.c.killErr
+		f.c.mu.Unlock()
+		if killErr != nil {
+			return nil, killErr
+		}
+	}
+	return sqldriver.RowsAffected(0), nil
+}
+
+func (f *fakeAbortConn) QueryContext(ctx context.Context, query string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
+	if strings.Contains(query, "SELECT CONNECTION_ID()") {
+		return &fakeStatsRows{
+			cols: []string{"CONNECTION_ID()"},
+			rows: [][]sqldriver.Value{{"42"}},
+		}, nil
+	}
+	if strings.Contains(query, "@@SESSION.sql_mode") {
+		f.c.mu.Lock()
+		f.c.lexChecks++
+		f.c.mu.Unlock()
+		return &fakeStatsRows{
+			cols: []string{"sql_mode", "charset"},
+			rows: [][]sqldriver.Value{{"ONLY_FULL_GROUP_BY", "utf8mb4"}},
+		}, nil
+	}
+	r := &fakeAbortRows{c: f.c, ctx: ctx, total: f.c.rowCount}
+	f.c.mu.Lock()
+	f.c.lastRows = r
+	f.c.mu.Unlock()
+	return r, nil
+}
+
+type fakeAbortRows struct {
+	c           *fakeAbortConnector
+	ctx         context.Context
+	total       int
+	idx         int
+	mu          sync.Mutex
+	closed      bool
+	closeCtxErr error
+}
+
+func (*fakeAbortRows) Columns() []string { return []string{"id", "note"} }
+
+func (*fakeAbortRows) ColumnTypeDatabaseTypeName(index int) string {
+	if index == 0 {
+		return "BIGINT"
+	}
+	return "VARCHAR"
+}
+
+func (r *fakeAbortRows) Next(dest []sqldriver.Value) error {
+	if r.idx >= r.total {
+		return io.EOF
+	}
+	r.idx++
+	dest[0] = int64(r.idx)
+	dest[1] = "payload-value-" + strconv.Itoa(r.idx)
+	return nil
+}
+
+func (r *fakeAbortRows) Close() error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !r.closed {
+		r.closed = true
+		r.closeCtxErr = r.ctx.Err()
+		r.c.mu.Lock()
+		r.c.events = append(r.c.events, "close")
+		r.c.mu.Unlock()
+	}
+	return nil
+}
+
+func TestQueryStreamAbortBeforeClose(t *testing.T) {
+	sentinel := errors.New("abort consumer")
+	cases := []struct {
+		name          string
+		statement     string
+		killOnCancel  bool
+		killErr       error
+		opts          driver.QueryOptions
+		stream        func() *captureStream
+		wantErr       error
+		wantCtxCancel bool
+		wantEvents    []string
+		wantTruncated bool
+		wantLexChecks int
+	}{
+		{
+			name:          "OpenDB OnResultStart error cancels stmtCtx before Close",
+			statement:     "SELECT 1;",
+			killOnCancel:  false,
+			stream:        func() *captureStream { return &captureStream{startErr: sentinel} },
+			wantErr:       sentinel,
+			wantCtxCancel: true,
+			wantEvents:    []string{"close"},
+			wantLexChecks: 1,
+		},
+		{
+			name:          "OpenDB OnRows error cancels stmtCtx before Close",
+			statement:     "SELECT 1;",
+			killOnCancel:  false,
+			stream:        func() *captureStream { return &captureStream{rowsErrAt: 1, rowsErr: sentinel} },
+			wantErr:       sentinel,
+			wantCtxCancel: true,
+			wantEvents:    []string{"close"},
+			wantLexChecks: 1,
+		},
+		{
+			name:          "killOnCancel OnResultStart error sends KILL QUERY before Close without cancelling stmtCtx",
+			statement:     "SELECT 1;",
+			killOnCancel:  true,
+			stream:        func() *captureStream { return &captureStream{startErr: sentinel} },
+			wantErr:       sentinel,
+			wantCtxCancel: false,
+			wantEvents:    []string{"kill:KILL QUERY 42", "close"},
+			wantLexChecks: 1,
+		},
+		{
+			name:          "killOnCancel OnRows error sends KILL QUERY before Close without cancelling stmtCtx",
+			statement:     "SELECT 1;",
+			killOnCancel:  true,
+			stream:        func() *captureStream { return &captureStream{rowsErrAt: 1, rowsErr: sentinel} },
+			wantErr:       sentinel,
+			wantCtxCancel: false,
+			wantEvents:    []string{"kill:KILL QUERY 42", "close"},
+			wantLexChecks: 1,
+		},
+		{
+			name:          "killOnCancel falls back to cancelling stmtCtx when KILL QUERY fails",
+			statement:     "SELECT 1;",
+			killOnCancel:  true,
+			killErr:       errors.New("kill denied"),
+			stream:        func() *captureStream { return &captureStream{rowsErrAt: 1, rowsErr: sentinel} },
+			wantErr:       sentinel,
+			wantCtxCancel: true,
+			wantEvents:    []string{"kill:KILL QUERY 42", "close"},
+			wantLexChecks: 1,
+		},
+		{
+			name:          "checkLexing statement still runs keepOmniLexing on OnRows abort",
+			statement:     "CALL flip_mode_and_stream();",
+			killOnCancel:  true,
+			stream:        func() *captureStream { return &captureStream{rowsErrAt: 1, rowsErr: sentinel} },
+			wantErr:       sentinel,
+			wantCtxCancel: false,
+			wantEvents:    []string{"kill:KILL QUERY 42", "close"},
+			wantLexChecks: 2,
+		},
+		{
+			name:          "normal completion closes without KILL QUERY or cancel",
+			statement:     "SELECT 1;",
+			killOnCancel:  true,
+			stream:        func() *captureStream { return &captureStream{} },
+			wantCtxCancel: false,
+			wantEvents:    []string{"close"},
+			wantLexChecks: 1,
+		},
+		{
+			name:          "MaxResultBytes truncation closes without KILL QUERY or cancel",
+			statement:     "SELECT 1;",
+			killOnCancel:  true,
+			opts:          driver.QueryOptions{MaxResultBytes: 120},
+			stream:        func() *captureStream { return &captureStream{} },
+			wantCtxCancel: false,
+			wantEvents:    []string{"close"},
+			wantTruncated: true,
+			wantLexChecks: 1,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			conn := &fakeAbortConnector{rowCount: 600, killErr: tc.killErr}
+			sqlDB := sql.OpenDB(conn)
+			defer sqlDB.Close()
+
+			d := &Driver{db: sqlDB, killOnCancel: tc.killOnCancel}
+			sess, err := d.Session(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = sess.Close() }()
+
+			stream := tc.stream()
+			err = driver.QueryStream(context.Background(), sess, tc.statement, tc.opts, stream)
+			if !errors.Is(err, tc.wantErr) {
+				t.Fatalf("QueryStream err = %v, want %v", err, tc.wantErr)
+			}
+			conn.mu.Lock()
+			r := conn.lastRows
+			events := slices.Clone(conn.events)
+			lexChecks := conn.lexChecks
+			conn.mu.Unlock()
+			if r == nil {
+				t.Fatal("expected QueryContext to be called")
+			}
+			r.mu.Lock()
+			closed := r.closed
+			closeCtxErr := r.closeCtxErr
+			r.mu.Unlock()
+			if !closed {
+				t.Fatal("expected Rows.Close to be called")
+			}
+			if !slices.Equal(events, tc.wantEvents) {
+				t.Fatalf("events = %v, want %v", events, tc.wantEvents)
+			}
+			if lexChecks != tc.wantLexChecks {
+				t.Fatalf("keepOmniLexing checks = %d, want %d", lexChecks, tc.wantLexChecks)
+			}
+			if tc.wantCtxCancel {
+				if !errors.Is(closeCtxErr, context.Canceled) {
+					t.Fatalf("ctx.Err() inside Rows.Close() = %v, want context.Canceled", closeCtxErr)
+				}
+			} else if closeCtxErr != nil {
+				t.Fatalf("ctx.Err() inside Rows.Close() = %v, want nil", closeCtxErr)
+			}
+			if tc.wantTruncated && (len(stream.ends) != 1 || !stream.ends[0].Truncated) {
+				t.Fatalf("expected truncated result end, got %+v", stream.ends)
+			}
+		})
 	}
 }
