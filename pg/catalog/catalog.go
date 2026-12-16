@@ -643,13 +643,21 @@ func (c *Catalog) DrainWarnings() []Warning {
 //
 // pg: src/backend/utils/adt/regproc.c — regclassin
 func (c *Catalog) regclassin(text string) (uint32, error) {
-	if strings.Trim(text, "0123456789") == "" || text == "-" {
+	if text != "" && strings.Trim(text, "0123456789") == "" || text == "-" {
 		return 0, nil
 	}
-	schema, name, ok := regclassName(text)
-	if !ok {
-		return 0, &Error{Code: CodeSyntaxError, Message: "invalid name syntax"}
+	parts := regclassParts(text)
+	switch {
+	case len(parts) == 0:
+		return 0, &Error{Code: CodeInvalidName, Message: "invalid name syntax"}
+	case len(parts) > 3:
+		return 0, &Error{Code: CodeSyntaxError, Message: "improper relation name (too many dotted names): " + text}
+	case len(parts) == 3:
+		if err := c.checkDatabaseQualifier(parts[0]); err != nil {
+			return 0, err
+		}
 	}
+	schema, name, _ := regclassName(text)
 	if seq, err := c.findSequence(schema, name); err == nil {
 		return seq.OID, nil
 	}

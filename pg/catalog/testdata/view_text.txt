@@ -956,3 +956,25 @@ SELECT dm = '3' AS x, l = 'v' AS y FROM lt
 SELECT CASE WHEN a = 1 THEN dm ELSE '3' END AS x, COALESCE(dm, '3') AS y FROM lt, t
 SELECT NULL::int::text AS x, NULL::varchar(3) AS y, NULL::numeric(5,2) AS z
 SELECT a FROM otherdb.public.t
+SELECT ' public . t '::regclass AS r
+SELECT ' T '::regclass AS r
+SELECT ' "Mixed" '::regclass AS r
+SELECT 'public. "Mixed"'::regclass AS r
+SELECT 't q'::regclass AS r
+SELECT ''::regclass AS r
+SELECT '  '::regclass AS r
+SELECT 't.'::regclass AS r
+SELECT '.t'::regclass AS r
+SELECT '""'::regclass AS r
+SELECT '"t'::regclass AS r
+SELECT '"t"x'::regclass AS r
+SELECT 'a.b.c.d'::regclass AS r
+SELECT ' - '::regclass AS r
+SELECT ' 12 '::regclass AS r
+SELECT 't"a"'::regclass AS r
+SELECT '1a'::regclass AS r
+SELECT 'other.public.t'::regclass AS r
+SELECT 's2 .t'::regclass AS r
+SELECT 'TÉ'::regclass AS r
+SELECT E'\tpublic\n.\tt\n'::regclass AS r
+SELECT nextval(' public . sq ') AS r

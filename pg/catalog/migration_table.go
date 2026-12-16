@@ -675,55 +675,67 @@ func nextvalSequence(def string) (schema, name string, ok bool) {
 	return regclassName(lit.String())
 }
 
-// regclassName splits a regclass literal's text into its schema and name: a
-// quoted part as written, any other folded to lower case.
+// regclassName returns the schema and name a regclass literal's text gives.
 func regclassName(s string) (schema, name string, ok bool) {
-	var parts []string
-	for i := 0; ; i++ {
-		var part strings.Builder
-		if i < len(s) && s[i] == '"' {
-			for i++; ; i++ {
-				if i >= len(s) {
-					return "", "", false
-				}
-				if s[i] == '"' {
-					if i+1 < len(s) && s[i+1] == '"' {
-						part.WriteByte('"')
-						i++
-						continue
-					}
-					i++
-					break
-				}
-				part.WriteByte(s[i])
-			}
-		} else {
-			for ; i < len(s) && s[i] != '.'; i++ {
-				c := s[i]
-				if c >= 'A' && c <= 'Z' {
-					c += 'a' - 'A'
-				}
-				part.WriteByte(c)
-			}
-		}
-		if part.Len() == 0 {
-			return "", "", false
-		}
-		parts = append(parts, part.String())
-		if i >= len(s) {
-			break
-		}
-		if s[i] != '.' {
-			return "", "", false
-		}
-	}
-	switch len(parts) {
+	switch parts := regclassParts(s); len(parts) {
 	case 1:
 		return "", parts[0], true
-	case 2:
-		return parts[0], parts[1], true
+	case 2, 3:
+		return parts[len(parts)-2], parts[len(parts)-1], true
 	}
 	return "", "", false
+}
+
+// regclassParts splits a regclass literal's text at its dots: a quoted part as
+// written, any other with its ASCII letters in lower case, with space allowed around each. It
+// returns nil for text that is not a name.
+//
+// pg: src/backend/utils/adt/varlena.c — SplitIdentifierString
+func regclassParts(s string) []string {
+	const space = " \t\n\r\f\v"
+	var parts []string
+	for {
+		s = strings.TrimLeft(s, space)
+		var part string
+		if quoted, ok := strings.CutPrefix(s, `"`); ok {
+			end := 0
+			for {
+				n := strings.IndexByte(quoted[end:], '"')
+				if n < 0 {
+					return nil
+				}
+				end += n
+				if !strings.HasPrefix(quoted[end+1:], `"`) {
+					break
+				}
+				end += 2
+			}
+			part, s = strings.ReplaceAll(quoted[:end], `""`, `"`), quoted[end+1:]
+		} else {
+			end := strings.IndexAny(s, "."+space)
+			if end < 0 {
+				end = len(s)
+			}
+			if end == 0 {
+				return nil
+			}
+			part, s = strings.Map(func(r rune) rune {
+				if 'A' <= r && r <= 'Z' {
+					return r + 'a' - 'A'
+				}
+				return r
+			}, s[:end]), s[end:]
+		}
+		parts = append(parts, part)
+		s = strings.TrimLeft(s, space)
+		if s == "" {
+			return parts
+		}
+		var more bool
+		if s, more = strings.CutPrefix(s, "."); !more {
+			return nil
+		}
+	}
 }
 
 // formatCollate returns the COLLATE clause for a column or attribute with an

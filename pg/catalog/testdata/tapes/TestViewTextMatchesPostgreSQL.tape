@@ -16573,3 +16573,280 @@
 > exec
 | ROLLBACK
 < ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ' public . t '::regclass AS r
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 't'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ' T '::regclass AS r
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 't'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ' "Mixed" '::regclass AS r
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT '"Mixed"'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT 'public. "Mixed"'::regclass AS r
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT '"Mixed"'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT 't q'::regclass AS r
+< error
+| 42602 invalid name syntax
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ''::regclass AS r
+< error
+| 42602 invalid name syntax
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT '  '::regclass AS r
+< error
+| 42602 invalid name syntax
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT 't.'::regclass AS r
+< error
+| 42602 invalid name syntax
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT '.t'::regclass AS r
+< error
+| 42602 invalid name syntax
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT '""'::regclass AS r
+< error
+| 42P01 relation "" does not exist
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT '"t'::regclass AS r
+< error
+| 42602 invalid name syntax
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT '"t"x'::regclass AS r
+< error
+| 42602 invalid name syntax
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT 'a.b.c.d'::regclass AS r
+< error
+| 42601 improper relation name (too many dotted names): a.b.c.d
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ' - '::regclass AS r
+< error
+| 42P01 relation "-" does not exist
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ' 12 '::regclass AS r
+< error
+| 42P01 relation "12" does not exist
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT 't"a"'::regclass AS r
+< error
+| 42P01 relation "t"a"" does not exist
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT '1a'::regclass AS r
+< error
+| 42P01 relation "1a" does not exist
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT 'other.public.t'::regclass AS r
+< error
+| 0A000 cross-database references are not implemented: "other.public.t"
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT 's2 .t'::regclass AS r
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 's2.t'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT 'TÉ'::regclass AS r
+< error
+| 42P01 relation "tÉ" does not exist
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT E'\tpublic\n.\tt\n'::regclass AS r
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 't'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT nextval(' public . sq ') AS r
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT nextval('sq'::regclass) AS r;
+> exec
+| ROLLBACK
+< ok 0 -

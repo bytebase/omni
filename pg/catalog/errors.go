@@ -52,6 +52,7 @@ const (
 	CodeFeatureNotSupported          = "0A000"
 	CodeDuplicateFunction            = "42723"
 	CodeInvalidObjectDefinition      = "42P17"
+	CodeInvalidName                  = "42602"
 	CodeSyntaxError                  = "42601"
 	CodeInvalidFunctionDefinition    = "42P13"
 	CodeCheckViolation               = "23514"
