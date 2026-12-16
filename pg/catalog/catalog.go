@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -168,6 +169,7 @@ type Catalog struct {
 	// no tablespace or access-method objects, so a name it does not hold may
 	// still exist on the server the snapshot came from.
 	snapshot           bool
+	source             string // the SQL text the statement being run was parsed from, "" when unknown
 	installingSnapshot bool
 	// plRunDepth counts the PL/pgSQL bodies runPLpgSQL is running, one
 	// inside another through CALL or DO.
@@ -484,9 +486,8 @@ func (c *Catalog) SetSearchPath(schemas []string) {
 
 // searchPathWithCatalog resolves the search path to namespace OIDs for
 // relation and data type lookups, prepending implicit pg_temp when a temp
-// schema exists, expanding $user to the current user name, and appending
-// pg_catalog if not explicitly listed. Non-existent schemas are silently
-// skipped.
+// schema exists and pg_catalog if not explicitly listed, and expanding $user to
+// the current user name. Non-existent schemas are silently skipped.
 //
 // pg: src/backend/catalog/namespace.c — preprocessNamespacePath, finalNamespacePath
 func (c *Catalog) searchPathWithCatalog() []uint32 {
@@ -504,36 +505,7 @@ func (c *Catalog) routineSearchPathWithCatalog() []uint32 {
 }
 
 func (c *Catalog) resolveSearchPath(includeImplicitTemp bool) []uint32 {
-	hasPGCatalog := false
-	hasPGTemp := false
-
-	// Expand $user and collect schema names.
-	expanded := make([]string, 0, len(c.searchPath)+2)
-	for _, name := range c.searchPath {
-		if name == "pg_temp" {
-			hasPGTemp = true
-		}
-	}
-	if includeImplicitTemp && !hasPGTemp && c.schemaByName["pg_temp"] != nil {
-		expanded = append(expanded, "pg_temp")
-	}
-	for _, name := range c.searchPath {
-		if name == "$user" {
-			// pg: preprocessNamespacePath — "$user" substitution using GetUserId()
-			if c.currentUser != "" {
-				expanded = append(expanded, c.currentUser)
-			}
-			continue
-		}
-		if name == "pg_catalog" {
-			hasPGCatalog = true
-		}
-		expanded = append(expanded, name)
-	}
-
-	if !hasPGCatalog {
-		expanded = append(expanded, "pg_catalog")
-	}
+	expanded := c.searchPathNames(includeImplicitTemp)
 
 	// Resolve to OIDs, skipping non-existent schemas and duplicates.
 	seen := make(map[uint32]bool, len(expanded))
@@ -550,6 +522,32 @@ func (c *Catalog) resolveSearchPath(includeImplicitTemp bool) []uint32 {
 		oids = append(oids, s.OID)
 	}
 	return oids
+}
+
+// searchPathNames returns the names in the search path, schemas that do not
+// exist included: what it does not list but every path has, pg_temp and
+// pg_catalog, comes first.
+//
+// pg: src/backend/catalog/namespace.c — finalNamespacePath
+func (c *Catalog) searchPathNames(includeImplicitTemp bool) []string {
+	names := make([]string, 0, len(c.searchPath)+2)
+	if includeImplicitTemp && !slices.Contains(c.searchPath, "pg_temp") && c.schemaByName["pg_temp"] != nil {
+		names = append(names, "pg_temp")
+	}
+	if !slices.Contains(c.searchPath, "pg_catalog") {
+		names = append(names, "pg_catalog")
+	}
+	for _, name := range c.searchPath {
+		if name == "$user" {
+			// pg: preprocessNamespacePath — "$user" substitution using GetUserId()
+			if c.currentUser != "" {
+				names = append(names, c.currentUser)
+			}
+			continue
+		}
+		names = append(names, name)
+	}
+	return names
 }
 
 func (c *Catalog) ensureTempSchema() *Schema {
@@ -639,31 +637,69 @@ func (c *Catalog) DrainWarnings() []Warning {
 	return w
 }
 
-// regclassout formats a regclass value (relation name) for output,
-// stripping schema qualification when the relation is visible via search_path.
+// regclassin finds the relation, sequence or index a regclass literal names.
+// It returns 0 for an OID in digits, "-" or a relation PostgreSQL itself
+// defines.
+//
+// pg: src/backend/utils/adt/regproc.c — regclassin
+func (c *Catalog) regclassin(text string) (uint32, error) {
+	if text != "" && strings.Trim(text, "0123456789") == "" || text == "-" {
+		return 0, nil
+	}
+	parts := regclassParts(text)
+	switch {
+	case len(parts) == 0:
+		return 0, &Error{Code: CodeInvalidName, Message: "invalid name syntax"}
+	case len(parts) > 3:
+		return 0, &Error{Code: CodeSyntaxError, Message: "improper relation name (too many dotted names): " + text}
+	case len(parts) == 3:
+		if err := c.checkDatabaseQualifier(parts[0]); err != nil {
+			return 0, err
+		}
+	}
+	schema, name, _ := regclassName(text)
+	schema = c.relationSchema(schema, name)
+	if seq, err := c.findSequence(schema, name); err == nil {
+		return seq.OID, nil
+	}
+	if _, idx, err := c.findIndexRelation(schema, name); err == nil {
+		return idx.OID, nil
+	}
+	rel, err := c.readRelation(schema, name)
+	if err != nil {
+		// The catalog does not hold PostgreSQL's own indexes and TOAST tables.
+		if schema == "pg_catalog" || schema == "pg_toast" || schema == "" && strings.HasPrefix(name, "pg_") {
+			return 0, nil
+		}
+		return 0, err
+	}
+	if rel.OID < FirstNormalObjectId {
+		return 0, nil
+	}
+	return rel.OID, nil
+}
+
+// regclassout formats the relation, sequence or index of oid, qualified
+// when the search path does not find it first.
 //
 // pg: src/backend/utils/adt/regproc.c — regclassout
-func (c *Catalog) regclassout(name string) string {
-	// Parse schema.name from the stored value.
-	var schemaName, relName string
-	if idx := strings.LastIndex(name, "."); idx >= 0 {
-		schemaName = name[:idx]
-		relName = name[idx+1:]
-	} else {
-		return name // no schema prefix, already unqualified
+func (c *Catalog) regclassout(oid uint32) string {
+	var schema *Schema
+	var name string
+	if rel := c.relationByOID[oid]; rel != nil {
+		schema, name = rel.Schema, rel.Name
+	} else if seq := c.sequenceByOID[oid]; seq != nil {
+		schema, name = seq.Schema, seq.Name
+	} else if idx := c.indexes[oid]; idx != nil {
+		schema, name = idx.Schema, idx.Name
 	}
-
-	// Look up the relation by schema and name.
-	rel := c.GetRelation(schemaName, relName)
-	if rel == nil {
-		return name // can't find it, keep as-is
+	if found, err := c.regclassin(quoteIdentifier(name)); err == nil && found == oid {
+		return quoteIdentifier(name)
 	}
-
-	// pg: regclassout — use RelationIsVisible to decide qualification
-	if c.RelationIsVisible(rel.OID) {
-		return relName
+	if schema == nil {
+		return quoteIdentifier(name)
 	}
-	return name
+	return quoteIdentifier(schema.Name) + "." + quoteIdentifier(name)
 }
 
 // TypeIsVisible checks whether a type is visible in the current search path.

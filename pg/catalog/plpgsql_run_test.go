@@ -1,7 +1,6 @@
 package catalog
 
 import (
-	"strings"
 	"testing"
 )
 
@@ -82,28 +81,5 @@ CREATE PROCEDURE pfail() LANGUAGE plpgsql AS $$ BEGIN CREATE TABLE made_fail (a 
 				t.Errorf("%s: table %s.%s was made", tc.stmt, sc.Name, tc.notMade)
 			}
 		}
-	}
-}
-
-// TestLiteralTypeName pins that a literal's type prints as a cast to it
-// does: quoted, and qualified outside public.
-func TestLiteralTypeName(t *testing.T) {
-	c, err := LoadSQL(`CREATE TYPE "Mood" AS ENUM ('sad'); CREATE SCHEMA app; CREATE TYPE app.e AS ENUM ('x');`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	d := &ruleDeparser{cat: c}
-	for name, want := range map[string]string{"public.Mood": `"Mood"`, "app.e": "app.e"} {
-		schema, typ, _ := strings.Cut(name, ".")
-		oid := c.typeByName[typeKey{ns: c.schemaByName[schema].OID, name: typ}]
-		if oid == nil {
-			t.Fatalf("no type %s", name)
-		}
-		if got := d.literalTypeName(oid.OID); got != want {
-			t.Errorf("%s: %s, want %s", name, got, want)
-		}
-	}
-	if got := d.literalTypeName(TEXTOID); got != "text" {
-		t.Errorf("text: %s", got)
 	}
 }

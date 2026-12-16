@@ -120,7 +120,6 @@ func (c *Catalog) Clone() *Catalog {
 					continue
 				}
 				rc := *v
-				rc.bindings = cloneRuleBindings(v.bindings)
 				cr.Rules[k] = &rc
 				if rc.OID != 0 {
 					clone.rules[rc.OID] = &rc

@@ -1,9 +1,6 @@
 package catalog
 
 import (
-	"fmt"
-	"strings"
-
 	nodes "github.com/bytebase/omni/pg/ast"
 )
 
@@ -16,188 +13,20 @@ func (c *Catalog) returningOldNew() bool {
 	return c.Version() >= PG18 || c.snapshot
 }
 
-// bindReturningClause binds the RETURNING clause of stmt, an INSERT, UPDATE,
-// DELETE or MERGE whose target is targetOID and whose names are in ctx.
-// parent is the context the statement was bound in.
-//
-// An INSERT's RETURNING list sees its target alone: transformInsertStmt
-// sets the namespace to the target before it, which hides a rule's OLD and
-// NEW and the ON CONFLICT clause's EXCLUDED.
-//
-// From PostgreSQL 18, the clause's options name OLD and NEW, and a name the
-// statement does not already use at its own level, OLD and NEW themselves
-// by default, names the target's row before or after the change. Naming OLD
-// or NEW twice is refused with 42601, and a name the statement already uses
-// with 42712. A rule's OLD and NEW are in the namespace of each action but an
-// INSERT, so they keep their names there.
-//
-// pg: src/backend/parser/analyze.c — transformReturningClause, transformInsertStmt
-func (c *Catalog) bindReturningClause(b *ruleBindings, stmt nodes.Node, targetOID uint32, ctx, parent *ruleEvalContext) error {
-	rc := dmlReturningClause(stmt)
-	if rc == nil {
-		return nil
+// dmlReturningClause is the RETURNING clause of an INSERT, UPDATE, DELETE or
+// MERGE, nil for another statement or one without RETURNING.
+func dmlReturningClause(n nodes.Node) *nodes.ReturningClause {
+	switch v := n.(type) {
+	case *nodes.InsertStmt:
+		return v.ReturningClause
+	case *nodes.UpdateStmt:
+		return v.ReturningClause
+	case *nodes.DeleteStmt:
+		return v.ReturningClause
+	case *nodes.MergeStmt:
+		return v.ReturningClause
 	}
-	retCtx := &ruleEvalContext{}
-	if ctx != nil {
-		*retCtx = *ctx
-	}
-	_, isInsert := stmt.(*nodes.InsertStmt)
-	if isInsert {
-		retCtx.scope = make(map[string]ruleScopeEntry)
-		retCtx.scopeOrder = nil
-		if rv := stmt.(*nodes.InsertStmt).Relation; rv != nil && ctx != nil {
-			name := rv.Relname
-			if rv.Alias != nil && rv.Alias.Aliasname != "" {
-				name = rv.Alias.Aliasname
-			}
-			if se, ok := ctx.scope[name]; ok {
-				retCtx.scope[name] = se
-				retCtx.scopeOrder = []string{name}
-			}
-		}
-		retCtx.hideRuleOldNew = true
-	}
-	if c.returningOldNew() {
-		ruleOldNew := b.ownerRelOID != 0 && parent != nil && parent.ruleAction && !isInsert
-		taken := func(name string) bool {
-			if _, ok := retCtx.scope[name]; ok {
-				return true
-			}
-			if _, ok := retCtx.returning[name]; ok {
-				return true
-			}
-			return ruleOldNew && (name == "old" || name == "new")
-		}
-		retCtx.returning = make(map[string]ruleScopeEntry)
-		add := func(name string) {
-			retCtx.returning[name] = ruleScopeEntry{relOID: targetOID, hasAlias: true, alias: name}
-		}
-		var oldAlias, newAlias string
-		if rc.Options != nil {
-			for _, item := range rc.Options.Items {
-				opt, ok := item.(*nodes.ReturningOption)
-				if !ok {
-					continue
-				}
-				switch opt.Option {
-				case nodes.RETURNING_OPTION_OLD:
-					if oldAlias != "" && !c.snapshot {
-						return errReturningOptionRepeated("OLD")
-					}
-					oldAlias = opt.Value
-				case nodes.RETURNING_OPTION_NEW:
-					if newAlias != "" && !c.snapshot {
-						return errReturningOptionRepeated("NEW")
-					}
-					newAlias = opt.Value
-				}
-				if taken(opt.Value) && !c.snapshot {
-					return &Error{
-						Code:    CodeDuplicateAlias,
-						Message: fmt.Sprintf("table name %q specified more than once", opt.Value),
-					}
-				}
-				add(opt.Value)
-			}
-		}
-		if oldAlias == "" && !taken("old") {
-			add("old")
-		}
-		if newAlias == "" && !taken("new") {
-			add("new")
-		}
-	}
-	return c.bindAndValidateReturningList(b, rc.Exprs, targetOID, retCtx)
-}
-
-// errReturningOptionRepeated is transformReturningClause's refusal of OLD or
-// NEW named twice in RETURNING WITH (...).
-func errReturningOptionRepeated(kind string) error {
-	return &Error{Code: CodeSyntaxError, Message: kind + " cannot be specified multiple times"}
-}
-
-// ruleOldNewVisible reports whether name, qualifying a column at ctx, is the
-// rule's OLD or NEW: a name there (ruleOldNewName), with no RETURNING alias
-// of that name nearer and no INSERT's RETURNING list or ON CONFLICT clause
-// hiding it. A reference it finds is recorded, for transformRuleStmt's check
-// that the action reads only what its event allows (checkRuleActionOldNew).
-func (b *ruleBindings) ruleOldNewVisible(ctx *ruleEvalContext, name string) bool {
-	if !b.ruleOldNewName(name) {
-		return false
-	}
-	for cur := ctx; cur != nil; cur = cur.outer {
-		if cur.hideRuleOldNew {
-			return false
-		}
-		if _, ok := cur.returning[name]; ok {
-			return false
-		}
-	}
-	if strings.EqualFold(name, "old") {
-		b.oldRefs++
-	} else {
-		b.newRefs++
-	}
-	return true
-}
-
-// ruleOldNewName reports whether name is the rule's OLD or NEW where the
-// bindings are: in an action both are in the namespace whatever the event,
-// and the event decides only afterwards which the action may read; in the
-// rule's WHERE only the ones the event has are.
-//
-// pg: src/backend/parser/parse_utilcmd.c — transformRuleStmt
-func (b *ruleBindings) ruleOldNewName(name string) bool {
-	if b == nil || b.ownerRelOID == 0 {
-		return false
-	}
-	isOld, isNew := strings.EqualFold(name, "old"), strings.EqualFold(name, "new")
-	if b.inRuleAction {
-		return isOld || isNew
-	}
-	return (isOld && b.allowOld) || (isNew && b.allowNew)
-}
-
-// deparseReturningClause prints a RETURNING clause as get_returning_clause
-// does: WITH (...) names OLD's and NEW's aliases only where they are not
-// old and new, OLD first.
-//
-// pg: src/backend/utils/adt/ruleutils.c — get_returning_clause
-func (d *ruleDeparser) deparseReturningClause(rc *nodes.ReturningClause) string {
-	if rc == nil || rc.Exprs == nil || len(rc.Exprs.Items) == 0 {
-		return ""
-	}
-	var oldAlias, newAlias string
-	if rc.Options != nil {
-		for _, item := range rc.Options.Items {
-			opt, ok := item.(*nodes.ReturningOption)
-			if !ok {
-				continue
-			}
-			switch {
-			case opt.Option == nodes.RETURNING_OPTION_OLD && oldAlias == "":
-				oldAlias = opt.Value
-			case opt.Option == nodes.RETURNING_OPTION_NEW && newAlias == "":
-				newAlias = opt.Value
-			}
-		}
-	}
-	var with []string
-	if oldAlias != "" && oldAlias != "old" {
-		with = append(with, "OLD AS "+quoteIdentifier(oldAlias))
-	}
-	if newAlias != "" && newAlias != "new" {
-		with = append(with, "NEW AS "+quoteIdentifier(newAlias))
-	}
-	var b strings.Builder
-	b.WriteString(" RETURNING ")
-	if len(with) > 0 {
-		b.WriteString("WITH (")
-		b.WriteString(strings.Join(with, ", "))
-		b.WriteString(") ")
-	}
-	b.WriteString(d.deparseTargetList(rc.Exprs))
-	return b.String()
+	return nil
 }
 
 // ReturningRowNames returns the names the RETURNING list of stmt, an
@@ -332,6 +161,20 @@ func RangeRefname(item nodes.Node) string {
 			return v.Alias.Aliasname
 		}
 	default:
+	}
+	return ""
+}
+
+func singleRangeFuncName(fnItem nodes.Node) string {
+	expr := fnItem
+	if pair, ok := fnItem.(*nodes.List); ok && len(pair.Items) > 0 {
+		expr = pair.Items[0]
+	}
+	if fc, ok := expr.(*nodes.FuncCall); ok && fc != nil && fc.Funcname != nil && len(fc.Funcname.Items) > 0 {
+		return stringVal(fc.Funcname.Items[len(fc.Funcname.Items)-1])
+	}
+	if name := figureColName(expr); name != "" && name != "?column?" {
+		return name
 	}
 	return ""
 }

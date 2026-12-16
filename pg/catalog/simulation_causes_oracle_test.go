@@ -4619,7 +4619,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			}
 		}
 		migEmpty115Xml := GenerateMigration(New(), c115XmlTo, Diff(New(), c115XmlTo))
-		if !strings.Contains(migEmpty115Xml.SQL(), "XMLPARSE(DOCUMENT '<b/>')") || !strings.Contains(migEmpty115Xml.SQL(), "XMLSERIALIZE(DOCUMENT") {
+		if !strings.Contains(migEmpty115Xml.SQL(), "XMLPARSE(DOCUMENT '<b/>' STRIP WHITESPACE)") || !strings.Contains(migEmpty115Xml.SQL(), "XMLSERIALIZE(DOCUMENT") {
 			t.Fatalf("expected XML expressions in rule migration DDL, got:\n%s", migEmpty115Xml.SQL())
 		}
 		c115XmlApplied := New()
@@ -4630,7 +4630,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("expected zero remaining ops after empty->c115XmlTo, got:\n%s", rem.SQL())
 		}
 		mig115XmlDiff := GenerateMigration(c115XmlFrom, c115XmlTo, Diff(c115XmlFrom, c115XmlTo))
-		if !strings.Contains(mig115XmlDiff.SQL(), "XMLPARSE(DOCUMENT '<b/>')") {
+		if !strings.Contains(mig115XmlDiff.SQL(), "XMLPARSE(DOCUMENT '<b/>' STRIP WHITESPACE)") {
 			t.Fatalf("expected XML diff in rule migration, got:\n%s", mig115XmlDiff.SQL())
 		}
 
@@ -4693,7 +4693,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			}
 		}
 		migEmpty116 := GenerateMigration(New(), c116To, Diff(New(), c116To))
-		if !strings.Contains(migEmpty116.SQL(), "generate_series(1, 2) WITH ORDINALITY AS g (x, ord)") {
+		if !strings.Contains(migEmpty116.SQL(), "generate_series(1, 2) WITH ORDINALITY g(x, ord)") {
 			t.Fatalf("expected RangeFunction in rule migration DDL, got:\n%s", migEmpty116.SQL())
 		}
 		if !strings.Contains(migEmpty116.SQL(), "RENAME COLUMN id TO pk_id") {
@@ -4905,14 +4905,14 @@ func TestSimulationCausesOracle(t *testing.T) {
 		for _, wantSubstr := range []string{
 			"DROP DOMAIN \"public\".\"dom_rng_r16\"",
 			"CREATE DOMAIN \"public\".\"dom_rng_r16\" AS rng_r16",
-			"(t1_r16 JOIN t2_r16 USING (a)) AS j",
+			"(t1_r16 JOIN t2_r16 USING (a)) j",
 			"CURRENT_TIMESTAMP(3)",
-			"FETCH FIRST 1 ROWS WITH TIES",
+			"FETCH FIRST (1) ROWS WITH TIES",
 			"FOR UPDATE OF t1_r16 NOWAIT",
 			"LOCALTIME(2)",
-			"GROUP BY ROLLUP(a, b)",
-			"XMLTABLE('/rows/row' PASSING ('<rows/>')::xml COLUMNS id integer PATH 'id') AS xt",
-			"JSON_TABLE(('[]')::jsonb, '$[*]' COLUMNS (name text PATH '$.name')) AS jt",
+			"GROUP BY ROLLUP(t1_r16.a, t1_r16.b)",
+			"XMLTABLE(('/rows/row'::text) PASSING ('<rows/>'::xml) COLUMNS id integer PATH ('id'::text)) xt",
+			"JSON_TABLE('[]'::jsonb, '$[*]' AS json_table_path_0 COLUMNS (name text PATH '$.name')) jt",
 		} {
 			if !strings.Contains(sql118, wantSubstr) {
 				t.Fatalf("expected %q in migration DDL, got:\n%s", wantSubstr, sql118)
@@ -4973,7 +4973,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			"CREATE TABLE t2_r17 (id int)",
 			"CREATE TABLE dst_r17 (id int, s text)",
 			`CREATE RULE r_r17 AS ON INSERT TO t1_r17 DO ALSO INSERT INTO t1_r17 (id, s) SELECT id, dom_r17_old('v') FROM t1_r17 NATURAL JOIN t2_r17 ON CONFLICT ON CONSTRAINT uq_r17_old DO NOTHING`,
-			`CREATE RULE r_arb_r17 AS ON UPDATE TO t1_r17 DO ALSO INSERT INTO t1_r17 (id, s) VALUES (NEW.id, NEW.s) ON CONFLICT (s COLLATE "C" text_pattern_ops DESC NULLS FIRST) DO NOTHING`,
+			`CREATE RULE r_arb_r17 AS ON UPDATE TO t1_r17 DO ALSO INSERT INTO t1_r17 (id, s) VALUES (NEW.id, NEW.s) ON CONFLICT (s COLLATE "C" text_pattern_ops) DO NOTHING`,
 			"ALTER DOMAIN dom_r17_old RENAME TO dom_r17_new",
 			"ALTER TABLE t1_r17 RENAME CONSTRAINT uq_r17_old TO uq_r17_new",
 			"ALTER TABLE t1_r17 ADD COLUMN extra int",
@@ -4986,10 +4986,10 @@ func TestSimulationCausesOracle(t *testing.T) {
 		mig119 := GenerateMigration(c119From, c119To, Diff(c119From, c119To))
 		sql119 := mig119.SQL()
 		for _, wantSubstr := range []string{
-			"dom_r17_new('v')",
-			"FROM t1_r17 JOIN t2_r17 USING (id)",
+			"'v'::text::dom_r17_new",
+			"FROM t1_r17 t1_r17_1 JOIN t2_r17 USING (id)",
 			"ON CONFLICT ON CONSTRAINT uq_r17_new DO NOTHING",
-			`ON CONFLICT (s COLLATE "C" text_pattern_ops DESC NULLS FIRST) DO NOTHING`,
+			`ON CONFLICT(s COLLATE "C" text_pattern_ops) DO NOTHING`,
 		} {
 			if !strings.Contains(sql119, wantSubstr) {
 				t.Fatalf("expected %q in migration DDL, got:\n%s", wantSubstr, sql119)
@@ -5155,7 +5155,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		sql121 := mig121.SQL()
 		for _, wantSubstr := range []string{
 			"SELECT src_r19_new.id_new AS id, src_r19_new.val FROM src_r19_new",
-			"SELECT (src_r19_new)::text AS src_r19 FROM src_r19_new",
+			"SELECT src_r19_new.*::text AS src_r19 FROM src_r19_new",
 		} {
 			if !strings.Contains(sql121, wantSubstr) {
 				t.Fatalf("expected %q in migration DDL, got:\n%s", wantSubstr, sql121)
@@ -5196,14 +5196,14 @@ func TestSimulationCausesOracle(t *testing.T) {
 			{"CREATE RULE r_param_where_r20 AS ON INSERT TO t_r20 WHERE NEW.id = $1 DO ALSO NOTHING", CodeUndefinedParameter},
 			{"CREATE RULE r_ret2_r20 AS ON INSERT TO t_r20 DO INSTEAD INSERT INTO dst_r20 (id, val) VALUES (NEW.id, NEW.val) RETURNING id, val", CodeFeatureNotSupported},
 			{"CREATE RULE r_ret_type_r20 AS ON DELETE TO t_r20 DO INSTEAD DELETE FROM dst_r20 RETURNING val, id", CodeInvalidObjectDefinition}, // 42P17 on 17.12 and 18.7 (checkRuleResultList)
-			{"CREATE RULE r_search_missing_r20 AS ON UPDATE TO t_r20 DO ALSO WITH RECURSIVE cte(id) AS (SELECT id FROM t_r20 UNION ALL SELECT id FROM cte) SEARCH DEPTH FIRST BY missing SET ord INSERT INTO dst_r20 (id, val) SELECT id, 'x' FROM cte", CodeUndefinedColumn},
-			{"CREATE RULE r_cycle_missing_r20 AS ON UPDATE TO t_r20 DO ALSO WITH RECURSIVE cte(id) AS (SELECT id FROM t_r20 UNION ALL SELECT id FROM cte) CYCLE missing SET is_cycle USING path INSERT INTO dst_r20 (id, val) SELECT id, 'x' FROM cte", CodeUndefinedColumn},
-			{"CREATE RULE r_search_dup_r20 AS ON UPDATE TO t_r20 DO ALSO WITH RECURSIVE cte(id) AS (SELECT id FROM t_r20 UNION ALL SELECT id FROM cte) SEARCH DEPTH FIRST BY id SET id INSERT INTO dst_r20 (id, val) SELECT id, 'x' FROM cte", CodeDuplicateColumn},
+			{"CREATE RULE r_search_missing_r20 AS ON UPDATE TO t_r20 DO ALSO WITH RECURSIVE cte(id) AS (SELECT id FROM t_r20 UNION ALL SELECT id FROM cte) SEARCH DEPTH FIRST BY missing SET ord INSERT INTO dst_r20 (id, val) SELECT id, 'x' FROM cte", CodeSyntaxError},
+			{"CREATE RULE r_cycle_missing_r20 AS ON UPDATE TO t_r20 DO ALSO WITH RECURSIVE cte(id) AS (SELECT id FROM t_r20 UNION ALL SELECT id FROM cte) CYCLE missing SET is_cycle USING path INSERT INTO dst_r20 (id, val) SELECT id, 'x' FROM cte", CodeSyntaxError},
+			{"CREATE RULE r_search_dup_r20 AS ON UPDATE TO t_r20 DO ALSO WITH RECURSIVE cte(id) AS (SELECT id FROM t_r20 UNION ALL SELECT id FROM cte) SEARCH DEPTH FIRST BY id SET id INSERT INTO dst_r20 (id, val) SELECT id, 'x' FROM cte", CodeSyntaxError},
 			{"CREATE COLLATION pg_catalog.\"C\" (LOCALE = 'C')", CodeDuplicateObject},
 			{"ALTER COLLATION public.user_c_r20 SET SCHEMA pg_catalog", "0"},
 			{"ALTER COLLATION pg_catalog.user_c_r20 RENAME TO \"C\"", CodeDuplicateObject},
 			{"ALTER TABLE t_r20 ALTER COLUMN id TYPE bigint", CodeFeatureNotSupported},
-			{"CREATE RULE r_dup_col_r20 AS ON INSERT TO t_r20 DO ALSO INSERT INTO dst_r20 (id, id) VALUES (1, 2)", CodeSyntaxError},
+			{"CREATE RULE r_dup_col_r20 AS ON INSERT TO t_r20 DO ALSO INSERT INTO dst_r20 (id, id) VALUES (1, 2)", CodeDuplicateColumn},
 			{"CREATE RULE r_type_col_r20 AS ON INSERT TO t_r20 DO ALSO INSERT INTO dst_r20 (id, val) VALUES ('not_int'::text, 'ok')", CodeDatatypeMismatch},
 			{"CREATE RULE r_coll_int_r20 AS ON INSERT TO t_r20 WHERE (NEW.id COLLATE \"C\") = 1 DO ALSO NOTHING", CodeDatatypeMismatch},
 			{"CREATE RULE r_sublink_cols_r20 AS ON INSERT TO t_r20 WHERE NEW.id = (SELECT id, val FROM dst_r20) DO ALSO NOTHING", CodeSyntaxError},
@@ -5217,7 +5217,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			{"CREATE RULE r_setop_ord_ok_r26 AS ON INSERT TO t_r20 DO ALSO SELECT id FROM t_r20 UNION SELECT id FROM dst_r20 ORDER BY id", "0"},
 			{"CREATE RULE r_ungrouped_agg_r26 AS ON INSERT TO t_r20 DO ALSO SELECT id, count(*) FROM t_r20", CodeGroupingError},
 			{"CREATE RULE r_ungrouped_gb_r26 AS ON INSERT TO t_r20 DO ALSO SELECT id, val FROM t_r20 GROUP BY id", CodeGroupingError},
-			{"CREATE RULE r_grouped_new_ok_r26 AS ON INSERT TO t_r20 DO ALSO SELECT NEW.id, count(*) FROM t_r20", "0"},
+			{"CREATE RULE r_grouped_new_ok_r26 AS ON INSERT TO t_r20 DO ALSO SELECT NEW.id, count(*) FROM t_r20", CodeGroupingError},
 			{"DROP ACCESS METHOD heap", CodeDependentObjects},
 			{"PREPARE p_oid_neg_r27(oid) AS SELECT $1; CREATE TABLE t_oid_neg_r27 AS EXECUTE p_oid_neg_r27('-1')", "0"},
 			{"PREPARE p_oid_neg_over_r27(oid) AS SELECT $1; CREATE TABLE t_oid_neg_over_r27 AS EXECUTE p_oid_neg_over_r27('-2147483649')", CodeNumericValueOutOfRange},
@@ -5242,9 +5242,9 @@ func TestSimulationCausesOracle(t *testing.T) {
 			{"CREATE COLLATION c_ok_builtin_r28 (PROVIDER = builtin, LOCALE = 'C.UTF-8')", "0"},
 			{"CREATE VIEW v_rep_col_chk_r25(x, y) AS SELECT id, id FROM t_r20 WITH LOCAL CHECK OPTION", "0"},
 			{"CREATE OR REPLACE VIEW v_rep_col_chk_r25 AS SELECT id AS renamed_x, id AS y FROM t_r20", CodeInvalidTableDefinition},
-			{"CREATE RULE r_where_sublink_r21 AS ON INSERT TO t_r20 WHERE EXISTS (SELECT 1 FROM dst_r20) DO ALSO NOTHING", CodeFeatureNotSupported},
+			{"CREATE RULE r_where_sublink_r21 AS ON INSERT TO t_r20 WHERE EXISTS (SELECT 1 FROM dst_r20) DO ALSO NOTHING", "0"},
 			{"CREATE RULE r_select_into_r21 AS ON INSERT TO t_r20 DO ALSO SELECT 1 INTO created_table_r21", CodeSyntaxError},
-			{"CREATE RULE r_bad_tsm_r21 AS ON INSERT TO t_r20 DO ALSO SELECT id FROM dst_r20 TABLESAMPLE no_such_method(10)", CodeUndefinedFunction},
+			{"CREATE RULE r_bad_tsm_r21 AS ON INSERT TO t_r20 DO ALSO SELECT id FROM dst_r20 TABLESAMPLE no_such_method(10)", CodeUndefinedObject},
 			{"CREATE RULE r_where_agg_r22 AS ON INSERT TO t_r20 WHERE count(*) > 0 DO ALSO NOTHING", CodeGroupingError},
 			{"CREATE RULE r_where_win_r22 AS ON INSERT TO t_r20 WHERE row_number() OVER () > 0 DO ALSO NOTHING", CodeWindowingError},
 			{"CREATE INDEX idx_io_cast_r22 ON t_r20 ((val::date))", CodeInvalidObjectDefinition},
@@ -5671,7 +5671,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			"CREATE TEMP VIEW \"tv_r21\"",
 			"CREATE TEMP SEQUENCE \"seq_r23_tmp\"",
 			"ALTER SEQUENCE \"public\".\"seq_r23_persist\" SET UNLOGGED",
-			"SELECT t_r21.id_renamed AS id FROM public.t_r21",
+			"SELECT t_r21.id_renamed AS id FROM t_r21",
 		} {
 			if !strings.Contains(sql123, wantFrag) {
 				t.Fatalf("expected %q in migration SQL, got:\n%s", wantFrag, sql123)

@@ -422,8 +422,8 @@ func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
 		copy(paramTypes, argTypes)
 		var resultCols []preparedResultCol
 		var hasResultCols bool
-		if sel, isSel := s.Query.(*nodes.SelectStmt); isSel {
-			q, err := c.analyzeSelectStmtWithOptions(sel, AnalyzeOptions{ParamTypes: paramTypes})
+		if s.Query != nil {
+			q, err := c.analyzeStmt(s.Query, AnalyzeOptions{ParamTypes: paramTypes})
 			if err != nil {
 				return err
 			}
@@ -438,25 +438,13 @@ func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
 					}
 				}
 			}
-			if q != nil {
+			if q.DML == nil {
 				hasResultCols = true
-				for _, te := range nonJunkTargetEntries(q.TargetList) {
+				for _, te := range q.output() {
 					resultCols = append(resultCols, preparedResultCol{
 						TypeOID: te.Expr.exprType(),
 						TypeMod: te.Expr.exprTypMod(),
 					})
-				}
-			}
-		} else if s.Query != nil {
-			if err := c.validatePreparedDMLStmt(s.Query, paramTypes, fixedParams); err != nil {
-				return err
-			}
-			for i := range paramTypes {
-				if (paramTypes[i] == 0 || paramTypes[i] == UNKNOWNOID) && !c.snapshot {
-					return &Error{
-						Code:    CodeIndeterminateDatatype,
-						Message: fmt.Sprintf("could not determine data type of parameter $%d", i+1),
-					}
 				}
 			}
 		}
@@ -584,134 +572,26 @@ func maxParamRefInNode(node nodes.Node) int {
 	return v.max
 }
 
-func collectQueryParamTypes(q *Query, paramTypes []uint32, fixedParams ...bool) error {
-	if q == nil || len(paramTypes) == 0 {
-		return nil
-	}
-	isFixed := len(fixedParams) > 0 && fixedParams[0]
-	var firstErr error
-	setParamType := func(num int, typ uint32) {
-		if firstErr != nil || num <= 0 || num > len(paramTypes) || typ == 0 || typ == UNKNOWNOID {
-			return
-		}
-		if paramTypes[num-1] == 0 || paramTypes[num-1] == UNKNOWNOID {
-			paramTypes[num-1] = typ
-		} else if !isFixed && paramTypes[num-1] != typ {
-			firstErr = &Error{
-				Code:    CodeAmbiguousParameter,
-				Message: fmt.Sprintf("could not determine data type of parameter $%d", num),
-			}
-		}
-	}
-	var scanExpr func(e AnalyzedExpr)
-	scanExpr = func(e AnalyzedExpr) {
-		if e == nil {
-			return
-		}
-		WalkAnalyzedExpr(e, func(n AnalyzedExpr) bool {
-			switch v := n.(type) {
-			case *ParamExpr:
-				setParamType(v.ParamNum, v.ParamType)
-			case *BoolExprQ:
-				for _, a := range v.Args {
-					if pe, ok := a.(*ParamExpr); ok {
-						setParamType(pe.ParamNum, BOOLOID)
-					}
-				}
-			case *BooleanTestExpr:
-				if pe, ok := v.Arg.(*ParamExpr); ok {
-					setParamType(pe.ParamNum, BOOLOID)
-				}
-			case *SubLinkExpr:
-				if pe, ok := v.TestExpr.(*ParamExpr); ok && v.SubQuery != nil {
-					for _, te := range v.SubQuery.TargetList {
-						if te != nil && !te.ResJunk && te.Expr != nil {
-							setParamType(pe.ParamNum, te.Expr.exprType())
-							break
-						}
-					}
-				}
-				scanExpr(v.TestExpr)
-				if err := collectQueryParamTypes(v.SubQuery, paramTypes, isFixed); err != nil && firstErr == nil {
-					firstErr = err
-				}
-				return false
-			}
+// collectQueryParamTypes sets the type of each parameter without one to what
+// a use of it in q gives, and refuses a parameter its uses give two types.
+//
+// pg: src/backend/parser/parse_param.c — variable_coerce_param_hook
+func collectQueryParamTypes(q *Query, paramTypes []uint32, fixed bool) error {
+	var err error
+	walkQueryLevels(q, 0, func(e AnalyzedExpr, _ int) bool {
+		p, ok := e.(*ParamExpr)
+		if !ok || p.ParamNum < 1 || p.ParamNum > len(paramTypes) || p.ParamType == 0 || p.ParamType == UNKNOWNOID {
 			return true
-		})
-	}
-	scanBoolQual := func(e AnalyzedExpr) {
-		if pe, ok := e.(*ParamExpr); ok {
-			setParamType(pe.ParamNum, BOOLOID)
 		}
-		scanExpr(e)
-	}
-	scanLimitExpr := func(e AnalyzedExpr) {
-		if pe, ok := e.(*ParamExpr); ok {
-			setParamType(pe.ParamNum, INT8OID)
+		switch known := &paramTypes[p.ParamNum-1]; {
+		case *known == 0 || *known == UNKNOWNOID:
+			*known = p.ParamType
+		case !fixed && *known != p.ParamType && err == nil:
+			err = &Error{Code: CodeAmbiguousParameter, Message: fmt.Sprintf("could not determine data type of parameter $%d", p.ParamNum)}
 		}
-		scanExpr(e)
-	}
-	var scanJoin func(jn JoinNode)
-	scanJoin = func(jn JoinNode) {
-		switch j := jn.(type) {
-		case *JoinExprNode:
-			scanJoin(j.Left)
-			scanJoin(j.Right)
-			scanBoolQual(j.Quals)
-		}
-	}
-	for _, cte := range q.CTEList {
-		if err := collectQueryParamTypes(cte.Query, paramTypes, isFixed); err != nil && firstErr == nil {
-			firstErr = err
-		}
-	}
-	for _, rte := range q.RangeTable {
-		if rte.Subquery != nil {
-			if err := collectQueryParamTypes(rte.Subquery, paramTypes, isFixed); err != nil && firstErr == nil {
-				firstErr = err
-			}
-		}
-		for _, fe := range rte.FuncExprs {
-			scanExpr(fe)
-		}
-		for _, row := range rte.ValuesLists {
-			for _, e := range row {
-				scanExpr(e)
-			}
-		}
-		if rte.Tablesample != nil {
-			for _, a := range rte.Tablesample.Args {
-				scanExpr(a)
-			}
-			scanExpr(rte.Tablesample.Repeatable)
-		}
-	}
-	for _, te := range q.TargetList {
-		scanExpr(te.Expr)
-	}
-	if q.JoinTree != nil {
-		for _, fn := range q.JoinTree.FromList {
-			scanJoin(fn)
-		}
-		scanBoolQual(q.JoinTree.Quals)
-	}
-	scanBoolQual(q.HavingQual)
-	scanLimitExpr(q.LimitCount)
-	scanLimitExpr(q.LimitOffset)
-	for _, wc := range q.WindowClause {
-		if wc != nil {
-			scanExpr(wc.StartOffset)
-			scanExpr(wc.EndOffset)
-		}
-	}
-	if err := collectQueryParamTypes(q.LArg, paramTypes, isFixed); err != nil && firstErr == nil {
-		firstErr = err
-	}
-	if err := collectQueryParamTypes(q.RArg, paramTypes, isFixed); err != nil && firstErr == nil {
-		firstErr = err
-	}
-	return firstErr
+		return true
+	})
+	return err
 }
 
 func (c *Catalog) validateAndFormatCollationDef(def *nodes.List) (string, error) {

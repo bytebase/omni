@@ -79,6 +79,13 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 	if err != nil {
 		return err
 	}
+	// pg: src/backend/parser/analyze.c — transformCreateTableAsStmt
+	if nodes.ObjectType(stmt.Objtype) == nodes.OBJECT_MATVIEW && analyzedQuery.hasModifyingCTE() {
+		return &Error{
+			Code:    CodeFeatureNotSupported,
+			Message: "materialized views must not use data-modifying statements in WITH",
+		}
+	}
 	if execPrep != nil && execPrep.hasResultCols && analyzedQuery != nil && !c.snapshot {
 		outEntries := nonJunkTargetEntries(analyzedQuery.TargetList)
 		if len(outEntries) != len(execPrep.resultCols) {
@@ -300,7 +307,7 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 
 	// Record dependencies on source tables.
 	// pg: src/backend/catalog/dependency.c — recordDependencyOnExpr
-	c.recordViewDepsQ(relOID, analyzedQuery)
+	c.recordQueryDeps('r', relOID, analyzedQuery)
 
 	return nil
 }

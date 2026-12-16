@@ -924,3 +924,57 @@ SELECT JSON_ARRAY(SELECT a, c FROM t) AS x
 SELECT JSON_ARRAY(SELECT JSON_ARRAY(SELECT JSON_ARRAY(SELECT 1))) AS x
 WITH RECURSIVE x(a) AS (SELECT 1 UNION ALL SELECT a + 1 FROM x) CYCLE a SET c USING p SELECT a, c FROM x
 WITH RECURSIVE x(a) AS (SELECT 1 UNION ALL SELECT a + 1 FROM x) SEARCH BREADTH FIRST BY a SET o CYCLE a SET c USING p SELECT a, NOT c AS d FROM x ORDER BY o
+SELECT a FROM t FOR UPDATE
+SELECT t.a FROM t JOIN u ON u.a = t.a FOR SHARE NOWAIT
+SELECT s.a, u.z FROM (SELECT a FROM t) s, u FOR UPDATE SKIP LOCKED
+SELECT t.a FROM t, u FOR UPDATE OF t, u FOR SHARE OF t NOWAIT
+SELECT t.a FROM t, generate_series(1, 2) g FOR UPDATE
+SELECT 1 AS x FOR UPDATE
+SELECT a[1] AS x FROM t
+SELECT b[1] AS x FROM t
+SELECT last_value AS x FROM sq
+SELECT arr[1][2], arr[1:2][3], arr[:2], arr[1:][2:3], (arr[1:2])[1] FROM t
+SELECT j['a']['b'], j['a'][1], j[a], j['a':'b'] FROM t
+SELECT j['a']['b'] AS x, j['a'][1] AS y, j[a] AS z FROM t
+SELECT (ARRAY[1, 2])[1] AS x, (string_to_array(b, ','))[a] AS y FROM t
+SELECT arr[1.6] AS x FROM t
+SELECT indkey[0] AS x FROM pg_index
+SELECT JSON_ARRAY(SELECT a FROM t UNION SELECT c FROM t) AS x
+SELECT posint('3') AS x, posint(a) AS y, lsn_d(b) AS z FROM t
+SELECT date('2020-01-01') AS x, text(5) AS y, text('a') AS z, name('n') AS n, bool('t') AS b, varchar(b) AS v FROM t
+SELECT int4(d) AS x, int8(a) AS y, float8(a) AS z, numeric(a) AS n, text(a) AS t, oid(a) AS o FROM t
+SELECT mood('happy') AS x, mood(b) AS y, text(m) AS z FROM lt, t
+SELECT mood('nope') AS x
+SELECT addr('(a,1)') AS x
+SELECT text(t) AS x FROM t
+SELECT pg_catalog.date(ts) AS x, pg_catalog.text(a) AS y FROM t
+SELECT int4range('[1,2)') AS x, regclass('t') AS y
+SELECT posint(1, 2) AS x
+SELECT nosuch(1) AS x
+SELECT '3'::posint AS x, NULL::posint AS y, 'v'::lsn_d AS z, CAST('4' AS posint) + 1 AS w
+SELECT dm = '3' AS x, l = 'v' AS y FROM lt
+SELECT CASE WHEN a = 1 THEN dm ELSE '3' END AS x, COALESCE(dm, '3') AS y FROM lt, t
+SELECT NULL::int::text AS x, NULL::varchar(3) AS y, NULL::numeric(5,2) AS z
+SELECT a FROM otherdb.public.t
+SELECT ' public . t '::regclass AS r
+SELECT ' T '::regclass AS r
+SELECT ' "Mixed" '::regclass AS r
+SELECT 'public. "Mixed"'::regclass AS r
+SELECT 't q'::regclass AS r
+SELECT ''::regclass AS r
+SELECT '  '::regclass AS r
+SELECT 't.'::regclass AS r
+SELECT '.t'::regclass AS r
+SELECT '""'::regclass AS r
+SELECT '"t'::regclass AS r
+SELECT '"t"x'::regclass AS r
+SELECT 'a.b.c.d'::regclass AS r
+SELECT ' - '::regclass AS r
+SELECT ' 12 '::regclass AS r
+SELECT 't"a"'::regclass AS r
+SELECT '1a'::regclass AS r
+SELECT 'other.public.t'::regclass AS r
+SELECT 's2 .t'::regclass AS r
+SELECT 'TÉ'::regclass AS r
+SELECT E'\tpublic\n.\tt\n'::regclass AS r
+SELECT nextval(' public . sq ') AS r

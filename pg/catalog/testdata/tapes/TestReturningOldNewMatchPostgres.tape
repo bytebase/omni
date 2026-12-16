@@ -43,7 +43,8 @@
 | RETURNS integer
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE t SET a = (t.a + 1) RETURNING old.a;
+|  UPDATE t SET a = (t.a + 1)
+|    RETURNING old.a;
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -119,7 +120,8 @@
 | RETURNS integer
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE t SET a = (t.a + 1) RETURNING WITH (OLD AS o, NEW AS n) (o.a + n.a);
+|  UPDATE t SET a = (t.a + 1)
+|    RETURNING WITH (OLD AS o, NEW AS n) (o.a + n.a);
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -195,7 +197,8 @@
 | RETURNS integer
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE t SET a = (t.a + 1) RETURNING WITH (OLD AS o, NEW AS n) (o.a + n.a);
+|  UPDATE t SET a = (t.a + 1)
+|    RETURNING WITH (OLD AS o, NEW AS n) (o.a + n.a);
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -272,7 +275,9 @@
 | RETURNS SETOF t
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  DELETE FROM t RETURNING old.a, old.b;
+|  DELETE FROM t
+|    RETURNING old.a,
+|      old.b;
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -350,7 +355,9 @@
 | RETURNS SETOF t
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE t AS x SET a = 1 RETURNING WITH (NEW AS "N e") "N e".a, "N e".b;
+|  UPDATE t AS x SET a = 1
+|    RETURNING WITH (NEW AS "N e") "N e".a,
+|      "N e".b;
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -427,7 +434,8 @@
 | RETURNS t
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE t SET a = 1 RETURNING old;
+|  UPDATE t SET a = 1
+|    RETURNING old.*::t AS old;
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -504,7 +512,9 @@
 | RETURNS integer
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  INSERT INTO t VALUES (1) RETURNING new.a;
+|  INSERT INTO t (a)
+|    VALUES (1)
+|    RETURNING new.a;
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -582,7 +592,9 @@
 | RETURNS integer
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  INSERT INTO t VALUES (1) ON CONFLICT DO NOTHING RETURNING old.a;
+|  INSERT INTO t (a)
+|    VALUES (1) ON CONFLICT DO NOTHING
+|    RETURNING old.a;
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -667,7 +679,12 @@
 | RETURNS integer
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  MERGE INTO t USING u ON (t.a = u.a) WHEN MATCHED THEN DELETE RETURNING WITH (OLD AS o) o.a;
+|  MERGE INTO t
+|     USING u
+|     ON (t.a = u.a)
+|     WHEN MATCHED
+|      THEN DELETE
+|    RETURNING WITH (OLD AS o) o.a;
 | END;
 | CREATE VIEW "public"."v" AS  SELECT a,
 |     b
@@ -760,7 +777,12 @@
 | RETURNS text
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  MERGE INTO t USING u AS old ON (t.a = old.a) WHEN MATCHED THEN UPDATE SET b = 'q' RETURNING old.c;
+|  MERGE INTO t
+|     USING u old
+|     ON (t.a = old.a)
+|     WHEN MATCHED
+|      THEN UPDATE SET b = 'q'::text
+|    RETURNING old.c;
 | END;
 | CREATE VIEW "public"."v" AS  SELECT a,
 |     b
@@ -844,7 +866,8 @@
 | RETURNS integer
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE t SET a = 1 RETURNING WITH (NEW AS old) old.a;
+|  UPDATE t SET a = 1
+|    RETURNING WITH (NEW AS old) old.a;
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -920,7 +943,8 @@
 | RETURNS text
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE t SET a = 1 RETURNING WITH (OLD AS "select") "select".b;
+|  UPDATE t SET a = 1
+|    RETURNING WITH (OLD AS "select") "select".b;
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -996,7 +1020,8 @@
 | RETURNS integer
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE t SET a = 1 RETURNING (SELECT old.a) AS a;
+|  UPDATE t SET a = 1
+|    RETURNING ( SELECT old.a) AS a;
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -1076,7 +1101,12 @@
 | RETURNS SETOF integer
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  WITH x AS (UPDATE t SET a = 1 RETURNING old.a) SELECT x.a FROM x;
+|  WITH x AS (
+|           UPDATE t SET a = 1
+|            RETURNING old.a
+|          )
+|   SELECT x.a
+|     FROM x;
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -1156,7 +1186,8 @@
 | RETURNS text
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE t SET a = 1 RETURNING old.a;
+|  UPDATE t SET a = 1
+|    RETURNING old.a;
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -1232,7 +1263,8 @@
 | RETURNS text
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE old SET a = 1 RETURNING old.x;
+|  UPDATE old SET a = 1
+|    RETURNING old.x;
 | END;
 | CREATE TABLE "public"."t" (
 |     "a" integer,
@@ -1312,7 +1344,8 @@
 | RETURNS integer
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE t AS old SET a = 1 RETURNING old.a;
+|  UPDATE t AS old SET a = 1
+|    RETURNING old.a;
 | END;
 | CREATE TABLE "public"."u" (
 |     "a" integer,
@@ -1393,7 +1426,9 @@
 | RETURNS text
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE t SET a = 1 FROM u AS new RETURNING new.c;
+|  UPDATE t SET a = 1
+|     FROM u new
+|    RETURNING new.c;
 | END;
 | CREATE VIEW "public"."v" AS  SELECT a,
 |     b
@@ -1475,7 +1510,9 @@
 | RETURNS text
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE u SET a = 0 FROM old() RETURNING old.b;
+|  UPDATE u SET a = 0
+|     FROM old() old(a, b)
+|    RETURNING old.b;
 | END;
 | CREATE VIEW "public"."v" AS  SELECT a,
 |     b
@@ -1562,7 +1599,10 @@
 | RETURNS text
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  UPDATE u SET a = 0 FROM t AS x JOIN t AS y USING (b) AS old RETURNING old.b;
+|  UPDATE u SET a = 0
+|     FROM (t x
+|       JOIN t y USING (b) AS old)
+|    RETURNING x.b;
 | END;
 | CREATE VIEW "public"."v" AS  SELECT a,
 |     b
@@ -2036,7 +2076,7 @@
 | CREATE VIEW "public"."v" AS  SELECT a,
 |     b
 |    FROM t;
-| CREATE RULE "r" AS ON UPDATE TO "public"."v" DO INSTEAD UPDATE t SET a = new.a WHERE (t.a = old.a) RETURNING old.a, new.b
+| CREATE RULE "r" AS ON UPDATE TO "public"."v" DO INSTEAD UPDATE t SET a = new.a WHERE t.a = old.a RETURNING old.a, new.b
 < ok 0 -
 > query
 | SELECT 'function ' || p.proname, pg_catalog.pg_get_functiondef(p.oid)
@@ -2101,7 +2141,7 @@
 | CREATE VIEW "public"."v" AS  SELECT a,
 |     b
 |    FROM t;
-| CREATE RULE "r" AS ON DELETE TO "public"."v" DO INSTEAD DELETE FROM t WHERE (t.a = old.a) RETURNING WITH (OLD AS o) o.a, o.b
+| CREATE RULE "r" AS ON DELETE TO "public"."v" DO INSTEAD DELETE FROM t WHERE t.a = old.a RETURNING WITH (OLD AS o) o.a, o.b
 < ok 0 -
 > query
 | SELECT 'function ' || p.proname, pg_catalog.pg_get_functiondef(p.oid)
@@ -2269,7 +2309,7 @@
 | CREATE VIEW "public"."v" AS  SELECT a,
 |     b
 |    FROM t;
-| CREATE RULE "r" AS ON INSERT TO "public"."v" DO INSTEAD INSERT INTO t VALUES (new.a, new.b) RETURNING old.a, old.b
+| CREATE RULE "r" AS ON INSERT TO "public"."v" DO INSTEAD INSERT INTO t (a, b) VALUES (new.a, new.b) RETURNING old.a, old.b
 < ok 0 -
 > query
 | SELECT 'function ' || p.proname, pg_catalog.pg_get_functiondef(p.oid)
@@ -2334,7 +2374,7 @@
 | CREATE VIEW "public"."v" AS  SELECT a,
 |     b
 |    FROM t;
-| CREATE RULE "r" AS ON INSERT TO "public"."v" DO INSTEAD INSERT INTO t VALUES (new.a, new.b) RETURNING new.a, new.b
+| CREATE RULE "r" AS ON INSERT TO "public"."v" DO INSTEAD INSERT INTO t (a, b) VALUES (new.a, new.b) RETURNING new.a, new.b
 < ok 0 -
 > query
 | SELECT 'function ' || p.proname, pg_catalog.pg_get_functiondef(p.oid)
@@ -2399,7 +2439,7 @@
 | CREATE VIEW "public"."v" AS  SELECT a,
 |     b
 |    FROM t;
-| CREATE RULE "r" AS ON INSERT TO "public"."v" DO INSTEAD INSERT INTO t VALUES (new.a, new.b) RETURNING WITH (NEW AS n) n.a, n.b
+| CREATE RULE "r" AS ON INSERT TO "public"."v" DO INSTEAD INSERT INTO t (a, b) VALUES (new.a, new.b) RETURNING WITH (NEW AS n) n.a, n.b
 < ok 0 -
 > query
 | SELECT 'function ' || p.proname, pg_catalog.pg_get_functiondef(p.oid)
@@ -2464,7 +2504,7 @@
 | CREATE VIEW "public"."v" AS  SELECT a,
 |     b
 |    FROM t;
-| CREATE RULE "r" AS ON UPDATE TO "public"."v" DO INSTEAD INSERT INTO t VALUES (new.a, new.b) ON CONFLICT DO NOTHING RETURNING old.a, new.b
+| CREATE RULE "r" AS ON UPDATE TO "public"."v" DO INSTEAD INSERT INTO t (a, b) VALUES (new.a, new.b) ON CONFLICT DO NOTHING RETURNING old.a, new.b
 < ok 0 -
 > query
 | SELECT 'function ' || p.proname, pg_catalog.pg_get_functiondef(p.oid)

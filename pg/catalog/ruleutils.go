@@ -78,6 +78,9 @@ func (c *Catalog) deparseRelationQuery(rel *Relation, pretty bool) (string, erro
 		colNamesVisible:    true,
 	}
 
+	for _, col := range rel.Columns {
+		ctx.resultNames = append(ctx.resultNames, col.Name)
+	}
 	ctx.getQueryDef(rel.AnalyzedQuery)
 	// pg: src/backend/utils/adt/ruleutils.c — make_viewdef (line 5413)
 	// PG always appends ';' after the view definition.
@@ -113,10 +116,13 @@ type deparseCtx struct {
 	indentLevel        int
 	prettyIndent       bool
 	prettyParen        bool
-	hasParentNamespace bool // true when inside a subquery/setop (affects varprefix)
-	wrapColumn         int  // line-wrap threshold: 0=always wrap, -1=never wrap
-	colNamesVisible    bool // true for views (always show AS for non-Var)
-	inOrderBy          bool // inside an ORDER BY, where a bare name is an output column's first
+	hasParentNamespace bool         // true when inside a subquery/setop (affects varprefix)
+	wrapColumn         int          // line-wrap threshold: 0=always wrap, -1=never wrap
+	colNamesVisible    bool         // true for views (always show AS for non-Var)
+	inOrderBy          bool         // inside an ORDER BY, where a bare name is an output column's first
+	bareNames          bool         // inside an ON CONFLICT target, whose columns are the changed table's
+	fn                 *sqlFnParams // the SQL function whose body is printed
+	resultNames        []string     // a view's columns, the names its query's columns have, in each arm of a set operation too
 	query              *Query
 	parentCtx          *deparseCtx // for resolving outer Var references (LevelsUp > 0)
 
@@ -146,6 +152,21 @@ const (
 // pg: src/backend/utils/adt/ruleutils.c — get_query_def
 func (d *deparseCtx) getQueryDef(query *Query) {
 	d.query = query
+	if query.Notify != nil {
+		if d.prettyIndent {
+			d.appendContextKeyword("", 0, prettyIndentStd, 1)
+		}
+		d.buf.WriteString("NOTIFY " + quoteIdentifier(query.Notify.Conditionname))
+		if query.Notify.Payload != "" {
+			d.buf.WriteString(", ")
+			simpleQuoteLiteral(d.buf, query.Notify.Payload)
+		}
+		return
+	}
+	if query.DML != nil {
+		d.getDMLDef(query)
+		return
+	}
 	d.getSelectQueryDef(query)
 }
 
@@ -184,7 +205,11 @@ func (d *deparseCtx) getBasicSelectQuery(query *Query) {
 		return
 	}
 
-	d.buf.WriteString("SELECT")
+	if query.IsReturn {
+		d.buf.WriteString("RETURN")
+	} else {
+		d.buf.WriteString("SELECT")
+	}
 
 	if query.Distinct {
 		if len(query.DistinctOn) > 0 {
@@ -206,15 +231,10 @@ func (d *deparseCtx) getBasicSelectQuery(query *Query) {
 	d.getTargetList(query.TargetList)
 
 	// FROM clause.
-	if query.JoinTree != nil && len(query.JoinTree.FromList) > 0 {
-		d.getFromClause(query)
-	}
+	d.getFromClause(query, " FROM ")
 
 	// WHERE clause.
-	if query.JoinTree != nil && query.JoinTree.Quals != nil {
-		d.appendContextKeyword(" WHERE ", -prettyIndentStd, prettyIndentStd, 1)
-		d.getRuleExpr(query.JoinTree.Quals, false)
-	}
+	d.getWhere(query)
 
 	// GROUP BY.
 	groupBy := func() {
@@ -457,9 +477,25 @@ func (d *deparseCtx) getOrderBy(items []*SortGroupClause, tlist []*TargetEntry, 
 //
 // pg: src/backend/utils/adt/ruleutils.c — get_variable (varInOrderBy)
 func (d *deparseCtx) outputHides(v *VarExpr, name string) bool {
-	return slices.ContainsFunc(d.query.TargetList, func(te *TargetEntry) bool {
-		return !te.ResJunk && te.ResName == name && !exprEqual(te.Expr, v)
-	})
+	colno := 0
+	for _, te := range d.query.TargetList {
+		if te.ResJunk {
+			continue
+		}
+		colno++
+		if d.resultName(te, colno) == name && !exprEqual(te.Expr, v) {
+			return true
+		}
+	}
+	return false
+}
+
+// resultName returns the name of te, the query's output column number colno.
+func (d *deparseCtx) resultName(te *TargetEntry, colno int) string {
+	if colno <= len(d.resultNames) {
+		return d.resultNames[colno-1]
+	}
+	return te.ResName
 }
 
 // getSortOrder deparses a sort item's direction and NULLS option, leaving out
@@ -518,7 +554,7 @@ func (d *deparseCtx) getTargetList(tlist []*TargetEntry) {
 
 		// Add AS label if needed.
 		// pg: show AS when attname != colname
-		colname := te.ResName
+		colname := d.resultName(te, colno)
 		if colname != "" && attname != colname {
 			targetBuf.WriteString(" AS ")
 			targetBuf.WriteString(quoteIdentifier(colname))
@@ -546,10 +582,10 @@ func (d *deparseCtx) getTargetList(tlist []*TargetEntry) {
 	}
 }
 
-// getFromClause deparses the FROM clause.
+// getFromClause deparses the FROM clause, or the USING one, after keyword.
 //
 // pg: src/backend/utils/adt/ruleutils.c — get_from_clause
-func (d *deparseCtx) getFromClause(query *Query) {
+func (d *deparseCtx) getFromClause(query *Query, keyword string) {
 	if query.JoinTree == nil || len(query.JoinTree.FromList) == 0 {
 		return
 	}
@@ -557,7 +593,7 @@ func (d *deparseCtx) getFromClause(query *Query) {
 	first := true
 	for _, jn := range query.JoinTree.FromList {
 		if first {
-			d.appendContextKeyword(" FROM ", -prettyIndentStd, prettyIndentStd, 2)
+			d.appendContextKeyword(keyword, -prettyIndentStd, prettyIndentStd, 2)
 			first = false
 			d.getFromClauseItem(jn, query)
 		} else {
@@ -614,12 +650,8 @@ func (d *deparseCtx) relationColumnsRenamed(rte *RangeTableEntry) bool {
 	if rte.aliasColumns == 0 {
 		return false
 	}
-	rel := d.catalog.relationByOID[rte.RelOID]
-	if rel == nil {
-		return true
-	}
 	for i, name := range rte.ColNames[:rte.aliasColumns] {
-		if i >= len(rel.Columns) || rel.Columns[i].Name != name {
+		if col := d.catalog.rteColumn(rte, int16(i+1)); col == nil || col.Name != name {
 			return true
 		}
 	}
@@ -650,7 +682,13 @@ func (d *deparseCtx) rtePrintedColNames(rte *RangeTableEntry) []string {
 	switch rte.Kind {
 	case RTERelation:
 		if rte.Alias != "" && d.relationColumnsRenamed(rte) {
-			return uniqueColumnAliases(rte.ColNames)
+			names := slices.Clone(rte.ColNames)
+			for i := rte.aliasColumns; i < len(names); i++ {
+				if col := d.catalog.rteColumn(rte, int16(i+1)); col != nil {
+					names[i] = col.Name
+				}
+			}
+			return uniqueColumnAliases(names)
 		}
 	case RTESubquery:
 		if (rte.Alias != "" || rte.ERef != "") && rte.aliasColumns > 0 {
@@ -753,6 +791,9 @@ func (d *deparseCtx) ensureRTERefNames(query *Query) (map[*RangeTableEntry]strin
 	}
 	d.rteRefNames, d.usedRefNames = make(map[*RangeTableEntry]string, len(query.RangeTable)), used
 	for _, rte := range query.RangeTable {
+		if rte.returningRow {
+			continue // its name is what RETURNING calls it
+		}
 		base := rte.Alias
 		if base == "" {
 			switch {
@@ -779,7 +820,7 @@ func (d *deparseCtx) ensureRTERefNames(query *Query) (map[*RangeTableEntry]strin
 
 // relationName is the name a relation has now.
 func (d *deparseCtx) relationName(rte *RangeTableEntry) string {
-	if rel := d.catalog.GetRelationByOID(rte.RelOID); rel != nil {
+	if rel := d.catalog.rteRelation(rte); rel != nil {
 		return rel.Name
 	}
 	return rte.RelName
@@ -817,7 +858,7 @@ func (d *deparseCtx) getFromClauseItem(jn JoinNode, query *Query) {
 				d.buf.WriteByte(' ')
 				d.buf.WriteString(quoteIdentifier(refname))
 				if d.relationColumnsRenamed(rte) {
-					d.writeColumnAliasList(rte.ColNames)
+					d.writeColumnAliasList(d.rtePrintedColNames(rte))
 				}
 			}
 			if rte.Tablesample != nil {
@@ -1103,7 +1144,13 @@ func (d *deparseCtx) getRuleExpr(expr AnalyzedExpr, showImplicit bool) {
 	case *RowCompareExprQ:
 		d.getRowCompareExpr(v)
 	case *ParamExpr:
-		fmt.Fprintf(d.buf, "$%d", v.ParamNum)
+		d.getParameter(v.ParamNum)
+	case *SetToDefaultExpr:
+		d.buf.WriteString("DEFAULT")
+	case *CurrentOfExprQ:
+		d.buf.WriteString("CURRENT OF " + quoteIdentifier(v.Cursor))
+	case *MergeActionExprQ:
+		d.buf.WriteString("MERGE_ACTION()")
 	case *GroupingFuncExpr:
 		d.getGroupingFunc(v)
 	case *XmlExprQ:
@@ -1184,7 +1231,7 @@ func (d *deparseCtx) getVariableTarget(v *VarExpr, isTopLevel bool) string {
 	colIdx := int(v.AttNum - 1)
 	if name := SystemColumnName(v.AttNum); name != "" && rte.Kind == RTERelation {
 		// pg: get_variable — get_rte_attribute_name names a system column.
-		if v.LevelsUp > 0 || d.hasParentNamespace || len(d.query.RangeTable) != 1 {
+		if !d.bareNames && (v.LevelsUp > 0 || rte.returningRow || d.varPrefix()) {
 			d.buf.WriteString(quoteIdentifier(refName))
 			d.buf.WriteByte('.')
 		}
@@ -1195,9 +1242,14 @@ func (d *deparseCtx) getVariableTarget(v *VarExpr, isTopLevel bool) string {
 	switch {
 	case colIdx >= 0 && colIdx < len(colNames):
 		colName = colNames[colIdx]
-	case colIdx >= 0 && rte.Kind == RTERelation && hiddenColumn(d.catalog.relationByOID[rte.RelOID], colIdx):
+		if rte.Kind == RTERelation && !d.relationColumnsRenamed(rte) {
+			if col := d.catalog.rteColumn(rte, v.AttNum); col != nil {
+				colName = col.Name // the column may have been renamed
+			}
+		}
+	case colIdx >= 0 && rte.Kind == RTERelation && hiddenColumn(d.catalog.rteRelation(rte), colIdx):
 		// A hidden column, which only its name reaches.
-		colName = d.catalog.relationByOID[rte.RelOID].Columns[colIdx].Name
+		colName = d.catalog.rteRelation(rte).Columns[colIdx].Name
 	default:
 		d.buf.WriteString("???")
 		return "???"
@@ -1229,9 +1281,7 @@ func (d *deparseCtx) getVariableTarget(v *VarExpr, isTopLevel bool) string {
 		return colName
 	}
 
-	// For outer references, always use prefix.
-	// For local references: pg: varprefix = (parentnamespace != NIL || list_length(query->rtable) != 1)
-	needPrefix := v.LevelsUp > 0 || d.hasParentNamespace || len(d.query.RangeTable) != 1 || d.inOrderBy && d.outputHides(v, colName)
+	needPrefix := !d.bareNames && (v.LevelsUp > 0 || rte.returningRow || d.varPrefix()) || d.inOrderBy && d.outputHides(v, colName)
 
 	if needPrefix {
 		d.buf.WriteString(quoteIdentifier(refName))
@@ -1255,10 +1305,9 @@ func (d *deparseCtx) getConstExpr(c *ConstExpr, showType int) {
 		return
 	}
 
-	// pg: regclassout — strip schema prefix when relation is visible
 	constValue := c.Value
-	if c.TypeOID == REGCLASSOID && constValue != "" {
-		constValue = d.catalog.regclassout(constValue)
+	if c.RelOID != 0 {
+		constValue = d.catalog.regclassout(c.RelOID)
 	}
 
 	needLabel := false
@@ -1355,7 +1404,7 @@ func (d *deparseCtx) getFuncExpr(f *FuncCallExpr, showImplicit bool) {
 	// Normal function call. A call whose last argument is the variadic
 	// array names it VARIADIC, so that it cannot match another function
 	// when it is read back.
-	d.buf.WriteString(d.generateFuncName(f))
+	d.buf.WriteString(d.generateFuncName(f.FuncOID, f.FuncName))
 	d.buf.WriteByte('(')
 	for i, arg := range f.Args {
 		if i > 0 {
@@ -1465,7 +1514,7 @@ func (d *deparseCtx) getSQLSyntaxCall(f *FuncCallExpr) bool {
 //
 // pg: src/backend/utils/adt/ruleutils.c — get_agg_expr
 func (d *deparseCtx) getAggExpr(a *AggExpr) {
-	d.buf.WriteString(a.AggName)
+	d.buf.WriteString(d.generateFuncName(a.AggFuncOID, a.AggName))
 	d.buf.WriteByte('(')
 	if a.AggDistinct {
 		d.buf.WriteString("DISTINCT ")
@@ -2029,6 +2078,9 @@ func (d *deparseCtx) getRowExpr(r *RowExprQ) {
 	d.buf.WriteString("ROW(")
 	d.getExprList(r.Args)
 	d.buf.WriteByte(')')
+	if r.CastFormat == 'e' {
+		d.buf.WriteString("::" + d.typeText(r.ResultType, -1))
+	}
 }
 
 func (d *deparseCtx) getExprList(exprs []AnalyzedExpr) {
@@ -2048,7 +2100,14 @@ func (d *deparseCtx) getCollateExpr(c *CollateExprQ) {
 		d.buf.WriteByte('(')
 	}
 	d.getRuleExprParen(c.Arg, true, c)
-	d.buf.WriteString(" COLLATE ")
+	d.buf.WriteString(" COLLATE " + d.collationText(c))
+	if !d.prettyParen {
+		d.buf.WriteByte(')')
+	}
+}
+
+// pg: src/backend/utils/adt/ruleutils.c — generate_collation_name
+func (d *deparseCtx) collationText(c *CollateExprQ) string {
 	collSQL := quoteIdentifier(c.CollName)
 	if d.catalog != nil && c.CollOID >= FirstNormalObjectId {
 		for _, s := range d.catalog.schemas {
@@ -2067,17 +2126,21 @@ func (d *deparseCtx) getCollateExpr(c *CollateExprQ) {
 			}
 		}
 	}
-	d.buf.WriteString(collSQL)
-	if !d.prettyParen {
-		d.buf.WriteByte(')')
-	}
+	return collSQL
 }
 
 // getFieldSelect deparses a composite.field selection.
 //
 // pg: src/backend/utils/adt/ruleutils.c — FieldSelect case
 func (d *deparseCtx) getFieldSelect(f *FieldSelectExprQ) {
-	d.getRuleExprParen(f.Arg, true, f)
+	switch f.Arg.(type) {
+	case *SubscriptingRefExpr, *FieldSelectExprQ:
+		d.getRuleExpr(f.Arg, true)
+	default:
+		d.buf.WriteByte('(')
+		d.getRuleExpr(f.Arg, true)
+		d.buf.WriteByte(')')
+	}
 	d.buf.WriteByte('.')
 	d.buf.WriteString(quoteIdentifier(f.FieldName))
 }
@@ -2086,7 +2149,7 @@ func (d *deparseCtx) getFieldSelect(f *FieldSelectExprQ) {
 //
 // pg: src/backend/utils/adt/ruleutils.c — WindowFunc case
 func (d *deparseCtx) getWindowFunc(w *WindowFuncExpr) {
-	d.buf.WriteString(quoteIdentifier(w.FuncName))
+	d.buf.WriteString(d.generateFuncName(w.FuncOID, w.FuncName))
 	d.buf.WriteByte('(')
 	if w.AggStar {
 		d.buf.WriteByte('*')
@@ -2281,30 +2344,26 @@ func (d *deparseCtx) getSortGroupClause(sgc *SortGroupClause, tlist []*TargetEnt
 // pg: src/backend/utils/adt/ruleutils.c — SubscriptingRef case
 func (d *deparseCtx) getSubscriptingRef(s *SubscriptingRefExpr) {
 	switch s.ContainerExpr.(type) {
-	case *VarExpr, *FieldSelectExprQ, *ParamExpr, *SubscriptingRefExpr:
-		// Subscripts that follow each other are one reference of several.
+	case *VarExpr, *FieldSelectExprQ:
 		d.getRuleExpr(s.ContainerExpr, true)
 	default:
 		d.buf.WriteByte('(')
 		d.getRuleExpr(s.ContainerExpr, true)
 		d.buf.WriteByte(')')
 	}
-	if s.IsSlice {
+	d.getSubscripts(s.Subscripts)
+}
+
+// pg: src/backend/utils/adt/ruleutils.c — printSubscripts
+func (d *deparseCtx) getSubscripts(subscripts []SubscriptQ) {
+	for _, s := range subscripts {
 		d.buf.WriteByte('[')
-		if len(s.LowerExprs) > 0 && s.LowerExprs[0] != nil {
-			d.getRuleExpr(s.LowerExprs[0], false)
+		if s.IsSlice {
+			d.getRuleExpr(s.Lower, false)
+			d.buf.WriteByte(':')
 		}
-		d.buf.WriteByte(':')
-		if len(s.SubscriptExprs) > 0 && s.SubscriptExprs[0] != nil {
-			d.getRuleExpr(s.SubscriptExprs[0], false)
-		}
+		d.getRuleExpr(s.Upper, false)
 		d.buf.WriteByte(']')
-	} else {
-		for _, sub := range s.SubscriptExprs {
-			d.buf.WriteByte('[')
-			d.getRuleExpr(sub, false)
-			d.buf.WriteByte(']')
-		}
 	}
 }
 
@@ -2745,6 +2804,7 @@ func (d *deparseCtx) subContext() *deparseCtx {
 		hasParentNamespace: d.hasParentNamespace,
 		wrapColumn:         d.wrapColumn,
 		colNamesVisible:    d.colNamesVisible,
+		fn:                 d.fn,
 		parentCtx:          d, // link to parent for outer Var resolution
 	}
 }
@@ -2763,7 +2823,9 @@ func (d *deparseCtx) subContextBuf(buf *bytes.Buffer) *deparseCtx {
 		hasParentNamespace: d.hasParentNamespace,
 		wrapColumn:         d.wrapColumn,
 		colNamesVisible:    d.colNamesVisible,
+		fn:                 d.fn,
 		query:              d.query,
+		resultNames:        d.resultNames,
 		parentCtx:          d.parentCtx,
 		setOpLevels:        d.setOpLevels,
 		aboveSetOps:        d.aboveSetOps,
@@ -2776,7 +2838,7 @@ func (d *deparseCtx) subContextBuf(buf *bytes.Buffer) *deparseCtx {
 // armContext creates the context of an arm of the set operation d deparses.
 func (d *deparseCtx) armContext() *deparseCtx {
 	arm := d.subContext()
-	arm.hasParentNamespace = true
+	arm.hasParentNamespace, arm.resultNames = true, d.resultNames
 	arm.setOpLevels, arm.aboveSetOps = 1, d.parentCtx
 	if d.setOpLevels > 0 {
 		arm.setOpLevels, arm.aboveSetOps = d.setOpLevels+1, d.aboveSetOps
@@ -2793,8 +2855,15 @@ func (d *deparseCtx) generateRelationName(rte *RangeTableEntry) string {
 	schemaName := rte.SchemaName
 	relName := rte.RelName
 	if d.catalog != nil && rte.RelOID != 0 {
-		if rel := d.catalog.GetRelationByOID(rte.RelOID); rel != nil {
+		if rel := d.catalog.rteRelation(rte); rel != nil {
 			relName = rel.Name
+			if d.catalog.systemRelations().byName[[2]string{"pg_catalog", relName}] != nil {
+				// Every search path has pg_catalog, so a bare name may be its own.
+				if found, err := d.catalog.readRelation("", relName); err == nil && found.OID == rel.OID {
+					return quoteIdentifier(relName)
+				}
+				return quoteIdentifier(rel.Schema.Name) + "." + quoteIdentifier(relName)
+			}
 			if rel.Schema != nil {
 				isUnqualifiedTemp := rel.Persistence == 't' && isTempSchemaName(rel.Schema.Name) && schemaName == ""
 				if !isUnqualifiedTemp && (schemaName != "" || rel.Schema.Name != "public") {
@@ -2813,11 +2882,15 @@ func (d *deparseCtx) generateRelationName(rte *RangeTableEntry) string {
 // function the search path does not find first by its name.
 //
 // pg: src/backend/utils/adt/ruleutils.c — generate_function_name
-func (d *deparseCtx) generateFuncName(f *FuncCallExpr) string {
-	if up := d.catalog.userProcs[f.FuncOID]; up != nil && up.Schema != nil && !d.catalog.functionNameIsVisible(up) {
-		return quoteIdentifier(up.Schema.Name) + "." + quoteIdentifier(f.FuncName)
+func (d *deparseCtx) generateFuncName(oid uint32, name string) string {
+	up := d.catalog.userProcs[oid]
+	if up == nil {
+		return quoteIdentifier(name)
 	}
-	return quoteIdentifier(f.FuncName)
+	if up.Schema != nil && !d.catalog.functionNameIsVisible(up) {
+		return quoteIdentifier(up.Schema.Name) + "." + quoteIdentifier(up.Name)
+	}
+	return quoteIdentifier(up.Name)
 }
 
 // functionNameIsVisible reports whether up's schema is the first in the search
@@ -3480,15 +3553,7 @@ func (d *deparseCtx) getLockingClause(lc *LockingClauseQ) {
 	default:
 		return
 	}
-	if len(lc.Tables) > 0 {
-		d.buf.WriteString(" OF ")
-		for i, idx := range lc.Tables {
-			if i > 0 {
-				d.buf.WriteString(", ")
-			}
-			d.buf.WriteString(quoteIdentifier(d.rteRefName(d.query, d.query.RangeTable[idx])))
-		}
-	}
+	d.buf.WriteString(" OF " + quoteIdentifier(d.rteRefName(d.query, d.query.RangeTable[lc.RTIndex])))
 	switch lc.WaitPolicy {
 	case LockWaitError:
 		d.buf.WriteString(" NOWAIT")

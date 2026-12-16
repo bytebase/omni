@@ -192,7 +192,7 @@ func (ac *analyzeCtx) fromColumn(name string) (*VarExpr, error) {
 	if len(cands) == 0 {
 		return nil, nil
 	}
-	return ac.pickColumn(cands, name, nil)
+	return ac.pickColumn(cands, name)
 }
 
 // transformGroupClause analyzes GROUP BY into the query's GroupClause, the

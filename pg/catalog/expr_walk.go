@@ -75,8 +75,9 @@ func AnalyzedExprChildren(expr AnalyzedExpr) []AnalyzedExpr {
 		add(v.Arg)
 	case *SubscriptingRefExpr:
 		add(v.ContainerExpr)
-		add(v.SubscriptExprs...)
-		add(v.LowerExprs...)
+		for _, s := range v.Subscripts {
+			add(s.Lower, s.Upper)
+		}
 	case *NamedArgExprQ:
 		add(v.Arg)
 	case *RowCompareExprQ:
@@ -108,7 +109,7 @@ func AnalyzedExprChildren(expr AnalyzedExpr) []AnalyzedExpr {
 	case *JsonValueExprQ:
 		add(v.Expr)
 	case *VarExpr, *ConstExpr, *SQLValueFuncExpr, *CoerceToDomainValueExpr,
-		*ParamExpr, *SetOpColumnExpr:
+		*ParamExpr, *SetOpColumnExpr, *SetToDefaultExpr, *CurrentOfExprQ, *MergeActionExprQ:
 		// Leaves.
 	}
 	return out
@@ -195,6 +196,9 @@ func walkQueryParts(q *Query, rte func(*RangeTableEntry), expr func(AnalyzedExpr
 	}
 	expr(q.LimitCount)
 	expr(q.LimitOffset)
+	if q.DML != nil {
+		q.DML.parts(expr, sub)
+	}
 }
 
 func walkJoinConditions(jn JoinNode, expr func(AnalyzedExpr)) {

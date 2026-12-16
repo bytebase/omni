@@ -296,9 +296,7 @@ func curable(err *pgcatalog.Error, node ast.Node, snap *pgSnapshot, path []strin
 	case "42804":
 		return !strings.Contains(err.Message, "RETURN")
 	case "42P13":
-		// No cast takes an unknown-typed literal, a pseudo-type, to the
-		// result.
-		return strings.Contains(err.Message, " instead of ") || strings.Contains(err.Message, "Actual return type") && !strings.HasSuffix(err.Message, "Actual return type is unknown.")
+		return strings.Contains(err.Message, " instead of ") || strings.Contains(err.Message, "Actual return type")
 	case "42883":
 		switch v := node.(type) {
 		case *ast.RenameStmt:
