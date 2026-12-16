@@ -38,6 +38,7 @@
 | CREATE VIEW v_none AS SELECT FROM u;
 | CREATE VIEW v_over AS SELECT * FROM v_sum;
 | CREATE VIEW v_dist AS SELECT DISTINCT a FROM u;
+| CREATE VIEW v_gen AS SELECT g FROM gen;
 |
 < ok 0 -
 > exec

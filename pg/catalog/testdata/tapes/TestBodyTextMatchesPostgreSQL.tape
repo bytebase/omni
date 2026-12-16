@@ -38,6 +38,7 @@
 | CREATE VIEW v_none AS SELECT FROM u;
 | CREATE VIEW v_over AS SELECT * FROM v_sum;
 | CREATE VIEW v_dist AS SELECT DISTINCT a FROM u;
+| CREATE VIEW v_gen AS SELECT g FROM gen;
 |
 < ok 0 -
 > exec
@@ -4799,6 +4800,42 @@
 |     ON (v_dist.a = u.a)
 |     WHEN MATCHED
 |      THEN DO NOTHING;
+| END
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC INSERT INTO v_gen DEFAULT VALUES; END
+< ok 0 -
+> query
+| SELECT pg_get_function_sqlbody('_f'::regproc)
+< result
+< column "pg_get_function_sqlbody" "TEXT"
+< row
+: string
+| BEGIN ATOMIC
+|  INSERT INTO v_gen DEFAULT VALUES;
+| END
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC DELETE FROM v_gen; END
+< ok 0 -
+> query
+| SELECT pg_get_function_sqlbody('_f'::regproc)
+< result
+< column "pg_get_function_sqlbody" "TEXT"
+< row
+: string
+| BEGIN ATOMIC
+|  DELETE FROM v_gen;
 | END
 > exec
 | ROLLBACK

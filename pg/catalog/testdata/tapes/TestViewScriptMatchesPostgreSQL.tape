@@ -631,3 +631,42 @@
 > exec
 | ROLLBACK
 < ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TABLE _w (a int, g int GENERATED ALWAYS AS (a * 2) STORED); CREATE VIEW _v AS SELECT g FROM _w WITH CHECK OPTION
+< ok 0 -
+> query
+| SELECT pg_get_viewdef(oid) FROM pg_catalog.pg_class WHERE relname = '_v'
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT g
+|    FROM _w;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT a + 1 AS x FROM t WITH CHECK OPTION
+< error
+| 0A000 WITH CHECK OPTION is supported only on automatically updatable views
+| hint: Views that have no updatable columns are not automatically updatable.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ctid AS x FROM t WITH CHECK OPTION
+< error
+| 0A000 WITH CHECK OPTION is supported only on automatically updatable views
+| hint: Views that have no updatable columns are not automatically updatable.
+> exec
+| ROLLBACK
+< ok 0 -

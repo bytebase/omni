@@ -513,10 +513,8 @@ func (c *Catalog) checkViewAutoUpdatable(q *Query, needColumn bool) error {
 	}
 
 	// pg: src/backend/rewrite/rewriteHandler.c — view_col_is_auto_updatable
-	// At CREATE VIEW time, view_col_is_auto_updatable inspects only the immediate
-	// base relation's pg_attribute entry (attnum > 0 and attgenerated == '\0')
-	// without recursing into a base view's query (since a base view may have or
-	// later gain an INSTEAD OF trigger or DO INSTEAD rule).
+	// It takes any column of the base relation but a system one, a generated
+	// column and one a base view computes included.
 	hasUpdatableCol := false
 	for _, te := range q.TargetList {
 		if te.ResJunk {
@@ -527,9 +525,6 @@ func (c *Catalog) checkViewAutoUpdatable(q *Query, needColumn bool) error {
 		}
 		v, ok := te.Expr.(*VarExpr)
 		if !ok || v.LevelsUp != 0 || v.RangeIdx != rtr.RTIndex || v.AttNum <= 0 {
-			continue
-		}
-		if ci := indexOfAttNum(baseRel, v.AttNum); ci >= 0 && baseRel.Columns[ci].Generated != 0 {
 			continue
 		}
 		hasUpdatableCol = true
