@@ -128,39 +128,18 @@ func (c *Catalog) referencingForeignKeysOf(dbName, name string) []fkRef {
 	return refs
 }
 
-// alterColumnRenames maps each column an ALTER TABLE renames, by lowered old
-// name, to its last new name: RENAME COLUMN and CHANGE, followed through a
-// later command that renames the new name again.
+// alterColumnRenames maps each column an ALTER TABLE renames, by lowered name,
+// to its new name. Every command names a column as the table had it, so a swap
+// maps each of two names to the other.
 func alterColumnRenames(commands []*nodes.AlterTableCmd) map[string]string {
-	var renames map[string]string
+	renames := make(map[string]string)
 	for _, cmd := range commands {
-		if cmd == nil {
-			continue
-		}
-		from, to := cmd.Name, ""
-		switch cmd.Type {
-		case nodes.ATRenameColumn:
-			to = cmd.NewName
-		case nodes.ATChangeColumn:
-			if cmd.Column != nil {
-				to = cmd.Column.Name
-			}
-		}
-		if to == "" || from == to {
-			continue
-		}
-		if renames == nil {
-			renames = make(map[string]string)
-		}
-		followed := false
-		for old, now := range renames {
-			if toLower(now) == toLower(from) {
-				renames[old] = to
-				followed = true
-			}
-		}
-		if !followed {
-			renames[toLower(from)] = to
+		switch {
+		case cmd == nil:
+		case cmd.Type == nodes.ATRenameColumn:
+			renames[toLower(cmd.Name)] = cmd.NewName
+		case cmd.Type == nodes.ATChangeColumn && cmd.Column != nil && cmd.Column.Name != cmd.Name:
+			renames[toLower(cmd.Name)] = cmd.Column.Name
 		}
 	}
 	return renames

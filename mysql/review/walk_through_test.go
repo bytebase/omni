@@ -445,6 +445,10 @@ func TestWalkThroughMySQLCatalog(t *testing.T) {
 	// Nor does it follow what a procedure or a prepared statement does.
 	noFinding(t, "CALL p();\nALTER TABLE t ADD COLUMN c int, ADD INDEX j (nosuch);", shop)
 	noFinding(t, "CREATE TABLE x (b int);\nCALL p();\nALTER TABLE x ADD INDEX j (b), ADD COLUMN b int;", shop)
+	// Nor a temporary table a stored function or a trigger may make.
+	noFinding(t, "SELECT f();\nALTER TABLE nokey ADD COLUMN s text, ADD INDEX j (s);", shop)
+	noFinding(t, "INSERT INTO t VALUES (1, 1);\nALTER TABLE nokey ADD COLUMN s text, ADD INDEX j (s);", shop)
+	oneFinding(t, "SELECT a FROM nokey;\nALTER TABLE nokey ADD COLUMN s text, ADD INDEX j (s);", 1, longer, shop)
 	noFinding(t, "ALTER TABLE nokey ADD s SERIAL;\nALTER TABLE nokey ALTER INDEX s INVISIBLE;", shop)
 	// An object of another database is not missing.
 	noFinding(t, "ALTER TABLE q.x ADD COLUMN b int;\nDROP FUNCTION elsewhere;", shop)

@@ -13,11 +13,12 @@ import (
 // with the same code, or leave the same table t.
 func TestScriptsMatchMySQL(t *testing.T) {
 	const (
-		abc    = "CREATE TABLE t (id INT PRIMARY KEY, a INT, b VARCHAR(10), c INT, KEY i (a), KEY j (b), KEY k (c)); "
-		two    = "CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT); "
-		temp   = "CREATE TABLE t (id INT PRIMARY KEY); CREATE VIEW v AS SELECT 1 AS x; CREATE TEMPORARY TABLE t (x INT); "
-		other  = "CREATE TABLE u (z INT); CREATE TEMPORARY TABLE t (x INT); "
-		parent = "CREATE TABLE p (id INT PRIMARY KEY); CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT, CONSTRAINT f FOREIGN KEY (a) REFERENCES p (id)); "
+		swapped = "CREATE TABLE p (a INT PRIMARY KEY, b VARCHAR(10) UNIQUE); CREATE TABLE t (x INT, FOREIGN KEY (x) REFERENCES p (a)); "
+		abc     = "CREATE TABLE t (id INT PRIMARY KEY, a INT, b VARCHAR(10), c INT, KEY i (a), KEY j (b), KEY k (c)); "
+		two     = "CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT); "
+		temp    = "CREATE TABLE t (id INT PRIMARY KEY); CREATE VIEW v AS SELECT 1 AS x; CREATE TEMPORARY TABLE t (x INT); "
+		other   = "CREATE TABLE u (z INT); CREATE TEMPORARY TABLE t (x INT); "
+		parent  = "CREATE TABLE p (id INT PRIMARY KEY); CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT, CONSTRAINT f FOREIGN KEY (a) REFERENCES p (id)); "
 	)
 	for _, script := range []string{
 		// One ALTER TABLE drops and renames what the table has, together, and
@@ -73,6 +74,14 @@ func TestScriptsMatchMySQL(t *testing.T) {
 		two + "ALTER TABLE t ADD ts TIMESTAMP NULL; CREATE VIEW v AS SELECT CAST(ts AT TIME ZONE 'UTC' AS DATETIME) AS d FROM t",
 		two + "ALTER TABLE t MODIFY a INT AS (id + 1) VIRTUAL",
 		two + "ALTER TABLE t MODIFY a INT AS (id + 1) STORED",
+		// Foreign keys of other tables follow a parent's columns as they trade
+		// names.
+		swapped + "ALTER TABLE p RENAME COLUMN a TO b, RENAME COLUMN b TO a",
+		swapped + "ALTER TABLE p RENAME COLUMN a TO b, RENAME COLUMN b TO a; ALTER TABLE t MODIFY x INT NOT NULL",
+		swapped + "ALTER TABLE p CHANGE a b INT NOT NULL, CHANGE b a VARCHAR(10)",
+		swapped + "ALTER TABLE p CHANGE a b BIGINT NOT NULL",
+		swapped + "ALTER TABLE p RENAME COLUMN a TO c, RENAME COLUMN b TO a",
+		"CREATE TABLE t (a INT PRIMARY KEY, b VARCHAR(10) UNIQUE, x INT, FOREIGN KEY (x) REFERENCES t (a)); ALTER TABLE t CHANGE a b INT NOT NULL, CHANGE b a VARCHAR(10)",
 		// A temporary table hides a table or view of its name, and
 		// RENAME TABLE does not see it.
 		temp,
@@ -151,4 +160,5 @@ func TestScriptsMatchMySQL(t *testing.T) {
 			}
 		})
 	}
+
 }

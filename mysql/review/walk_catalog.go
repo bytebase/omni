@@ -47,6 +47,8 @@ func catalogRefusal(ctx context.Context, sql string, stmts []statement, snap *my
 		return nil
 	}
 	c.SetForeignKeyChecks(t.ForeignKeyChecks == review.SwitchOn)
+	// The catalog rewrites the tree of a view's query, so each target's parses
+	// its own.
 	results, err := c.Exec(sql[:stmts[len(stmts)-1].loc.End], nil)
 	if err != nil || len(results) == 0 {
 		return nil

@@ -48,18 +48,22 @@ func walkThrough(ctx context.Context, sql string, stmts []statement, t review.Ta
 		w.fkGeneratedIndexes = make(map[walk.Key]map[string]bool)
 	}
 	// The walk ends at a statement whose effect it cannot follow, such as a
-	// CALL, which the catalog does not follow either. What either refuses of
-	// that statement it refuses before it runs.
+	// CALL, which the catalog does not follow either. The catalog also ends
+	// where a trigger or stored function may have made a temporary table, which
+	// could hide any other. What either refuses of that statement it refuses
+	// before it runs.
 	end := 0
 	v, err := walk.Run(ctx, len(stmts), snap, func(i int, l *walk.Ledger) *walk.Step {
-		end = i + 1
+		if !w.temporaryLost {
+			end = i + 1
+		}
 		return w.lower(i, l)
 	})
 	if err != nil {
 		return nil, err
 	}
 	if v != nil {
-		end = v.Statement
+		end = min(end, v.Statement)
 	}
 	if refusal := catalogRefusal(ctx, sql, stmts[:end], w.snap, t); refusal != nil {
 		return refusal, nil
@@ -213,6 +217,9 @@ type walker struct {
 	// cannot read.
 	defaultEngine        string
 	defaultEngineUnknown bool
+	// temporaryLost is set once a trigger or stored function may have made or
+	// dropped temporary tables.
+	temporaryLost bool
 	// triggered lists the relations with a trigger, synced or created;
 	// anyTrigger is set when any table may have one the walk does not
 	// know. anyFunction is set when a call may run a stored function the
@@ -616,6 +623,7 @@ func (b *builder) mayBeView(tr *ast.TableRef) bool {
 // created or dropped temporary tables of any name.
 func (b *builder) forgetTemporary() {
 	b.Forget(walk.Scope{Space: spaceTemporary, Deep: true})
+	b.Session(func() { b.w.temporaryLost = true })
 }
 
 // isFKGenerated reports whether k is still a tracked synced FK-generated index

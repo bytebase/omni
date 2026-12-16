@@ -590,7 +590,7 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 		}
 	}
 	dropChecksOfDroppedColumns(tbl, stmt.Commands, beforeConstraints)
-	if err := c.checkRedefinedForeignKeyColumns(tbl, db, origTableName, beforeColumns); err != nil {
+	if err := c.checkRedefinedForeignKeyColumns(tbl, db, origTableName, beforeColumns, alterColumnRenames(stmt.Commands), beforeConstraints); err != nil {
 		undoAlter(db, origKey, tbl, snapshot)
 		return err
 	}
@@ -2401,9 +2401,17 @@ func checkConstraintColumnDeps(tbl *Table, commands []*nodes.AlterTableCmd) erro
 // differ in character set, so each can be converted on its own
 // (mysql:8.0.46). before holds the table's columns
 // before the statement; a column that is not one of them was defined anew.
-// The table was oldName in oldDB, which its references and the ones to it
-// still name: they follow a rename once the statement ends.
-func (c *Catalog) checkRedefinedForeignKeyColumns(tbl *Table, oldDB *Database, oldName string, before map[*Column]bool) error {
+// The table was oldName in oldDB, and its columns had the names renames maps,
+// which its references and the ones to it still name: they follow a rename once
+// the statement ends. A foreign key not in existing is the statement's own and
+// names the columns as they end.
+func (c *Catalog) checkRedefinedForeignKeyColumns(tbl *Table, oldDB *Database, oldName string, before map[*Column]bool, renames map[string]string, existing map[*Constraint]bool) error {
+	referenced := func(con *Constraint, name string) *Column {
+		if to, ok := renames[toLower(name)]; ok && (con.Table != tbl || existing[con]) {
+			name = to
+		}
+		return tbl.GetColumn(name)
+	}
 	redefined := func(col *Column) bool { return col != nil && !before[col] }
 	for _, con := range tbl.Constraints {
 		if con.Type != ConForeignKey {
@@ -2425,6 +2433,9 @@ func (c *Catalog) checkRedefinedForeignKeyColumns(tbl *Table, oldDB *Database, o
 			var refCol *Column
 			if parent != nil && i < len(con.RefColumns) {
 				refCol = parent.GetColumn(con.RefColumns[i])
+				if parent == tbl {
+					refCol = referenced(con, con.RefColumns[i])
+				}
 			}
 			if col == nil || refCol == nil || (!redefined(col) && !(parent == tbl && redefined(refCol))) {
 				continue
@@ -2442,7 +2453,7 @@ func (c *Catalog) checkRedefinedForeignKeyColumns(tbl *Table, oldDB *Database, o
 			continue
 		}
 		for i, name := range ref.con.RefColumns {
-			refCol := tbl.GetColumn(name)
+			refCol := referenced(ref.con, name)
 			if !redefined(refCol) || i >= len(ref.con.Columns) {
 				continue
 			}

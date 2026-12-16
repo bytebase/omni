@@ -1,5 +1,134 @@
 -- pin: default mysql:8.0.46 sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b mysql-8.0.46
 
+== TestScriptsMatchMySQL/CREATE_TABLE_p_(a_INT_PRIMARY_KEY,_b_VARCHAR(10)_UNIQUE);_CREATE_TABLE_t_(x_INT,_FOREIGN_KEY_(x)_REFERENCES_p_(a));_ALTER_TABLE_p_CHANGE_a_b_BIGINT_NOT_NULL default#1
+> exec
+| CREATE TABLE p (a INT PRIMARY KEY, b VARCHAR(10) UNIQUE)
+< ok 0 0
+> exec
+| CREATE TABLE t (x INT, FOREIGN KEY (x) REFERENCES p (a))
+< ok 0 0
+> exec
+| ALTER TABLE p CHANGE a b BIGINT NOT NULL
+< error
+| 1060 42S21 Duplicate column name 'b'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `x` int DEFAULT NULL,
+|   KEY `x` (`x`),
+|   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`x`) REFERENCES `p` (`a`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_p_(a_INT_PRIMARY_KEY,_b_VARCHAR(10)_UNIQUE);_CREATE_TABLE_t_(x_INT,_FOREIGN_KEY_(x)_REFERENCES_p_(a));_ALTER_TABLE_p_CHANGE_a_b_INT_NOT_NULL,_CHANGE_b_a_VARCHAR(10) default#1
+> exec
+| CREATE TABLE p (a INT PRIMARY KEY, b VARCHAR(10) UNIQUE)
+< ok 0 0
+> exec
+| CREATE TABLE t (x INT, FOREIGN KEY (x) REFERENCES p (a))
+< ok 0 0
+> exec
+| ALTER TABLE p CHANGE a b INT NOT NULL, CHANGE b a VARCHAR(10)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `x` int DEFAULT NULL,
+|   KEY `x` (`x`),
+|   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`x`) REFERENCES `p` (`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_p_(a_INT_PRIMARY_KEY,_b_VARCHAR(10)_UNIQUE);_CREATE_TABLE_t_(x_INT,_FOREIGN_KEY_(x)_REFERENCES_p_(a));_ALTER_TABLE_p_RENAME_COLUMN_a_TO_b,_RENAME_COLUMN_b_TO_a default#1
+> exec
+| CREATE TABLE p (a INT PRIMARY KEY, b VARCHAR(10) UNIQUE)
+< ok 0 0
+> exec
+| CREATE TABLE t (x INT, FOREIGN KEY (x) REFERENCES p (a))
+< ok 0 0
+> exec
+| ALTER TABLE p RENAME COLUMN a TO b, RENAME COLUMN b TO a
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `x` int DEFAULT NULL,
+|   KEY `x` (`x`),
+|   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`x`) REFERENCES `p` (`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_p_(a_INT_PRIMARY_KEY,_b_VARCHAR(10)_UNIQUE);_CREATE_TABLE_t_(x_INT,_FOREIGN_KEY_(x)_REFERENCES_p_(a));_ALTER_TABLE_p_RENAME_COLUMN_a_TO_b,_RENAME_COLUMN_b_TO_a;_ALTER_TABLE_t_MODIFY_x_INT_NOT_NULL default#1
+> exec
+| CREATE TABLE p (a INT PRIMARY KEY, b VARCHAR(10) UNIQUE)
+< ok 0 0
+> exec
+| CREATE TABLE t (x INT, FOREIGN KEY (x) REFERENCES p (a))
+< ok 0 0
+> exec
+| ALTER TABLE p RENAME COLUMN a TO b, RENAME COLUMN b TO a
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY x INT NOT NULL
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `x` int NOT NULL,
+|   KEY `x` (`x`),
+|   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`x`) REFERENCES `p` (`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_p_(a_INT_PRIMARY_KEY,_b_VARCHAR(10)_UNIQUE);_CREATE_TABLE_t_(x_INT,_FOREIGN_KEY_(x)_REFERENCES_p_(a));_ALTER_TABLE_p_RENAME_COLUMN_a_TO_c,_RENAME_COLUMN_b_TO_a default#1
+> exec
+| CREATE TABLE p (a INT PRIMARY KEY, b VARCHAR(10) UNIQUE)
+< ok 0 0
+> exec
+| CREATE TABLE t (x INT, FOREIGN KEY (x) REFERENCES p (a))
+< ok 0 0
+> exec
+| ALTER TABLE p RENAME COLUMN a TO c, RENAME COLUMN b TO a
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `x` int DEFAULT NULL,
+|   KEY `x` (`x`),
+|   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`x`) REFERENCES `p` (`c`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
 == TestScriptsMatchMySQL/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_g_(id_INT_PRIMARY_KEY,_CONSTRAINT_g_ibfk_1_CHECK_(id_>_0),_CONSTRAINT_g_chk_1_FOREIGN_KEY_(id)_REFERENCES_p_(id));_RENAME_TABLE_g_TO_t default#1
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY)
@@ -641,6 +770,32 @@
 |   `a` int NOT NULL,
 |   `c` int DEFAULT NULL,
 |   PRIMARY KEY (`a`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT_PRIMARY_KEY,_b_VARCHAR(10)_UNIQUE,_x_INT,_FOREIGN_KEY_(x)_REFERENCES_t_(a));_ALTER_TABLE_t_CHANGE_a_b_INT_NOT_NULL,_CHANGE_b_a_VARCHAR(10) default#1
+> exec
+| CREATE TABLE t (a INT PRIMARY KEY, b VARCHAR(10) UNIQUE, x INT, FOREIGN KEY (x) REFERENCES t (a))
+< ok 0 0
+> exec
+| ALTER TABLE t CHANGE a b INT NOT NULL, CHANGE b a VARCHAR(10)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int NOT NULL,
+|   `a` varchar(10) DEFAULT NULL,
+|   `x` int DEFAULT NULL,
+|   PRIMARY KEY (`b`),
+|   UNIQUE KEY `b` (`a`),
+|   KEY `x` (`x`),
+|   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`x`) REFERENCES `t` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT,_a_INT,_b_INT)_PARTITION_BY_HASH_(a)_PARTITIONS_2;_ALTER_TABLE_t_ADD_COLUMN_a_INT,_DROP_COLUMN_a default#1
