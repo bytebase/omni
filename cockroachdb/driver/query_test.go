@@ -1,12 +1,23 @@
 package driver
 
 import (
+	"bytes"
 	"context"
+	"crypto/md5"
 	"database/sql"
+	sqldriver "database/sql/driver"
+	"errors"
+	"fmt"
+	"io"
+	"reflect"
+	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/bytebase/omni/analysis"
@@ -373,4 +384,413 @@ func TestDescribeExplain(t *testing.T) {
 			t.Errorf("%s: got (%q,%v,%v), want (%q,%v,%v)", tc.statement, format, executed, ok, tc.format, tc.executed, tc.ok)
 		}
 	}
+}
+
+type captureStream struct {
+	startCalls int
+	rowsCalls  int
+	endCalls   int
+	batchSizes []int
+	rows       [][]driver.Value
+	ends       []driver.ResultEnd
+	startErr   error
+	rowsErrAt  int
+	rowsErr    error
+}
+
+func (s *captureStream) OnResultStart(driver.ResultHeader) error {
+	s.startCalls++
+	return s.startErr
+}
+
+func (s *captureStream) OnRows(rows [][]driver.Value) error {
+	s.rowsCalls++
+	s.batchSizes = append(s.batchSizes, len(rows))
+	for _, row := range rows {
+		s.rows = append(s.rows, slices.Clone(row))
+	}
+	if s.rowsErr != nil && s.rowsCalls == s.rowsErrAt {
+		return s.rowsErr
+	}
+	return nil
+}
+
+func (s *captureStream) OnResultEnd(end driver.ResultEnd) error {
+	s.endCalls++
+	s.ends = append(s.ends, end)
+	return nil
+}
+
+func TestQueryStreamOverBatchSize(t *testing.T) {
+	ctx := context.Background()
+	d := openTestDriver(t)
+	sess, err := d.Session(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Close()
+
+	const querySQL = `SELECT g, 'val-' || g::STRING AS label, decode(md5(g::STRING), 'hex') AS digest FROM generate_series(1, 1200) AS g ORDER BY g;`
+	stream := &captureStream{}
+	if err := driver.QueryStream(ctx, sess, querySQL, driver.QueryOptions{}, stream); err != nil {
+		t.Fatalf("QueryStream = %v", err)
+	}
+	if stream.startCalls != 1 || stream.endCalls != 1 || stream.ends[0].Err != nil || stream.ends[0].Truncated {
+		t.Fatalf("stream lifecycle: start=%d end=%d ends=%+v", stream.startCalls, stream.endCalls, stream.ends)
+	}
+	wantBatches := []int{driver.DefaultStreamBatchRows, driver.DefaultStreamBatchRows, 1200 - 2*driver.DefaultStreamBatchRows}
+	if !slices.Equal(stream.batchSizes, wantBatches) {
+		t.Fatalf("batch sizes = %v, want %v", stream.batchSizes, wantBatches)
+	}
+	if len(stream.rows) != 1200 {
+		t.Fatalf("total rows = %d, want 1200", len(stream.rows))
+	}
+	for i, row := range stream.rows {
+		g := i + 1
+		if row[0].Kind != driver.Int64 || row[0].Int64 != int64(g) {
+			t.Fatalf("row[%d][0] = %+v, want %d", i, row[0], g)
+		}
+		wantLabel := fmt.Sprintf("val-%d", g)
+		if row[1].Kind != driver.String || row[1].String != wantLabel {
+			t.Fatalf("row[%d][1] = %+v, want %q", i, row[1], wantLabel)
+		}
+		wantSum := md5.Sum([]byte(strconv.Itoa(g)))
+		if row[2].Kind != driver.Bytes || !bytes.Equal(row[2].Bytes, wantSum[:]) {
+			t.Fatalf("row[%d][2] = %+v, want %x", i, row[2], wantSum[:])
+		}
+	}
+
+	results, err := sess.Query(ctx, querySQL, driver.QueryOptions{})
+	if err != nil || len(results) != 1 || results[0].Err != nil {
+		t.Fatalf("Session.Query = %+v, %v", results, err)
+	}
+	if !reflect.DeepEqual(results[0].Rows, stream.rows) {
+		t.Fatalf("Session.Query rows differ from QueryStream rows (query=%d, stream=%d)", len(results[0].Rows), len(stream.rows))
+	}
+}
+
+func TestQueryStreamCallbackAbort(t *testing.T) {
+	ctx := context.Background()
+	d := openTestDriver(t)
+	sess, err := d.Session(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sentinel := errors.New("stop after batch 1")
+	stream := &captureStream{rowsErrAt: 1, rowsErr: sentinel}
+	err = driver.QueryStream(ctx, sess, "SELECT g, 'val-' || g::STRING FROM generate_series(1, 1200) AS g ORDER BY g;", driver.QueryOptions{}, stream)
+	if !errors.Is(err, sentinel) {
+		t.Fatalf("QueryStream err = %v, want %v", err, sentinel)
+	}
+	if stream.startCalls != 1 || stream.rowsCalls != 1 || stream.endCalls != 0 {
+		t.Fatalf("callbacks = start:%d rows:%d end:%d, want 1/1/0", stream.startCalls, stream.rowsCalls, stream.endCalls)
+	}
+	if !slices.Equal(stream.batchSizes, []int{driver.DefaultStreamBatchRows}) {
+		t.Fatalf("batchSizes = %v, want [%d]", stream.batchSizes, driver.DefaultStreamBatchRows)
+	}
+	_ = sess.Close()
+
+	fresh, err := d.Session(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer fresh.Close()
+	res, err := fresh.Query(ctx, "SELECT 1;", driver.QueryOptions{})
+	if err != nil || len(res) != 1 || res[0].Err != nil || len(res[0].Rows) != 1 || res[0].Rows[0][0].Int64 != 1 {
+		t.Fatalf("fresh session Query = %+v, %v", res, err)
+	}
+}
+
+type fakeCRDBConnector struct {
+	rowCount           int
+	failQueryAttempts  int
+	failMidRowAttempt1 int
+	retryErr           error
+	mu                 sync.Mutex
+	attempts           int
+	lastRows           *fakeCRDBRows
+}
+
+func (c *fakeCRDBConnector) Connect(context.Context) (sqldriver.Conn, error) {
+	return &fakeCRDBConn{c: c}, nil
+}
+
+func (*fakeCRDBConnector) Driver() sqldriver.Driver { return nil }
+
+type fakeCRDBConn struct {
+	c *fakeCRDBConnector
+}
+
+func (*fakeCRDBConn) Prepare(string) (sqldriver.Stmt, error) { return nil, sqldriver.ErrSkip }
+func (*fakeCRDBConn) Close() error                           { return nil }
+func (*fakeCRDBConn) Begin() (sqldriver.Tx, error)           { return nil, sqldriver.ErrSkip }
+
+func (f *fakeCRDBConn) QueryContext(ctx context.Context, query string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
+	if query == "SHOW timezone" {
+		return &fakeTimezoneRows{}, nil
+	}
+	f.c.mu.Lock()
+	f.c.attempts++
+	attempt := f.c.attempts
+	f.c.mu.Unlock()
+
+	if attempt <= f.c.failQueryAttempts {
+		return nil, f.c.retryErr
+	}
+	failAfter := 0
+	if attempt == 1 && f.c.failMidRowAttempt1 > 0 {
+		failAfter = f.c.failMidRowAttempt1
+	}
+	r := &fakeCRDBRows{
+		ctx:       ctx,
+		attempt:   attempt,
+		total:     f.c.rowCount,
+		failAfter: failAfter,
+		failErr:   f.c.retryErr,
+	}
+	f.c.mu.Lock()
+	f.c.lastRows = r
+	f.c.mu.Unlock()
+	return r, nil
+}
+
+type fakeTimezoneRows struct{ done bool }
+
+func (*fakeTimezoneRows) Columns() []string { return []string{"TimeZone"} }
+func (*fakeTimezoneRows) Close() error      { return nil }
+func (r *fakeTimezoneRows) Next(dest []sqldriver.Value) error {
+	if r.done {
+		return io.EOF
+	}
+	r.done = true
+	dest[0] = "UTC"
+	return nil
+}
+
+type fakeCRDBRows struct {
+	ctx         context.Context
+	attempt     int
+	total       int
+	failAfter   int
+	failErr     error
+	idx         int
+	mu          sync.Mutex
+	closed      bool
+	closeCtxErr error
+}
+
+func (*fakeCRDBRows) Columns() []string { return []string{"id", "note"} }
+
+func (*fakeCRDBRows) ColumnTypeDatabaseTypeName(index int) string {
+	if index == 0 {
+		return "INT8"
+	}
+	return "TEXT"
+}
+
+func (r *fakeCRDBRows) Next(dest []sqldriver.Value) error {
+	if r.failAfter > 0 && r.idx >= r.failAfter {
+		return r.failErr
+	}
+	if r.idx >= r.total {
+		return io.EOF
+	}
+	r.idx++
+	dest[0] = int64(r.attempt*1000 + r.idx)
+	dest[1] = fmt.Sprintf("attempt-%d-row-%d", r.attempt, r.idx)
+	return nil
+}
+
+func (r *fakeCRDBRows) Close() error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !r.closed {
+		r.closed = true
+		r.closeCtxErr = r.ctx.Err()
+	}
+	return nil
+}
+
+func TestQueryStreamCancelsStatementBeforeClose(t *testing.T) {
+	sentinel := errors.New("abort consumer")
+	cases := []struct {
+		name          string
+		opts          driver.QueryOptions
+		stream        func() *captureStream
+		wantErr       error
+		wantCtxCancel bool
+		wantTruncated bool
+	}{
+		{
+			name:          "OnResultStart error cancels before Close",
+			stream:        func() *captureStream { return &captureStream{startErr: sentinel} },
+			wantErr:       sentinel,
+			wantCtxCancel: true,
+		},
+		{
+			name:          "OnRows error cancels before Close",
+			stream:        func() *captureStream { return &captureStream{rowsErrAt: 1, rowsErr: sentinel} },
+			wantErr:       sentinel,
+			wantCtxCancel: true,
+		},
+		{
+			name:          "normal completion does not cancel before Close",
+			stream:        func() *captureStream { return &captureStream{} },
+			wantCtxCancel: false,
+		},
+		{
+			name:          "MaxResultBytes truncation does not cancel before Close",
+			opts:          driver.QueryOptions{MaxResultBytes: 120},
+			stream:        func() *captureStream { return &captureStream{} },
+			wantCtxCancel: false,
+			wantTruncated: true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			conn := &fakeCRDBConnector{rowCount: 600}
+			sqlDB := sql.OpenDB(conn)
+			defer sqlDB.Close()
+
+			d := &Driver{db: sqlDB}
+			sess, err := d.Session(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer sess.Close()
+
+			stream := tc.stream()
+			err = driver.QueryStream(context.Background(), sess, "SELECT 1;", tc.opts, stream)
+			if !errors.Is(err, tc.wantErr) {
+				t.Fatalf("QueryStream err = %v, want %v", err, tc.wantErr)
+			}
+			conn.mu.Lock()
+			r := conn.lastRows
+			conn.mu.Unlock()
+			if r == nil {
+				t.Fatal("expected QueryContext to be called")
+			}
+			r.mu.Lock()
+			closed := r.closed
+			closeCtxErr := r.closeCtxErr
+			r.mu.Unlock()
+			if !closed {
+				t.Fatal("expected Rows.Close to be called")
+			}
+			if tc.wantCtxCancel {
+				if !errors.Is(closeCtxErr, context.Canceled) {
+					t.Fatalf("ctx.Err() inside Rows.Close() = %v, want context.Canceled", closeCtxErr)
+				}
+			} else if closeCtxErr != nil {
+				t.Fatalf("ctx.Err() inside Rows.Close() = %v, want nil", closeCtxErr)
+			}
+			if tc.wantTruncated && (len(stream.ends) != 1 || !stream.ends[0].Truncated) {
+				t.Fatalf("expected truncated result end, got %+v", stream.ends)
+			}
+		})
+	}
+}
+
+func TestQuerySerializationRetryParity(t *testing.T) {
+	retryableErr := &pgconn.PgError{Code: "40001", Message: "restart transaction"}
+
+	t.Run("Session.Query retries mid-stream 40001 and discards partial rows", func(t *testing.T) {
+		conn := &fakeCRDBConnector{
+			rowCount:           5,
+			failMidRowAttempt1: 3,
+			retryErr:           retryableErr,
+		}
+		sqlDB := sql.OpenDB(conn)
+		defer sqlDB.Close()
+
+		sess, err := (&Driver{db: sqlDB}).Session(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer sess.Close()
+
+		results, err := sess.Query(context.Background(), "SELECT 1;", driver.QueryOptions{})
+		if err != nil {
+			t.Fatalf("Query err = %v", err)
+		}
+		if len(results) != 1 || results[0].Err != nil {
+			t.Fatalf("results = %+v", results)
+		}
+		if conn.attempts != 2 {
+			t.Fatalf("attempts = %d, want 2", conn.attempts)
+		}
+		if len(results[0].Rows) != 5 {
+			t.Fatalf("row count = %d, want 5", len(results[0].Rows))
+		}
+		for i, row := range results[0].Rows {
+			wantID := int64(2000 + i + 1)
+			wantNote := fmt.Sprintf("attempt-2-row-%d", i+1)
+			if row[0].Int64 != wantID || row[1].String != wantNote {
+				t.Fatalf("row[%d] = %+v, want (%d, %q)", i, row, wantID, wantNote)
+			}
+		}
+	})
+
+	t.Run("Session.QueryStream retries 40001 before OnResultStart", func(t *testing.T) {
+		conn := &fakeCRDBConnector{
+			rowCount:          4,
+			failQueryAttempts: 1,
+			retryErr:          retryableErr,
+		}
+		sqlDB := sql.OpenDB(conn)
+		defer sqlDB.Close()
+
+		sess, err := (&Driver{db: sqlDB}).Session(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer sess.Close()
+
+		stream := &captureStream{}
+		if err := driver.QueryStream(context.Background(), sess, "SELECT 1;", driver.QueryOptions{}, stream); err != nil {
+			t.Fatalf("QueryStream err = %v", err)
+		}
+		if conn.attempts != 2 {
+			t.Fatalf("attempts = %d, want 2", conn.attempts)
+		}
+		if stream.startCalls != 1 || stream.endCalls != 1 || stream.ends[0].Err != nil {
+			t.Fatalf("stream lifecycle = start:%d end:%d ends:%+v", stream.startCalls, stream.endCalls, stream.ends)
+		}
+		if len(stream.rows) != 4 || stream.rows[0][0].Int64 != 2001 {
+			t.Fatalf("rows = %+v, want 4 rows from attempt 2", stream.rows)
+		}
+	})
+
+	t.Run("Session.QueryStream does not retry 40001 after OnResultStart and OnRows", func(t *testing.T) {
+		conn := &fakeCRDBConnector{
+			rowCount:           600,
+			failMidRowAttempt1: driver.DefaultStreamBatchRows + 3,
+			retryErr:           retryableErr,
+		}
+		sqlDB := sql.OpenDB(conn)
+		defer sqlDB.Close()
+
+		sess, err := (&Driver{db: sqlDB}).Session(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer sess.Close()
+
+		stream := &captureStream{}
+		if err := driver.QueryStream(context.Background(), sess, "SELECT 1;", driver.QueryOptions{}, stream); err != nil {
+			t.Fatalf("QueryStream err = %v", err)
+		}
+		if conn.attempts != 1 {
+			t.Fatalf("attempts = %d, want 1 (must not retry after OnResultStart)", conn.attempts)
+		}
+		if stream.startCalls != 1 || stream.rowsCalls != 1 || stream.endCalls != 1 {
+			t.Fatalf("stream lifecycle = start:%d rows:%d end:%d, want 1/1/1", stream.startCalls, stream.rowsCalls, stream.endCalls)
+		}
+		var pgErr *pgconn.PgError
+		if !errors.As(stream.ends[0].Err, &pgErr) || pgErr.Code != "40001" {
+			t.Fatalf("ends[0].Err = %v, want SQLSTATE 40001", stream.ends[0].Err)
+		}
+	})
 }

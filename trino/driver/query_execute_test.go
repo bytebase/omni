@@ -1,10 +1,18 @@
 package driver
 
 import (
+	"bytes"
 	"context"
+	"database/sql"
+	sqldriver "database/sql/driver"
+	"errors"
 	"fmt"
+	"io"
+	"reflect"
 	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -828,5 +836,250 @@ func TestQueryOutOfRangeTimestamps(t *testing.T) {
 	}
 	if row[14].Kind != driver.TimestampTZ {
 		t.Errorf("an instant in year 1 UTC = %+v, want a TimestampTZ", row[14])
+	}
+}
+
+type captureStream struct {
+	startCalls int
+	rowsCalls  int
+	endCalls   int
+	batchSizes []int
+	rows       [][]driver.Value
+	ends       []driver.ResultEnd
+	startErr   error
+	rowsErrAt  int
+	rowsErr    error
+}
+
+func (s *captureStream) OnResultStart(driver.ResultHeader) error {
+	s.startCalls++
+	return s.startErr
+}
+
+func (s *captureStream) OnRows(rows [][]driver.Value) error {
+	s.rowsCalls++
+	s.batchSizes = append(s.batchSizes, len(rows))
+	for _, row := range rows {
+		s.rows = append(s.rows, slices.Clone(row))
+	}
+	if s.rowsErr != nil && s.rowsCalls == s.rowsErrAt {
+		return s.rowsErr
+	}
+	return nil
+}
+
+func (s *captureStream) OnResultEnd(end driver.ResultEnd) error {
+	s.endCalls++
+	s.ends = append(s.ends, end)
+	return nil
+}
+
+func TestQueryStreamOverBatchSize(t *testing.T) {
+	ctx := context.Background()
+	d := openDriver(t)
+	sess := openSession(t, d)
+
+	const querySQL = `SELECT n, 'val-' || CAST(n AS VARCHAR), to_utf8('bin-' || CAST(n AS VARCHAR)) FROM UNNEST(sequence(1, 1200)) AS t(n) ORDER BY n`
+	stream := &captureStream{}
+	if err := driver.QueryStream(ctx, sess, querySQL, driver.QueryOptions{}, stream); err != nil {
+		t.Fatalf("QueryStream = %v", err)
+	}
+	if stream.startCalls != 1 || stream.endCalls != 1 || stream.ends[0].Err != nil || stream.ends[0].Truncated {
+		t.Fatalf("stream lifecycle: start=%d end=%d ends=%+v", stream.startCalls, stream.endCalls, stream.ends)
+	}
+	wantBatches := []int{driver.DefaultStreamBatchRows, driver.DefaultStreamBatchRows, 1200 - 2*driver.DefaultStreamBatchRows}
+	if !slices.Equal(stream.batchSizes, wantBatches) {
+		t.Fatalf("batch sizes = %v, want %v", stream.batchSizes, wantBatches)
+	}
+	if len(stream.rows) != 1200 {
+		t.Fatalf("total rows = %d, want 1200", len(stream.rows))
+	}
+	for i, row := range stream.rows {
+		n := i + 1
+		if row[0].Kind != driver.Int64 || row[0].Int64 != int64(n) {
+			t.Fatalf("row[%d][0] = %+v, want %d", i, row[0], n)
+		}
+		wantLabel := fmt.Sprintf("val-%d", n)
+		if row[1].Kind != driver.String || row[1].String != wantLabel {
+			t.Fatalf("row[%d][1] = %+v, want %q", i, row[1], wantLabel)
+		}
+		wantBin := []byte(fmt.Sprintf("bin-%d", n))
+		if row[2].Kind != driver.Bytes || !bytes.Equal(row[2].Bytes, wantBin) {
+			t.Fatalf("row[%d][2] = %+v, want %q", i, row[2], wantBin)
+		}
+	}
+
+	results, err := sess.Query(ctx, querySQL, driver.QueryOptions{})
+	if err != nil || len(results) != 1 || results[0].Err != nil {
+		t.Fatalf("Session.Query = %+v, %v", results, err)
+	}
+	if !reflect.DeepEqual(results[0].Rows, stream.rows) {
+		t.Fatalf("Session.Query rows differ from QueryStream rows (query=%d, stream=%d)", len(results[0].Rows), len(stream.rows))
+	}
+}
+
+func TestQueryStreamCallbackAbort(t *testing.T) {
+	ctx := context.Background()
+	d := openDriver(t)
+	sess := openSession(t, d)
+
+	sentinel := errors.New("stop after batch 1")
+	stream := &captureStream{rowsErrAt: 1, rowsErr: sentinel}
+	err := driver.QueryStream(ctx, sess, "SELECT n, 'val-' || CAST(n AS VARCHAR) FROM UNNEST(sequence(1, 1200)) AS t(n) ORDER BY n", driver.QueryOptions{}, stream)
+	if !errors.Is(err, sentinel) {
+		t.Fatalf("QueryStream err = %v, want %v", err, sentinel)
+	}
+	if stream.startCalls != 1 || stream.rowsCalls != 1 || stream.endCalls != 0 {
+		t.Fatalf("callbacks = start:%d rows:%d end:%d, want 1/1/0", stream.startCalls, stream.rowsCalls, stream.endCalls)
+	}
+	if !slices.Equal(stream.batchSizes, []int{driver.DefaultStreamBatchRows}) {
+		t.Fatalf("batchSizes = %v, want [%d]", stream.batchSizes, driver.DefaultStreamBatchRows)
+	}
+}
+
+type fakeAbortConnector struct {
+	rowCount int
+	mu       sync.Mutex
+	lastRows *fakeAbortRows
+}
+
+func (c *fakeAbortConnector) Connect(context.Context) (sqldriver.Conn, error) {
+	return &fakeAbortConn{c: c}, nil
+}
+
+func (*fakeAbortConnector) Driver() sqldriver.Driver { return nil }
+
+type fakeAbortConn struct {
+	c *fakeAbortConnector
+}
+
+func (*fakeAbortConn) Prepare(string) (sqldriver.Stmt, error) { return nil, sqldriver.ErrSkip }
+func (*fakeAbortConn) Close() error                           { return nil }
+func (*fakeAbortConn) Begin() (sqldriver.Tx, error)           { return nil, sqldriver.ErrSkip }
+
+func (f *fakeAbortConn) QueryContext(ctx context.Context, _ string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
+	r := &fakeAbortRows{ctx: ctx, total: f.c.rowCount}
+	f.c.mu.Lock()
+	f.c.lastRows = r
+	f.c.mu.Unlock()
+	return r, nil
+}
+
+type fakeAbortRows struct {
+	ctx         context.Context
+	total       int
+	idx         int
+	mu          sync.Mutex
+	closed      bool
+	closeCtxErr error
+}
+
+func (*fakeAbortRows) Columns() []string { return []string{"id", "note"} }
+
+func (*fakeAbortRows) ColumnTypeDatabaseTypeName(index int) string {
+	if index == 0 {
+		return "BIGINT"
+	}
+	return "VARCHAR"
+}
+
+func (r *fakeAbortRows) Next(dest []sqldriver.Value) error {
+	if r.idx >= r.total {
+		return io.EOF
+	}
+	r.idx++
+	dest[0] = int64(r.idx)
+	dest[1] = "payload-value-" + strconv.Itoa(r.idx)
+	return nil
+}
+
+func (r *fakeAbortRows) Close() error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !r.closed {
+		r.closed = true
+		r.closeCtxErr = r.ctx.Err()
+	}
+	return nil
+}
+
+func TestQueryStreamCancelsStatementBeforeClose(t *testing.T) {
+	sentinel := errors.New("abort consumer")
+	cases := []struct {
+		name          string
+		opts          driver.QueryOptions
+		stream        func() *captureStream
+		wantErr       error
+		wantCtxCancel bool
+		wantTruncated bool
+	}{
+		{
+			name:          "OnResultStart error cancels before Close",
+			stream:        func() *captureStream { return &captureStream{startErr: sentinel} },
+			wantErr:       sentinel,
+			wantCtxCancel: true,
+		},
+		{
+			name:          "OnRows error cancels before Close",
+			stream:        func() *captureStream { return &captureStream{rowsErrAt: 1, rowsErr: sentinel} },
+			wantErr:       sentinel,
+			wantCtxCancel: true,
+		},
+		{
+			name:          "normal completion does not cancel before Close",
+			stream:        func() *captureStream { return &captureStream{} },
+			wantCtxCancel: false,
+		},
+		{
+			name:          "MaxResultBytes truncation does not cancel before Close",
+			opts:          driver.QueryOptions{MaxResultBytes: 120},
+			stream:        func() *captureStream { return &captureStream{} },
+			wantCtxCancel: false,
+			wantTruncated: true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			conn := &fakeAbortConnector{rowCount: 600}
+			sqlDB := sql.OpenDB(conn)
+			defer sqlDB.Close()
+
+			d := &Driver{db: sqlDB}
+			sess, err := d.Session(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer sess.Close()
+
+			stream := tc.stream()
+			err = driver.QueryStream(context.Background(), sess, "SELECT 1", tc.opts, stream)
+			if !errors.Is(err, tc.wantErr) {
+				t.Fatalf("QueryStream err = %v, want %v", err, tc.wantErr)
+			}
+			conn.mu.Lock()
+			r := conn.lastRows
+			conn.mu.Unlock()
+			if r == nil {
+				t.Fatal("expected QueryContext to be called")
+			}
+			r.mu.Lock()
+			closed := r.closed
+			closeCtxErr := r.closeCtxErr
+			r.mu.Unlock()
+			if !closed {
+				t.Fatal("expected Rows.Close to be called")
+			}
+			if tc.wantCtxCancel {
+				if !errors.Is(closeCtxErr, context.Canceled) {
+					t.Fatalf("ctx.Err() inside Rows.Close() = %v, want context.Canceled", closeCtxErr)
+				}
+			} else if closeCtxErr != nil {
+				t.Fatalf("ctx.Err() inside Rows.Close() = %v, want nil", closeCtxErr)
+			}
+			if tc.wantTruncated && (len(stream.ends) != 1 || !stream.ends[0].Truncated) {
+				t.Fatalf("expected truncated result end, got %+v", stream.ends)
+			}
+		})
 	}
 }
