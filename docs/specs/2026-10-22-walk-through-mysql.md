@@ -2,7 +2,7 @@
 
 Status: decided 2026-10-23; §9 records the decisions. Step 2 of [the engines design](2026-10-22-walk-through-engines-design.md) §7, which its §5.1 sketches. Every fact here was verified on MySQL 5.7.44, 8.0.46 (with `lower_case_table_names` 0 and 1), and 8.4.13 (Appendix). Where the versions differ, the walk claims only what holds on all of them.
 
-The walk judges names alone. What MySQL refuses of a statement's form, `mysql/review/walk_catalog.go` finds by replaying the change in `mysql/catalog`, so a rule of that kind has one home, the catalog. The facts below on types, keys, partitions and queries hold there.
+The walk judges names alone. What MySQL refuses of a statement's form, `mysql/review/walk_catalog.go` finds by replaying the change in `mysql/catalog`, so a rule of that kind has one home, the catalog. The facts below on types, keys, partitions and queries hold there. MySQL 8.0 is the oldest release it judges: what is said of 5.7 no longer applies.
 
 ## 1. Environment
 

@@ -107,17 +107,9 @@ func TestWalkThroughMySQLCase(t *testing.T) {
 	folded := review.Target{Schema: walkSchema(), LowerCaseTableNames: 1}
 	noFinding(t, "CREATE TABLE T (a int);", sensitive)
 	oneFinding(t, "CREATE TABLE T (a int);", 0, "Table `T` already exists.", folded)
-	// A trigger is claimed taken only by its own spelling: 5.7 compares
-	// trigger names with case.
-	noFinding(t, "CREATE TRIGGER TR BEFORE INSERT ON nokey FOR EACH ROW SET NEW.a = 1;", sensitive)
-	// On 5.7, TR beside tr is a second trigger, and DROP TRIGGER TR leaves
-	// tr (verified); the oracle runs no 5.7.
-	noFinding(t, "CREATE TRIGGER TR BEFORE UPDATE ON nokey FOR EACH ROW SET NEW.a = 1;\nDROP TRIGGER TR;\nDROP TRIGGER tr;", sensitive)
-	noFinding(t, "DROP TRIGGER TR;\nDROP TRIGGER tr;", sensitive)
-	both := walkSchema()
-	both.Schemas[0].Tables[2].Triggers = append(both.Schemas[0].Tables[2].Triggers, &metadata.TriggerMetadata{Name: "TR"})
-	noFinding(t, "DROP TRIGGER tr;\nDROP TRIGGER TR;", review.Target{Schema: both})
-	oneFinding(t, "DROP TRIGGER tr;\nDROP TRIGGER tr;", 1, "Trigger `tr` doesn't exist.", sensitive)
+	// A trigger's name ignores case whatever the setting.
+	oneFinding(t, "CREATE TRIGGER TR BEFORE INSERT ON nokey FOR EACH ROW SET NEW.a = 1;", 0, "Trigger `TR` already exists.", sensitive)
+	oneFinding(t, "DROP TRIGGER TR;\nDROP TRIGGER tr;", 1, "Trigger `tr` doesn't exist.", sensitive)
 }
 
 // TestWalkThroughMySQLNamesOutsideASCII pins that the walk follows no name
@@ -459,9 +451,7 @@ func TestWalkThroughMySQLCatalog(t *testing.T) {
 	// The server may hide an invisible primary key.
 	noFinding(t, "ALTER TABLE nokey DROP PRIMARY KEY;", shop)
 
-	// MySQL 5.7 parses a CHECK constraint and ignores it.
 	oneFinding(t, "CREATE TABLE x (b int, CHECK (b));", 0, check, shop)
-	noFinding(t, "CREATE TABLE x (b int, CHECK (b));", review.Target{Schema: walkSchema(), EngineVersion: "5.7.44"})
 
 	// Another spec may have changed any table first.
 	other := review.Target{Schema: walkSchema(), OtherSpecs: true}

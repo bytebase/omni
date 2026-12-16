@@ -340,8 +340,8 @@ func (e *mysqlEngine) Violation(t testing.TB, change string) *walk.Violation {
 	return v
 }
 
-// walkCodes maps a finding's message to the MySQL errors it stands for
-// (5.7's codes included). Where one text stands for several statements'
+// walkCodes maps a finding's message to the MySQL errors it stands
+// for. Where one text stands for several statements'
 // errors, the statement it is on (leads) tells them apart: DROP TABLE and
 // TRUNCATE refuse a view as a missing table, and ALTER VIEW reports a
 // missing view as a missing table.

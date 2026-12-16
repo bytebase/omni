@@ -51,7 +51,7 @@ const nonASCII = "\x01"
 // nameKey returns the key of a name in a space, false when the walk cannot
 // read it. Database, relation, and temporary table names fold to lower
 // case when foldTables (lower_case_table_names 1 or 2); every other name
-// always folds (verified on MySQL 5.7, 8.0, and 8.4). Only ASCII letters
+// always folds (verified on MySQL 8.0 and 8.4). Only ASCII letters
 // fold.
 func nameKey(space, name string, foldTables bool) (string, bool) {
 	if name == "" {
@@ -91,7 +91,7 @@ type mysqlSnapshot struct {
 	tableForeignKeys map[string]map[string]bool
 	// checkConstraints holds each table's CHECK constraints.
 	checkConstraints map[string]map[string]bool
-	triggers         map[string]string // key → the spelling the sync lists
+	triggers         map[string]bool
 	procedures       map[string]bool
 	functions        map[string]bool
 	events           map[string]bool
@@ -120,7 +120,7 @@ func newMySQLSnapshot(db *metadata.DatabaseSchemaMetadata, foldTables bool) *mys
 		columns:            make(map[string]map[string]bool),
 		indexes:            make(map[string]map[string]bool),
 		foreignKeys:        make(map[string]bool),
-		triggers:           make(map[string]string),
+		triggers:           make(map[string]bool),
 		tableForeignKeys:   make(map[string]map[string]bool),
 		checkConstraints:   make(map[string]map[string]bool),
 		procedures:         make(map[string]bool),
@@ -200,18 +200,10 @@ func newMySQLSnapshot(db *metadata.DatabaseSchemaMetadata, foldTables bool) *mys
 				}
 			}
 			for _, tr := range t.GetTriggers() {
-				if k, ok := nameKey(spaceTrigger, tr.GetName(), foldTables); ok {
-					// 5.7 keeps case variants apart: a key two triggers
-					// share has no one spelling.
-					if spelling, seen := s.triggers[k]; seen && spelling != tr.GetName() {
-						s.triggers[k] = ""
-					} else {
-						s.triggers[k] = tr.GetName()
-					}
-					s.triggered[tk] = true
-					mark(spaceTrigger, "", k)
-				}
+				set(s.triggers, spaceTrigger, "", tr.GetName())
+				s.triggered[tk] = true
 			}
+
 		}
 		for _, v := range schema.GetViews() {
 			if k, ok := nameKey(spaceRelation, v.GetName(), foldTables); ok {
@@ -297,10 +289,7 @@ func (s *mysqlSnapshot) Lookup(k walk.Key) (walk.Fact, string) {
 	case spaceForeignKey:
 		return in(s.foreignKeys)
 	case spaceTrigger:
-		if spelling, ok := s.triggers[k.Name]; ok {
-			return walk.Present, spelling
-		}
-		return absent()
+		return in(s.triggers)
 	case spaceProcedure:
 		return in(s.procedures)
 	case spaceFunction:

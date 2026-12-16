@@ -132,9 +132,6 @@ func (b *builder) dropView(v *ast.DropViewStmt) bool {
 	return true
 }
 
-// createTrigger follows CREATE TRIGGER [IF NOT EXISTS]. Trigger names are
-// unique in the database and compare without case on 8.0 but with case on
-// 5.7, so the name is claimed taken only by the spelling the walk has.
 // createTrigger follows CREATE TRIGGER. A trigger lives with its table: its database is the one
 // its name is qualified with, or the current one, and an unqualified table is looked up there, so
 // with shop current CREATE TRIGGER q.tr ... ON t reads q.t. A table in another database answers
@@ -162,30 +159,15 @@ func (b *builder) createTrigger(v *ast.CreateTriggerStmt) bool {
 		return true
 	}
 	tk := objKey(spaceTrigger, r.db, k)
-	f, spelling := b.l.Lookup(tk)
-	switch {
-	case f == walk.Present && spelling == v.Name:
-		if !v.IfNotExists {
-			b.need(tk, walk.Absent, nil, rng, "", alreadyExists("trigger", ident(v.Name), "")) // 1359
-		}
-	case f == walk.Present:
-		// A case variant, or a spelling the walk does not have: 8.0 and
-		// 8.4 refuse it (1359), and 5.7 keeps both under the one key
-		// (verified).
-		b.Set(tk, walk.Unknown, "")
-	case f == walk.Unknown:
-		b.Set(tk, walk.Present, "")
-	default:
-		b.Set(tk, walk.Present, v.Name)
+	if !v.IfNotExists {
+		b.need(tk, walk.Absent, nil, rng, "", alreadyExists("trigger", ident(v.Name), "")) // 1359
 	}
+	b.Set(tk, walk.Present, "")
 	rel := relKey(r.db, r.name)
 	b.Session(func() { b.w.triggered[rel] = true })
 	return true
 }
 
-// dropTrigger follows DROP TRIGGER, which drops the trigger of the
-// spelling on 5.7 and of any case variant on 8.0 and 8.4: the key is
-// Absent after it only when it held that one spelling.
 func (b *builder) dropTrigger(v *ast.DropTriggerStmt) bool {
 	k, db, st := b.dbObject(spaceTrigger, v.Name)
 	if st != refOK {
@@ -195,11 +177,7 @@ func (b *builder) dropTrigger(v *ast.DropTriggerStmt) bool {
 	if !v.IfExists {
 		b.need(tk, walk.Present, nil, b.anchor(), notFound("trigger", table(v.Name), ""), "") // 1360
 	}
-	if f, spelling := b.l.Lookup(tk); f == walk.Present && spelling == v.Name.Name || f == walk.Absent {
-		b.Set(tk, walk.Absent, "")
-	} else {
-		b.Set(tk, walk.Unknown, "")
-	}
+	b.Set(tk, walk.Absent, "")
 	return true
 }
 

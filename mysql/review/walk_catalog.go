@@ -57,12 +57,6 @@ func catalogRefusal(ctx context.Context, sql string, stmts []statement, snap *my
 		return nil
 	}
 	code, ok := catalogCodes[refusal.Code]
-	switch check, isCheck := checkCodes[refusal.Code]; {
-	case strings.HasPrefix(t.EngineVersion, "5."):
-		ok = ok && !addsCheck(stmts[last.Index].node)
-	case isCheck:
-		code, ok = check, true
-	}
 	if strings.HasPrefix(refusal.Message, "parameter marker") {
 		code, ok = review.UnsupportedForm, true
 	}
@@ -116,22 +110,6 @@ func uncertainName(refusal *catalog.Error, n ast.Node, snap *mysqlSnapshot) bool
 		return strings.Contains(message, "'"+gipkColumn+"'")
 	}
 	return false
-}
-
-// addsCheck reports whether a statement writes a CHECK constraint, which MySQL
-// 5.7 ignores and so does not refuse with the rest.
-func addsCheck(n ast.Node) bool {
-	found := false
-	ast.Inspect(n, func(m ast.Node) bool {
-		switch c := m.(type) {
-		case *ast.Constraint:
-			found = found || c.Type == ast.ConstrCheck
-		case *ast.ColumnConstraint:
-			found = found || c.Type == ast.ColConstrCheck
-		}
-		return !found
-	})
-	return found
 }
 
 // createsIfMissing reports whether a statement may leave a table it did not
@@ -240,11 +218,15 @@ var catalogCodes = map[int]review.FindingCode{
 	3767: review.UnsupportedForm,
 	3776: review.UnsupportedForm,
 	3780: review.UnsupportedForm,
+	3812: review.UnsupportedForm,
 	3814: review.UnsupportedForm,
+	3815: review.UnsupportedForm,
+	3818: review.UnsupportedForm,
 	3837: review.UnsupportedForm,
 	3855: review.UnsupportedForm,
 	3889: review.UnsupportedForm,
 	3943: review.UnsupportedForm,
+	3959: review.UnsupportedForm,
 	3979: review.UnsupportedForm,
 	3998: review.UnsupportedForm,
 	4025: review.UnsupportedForm,
@@ -268,16 +250,6 @@ var catalogCodes = map[int]review.FindingCode{
 	1068: review.NameTaken,
 	1280: review.ReservedName,
 	1553: review.IndexBacksConstraint,
-}
-
-// checkCodes are the errors in a CHECK constraint, which MySQL 5.7 parses and
-// ignores. 5.7 refuses what any other of catalogCodes answers, with the same
-// error or another.
-var checkCodes = map[int]review.FindingCode{
-	3812: review.UnsupportedForm,
-	3815: review.UnsupportedForm,
-	3818: review.UnsupportedForm,
-	3959: review.UnsupportedForm,
 }
 
 // partlyLoaded returns the relations, in lower case, whose errors are not the

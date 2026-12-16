@@ -289,7 +289,7 @@ func (b *builder) createTable(v *ast.CreateTableStmt) bool {
 			}
 			// A foreign key's name is the database's (1826, verified).
 			if n, ok := b.key(spaceForeignKey, c.Name); ok {
-				b.need(objKey(spaceForeignKey, r.db, n), walk.Absent, nil, rangeOf(c.Loc), "", alreadyExists("foreign key", ident(c.Name), "")) // 1826; 1022 on 5.7
+				b.need(objKey(spaceForeignKey, r.db, n), walk.Absent, nil, rangeOf(c.Loc), "", alreadyExists("foreign key", ident(c.Name), "")) // 1826
 			}
 			b.foreignKeyTarget(r, c)
 		}
@@ -471,7 +471,7 @@ func (b *builder) mayAddForeignKeys(r tableRef) {
 
 // foreignKeyTarget checks a foreign key's referenced table while the
 // session checks foreign keys: it must be a base table (1824, a view or a
-// temporary table too, which shadows none here; 1215 on 5.7; verified). A
+// temporary table too, which shadows none here; verified). A
 // table that refers to itself needs nothing.
 //
 // An ALTER TABLE that also renames its table resolves the parent by rules

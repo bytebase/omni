@@ -377,7 +377,7 @@ func (b *builder) addConstraint(r tableRef, c *ast.Constraint) {
 			break
 		}
 		if k, ok := b.key(spaceForeignKey, c.Name); ok {
-			b.need(objKey(spaceForeignKey, r.db, k), walk.Absent, nil, rng, "", alreadyExists("foreign key", ident(c.Name), "")) // 1826; 1022 on 5.7
+			b.need(objKey(spaceForeignKey, r.db, k), walk.Absent, nil, rng, "", alreadyExists("foreign key", ident(c.Name), "")) // 1826
 		}
 		b.foreignKeyTarget(r, c)
 	default:
@@ -429,7 +429,7 @@ func (b *builder) alterRename(r tableRef, c *ast.AlterTableCmd) bool {
 		return true
 	}
 	if dest.Schema != "" {
-		b.databaseNeeds(to.db, dest.Schema, to.rng) // 1049; 1025 on 5.7
+		b.databaseNeeds(to.db, dest.Schema, to.rng) // 1049
 	}
 	b.needFree(relKey(to.db, to.name), to.rng, to.written, relTable) // 1050
 	b.moveTable(r, to, relTable)
@@ -538,9 +538,9 @@ func (b *builder) renameTable(v *ast.RenameTableStmt) bool {
 			b.needFree(fk, to.rng, to.written, kind) // 1050
 			return true
 		}
-		b.need(fk, walk.Present, nil, from.rng, notFound("", from.written, ""), "") // 1146; 1017 on 5.7
+		b.need(fk, walk.Present, nil, from.rng, notFound("", from.written, ""), "") // 1146
 		if p.New.Schema != "" {
-			b.databaseNeeds(to.db, p.New.Schema, to.rng) // 1049; 1025 on 5.7
+			b.databaseNeeds(to.db, p.New.Schema, to.rng) // 1049
 		}
 		if kind == relView && from.db != to.db {
 			b.fail(to.rng, []walk.Key{fk}, review.UnsupportedForm, engineName+" doesn't accept "+review.Code("RENAME TABLE")+" of view "+review.Code(from.written)+" to another database.") // 1450 (verified)
@@ -555,8 +555,7 @@ func (b *builder) renameTable(v *ast.RenameTableStmt) bool {
 }
 
 // dropTable follows DROP [TEMPORARY] TABLE [IF EXISTS], which looks every
-// table up before it drops any (walk.Lookups; 8.0 and 8.4 are atomic, 5.7
-// drops the earlier tables first, and the statement fails either way).
+// table up before it drops any (walk.Lookups).
 // Without TEMPORARY a temporary table of the name is dropped instead of
 // the base table.
 func (b *builder) dropTable(v *ast.DropTableStmt) bool {
