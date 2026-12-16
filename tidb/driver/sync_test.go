@@ -18,8 +18,10 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/testing/protocmp"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
+	tidbanalysis "github.com/bytebase/omni/tidb/analysis"
 	"github.com/bytebase/omni/tidb/internal/testcontainer"
 )
 
@@ -496,5 +498,79 @@ func TestSyncIgnoresSessionSQLMode(t *testing.T) {
 	}
 	if after := sessionSQLMode(t, d.db); after != mode {
 		t.Errorf("sync left the session sql_mode %q, want %q", after, mode)
+	}
+}
+
+// TestSyncConstantDefaultUnderOnUpdate holds a constant DATETIME or TIMESTAMP
+// default on a column with ON UPDATE CURRENT_TIMESTAMP to its literal. TiDB
+// states DEFAULT_GENERATED for every such column, as it does for an
+// expression default. The dump restores the literal, and a migration between
+// two snapshots that differ on the table loads both and applies (BYT-10800).
+func TestSyncConstantDefaultUnderOnUpdate(t *testing.T) {
+	ctx := context.Background()
+	const dbName = "omni_on_update_default"
+	// The zero dates need a sql_mode without NO_ZERO_DATE. The pool holds one
+	// connection, so the restore and the migration run under it too.
+	const setup = "SET SESSION sql_mode = ''\n\n" + `CREATE TABLE t (
+	id BIGINT PRIMARY KEY,
+	zero_ts TIMESTAMP NOT NULL DEFAULT '0000-00-00 00:00:00' ON UPDATE CURRENT_TIMESTAMP,
+	zero_dt3 DATETIME(3) NOT NULL DEFAULT '0000-00-00 00:00:00.000' ON UPDATE CURRENT_TIMESTAMP(3),
+	dt DATETIME NOT NULL DEFAULT '2020-01-01 00:00:00' ON UPDATE CURRENT_TIMESTAMP,
+	dt6 DATETIME(6) DEFAULT '2020-01-01 00:00:00.123456' ON UPDATE CURRENT_TIMESTAMP(6),
+	expr DATETIME DEFAULT (DATE_FORMAT(NOW(), '%Y-%m-%d')) ON UPDATE CURRENT_TIMESTAMP,
+	now_ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+)`
+	source, restored := dumpAndRestore(t, dbName, setup)
+	defaults := map[string]string{}
+	for _, col := range source.GetSchemas()[0].GetTables()[0].GetColumns() {
+		defaults[col.GetName()] = col.GetDefault()
+	}
+	want := map[string]string{
+		"id":       "",
+		"zero_ts":  "'0000-00-00 00:00:00'",
+		"zero_dt3": "'0000-00-00 00:00:00.000'",
+		"dt":       "'2020-01-01 00:00:00'",
+		"dt6":      "'2020-01-01 00:00:00.123456'",
+		"expr":     "(date_format(now(), _utf8mb4'%Y-%m-%d'))",
+		"now_ts":   "CURRENT_TIMESTAMP",
+	}
+	if diff := cmp.Diff(want, defaults); diff != "" {
+		t.Errorf("synced defaults differ (-want +got):\n%s", diff)
+	}
+	if diff := restoreDiff(source, restored); diff != "" {
+		t.Errorf("restored database differs from source (-source +restored):\n%s", diff)
+	}
+
+	d := &Driver{db: testcontainer.Open(t), databaseName: dbName}
+	for _, stmt := range []string{"SET SESSION sql_mode = ''", "USE " + dbName, "ALTER TABLE t ALTER COLUMN dt SET DEFAULT '2021-06-01 12:00:00'"} {
+		if _, err := d.db.ExecContext(ctx, stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	changed, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	migration, err := tidbanalysis.Engine.MetadataMigration(ctx, analysis.MetadataMigrationRequest{
+		From: &analysis.Database{Name: dbName, Metadata: changed},
+		To:   &analysis.Database{Name: dbName, Metadata: source},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if migration == "" {
+		t.Fatal("no migration between snapshots that differ on dt's default")
+	}
+	for _, stmt := range splitLikeMySQLClient(migration) {
+		if _, err := d.db.ExecContext(ctx, stmt); err != nil {
+			t.Fatalf("applying migration statement:\n%s\nerr: %v", stmt, err)
+		}
+	}
+	migrated, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := restoreDiff(source, migrated); diff != "" {
+		t.Errorf("migrated database differs from source (-source +migrated):\n%s\nmigration:\n%s", diff, migration)
 	}
 }

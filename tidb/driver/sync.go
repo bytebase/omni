@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	gomysql "github.com/go-sql-driver/mysql"
 
@@ -57,6 +56,10 @@ var (
 	mysqlCompatVersionRegex  = regexp.MustCompile(`^\d+\.\d+\.\d+`)
 	temporalKeywordDefaultRe = regexp.MustCompile(`^(?i)CURRENT_(?:TIMESTAMP|DATE|TIME)(?:\(\d+\))?$`)
 	onUpdateCurrentTSRe      = regexp.MustCompile(`(?i)on update CURRENT_TIMESTAMP(?:\((\d+)\))?`)
+	// dateTimeLiteralRe matches a constant DATETIME or TIMESTAMP default as
+	// information_schema.COLUMNS states it, the zero date included, with as
+	// many fractional digits as the column's precision.
+	dateTimeLiteralRe = regexp.MustCompile(`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?$`)
 )
 
 func wrapSyncDatabaseErr(err error) error {
@@ -601,14 +604,6 @@ func convertCollationToCharset(collation string) string {
 	return tokens[0]
 }
 
-func isTimeConstant(s string) bool {
-	if s == "0000-00-00 00:00:00" {
-		return true
-	}
-	_, err := time.Parse(time.DateTime, s)
-	return err == nil
-}
-
 func setColumnMetadataDefault(column *metadatapb.ColumnMetadata, defaultStr sql.NullString, nullableBool bool, extra string) {
 	if defaultStr.Valid {
 		unquotedDefault := unquoteMySQLString(defaultStr.String)
@@ -616,7 +611,11 @@ func setColumnMetadataDefault(column *metadatapb.ColumnMetadata, defaultStr sql.
 		case isTemporalColumnType(column.Type) && temporalKeywordDefaultRe.MatchString(unquotedDefault):
 			column.Default = unquotedDefault
 		case strings.Contains(extra, "DEFAULT_GENERATED"):
-			if isTimeConstant(defaultStr.String) {
+			// TiDB states DEFAULT_GENERATED for every column with ON UPDATE
+			// CURRENT_TIMESTAMP, whose default may be a constant or an
+			// expression, so the default's text tells them apart: TiDB
+			// states an expression as its function call.
+			if dateTimeLiteralRe.MatchString(unquotedDefault) {
 				column.Default = defaultStr.String
 			} else {
 				column.Default = fmt.Sprintf("(%s)", unescapeExpressionDefault(unquotedDefault))
