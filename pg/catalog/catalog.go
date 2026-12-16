@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -485,9 +486,8 @@ func (c *Catalog) SetSearchPath(schemas []string) {
 
 // searchPathWithCatalog resolves the search path to namespace OIDs for
 // relation and data type lookups, prepending implicit pg_temp when a temp
-// schema exists, expanding $user to the current user name, and appending
-// pg_catalog if not explicitly listed. Non-existent schemas are silently
-// skipped.
+// schema exists and pg_catalog if not explicitly listed, and expanding $user to
+// the current user name. Non-existent schemas are silently skipped.
 //
 // pg: src/backend/catalog/namespace.c — preprocessNamespacePath, finalNamespacePath
 func (c *Catalog) searchPathWithCatalog() []uint32 {
@@ -505,36 +505,7 @@ func (c *Catalog) routineSearchPathWithCatalog() []uint32 {
 }
 
 func (c *Catalog) resolveSearchPath(includeImplicitTemp bool) []uint32 {
-	hasPGCatalog := false
-	hasPGTemp := false
-
-	// Expand $user and collect schema names.
-	expanded := make([]string, 0, len(c.searchPath)+2)
-	for _, name := range c.searchPath {
-		if name == "pg_temp" {
-			hasPGTemp = true
-		}
-	}
-	if includeImplicitTemp && !hasPGTemp && c.schemaByName["pg_temp"] != nil {
-		expanded = append(expanded, "pg_temp")
-	}
-	for _, name := range c.searchPath {
-		if name == "$user" {
-			// pg: preprocessNamespacePath — "$user" substitution using GetUserId()
-			if c.currentUser != "" {
-				expanded = append(expanded, c.currentUser)
-			}
-			continue
-		}
-		if name == "pg_catalog" {
-			hasPGCatalog = true
-		}
-		expanded = append(expanded, name)
-	}
-
-	if !hasPGCatalog {
-		expanded = append(expanded, "pg_catalog")
-	}
+	expanded := c.searchPathNames(includeImplicitTemp)
 
 	// Resolve to OIDs, skipping non-existent schemas and duplicates.
 	seen := make(map[uint32]bool, len(expanded))
@@ -551,6 +522,32 @@ func (c *Catalog) resolveSearchPath(includeImplicitTemp bool) []uint32 {
 		oids = append(oids, s.OID)
 	}
 	return oids
+}
+
+// searchPathNames returns the names in the search path, schemas that do not
+// exist included: what it does not list but every path has, pg_temp and
+// pg_catalog, comes first.
+//
+// pg: src/backend/catalog/namespace.c — finalNamespacePath
+func (c *Catalog) searchPathNames(includeImplicitTemp bool) []string {
+	names := make([]string, 0, len(c.searchPath)+2)
+	if includeImplicitTemp && !slices.Contains(c.searchPath, "pg_temp") && c.schemaByName["pg_temp"] != nil {
+		names = append(names, "pg_temp")
+	}
+	if !slices.Contains(c.searchPath, "pg_catalog") {
+		names = append(names, "pg_catalog")
+	}
+	for _, name := range c.searchPath {
+		if name == "$user" {
+			// pg: preprocessNamespacePath — "$user" substitution using GetUserId()
+			if c.currentUser != "" {
+				names = append(names, c.currentUser)
+			}
+			continue
+		}
+		names = append(names, name)
+	}
+	return names
 }
 
 func (c *Catalog) ensureTempSchema() *Schema {

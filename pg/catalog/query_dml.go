@@ -1,6 +1,10 @@
 package catalog
 
-import nodes "github.com/bytebase/omni/pg/ast"
+import (
+	"slices"
+
+	nodes "github.com/bytebase/omni/pg/ast"
+)
 
 // DMLQ is what an INSERT, UPDATE, DELETE or MERGE adds to a Query, whose
 // FROM items are its FROM or USING ones and whose WHERE is its own.
@@ -127,6 +131,11 @@ func (q *Query) output() []*TargetEntry {
 		return q.DML.ReturningList
 	}
 	return nonJunkTargetEntries(q.TargetList)
+}
+
+// hasModifyingCTE reports whether an item of the query's WITH changes data.
+func (q *Query) hasModifyingCTE() bool {
+	return slices.ContainsFunc(q.CTEList, func(cte *CommonTableExprQ) bool { return cte.Query.DML != nil })
 }
 
 // parts calls expr for each expression the statement holds, and sub for its

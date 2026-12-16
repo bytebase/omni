@@ -41,22 +41,6 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		}
 	}
 
-	// pg: src/backend/commands/view.c — DefineView (hasModifyingCTE check)
-	// Views must not contain data-modifying statements (INSERT/UPDATE/DELETE) in WITH clauses.
-	if selStmt != nil && selStmt.WithClause != nil && selStmt.WithClause.Ctes != nil {
-		for _, cteNode := range selStmt.WithClause.Ctes.Items {
-			if cte, ok := cteNode.(*nodes.CommonTableExpr); ok && cte.Ctequery != nil {
-				switch cte.Ctequery.(type) {
-				case *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt:
-					return &Error{
-						Code:    CodeFeatureNotSupported,
-						Message: "views must not contain data-modifying statements in WITH",
-					}
-				}
-			}
-		}
-	}
-
 	if schemaName == "pg_temp" {
 		// PostgreSQL creates the session's temporary schema on first use.
 		c.ensureTempSchema()
@@ -74,6 +58,13 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		analyzedQuery, err = c.analyzeSelectStmtWithOptions(selStmt, AnalyzeOptions{DisallowParams: true})
 		if err != nil {
 			return err
+		}
+		// pg: src/backend/commands/view.c — DefineView (hasModifyingCTE check)
+		if analyzedQuery.hasModifyingCTE() {
+			return &Error{
+				Code:    CodeFeatureNotSupported,
+				Message: "views must not contain data-modifying statements in WITH",
+			}
 		}
 	}
 

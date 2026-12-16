@@ -477,9 +477,25 @@ func (d *deparseCtx) getOrderBy(items []*SortGroupClause, tlist []*TargetEntry, 
 //
 // pg: src/backend/utils/adt/ruleutils.c — get_variable (varInOrderBy)
 func (d *deparseCtx) outputHides(v *VarExpr, name string) bool {
-	return slices.ContainsFunc(d.query.TargetList, func(te *TargetEntry) bool {
-		return !te.ResJunk && te.ResName == name && !exprEqual(te.Expr, v)
-	})
+	colno := 0
+	for _, te := range d.query.TargetList {
+		if te.ResJunk {
+			continue
+		}
+		colno++
+		if d.resultName(te, colno) == name && !exprEqual(te.Expr, v) {
+			return true
+		}
+	}
+	return false
+}
+
+// resultName returns the name of te, the query's output column number colno.
+func (d *deparseCtx) resultName(te *TargetEntry, colno int) string {
+	if colno <= len(d.resultNames) {
+		return d.resultNames[colno-1]
+	}
+	return te.ResName
 }
 
 // getSortOrder deparses a sort item's direction and NULLS option, leaving out
@@ -538,10 +554,7 @@ func (d *deparseCtx) getTargetList(tlist []*TargetEntry) {
 
 		// Add AS label if needed.
 		// pg: show AS when attname != colname
-		colname := te.ResName
-		if colno <= len(d.resultNames) {
-			colname = d.resultNames[colno-1]
-		}
+		colname := d.resultName(te, colno)
 		if colname != "" && attname != colname {
 			targetBuf.WriteString(" AS ")
 			targetBuf.WriteString(quoteIdentifier(colname))
@@ -2844,11 +2857,16 @@ func (d *deparseCtx) generateRelationName(rte *RangeTableEntry) string {
 	if d.catalog != nil && rte.RelOID != 0 {
 		if rel := d.catalog.rteRelation(rte); rel != nil {
 			relName = rel.Name
+			if d.catalog.systemRelations().byName[[2]string{"pg_catalog", relName}] != nil {
+				// Every search path has pg_catalog, so a bare name may be its own.
+				if found, err := d.catalog.readRelation("", relName); err == nil && found.OID == rel.OID {
+					return quoteIdentifier(relName)
+				}
+				return quoteIdentifier(rel.Schema.Name) + "." + quoteIdentifier(relName)
+			}
 			if rel.Schema != nil {
 				isUnqualifiedTemp := rel.Persistence == 't' && isTempSchemaName(rel.Schema.Name) && schemaName == ""
-				if rel.OID < FirstNormalObjectId && rel.Schema.Name == "pg_catalog" {
-					schemaName = "" // always in the search path, first
-				} else if !isUnqualifiedTemp && (schemaName != "" || rel.Schema.Name != "public") {
+				if !isUnqualifiedTemp && (schemaName != "" || rel.Schema.Name != "public") {
 					schemaName = rel.Schema.Name
 				}
 			}

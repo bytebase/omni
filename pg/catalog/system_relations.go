@@ -80,14 +80,21 @@ func readSystemRelations(pg18 bool) *systemRelations {
 }
 
 // readRelation finds a relation a query names: a table or the like, a
-// sequence, or one PostgreSQL itself defines. Those of pg_catalog come before
-// any other schema's of a search path.
+// sequence, or one PostgreSQL itself defines.
 func (c *Catalog) readRelation(schema, name string) (*Relation, error) {
-	key := [2]string{schema, name}
+	system := c.systemRelations().byName
 	if schema == "" {
-		key[0] = "pg_catalog"
-	}
-	if rel := c.systemRelations().byName[key]; rel != nil {
+		for _, path := range c.searchPathNames(true) {
+			if rel := system[[2]string{path, name}]; rel != nil {
+				return rel, nil
+			}
+			if s := c.schemaByName[path]; s != nil {
+				if _, held := relationNamespaceKind(s, name); held {
+					break
+				}
+			}
+		}
+	} else if rel := system[[2]string{schema, name}]; rel != nil {
 		return rel, nil
 	}
 	_, rel, err := c.findRelation(schema, name)

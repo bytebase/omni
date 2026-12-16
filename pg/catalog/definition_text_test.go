@@ -132,6 +132,34 @@ func TestViewTextMatchesPostgreSQL(t *testing.T) {
 	}.check(t, testcontainer.Default, PG17)
 }
 
+// TestViewScriptMatchesPostgreSQL holds to pg_get_viewdef a view whose text
+// or refusal depends on the statements around it: a search path, a relation
+// with a system catalog's name, a later rename.
+func TestViewScriptMatchesPostgreSQL(t *testing.T) {
+	const (
+		temp      = "the catalog keeps a temporary table in the first schema of the search path, after pg_catalog"
+		qualified = "omni qualifies a relation outside public and pg_catalog whatever the search path"
+	)
+	textCase{
+		files:  []string{"view_text.sql"},
+		lines:  "view_script.txt",
+		create: "%s",
+		ask:    "SELECT pg_get_viewdef(oid) FROM pg_catalog.pg_class WHERE relname = '_v'",
+		print: func(c *Catalog) (string, error) {
+			if c.GetRelation("pg_temp", "_v") != nil {
+				return c.GetViewDefinition("pg_temp", "_v")
+			}
+			return c.GetViewDefinition("public", "_v")
+		},
+		differs: map[string]string{
+			"CREATE TEMP TABLE pg_class (tmp int); CREATE VIEW _v AS SELECT tmp FROM pg_class":                                                          temp,
+			"CREATE TEMP TABLE pg_class (tmp int); CREATE VIEW _v AS SELECT relname FROM pg_class":                                                      temp,
+			"CREATE TABLE public.tables (zz int); SET search_path = information_schema, public; CREATE VIEW public._v AS SELECT table_name FROM tables": qualified,
+			"SET search_path = public, information_schema; CREATE VIEW _v AS SELECT column_name FROM columns":                                           qualified,
+		},
+	}.check(t, testcontainer.PG18, PG18)
+}
+
 // TestBodyTextMatchesPostgreSQL holds the body stored for a SQL-standard
 // routine to pg_get_function_sqlbody.
 func TestBodyTextMatchesPostgreSQL(t *testing.T) {

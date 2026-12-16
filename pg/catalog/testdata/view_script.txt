@@ -1,0 +1,39 @@
+CREATE VIEW _v AS SELECT a AS x, c AS y FROM t ORDER BY c LIMIT 1; ALTER VIEW _v RENAME COLUMN x TO c
+CREATE VIEW _v AS SELECT a AS x, c AS y FROM t GROUP BY a, c ORDER BY c; ALTER VIEW _v RENAME COLUMN x TO c
+CREATE VIEW _v AS SELECT a AS c, c AS y FROM t ORDER BY t.c; ALTER VIEW _v RENAME COLUMN c TO q
+CREATE VIEW _v AS SELECT a AS x, c AS y FROM t ORDER BY c + 1; ALTER VIEW _v RENAME COLUMN x TO c
+CREATE VIEW _v AS (SELECT a AS x, c AS y FROM t ORDER BY c LIMIT 1) UNION ALL SELECT a, c FROM t; ALTER VIEW _v RENAME COLUMN x TO c
+CREATE VIEW _v AS SELECT q.x FROM (SELECT a AS x, c AS y FROM t ORDER BY c LIMIT 1) q; ALTER VIEW _v RENAME COLUMN x TO c
+CREATE VIEW _v (c, y) AS SELECT a, c FROM t ORDER BY t.c
+CREATE TABLE pg_class (custom int); SET search_path = public, pg_catalog; CREATE VIEW _v AS SELECT custom FROM pg_class
+CREATE TABLE pg_class (custom int); SET search_path = public, pg_catalog; CREATE VIEW _v AS SELECT relname FROM pg_class
+CREATE TABLE pg_class (custom int); SET search_path = public, pg_catalog; CREATE VIEW _v AS SELECT relname FROM pg_catalog.pg_class
+CREATE TABLE public.pg_class (custom int); CREATE VIEW _v AS SELECT custom FROM pg_class
+CREATE TABLE public.pg_class (custom int); CREATE VIEW _v AS SELECT relname FROM pg_class
+CREATE TABLE public.pg_class (custom int); CREATE VIEW _v AS SELECT custom FROM public.pg_class
+CREATE TABLE public.pg_class (custom int); SET search_path = pg_catalog, public; CREATE VIEW public._v AS SELECT custom FROM pg_class
+CREATE TABLE public.pg_class (custom int); SET search_path = public, pg_catalog; CREATE VIEW _v AS SELECT custom FROM pg_class; SET search_path = public
+CREATE TEMP TABLE pg_class (tmp int); CREATE VIEW _v AS SELECT tmp FROM pg_class
+CREATE TEMP TABLE pg_class (tmp int); CREATE VIEW _v AS SELECT relname FROM pg_class
+CREATE TABLE public.tables (zz int); SET search_path = information_schema, public; CREATE VIEW public._v AS SELECT table_name FROM tables
+CREATE TABLE public.tables (zz int); SET search_path = information_schema, public; CREATE VIEW public._v AS SELECT zz FROM tables
+CREATE TABLE public.tables (zz int); SET search_path = public, information_schema; CREATE VIEW _v AS SELECT zz FROM tables
+SET search_path = public, information_schema; CREATE VIEW _v AS SELECT column_name FROM columns
+CREATE VIEW _v AS SELECT column_name FROM columns
+CREATE VIEW _v AS SELECT column_name FROM information_schema.columns
+CREATE VIEW _v AS WITH m AS (MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN DELETE) SELECT 1 AS x
+CREATE VIEW _v AS WITH m AS (MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN DELETE RETURNING t.a) SELECT a FROM m
+CREATE VIEW _v AS WITH m AS (DELETE FROM t RETURNING a) SELECT a FROM m
+CREATE VIEW _v AS WITH m AS (INSERT INTO u VALUES (1) RETURNING a) SELECT a FROM m
+CREATE VIEW _v AS WITH m AS (UPDATE t SET a = 1 RETURNING a) SELECT a FROM m
+CREATE VIEW _v AS WITH m AS (INSERT INTO u VALUES (1)) SELECT * FROM m
+CREATE VIEW _v AS WITH m AS (DELETE FROM missing) SELECT 1 AS x
+CREATE MATERIALIZED VIEW _v AS WITH m AS (MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN DELETE) SELECT 1 AS x
+CREATE MATERIALIZED VIEW _v AS WITH m AS (INSERT INTO u VALUES (1) RETURNING a) SELECT a FROM m
+CREATE TABLE _w AS WITH m AS (INSERT INTO u VALUES (1) RETURNING a) SELECT a FROM m; CREATE VIEW _v AS SELECT a FROM _w
+CREATE TYPE public.box AS (a int); CREATE VIEW _v AS SELECT NULL::box AS b
+CREATE TYPE public.box AS (a int); CREATE VIEW _v AS SELECT NULL::public.box AS b
+CREATE TYPE public.box AS (a int); SET search_path = public, pg_catalog; CREATE VIEW _v AS SELECT NULL::box AS b
+CREATE FUNCTION public.eq(int, int) RETURNS boolean LANGUAGE sql AS 'SELECT true'; CREATE OPERATOR public.= (LEFTARG = int, RIGHTARG = int, FUNCTION = eq); CREATE VIEW _v AS SELECT a = c AS e FROM t
+CREATE DOMAIN public.text AS int; CREATE TABLE _w (a text, b public.text); CREATE VIEW _v AS SELECT a || 'x' AS a, b + 1 AS b FROM _w
+CREATE DOMAIN public.money AS int; DROP DOMAIN public.money; CREATE VIEW _v AS SELECT 1 AS x
