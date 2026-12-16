@@ -120,10 +120,10 @@ func TestSnapshotFunctionBodyChecked(t *testing.T) {
 func TestQuotedBodyAgreesWithView(t *testing.T) {
 	// gaps are the queries the analyzer answers with another code.
 	gaps := map[string]bool{
-		"SELECT DISTINCT a INTO a":                    true,
-		"SELECT JSON_OBJECT(a VALUE a RETURNING a)":   true,
-		"SELECT JSON_ARRAY(a RETURNING a)":            true,
-		"SELECT JSON_ARRAY(SELECT FORMAT JSON)":       true,
+		"SELECT DISTINCT a INTO a":                  true,
+		"SELECT JSON_OBJECT(a VALUE a RETURNING a)": true,
+		"SELECT JSON_ARRAY(a RETURNING a)":          true,
+		"SELECT JSON_ARRAY(SELECT FORMAT JSON)":     true,
 	}
 	file, err := simulate.ReadFile(filepath.Join("testdata", "queries", "simulate.tsv"))
 	if err != nil {

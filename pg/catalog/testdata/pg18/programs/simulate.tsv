@@ -155,6 +155,15 @@ ok:6df04da08f2c	ok:6df04da08f2c	engine	programs@objects	program:function-sql	CRE
 42P20	42P20	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sum(qty) OVER (w PARTITION BY sku) FROM items WINDOW w AS (PARTITION BY id)$b$
 ok:2c257e7b61e1	ok:2c257e7b61e1	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r) SEARCH DEPTH FIRST BY n SET o CYCLE n SET c USING p SELECT n, o, c, p FROM r$b$
 ok:95b12bfd076d	ok:95b12bfd076d	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$WITH w AS (DELETE FROM items RETURNING *) SELECT * FROM w$b$
+42703	42703	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 UNION ALL SELECT 2 ORDER BY missing$b$
+42703	42703	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 UNION ALL SELECT 2 ORDER BY 1 LIMIT id$b$
+ok:96ebcba0b8aa	ok:96ebcba0b8aa	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 UNION ALL SELECT 2 ORDER BY 1 LIMIT 1$b$
+42809	42809	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 ORDER BY 1 USING +$b$
+ok:52d2f04ec679	ok:52d2f04ec679	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 ORDER BY 1 USING >$b$
+3F000	3F000	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 OPERATOR(missing.=) ANY (SELECT 1)$b$
+ok:75ad3149b0e3	ok:75ad3149b0e3	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 OPERATOR(pg_catalog.=) ANY (SELECT 1)$b$
+42P10	42P10	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sum(qty) OVER (ROWS qty PRECEDING) FROM items$b$
+ok:92ba6f09ca0a	ok:92ba6f09ca0a	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sum(qty) OVER (ROWS 1 PRECEDING) FROM items$b$
 42804	42804	engine	programs@objects	program:view	CREATE VIEW v AS SELECT id FROM items WHERE qty
 42803	42803	engine	programs@objects	program:view	CREATE VIEW v AS SELECT qty, count(*) AS n FROM items
 ok:25e15fb02314	ok:25e15fb02314	engine	programs@objects	program:view	CREATE VIEW v AS SELECT sku FROM items GROUP BY id
