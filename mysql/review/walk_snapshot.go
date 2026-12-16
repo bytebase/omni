@@ -100,33 +100,6 @@ type mysqlSnapshot struct {
 	// ignoresFKs lists those of the tables whose engine ignores foreign
 	// keys.
 	ignoresFKs map[string]bool
-	// engines records each synced table's engine ("" means default/InnoDB).
-	engines map[string]string
-	// colFacts holds what the sync states of each column of each synced
-	// table.
-	colFacts map[string]map[string]colFact
-	// fkRefs holds each synced foreign key to a table of the database, by
-	// table and foreign key key.
-	fkRefs map[string]map[string]snapFKRef
-	// checkCols holds the columns each synced CHECK constraint reads, by
-	// table and constraint key, where the walk can read its expression.
-	checkCols map[string]map[string][]string
-	// secondary records whether each synced table has a secondary engine,
-	// which CREATE_OPTIONS lists as SECONDARY_ENGINE="...".
-	secondary map[string]bool
-	// colTypes records known base data types for synced columns (omitted when
-	// sync metadata left ColumnMetadata.Type empty).
-	colTypes map[string]map[string]string
-	// partitionState records partitioning facts for each synced table.
-	partitionState map[string]*tablePartitionInfo
-	// tableIndexes records index metadata per synced table when every synced
-	// index on the table has known expressions.
-	tableIndexes map[string]map[string]*indexMeta
-	// tableFKs records each synced table's foreign key column lists.
-	tableFKs map[string]map[string][]string
-	// referencedByFK records synced tables referenced by a foreign key in this
-	// database, mapped to the referencing (childTableKey, fkKey) pairs.
-	referencedByFK map[string]map[[2]string]bool
 	// fkGeneratedIndexes lists synced indexes that could be implicitly
 	// generated foreign-key backing indexes (MySQL's HA_GENERATED_KEY), keyed
 	// by table key then index key, mapping to the keys of the synced foreign
@@ -155,16 +128,6 @@ func newMySQLSnapshot(db *metadata.DatabaseSchemaMetadata, foldTables bool) *mys
 		events:             make(map[string]bool),
 		triggered:          make(map[string]bool),
 		ignoresFKs:         make(map[string]bool),
-		engines:            make(map[string]string),
-		secondary:          make(map[string]bool),
-		checkCols:          make(map[string]map[string][]string),
-		fkRefs:             make(map[string]map[string]snapFKRef),
-		colFacts:           make(map[string]map[string]colFact),
-		colTypes:           make(map[string]map[string]string),
-		partitionState:     make(map[string]*tablePartitionInfo),
-		tableIndexes:       make(map[string]map[string]*indexMeta),
-		tableFKs:           make(map[string]map[string][]string),
-		referencedByFK:     make(map[string]map[[2]string]bool),
 		fkGeneratedIndexes: make(map[string]map[string][]string),
 		partial:            make(map[[2]string]bool),
 	}
@@ -190,172 +153,34 @@ func newMySQLSnapshot(db *metadata.DatabaseSchemaMetadata, foldTables bool) *mys
 			}
 			s.relations[tk] = relTable
 			mark(spaceRelation, "", tk)
-			s.engines[tk] = t.GetEngine()
-			s.secondary[tk] = strings.Contains(strings.ToLower(t.GetCreateOptions()), "secondary_engine")
 			if !keepsFKs(t.GetEngine()) {
 				s.ignoresFKs[tk] = true
 			}
 			cols := make(map[string]bool)
-			cTypes := make(map[string]string)
-			facts := make(map[string]colFact)
 			for _, c := range t.GetColumns() {
 				set(cols, spaceColumn, tk, c.GetName())
-				if ck, ok := nameKey(spaceColumn, c.GetName(), foldTables); ok {
-					facts[ck] = syncedColFact(c)
-				}
-				if ck, ok := nameKey(spaceColumn, c.GetName(), foldTables); ok {
-					if bt := normalizeBaseType(c.GetType()); bt != "" {
-						cTypes[ck] = bt
-					}
-				}
 			}
 			s.columns[tk] = cols
-			s.colFacts[tk] = facts
-			if len(cTypes) > 0 {
-				s.colTypes[tk] = cTypes
-			}
 			idx := make(map[string]bool)
-			idxMeta := make(map[string]*indexMeta)
-			allIdxHaveExprs := true
 			for _, i := range t.GetIndexes() {
-				ik := primaryIndex
-				if !i.GetPrimary() {
-					var ok bool
-					if ik, ok = nameKey(spaceIndex, i.GetName(), foldTables); ok {
-						idx[ik] = true
-						mark(spaceIndex, tk, ik)
-					} else {
-						allIdxHaveExprs = false
-						continue
-					}
-				} else {
+				if i.GetPrimary() {
 					idx[primaryIndex] = true
+				} else {
+					set(idx, spaceIndex, tk, i.GetName())
 				}
-				exprs := i.GetExpressions()
-				if len(exprs) == 0 {
-					allIdxHaveExprs = false
-					continue
-				}
-				im := &indexMeta{
-					unique:   i.GetUnique() || i.GetPrimary(),
-					primary:  i.GetPrimary(),
-					fulltext: strings.EqualFold(i.GetType(), "FULLTEXT"),
-					spatial:  isSpatialIndexType(i.GetType()),
-				}
-				keyLengths := i.GetKeyLength()
-				for pos, ex := range exprs {
-					trimmed := strings.TrimSpace(ex)
-					if strings.HasPrefix(trimmed, "(") {
-						break
-					}
-					im.cols = append(im.cols, strings.ToLower(strings.Trim(trimmed, "`")))
-					im.colPrefixes = append(im.colPrefixes, pos < len(keyLengths) && keyLengths[pos] > 0)
-				}
-				idxMeta[ik] = im
 			}
 			s.indexes[tk] = idx
-			if allIdxHaveExprs {
-				s.tableIndexes[tk] = idxMeta
-			}
 			fks := make(map[string]bool)
-			fkCols := make(map[string][]string)
 			for _, fk := range t.GetForeignKeys() {
 				set(s.foreignKeys, spaceForeignKey, "", fk.GetName())
 				set(fks, spaceTableForeignKey, tk, fk.GetName())
-				if fkKey, ok := nameKey(spaceForeignKey, fk.GetName(), foldTables); ok {
-					var colsLower []string
-					for _, fc := range fk.GetColumns() {
-						colsLower = append(colsLower, strings.ToLower(fc))
-					}
-					fkCols[fkKey] = colsLower
-					refSchema := fk.GetReferencedSchema()
-					sameDB := refSchema == ""
-					if !sameDB {
-						if refDB, ok := nameKey(spaceDatabase, refSchema, foldTables); ok && refDB == s.db {
-							sameDB = true
-						}
-					}
-					if sameDB {
-						if refTbl, ok := nameKey(spaceRelation, fk.GetReferencedTable(), foldTables); ok {
-							if fr, ok := snapshotFKRef(fk, refTbl, foldTables); ok {
-								if s.fkRefs[tk] == nil {
-									s.fkRefs[tk] = make(map[string]snapFKRef)
-								}
-								s.fkRefs[tk][fkKey] = fr
-							}
-							if s.referencedByFK[refTbl] == nil {
-								s.referencedByFK[refTbl] = make(map[[2]string]bool)
-							}
-							s.referencedByFK[refTbl][[2]string{tk, fkKey}] = true
-						}
-					}
-				}
 			}
 			s.tableForeignKeys[tk] = fks
-			if len(fkCols) > 0 {
-				s.tableFKs[tk] = fkCols
-			}
 			chks := make(map[string]bool)
 			for _, cc := range t.GetCheckConstraints() {
 				set(chks, spaceCheckConstraint, tk, cc.GetName())
-				ck, ok := nameKey(spaceCheckConstraint, cc.GetName(), foldTables)
-				if !ok {
-					continue
-				}
-				if cols, ok := checkColumns(cc.GetExpression(), foldTables); ok {
-					if s.checkCols[tk] == nil {
-						s.checkCols[tk] = make(map[string][]string)
-					}
-					s.checkCols[tk][ck] = cols
-				}
 			}
 			s.checkConstraints[tk] = chks
-			parts := t.GetPartitions()
-			if len(parts) == 0 {
-				s.partitionState[tk] = &tablePartitionInfo{partitioned: false}
-			} else {
-				pinfo := &tablePartitionInfo{
-					partitioned: true,
-					names:       make(map[string]bool, len(parts)),
-					cols:        make(map[string]bool),
-				}
-				if pt, ok := partitionProtoType(parts[0].GetType()); ok {
-					pinfo.hasType = true
-					pinfo.partType = pt
-				}
-				switch parts[0].GetType() {
-				case metadata.TablePartitionMetadata_RANGE, metadata.TablePartitionMetadata_LIST:
-					pinfo.single = true
-				case metadata.TablePartitionMetadata_RANGE_COLUMNS, metadata.TablePartitionMetadata_LIST_COLUMNS:
-					pinfo.single = len(extractPartitionExprCols(parts[0].GetExpression())) == 1 && !strings.Contains(parts[0].GetExpression(), ",")
-				}
-				if pinfo.single {
-					for _, p := range parts {
-						pinfo.bounds = append(pinfo.bounds, partBound{name: strings.ToLower(p.GetName()), value: p.GetValue()})
-					}
-				}
-				for _, p := range parts {
-					if len(p.GetSubpartitions()) > 0 {
-						pinfo.subparts = true
-					}
-					if p.GetName() != "" {
-						pinfo.names[strings.ToLower(p.GetName())] = true
-					}
-					for _, col := range extractPartitionExprCols(p.GetExpression()) {
-						pinfo.cols[col] = true
-					}
-					for _, sp := range p.GetSubpartitions() {
-						for _, col := range extractPartitionExprCols(sp.GetExpression()) {
-							pinfo.cols[col] = true
-						}
-					}
-				}
-				pinfo.count = len(pinfo.names)
-				if len(pinfo.cols) == 0 {
-					pinfo.cols = nil
-				}
-				s.partitionState[tk] = pinfo
-			}
 			if keepsFKs(t.GetEngine()) && len(t.GetForeignKeys()) > 0 {
 				var fkGen map[string][]string
 				for _, i := range t.GetIndexes() {
@@ -469,15 +294,6 @@ func (s *mysqlSnapshot) Lookup(k walk.Key) (walk.Fact, string) {
 			return walk.Unknown, ""
 		}
 		return in(m)
-	case spaceSecondaryEngine:
-		has, ok := s.secondary[path[len(path)-1]]
-		switch {
-		case len(path) != 2 || !ok:
-			return walk.Unknown, ""
-		case has:
-			return walk.Present, ""
-		}
-		return walk.Absent, ""
 	case spaceForeignKey:
 		return in(s.foreignKeys)
 	case spaceTrigger:
@@ -543,34 +359,4 @@ func fkGeneratedIndexOwners(idx *metadata.IndexMetadata, fks []*metadata.Foreign
 		owners = append(owners, fkKey)
 	}
 	return owners
-}
-
-// snapFKRef is a synced foreign key to a table of the database: the
-// referenced table's key and name, and the columns it pairs, by key.
-type snapFKRef struct {
-	parent   string
-	refTable string
-	cols     []string
-	refCols  []string
-	// setsNull is set when the foreign key sets its columns NULL on
-	// delete or update.
-	setsNull bool
-}
-
-func snapshotFKRef(fk *metadata.ForeignKeyMetadata, parent string, foldTables bool) (snapFKRef, bool) {
-	fr := snapFKRef{parent: parent, refTable: fk.GetReferencedTable()}
-	fr.setsNull = strings.EqualFold(fk.GetOnDelete(), "SET NULL") || strings.EqualFold(fk.GetOnUpdate(), "SET NULL")
-	if len(fk.GetColumns()) == 0 || len(fk.GetColumns()) != len(fk.GetReferencedColumns()) {
-		return fr, false
-	}
-	for i, c := range fk.GetColumns() {
-		ck, ok1 := nameKey(spaceColumn, c, foldTables)
-		rk, ok2 := nameKey(spaceColumn, fk.GetReferencedColumns()[i], foldTables)
-		if !ok1 || !ok2 {
-			return fr, false
-		}
-		fr.cols = append(fr.cols, ck)
-		fr.refCols = append(fr.refCols, rk)
-	}
-	return fr, true
 }

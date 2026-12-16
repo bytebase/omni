@@ -1678,8 +1678,10 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	}
 	// A VIRTUAL column does not become a stored one by losing its expression
 	// either: MODIFY v VARCHAR(10) on a virtual v is 3106, where a STORED one
-	// becomes an ordinary column (mysql:8.0.46).
-	if oldCol.Generated != nil && !oldCol.Generated.Stored && colDef.Generated == nil {
+	// becomes an ordinary column; nor does an ordinary column become virtual
+	// (mysql:8.0.46).
+	if oldCol.Generated != nil && !oldCol.Generated.Stored && colDef.Generated == nil ||
+		oldCol.Generated == nil && colDef.Generated != nil && !colDef.Generated.Stored {
 		return errUnsupportedGeneratedStorageChange(colDef.Name, tbl.Name)
 	}
 

@@ -680,6 +680,9 @@ func analyzeCastExpr(c *Catalog, expr *nodes.CastExpr, scope *analyzerScope) (An
 		if !isNull && bt != BaseTypeUnknown && bt != BaseTypeTimestamp {
 			return nil, errInvalidCastToTimestampWithTimeZone()
 		}
+		if zone := expr.AtTimeZone; !expr.AtTimeZoneInterval && zone != "UTC" && zone != "+00:00" && !strings.ContainsAny(zone, "0123456789") {
+			return nil, &Error{Code: 1298, SQLState: "HY000", Message: "Unknown or incorrect time zone: '" + zone + "'"}
+		}
 	}
 
 	var targetType *ResolvedType

@@ -65,6 +65,14 @@ func TestScriptsMatchMySQL(t *testing.T) {
 		parent + "ALTER TABLE t DROP FOREIGN KEY f; CREATE INDEX f ON t (a)",
 		parent + "ALTER TABLE t DROP FOREIGN KEY f; CREATE INDEX g ON t (a, b)",
 		parent + "ALTER TABLE t RENAME INDEX f TO g; CREATE INDEX g ON t (a)",
+		// What a view's query and a generated column may not be.
+		two + "CREATE VIEW v AS SELECT ROW_NUMBER() OVER (ROWS BETWEEN 1 FOLLOWING AND CURRENT ROW) AS n FROM t",
+		two + "CREATE VIEW v AS SELECT ROW_NUMBER() OVER (ROWS BETWEEN CURRENT ROW AND 1 PRECEDING) AS n FROM t",
+		two + "CREATE VIEW v AS SELECT ROW_NUMBER() OVER (ROWS BETWEEN 1 PRECEDING AND 2 PRECEDING) AS n FROM t",
+		two + "ALTER TABLE t ADD ts TIMESTAMP NULL; CREATE VIEW v AS SELECT CAST(ts AT TIME ZONE 'utc' AS DATETIME) AS d FROM t",
+		two + "ALTER TABLE t ADD ts TIMESTAMP NULL; CREATE VIEW v AS SELECT CAST(ts AT TIME ZONE 'UTC' AS DATETIME) AS d FROM t",
+		two + "ALTER TABLE t MODIFY a INT AS (id + 1) VIRTUAL",
+		two + "ALTER TABLE t MODIFY a INT AS (id + 1) STORED",
 		// A temporary table hides a table or view of its name, and
 		// RENAME TABLE does not see it.
 		temp,

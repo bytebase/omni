@@ -1085,6 +1085,61 @@
 |   KEY `s` (`s`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_ts_TIMESTAMP_NULL;_CREATE_VIEW_v_AS_SELECT_CAST(ts_AT_TIME_ZONE_'UTC'_AS_DATETIME)_AS_d_FROM_t default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD ts TIMESTAMP NULL
+< ok 0 0
+> exec
+| CREATE VIEW v AS SELECT CAST(ts AT TIME ZONE 'UTC' AS DATETIME) AS d FROM t
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   `ts` timestamp NULL DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_ts_TIMESTAMP_NULL;_CREATE_VIEW_v_AS_SELECT_CAST(ts_AT_TIME_ZONE_'utc'_AS_DATETIME)_AS_d_FROM_t default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD ts TIMESTAMP NULL
+< ok 0 0
+> exec
+| CREATE VIEW v AS SELECT CAST(ts AT TIME ZONE 'utc' AS DATETIME) AS d FROM t
+< error
+| 1298 HY000 Unknown or incorrect time zone: 'utc'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   `ts` timestamp NULL DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_CHANGE_a_z_INT_UNIQUE_KEY default#1
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
@@ -1187,6 +1242,53 @@
 | ALTER TABLE t DROP PRIMARY KEY, MODIFY a INT PRIMARY KEY, MODIFY b INT PRIMARY KEY
 < error
 | 1068 42000 Multiple primary key defined
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_MODIFY_a_INT_AS_(id_+_1)_STORED default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY a INT AS (id + 1) STORED
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int GENERATED ALWAYS AS ((`id` + 1)) STORED,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_MODIFY_a_INT_AS_(id_+_1)_VIRTUAL default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY a INT AS (id + 1) VIRTUAL
+< error
+| 3106 HY000 'Changing the STORED status' is not supported for generated columns.
 > query
 | SHOW CREATE TABLE t
 < result
@@ -1314,6 +1416,77 @@
 | CREATE VIEW v AS SELECT ?
 < error
 | 1064 42000 …near '?' at line 1
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_CREATE_VIEW_v_AS_SELECT_ROW_NUMBER()_OVER_(ROWS_BETWEEN_1_FOLLOWING_AND_CURRENT_ROW)_AS_n_FROM_t default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| CREATE VIEW v AS SELECT ROW_NUMBER() OVER (ROWS BETWEEN 1 FOLLOWING AND CURRENT ROW) AS n FROM t
+< error
+| 3586 HY000 Window '<unnamed window>': frame start or end is negative, NULL or of non-integral type
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_CREATE_VIEW_v_AS_SELECT_ROW_NUMBER()_OVER_(ROWS_BETWEEN_1_PRECEDING_AND_2_PRECEDING)_AS_n_FROM_t default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| CREATE VIEW v AS SELECT ROW_NUMBER() OVER (ROWS BETWEEN 1 PRECEDING AND 2 PRECEDING) AS n FROM t
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_CREATE_VIEW_v_AS_SELECT_ROW_NUMBER()_OVER_(ROWS_BETWEEN_CURRENT_ROW_AND_1_PRECEDING)_AS_n_FROM_t default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| CREATE VIEW v AS SELECT ROW_NUMBER() OVER (ROWS BETWEEN CURRENT ROW AND 1 PRECEDING) AS n FROM t
+< error
+| 3586 HY000 Window '<unnamed window>': frame start or end is negative, NULL or of non-integral type
 > query
 | SHOW CREATE TABLE t
 < result

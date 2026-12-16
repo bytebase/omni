@@ -30,7 +30,9 @@ func checkWalkThrough(ctx context.Context, sql string, stmts []statement, t revi
 }
 
 // walkThrough walks the change on one target and returns the first
-// violation, or nil.
+// violation, or nil. The walk judges the names a statement uses; what MySQL
+// refuses of a statement's form, the catalog judges, over the statements
+// before the one the walk stops at.
 func walkThrough(ctx context.Context, sql string, stmts []statement, t review.Target) (*walk.Violation, error) {
 	if t.Schema == nil {
 		return nil, nil
@@ -44,16 +46,19 @@ func walkThrough(ctx context.Context, sql string, stmts []statement, t review.Ta
 		w.anyTrigger = true
 		w.anyFunction = true
 		w.fkGeneratedIndexes = make(map[walk.Key]map[string]bool)
-		w.engines = make(map[walk.Key]string)
-		w.colTypes = make(map[walk.Key]string)
-		w.colFacts = make(map[walk.Key]colFact)
-		w.partitionState = make(map[walk.Key]*tablePartitionInfo)
-		w.tableIndexes = make(map[walk.Key]map[string]*indexMeta)
-		w.tableIndexesComplete = make(map[walk.Key]bool)
-		w.tableFKs = make(map[walk.Key]map[string][]string)
-		w.referencedByFK = make(map[walk.Key]map[fkRefKey]bool)
 	}
-	return walk.Run(ctx, len(stmts), snap, w.lower)
+	v, err := walk.Run(ctx, len(stmts), snap, w.lower)
+	if err != nil {
+		return nil, err
+	}
+	end := len(stmts)
+	if v != nil {
+		end = v.Statement
+	}
+	if refusal := catalogRefusal(ctx, sql, stmts[:end], w.snap, t); refusal != nil {
+		return refusal, nil
+	}
+	return v, nil
 }
 
 // namesOutsideASCII reports whether a statement's text holds a name with a
@@ -158,11 +163,6 @@ func wrongKind(name, kind, need string) string {
 	return review.Code(name) + " is a " + kind + ", not a " + need + "."
 }
 
-// statesTwice reads "This statement adds column `c` twice.".
-func statesTwice(verb, kind, name string) string {
-	return "This statement " + verb + " " + kind + " " + review.Code(name) + " twice."
-}
-
 // hasPrimaryKey and noPrimaryKey are the texts for a table that has a
 // primary key, or has none, where the statement needs the other.
 func hasPrimaryKey(table string) string {
@@ -172,9 +172,6 @@ func hasPrimaryKey(table string) string {
 func noPrimaryKey(table string) string {
 	return review.Code(table) + " has no primary key."
 }
-
-// reservedPrimary is the text for an index named PRIMARY (1280).
-var reservedPrimary = review.Code("PRIMARY") + " is reserved for the primary key's index."
 
 // named writes a kind and a name, "Table `t`", or the name alone.
 func named(kind, name string) string {
@@ -192,12 +189,6 @@ func ownedBy(owner string) string {
 	return " in " + review.Code(owner)
 }
 
-// fkRefKey identifies one foreign key on a child table referencing a parent.
-type fkRefKey struct {
-	child walk.Key
-	fk    string
-}
-
 // walker is the session the change runs in, as far as the walk follows
 // it.
 type walker struct {
@@ -211,23 +202,11 @@ type walker struct {
 	noDatabase bool
 	lost       bool
 	fkChecks   review.Switch
-	// defaultEngine and defaultTmpEngine track session default_storage_engine
-	// and default_tmp_storage_engine ("" means default/InnoDB); the *Unknown
-	// flags are set when a SET assigns a value the walk cannot read.
-	defaultEngine           string
-	defaultEngineUnknown    bool
-	defaultTmpEngine        string
-	defaultTmpEngineUnknown bool
-	// innodbStrictOff is set when the session turns innodb_strict_mode off or
-	// to an unknown value, which downgrades InnoDB ROW_FORMAT=FIXED to a warning.
-	innodbStrictOff bool
-	// sqlModeSet is set once the session assigns sql_mode, which may leave
-	// NO_ENGINE_SUBSTITUTION out and make an unknown engine a warning.
-	sqlModeSet bool
-	// gipkSet is set once the session assigns
-	// sql_generate_invisible_primary_key, whose generated primary key keeps
-	// a UNIQUE key from becoming the table's.
-	gipkSet bool
+	// defaultEngine is the session's default_storage_engine, "" for InnoDB;
+	// defaultEngineUnknown is set when a SET gives it a value the walk
+	// cannot read.
+	defaultEngine        string
+	defaultEngineUnknown bool
 	// triggered lists the relations with a trigger, synced or created;
 	// anyTrigger is set when any table may have one the walk does not
 	// know. anyFunction is set when a call may run a stored function the
@@ -245,113 +224,27 @@ type walker struct {
 	// candidate; adding an index consumes it (and marks other candidates on the
 	// table Unknown).
 	fkGeneratedIndexes map[walk.Key]map[string]bool
-	// engines records known table storage engines ("" means default/InnoDB);
-	// absence from the map means the engine is unknown.
-	engines map[walk.Key]string
-	// colTypes records known base data types keyed by colKey(db, tbl, col).
-	colTypes map[walk.Key]string
-	// colFacts records, keyed by colKey, what the sync states of each
-	// column of a synced table, until a statement changes the table.
-	colFacts map[walk.Key]colFact
-	// fkRefs records the foreign keys the sync lists, keyed by the child's
-	// relKey and the foreign key's key.
-	fkRefs map[walk.Key]map[string]fkRef
-	// checkCols records the columns each CHECK constraint the sync lists
-	// reads, keyed by relKey(db, tbl) and the constraint's key.
-	checkCols map[walk.Key]map[string][]string
-	// partitionState records known partitioning state keyed by relKey(db, tbl).
-	partitionState map[walk.Key]*tablePartitionInfo
-	// tableIndexes records known index column lists keyed by relKey(db, tbl).
-	tableIndexes map[walk.Key]map[string]*indexMeta
-	// tableIndexesComplete reports whether tableIndexes[rel] lists every index
-	// on the table (false once an unnamed/unknown index may have been added).
-	tableIndexesComplete map[walk.Key]bool
-	// tableFKs records known foreign key column lists keyed by relKey(db, tbl).
-	tableFKs map[walk.Key]map[string][]string
-	// referencedByFK maps a parent relKey to the child FKs referencing it.
-	referencedByFK map[walk.Key]map[fkRefKey]bool
 }
 
 func newWalker(sql string, stmts []statement, t review.Target) *walker {
 	fold := t.LowerCaseTableNames != 0
 	snap := newMySQLSnapshot(t.Schema, fold)
 	w := &walker{
-		sql:                  sql,
-		stmts:                stmts,
-		snap:                 snap,
-		foldTables:           fold,
-		current:              snap.db,
-		fkChecks:             t.ForeignKeyChecks,
-		triggered:            make(map[walk.Key]bool),
-		ignoresFKs:           make(map[walk.Key]bool),
-		fkGeneratedIndexes:   make(map[walk.Key]map[string]bool),
-		engines:              make(map[walk.Key]string),
-		colTypes:             make(map[walk.Key]string),
-		checkCols:            make(map[walk.Key]map[string][]string),
-		fkRefs:               make(map[walk.Key]map[string]fkRef),
-		colFacts:             make(map[walk.Key]colFact),
-		partitionState:       make(map[walk.Key]*tablePartitionInfo),
-		tableIndexes:         make(map[walk.Key]map[string]*indexMeta),
-		tableIndexesComplete: make(map[walk.Key]bool),
-		tableFKs:             make(map[walk.Key]map[string][]string),
-		referencedByFK:       make(map[walk.Key]map[fkRefKey]bool),
+		sql:                sql,
+		stmts:              stmts,
+		snap:               snap,
+		foldTables:         fold,
+		current:            snap.db,
+		fkChecks:           t.ForeignKeyChecks,
+		triggered:          make(map[walk.Key]bool),
+		ignoresFKs:         make(map[walk.Key]bool),
+		fkGeneratedIndexes: make(map[walk.Key]map[string]bool),
 	}
 	for name := range snap.triggered {
 		w.triggered[relKey(snap.db, name)] = true
 	}
 	for name := range snap.ignoresFKs {
 		w.ignoresFKs[relKey(snap.db, name)] = true
-	}
-	for name, eng := range snap.engines {
-		w.engines[relKey(snap.db, name)] = eng
-	}
-	for tbl, cols := range snap.colTypes {
-		for col, bt := range cols {
-			w.colTypes[colKey(snap.db, tbl, col)] = bt
-		}
-	}
-	for tbl, cols := range snap.colFacts {
-		for col, f := range cols {
-			w.colFacts[colKey(snap.db, tbl, col)] = f
-		}
-	}
-	for tbl, fks := range snap.fkRefs {
-		m := make(map[string]fkRef, len(fks))
-		for name, fr := range fks {
-			m[name] = fkRef{parent: relKey(snap.db, fr.parent), cols: fr.cols, refCols: fr.refCols, refTable: fr.refTable, setsNull: fr.setsNull}
-		}
-		w.fkRefs[relKey(snap.db, tbl)] = m
-	}
-	for tbl, checks := range snap.checkCols {
-		w.checkCols[relKey(snap.db, tbl)] = checks
-	}
-	for tbl, pi := range snap.partitionState {
-		w.partitionState[relKey(snap.db, tbl)] = pi.clone()
-	}
-	for tbl, idxs := range snap.tableIndexes {
-		rel := relKey(snap.db, tbl)
-		cp := make(map[string]*indexMeta, len(idxs))
-		for k, im := range idxs {
-			cp[k] = im.clone()
-		}
-		w.tableIndexes[rel] = cp
-		w.tableIndexesComplete[rel] = true
-	}
-	for tbl, fks := range snap.tableFKs {
-		rel := relKey(snap.db, tbl)
-		cp := make(map[string][]string, len(fks))
-		for k, cols := range fks {
-			cp[k] = append([]string(nil), cols...)
-		}
-		w.tableFKs[rel] = cp
-	}
-	for parent, refs := range snap.referencedByFK {
-		pRel := relKey(snap.db, parent)
-		cp := make(map[fkRefKey]bool, len(refs))
-		for pair := range refs {
-			cp[fkRefKey{child: relKey(snap.db, pair[0]), fk: pair[1]}] = true
-		}
-		w.referencedByFK[pRel] = cp
 	}
 	for tbl, idxs := range snap.fkGeneratedIndexes {
 		for idx, owners := range idxs {
@@ -741,26 +634,6 @@ func (b *builder) consumeFKGenerated(k walk.Key) {
 	})
 }
 
-// onForeignKeyDropped retires any tracked FK-generated index candidates on r
-// whose matching foreign keys have all been dropped. Because the update runs
-// in b.Session, an ADD INDEX in the same ALTER TABLE still sees the candidate
-// as generated (matching mysql:8.0.46), while subsequent statements treat the
-// surviving index as an ordinary index.
-func (b *builder) onForeignKeyDropped(r tableRef, fkKey string) {
-	parent := tablePath(r.db, r.name)
-	b.Session(func() {
-		for gk, owners := range b.w.fkGeneratedIndexes {
-			if gk.Parent != parent {
-				continue
-			}
-			delete(owners, fkKey)
-			if len(owners) == 0 {
-				delete(b.w.fkGeneratedIndexes, gk)
-			}
-		}
-	})
-}
-
 // onIndexAdded updates tracked FK-generated indexes on r after a statement adds
 // an index (with key ik when knownName is true): MySQL drops any generated FK
 // backing index that the new index makes redundant, so other synced candidates
@@ -791,38 +664,10 @@ func (b *builder) onIndexAdded(r tableRef, ik walk.Key, knownName bool) {
 // the table at (db, name) when the table is dropped or recreated.
 func (b *builder) clearTableFKGenerated(db, name string) {
 	parent := tablePath(db, name)
-	rel := relKey(db, name)
 	b.Session(func() {
 		for gk := range b.w.fkGeneratedIndexes {
 			if gk.Parent == parent {
 				delete(b.w.fkGeneratedIndexes, gk)
-			}
-		}
-		delete(b.w.engines, rel)
-		delete(b.w.partitionState, rel)
-		delete(b.w.tableIndexes, rel)
-		delete(b.w.tableIndexesComplete, rel)
-		delete(b.w.tableFKs, rel)
-		delete(b.w.checkCols, rel)
-		delete(b.w.fkRefs, rel)
-		for ck := range b.w.colFacts {
-			if ck.Parent == parent {
-				delete(b.w.colFacts, ck)
-			}
-		}
-		for ck := range b.w.colTypes {
-			if ck.Parent == parent {
-				delete(b.w.colTypes, ck)
-			}
-		}
-		for pRel, refs := range b.w.referencedByFK {
-			for ref := range refs {
-				if ref.child == rel {
-					delete(refs, ref)
-				}
-			}
-			if len(refs) == 0 {
-				delete(b.w.referencedByFK, pRel)
 			}
 		}
 	})

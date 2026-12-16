@@ -139,7 +139,7 @@ func (c *Catalog) analyzeViewBodyFor(sel *nodes.SelectStmt, source string, viewD
 				return nil, refusal
 			}
 			switch refusal.Code {
-			case ErrNoDefaultForField, ErrIllegalValueForType, ErrInvalidTypeForJSON, ErrInvalidCastToTimestampWithTimeZone:
+			case ErrNoDefaultForField, ErrIllegalValueForType, ErrInvalidTypeForJSON, ErrInvalidCastToTimestampWithTimeZone, 1298:
 				return nil, refusal
 			}
 		}
@@ -583,6 +583,10 @@ func validateBlockWindows(block *nodes.SelectStmt) error {
 			}
 			if wd.Frame.End != nil && wd.Frame.End.Type == nodes.BoundUnboundedPreceding {
 				return errWindowFrameEndIllegal()
+			}
+			// The bounds' types are declared from the first row to the last.
+			if start, end := wd.Frame.Start, wd.Frame.End; start != nil && end != nil && end.Type < start.Type {
+				return &Error{Code: 3586, SQLState: "HY000", Message: "Window '<unnamed window>': frame start or end is negative, NULL or of non-integral type"}
 			}
 		}
 		return nil
