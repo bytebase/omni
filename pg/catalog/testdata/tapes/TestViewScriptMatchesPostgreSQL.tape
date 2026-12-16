@@ -670,3 +670,176 @@
 > exec
 | ROLLBACK
 < ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE SEQUENCE public.pg_class; CREATE VIEW _v AS SELECT 'pg_class'::regclass AS r; DROP SEQUENCE public.pg_class
+< ok 0 -
+> query
+| SELECT pg_get_viewdef(oid) FROM pg_catalog.pg_class WHERE relname = '_v'
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 'pg_class'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE SEQUENCE public.pg_class; CREATE VIEW _v AS SELECT 'public.pg_class'::regclass AS r
+< ok 0 -
+> query
+| SELECT pg_get_viewdef(oid) FROM pg_catalog.pg_class WHERE relname = '_v'
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 'public.pg_class'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE SEQUENCE public.pg_class; SET search_path = public, pg_catalog; CREATE VIEW _v AS SELECT 'pg_class'::regclass AS r
+< ok 0 -
+> query
+| SELECT pg_get_viewdef(oid) FROM pg_catalog.pg_class WHERE relname = '_v'
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 'pg_class'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE SEQUENCE public.pg_class; CREATE VIEW _v AS SELECT 'public.pg_class'::regclass AS r; ALTER SEQUENCE public.pg_class RENAME TO pg_classes
+< ok 0 -
+> query
+| SELECT pg_get_viewdef(oid) FROM pg_catalog.pg_class WHERE relname = '_v'
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 'pg_classes'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TABLE _w (a int); CREATE INDEX pg_class ON _w (a); CREATE VIEW _v AS SELECT 'pg_class'::regclass AS r, 'public.pg_class'::regclass AS s
+< ok 0 -
+> query
+| SELECT pg_get_viewdef(oid) FROM pg_catalog.pg_class WHERE relname = '_v'
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 'pg_class'::regclass AS r,
+|     'public.pg_class'::regclass AS s;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE SEQUENCE public.pg_class; CREATE VIEW _v AS SELECT relname FROM pg_class
+< ok 0 -
+> query
+| SELECT pg_get_viewdef(oid) FROM pg_catalog.pg_class WHERE relname = '_v'
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT relname
+|    FROM pg_class;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT 'pg_class_oid_index'::regclass AS r
+< ok 0 -
+> query
+| SELECT pg_get_viewdef(oid) FROM pg_catalog.pg_class WHERE relname = '_v'
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 'pg_class_oid_index'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE INDEX pg_class_oid_index ON t (a); CREATE VIEW _v AS SELECT 'pg_class_oid_index'::regclass AS r
+< ok 0 -
+> query
+| SELECT pg_get_viewdef(oid) FROM pg_catalog.pg_class WHERE relname = '_v'
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 'pg_class_oid_index'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT 'pg_toast.pg_toast_1255'::regclass AS r
+< ok 0 -
+> query
+| SELECT pg_get_viewdef(oid) FROM pg_catalog.pg_class WHERE relname = '_v'
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 'pg_toast.pg_toast_1255'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT 'information_schema.columns'::regclass AS r
+< ok 0 -
+> query
+| SELECT pg_get_viewdef(oid) FROM pg_catalog.pg_class WHERE relname = '_v'
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 'information_schema.columns'::regclass AS r;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT 'nope'::regclass AS r
+< error
+| 42P01 relation "nope" does not exist
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -

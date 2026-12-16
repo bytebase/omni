@@ -42,3 +42,14 @@ CREATE VIEW pg_temp.x AS SELECT 1 AS a; CREATE OPERATOR pg_temp.=== (LEFTARG = i
 CREATE TABLE _w (a int, g int GENERATED ALWAYS AS (a * 2) STORED); CREATE VIEW _v AS SELECT g FROM _w WITH CHECK OPTION
 CREATE VIEW _v AS SELECT a + 1 AS x FROM t WITH CHECK OPTION
 CREATE VIEW _v AS SELECT ctid AS x FROM t WITH CHECK OPTION
+CREATE SEQUENCE public.pg_class; CREATE VIEW _v AS SELECT 'pg_class'::regclass AS r; DROP SEQUENCE public.pg_class
+CREATE SEQUENCE public.pg_class; CREATE VIEW _v AS SELECT 'public.pg_class'::regclass AS r
+CREATE SEQUENCE public.pg_class; SET search_path = public, pg_catalog; CREATE VIEW _v AS SELECT 'pg_class'::regclass AS r
+CREATE SEQUENCE public.pg_class; CREATE VIEW _v AS SELECT 'public.pg_class'::regclass AS r; ALTER SEQUENCE public.pg_class RENAME TO pg_classes
+CREATE TABLE _w (a int); CREATE INDEX pg_class ON _w (a); CREATE VIEW _v AS SELECT 'pg_class'::regclass AS r, 'public.pg_class'::regclass AS s
+CREATE SEQUENCE public.pg_class; CREATE VIEW _v AS SELECT relname FROM pg_class
+CREATE VIEW _v AS SELECT 'pg_class_oid_index'::regclass AS r
+CREATE INDEX pg_class_oid_index ON t (a); CREATE VIEW _v AS SELECT 'pg_class_oid_index'::regclass AS r
+CREATE VIEW _v AS SELECT 'pg_toast.pg_toast_1255'::regclass AS r
+CREATE VIEW _v AS SELECT 'information_schema.columns'::regclass AS r
+CREATE VIEW _v AS SELECT 'nope'::regclass AS r

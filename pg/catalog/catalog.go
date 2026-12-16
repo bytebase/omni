@@ -658,6 +658,7 @@ func (c *Catalog) regclassin(text string) (uint32, error) {
 		}
 	}
 	schema, name, _ := regclassName(text)
+	schema = c.relationSchema(schema, name)
 	if seq, err := c.findSequence(schema, name); err == nil {
 		return seq.OID, nil
 	}
@@ -665,8 +666,15 @@ func (c *Catalog) regclassin(text string) (uint32, error) {
 		return idx.OID, nil
 	}
 	rel, err := c.readRelation(schema, name)
-	if err != nil || rel.OID < FirstNormalObjectId {
+	if err != nil {
+		// The catalog does not hold PostgreSQL's own indexes and TOAST tables.
+		if schema == "pg_catalog" || schema == "pg_toast" || schema == "" && strings.HasPrefix(name, "pg_") {
+			return 0, nil
+		}
 		return 0, err
+	}
+	if rel.OID < FirstNormalObjectId {
+		return 0, nil
 	}
 	return rel.OID, nil
 }

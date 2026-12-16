@@ -79,22 +79,32 @@ func readSystemRelations(pg18 bool) *systemRelations {
 	return out
 }
 
+// relationSchema returns the schema that holds the relation, sequence or index
+// a query names: the given one, or the first of the search path that has the
+// name. It returns "" when none has it.
+func (c *Catalog) relationSchema(schema, name string) string {
+	if schema != "" {
+		return schema
+	}
+	system := c.systemRelations().byName
+	for _, path := range c.searchPathNames(true) {
+		if system[[2]string{path, name}] != nil {
+			return path
+		}
+		if s := c.schemaByName[path]; s != nil {
+			if _, held := relationNamespaceKind(s, name); held {
+				return path
+			}
+		}
+	}
+	return ""
+}
+
 // readRelation finds a relation a query names: a table or the like, a
 // sequence, or one PostgreSQL itself defines.
 func (c *Catalog) readRelation(schema, name string) (*Relation, error) {
-	system := c.systemRelations().byName
-	if schema == "" {
-		for _, path := range c.searchPathNames(true) {
-			if rel := system[[2]string{path, name}]; rel != nil {
-				return rel, nil
-			}
-			if s := c.schemaByName[path]; s != nil {
-				if _, held := relationNamespaceKind(s, name); held {
-					break
-				}
-			}
-		}
-	} else if rel := system[[2]string{schema, name}]; rel != nil {
+	schema = c.relationSchema(schema, name)
+	if rel := c.systemRelations().byName[[2]string{schema, name}]; rel != nil {
 		return rel, nil
 	}
 	_, rel, err := c.findRelation(schema, name)
