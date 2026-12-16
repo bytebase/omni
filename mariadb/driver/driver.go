@@ -218,14 +218,19 @@ func (d *Driver) readConnectionID(ctx context.Context, conn *sql.Conn) (uint64, 
 	return strconv.ParseUint(raw, 10, 64)
 }
 
-func (d *Driver) killQueryOnCancel(err error, connID uint64) {
+func (d *Driver) killQuery(connID uint64) bool {
 	if !d.killOnCancel || connID == 0 {
-		return
+		return false
 	}
+	killCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, err := d.db.ExecContext(killCtx, fmt.Sprintf("KILL QUERY %d", connID))
+	return err == nil
+}
+
+func (d *Driver) killQueryOnCancel(err error, connID uint64) {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		killCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		_, _ = d.db.ExecContext(killCtx, fmt.Sprintf("KILL QUERY %d", connID))
+		d.killQuery(connID)
 	}
 }
 
