@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -33,6 +34,11 @@ func (d *Driver) Session(ctx context.Context) (driver.Session, error) {
 	return &session{conn: conn}, nil
 }
 
+var (
+	_ driver.Session       = (*session)(nil)
+	_ driver.StreamSession = (*session)(nil)
+)
+
 type session struct {
 	conn *sql.Conn
 }
@@ -41,25 +47,50 @@ func (s *session) Close() error {
 	return s.conn.Close()
 }
 
+type preparedStmt struct {
+	text        string
+	returnsData bool
+	planAsJSON  bool
+	plan        *driver.Plan
+}
+
+// retryingSession wraps session so Query uses driver.CollectResults while
+// retrying SQLSTATE 40001 errors that arrive mid-stream by discarding buffered
+// rows from the failed attempt.
+type retryingSession struct {
+	*session
+}
+
+func (r *retryingSession) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
+	return r.queryStream(ctx, script, opts, stream, true)
+}
+
 // Query runs each non-empty statement of script in order on the session's
 // connection. Errors wrapping CockroachDB server errors unwrap to
 // *pgconn.PgError. A script the parser cannot read is the call's error and no
 // statement of it runs: every statement is parsed before the first is sent.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	return driver.CollectResults(ctx, &retryingSession{s}, script, opts)
+}
+
+// QueryStream runs each non-empty statement of script in order on the session's
+// connection and streams rows into stream without materializing Result.Rows.
+// Unlike Query, SQLSTATE 40001 retries via crdb.Execute only apply before
+// OnResultStart is called; a 40001 arriving mid-stream is delivered through
+// OnResultEnd.Err without replaying OnResultStart.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
+	return s.queryStream(ctx, script, opts, stream, false)
+}
+
+func (s *session) queryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream, retryMidStream bool) error {
 	split, err := splitStatements(script)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if len(split) == 0 {
-		return nil, nil
+		return nil
 	}
 
-	type preparedStmt struct {
-		text        string
-		returnsData bool
-		planAsJSON  bool
-		plan        *driver.Plan
-	}
 	prepared := make([]preparedStmt, 0, len(split))
 	for _, single := range split {
 		statement := single.Text
@@ -67,7 +98,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		if opts.Explain {
 			explained, err := crrawanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			planAsJSON = opts.ExplainFormat == analysis.ExplainFormatJSON
 			statement = explained
@@ -77,7 +108,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 
 		returnsData, err := crrawanalysis.ReturnsRows(statement)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		var plan *driver.Plan
 		if format, executed, ok := describeExplain(statement); ok && !opts.Explain {
@@ -86,8 +117,12 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		prepared = append(prepared, preparedStmt{text: statement, returnsData: returnsData, planAsJSON: planAsJSON, plan: plan})
 	}
 
-	var results []*driver.Result
-	for _, stmt := range prepared {
+	var explainFormat analysis.ExplainFormat
+	if opts.Explain {
+		explainFormat = driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
+	}
+
+	for stmtIdx, stmt := range prepared {
 		// Sanitize the schema name by escaping any quotes.
 		if opts.Schema != "" {
 			safeSchemaName := strings.ReplaceAll(opts.Schema, `"`, `""`)
@@ -95,72 +130,272 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 				_, err := s.conn.ExecContext(ctx, fmt.Sprintf(`SET search_path TO "%s";`, safeSchemaName)) // NOSONAR(go:S2077) safeSchemaName is sanitized by escaping double quotes above
 				return err
 			}); err != nil {
-				return nil, err
+				return err
 			}
 		}
 
 		startTime := time.Now()
-		queryResult, err := func() (*driver.Result, error) {
-			if stmt.returnsData {
-				location := pgSessionLocation(ctx, s.conn)
-				var r *driver.Result
-				if err := crdb.Execute(func() error {
-					rows, err := s.conn.QueryContext(ctx, stmt.text)
-					if err != nil {
-						return err
-					}
-					defer rows.Close()
-					r, err = readRows(rows, location, opts.MaxResultBytes)
-					if err != nil {
-						return err
-					}
-					return rows.Err()
-				}); err != nil {
-					return nil, err
-				}
-				if stmt.planAsJSON {
-					return planDiagram(r)
-				}
-				return r, nil
-			}
-
-			var sqlResult sql.Result
-			if err := crdb.Execute(func() error {
-				var err error
-				sqlResult, err = s.conn.ExecContext(ctx, stmt.text)
-				return err
-			}); err != nil {
-				return nil, err
-			}
-			res := &driver.Result{}
-			if affectedRows, err := sqlResult.RowsAffected(); err == nil {
-				res.AffectedRows = &affectedRows
-			}
-			return res, nil
-		}()
-		stop := false
+		stop, err := s.streamStatement(ctx, stmtIdx, stmt, opts, explainFormat, stream, startTime, retryMidStream)
 		if err != nil {
-			queryResult = &driver.Result{Err: err}
-			stop = true
+			return err
 		}
-		queryResult.Statement = stmt.text
-		if queryResult.Err == nil {
-			queryResult.Plan = stmt.plan
-		}
-		queryResult.Latency = time.Since(startTime)
-		results = append(results, queryResult)
 		if stop {
 			break
 		}
 	}
+	return nil
+}
 
+func (s *session) streamStatement(
+	ctx context.Context,
+	stmtIdx int,
+	stmt preparedStmt,
+	opts driver.QueryOptions,
+	explainFormat analysis.ExplainFormat,
+	stream driver.ResultStream,
+	startTime time.Time,
+	retryMidStream bool,
+) (stop bool, streamErr error) {
+	if stmt.returnsData {
+		location := pgSessionLocation(ctx, s.conn)
+		if retryMidStream || stmt.planAsJSON {
+			return s.streamBufferedStatement(ctx, stmtIdx, stmt, location, opts, explainFormat, stream, startTime)
+		}
+
+		var (
+			cancelStmt context.CancelFunc
+			rows       *sql.Rows
+			columns    []driver.Column
+			colTypes   []*sql.ColumnType
+		)
+		err := crdb.Execute(func() error {
+			attemptCtx, attemptCancel := context.WithCancel(ctx)
+			r, err := s.conn.QueryContext(attemptCtx, stmt.text)
+			if err != nil {
+				attemptCancel()
+				return err
+			}
+			cols, types, err := readColumns(r)
+			if err != nil {
+				_ = r.Close()
+				attemptCancel()
+				return err
+			}
+			cancelStmt = attemptCancel
+			rows, columns, colTypes = r, cols, types
+			return nil
+		})
+		if err != nil {
+			return emitStatementError(stmtIdx, stmt.text, err, startTime, stream)
+		}
+		defer cancelStmt()
+		defer rows.Close()
+
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      stmt.text,
+			Columns:        columns,
+		}); cbErr != nil {
+			cancelStmt()
+			_ = rows.Close()
+			return false, cbErr
+		}
+
+		truncated, stmtErr, cbErr := streamRows(rows, columns, colTypes, location, opts.MaxResultBytes, stream)
+		if cbErr != nil {
+			cancelStmt()
+			_ = rows.Close()
+			return false, cbErr
+		}
+		if stmtErr != nil {
+			_ = rows.Close()
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     stmtErr,
+				Latency: time.Since(startTime),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
+		}
+		_ = rows.Close()
+		plan := stmt.plan
+		if opts.Explain {
+			plan = driver.ExplainPlan(&driver.Result{Truncated: truncated, Plan: plan}, explainFormat)
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Truncated: truncated,
+			Latency:   time.Since(startTime),
+			Plan:      plan,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return false, nil
+	}
+
+	var sqlResult sql.Result
+	err := crdb.Execute(func() error {
+		var err error
+		sqlResult, err = s.conn.ExecContext(ctx, stmt.text)
+		return err
+	})
+	if cbErr := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      stmt.text,
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	if err != nil {
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Err:     err,
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return true, nil
+	}
+	var affectedRows *int64
+	if count, raErr := sqlResult.RowsAffected(); raErr == nil {
+		affectedRows = &count
+	}
+	plan := stmt.plan
 	if opts.Explain {
-		format := driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
-		for _, res := range results {
-			res.Plan = driver.ExplainPlan(res, format)
+		plan = driver.ExplainPlan(&driver.Result{Plan: plan}, explainFormat)
+	}
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		AffectedRows: affectedRows,
+		Latency:      time.Since(startTime),
+		Plan:         plan,
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return false, nil
+}
+
+func (s *session) streamBufferedStatement(
+	ctx context.Context,
+	stmtIdx int,
+	stmt preparedStmt,
+	location *time.Location,
+	opts driver.QueryOptions,
+	explainFormat analysis.ExplainFormat,
+	stream driver.ResultStream,
+	startTime time.Time,
+) (stop bool, streamErr error) {
+	var (
+		columns   []driver.Column
+		rowsData  [][]driver.Value
+		truncated bool
+	)
+	err := crdb.Execute(func() error {
+		stmtCtx, cancelStmt := context.WithCancel(ctx)
+		defer cancelStmt()
+		rows, err := s.conn.QueryContext(stmtCtx, stmt.text)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		cols, colTypes, err := readColumns(rows)
+		if err != nil {
+			return err
+		}
+		buf := &stmtBuffer{}
+		trunc, stmtErr, _ := streamRows(rows, cols, colTypes, location, opts.MaxResultBytes, buf)
+		if stmtErr != nil {
+			return stmtErr
+		}
+		columns = cols
+		rowsData = buf.rows
+		truncated = trunc
+		return nil
+	})
+	if err != nil {
+		return emitStatementError(stmtIdx, stmt.text, err, startTime, stream)
+	}
+	if stmt.planAsJSON {
+		planRes, err := planDiagram(&driver.Result{Columns: columns, Rows: rowsData})
+		if err != nil {
+			return emitStatementError(stmtIdx, stmt.text, err, startTime, stream)
+		}
+		columns = planRes.Columns
+		rowsData = planRes.Rows
+		truncated = false
+	}
+
+	if cbErr := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      stmt.text,
+		Columns:        columns,
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	for start := 0; start < len(rowsData); start += driver.DefaultStreamBatchRows {
+		end := min(start+driver.DefaultStreamBatchRows, len(rowsData))
+		if cbErr := stream.OnRows(rowsData[start:end]); cbErr != nil {
+			return false, cbErr
 		}
 	}
-	return results, nil
+	plan := stmt.plan
+	if opts.Explain {
+		plan = driver.ExplainPlan(&driver.Result{Truncated: truncated, Plan: plan}, explainFormat)
+	}
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		Truncated: truncated,
+		Latency:   time.Since(startTime),
+		Plan:      plan,
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return false, nil
+}
+
+func emitStatementError(stmtIdx int, statement string, stmtErr error, startTime time.Time, stream driver.ResultStream) (bool, error) {
+	if cbErr := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      statement,
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		Err:     stmtErr,
+		Latency: time.Since(startTime),
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return true, nil
+}
+
+type stmtBuffer struct {
+	rows [][]driver.Value
+}
+
+func (*stmtBuffer) OnResultStart(driver.ResultHeader) error { return nil }
+
+func (b *stmtBuffer) OnRows(rows [][]driver.Value) error {
+	for _, row := range rows {
+		b.rows = append(b.rows, slices.Clone(row))
+	}
+	return nil
+}
+
+func (*stmtBuffer) OnResultEnd(driver.ResultEnd) error { return nil }
+
+func readColumns(rows *sql.Rows) ([]driver.Column, []*sql.ColumnType, error) {
+	columnNames, err := rows.Columns()
+	if err != nil {
+		return nil, nil, err
+	}
+	columnTypes, err := rows.ColumnTypes()
+	if err != nil {
+		return nil, nil, err
+	}
+	columns := make([]driver.Column, len(columnNames))
+	for i, ct := range columnTypes {
+		columns[i] = driver.Column{
+			Name:     columnNames[i],
+			TypeName: strings.ToUpper(ct.DatabaseTypeName()),
+		}
+	}
+	return columns, columnTypes, nil
 }
 
 // describeExplain reports a directly submitted EXPLAIN's format and whether
@@ -178,52 +413,49 @@ func statementWithResultLimit(statement string, limit int) string {
 	return statement
 }
 
-func readRows(rows *sql.Rows, location *time.Location, maxResultBytes int64) (*driver.Result, error) {
-	columnNames, err := rows.Columns()
-	if err != nil {
-		return nil, err
-	}
-	columnTypes, err := rows.ColumnTypes()
-	if err != nil {
-		return nil, err
-	}
-	columns := make([]driver.Column, len(columnNames))
-	for i, ct := range columnTypes {
-		columns[i] = driver.Column{
-			Name:     columnNames[i],
-			TypeName: strings.ToUpper(ct.DatabaseTypeName()),
-		}
-	}
-	res := &driver.Result{Columns: columns}
-	totalBytes := driver.HeaderByteSize(columns)
-
+func streamRows(
+	rows *sql.Rows,
+	columns []driver.Column,
+	columnTypes []*sql.ColumnType,
+	location *time.Location,
+	maxResultBytes int64,
+	stream driver.ResultStream,
+) (truncated bool, stmtErr error, streamErr error) {
+	batcher := driver.NewRowBatcher(columns, maxResultBytes, stream)
 	if len(columns) > 0 {
+		dest := make([]any, len(columns))
+		for i, col := range columns {
+			dest[i] = makeValueByTypeName(col.TypeName, columnTypes[i])
+		}
 		for rows.Next() {
-			dest := make([]any, len(columns))
-			for i, col := range columns {
-				dest[i] = makeValueByTypeName(col.TypeName, columnTypes[i])
+			for _, d := range dest {
+				if raw, ok := d.(*[]byte); ok {
+					*raw = nil
+				}
 			}
 			if err := rows.Scan(dest...); err != nil {
-				return nil, err
+				return batcher.Truncated(), err, nil
 			}
-			row := make([]driver.Value, len(columns))
+			row := batcher.NextRow()
 			for i, col := range columns {
 				row[i] = convertValue(col.TypeName, columnTypes[i], dest[i], location)
 			}
-			res.Rows = append(res.Rows, row)
-			if maxResultBytes > 0 {
-				totalBytes += driver.RowByteSize(row)
-				if totalBytes > maxResultBytes {
-					res.Truncated = true
-					break
-				}
+			trunc, err := batcher.Commit()
+			if err != nil {
+				return batcher.Truncated(), nil, err
+			}
+			if trunc {
+				break
 			}
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return batcher.Truncated(), err, nil
 	}
-	return res, nil
+	if err := batcher.Flush(); err != nil {
+		return batcher.Truncated(), nil, err
+	}
+	return batcher.Truncated(), nil, nil
 }
 
 func makeValueByTypeName(typeName string, _ *sql.ColumnType) any {

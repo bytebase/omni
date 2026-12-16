@@ -5,10 +5,12 @@ import (
 	"database/sql"
 	sqldriver "database/sql/driver"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	hiveanalysis "github.com/bytebase/omni/hive/analysis"
 )
@@ -47,6 +49,12 @@ func (d *Driver) selectDatabase(ctx context.Context, conn *sql.Conn) error {
 	return nil
 }
 
+var (
+	_ driver.Session        = (*session)(nil)
+	_ driver.StreamSession  = (*session)(nil)
+	_ driver.SessionChecker = (*session)(nil)
+)
+
 type session struct {
 	conn *sql.Conn
 }
@@ -75,28 +83,38 @@ func (s *session) Usable(ctx context.Context, results []*driver.Result, err erro
 // error arrives, as the statement's Result.Err. Change scripts go through
 // Execute instead.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	return driver.CollectResults(ctx, s, script, opts)
+}
+
+// QueryStream runs each statement of script in order on the session's
+// connection and streams rows into stream without materializing Result.Rows.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	commands, err := splitCommands(script)
 	if err != nil {
-		return nil, fmt.Errorf("failed to split statements: %w", err)
+		return fmt.Errorf("failed to split statements: %w", err)
 	}
 	if len(commands) == 0 {
-		return nil, nil
+		return nil
 	}
 	// Select the database the caller names every time: a statement of the
 	// script may select another one, and its USE is a statement like any other.
 	if opts.Schema != "" {
 		if _, err := s.conn.ExecContext(ctx, "USE "+quoteBacktick(opts.Schema)); err != nil {
-			return nil, fmt.Errorf("failed to select database %s: %w", opts.Schema, err)
+			return fmt.Errorf("failed to select database %s: %w", opts.Schema, err)
 		}
 	}
 
-	results := make([]*driver.Result, 0, len(commands))
-	for _, command := range commands {
+	var explainFormat analysis.ExplainFormat
+	if opts.Explain {
+		explainFormat = driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
+	}
+
+	for stmtIdx, command := range commands {
 		statement := hiveanalysis.TrimStatement(command.Text)
 		if opts.Explain {
 			explained, err := hiveanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			statement = explained
 		}
@@ -106,29 +124,30 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 			limit = 0
 		}
 		start := time.Now()
-		result, err := queryRows(ctx, s.conn, statement, opts.MaxResultBytes, limit)
+		stop, err := streamQueryRows(ctx, s.conn, stmtIdx, statement, opts.MaxResultBytes, limit, isPlan, planFormat, opts.Explain, explainFormat, stream, start)
 		if err != nil {
-			// A statement that fails ends the script.
-			results = append(results, &driver.Result{Statement: statement, Err: err, Latency: time.Since(start)})
+			return err
+		}
+		if stop {
 			break
 		}
-		if isPlan {
-			result.Plan = &driver.Plan{Format: planFormat}
-		}
-		results = append(results, result)
 	}
-	if opts.Explain {
-		format := driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
-		for _, res := range results {
-			res.Plan = driver.ExplainPlan(res, format)
-		}
-	}
-	return results, nil
+	return nil
 }
 
 // queryStatement runs one statement on the driver's pool, for the sync.
 func (d *Driver) queryStatement(ctx context.Context, statement string, maxResultBytes int64) (*driver.Result, error) {
-	return queryRows(ctx, d.db, statement, maxResultBytes, 0)
+	collector := &singleResultCollector{}
+	if _, err := streamQueryRows(ctx, d.db, 0, statement, maxResultBytes, 0, false, "", false, analysis.ExplainFormatDefault, collector, time.Now()); err != nil {
+		return nil, err
+	}
+	if collector.result == nil {
+		return &driver.Result{Statement: statement}, nil
+	}
+	if collector.result.Err != nil {
+		return nil, collector.result.Err
+	}
+	return collector.result, nil
 }
 
 // queryer runs a statement: the driver's pool, or one session's connection.
@@ -136,60 +155,173 @@ type queryer interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
-// queryRows runs one statement and reads its rows, stopping at limit rows or
-// once the rows pass maxResultBytes; 0 is no cap for either.
-func queryRows(ctx context.Context, q queryer, statement string, maxResultBytes int64, limit int) (*driver.Result, error) {
-	startTime := time.Now()
+type singleResultCollector struct {
+	result *driver.Result
+}
 
-	rows, err := q.QueryContext(ctx, statement)
+func (c *singleResultCollector) OnResultStart(header driver.ResultHeader) error {
+	c.result = &driver.Result{
+		Statement: header.Statement,
+		Columns:   header.Columns,
+	}
+	return nil
+}
+
+func (c *singleResultCollector) OnRows(rows [][]driver.Value) error {
+	for _, row := range rows {
+		c.result.Rows = append(c.result.Rows, slices.Clone(row))
+	}
+	return nil
+}
+
+func (c *singleResultCollector) OnResultEnd(end driver.ResultEnd) error {
+	if end.Err != nil {
+		c.result.Columns = nil
+		c.result.Rows = nil
+	}
+	c.result.Truncated = end.Truncated
+	c.result.Err = end.Err
+	c.result.Latency = end.Latency
+	c.result.Plan = end.Plan
+	return nil
+}
+
+// streamQueryRows runs one statement and streams its rows, stopping at limit
+// rows or once the rows pass maxResultBytes; 0 is no cap for either.
+func streamQueryRows(
+	ctx context.Context,
+	q queryer,
+	stmtIdx int,
+	statement string,
+	maxResultBytes int64,
+	limit int,
+	isPlan bool,
+	planFormat string,
+	explain bool,
+	explainFormat analysis.ExplainFormat,
+	stream driver.ResultStream,
+	startTime time.Time,
+) (stop bool, streamErr error) {
+	stmtCtx, cancelStmt := context.WithCancel(ctx)
+	defer cancelStmt()
+
+	rows, err := q.QueryContext(stmtCtx, statement)
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute query: %w", err)
+		return emitStatementError(stmtIdx, statement, fmt.Errorf("failed to execute query: %w", err), startTime, stream)
 	}
 	defer rows.Close()
 
 	columnTypes, err := rows.ColumnTypes()
 	if err != nil {
-		return nil, fmt.Errorf("failed to get column types: %w", err)
+		_ = rows.Close()
+		return emitStatementError(stmtIdx, statement, fmt.Errorf("failed to get column types: %w", err), startTime, stream)
 	}
-	result := &driver.Result{Statement: statement}
-	result.Columns = make([]driver.Column, len(columnTypes))
+	columns := make([]driver.Column, len(columnTypes))
 	for i, col := range columnTypes {
-		result.Columns[i] = driver.Column{Name: col.Name(), TypeName: strings.ToUpper(col.DatabaseTypeName())}
+		columns[i] = driver.Column{Name: col.Name(), TypeName: strings.ToUpper(col.DatabaseTypeName())}
 	}
 
-	values := make([]any, len(result.Columns))
-	valuePtrs := make([]any, len(result.Columns))
+	if cbErr := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      statement,
+		Columns:        columns,
+	}); cbErr != nil {
+		cancelStmt()
+		_ = rows.Close()
+		return false, cbErr
+	}
+
+	truncated, stmtErr, cbErr := streamRows(rows, columns, maxResultBytes, limit, stream)
+	if cbErr != nil {
+		cancelStmt()
+		_ = rows.Close()
+		return false, cbErr
+	}
+	if stmtErr != nil {
+		_ = rows.Close()
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Err:     stmtErr,
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return true, nil
+	}
+	_ = rows.Close()
+
+	var plan *driver.Plan
+	if isPlan {
+		plan = &driver.Plan{Format: planFormat}
+	}
+	if explain {
+		plan = driver.ExplainPlan(&driver.Result{Truncated: truncated, Plan: plan}, explainFormat)
+	}
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		Truncated: truncated,
+		Latency:   time.Since(startTime),
+		Plan:      plan,
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return false, nil
+}
+
+func emitStatementError(stmtIdx int, statement string, stmtErr error, startTime time.Time, stream driver.ResultStream) (bool, error) {
+	if cbErr := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      statement,
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		Err:     stmtErr,
+		Latency: time.Since(startTime),
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return true, nil
+}
+
+func streamRows(
+	rows *sql.Rows,
+	columns []driver.Column,
+	maxResultBytes int64,
+	limit int,
+	stream driver.ResultStream,
+) (truncated bool, stmtErr error, streamErr error) {
+	batcher := driver.NewRowBatcher(columns, maxResultBytes, stream)
+	values := make([]any, len(columns))
+	valuePtrs := make([]any, len(columns))
 	for i := range values {
 		valuePtrs[i] = &values[i]
 	}
 
-	totalBytes := driver.HeaderByteSize(result.Columns)
+	rowCount := 0
 	for rows.Next() {
+		clear(values)
 		if err := rows.Scan(valuePtrs...); err != nil {
-			return nil, fmt.Errorf("failed to scan row: %w", err)
+			return batcher.Truncated(), fmt.Errorf("failed to scan row: %w", err), nil
 		}
-		row := make([]driver.Value, len(result.Columns))
-		for i, col := range result.Columns {
+		row := batcher.NextRow()
+		for i, col := range columns {
 			row[i] = parseValueType(values[i], col.TypeName)
 		}
-		result.Rows = append(result.Rows, row)
-		if maxResultBytes > 0 {
-			totalBytes += driver.RowByteSize(row)
-			if totalBytes > maxResultBytes {
-				result.Truncated = true
-				break
-			}
+		rowCount++
+		trunc, err := batcher.Commit()
+		if err != nil {
+			return batcher.Truncated(), nil, err
 		}
-		if limit > 0 && len(result.Rows) >= limit {
+		if trunc || (limit > 0 && rowCount >= limit) {
 			break
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("error iterating rows: %w", err)
+		return batcher.Truncated(), fmt.Errorf("error iterating rows: %w", err), nil
 	}
-
-	result.Latency = time.Since(startTime)
-	return result, nil
+	if err := batcher.Flush(); err != nil {
+		return batcher.Truncated(), nil, err
+	}
+	return batcher.Truncated(), nil, nil
 }
 
 // parseValueType maps one cell gohive decoded onto the contract's kinds.
