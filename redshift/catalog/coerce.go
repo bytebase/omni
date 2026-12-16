@@ -323,20 +323,3 @@ func (c *Catalog) getTypeFuncClass(typeOID uint32) typeFuncClass {
 	}
 	return typeFuncScalar
 }
-
-// preferredTypeForCategory returns the preferred type OID for the same
-// category as the given type, or 0 if none found.
-//
-// pg: src/backend/parser/parse_coerce.c — find_typmod_coercion_function (category lookup)
-func (c *Catalog) preferredTypeForCategory(typeOID uint32) uint32 {
-	bt := c.typeByOID[typeOID]
-	if bt == nil {
-		return 0
-	}
-	for _, t := range c.typeByOID {
-		if t.Category == bt.Category && t.IsPreferred {
-			return t.OID
-		}
-	}
-	return 0
-}

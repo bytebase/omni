@@ -866,6 +866,32 @@ func TestQuerySpanKeepsATargetACTEShadows(t *testing.T) {
 	require.Equal(t, []string{"db.public.o"}, columnNames(span.SourceColumns))
 }
 
+// The columns SEARCH and CYCLE add to a recursive query hold the values of the
+// columns they name, so masking those must reach them.
+func TestQuerySpanSearchAndCycleColumns(t *testing.T) {
+	const query = "WITH RECURSIVE x(i, s) AS (SELECT id, ssn FROM t UNION ALL SELECT i, s FROM x) SEARCH DEPTH FIRST BY s SET o CYCLE i SET c USING p SELECT o, c, p, i FROM x"
+	span := spanFor(t, query, healthySchema())
+	want := []struct {
+		name    string
+		columns []string
+		plain   bool
+	}{
+		{"o", []string{"db.public.t.ssn"}, false},
+		{"c", []string{}, false},
+		{"p", []string{"db.public.t.id"}, false},
+		{"i", []string{"db.public.t.id"}, true},
+	}
+	if len(span.Results) != len(want) {
+		t.Fatalf("got %d results, want %d: %+v", len(span.Results), len(want), span.Results)
+	}
+	for i, w := range want {
+		got := span.Results[i]
+		if got.Name != w.name || got.IsPlainField != w.plain || !slices.Equal(columnNames(got.SourceColumns), w.columns) {
+			t.Errorf("result %d: got %s %v plain %v, want %+v", i, got.Name, columnNames(got.SourceColumns), got.IsPlainField, w)
+		}
+	}
+}
+
 // A JSON_TABLE column reads the context item, the PASSING arguments and its
 // own DEFAULT values.
 func TestQuerySpanJSONTableColumns(t *testing.T) {

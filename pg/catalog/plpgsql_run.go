@@ -74,7 +74,7 @@ func (c *Catalog) runPLpgSQL(body string) error {
 		for _, item := range list.Items {
 			stmt := unwrapRawStmt(item)
 			if isDML(stmt) {
-				if _, err := c.bindSQLFunctionBody([]nodes.Node{stmt}, nil); err != nil {
+				if _, _, err := c.bindSQLFunctionBody([]nodes.Node{stmt}, nil); err != nil {
 					return fail(err)
 				}
 				continue

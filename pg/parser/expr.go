@@ -151,9 +151,12 @@ func (p *Parser) parseAExprAtom() (nodes.Node, error) {
 		}
 		return n, nil
 	case '+':
-		// Unary plus: just return the operand (yacc does the same)
 		p.advance()
-		return p.parseRequiredAExpr(precUnary)
+		arg, err := p.parseRequiredAExpr(precUnary)
+		if err != nil {
+			return nil, err
+		}
+		return p.unaryPlus(arg, loc), nil
 	case '-':
 		// Unary minus
 		p.advance()
@@ -566,7 +569,7 @@ func (p *Parser) parseIsPostfix(left nodes.Node) (nodes.Node, error) {
 		p.advance()
 		fc := &nodes.FuncCall{
 			Funcname:   makeFuncName("pg_catalog", "is_normalized"),
-			Args:       &nodes.List{Items: []nodes.Node{left, makeStringConst("NFC")}},
+			Args:       &nodes.List{Items: []nodes.Node{left}},
 			FuncFormat: int(nodes.COERCE_SQL_SYNTAX),
 			Loc:        nodes.NoLoc(),
 		}
@@ -1275,7 +1278,11 @@ func (p *Parser) parseBExprAtom() (nodes.Node, error) {
 	switch p.cur.Type {
 	case '+':
 		p.advance()
-		return p.parseRequiredBExpr(precUnary)
+		arg, err := p.parseRequiredBExpr(precUnary)
+		if err != nil {
+			return nil, err
+		}
+		return p.unaryPlus(arg, loc), nil
 	case '-':
 		p.advance()
 		arg, err := p.parseBExpr(precUnary)
@@ -2688,11 +2695,9 @@ func (p *Parser) parseTrimList() (*nodes.List, error) {
 		if err != nil {
 			return nil, err
 		}
-		// Prepend the trim character
-		items := make([]nodes.Node, 0, len(rest.Items)+1)
-		items = append(items, first)
-		items = append(items, rest.Items...)
-		return &nodes.List{Items: items}, nil
+		// The characters to trim are the last argument.
+		rest.Items = append(rest.Items, first)
+		return rest, nil
 	}
 
 	// Plain expression list
@@ -3896,6 +3901,17 @@ func setNodeLoc(n nodes.Node, start, end int) {
 		v.Loc = loc
 	case *nodes.SetToDefault:
 		v.Loc = loc
+	}
+}
+
+// unaryPlus applies the prefix operator + at loc, which unlike - does not fold
+// into a constant.
+func (p *Parser) unaryPlus(arg nodes.Node, loc int) nodes.Node {
+	return &nodes.A_Expr{
+		Kind:  nodes.AEXPR_OP,
+		Name:  &nodes.List{Items: []nodes.Node{&nodes.String{Str: "+"}}},
+		Rexpr: arg,
+		Loc:   nodes.Loc{Start: loc, End: p.prev.End},
 	}
 }
 

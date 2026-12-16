@@ -655,7 +655,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		}
 		if sqlStandardBody {
 			return c.bindStrictly(func() error {
-				return c.checkSQLFunctionResult(bodyBindings, sqlBodyStmts(stmt.SqlBody), kind, retOID, outTypes)
+				return c.checkSQLFunctionResult(bodyBindings, sqlBodyStmts(stmt.SqlBody), nil, kind, retOID, outTypes)
 			})
 		}
 		return c.checkSQLFunctionBody(body, fnParams, kind, retOID, outTypes)

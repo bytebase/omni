@@ -442,119 +442,29 @@ func (c *Catalog) replaceView(schema *Schema, rel *Relation, newCols []*ResultCo
 	return nil
 }
 
+// queryReferencesTempRelation reports whether a query reads a temporary table
+// or sequence, at any depth.
 func queryReferencesTempRelation(c *Catalog, q *Query) bool {
-	if c == nil || q == nil {
-		return false
-	}
-	exprHasTemp := func(expr AnalyzedExpr) bool {
-		if expr == nil {
-			return false
+	found := false
+	walkQueryParts(q, func(rte *RangeTableEntry) {
+		if rte.Kind != RTERelation || rte.RelOID == 0 {
+			return
 		}
-		found := false
-		WalkAnalyzedExpr(expr, func(e AnalyzedExpr) bool {
-			if found {
-				return false
+		if r := c.relationByOID[rte.RelOID]; r != nil && r.Persistence == 't' {
+			found = true
+		}
+		if seq := c.sequenceByOID[rte.RelOID]; seq != nil && seq.Persistence == 't' {
+			found = true
+		}
+	}, func(e AnalyzedExpr) {
+		WalkAnalyzedExpr(e, func(e AnalyzedExpr) bool {
+			if sl, ok := e.(*SubLinkExpr); ok {
+				found = found || queryReferencesTempRelation(c, sl.SubQuery)
 			}
-			if sl, ok := e.(*SubLinkExpr); ok && queryReferencesTempRelation(c, sl.SubQuery) {
-				found = true
-				return false
-			}
-			if jc, ok := e.(*JsonConstructorExprQ); ok && jc.Subquery != nil && queryReferencesTempRelation(c, jc.Subquery) {
-				found = true
-				return false
-			}
-			return true
+			return !found
 		})
-		return found
-	}
-	var joinHasTemp func(jn JoinNode) bool
-	joinHasTemp = func(jn JoinNode) bool {
-		if je, ok := jn.(*JoinExprNode); ok && je != nil {
-			return joinHasTemp(je.Left) || joinHasTemp(je.Right) || exprHasTemp(je.Quals)
-		}
-		return false
-	}
-	for _, rte := range q.RangeTable {
-		if rte.Kind == RTERelation && rte.RelOID != 0 {
-			if r := c.relationByOID[rte.RelOID]; r != nil && r.Persistence == 't' {
-				return true
-			}
-		}
-		if rte.Subquery != nil && queryReferencesTempRelation(c, rte.Subquery) {
-			return true
-		}
-		for _, fe := range rte.FuncExprs {
-			if exprHasTemp(fe) {
-				return true
-			}
-		}
-		for _, row := range rte.ValuesLists {
-			for _, e := range row {
-				if exprHasTemp(e) {
-					return true
-				}
-			}
-		}
-		if rte.TableFunc != nil {
-			if exprHasTemp(rte.TableFunc.DocExpr) || exprHasTemp(rte.TableFunc.RowExpr) {
-				return true
-			}
-			for _, ns := range rte.TableFunc.Namespaces {
-				if exprHasTemp(ns.Expr) {
-					return true
-				}
-			}
-			for _, col := range rte.TableFunc.Columns {
-				if exprHasTemp(col.ColExpr) || exprHasTemp(col.DefaultExpr) {
-					return true
-				}
-			}
-		}
-		if rte.Tablesample != nil {
-			for _, a := range rte.Tablesample.Args {
-				if exprHasTemp(a) {
-					return true
-				}
-			}
-			if exprHasTemp(rte.Tablesample.Repeatable) {
-				return true
-			}
-		}
-	}
-	for _, cte := range q.CTEList {
-		if cte != nil && queryReferencesTempRelation(c, cte.Query) {
-			return true
-		}
-	}
-	if q.SetOp != SetOpNone {
-		if queryReferencesTempRelation(c, q.LArg) || queryReferencesTempRelation(c, q.RArg) {
-			return true
-		}
-	}
-	for _, te := range q.TargetList {
-		if te != nil && exprHasTemp(te.Expr) {
-			return true
-		}
-	}
-	if q.JoinTree != nil {
-		for _, jn := range q.JoinTree.FromList {
-			if joinHasTemp(jn) {
-				return true
-			}
-		}
-		if exprHasTemp(q.JoinTree.Quals) {
-			return true
-		}
-	}
-	if exprHasTemp(q.HavingQual) || exprHasTemp(q.LimitCount) || exprHasTemp(q.LimitOffset) {
-		return true
-	}
-	for _, wc := range q.WindowClause {
-		if wc != nil && (exprHasTemp(wc.StartOffset) || exprHasTemp(wc.EndOffset)) {
-			return true
-		}
-	}
-	return false
+	}, func(sub *Query) { found = found || queryReferencesTempRelation(c, sub) })
+	return found
 }
 
 // checkViewAutoUpdatable verifies that a view query satisfies PostgreSQL's
@@ -719,68 +629,18 @@ func (w *viewDepWalker) query(q *Query) {
 	w.levels = append(w.levels, q)
 	defer func() { w.levels = w.levels[:len(w.levels)-1] }()
 
-	// Record deps from range table (tables, subqueries, functions in FROM).
-	for _, rte := range q.RangeTable {
-		switch rte.Kind {
-		case RTERelation:
-			if rte.RelOID != 0 {
-				w.c.recordDependency('r', w.viewOID, 0, 'r', rte.RelOID, 0, DepNormal)
-			}
-		case RTESubquery:
-			w.query(rte.Subquery)
-		case RTEFunction:
-			for _, fe := range rte.FuncExprs {
-				w.expr(fe)
-			}
-		case RTEValues:
-			for _, row := range rte.ValuesLists {
-				for _, e := range row {
-					w.expr(e)
-				}
-			}
-		case RTETableFunc:
-			if rte.TableFunc != nil {
-				w.expr(rte.TableFunc.DocExpr)
-				w.expr(rte.TableFunc.RowExpr)
-				for _, ns := range rte.TableFunc.Namespaces {
-					w.expr(ns.Expr)
-				}
-				for _, col := range rte.TableFunc.Columns {
-					if col.TypeOID >= FirstNormalObjectId {
-						w.c.recordDependency('r', w.viewOID, 0, 't', col.TypeOID, 0, DepNormal)
-					}
-					w.expr(col.ColExpr)
-					w.expr(col.DefaultExpr)
+	walkQueryParts(q, func(rte *RangeTableEntry) {
+		if rte.Kind == RTERelation && rte.RelOID != 0 {
+			w.c.recordDependency('r', w.viewOID, 0, w.c.relationRefType(rte.RelOID), rte.RelOID, 0, DepNormal)
+		}
+		if rte.TableFunc != nil {
+			for _, col := range rte.TableFunc.Columns {
+				if col.TypeOID >= FirstNormalObjectId {
+					w.c.recordDependency('r', w.viewOID, 0, 't', col.TypeOID, 0, DepNormal)
 				}
 			}
 		}
-	}
-
-	// Recurse into set-op branches.
-	if q.SetOp != SetOpNone {
-		w.query(q.LArg)
-		w.query(q.RArg)
-	}
-
-	// Recurse into CTEs.
-	for _, cte := range q.CTEList {
-		w.query(cte.Query)
-	}
-
-	// Junk entries carry the ORDER BY, GROUP BY, DISTINCT ON and window
-	// expressions that are not in the output.
-	for _, te := range q.TargetList {
-		w.expr(te.Expr)
-	}
-	if q.JoinTree != nil {
-		for _, jn := range q.JoinTree.FromList {
-			w.join(jn)
-		}
-		w.expr(q.JoinTree.Quals)
-	}
-	w.expr(q.HavingQual)
-	w.expr(q.LimitCount)
-	w.expr(q.LimitOffset)
+	}, w.expr, w.query)
 }
 
 // lacksCollation reports whether expr is of a collatable type with no
@@ -899,18 +759,6 @@ func isComputedExpr(e AnalyzedExpr) bool {
 	return true
 }
 
-// join records the dependencies of the JOIN ON (or USING) conditions in a
-// FROM item.
-func (w *viewDepWalker) join(jn JoinNode) {
-	j, ok := jn.(*JoinExprNode)
-	if !ok {
-		return
-	}
-	w.join(j.Left)
-	w.join(j.Right)
-	w.expr(j.Quals)
-}
-
 // expr records what one expression of a view references: the functions and
 // types it uses, and the columns it reads.
 func (w *viewDepWalker) expr(expr AnalyzedExpr) {
@@ -932,10 +780,6 @@ func (w *viewDepWalker) varDeps(expr AnalyzedExpr) {
 			w.varDeps(v.TestExpr)
 			w.query(v.SubQuery)
 			return false
-		case *JsonConstructorExprQ:
-			if v.Subquery != nil {
-				w.query(v.Subquery)
-			}
 		}
 		return true
 	})
@@ -960,7 +804,7 @@ func (w *viewDepWalker) varDep(v *VarExpr) {
 	switch rte := q.RangeTable[v.RangeIdx]; rte.Kind {
 	case RTERelation:
 		if rte.RelOID != 0 {
-			w.c.recordDependency('r', w.viewOID, 0, 'r', rte.RelOID, int32(v.AttNum), DepNormal)
+			w.c.recordDependency('r', w.viewOID, 0, w.c.relationRefType(rte.RelOID), rte.RelOID, int32(v.AttNum), DepNormal)
 		}
 	case RTEJoin:
 		if int(v.AttNum) > len(rte.JoinAliasVars) {

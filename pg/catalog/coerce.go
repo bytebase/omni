@@ -50,8 +50,10 @@ func (c *Catalog) FindCoercionPathway(source, target uint32, context byte) (Coer
 	}
 
 	// Array coercion: if both source and target are array types, check element coercion.
+	// Nothing is coerced to oidvector or int2vector this way, which would
+	// capture comparisons that belong to the real array types.
 	// pg: src/backend/parser/parse_coerce.c — find_coercion_pathway (array coercion)
-	if cast == nil {
+	if cast == nil && target != OIDVECTOROID && target != INT2VECTOROID {
 		sourceType := c.typeByOID[source]
 		targetType := c.typeByOID[target]
 		if sourceType != nil && targetType != nil &&
@@ -330,8 +332,8 @@ func (c *Catalog) selectCommonTypeCore(typeOIDs []uint32, context string) (uint3
 			if context == "" {
 				return 0, nil // silent failure
 			}
-			return 0, fmt.Errorf("%s types %s and %s cannot be matched",
-				context, c.typeName(ptype), c.typeName(ntype))
+			return 0, errDatatypeMismatch(fmt.Sprintf("%s types %s and %s cannot be matched",
+				context, c.typeName(ptype), c.typeName(ntype)))
 		} else if !pispreferred &&
 			c.CanCoerce(ptype, ntype, 'i') &&
 			!c.CanCoerce(ntype, ptype, 'i') {

@@ -181,9 +181,6 @@ func (e *querySpanExtractor) collectNestedPredicateColumns(queryStack []*catalog
 				e.collectPredicateColumnsInStack(appendQuery(queryStack, v.SubQuery), visited)
 			}
 		case *catalog.JsonConstructorExprQ:
-			if v.Subquery != nil {
-				e.collectPredicateColumnsInStack(appendQuery(queryStack, v.Subquery), visited)
-			}
 			if v.AggFilter != nil {
 				inputs = []catalog.AnalyzedExpr{v.AggFilter}
 			}

@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"reflect"
@@ -4721,39 +4722,20 @@ func (c *Catalog) resolveOperator(name string, leftType, rightType uint32, isPre
 		return nil, 0, 0, errUndefinedFunction(name, []uint32{rightType})
 	}
 
-	// Binary operator: exact match.
-	if ops := c.operByKey[operKey{name: name, left: leftType, right: rightType}]; len(ops) > 0 {
-		return ops[0], leftType, rightType, nil
+	// Binary operator: exact match, an unknown operand taken to have the
+	// other's type.
+	// pg: src/backend/parser/parse_oper.c — binary_oper_exact
+	l, r := leftType, rightType
+	if l == UNKNOWNOID {
+		l = r
+	} else if r == UNKNOWNOID {
+		r = l
 	}
-
-	// If one side is UNKNOWN, try substituting.
-	if leftType == UNKNOWNOID && rightType != UNKNOWNOID {
-		if ops := c.operByKey[operKey{name: name, left: rightType, right: rightType}]; len(ops) > 0 {
-			return ops[0], rightType, rightType, nil
-		}
-		// pg: src/backend/parser/parse_func.c — func_select_candidate (step 4d)
-		// Try the preferred type of the same category.
-		if pref := c.preferredTypeForCategory(rightType); pref != 0 && pref != rightType {
-			if ops := c.operByKey[operKey{name: name, left: pref, right: pref}]; len(ops) > 0 {
-				return ops[0], pref, pref, nil
-			}
-		}
+	if l == UNKNOWNOID {
+		l, r = TEXTOID, TEXTOID
 	}
-	if rightType == UNKNOWNOID && leftType != UNKNOWNOID {
-		if ops := c.operByKey[operKey{name: name, left: leftType, right: leftType}]; len(ops) > 0 {
-			return ops[0], leftType, leftType, nil
-		}
-		// pg: src/backend/parser/parse_func.c — func_select_candidate (step 4d)
-		if pref := c.preferredTypeForCategory(leftType); pref != 0 && pref != leftType {
-			if ops := c.operByKey[operKey{name: name, left: pref, right: pref}]; len(ops) > 0 {
-				return ops[0], pref, pref, nil
-			}
-		}
-	}
-	if leftType == UNKNOWNOID && rightType == UNKNOWNOID {
-		if ops := c.operByKey[operKey{name: name, left: TEXTOID, right: TEXTOID}]; len(ops) > 0 {
-			return ops[0], TEXTOID, TEXTOID, nil
-		}
+	if ops := c.operByKey[operKey{name: name, left: l, right: r}]; len(ops) > 0 {
+		return ops[0], l, r, nil
 	}
 
 	// Try implicit coercion.
@@ -5028,6 +5010,8 @@ func (c *Catalog) resolveOpWithCoercionFull(name string, leftType, rightType uin
 			})
 		}
 	}
+
+	slices.SortFunc(allCandidates, func(a, b funcCandidate) int { return cmp.Compare(a.op.OID, b.op.OID) })
 
 	// 2. Filter to coercible candidates (func_match_argtypes equivalent).
 	var coercible []funcCandidate

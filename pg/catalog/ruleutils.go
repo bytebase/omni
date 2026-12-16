@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -115,6 +116,7 @@ type deparseCtx struct {
 	hasParentNamespace bool // true when inside a subquery/setop (affects varprefix)
 	wrapColumn         int  // line-wrap threshold: 0=always wrap, -1=never wrap
 	colNamesVisible    bool // true for views (always show AS for non-Var)
+	inOrderBy          bool // inside an ORDER BY, where a bare name is an output column's first
 	query              *Query
 	parentCtx          *deparseCtx // for resolving outer Var references (LevelsUp > 0)
 
@@ -151,25 +153,27 @@ func (d *deparseCtx) getQueryDef(query *Query) {
 //
 // pg: src/backend/utils/adt/ruleutils.c — get_select_query_def
 func (d *deparseCtx) getSelectQueryDef(query *Query) {
+	savedQuery := d.query
+	d.query = query
+	if len(query.CTEList) > 0 {
+		d.getWithClause(query)
+	}
 	if query.SetOp != SetOpNone {
 		d.getSetOpQuery(query)
-		return
+	} else {
+		d.getBasicSelectQuery(query)
 	}
-	d.getBasicSelectQuery(query)
+	d.getSelectTail(query)
+	if d.prettyIndent && query.SetOp == SetOpNone {
+		d.indentLevel -= prettyIndentStd
+	}
+	d.query = savedQuery
 }
 
 // getBasicSelectQuery deparses a simple SELECT ... FROM ... WHERE ... query.
 //
 // pg: src/backend/utils/adt/ruleutils.c — get_basic_select_query
 func (d *deparseCtx) getBasicSelectQuery(query *Query) {
-	savedQuery := d.query
-	d.query = query
-
-	// WITH clause (CTEs).
-	if len(query.CTEList) > 0 {
-		d.getWithClause(query)
-	}
-
 	if d.prettyIndent {
 		d.indentLevel += prettyIndentStd
 		d.buf.WriteByte(' ')
@@ -177,11 +181,6 @@ func (d *deparseCtx) getBasicSelectQuery(query *Query) {
 
 	if rte := simpleValuesRTE(query); rte != nil {
 		d.getValuesDef(rte.ValuesLists)
-		d.getSelectTail(query)
-		if d.prettyIndent {
-			d.indentLevel -= prettyIndentStd
-		}
-		d.query = savedQuery
 		return
 	}
 
@@ -218,16 +217,22 @@ func (d *deparseCtx) getBasicSelectQuery(query *Query) {
 	}
 
 	// GROUP BY.
-	if len(query.GroupingSets) > 0 {
+	groupBy := func() {
 		d.appendContextKeyword(" GROUP BY ", -prettyIndentStd, prettyIndentStd, 1)
+		if query.GroupDistinct {
+			d.buf.WriteString("DISTINCT ")
+		}
+	}
+	if len(query.GroupingSets) > 0 {
+		groupBy()
 		for i, gs := range query.GroupingSets {
 			if i > 0 {
 				d.buf.WriteString(", ")
 			}
-			d.getGroupingSet(gs, query.TargetList)
+			d.getGroupingSet(gs, query.TargetList, true)
 		}
 	} else if len(query.GroupClause) > 0 {
-		d.appendContextKeyword(" GROUP BY ", -prettyIndentStd, prettyIndentStd, 1)
+		groupBy()
 		for i, grp := range query.GroupClause {
 			if i > 0 {
 				d.buf.WriteString(", ")
@@ -261,14 +266,6 @@ func (d *deparseCtx) getBasicSelectQuery(query *Query) {
 		d.getWindowSpec(wc)
 		d.buf.WriteByte(')')
 	}
-
-	d.getSelectTail(query)
-
-	if d.prettyIndent {
-		d.indentLevel -= prettyIndentStd
-	}
-
-	d.query = savedQuery
 }
 
 // getSelectTail deparses a query's ORDER BY, OFFSET, LIMIT and locking
@@ -276,30 +273,9 @@ func (d *deparseCtx) getBasicSelectQuery(query *Query) {
 //
 // pg: src/backend/utils/adt/ruleutils.c — get_select_query_def
 func (d *deparseCtx) getSelectTail(query *Query) {
-	// ORDER BY.
-	//
-	// pg: src/backend/utils/adt/ruleutils.c — get_rule_orderby
 	if len(query.SortClause) > 0 {
 		d.appendContextKeyword(" ORDER BY ", -prettyIndentStd, prettyIndentStd, 1)
-		for i, srt := range query.SortClause {
-			if i > 0 {
-				d.buf.WriteString(", ")
-			}
-			d.getSortGroupClause(srt, query.TargetList, false)
-			// Emit direction and nulls.
-			if srt.Descending {
-				d.buf.WriteString(" DESC")
-				// DESC defaults to NULLS FIRST, so only show NULLS LAST.
-				if !srt.NullsFirst {
-					d.buf.WriteString(" NULLS LAST")
-				}
-			} else {
-				// ASC is default, so only show NULLS FIRST.
-				if srt.NullsFirst {
-					d.buf.WriteString(" NULLS FIRST")
-				}
-			}
-		}
+		d.getOrderBy(query.SortClause, query.TargetList, query.SetOp != SetOpNone)
 	}
 
 	// OFFSET (PG outputs OFFSET before LIMIT).
@@ -307,11 +283,19 @@ func (d *deparseCtx) getSelectTail(query *Query) {
 		d.appendContextKeyword(" OFFSET ", -prettyIndentStd, prettyIndentStd, 0)
 		d.getRuleExpr(query.LimitOffset, false)
 	}
-
-	// LIMIT.
 	if query.LimitCount != nil {
-		d.appendContextKeyword(" LIMIT ", -prettyIndentStd, prettyIndentStd, 0)
-		d.getRuleExpr(query.LimitCount, false)
+		if query.LimitWithTies {
+			d.appendContextKeyword(" FETCH FIRST (", -prettyIndentStd, prettyIndentStd, 0)
+			d.getRuleExpr(query.LimitCount, false)
+			d.buf.WriteString(") ROWS WITH TIES")
+		} else {
+			d.appendContextKeyword(" LIMIT ", -prettyIndentStd, prettyIndentStd, 0)
+			if c, ok := query.LimitCount.(*ConstExpr); ok && c.IsNull {
+				d.buf.WriteString("ALL")
+			} else {
+				d.getRuleExpr(query.LimitCount, false)
+			}
+		}
 	}
 
 	// FOR UPDATE/SHARE.
@@ -365,14 +349,11 @@ func (d *deparseCtx) getValuesDef(rows [][]AnalyzedExpr) {
 //
 // pg: src/backend/utils/adt/ruleutils.c — get_setop_query
 func (d *deparseCtx) getSetOpQuery(query *Query) {
-	savedQuery := d.query
-	d.query = query
-
 	// Left branch.
 	// pg: get_setop_query — only wrap LHS in parens when the left child is a
 	// different set operation (e.g., UNION inside EXCEPT). Same op+all left-associates naturally.
 	needParens := false
-	if query.LArg != nil && query.LArg.SetOp != SetOpNone {
+	if query.LArg != nil && query.LArg.SetOp != SetOpNone && !ownClauses(query.LArg) {
 		if query.SetOp != query.LArg.SetOp || query.AllSetOp != query.LArg.AllSetOp {
 			needParens = true
 		}
@@ -387,7 +368,7 @@ func (d *deparseCtx) getSetOpQuery(query *Query) {
 	if query.LArg != nil {
 		subCtx := d.armContext()
 		subCtx.colNamesVisible = d.colNamesVisible
-		subCtx.getSelectQueryDef(query.LArg)
+		subCtx.getSetOpArm(query.LArg)
 		d.indentLevel = subCtx.indentLevel
 	}
 
@@ -414,7 +395,7 @@ func (d *deparseCtx) getSetOpQuery(query *Query) {
 
 	// Right branch.
 	// pg: Always parenthesize if RHS is another setop.
-	needParens = query.RArg != nil && query.RArg.SetOp != SetOpNone
+	needParens = query.RArg != nil && query.RArg.SetOp != SetOpNone && !ownClauses(query.RArg)
 
 	subindent = 0
 	if needParens {
@@ -428,7 +409,7 @@ func (d *deparseCtx) getSetOpQuery(query *Query) {
 	if query.RArg != nil {
 		subCtx := d.armContext()
 		subCtx.colNamesVisible = false // PG sets colNamesVisible=false for right branch
-		subCtx.getSelectQueryDef(query.RArg)
+		subCtx.getSetOpArm(query.RArg)
 		d.indentLevel = subCtx.indentLevel
 	}
 
@@ -438,8 +419,69 @@ func (d *deparseCtx) getSetOpQuery(query *Query) {
 	if needParens {
 		d.appendContextKeyword(")", 0, 0, 0)
 	}
+}
 
-	d.query = savedQuery
+// ownClauses reports whether an arm of a set operation has clauses of its own
+// that the set operation would take without parentheses.
+func ownClauses(arm *Query) bool {
+	return len(arm.CTEList) > 0 || len(arm.SortClause) > 0 || len(arm.LockingClauses) > 0 || arm.LimitOffset != nil || arm.LimitCount != nil
+}
+
+func (d *deparseCtx) getSetOpArm(arm *Query) {
+	if !ownClauses(arm) {
+		d.getSelectQueryDef(arm)
+		return
+	}
+	d.buf.WriteByte('(')
+	d.getSelectQueryDef(arm)
+	d.buf.WriteByte(')')
+}
+
+// getOrderBy deparses the items of an ORDER BY, by position when byNumber.
+//
+// pg: src/backend/utils/adt/ruleutils.c — get_rule_orderby
+func (d *deparseCtx) getOrderBy(items []*SortGroupClause, tlist []*TargetEntry, byNumber bool) {
+	for i, item := range items {
+		if i > 0 {
+			d.buf.WriteString(", ")
+		}
+		d.inOrderBy = true
+		d.getSortGroupClause(item, tlist, byNumber)
+		d.inOrderBy = false
+		d.getSortOrder(item.SortOrder)
+	}
+}
+
+// outputHides reports whether an output column of the query has the name of
+// the column v reads and is not that column.
+//
+// pg: src/backend/utils/adt/ruleutils.c — get_variable (varInOrderBy)
+func (d *deparseCtx) outputHides(v *VarExpr, name string) bool {
+	return slices.ContainsFunc(d.query.TargetList, func(te *TargetEntry) bool {
+		return !te.ResJunk && te.ResName == name && !exprEqual(te.Expr, v)
+	})
+}
+
+// getSortOrder deparses a sort item's direction and NULLS option, leaving out
+// the defaults.
+func (d *deparseCtx) getSortOrder(o SortOrder) {
+	switch {
+	case o.UsingOp != 0:
+		d.buf.WriteString(" USING ")
+		d.buf.WriteString(d.operatorName(o.UsingOp, ""))
+		if o.NullsFirst {
+			d.buf.WriteString(" NULLS FIRST")
+		} else {
+			d.buf.WriteString(" NULLS LAST")
+		}
+	case o.Descending:
+		d.buf.WriteString(" DESC")
+		if !o.NullsFirst {
+			d.buf.WriteString(" NULLS LAST")
+		}
+	case o.NullsFirst:
+		d.buf.WriteString(" NULLS FIRST")
+	}
 }
 
 // getTargetList deparses the SELECT target list.
@@ -540,6 +582,28 @@ func (d *deparseCtx) getFromClause(query *Query) {
 			d.buf.WriteString(item)
 		}
 	}
+}
+
+// unnestOID is pg_proc's unnest(anyarray).
+const unnestOID = 2331
+
+// unnestArrays returns the arrays of a FROM item whose functions are all
+// unnest, which is how UNNEST of several arrays is analyzed.
+//
+// pg: src/backend/utils/adt/ruleutils.c — get_from_clause_item (all_unnest)
+func unnestArrays(rte *RangeTableEntry) []AnalyzedExpr {
+	if len(rte.FuncExprs) < 2 {
+		return nil
+	}
+	var arrays []AnalyzedExpr
+	for i, fe := range rte.FuncExprs {
+		fc, ok := fe.(*FuncCallExpr)
+		if !ok || fc.FuncOID != unnestOID || i < len(rte.funcColDefs) && rte.funcColDefs[i] != nil {
+			return nil
+		}
+		arrays = append(arrays, fc.Args...)
+	}
+	return arrays
 }
 
 // relationColumnsRenamed reports whether a table's alias renamed any of its
@@ -659,9 +723,10 @@ func uniqueColumnAliases(colNames []string) []string {
 	return out
 }
 
-// ensureRTERefNames computes and caches the unique deparse reference name for
-// every RTE in query together with the union of reserved names across this
-// scope and all enclosing scopes, avoiding repeated ancestor recomputation.
+// ensureRTERefNames returns the name each range table entry of query prints
+// under, and those names with the ones the enclosing queries use. A name
+// used already, there or earlier in the range table, gets a number, so that
+// a reference to an outer table never reads an inner one.
 //
 // pg: src/backend/utils/adt/ruleutils.c — set_rtable_names
 func (d *deparseCtx) ensureRTERefNames(query *Query) (map[*RangeTableEntry]string, map[string]bool) {
@@ -671,96 +736,62 @@ func (d *deparseCtx) ensureRTERefNames(query *Query) (map[*RangeTableEntry]strin
 	if d.rteRefNamesQuery == query {
 		return d.rteRefNames, d.usedRefNames
 	}
-	var parentUsed map[string]bool
+	var outer map[string]bool
 	for p := d.parentCtx; p != nil; p = p.parentCtx {
 		if p.query != nil {
-			_, parentUsed = p.ensureRTERefNames(p.query)
+			_, outer = p.ensureRTERefNames(p.query)
 			break
 		}
 	}
+	d.rteRefNamesQuery, d.rteRefNames, d.usedRefNames = query, nil, outer
 	if len(query.RangeTable) == 0 {
-		d.rteRefNamesQuery = query
-		d.rteRefNames = nil
-		d.usedRefNames = parentUsed
-		return nil, parentUsed
+		return nil, outer
 	}
-	used := make(map[string]bool, len(parentUsed)+len(query.RangeTable))
-	for name := range parentUsed {
+	used := make(map[string]bool, len(outer)+len(query.RangeTable))
+	for name := range outer {
 		used[name] = true
 	}
-	names := make(map[*RangeTableEntry]string, len(query.RangeTable))
-	// Reserve all explicit aliases and non-unnamed-subquery ERefs first.
-	for _, other := range query.RangeTable {
-		if other.Kind == RTESubquery && other.Alias == "" {
-			continue
+	d.rteRefNames, d.usedRefNames = make(map[*RangeTableEntry]string, len(query.RangeTable)), used
+	for _, rte := range query.RangeTable {
+		base := rte.Alias
+		if base == "" {
+			switch {
+			case rte.Kind == RTEJoin:
+				continue // an unnamed join
+			case rte.Kind == RTERelation && (rte.ERef == "" || rte.ERef == rte.RelName):
+				base = d.relationName(rte)
+			default:
+				base = rte.ERef
+			}
 		}
-		if other.Kind == RTEJoin && other.Alias == "" {
-			continue
-		}
-		name := other.Alias
-		if name == "" {
-			name = other.ERef
-		}
-		if name != "" {
-			name = clipUTF8Bytes(name, maxPGIdentifierBytes)
-			names[other] = name
-			used[name] = true
-		}
-	}
-	// Assign unique generated names for unnamed subqueries in RangeTable order.
-	for _, other := range query.RangeTable {
-		if other.Kind != RTESubquery || other.Alias != "" {
-			continue
-		}
-		base := other.ERef
 		if base == "" {
 			base = "unnamed_subquery"
 		}
 		name := clipUTF8Bytes(base, maxPGIdentifierBytes)
-		if used[name] {
-			for n := 1; ; n++ {
-				cand := appendUniqueSuffix(base, n)
-				if !used[cand] {
-					name = cand
-					break
-				}
-			}
+		for n := 1; used[name]; n++ {
+			name = appendUniqueSuffix(base, n)
 		}
-		names[other] = name
 		used[name] = true
+		d.rteRefNames[rte] = name
 	}
-	d.rteRefNamesQuery = query
-	d.rteRefNames = names
-	d.usedRefNames = used
-	return names, used
+	return d.rteRefNames, used
 }
 
-// rteRefName returns the unique deparse reference name for rte within query,
-// disambiguating generated aliases (such as multiple unnamed subqueries)
-// against explicit aliases and other generated names.
-//
-// pg: src/backend/utils/adt/ruleutils.c — set_rtable_names
+// relationName is the name a relation has now.
+func (d *deparseCtx) relationName(rte *RangeTableEntry) string {
+	if rel := d.catalog.GetRelationByOID(rte.RelOID); rel != nil {
+		return rel.Name
+	}
+	return rte.RelName
+}
+
+// rteRefName returns the name rte prints under within query.
 func (d *deparseCtx) rteRefName(query *Query, rte *RangeTableEntry) string {
-	if query == nil || rte == nil {
-		if rte != nil {
-			if rte.Alias != "" {
-				return rte.Alias
-			}
-			return rte.ERef
-		}
-		return ""
-	}
-	if rte.Alias != "" {
-		return rte.Alias
-	}
-	if rte.Kind != RTESubquery {
-		return rte.ERef
-	}
 	names, _ := d.ensureRTERefNames(query)
 	if name, ok := names[rte]; ok {
 		return name
 	}
-	return rte.ERef
+	return cmp.Or(rte.Alias, rte.ERef)
 }
 
 // getFromClauseItem deparses a single FROM clause item.
@@ -778,10 +809,13 @@ func (d *deparseCtx) getFromClauseItem(jn JoinNode, query *Query) {
 
 		switch rte.Kind {
 		case RTERelation:
+			if rte.Only {
+				d.buf.WriteString("ONLY ")
+			}
 			d.buf.WriteString(d.generateRelationName(rte))
-			if rte.Alias != "" {
+			if refname := d.rteRefName(query, rte); rte.Alias != "" || refname != d.relationName(rte) {
 				d.buf.WriteByte(' ')
-				d.buf.WriteString(quoteIdentifier(rte.Alias))
+				d.buf.WriteString(quoteIdentifier(refname))
 				if d.relationColumnsRenamed(rte) {
 					d.writeColumnAliasList(rte.ColNames)
 				}
@@ -792,7 +826,7 @@ func (d *deparseCtx) getFromClauseItem(jn JoinNode, query *Query) {
 		case RTESubquery:
 			d.buf.WriteByte('(')
 			subCtx := d.subContext()
-			subCtx.hasParentNamespace = true
+			subCtx.hasParentNamespace, subCtx.colNamesVisible = true, true
 			subCtx.getQueryDef(rte.Subquery)
 			d.indentLevel = subCtx.indentLevel
 			d.buf.WriteByte(')')
@@ -813,9 +847,9 @@ func (d *deparseCtx) getFromClauseItem(jn JoinNode, query *Query) {
 			d.buf.WriteString(quoteIdentifier(d.rteRefName(query, rte)))
 		case RTECTE:
 			d.buf.WriteString(quoteIdentifier(rte.CTEName))
-			if rte.Alias != "" && (rte.Alias != rte.CTEName || rte.aliasColumns > 0) {
+			if refname := d.rteRefName(query, rte); refname != rte.CTEName || rte.aliasColumns > 0 {
 				d.buf.WriteByte(' ')
-				d.buf.WriteString(quoteIdentifier(rte.Alias))
+				d.buf.WriteString(quoteIdentifier(refname))
 				if rte.aliasColumns > 0 {
 					d.writeColumnAliasList(rte.ColNames)
 				}
@@ -831,7 +865,11 @@ func (d *deparseCtx) getFromClauseItem(jn JoinNode, query *Query) {
 			// A lone function prints its column definition list as its
 			// alias list, unless WITH ORDINALITY needs ROWS FROM for it.
 			single := len(rte.FuncExprs) == 1 && (colDef(0) == nil || !rte.Ordinality)
-			if single {
+			if arrays := unnestArrays(rte); arrays != nil {
+				d.buf.WriteString("UNNEST(")
+				d.getExprList(arrays)
+				d.buf.WriteByte(')')
+			} else if single {
 				d.getRuleExpr(rte.FuncExprs[0], false)
 			} else {
 				d.buf.WriteString("ROWS FROM(")
@@ -853,11 +891,7 @@ func (d *deparseCtx) getFromClauseItem(jn JoinNode, query *Query) {
 			// pg: src/backend/utils/adt/ruleutils.c — get_rte_alias + get_column_alias_list
 			// For function RTEs, PG always prints alias and column aliases
 			// (printaliases=true) to protect against column name instability.
-			refname := rte.Alias
-			if refname == "" {
-				refname = rte.ERef
-			}
-			if refname != "" {
+			if refname := d.rteRefName(query, rte); refname != "" {
 				d.buf.WriteByte(' ')
 				d.buf.WriteString(quoteIdentifier(refname))
 				// pg: get_column_alias_list — always print for function RTEs.
@@ -877,10 +911,14 @@ func (d *deparseCtx) getFromClauseItem(jn JoinNode, query *Query) {
 			}
 		case RTETableFunc:
 			// pg: src/backend/utils/adt/ruleutils.c — get_from_clause_item RTE_TABLEFUNC case
-			d.getTableFunc(rte.TableFunc)
-			if rte.Alias != "" {
+			if rte.TableFunc.Json != nil {
+				d.getJsonTable(rte.TableFunc)
+			} else {
+				d.getTableFunc(rte.TableFunc)
+			}
+			if refname := d.rteRefName(query, rte); rte.Alias != "" || refname != rte.ERef {
 				d.buf.WriteByte(' ')
-				d.buf.WriteString(quoteIdentifier(rte.Alias))
+				d.buf.WriteString(quoteIdentifier(refname))
 				if rte.aliasColumns > 0 {
 					d.writeColumnAliasList(rte.ColNames)
 				}
@@ -953,7 +991,7 @@ func (d *deparseCtx) getFromClauseItem(jn JoinNode, query *Query) {
 		}
 		if hasJoinAlias {
 			d.buf.WriteByte(' ')
-			d.buf.WriteString(quoteIdentifier(joinRTE.Alias))
+			d.buf.WriteString(quoteIdentifier(d.rteRefName(query, joinRTE)))
 			if joinRTE.aliasColumns > 0 || hasDuplicateStrings(joinRTE.ColNames) {
 				d.writeColumnAliasList(joinRTE.ColNames)
 			}
@@ -977,7 +1015,7 @@ func (d *deparseCtx) getColDefList(names []string, def *funcColDef) {
 		}
 		d.buf.WriteString(quoteIdentifier(name))
 		d.buf.WriteByte(' ')
-		d.buf.WriteString(d.catalog.formatType(typ, def.typmods[i]))
+		d.buf.WriteString(d.typeText(typ, def.typmods[i]))
 		// A collation other than the type's default is printed: a built-in
 		// one by its name, any other as written, qualified if it was.
 		if parts := def.collNames[i]; len(parts) > 0 {
@@ -1135,7 +1173,7 @@ func (d *deparseCtx) getVariableTarget(v *VarExpr, isTopLevel bool) string {
 				if t := d.catalog.typeByOID[v.TypeOID]; t != nil && v.TypeOID >= FirstNormalObjectId && d.catalog.TypeIsVisible(v.TypeOID) {
 					d.buf.WriteString(quoteIdentifier(t.TypeName))
 				} else {
-					d.buf.WriteString(d.catalog.formatType(v.TypeOID, v.TypeMod))
+					d.buf.WriteString(d.typeText(v.TypeOID, v.TypeMod))
 				}
 			}
 			return ""
@@ -1193,7 +1231,7 @@ func (d *deparseCtx) getVariableTarget(v *VarExpr, isTopLevel bool) string {
 
 	// For outer references, always use prefix.
 	// For local references: pg: varprefix = (parentnamespace != NIL || list_length(query->rtable) != 1)
-	needPrefix := v.LevelsUp > 0 || d.hasParentNamespace || len(d.query.RangeTable) != 1
+	needPrefix := v.LevelsUp > 0 || d.hasParentNamespace || len(d.query.RangeTable) != 1 || d.inOrderBy && d.outputHides(v, colName)
 
 	if needPrefix {
 		d.buf.WriteString(quoteIdentifier(refName))
@@ -1212,7 +1250,7 @@ func (d *deparseCtx) getConstExpr(c *ConstExpr, showType int) {
 		d.buf.WriteString("NULL")
 		if showType >= 0 {
 			d.buf.WriteString("::")
-			d.buf.WriteString(d.catalog.formatType(c.TypeOID, c.TypeMod))
+			d.buf.WriteString(d.typeText(c.TypeOID, c.TypeMod))
 		}
 		return
 	}
@@ -1285,7 +1323,7 @@ func (d *deparseCtx) getConstExpr(c *ConstExpr, showType int) {
 			// unspecified length (typmod -1) for multi-bit constants.
 			d.buf.WriteString(`"bit"`)
 		} else {
-			d.buf.WriteString(d.catalog.formatType(c.TypeOID, c.TypeMod))
+			d.buf.WriteString(d.typeText(c.TypeOID, c.TypeMod))
 		}
 	}
 }
@@ -1310,29 +1348,8 @@ func (d *deparseCtx) getFuncExpr(f *FuncCallExpr, showImplicit bool) {
 		return
 	}
 
-	// AT TIME ZONE — PG deparses timezone() calls with special syntax.
-	// Note reversed argument order: timezone(zone, ts) → (ts AT TIME ZONE zone).
-	//
-	// pg: src/backend/utils/adt/ruleutils.c — get_func_expr (timezone cases)
-	switch f.FuncOID {
-	case 1026, 1159, 2037, 2038, 2069, 2070:
-		// 2-arg timezone: (arg2 AT TIME ZONE arg1)
-		if len(f.Args) == 2 {
-			d.buf.WriteByte('(')
-			d.getRuleExprParen(f.Args[1], false, f)
-			d.buf.WriteString(" AT TIME ZONE ")
-			d.getRuleExprParen(f.Args[0], false, f)
-			d.buf.WriteByte(')')
-			return
-		}
-	case 6334, 6335, 6336:
-		// 1-arg timezone: (arg1 AT LOCAL)
-		if len(f.Args) == 1 {
-			d.buf.WriteByte('(')
-			d.getRuleExprParen(f.Args[0], false, f)
-			d.buf.WriteString(" AT LOCAL)")
-			return
-		}
+	if f.SQLSyntax && d.getSQLSyntaxCall(f) {
+		return
 	}
 
 	// Normal function call. A call whose last argument is the variadic
@@ -1350,6 +1367,98 @@ func (d *deparseCtx) getFuncExpr(f *FuncCallExpr, showImplicit bool) {
 		d.getRuleExpr(arg, true)
 	}
 	d.buf.WriteByte(')')
+}
+
+// getSQLSyntaxCall deparses a call written in SQL's own syntax, and reports
+// false for one that has none.
+//
+// pg: src/backend/utils/adt/ruleutils.c — get_func_sql_syntax
+func (d *deparseCtx) getSQLSyntaxCall(f *FuncCallExpr) bool {
+	// Each %N of a form is argument N.
+	form, n := "", len(f.Args)
+	switch f.FuncName {
+	case "timezone":
+		form = "(%1 AT LOCAL)"
+		if n == 2 {
+			form = "(%2 AT TIME ZONE %1)"
+		}
+	case "overlaps":
+		form = "((%1, %2) OVERLAPS (%3, %4))"
+	case "extract":
+		field, ok := f.Args[0].(*ConstExpr)
+		if !ok {
+			return false
+		}
+		d.buf.WriteString("EXTRACT(")
+		if quoteIdentifier(field.Value) == field.Value {
+			d.buf.WriteString(field.Value)
+		} else {
+			simpleQuoteLiteral(d.buf, field.Value)
+		}
+		form = " FROM %2)"
+	case "is_normalized", "normalize":
+		kind := ""
+		if n == 2 {
+			c, ok := f.Args[1].(*ConstExpr)
+			if !ok {
+				return false
+			}
+			kind = c.Value
+		}
+		switch {
+		case f.FuncName == "normalize" && n == 2:
+			form = "NORMALIZE(%1, " + kind + ")"
+		case f.FuncName == "normalize":
+			form = "NORMALIZE(%1)"
+		case n == 2:
+			form = "(%1 IS " + kind + " NORMALIZED)"
+		default:
+			form = "(%1 IS NORMALIZED)"
+		}
+	case "pg_collation_for":
+		form = "COLLATION FOR (%1)"
+	case "overlay":
+		form = "OVERLAY(%1 PLACING %2 FROM %3)"
+		if n == 4 {
+			form = "OVERLAY(%1 PLACING %2 FROM %3 FOR %4)"
+		}
+	case "position":
+		form = "POSITION((%2) IN (%1))"
+	case "substring":
+		second := f.Args[min(1, n-1)].exprType()
+		switch {
+		case second == INT4OID && n == 3:
+			form = "SUBSTRING(%1 FROM %2 FOR %3)"
+		case second == INT4OID:
+			form = "SUBSTRING(%1 FROM %2)"
+		case n == 3:
+			form = "SUBSTRING(%1 SIMILAR %2 ESCAPE %3)"
+		default:
+			return false
+		}
+	case "btrim", "ltrim", "rtrim":
+		form = map[string]string{"btrim": "TRIM(BOTH", "ltrim": "TRIM(LEADING", "rtrim": "TRIM(TRAILING"}[f.FuncName]
+		if n == 2 {
+			form += " %2"
+		}
+		form += " FROM %1)"
+	case "system_user":
+		form = "SYSTEM_USER"
+	case "xmlexists":
+		form = "XMLEXISTS((%1) PASSING (%2))"
+	default:
+		return false
+	}
+	for len(form) > 0 {
+		text, rest, found := strings.Cut(form, "%")
+		d.buf.WriteString(text)
+		if !found {
+			break
+		}
+		d.getRuleExprParen(f.Args[rest[0]-'1'], false, f)
+		form = rest[1:]
+	}
+	return true
 }
 
 // getAggExpr deparses an aggregate function call.
@@ -1399,16 +1508,7 @@ func (d *deparseCtx) getAggOrderBy(items []*AggSortBy) {
 			d.buf.WriteString(", ")
 		}
 		d.getSortExpr(sb.Expr)
-		if sb.Descending {
-			d.buf.WriteString(" DESC")
-			// DESC defaults to NULLS FIRST, so only show NULLS LAST.
-			if !sb.NullsFirst {
-				d.buf.WriteString(" NULLS LAST")
-			}
-		} else if sb.NullsFirst {
-			// ASC is default, so only show NULLS FIRST.
-			d.buf.WriteString(" NULLS FIRST")
-		}
+		d.getSortOrder(sb.SortOrder)
 	}
 }
 
@@ -1451,12 +1551,12 @@ func (d *deparseCtx) getOpExpr(o *OpExpr) {
 		// Binary operator.
 		d.getRuleExprParen(o.Left, true, o)
 		d.buf.WriteByte(' ')
-		d.buf.WriteString(d.generateOpName(o))
+		d.buf.WriteString(d.operatorName(o.OpOID, o.OpName))
 		d.buf.WriteByte(' ')
 		d.getRuleExprParen(o.Right, true, o)
 	} else {
 		// Prefix operator.
-		d.buf.WriteString(d.generateOpName(o))
+		d.buf.WriteString(d.operatorName(o.OpOID, o.OpName))
 		d.buf.WriteByte(' ')
 		d.getRuleExprParen(o.Right, true, o)
 	}
@@ -1501,7 +1601,7 @@ func (d *deparseCtx) getCoercionExpr(arg AnalyzedExpr, resultType uint32, typmod
 		d.buf.WriteByte(')')
 	}
 	d.buf.WriteString("::")
-	d.buf.WriteString(d.catalog.formatType(resultType, typmod))
+	d.buf.WriteString(d.typeText(resultType, typmod))
 }
 
 // getCaseExpr deparses a CASE expression.
@@ -1596,9 +1696,15 @@ func (d *deparseCtx) getNullTest(n *NullTestExpr) {
 		d.buf.WriteByte('(')
 	}
 	d.getRuleExprParen(n.Arg, true, n)
-	if n.IsNull {
+	row := n.FromDistinct && (n.Arg.exprType() == RECORDOID || d.catalog.typeRelation(d.catalog.getBaseType(n.Arg.exprType())) != nil)
+	switch {
+	case row && n.IsNull:
+		d.buf.WriteString(" IS NOT DISTINCT FROM NULL")
+	case row:
+		d.buf.WriteString(" IS DISTINCT FROM NULL")
+	case n.IsNull:
 		d.buf.WriteString(" IS NULL")
-	} else {
+	default:
 		d.buf.WriteString(" IS NOT NULL")
 	}
 	if !d.prettyParen {
@@ -1606,76 +1712,54 @@ func (d *deparseCtx) getNullTest(n *NullTestExpr) {
 	}
 }
 
-// getSubLink deparses a subquery expression (scalar or EXISTS).
+// getSubLink deparses a subquery expression.
 //
 // pg: src/backend/utils/adt/ruleutils.c — get_sublink_expr
 func (d *deparseCtx) getSubLink(s *SubLinkExpr) {
+	if s.SubLinkType == SubLinkArrayType {
+		d.buf.WriteString("ARRAY(")
+	} else {
+		d.buf.WriteByte('(')
+	}
+	if row, ok := s.TestExpr.(*RowExprQ); ok {
+		d.buf.WriteByte('(')
+		d.getExprList(row.Args)
+		d.buf.WriteByte(')')
+	} else if s.TestExpr != nil {
+		d.getRuleExpr(s.TestExpr, true)
+	}
+	parens, op := true, s.OpName
+	if len(s.OpOIDs) > 0 {
+		op = d.operatorName(s.OpOIDs[0], op)
+	}
 	switch s.SubLinkType {
 	case SubLinkExistsType:
-		// pg: get_sublink_expr — EXISTS wraps in parens when !prettyParen
-		if !d.prettyParen {
-			d.buf.WriteByte('(')
-		}
-		d.buf.WriteString("EXISTS (")
-		subCtx := d.subContext()
-		subCtx.hasParentNamespace = true
-		subCtx.colNamesVisible = false // EXISTS doesn't care about column names
-		subCtx.getQueryDef(s.SubQuery)
-		d.indentLevel = subCtx.indentLevel
-		d.buf.WriteByte(')')
-		if !d.prettyParen {
-			d.buf.WriteByte(')')
-		}
+		d.buf.WriteString("EXISTS ")
 	case SubLinkAnyType:
-		// pg: get_sublink_expr — (testexpr IN ( subquery ))
-		d.buf.WriteByte('(')
-		if s.TestExpr != nil {
-			d.getRuleExpr(s.TestExpr, true)
-			d.buf.WriteString(" IN (")
-		}
-		subCtx := d.subContext()
-		subCtx.hasParentNamespace = true
-		subCtx.getQueryDef(s.SubQuery)
-		d.indentLevel = subCtx.indentLevel
-		if s.TestExpr != nil {
-			d.buf.WriteString("))")
+		if op == "=" {
+			d.buf.WriteString(" IN ")
 		} else {
-			d.buf.WriteByte(')')
+			d.buf.WriteString(" " + op + " ANY ")
 		}
 	case SubLinkAllType:
-		// pg: get_sublink_expr — (testexpr op ALL ( subquery ))
-		d.buf.WriteByte('(')
-		if s.TestExpr != nil {
-			d.getRuleExpr(s.TestExpr, true)
-			d.buf.WriteString(" <> ALL (")
-		}
-		subCtx := d.subContext()
-		subCtx.hasParentNamespace = true
-		subCtx.getQueryDef(s.SubQuery)
-		d.indentLevel = subCtx.indentLevel
-		if s.TestExpr != nil {
-			d.buf.WriteString("))")
-		} else {
-			d.buf.WriteByte(')')
-		}
-	case SubLinkArrayType:
-		// pg: get_sublink_expr — ARRAY( subquery )
-		d.buf.WriteString("ARRAY(")
-		subCtx := d.subContext()
-		subCtx.hasParentNamespace = true
-		subCtx.colNamesVisible = false
-		subCtx.getQueryDef(s.SubQuery)
-		d.indentLevel = subCtx.indentLevel
-		d.buf.WriteByte(')')
+		d.buf.WriteString(" " + op + " ALL ")
+	case SubLinkRowCompareType:
+		d.buf.WriteString(" " + op + " ")
 	default:
-		// EXPR_SUBLINK (scalar subquery)
+		parens = false
+	}
+	if parens {
 		d.buf.WriteByte('(')
-		subCtx := d.subContext()
-		subCtx.hasParentNamespace = true
-		subCtx.getQueryDef(s.SubQuery)
-		d.indentLevel = subCtx.indentLevel
+	}
+	sub := d.subContext()
+	sub.hasParentNamespace = true
+	sub.colNamesVisible = false
+	sub.getQueryDef(s.SubQuery)
+	d.indentLevel = sub.indentLevel
+	if parens {
 		d.buf.WriteByte(')')
 	}
+	d.buf.WriteByte(')')
 }
 
 // getNullIf deparses a NULLIF expression.
@@ -1719,7 +1803,7 @@ func (d *deparseCtx) getBooleanTest(b *BooleanTestExpr) {
 	if !d.prettyParen {
 		d.buf.WriteByte('(')
 	}
-	d.getRuleExprParen(b.Arg, true, b)
+	d.getRuleExprParen(b.Arg, false, b)
 	switch b.TestType {
 	case BoolIsTrue:
 		d.buf.WriteString(" IS TRUE")
@@ -1777,28 +1861,10 @@ func (d *deparseCtx) getSQLValueFunc(s *SQLValueFuncExpr) {
 	}
 }
 
-// getDistinctExpr deparses IS [NOT] DISTINCT FROM.
-// PG stores NOT DISTINCT FROM as NOT(DistinctExpr), so the deparser for
-// IS NOT DISTINCT FROM shows: NOT (a IS DISTINCT FROM b).
+// getDistinctExpr deparses IS DISTINCT FROM.
 //
 // pg: src/backend/utils/adt/ruleutils.c — DistinctExpr case
 func (d *deparseCtx) getDistinctExpr(de *DistinctExprQ) {
-	if de.IsNot {
-		// pg: IS NOT DISTINCT FROM is stored as BoolExpr(NOT, [DistinctExpr]).
-		// PG deparses as: NOT <left> IS DISTINCT FROM <right> (no inner parens).
-		if !d.prettyParen {
-			d.buf.WriteByte('(')
-		}
-		d.buf.WriteString("NOT ")
-		d.getRuleExprParen(de.Left, true, de)
-		d.buf.WriteString(" IS DISTINCT FROM ")
-		d.getRuleExprParen(de.Right, true, de)
-		if !d.prettyParen {
-			d.buf.WriteByte(')')
-		}
-		return
-	}
-
 	if !d.prettyParen {
 		d.buf.WriteByte('(')
 	}
@@ -1819,7 +1885,7 @@ func (d *deparseCtx) getScalarArrayOp(s *ScalarArrayOpExpr) {
 	}
 	d.getRuleExprParen(s.Left, true, s)
 	d.buf.WriteByte(' ')
-	d.buf.WriteString(s.OpName)
+	d.buf.WriteString(d.operatorName(s.OpOID, s.OpName))
 	d.buf.WriteByte(' ')
 	if s.UseOr {
 		d.buf.WriteString("ANY (")
@@ -1880,7 +1946,7 @@ func (d *deparseCtx) getWithClause(query *Query) {
 			d.appendContextKeyword("", 0, 0, 0)
 		}
 		subCtx := d.subContext()
-		subCtx.hasParentNamespace = true
+		subCtx.hasParentNamespace, subCtx.colNamesVisible = true, true
 		subCtx.getQueryDef(cte.Query)
 		d.indentLevel = subCtx.indentLevel
 		// pg: newline before ')' for pretty indentation
@@ -1888,6 +1954,7 @@ func (d *deparseCtx) getWithClause(query *Query) {
 			d.appendContextKeyword("", 0, 0, 0)
 		}
 		d.buf.WriteByte(')')
+		d.getSearchCycle(cte)
 
 		sep = ", "
 	}
@@ -1898,6 +1965,41 @@ func (d *deparseCtx) getWithClause(query *Query) {
 		d.appendContextKeyword("", 0, 0, 0)
 	} else {
 		d.buf.WriteByte(' ')
+	}
+}
+
+// getSearchCycle deparses a CTE's SEARCH and CYCLE clauses.
+//
+// pg: src/backend/utils/adt/ruleutils.c — get_with_clause
+func (d *deparseCtx) getSearchCycle(cte *CommonTableExprQ) {
+	names := func(cols []string) string {
+		quoted := make([]string, len(cols))
+		for i, col := range cols {
+			quoted[i] = quoteIdentifier(col)
+		}
+		return strings.Join(quoted, ", ")
+	}
+	if s := cte.Search; s != nil {
+		order := "DEPTH"
+		if s.BreadthFirst {
+			order = "BREADTH"
+		}
+		fmt.Fprintf(d.buf, " SEARCH %s FIRST BY %s SET %s", order, names(s.Columns), quoteIdentifier(s.SeqColumn))
+	}
+	if c := cte.Cycle; c != nil {
+		fmt.Fprintf(d.buf, " CYCLE %s SET %s", names(c.Columns), quoteIdentifier(c.MarkColumn))
+		isBool := func(e AnalyzedExpr, want string) bool {
+			v, ok := e.(*ConstExpr)
+			return ok && v.TypeOID == BOOLOID && !v.IsNull && v.Value == want
+		}
+		if !isBool(c.MarkValue, "true") || !isBool(c.MarkDefault, "false") {
+			d.buf.WriteString(" TO ")
+			d.getRuleExpr(c.MarkValue, false)
+			d.buf.WriteString(" DEFAULT ")
+			d.getRuleExpr(c.MarkDefault, false)
+		}
+		d.buf.WriteString(" USING ")
+		d.buf.WriteString(quoteIdentifier(c.PathColumn))
 	}
 }
 
@@ -1916,26 +2018,26 @@ func (d *deparseCtx) getArrayExpr(a *ArrayExprQ) {
 	// pg: src/backend/utils/adt/ruleutils.c — get_rule_expr (T_ArrayExpr)
 	if len(a.Elements) == 0 && a.ArrayType != 0 {
 		d.buf.WriteString("::")
-		d.buf.WriteString(d.catalog.formatType(a.ArrayType, -1))
+		d.buf.WriteString(d.typeText(a.ArrayType, -1))
 	}
 }
 
-// getRowExpr deparses a ROW(...) expression.
+// getRowExpr deparses a ROW constructor.
 //
 // pg: src/backend/utils/adt/ruleutils.c — RowExpr case
 func (d *deparseCtx) getRowExpr(r *RowExprQ) {
-	if r.RowFormat == 'e' {
-		d.buf.WriteString("ROW(")
-	} else {
-		d.buf.WriteByte('(')
-	}
-	for i, arg := range r.Args {
+	d.buf.WriteString("ROW(")
+	d.getExprList(r.Args)
+	d.buf.WriteByte(')')
+}
+
+func (d *deparseCtx) getExprList(exprs []AnalyzedExpr) {
+	for i, expr := range exprs {
 		if i > 0 {
 			d.buf.WriteString(", ")
 		}
-		d.getRuleExpr(arg, true)
+		d.getRuleExpr(expr, true)
 	}
-	d.buf.WriteByte(')')
 }
 
 // getCollateExpr deparses a COLLATE clause.
@@ -2023,53 +2125,33 @@ func (d *deparseCtx) getWindowFunc(w *WindowFuncExpr) {
 	d.buf.WriteByte(')')
 }
 
-// getWindowSpec deparses a window specification.
+// getWindowSpec deparses the inside of a window's parentheses.
 //
 // pg: src/backend/utils/adt/ruleutils.c — get_rule_windowspec
 func (d *deparseCtx) getWindowSpec(wc *WindowClauseQ) {
-	needSpace := false
-
-	if len(wc.PartitionBy) > 0 {
-		d.buf.WriteString("PARTITION BY ")
+	sep := ""
+	part := func(text string) {
+		d.buf.WriteString(sep)
+		d.buf.WriteString(text)
+		sep = " "
+	}
+	if wc.RefName != "" {
+		part(quoteIdentifier(wc.RefName))
+	} else if len(wc.PartitionBy) > 0 {
+		part("PARTITION BY ")
 		for i, pb := range wc.PartitionBy {
 			if i > 0 {
 				d.buf.WriteString(", ")
 			}
 			d.getSortGroupClause(pb, d.query.TargetList, false)
 		}
-		needSpace = true
 	}
-
-	if len(wc.OrderBy) > 0 {
-		if needSpace {
-			d.buf.WriteByte(' ')
-		}
-		d.buf.WriteString("ORDER BY ")
-		for i, ob := range wc.OrderBy {
-			if i > 0 {
-				d.buf.WriteString(", ")
-			}
-			d.getSortGroupClause(ob, d.query.TargetList, false)
-			if ob.Descending {
-				d.buf.WriteString(" DESC")
-				if !ob.NullsFirst {
-					d.buf.WriteString(" NULLS LAST")
-				}
-			} else {
-				if ob.NullsFirst {
-					d.buf.WriteString(" NULLS FIRST")
-				}
-			}
-		}
-		needSpace = true
+	if len(wc.OrderBy) > 0 && !wc.CopiedOrder {
+		part("ORDER BY ")
+		d.getOrderBy(wc.OrderBy, d.query.TargetList, false)
 	}
-
-	// Frame clause (only when non-default frame options were specified).
-	// pg: src/backend/utils/adt/ruleutils.c — get_rule_windowspec (FRAMEOPTION_NONDEFAULT)
-	if wc.FrameOptions&0x0001 != 0 {
-		if needSpace {
-			d.buf.WriteByte(' ')
-		}
+	if wc.FrameOptions&nodes.FRAMEOPTION_NONDEFAULT != 0 {
+		part("")
 		d.deparseFrameOptions(wc)
 	}
 }
@@ -2078,76 +2160,55 @@ func (d *deparseCtx) getWindowSpec(wc *WindowClauseQ) {
 //
 // pg: src/backend/utils/adt/ruleutils.c — get_rule_windowclause (frame part)
 func (d *deparseCtx) deparseFrameOptions(wc *WindowClauseQ) {
-	// Frame options are a bitmask. These constants match PG's windowapi.h.
-	const (
-		frameOptRange       = 0x0002
-		frameOptRows        = 0x0004
-		frameOptGroups      = 0x0008
-		frameOptStartUnbPre = 0x0010
-		frameOptEndUnbFol   = 0x0020
-		frameOptStartCurRow = 0x0040
-		frameOptEndCurRow   = 0x0080
-		frameOptStartOffset = 0x0100
-		frameOptEndOffset   = 0x0200
-		frameOptStartOffPre = 0x0800
-		frameOptStartOffFol = 0x1000
-		frameOptEndOffPre   = 0x2000
-		frameOptEndOffFol   = 0x4000
-		frameOptExcCurRow   = 0x8000
-		frameOptExcGroup    = 0x10000
-		frameOptExcTies     = 0x20000
-		frameOptBetween     = 0x0400
-	)
-
 	fo := wc.FrameOptions
 
 	// Type.
 	switch {
-	case fo&frameOptRange != 0:
+	case fo&nodes.FRAMEOPTION_RANGE != 0:
 		d.buf.WriteString("RANGE ")
-	case fo&frameOptRows != 0:
+	case fo&nodes.FRAMEOPTION_ROWS != 0:
 		d.buf.WriteString("ROWS ")
-	case fo&frameOptGroups != 0:
+	case fo&nodes.FRAMEOPTION_GROUPS != 0:
 		d.buf.WriteString("GROUPS ")
 	default:
 		return // no frame
 	}
 
-	if fo&frameOptBetween != 0 {
+	if fo&nodes.FRAMEOPTION_BETWEEN != 0 {
 		d.buf.WriteString("BETWEEN ")
 	}
 
 	// Start bound.
 	switch {
-	case fo&frameOptStartUnbPre != 0:
+	case fo&nodes.FRAMEOPTION_START_UNBOUNDED_PRECEDING != 0:
 		d.buf.WriteString("UNBOUNDED PRECEDING")
-	case fo&frameOptStartCurRow != 0:
+	case fo&nodes.FRAMEOPTION_START_CURRENT_ROW != 0:
 		d.buf.WriteString("CURRENT ROW")
-	case fo&frameOptStartOffset != 0:
+	case fo&nodes.FRAMEOPTION_START_OFFSET != 0:
 		if wc.StartOffset != nil {
 			d.getRuleExpr(wc.StartOffset, false)
 		}
-		if fo&frameOptStartOffPre != 0 {
+		if fo&nodes.FRAMEOPTION_START_OFFSET_PRECEDING != 0 {
 			d.buf.WriteString(" PRECEDING")
 		} else {
 			d.buf.WriteString(" FOLLOWING")
 		}
 	}
 
-	if fo&frameOptBetween != 0 {
+	if fo&nodes.FRAMEOPTION_BETWEEN != 0 {
 		d.buf.WriteString(" AND ")
 
 		// End bound.
 		switch {
-		case fo&frameOptEndUnbFol != 0:
+		case fo&nodes.FRAMEOPTION_END_UNBOUNDED_FOLLOWING != 0:
 			d.buf.WriteString("UNBOUNDED FOLLOWING")
-		case fo&frameOptEndCurRow != 0:
+		case fo&nodes.FRAMEOPTION_END_CURRENT_ROW != 0:
 			d.buf.WriteString("CURRENT ROW")
-		case fo&frameOptEndOffset != 0:
+		case fo&nodes.FRAMEOPTION_END_OFFSET != 0:
 			if wc.EndOffset != nil {
 				d.getRuleExpr(wc.EndOffset, false)
 			}
-			if fo&frameOptEndOffPre != 0 {
+			if fo&nodes.FRAMEOPTION_END_OFFSET_PRECEDING != 0 {
 				d.buf.WriteString(" PRECEDING")
 			} else {
 				d.buf.WriteString(" FOLLOWING")
@@ -2157,11 +2218,11 @@ func (d *deparseCtx) deparseFrameOptions(wc *WindowClauseQ) {
 
 	// Exclusion.
 	switch {
-	case fo&frameOptExcCurRow != 0:
+	case fo&nodes.FRAMEOPTION_EXCLUDE_CURRENT_ROW != 0:
 		d.buf.WriteString(" EXCLUDE CURRENT ROW")
-	case fo&frameOptExcGroup != 0:
+	case fo&nodes.FRAMEOPTION_EXCLUDE_GROUP != 0:
 		d.buf.WriteString(" EXCLUDE GROUP")
-	case fo&frameOptExcTies != 0:
+	case fo&nodes.FRAMEOPTION_EXCLUDE_TIES != 0:
 		d.buf.WriteString(" EXCLUDE TIES")
 	}
 }
@@ -2192,16 +2253,17 @@ func (d *deparseCtx) getSortGroupClause(sgc *SortGroupClause, tlist []*TargetEnt
 	// pg: get_rule_sortgroupclause — for Const/Var, emit directly;
 	// for anything else (function calls, aggregates, etc.), wrap in parens
 	// to prevent misinterpretation as cube()/rollup() constructs.
-	switch tle.Expr.(type) {
+	switch v := tle.Expr.(type) {
 	case *ConstExpr:
-		d.getRuleExpr(tle.Expr, true)
+		d.getConstExpr(v, 1) // a bare number would be a position
 	case *VarExpr:
 		d.getRuleExpr(tle.Expr, true)
 	default:
+		d.inOrderBy = false // a name inside an expression is never an output column's
 		// Force parens for function-like expressions even when !prettyParen.
 		needParen := d.prettyParen
 		switch tle.Expr.(type) {
-		case *FuncCallExpr, *AggExpr:
+		case *FuncCallExpr, *AggExpr, *WindowFuncExpr, *JsonConstructorExprQ:
 			needParen = true
 		}
 		if needParen {
@@ -2218,7 +2280,15 @@ func (d *deparseCtx) getSortGroupClause(sgc *SortGroupClause, tlist []*TargetEnt
 //
 // pg: src/backend/utils/adt/ruleutils.c — SubscriptingRef case
 func (d *deparseCtx) getSubscriptingRef(s *SubscriptingRefExpr) {
-	d.getRuleExpr(s.ContainerExpr, true)
+	switch s.ContainerExpr.(type) {
+	case *VarExpr, *FieldSelectExprQ, *ParamExpr, *SubscriptingRefExpr:
+		// Subscripts that follow each other are one reference of several.
+		d.getRuleExpr(s.ContainerExpr, true)
+	default:
+		d.buf.WriteByte('(')
+		d.getRuleExpr(s.ContainerExpr, true)
+		d.buf.WriteByte(')')
+	}
 	if s.IsSlice {
 		d.buf.WriteByte('[')
 		if len(s.LowerExprs) > 0 && s.LowerExprs[0] != nil {
@@ -2247,39 +2317,17 @@ func (d *deparseCtx) getNamedArgExpr(n *NamedArgExprQ) {
 	d.getRuleExpr(n.Arg, true)
 }
 
-// getRowCompareExpr deparses a row comparison expression.
+// getRowCompareExpr deparses (a, b) < (c, d).
 //
 // pg: src/backend/utils/adt/ruleutils.c — RowCompareExpr case
 func (d *deparseCtx) getRowCompareExpr(r *RowCompareExprQ) {
-	if !d.prettyParen {
-		d.buf.WriteByte('(')
-	}
-	// Left row.
-	d.buf.WriteByte('(')
-	for i, arg := range r.LArgs {
-		if i > 0 {
-			d.buf.WriteString(", ")
-		}
-		d.getRuleExpr(arg, true)
-	}
+	d.buf.WriteString("(ROW(")
+	d.getExprList(r.LArgs)
 	d.buf.WriteString(") ")
-
-	// Operator.
 	d.buf.WriteString(rowCompareOpName(r.RCType))
-	d.buf.WriteByte(' ')
-
-	// Right row.
-	d.buf.WriteByte('(')
-	for i, arg := range r.RArgs {
-		if i > 0 {
-			d.buf.WriteString(", ")
-		}
-		d.getRuleExpr(arg, true)
-	}
-	d.buf.WriteByte(')')
-	if !d.prettyParen {
-		d.buf.WriteByte(')')
-	}
+	d.buf.WriteString(" ROW(")
+	d.getExprList(r.RArgs)
+	d.buf.WriteString("))")
 }
 
 // getGroupingFunc deparses a GROUPING(col1, col2, ...) expression.
@@ -2296,55 +2344,42 @@ func (d *deparseCtx) getGroupingFunc(g *GroupingFuncExpr) {
 	d.buf.WriteByte(')')
 }
 
-// getGroupingSet deparses a GROUPING SETS / ROLLUP / CUBE clause.
+// getGroupingSet deparses one item of GROUP BY or of a grouping set, without
+// the parentheses of a lone expression when omitParens.
 //
 // pg: src/backend/utils/adt/ruleutils.c — get_rule_groupingset
-func (d *deparseCtx) getGroupingSet(gs *GroupingSetQ, tlist []*TargetEntry) {
-	switch gs.Kind {
-	case GroupingSetSimple:
-		if len(gs.Content) == 0 {
-			// Empty grouping set: ()
-			d.buf.WriteString("()")
-		} else if len(gs.Content) == 1 {
-			d.getSortGroupClause(gs.Content[0], tlist, false)
-		} else {
+func (d *deparseCtx) getGroupingSet(gs *GroupingSetQ, tlist []*TargetEntry, omitParens bool) {
+	if gs.Kind == GroupingSetSimple {
+		parens := !omitParens || len(gs.Content) != 1
+		if parens {
 			d.buf.WriteByte('(')
-			for i, sgc := range gs.Content {
-				if i > 0 {
-					d.buf.WriteString(", ")
-				}
-				d.getSortGroupClause(sgc, tlist, false)
+		}
+		for i, sgc := range gs.Content {
+			if i > 0 {
+				d.buf.WriteString(", ")
 			}
+			d.getSortGroupClause(sgc, tlist, false)
+		}
+		if parens {
 			d.buf.WriteByte(')')
 		}
+		return
+	}
+	switch gs.Kind {
 	case GroupingSetRollup:
 		d.buf.WriteString("ROLLUP(")
-		for i, sgc := range gs.Content {
-			if i > 0 {
-				d.buf.WriteString(", ")
-			}
-			d.getSortGroupClause(sgc, tlist, false)
-		}
-		d.buf.WriteByte(')')
 	case GroupingSetCube:
 		d.buf.WriteString("CUBE(")
-		for i, sgc := range gs.Content {
-			if i > 0 {
-				d.buf.WriteString(", ")
-			}
-			d.getSortGroupClause(sgc, tlist, false)
-		}
-		d.buf.WriteByte(')')
-	case GroupingSetSets:
-		d.buf.WriteString("GROUPING SETS(")
-		for i, sub := range gs.Sets {
-			if i > 0 {
-				d.buf.WriteString(", ")
-			}
-			d.getGroupingSet(sub, tlist)
-		}
-		d.buf.WriteByte(')')
+	default:
+		d.buf.WriteString("GROUPING SETS (")
 	}
+	for i, sub := range gs.Sets {
+		if i > 0 {
+			d.buf.WriteString(", ")
+		}
+		d.getGroupingSet(sub, tlist, gs.Kind != GroupingSetSets)
+	}
+	d.buf.WriteByte(')')
 }
 
 // getXmlExpr deparses an XML expression.
@@ -2373,7 +2408,7 @@ func (d *deparseCtx) getXmlExpr(x *XmlExprQ) {
 					d.buf.WriteString(", ")
 				}
 				d.getRuleExpr(na, true)
-				if i < len(x.ArgNames) && x.ArgNames[i] != "" {
+				if x.ArgNames[i] != "" {
 					d.buf.WriteString(" AS ")
 					d.buf.WriteString(quoteIdentifier(x.ArgNames[i]))
 				}
@@ -2409,7 +2444,14 @@ func (d *deparseCtx) getXmlExpr(x *XmlExprQ) {
 			d.buf.WriteString("CONTENT ")
 		}
 		if len(x.Args) > 0 {
-			d.getRuleExpr(x.Args[0], false)
+			d.getRuleExpr(x.Args[0], true)
+		}
+		if len(x.Args) > 1 {
+			if ws, ok := x.Args[1].(*ConstExpr); ok && !ws.IsNull && boolLiteral(ws.Value) {
+				d.buf.WriteString(" PRESERVE WHITESPACE")
+			} else {
+				d.buf.WriteString(" STRIP WHITESPACE")
+			}
 		}
 		d.buf.WriteByte(')')
 
@@ -2461,7 +2503,10 @@ func (d *deparseCtx) getXmlExpr(x *XmlExprQ) {
 			d.getRuleExpr(x.Args[0], false)
 		}
 		d.buf.WriteString(" AS ")
-		d.buf.WriteString(d.catalog.formatType(x.TypeOID, x.TypeMod))
+		d.buf.WriteString(d.typeText(x.TypeOID, x.TypeMod))
+		if x.Indent { // NO INDENT is the default, and new in PostgreSQL 16
+			d.buf.WriteString(" INDENT")
+		}
 		d.buf.WriteByte(')')
 
 	case XmlOpDocument:
@@ -2485,7 +2530,7 @@ func (d *deparseCtx) getXmlExpr(x *XmlExprQ) {
 func (d *deparseCtx) getTablesample(ts *TablesampleClauseQ) {
 	d.buf.WriteString(" TABLESAMPLE ")
 	d.buf.WriteString(ts.Method)
-	d.buf.WriteByte('(')
+	d.buf.WriteString(" (")
 	for i, arg := range ts.Args {
 		if i > 0 {
 			d.buf.WriteString(", ")
@@ -2801,9 +2846,30 @@ func (c *Catalog) procNamespace(oid uint32) uint32 {
 	return PGCatalogNamespace
 }
 
-// generateOpName generates an operator name for deparse.
-func (d *deparseCtx) generateOpName(o *OpExpr) string {
-	return o.OpName
+// operatorName is an operator's name in a definition, with its schema when
+// the search path does not reach it. name is used when oid is not known.
+//
+// pg: src/backend/utils/adt/ruleutils.c — generate_operator_name
+func (d *deparseCtx) operatorName(oid uint32, name string) string {
+	op := d.catalog.operByOID[oid]
+	if op == nil {
+		return name
+	}
+	if ns := d.catalog.operatorSchemas[oid]; oid >= FirstNormalObjectId && !slices.Contains(d.catalog.routineSearchPathWithCatalog(), ns) {
+		return "OPERATOR(" + quoteIdentifier(d.catalog.operatorSchema(oid)) + "." + op.Name + ")"
+	}
+	return op.Name
+}
+
+// typeText is the name of a type in a definition, where CHARACTER would mean
+// character(1), so a bpchar of no given length is written as that.
+//
+// pg: src/backend/utils/adt/format_type.c — format_type_with_typemod
+func (d *deparseCtx) typeText(typ uint32, typmod int32) string {
+	if typ == BPCHAROID && typmod < 0 {
+		return "bpchar"
+	}
+	return d.catalog.formatType(typ, typmod)
 }
 
 // formatType returns the SQL-standard type name for a type OID.
@@ -2980,17 +3046,19 @@ func intervalTypmodOut(typmod int32) string {
 func (d *deparseCtx) appendContextKeyword(str string, indentBefore, indentAfter, indentPlus int) {
 	if d.prettyIndent {
 		d.indentLevel += indentBefore
-		// pg: removeStringInfoSpaces — trim trailing spaces before newline
 		trimBufTrailingSpaces(d.buf)
 		d.buf.WriteByte('\n')
-		indentAmount := d.indentLevel + indentPlus
-		if indentAmount < 0 {
-			indentAmount = 0
+		// Past the limit each level indents less, and the whole wraps around,
+		// so a deeply nested definition does not grow quadratically.
+		const limit = 40
+		indent := max(d.indentLevel, 0)
+		if indent >= limit {
+			indent = (limit + (indent-limit)/(prettyIndentStd/2)) % limit
 		}
-		for i := 0; i < indentAmount; i++ {
-			d.buf.WriteByte(' ')
-		}
-		d.indentLevel += indentAfter
+		d.buf.WriteString(strings.Repeat(" ", indent+indentPlus))
+		d.buf.WriteString(str)
+		d.indentLevel = max(d.indentLevel+indentAfter, 0)
+		return
 	}
 	d.buf.WriteString(str)
 }
@@ -3072,13 +3140,14 @@ func (d *deparseCtx) getTableFunc(tf *TableFuncQ) {
 		}
 		d.buf.WriteString("), ")
 	}
-	if tf.RowExpr != nil {
-		d.getRuleExpr(tf.RowExpr, true)
+	parens := func(expr AnalyzedExpr) {
+		d.buf.WriteByte('(')
+		d.getRuleExpr(expr, true)
+		d.buf.WriteByte(')')
 	}
-	if tf.DocExpr != nil {
-		d.buf.WriteString(" PASSING ")
-		d.getRuleExpr(tf.DocExpr, true)
-	}
+	parens(tf.RowExpr)
+	d.buf.WriteString(" PASSING ")
+	parens(tf.DocExpr)
 	if len(tf.Columns) > 0 {
 		d.buf.WriteString(" COLUMNS ")
 		for i, col := range tf.Columns {
@@ -3091,14 +3160,14 @@ func (d *deparseCtx) getTableFunc(tf *TableFuncQ) {
 				continue
 			}
 			d.buf.WriteByte(' ')
-			d.buf.WriteString(d.catalog.formatType(col.TypeOID, col.TypeMod))
-			if col.ColExpr != nil {
-				d.buf.WriteString(" PATH ")
-				d.getRuleExpr(col.ColExpr, true)
-			}
+			d.buf.WriteString(d.typeText(col.TypeOID, col.TypeMod))
 			if col.DefaultExpr != nil {
 				d.buf.WriteString(" DEFAULT ")
-				d.getRuleExpr(col.DefaultExpr, true)
+				parens(col.DefaultExpr)
+			}
+			if col.ColExpr != nil {
+				d.buf.WriteString(" PATH ")
+				parens(col.ColExpr)
 			}
 			if col.IsNotNull {
 				d.buf.WriteString(" NOT NULL")
@@ -3115,19 +3184,6 @@ func (d *deparseCtx) getTableFunc(tf *TableFuncQ) {
 //
 // pg: src/backend/utils/adt/ruleutils.c — JsonConstructorExpr case
 func (d *deparseCtx) getJsonConstructorExpr(j *JsonConstructorExprQ) {
-	writeReturning := func(needSpace bool) {
-		if j.ResultType != 0 {
-			if needSpace {
-				d.buf.WriteByte(' ')
-			}
-			d.buf.WriteString("RETURNING ")
-			typMod := j.ResultTypeMod
-			if typMod == 0 && !j.HasReturning {
-				typMod = -1
-			}
-			d.buf.WriteString(d.catalog.formatType(j.ResultType, typMod))
-		}
-	}
 	writeAggSuffix := func() {
 		if j.AggFilter != nil {
 			d.buf.WriteString(" FILTER (WHERE ")
@@ -3150,146 +3206,54 @@ func (d *deparseCtx) getJsonConstructorExpr(j *JsonConstructorExprQ) {
 			d.buf.WriteByte(')')
 		}
 	}
+	pairs := j.ConstructorType == JsonConstructorObject || j.ConstructorType == JsonConstructorObjectAgg
+	array := j.ConstructorType == JsonConstructorArray || j.ConstructorType == JsonConstructorArrayAgg
 	switch j.ConstructorType {
 	case JsonConstructorObject:
 		d.buf.WriteString("JSON_OBJECT(")
-		hasContent := len(j.Args) > 0
-		for i := 0; i < len(j.Args); i += 2 {
-			if i > 0 {
-				d.buf.WriteString(", ")
-			}
-			d.getRuleExpr(j.Args[i], true)
-			if i+1 < len(j.Args) {
-				d.buf.WriteString(" : ")
-				d.getRuleExpr(j.Args[i+1], true)
-			}
-		}
-		if j.AbsentOnNull {
-			if hasContent {
-				d.buf.WriteByte(' ')
-			}
-			d.buf.WriteString("ABSENT ON NULL")
-			hasContent = true
-		}
-		if j.UniqueKeys {
-			if hasContent {
-				d.buf.WriteByte(' ')
-			}
-			d.buf.WriteString("WITH UNIQUE")
-			hasContent = true
-		}
-		writeReturning(hasContent)
-		d.buf.WriteByte(')')
 	case JsonConstructorArray:
 		d.buf.WriteString("JSON_ARRAY(")
-		hasContent := len(j.Args) > 0
-		for i, arg := range j.Args {
-			if i > 0 {
-				d.buf.WriteString(", ")
-			}
-			d.getRuleExpr(arg, true)
-		}
-		if len(j.Args) > 0 {
-			if j.AbsentOnNull {
-				d.buf.WriteString(" ABSENT ON NULL")
-			} else {
-				d.buf.WriteString(" NULL ON NULL")
-			}
-			hasContent = true
-		}
-		writeReturning(hasContent)
-		d.buf.WriteByte(')')
-	case JsonConstructorArrayQuery:
-		d.buf.WriteString("JSON_ARRAY(")
-		hasContent := false
-		if j.Subquery != nil {
-			subCtx := d.subContext()
-			subCtx.hasParentNamespace = true
-			subCtx.colNamesVisible = false
-			subCtx.getQueryDef(j.Subquery)
-			d.indentLevel = subCtx.indentLevel
-			hasContent = true
-		}
-		switch j.Format {
-		case 1: // JS_FORMAT_JSON
-			d.buf.WriteString(" FORMAT JSON")
-			hasContent = true
-		case 2: // JS_FORMAT_JSONB
-			d.buf.WriteString(" FORMAT JSONB")
-			hasContent = true
-		}
-		writeReturning(hasContent)
-		d.buf.WriteByte(')')
-	case JsonConstructorArrayAgg:
-		d.buf.WriteString("JSON_ARRAYAGG(")
-		hasContent := len(j.Args) > 0
-		if len(j.Args) > 0 {
-			d.getRuleExpr(j.Args[0], true)
-		}
-		if len(j.AggOrder) > 0 {
-			d.buf.WriteString(" ORDER BY ")
-			d.getAggOrderBy(j.AggOrder)
-			hasContent = true
-		}
-		if hasContent {
-			d.buf.WriteByte(' ')
-		}
-		if j.AbsentOnNull {
-			d.buf.WriteString("ABSENT ON NULL")
-		} else {
-			d.buf.WriteString("NULL ON NULL")
-		}
-		hasContent = true
-		writeReturning(hasContent)
-		d.buf.WriteByte(')')
-		writeAggSuffix()
 	case JsonConstructorObjectAgg:
 		d.buf.WriteString("JSON_OBJECTAGG(")
-		hasContent := len(j.Args) > 0
-		if len(j.Args) > 0 {
-			d.getRuleExpr(j.Args[0], true)
-		}
-		if len(j.Args) > 1 {
-			d.buf.WriteString(" : ")
-			d.getRuleExpr(j.Args[1], true)
-		}
-		if j.AbsentOnNull {
-			if hasContent {
-				d.buf.WriteByte(' ')
-			}
-			d.buf.WriteString("ABSENT ON NULL")
-			hasContent = true
-		}
-		if j.UniqueKeys {
-			if hasContent {
-				d.buf.WriteByte(' ')
-			}
-			d.buf.WriteString("WITH UNIQUE")
-			hasContent = true
-		}
-		writeReturning(hasContent)
-		d.buf.WriteByte(')')
-		writeAggSuffix()
+	case JsonConstructorArrayAgg:
+		d.buf.WriteString("JSON_ARRAYAGG(")
 	case JsonConstructorScalar:
 		d.buf.WriteString("JSON_SCALAR(")
-		if len(j.Args) > 0 {
-			d.getRuleExpr(j.Args[0], true)
-		}
-		d.buf.WriteByte(')')
 	case JsonConstructorParse:
 		d.buf.WriteString("JSON(")
-		if len(j.Args) > 0 {
-			d.getRuleExpr(j.Args[0], true)
-		}
-		d.buf.WriteByte(')')
 	case JsonConstructorSerialize:
 		d.buf.WriteString("JSON_SERIALIZE(")
-		if len(j.Args) > 0 {
-			d.getRuleExpr(j.Args[0], true)
+	}
+	for i, arg := range j.Args {
+		switch {
+		case pairs && i%2 == 1:
+			d.buf.WriteString(" : ")
+		case i > 0:
+			d.buf.WriteString(", ")
 		}
-		d.buf.WriteByte(')')
-	default:
-		d.buf.WriteString("JSON_OBJECT()")
+		d.getRuleExpr(arg, true)
+	}
+	if len(j.AggOrder) > 0 {
+		d.buf.WriteString(" ORDER BY ")
+		d.getAggOrderBy(j.AggOrder)
+	}
+	// pg: get_json_constructor_options
+	switch {
+	case pairs && j.AbsentOnNull:
+		d.buf.WriteString(" ABSENT ON NULL")
+	case array && !j.AbsentOnNull && len(j.Args) > 0:
+		d.buf.WriteString(" NULL ON NULL")
+	}
+	if j.UniqueKeys {
+		d.buf.WriteString(" WITH UNIQUE KEYS")
+	}
+	if j.ConstructorType != JsonConstructorParse && j.ConstructorType != JsonConstructorScalar {
+		d.buf.WriteString(" RETURNING ")
+		d.buf.WriteString(d.typeText(j.ResultType, j.ResultTypeMod))
+	}
+	d.buf.WriteByte(')')
+	if j.ConstructorType == JsonConstructorArrayAgg || j.ConstructorType == JsonConstructorObjectAgg {
+		writeAggSuffix()
 	}
 }
 
@@ -3298,37 +3262,50 @@ func (d *deparseCtx) getJsonConstructorExpr(j *JsonConstructorExprQ) {
 // pg: src/backend/utils/adt/ruleutils.c — JsonExpr case
 func (d *deparseCtx) getJsonExpr(j *JsonExprQ) {
 	switch j.Op {
-	case JsonExprValue:
-		d.buf.WriteString("JSON_VALUE(")
 	case JsonExprQuery:
 		d.buf.WriteString("JSON_QUERY(")
 	case JsonExprExists:
 		d.buf.WriteString("JSON_EXISTS(")
+	default:
+		d.buf.WriteString("JSON_VALUE(")
 	}
-	if j.Expr != nil {
-		d.getRuleExpr(j.Expr, true)
+	d.getRuleExpr(j.Expr, true)
+	d.buf.WriteString(", ")
+	d.getJsonPath(j.Path)
+	if len(j.Passing) > 0 {
+		d.buf.WriteString(" PASSING ")
+		for i, arg := range j.Passing {
+			if i > 0 {
+				d.buf.WriteString(", ")
+			}
+			d.getRuleExpr(arg, true)
+			d.buf.WriteString(" AS ")
+			d.buf.WriteString(quoteIdentifier(j.PassingNames[i]))
+		}
 	}
-	if j.Path != "" {
-		d.buf.WriteString(", ")
-		simpleQuoteLiteral(d.buf, j.Path)
-	}
-	switch j.Op {
-	case JsonExprValue:
-		if j.HasReturning && (j.ResultType != TEXTOID || j.ResultTypMod != -1) {
-			d.buf.WriteString(" RETURNING ")
-			d.buf.WriteString(d.catalog.formatType(j.ResultType, j.ResultTypMod))
-		}
-	case JsonExprQuery:
-		retType := j.ResultType
-		retMod := int32(-1)
-		if retType == 0 {
-			retType = JSONBOID
-		}
-		if j.HasReturning {
-			retMod = j.ResultTypMod
-		}
+	if j.Op != JsonExprExists {
 		d.buf.WriteString(" RETURNING ")
-		d.buf.WriteString(d.catalog.formatType(retType, retMod))
+		d.buf.WriteString(d.typeText(j.ResultType, j.ResultTypMod))
+	}
+	d.getJsonExprOptions(j)
+	d.buf.WriteByte(')')
+}
+
+// pg: src/backend/utils/adt/ruleutils.c — get_json_path_spec
+func (d *deparseCtx) getJsonPath(path AnalyzedExpr) {
+	if c, ok := path.(*ConstExpr); ok && !c.IsNull {
+		d.getConstExpr(c, -1)
+		return
+	}
+	d.getRuleExpr(path, true)
+}
+
+// getJsonExprOptions deparses the wrapper, quotes and ON EMPTY and ON ERROR
+// behaviors, leaving out a behavior that is the default.
+//
+// pg: src/backend/utils/adt/ruleutils.c — get_json_expr_options, get_json_behavior
+func (d *deparseCtx) getJsonExprOptions(j *JsonExprQ) {
+	if j.Op == JsonExprQuery {
 		switch nodes.JsonWrapper(j.Wrapper) {
 		case nodes.JSW_CONDITIONAL:
 			d.buf.WriteString(" WITH CONDITIONAL WRAPPER")
@@ -3343,7 +3320,117 @@ func (d *deparseCtx) getJsonExpr(j *JsonExprQ) {
 			d.buf.WriteString(" KEEP QUOTES")
 		}
 	}
-	d.buf.WriteByte(')')
+	byDefault := nodes.JSON_BEHAVIOR_NULL
+	if j.Op == JsonExprExists {
+		byDefault = nodes.JSON_BEHAVIOR_FALSE
+	}
+	behavior := func(b *JsonBehaviorQ, on string) {
+		if b == nil || b.Type == byDefault {
+			return
+		}
+		switch b.Type {
+		case nodes.JSON_BEHAVIOR_NULL:
+			d.buf.WriteString(" NULL")
+		case nodes.JSON_BEHAVIOR_ERROR:
+			d.buf.WriteString(" ERROR")
+		case nodes.JSON_BEHAVIOR_TRUE:
+			d.buf.WriteString(" TRUE")
+		case nodes.JSON_BEHAVIOR_FALSE:
+			d.buf.WriteString(" FALSE")
+		case nodes.JSON_BEHAVIOR_UNKNOWN:
+			d.buf.WriteString(" UNKNOWN")
+		case nodes.JSON_BEHAVIOR_EMPTY, nodes.JSON_BEHAVIOR_EMPTY_ARRAY:
+			d.buf.WriteString(" EMPTY ARRAY")
+		case nodes.JSON_BEHAVIOR_EMPTY_OBJECT:
+			d.buf.WriteString(" EMPTY OBJECT")
+		case nodes.JSON_BEHAVIOR_DEFAULT:
+			d.buf.WriteString(" DEFAULT ")
+			d.getRuleExpr(b.Expr, false)
+		}
+		d.buf.WriteString(" ON ")
+		d.buf.WriteString(on)
+	}
+	behavior(j.OnEmpty, "EMPTY")
+	behavior(j.OnError, "ERROR")
+}
+
+// getJsonTable deparses a JSON_TABLE(...) FROM clause item.
+//
+// pg: src/backend/utils/adt/ruleutils.c — get_json_table
+func (d *deparseCtx) getJsonTable(tf *TableFuncQ) {
+	doc := tf.DocExpr.(*JsonExprQ)
+	d.buf.WriteString("JSON_TABLE(")
+	d.indentLevel += prettyIndentVar
+	d.appendContextKeyword("", 0, 0, 0)
+	d.getRuleExpr(doc.Expr, true)
+	d.buf.WriteString(", ")
+	d.getJsonPath(doc.Path)
+	d.buf.WriteString(" AS ")
+	d.buf.WriteString(quoteIdentifier(tf.Json.PathName))
+	if len(doc.Passing) > 0 {
+		d.buf.WriteByte(' ')
+		d.appendContextKeyword("PASSING ", 0, 0, 0)
+		d.indentLevel += prettyIndentVar
+		for i, arg := range doc.Passing {
+			if i > 0 {
+				d.buf.WriteString(", ")
+			}
+			d.appendContextKeyword("", 0, 0, 0)
+			d.getRuleExpr(arg, false)
+			d.buf.WriteString(" AS ")
+			d.buf.WriteString(quoteIdentifier(doc.PassingNames[i]))
+		}
+		d.indentLevel -= prettyIndentVar
+	}
+	d.getJsonTableColumns(tf, tf.Json)
+	if doc.OnError != nil && doc.OnError.Type == nodes.JSON_BEHAVIOR_ERROR {
+		d.buf.WriteString(" ERROR ON ERROR")
+	}
+	d.indentLevel -= prettyIndentVar
+	d.appendContextKeyword(")", 0, 0, 0)
+}
+
+// pg: src/backend/utils/adt/ruleutils.c — get_json_table_columns, get_json_table_nested_columns
+func (d *deparseCtx) getJsonTableColumns(tf *TableFuncQ, level *JsonTableLevelQ) {
+	d.buf.WriteByte(' ')
+	d.appendContextKeyword("COLUMNS (", 0, 0, 0)
+	d.indentLevel += prettyIndentVar
+	sep := ""
+	for _, i := range level.Columns {
+		col := tf.Columns[i]
+		d.buf.WriteString(sep)
+		sep = ", "
+		d.appendContextKeyword("", 0, 0, 0)
+		d.buf.WriteString(quoteIdentifier(col.Name))
+		if col.ForOrdinality {
+			d.buf.WriteString(" FOR ORDINALITY")
+			continue
+		}
+		d.buf.WriteByte(' ')
+		d.buf.WriteString(d.typeText(col.TypeOID, col.TypeMod))
+		expr := col.ColExpr.(*JsonExprQ)
+		if t := d.catalog.typeByOID[d.catalog.getBaseType(col.TypeOID)]; expr.Op == JsonExprQuery && t != nil && t.Category == 'S' {
+			d.buf.WriteString(" FORMAT JSON")
+		}
+		if expr.Op == JsonExprExists {
+			d.buf.WriteString(" EXISTS")
+		}
+		d.buf.WriteString(" PATH ")
+		d.getJsonPath(expr.Path)
+		d.getJsonExprOptions(expr)
+	}
+	for _, sub := range level.Nested {
+		d.buf.WriteString(sep)
+		sep = ", "
+		d.appendContextKeyword("", 0, 0, 0)
+		d.buf.WriteString("NESTED PATH ")
+		d.getConstExpr(&ConstExpr{TypeOID: JSONPATHOID, TypeMod: -1, Value: sub.Path}, -1)
+		d.buf.WriteString(" AS ")
+		d.buf.WriteString(quoteIdentifier(sub.PathName))
+		d.getJsonTableColumns(tf, sub)
+	}
+	d.indentLevel -= prettyIndentVar
+	d.appendContextKeyword(")", 0, 0, 0)
 }
 
 // getJsonIsPredicate deparses expr IS [NOT] JSON [OBJECT|ARRAY|SCALAR].
@@ -3395,11 +3482,11 @@ func (d *deparseCtx) getLockingClause(lc *LockingClauseQ) {
 	}
 	if len(lc.Tables) > 0 {
 		d.buf.WriteString(" OF ")
-		for i, t := range lc.Tables {
+		for i, idx := range lc.Tables {
 			if i > 0 {
 				d.buf.WriteString(", ")
 			}
-			d.buf.WriteString(quoteIdentifier(t))
+			d.buf.WriteString(quoteIdentifier(d.rteRefName(d.query, d.query.RangeTable[idx])))
 		}
 	}
 	switch lc.WaitPolicy {
