@@ -2077,7 +2077,17 @@ func (d *deparseCtx) getCollateExpr(c *CollateExprQ) {
 //
 // pg: src/backend/utils/adt/ruleutils.c — FieldSelect case
 func (d *deparseCtx) getFieldSelect(f *FieldSelectExprQ) {
-	d.getRuleExprParen(f.Arg, true, f)
+	// The argument is parenthesized unless it is a reference to subscripts
+	// or another field: a column would read as a table, and a cast as a
+	// qualified type name.
+	switch f.Arg.(type) {
+	case *SubscriptingRefExpr, *FieldSelectExprQ:
+		d.getRuleExpr(f.Arg, true)
+	default:
+		d.buf.WriteByte('(')
+		d.getRuleExpr(f.Arg, true)
+		d.buf.WriteByte(')')
+	}
 	d.buf.WriteByte('.')
 	d.buf.WriteString(quoteIdentifier(f.FieldName))
 }

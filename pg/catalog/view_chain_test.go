@@ -89,6 +89,22 @@ func TestNestedSubqueryViewStaysLinear(t *testing.T) {
 	}
 }
 
+// TestNestedArrayViewStaysLinear: the type modifier of an ARRAY[] is its
+// elements' when they share one, and reading it read the first element's
+// twice, so each level of ARRAY[ARRAY[...]] around a varchar(1) doubled the
+// work: 27 levels took a second, and 40 would have taken hours.
+func TestNestedArrayViewStaysLinear(t *testing.T) {
+	body := func(n int) string {
+		return "SELECT " + strings.Repeat("ARRAY[", n) + "'x'::varchar(1)" + strings.Repeat("]", n) + " AS a"
+	}
+	const n = 200
+	small := defineViewWithin(t, body(n), 10*time.Second, true)
+	large := defineViewWithin(t, body(4*n), 10*time.Second, true)
+	if large.total() > 8*small.total() {
+		t.Errorf("%d nested arrays allocated %d bytes, %d allocated %d bytes", n, small.total(), 4*n, large.total())
+	}
+}
+
 // viewCost is what defineViewWithin allocated: to create the view, and to
 // deparse its definition.
 type viewCost struct{ exec, deparse uint64 }

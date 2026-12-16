@@ -16,6 +16,8 @@
 | CREATE TABLE s2.t(a int, q text);
 | CREATE TABLE "Mixed"("Col" int, "select" text);
 | CREATE TABLE geo(bx box, ls lseg);
+| CREATE TABLE ta OF addr;
+| CREATE FUNCTION ft(t) RETURNS int LANGUAGE sql AS 'SELECT $1.a';
 |
 < ok 0 -
 > exec
@@ -13271,3 +13273,83 @@
 < error
 | 42804 argument of XMLCONCAT must be type xml, not type text
 | position: 39
+> exec
+| CREATE VIEW _v AS SELECT ARRAY[NULL::integer]::date[] AS a
+< error
+| 42846 cannot cast type integer to date
+| position: 32
+> exec
+| CREATE VIEW _v AS SELECT NULL::integer::date AS a
+< error
+| 42846 cannot cast type integer to date
+| position: 39
+> exec
+| CREATE VIEW _v AS SELECT NULL::integer::bigint AS a, ARRAY[NULL::integer]::bigint[] AS b, NULL::text::date AS c, NULL::varchar(3)::varchar(2) AS d, NULL::integer::posint AS e, ARRAY[NULL]::date[] AS f
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (NULL::integer)::bigint AS a,
+|     ARRAY[(NULL::integer)::bigint] AS b,
+|     (NULL::text)::date AS c,
+|     (NULL::character varying(3))::character varying(2) AS d,
+|     (NULL::integer)::posint AS e,
+|     ARRAY[NULL::date] AS f;
+> exec
+| DROP VIEW _v
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT tc::t AS r, (tc::t).a AS a, NULL::tc::t AS n, ft(tc) AS f FROM tc
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (tc.*)::t AS r,
+|     ((tc.*)::t).a AS a,
+|     (NULL::tc)::t AS n,
+|     ft((tc.*)::t) AS f
+|    FROM tc;
+> exec
+| DROP VIEW _v
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ta::addr AS r FROM ta
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (ta.*)::addr AS r
+|    FROM ta;
+> exec
+| DROP VIEW _v
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT t::tc AS r FROM t
+< error
+| 42846 cannot cast type t to tc
+| position: 27
+> exec
+| CREATE VIEW _v AS SELECT (cp).street AS s, (NULL::addr).num AS n, ('(a,1)'::addr).num AS m FROM lt
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (cp).street AS s,
+|     (NULL::addr).num AS n,
+|     ('(a,1)'::addr).num AS m
+|    FROM lt;
+> exec
+| DROP VIEW _v
+< ok 0 -

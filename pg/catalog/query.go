@@ -560,8 +560,10 @@ func (a *ArrayExprQ) exprTypMod() int32 {
 	common := a.ElementType
 	if a.Elements[0].exprType() == a.ArrayType {
 		common = a.ArrayType // an array of arrays
+	} else if a.Elements[0].exprType() != common {
+		return -1
 	}
-	for _, e := range a.Elements {
+	for _, e := range a.Elements[1:] {
 		if e.exprType() != common || e.exprTypMod() != typmod {
 			return -1
 		}

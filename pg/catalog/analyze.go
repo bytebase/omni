@@ -3611,9 +3611,11 @@ func (ac *analyzeCtx) transformTypeCast(tc *nodes.TypeCast) (AnalyzedExpr, error
 //
 // pg: src/backend/parser/parse_coerce.c — coerce_to_target_type
 func (ac *analyzeCtx) castTo(arg AnalyzedExpr, targetOID uint32, targetTypMod int32) (AnalyzedExpr, error) {
-	// If the argument is a NULL constant, directly change its type rather than
-	// wrapping in a coercion node. PG does this in coerce_type() for Const nodes.
-	if c, ok := arg.(*ConstExpr); ok && c.IsNull {
+	// An untyped NULL takes the target type itself, as any untyped literal
+	// does; a typed one, such as NULL::integer, is cast as any value of its
+	// type is, so NULL::integer::date is refused.
+	// pg: src/backend/parser/parse_coerce.c — coerce_type
+	if c, ok := arg.(*ConstExpr); ok && c.IsNull && c.TypeOID == UNKNOWNOID {
 		return &ConstExpr{
 			TypeOID: targetOID,
 			TypeMod: targetTypMod,
@@ -3684,7 +3686,7 @@ func (ac *analyzeCtx) castExpr(expr AnalyzedExpr, target uint32, format byte) (A
 		}
 	}
 	if from != UNKNOWNOID && (target != RECORDOID || !c.IsBinaryCoercible(from, RECORDOID)) {
-		if pathway, _ := c.FindCoercionPathway(from, target, 'e'); pathway == CoercionNone {
+		if !c.CanCoerce(from, target, 'e') {
 			return nil, &Error{Code: CodeCannotCoerce, Message: fmt.Sprintf("cannot cast type %s to %s", c.typeName(from), c.typeName(target))}
 		}
 	}
@@ -5376,12 +5378,19 @@ func (c *Catalog) coerceToTargetTypeWithFormat(expr AnalyzedExpr, srcType, targe
 			ResultType: targetType,
 			Format:     format,
 		}, nil
-	default:
-		return nil, errDatatypeMismatch(fmt.Sprintf(
-			"cannot cast type %s to %s",
-			c.typeName(srcType), c.typeName(targetType),
-		))
 	}
+	if c.rowtypeConverts(srcType, targetType) {
+		// A ConvertRowtypeExpr, from a domain's base type, which prints as a
+		// relabel does: the columns it drops or reorders are not kept here.
+		if base := c.getBaseType(srcType); base != srcType {
+			expr = &RelabelExpr{Arg: expr, ResultType: base, TypeMod: -1, Format: 'i'}
+		}
+		return &RelabelExpr{Arg: expr, ResultType: targetType, TypeMod: -1, Format: format}, nil
+	}
+	return nil, errDatatypeMismatch(fmt.Sprintf(
+		"cannot cast type %s to %s",
+		c.typeName(srcType), c.typeName(targetType),
+	))
 }
 
 // filterProcsBySearchPath excludes routines in implicit pg_temp when the call

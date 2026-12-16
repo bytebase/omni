@@ -940,3 +940,10 @@ SELECT '<a/>' IS DOCUMENT AS d, XMLCONCAT('<a/>', x) AS c, XMLPI(NAME php, i4) A
 SELECT XMLROOT(x, VERSION NO VALUE) AS r, XMLROOT(x, VERSION t, STANDALONE NO) AS s FROM lt
 SELECT i4 IS DOCUMENT AS d FROM lt
 SELECT XMLCONCAT(x, t) AS c FROM lt
+SELECT ARRAY[NULL::integer]::date[] AS a
+SELECT NULL::integer::date AS a
+SELECT NULL::integer::bigint AS a, ARRAY[NULL::integer]::bigint[] AS b, NULL::text::date AS c, NULL::varchar(3)::varchar(2) AS d, NULL::integer::posint AS e, ARRAY[NULL]::date[] AS f
+SELECT tc::t AS r, (tc::t).a AS a, NULL::tc::t AS n, ft(tc) AS f FROM tc
+SELECT ta::addr AS r FROM ta
+SELECT t::tc AS r FROM t
+SELECT (cp).street AS s, (NULL::addr).num AS n, ('(a,1)'::addr).num AS m FROM lt
