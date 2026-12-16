@@ -13010,3 +13010,46 @@
 > exec
 | DROP VIEW _v
 < ok 0 -
+> exec
+| CREATE VIEW _v AS WITH RECURSIVE x(a) AS (SELECT 1 UNION ALL SELECT a + 1 FROM x) CYCLE a SET c USING p SELECT a, c FROM x
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  WITH RECURSIVE x(a) AS (
+|          SELECT 1 AS "?column?"
+|         UNION ALL
+|          SELECT (x_1.a + 1)
+|            FROM x x_1
+|         ) CYCLE a SET c USING p
+|  SELECT a,
+|     c
+|    FROM x;
+> exec
+| DROP VIEW _v
+< ok 0 -
+> exec
+| CREATE VIEW _v AS WITH RECURSIVE x(a) AS (SELECT 1 UNION ALL SELECT a + 1 FROM x) SEARCH BREADTH FIRST BY a SET o CYCLE a SET c USING p SELECT a, NOT c AS d FROM x ORDER BY o
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  WITH RECURSIVE x(a) AS (
+|          SELECT 1 AS "?column?"
+|         UNION ALL
+|          SELECT (x_1.a + 1)
+|            FROM x x_1
+|         ) SEARCH BREADTH FIRST BY a SET o CYCLE a SET c USING p
+|  SELECT a,
+|     (NOT c) AS d
+|    FROM x
+|   ORDER BY o;
+> exec
+| DROP VIEW _v
+< ok 0 -

@@ -166,7 +166,7 @@ func (p *Parser) parseXmlParse() (nodes.Node, error) {
 	}
 	return &nodes.XmlExpr{
 		Op:        nodes.IS_XMLPARSE,
-		Args:      &nodes.List{Items: []nodes.Node{expr, makeBoolAConst(ws)}},
+		Args:      &nodes.List{Items: []nodes.Node{expr, makeBoolAConst(ws != 0)}},
 		Xmloption: nodes.XmlOptionType(xmloption),
 		Loc:       nodes.NoLoc(),
 	}, nil
@@ -725,10 +725,7 @@ func (p *Parser) parseXmlNamespaceEl() (nodes.Node, error) {
 	}, nil
 }
 
-// makeBoolAConst creates an A_Const representing a boolean value as "t" or "f" string.
-func makeBoolAConst(val int64) nodes.Node {
-	if val != 0 {
-		return &nodes.A_Const{Val: &nodes.String{Str: "t"}}
-	}
-	return &nodes.A_Const{Val: &nodes.String{Str: "f"}}
+// makeBoolAConst returns a boolean constant.
+func makeBoolAConst(val bool) nodes.Node {
+	return &nodes.A_Const{Val: &nodes.Boolean{Boolval: val}}
 }

@@ -1211,8 +1211,8 @@ func (p *Parser) parseOptCycleClause() (nodes.Node, error) {
 		}
 	} else {
 		// CYCLE ... SET col USING col (implicit TRUE/FALSE)
-		markValue = makeBoolAConst(1)
-		markDefault = makeBoolAConst(0)
+		markValue = makeBoolAConst(true)
+		markDefault = makeBoolAConst(false)
 	}
 
 	if _, err := p.expect(USING); err != nil {
