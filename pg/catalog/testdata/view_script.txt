@@ -37,3 +37,5 @@ CREATE TYPE public.box AS (a int); SET search_path = public, pg_catalog; CREATE 
 CREATE FUNCTION public.eq(int, int) RETURNS boolean LANGUAGE sql AS 'SELECT true'; CREATE OPERATOR public.= (LEFTARG = int, RIGHTARG = int, FUNCTION = eq); CREATE VIEW _v AS SELECT a = c AS e FROM t
 CREATE DOMAIN public.text AS int; CREATE TABLE _w (a text, b public.text); CREATE VIEW _v AS SELECT a || 'x' AS a, b + 1 AS b FROM _w
 CREATE DOMAIN public.money AS int; DROP DOMAIN public.money; CREATE VIEW _v AS SELECT 1 AS x
+CREATE VIEW pg_temp.x AS SELECT 1 AS a; CREATE OPERATOR pg_temp.=== (LEFTARG = int, RIGHTARG = int, FUNCTION = int4eq); CREATE VIEW _v AS SELECT 1 === 1 AS b
+CREATE VIEW pg_temp.x AS SELECT 1 AS a; CREATE OPERATOR pg_temp.=== (LEFTARG = int, RIGHTARG = int, FUNCTION = int4eq); CREATE VIEW _v AS SELECT 1 OPERATOR(pg_temp.===) 1 AS b

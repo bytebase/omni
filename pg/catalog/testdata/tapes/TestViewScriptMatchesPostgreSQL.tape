@@ -603,3 +603,31 @@
 > exec
 | ROLLBACK
 < ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW pg_temp.x AS SELECT 1 AS a; CREATE OPERATOR pg_temp.=== (LEFTARG = int, RIGHTARG = int, FUNCTION = int4eq); CREATE VIEW _v AS SELECT 1 === 1 AS b
+< error
+| 42883 operator does not exist: integer === integer
+| position: 148
+| hint: No operator matches the given name and argument types. You might need to add explicit type casts.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW pg_temp.x AS SELECT 1 AS a; CREATE OPERATOR pg_temp.=== (LEFTARG = int, RIGHTARG = int, FUNCTION = int4eq); CREATE VIEW _v AS SELECT 1 OPERATOR(pg_temp.===) 1 AS b
+< ok 0 -
+> query
+| SELECT pg_get_viewdef(oid) FROM pg_catalog.pg_class WHERE relname = '_v'
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (1 OPERATOR(pg_temp.===) 1) AS b;
+> exec
+| ROLLBACK
+< ok 0 -

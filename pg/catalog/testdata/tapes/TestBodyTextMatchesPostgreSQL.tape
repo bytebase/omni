@@ -34,6 +34,10 @@
 | CREATE RULE vi_ins AS ON INSERT TO vi DO INSTEAD NOTHING;
 | CREATE FUNCTION "Fu"(a int, b int DEFAULT 2) RETURNS int LANGUAGE sql AS 'SELECT $1 + $2';
 | CREATE AGGREGATE s2.agg(int) (SFUNC = int4pl, STYPE = int, INITCOND = '0');
+| CREATE VIEW v_sum AS SELECT a + 1 AS x FROM u;
+| CREATE VIEW v_none AS SELECT FROM u;
+| CREATE VIEW v_over AS SELECT * FROM v_sum;
+| CREATE VIEW v_dist AS SELECT DISTINCT a FROM u;
 |
 < ok 0 -
 > exec
@@ -4560,6 +4564,241 @@
 : string
 | BEGIN ATOMIC
 |  INSERT INTO t (a)  SELECT '5';
+| END
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC DELETE FROM v_sum; END
+< ok 0 -
+> query
+| SELECT pg_get_function_sqlbody('_f'::regproc)
+< result
+< column "pg_get_function_sqlbody" "TEXT"
+< row
+: string
+| BEGIN ATOMIC
+|  DELETE FROM v_sum;
+| END
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC DELETE FROM v_none; END
+< ok 0 -
+> query
+| SELECT pg_get_function_sqlbody('_f'::regproc)
+< result
+< column "pg_get_function_sqlbody" "TEXT"
+< row
+: string
+| BEGIN ATOMIC
+|  DELETE FROM v_none;
+| END
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC DELETE FROM v_over WHERE x > 1; END
+< ok 0 -
+> query
+| SELECT pg_get_function_sqlbody('_f'::regproc)
+< result
+< column "pg_get_function_sqlbody" "TEXT"
+< row
+: string
+| BEGIN ATOMIC
+|  DELETE FROM v_over
+|    WHERE (v_over.x > 1);
+| END
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC DELETE FROM v_dist; END
+< error
+| 55000 cannot delete from view "v_dist"
+| detail: Views containing DISTINCT are not automatically updatable.
+| hint: To enable deleting from the view, provide an INSTEAD OF DELETE trigger or an unconditional ON DELETE DO INSTEAD rule.
+| where: SQL function "_f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC UPDATE v_sum SET x = 1; END
+< error
+| 55000 cannot update view "v_sum"
+| detail: Views that have no updatable columns are not automatically updatable.
+| hint: To enable updating the view, provide an INSTEAD OF UPDATE trigger or an unconditional ON UPDATE DO INSTEAD rule.
+| where: SQL function "_f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC INSERT INTO v_sum VALUES (1); END
+< error
+| 55000 cannot insert into view "v_sum"
+| detail: Views that have no updatable columns are not automatically updatable.
+| hint: To enable inserting into the view, provide an INSTEAD OF INSERT trigger or an unconditional ON INSERT DO INSTEAD rule.
+| where: SQL function "_f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC INSERT INTO v_sum DEFAULT VALUES; END
+< error
+| 55000 cannot insert into view "v_sum"
+| detail: Views that have no updatable columns are not automatically updatable.
+| hint: To enable inserting into the view, provide an INSTEAD OF INSERT trigger or an unconditional ON INSERT DO INSTEAD rule.
+| where: SQL function "_f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC WITH d AS (DELETE FROM v_sum RETURNING x) SELECT x FROM d; END
+< ok 0 -
+> query
+| SELECT pg_get_function_sqlbody('_f'::regproc)
+< result
+< column "pg_get_function_sqlbody" "TEXT"
+< row
+: string
+| BEGIN ATOMIC
+|  WITH d AS (
+|           DELETE FROM v_sum
+|            RETURNING v_sum.x
+|          )
+|   SELECT d.x
+|     FROM d;
+| END
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC MERGE INTO v_sum USING u ON v_sum.x = u.a WHEN MATCHED THEN DELETE; END
+< ok 0 -
+> query
+| SELECT pg_get_function_sqlbody('_f'::regproc)
+< result
+< column "pg_get_function_sqlbody" "TEXT"
+< row
+: string
+| BEGIN ATOMIC
+|  MERGE INTO v_sum
+|     USING u
+|     ON (v_sum.x = u.a)
+|     WHEN MATCHED
+|      THEN DELETE;
+| END
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC MERGE INTO v_sum USING u ON v_sum.x = u.a WHEN MATCHED THEN DO NOTHING; END
+< ok 0 -
+> query
+| SELECT pg_get_function_sqlbody('_f'::regproc)
+< result
+< column "pg_get_function_sqlbody" "TEXT"
+< row
+: string
+| BEGIN ATOMIC
+|  MERGE INTO v_sum
+|     USING u
+|     ON (v_sum.x = u.a)
+|     WHEN MATCHED
+|      THEN DO NOTHING;
+| END
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC MERGE INTO v_sum USING u ON v_sum.x = u.a WHEN NOT MATCHED THEN INSERT VALUES (1); END
+< error
+| 55000 cannot insert into view "v_sum"
+| detail: Views that have no updatable columns are not automatically updatable.
+| hint: To enable inserting into the view using MERGE, provide an INSTEAD OF INSERT trigger.
+| where: SQL function "_f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC MERGE INTO v_sum USING u ON v_sum.x = u.a WHEN MATCHED THEN UPDATE SET x = 1; END
+< error
+| 55000 cannot update view "v_sum"
+| detail: Views that have no updatable columns are not automatically updatable.
+| hint: To enable updating the view using MERGE, provide an INSTEAD OF UPDATE trigger.
+| where: SQL function "_f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC MERGE INTO v_dist USING u ON v_dist.a = u.a WHEN MATCHED THEN DELETE; END
+< error
+| 55000 cannot delete from view "v_dist"
+| detail: Views containing DISTINCT are not automatically updatable.
+| hint: To enable deleting from the view using MERGE, provide an INSTEAD OF DELETE trigger.
+| where: SQL function "_f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION _f(p int, q text) RETURNS void BEGIN ATOMIC MERGE INTO v_dist USING u ON v_dist.a = u.a WHEN MATCHED THEN DO NOTHING; END
+< ok 0 -
+> query
+| SELECT pg_get_function_sqlbody('_f'::regproc)
+< result
+< column "pg_get_function_sqlbody" "TEXT"
+< row
+: string
+| BEGIN ATOMIC
+|  MERGE INTO v_dist
+|     USING u
+|     ON (v_dist.a = u.a)
+|     WHEN MATCHED
+|      THEN DO NOTHING;
 | END
 > exec
 | ROLLBACK

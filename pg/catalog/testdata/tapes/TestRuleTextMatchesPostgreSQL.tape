@@ -34,6 +34,10 @@
 | CREATE RULE vi_ins AS ON INSERT TO vi DO INSTEAD NOTHING;
 | CREATE FUNCTION "Fu"(a int, b int DEFAULT 2) RETURNS int LANGUAGE sql AS 'SELECT $1 + $2';
 | CREATE AGGREGATE s2.agg(int) (SFUNC = int4pl, STYPE = int, INITCOND = '0');
+| CREATE VIEW v_sum AS SELECT a + 1 AS x FROM u;
+| CREATE VIEW v_none AS SELECT FROM u;
+| CREATE VIEW v_over AS SELECT * FROM v_sum;
+| CREATE VIEW v_dist AS SELECT DISTINCT a FROM u;
 |
 < ok 0 -
 > exec

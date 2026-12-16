@@ -120,7 +120,7 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		}
 	}
 	if checkOption != 0 {
-		if err := c.checkViewAutoUpdatable(analyzedQuery); err != nil {
+		if err := c.checkViewAutoUpdatable(analyzedQuery, true); err != nil {
 			return err
 		}
 	}
@@ -459,10 +459,11 @@ func queryReferencesTempRelation(c *Catalog, q *Query) bool {
 }
 
 // checkViewAutoUpdatable verifies that a view query satisfies PostgreSQL's
-// view_query_is_auto_updatable rules required for WITH CHECK OPTION.
+// view_query_is_auto_updatable rules required for WITH CHECK OPTION, and with
+// needColumn that a column of it can be set.
 //
 // pg: src/backend/rewrite/rewriteHandler.c — view_query_is_auto_updatable
-func (c *Catalog) checkViewAutoUpdatable(q *Query) error {
+func (c *Catalog) checkViewAutoUpdatable(q *Query, needColumn bool) error {
 	notUpdatable := func(detail string) error {
 		return &Error{
 			Code:    CodeFeatureNotSupported,
@@ -533,7 +534,7 @@ func (c *Catalog) checkViewAutoUpdatable(q *Query) error {
 		}
 		hasUpdatableCol = true
 	}
-	if !hasUpdatableCol {
+	if needColumn && !hasUpdatableCol {
 		return notUpdatable("Views that do not select at least one updatable column are not automatically updatable.")
 	}
 	return nil

@@ -5512,7 +5512,7 @@ func (c *Catalog) operatorsIn(schema string, ops []*BuiltinOperator) []*BuiltinO
 	schemas := []string{schema}
 	if schema == "" {
 		schemas = schemas[:0]
-		for _, oid := range c.searchPathWithCatalog() {
+		for _, oid := range c.routineSearchPathWithCatalog() {
 			if s := c.schemas[oid]; s != nil {
 				schemas = append(schemas, s.Name)
 			}

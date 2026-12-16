@@ -119,5 +119,6 @@ func (c *Catalog) viewTakes(rel *Relation, command nodes.CmdType) bool {
 			return true
 		}
 	}
-	return c.checkViewAutoUpdatable(rel.AnalyzedQuery) == nil
+	// A DELETE sets no column, so it needs none that can be set.
+	return rel.AnalyzedQuery == nil || c.checkViewAutoUpdatable(rel.AnalyzedQuery, command != nodes.CMD_DELETE) == nil
 }

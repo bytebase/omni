@@ -1758,7 +1758,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				}
 			}
 			if newCO != 0 {
-				if err := c.checkViewAutoUpdatable(rel.AnalyzedQuery); err != nil {
+				if err := c.checkViewAutoUpdatable(rel.AnalyzedQuery, true); err != nil {
 					return err
 				}
 			}
