@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"math/big"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
@@ -28,6 +29,8 @@ type session struct {
 	driver *Driver
 }
 
+var _ driver.StreamSession = (*session)(nil)
+
 func (*session) Close() error { return nil }
 
 // Query runs each statement of script in order and returns one Result per
@@ -36,10 +39,16 @@ func (*session) Close() error { return nil }
 // A statement that fails ends the script with its error on its own Result;
 // the error returned is nil, since the script ran as far as it could.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	return driver.CollectResults(ctx, s, script, opts)
+}
+
+// QueryStream runs each statement of script in order and streams rows into
+// stream in DefaultStreamBatchRows batches without materializing Result.Rows.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	if opts.Explain {
-		return nil, errors.New("Cassandra does not support EXPLAIN")
+		return errors.New("Cassandra does not support EXPLAIN")
 	}
-	var results []*driver.Result
+	stmtIdx := 0
 	for _, segment := range parser.Split(script) {
 		// An empty segment, only whitespace and comments, is no statement:
 		// sending a trailing "-- done" would fail a script whose earlier
@@ -51,93 +60,203 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		if statement == "" {
 			continue
 		}
-		startTime := time.Now()
-		result, err := s.run(ctx, statement, opts)
+		stop, err := s.streamStatement(ctx, stmtIdx, statement, opts, stream)
 		if err != nil {
-			result = &driver.Result{Statement: statement, Err: fmt.Errorf("failed to fetch row data: %w", err)}
+			return err
 		}
-		result.Latency = time.Since(startTime)
-		results = append(results, result)
-		if result.Err != nil {
+		if stop {
 			break
 		}
+		stmtIdx++
 	}
-	return results, nil
+	return nil
 }
 
-// run runs one statement page by page: Limit is the page size and the row
-// count a statement stops at, and MaxResultBytes stops the reading and sets
-// Truncated.
-func (s *session) run(ctx context.Context, statement string, opts driver.QueryOptions) (*driver.Result, error) {
+// streamStatement runs one statement page by page into stream: Limit caps the
+// row count and per-page fetch size, MaxResultBytes stops reading on the row
+// that crosses the cap, and uncapped reads use a bounded CQL page size.
+func (s *session) streamStatement(
+	ctx context.Context,
+	stmtIdx int,
+	statement string,
+	opts driver.QueryOptions,
+	stream driver.ResultStream,
+) (bool, error) {
+	startTime := time.Now()
 	c, err := s.driver.conn()
 	if err != nil {
-		return nil, err
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      statement,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Err:     fmt.Errorf("failed to fetch row data: %w", err),
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return true, nil
 	}
-	result := &driver.Result{Statement: statement}
-	pageSize := 0
-	switch {
-	case opts.Limit > 0:
-		pageSize = opts.Limit
-	case opts.MaxResultBytes > 0:
-		// Without a page size Cassandra answers a whole table in one reply,
-		// and the cap could not stop the reading: the page bounds what one
-		// answer holds, the cap bounds how many rows are kept.
-		pageSize = pageSizeForACappedRead
-	}
+
+	stmtCtx, cancelStmt := context.WithCancel(ctx)
+	defer cancelStmt()
+
 	var (
-		totalBytes int64
-		pageState  []byte
+		started      bool
+		batcher      *driver.RowBatcher
+		pageState    []byte
+		rowCount     int
+		stoppedEarly bool
+		abortErr     error
 	)
 	for {
-		columns, rows, nextPageState, err := c.Query(ctx, statement, pageSize, pageState)
+		pageSize := nextPageSize(opts, rowCount)
+		var (
+			pageColumns []gocql.ColumnInfo
+			groups      []int
+		)
+		nextPageState, err := c.StreamPage(
+			stmtCtx,
+			statement,
+			pageSize,
+			pageState,
+			func(columns []gocql.ColumnInfo) error {
+				pageColumns = columns
+				if started {
+					return nil
+				}
+				var driverColumns []driver.Column
+				if len(columns) > 0 {
+					driverColumns = make([]driver.Column, 0, len(columns))
+					for _, column := range columns {
+						driverColumns = append(driverColumns, driver.Column{
+							Name:     column.Name,
+							TypeName: typeToString(column.TypeInfo.Type()),
+						})
+					}
+				}
+				if cbErr := stream.OnResultStart(driver.ResultHeader{
+					StatementIndex: stmtIdx,
+					Statement:      statement,
+					Columns:        driverColumns,
+				}); cbErr != nil {
+					abortErr = cbErr
+					cancelStmt()
+					return cbErr
+				}
+				started = true
+				batcher = driver.NewRowBatcher(driverColumns, opts.MaxResultBytes, stream)
+				return nil
+			},
+			func(rowData gocql.RowData) (bool, error) {
+				if groups == nil {
+					groups = valueGroupsForNames(pageColumns, rowData.Columns)
+				}
+				row := batcher.NextRow()
+				writeRow(row, groups, rowData.Values)
+				truncated, cbErr := batcher.Commit()
+				if cbErr != nil {
+					abortErr = cbErr
+					cancelStmt()
+					return false, cbErr
+				}
+				rowCount++
+				if truncated || (opts.Limit > 0 && rowCount >= opts.Limit) {
+					stoppedEarly = true
+					return false, nil
+				}
+				return true, nil
+			},
+		)
+		if abortErr != nil {
+			return false, abortErr
+		}
 		if err != nil {
-			return nil, err
-		}
-		if len(result.Columns) == 0 {
-			for _, column := range columns {
-				result.Columns = append(result.Columns, driver.Column{
-					Name:     column.Name,
-					TypeName: typeToString(column.TypeInfo.Type()),
-				})
-			}
-			totalBytes = driver.HeaderByteSize(result.Columns)
-		}
-		groups := valueGroups(columns, rows)
-		for _, rowData := range rows {
-			row := make([]driver.Value, 0, len(groups))
-			next := 0
-			for _, size := range groups {
-				if next+size > len(rowData.Values) {
-					// A row shorter than its columns is read as it came, so a
-					// client that answers fewer values never panics here.
-					row = append(row, convertRowValue(rowData.Values[next]))
-					next++
-					continue
+			if !started {
+				if cbErr := stream.OnResultStart(driver.ResultHeader{
+					StatementIndex: stmtIdx,
+					Statement:      statement,
+				}); cbErr != nil {
+					return false, cbErr
 				}
-				if size == 1 {
-					row = append(row, convertRowValue(rowData.Values[next]))
-				} else {
-					row = append(row, convertTuple(rowData.Values[next:next+size]))
-				}
-				next += size
 			}
-			result.Rows = append(result.Rows, row)
-			totalBytes += driver.RowByteSize(row)
-			n := len(result.Rows)
-			if opts.MaxResultBytes > 0 && totalBytes > opts.MaxResultBytes {
-				result.Truncated = true
-				return result, nil
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     fmt.Errorf("failed to fetch row data: %w", err),
+				Latency: time.Since(startTime),
+			}); cbErr != nil {
+				return false, cbErr
 			}
-			if opts.Limit > 0 && opts.Limit == n {
-				return result, nil
-			}
+			return true, nil
 		}
-		if len(nextPageState) == 0 {
+		if stoppedEarly || len(nextPageState) == 0 {
 			break
 		}
 		pageState = nextPageState
 	}
-	return result, nil
+
+	if !started {
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      statement,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+	}
+	if batcher != nil {
+		if cbErr := batcher.Flush(); cbErr != nil {
+			cancelStmt()
+			return false, cbErr
+		}
+	}
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		Truncated: batcher != nil && batcher.Truncated(),
+		Latency:   time.Since(startTime),
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return false, nil
+}
+
+// nextPageSize returns a bounded positive CQL page size for the next page
+// request, never returning 0 (which disables CQL paging in gocql).
+func nextPageSize(opts driver.QueryOptions, rowCount int) int {
+	switch {
+	case opts.Limit > 0:
+		remaining := opts.Limit - rowCount
+		if remaining <= 0 {
+			return 1
+		}
+		return min(remaining, maxCQLPageSize)
+	case opts.MaxResultBytes > 0:
+		return pageSizeForACappedRead
+	default:
+		return defaultStreamPageSize
+	}
+}
+
+func writeRow(dst []driver.Value, groups []int, values []any) {
+	next := 0
+	for i, size := range groups {
+		if next >= len(values) {
+			dst[i] = driver.Value{Kind: driver.Null}
+			continue
+		}
+		if next+size > len(values) {
+			// A row shorter than its columns is read as it came, so a
+			// client that answers fewer values never panics here.
+			dst[i] = convertRowValue(values[next])
+			next++
+			continue
+		}
+		if size == 1 {
+			dst[i] = convertRowValue(values[next])
+		} else {
+			dst[i] = convertTuple(values[next : next+size])
+		}
+		next += size
+	}
 }
 
 // valueGroups returns how many of a row's values each column contributes.
@@ -147,14 +266,17 @@ func (s *session) run(ctx context.Context, statement string, opts driver.QueryOp
 // the row's values is not one this driver can align, and every column then takes
 // one value.
 func valueGroups(columns []gocql.ColumnInfo, rows []gocql.RowData) []int {
+	if len(rows) == 0 {
+		return valueGroupsForNames(columns, nil)
+	}
+	return valueGroupsForNames(columns, rows[0].Columns)
+}
+
+func valueGroupsForNames(columns []gocql.ColumnInfo, names []string) []int {
 	groups := make([]int, len(columns))
 	for i := range groups {
 		groups[i] = 1
 	}
-	if len(rows) == 0 {
-		return groups
-	}
-	names := rows[0].Columns
 	if len(names) == 0 || len(names) == len(columns) {
 		return groups
 	}
@@ -217,9 +339,19 @@ func convertTuple(values []any) driver.Value {
 	return driver.Value{Kind: driver.String, String: string(encoded)}
 }
 
-// pageSizeForACappedRead is the page size a read with only a byte cap is
-// fetched in.
-const pageSizeForACappedRead = 1000
+const (
+	// defaultStreamPageSize bounds each CQL page when neither Limit nor
+	// MaxResultBytes is set, preventing gocql's PageSize(0) from disabling paging.
+	defaultStreamPageSize = driver.DefaultStreamBatchRows
+
+	// pageSizeForACappedRead is the page size a read with only a byte cap is
+	// fetched in.
+	pageSizeForACappedRead = 1000
+
+	// maxCQLPageSize caps the per-request CQL page size derived from a large
+	// QueryOptions.Limit so a single frame never buffers an unbounded row count.
+	maxCQLPageSize = 5000
+)
 
 // isNull reports whether a value gocql handed back is a NULL.
 func isNull(v any) bool {
@@ -252,7 +384,7 @@ func convertRowValue(v any) driver.Value {
 		}
 		return driver.Value{Kind: driver.Timestamp, Time: *v, Precision: 3}
 	case *[]byte:
-		return driver.Value{Kind: driver.Bytes, Bytes: *v}
+		return driver.Value{Kind: driver.Bytes, Bytes: slices.Clone(*v)}
 	case *bool:
 		return driver.Value{Kind: driver.Bool, Bool: *v}
 	case *float32:
