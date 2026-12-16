@@ -924,3 +924,19 @@ SELECT JSON_ARRAY(SELECT a, c FROM t) AS x
 SELECT JSON_ARRAY(SELECT JSON_ARRAY(SELECT JSON_ARRAY(SELECT 1))) AS x
 WITH RECURSIVE x(a) AS (SELECT 1 UNION ALL SELECT a + 1 FROM x) CYCLE a SET c USING p SELECT a, c FROM x
 WITH RECURSIVE x(a) AS (SELECT 1 UNION ALL SELECT a + 1 FROM x) SEARCH BREADTH FIRST BY a SET o CYCLE a SET c USING p SELECT a, NOT c AS d FROM x ORDER BY o
+SELECT ARRAY[1, 'NaN']::float8[] AS a
+SELECT ARRAY['abc', 'de']::varchar(2)[] AS a
+SELECT ARRAY[[1, 2], [3, 4]] AS a, array_length(ARRAY[[1, 2], [3, 4]], 2) AS n
+SELECT ARRAY[ia, ia] AS a, ARRAY[ARRAY[i4], ARRAY[i8]] AS b, ARRAY[[i4], [i2]]::bigint[] AS c FROM lt
+SELECT p[0] AS x FROM lt ORDER BY p[1]
+SELECT bx[0] AS c, (bx[0])[1] AS y, ls[1] AS e FROM geo
+SELECT ia[1:2][3] AS s, (ia[1:2])[1] AS e, ia[2][1:3] AS f FROM lt
+SELECT x IS DOCUMENT AS d FROM lt WHERE x IS NOT DOCUMENT
+SELECT ia || i4 AS a, ia || ia AS b, i4 || ia AS c, ia || i8 AS d FROM lt
+SELECT ia || t AS a FROM lt
+SELECT 'x'::char AS a, CAST('ab' AS char) AS b, char 'xy' AS c, bit '101' AS d, '1'::bit AS e
+SELECT t::char AS a, c::character AS b, 'jk'::text::char AS e FROM lt
+SELECT '<a/>' IS DOCUMENT AS d, XMLCONCAT('<a/>', x) AS c, XMLPI(NAME php, i4) AS p, XMLROOT('<a/>', VERSION '1.0') AS r, XMLPARSE(DOCUMENT i4) AS q FROM lt
+SELECT XMLROOT(x, VERSION NO VALUE) AS r, XMLROOT(x, VERSION t, STANDALONE NO) AS s FROM lt
+SELECT i4 IS DOCUMENT AS d FROM lt
+SELECT XMLCONCAT(x, t) AS c FROM lt

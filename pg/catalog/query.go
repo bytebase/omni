@@ -544,8 +544,30 @@ type ArrayExprQ struct {
 	Elements    []AnalyzedExpr
 }
 
-func (a *ArrayExprQ) exprType() uint32  { return a.ArrayType }
-func (a *ArrayExprQ) exprTypMod() int32 { return -1 }
+func (a *ArrayExprQ) exprType() uint32 { return a.ArrayType }
+
+// exprTypMod is the type modifier all the elements have, or -1.
+//
+// pg: src/backend/nodes/nodeFuncs.c — exprTypmod (T_ArrayExpr)
+func (a *ArrayExprQ) exprTypMod() int32 {
+	if len(a.Elements) == 0 {
+		return -1
+	}
+	typmod := a.Elements[0].exprTypMod()
+	if typmod < 0 {
+		return -1
+	}
+	common := a.ElementType
+	if a.Elements[0].exprType() == a.ArrayType {
+		common = a.ArrayType // an array of arrays
+	}
+	for _, e := range a.Elements {
+		if e.exprType() != common || e.exprTypMod() != typmod {
+			return -1
+		}
+	}
+	return typmod
+}
 func (a *ArrayExprQ) exprCollation() uint32 {
 	// Array collation is derived from element collation.
 	if len(a.Elements) > 0 {

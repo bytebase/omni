@@ -467,7 +467,14 @@ func (p *Parser) finishCharType(varying bool) (*nodes.TypeName, error) {
 		tn.Typmods = &nodes.List{Items: []nodes.Node{&nodes.Integer{Ival: ival}}}
 		return tn, nil
 	}
-	return makeTypeName(typName), nil
+	// CharacterWithoutLength (gram.y): char defaults to char(1), varchar to
+	// no limit. A typed literal drops the default again (ConstCharacter, in
+	// parseTypeCastedConst).
+	tn := makeTypeName(typName)
+	if !varying {
+		tn.Typmods = &nodes.List{Items: []nodes.Node{&nodes.Integer{Ival: 1}}}
+	}
+	return tn, nil
 }
 
 // parseTimestampType parses TIMESTAMP type.

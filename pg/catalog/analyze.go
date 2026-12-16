@@ -3552,19 +3552,24 @@ func (ac *analyzeCtx) makeOp(opName opRef, left, right AnalyzedExpr) (AnalyzedEx
 		}
 	}
 
+	resultType := op.Result
+	if isPolymorphic(resultType) {
+		_, _, resultType = ac.catalog.resolveOperTypes(op, resolvedLeft, resolvedRight)
+	}
+
 	// Determine result collation for operator.
 	var opColl uint32
-	if ac.catalog.typeCollation(op.Result) != 0 {
+	if ac.catalog.typeCollation(resultType) != 0 {
 		opColl = resolveCollation(left, right)
 		if opColl == 0 {
-			opColl = ac.catalog.typeCollation(op.Result)
+			opColl = ac.catalog.typeCollation(resultType)
 		}
 	}
 
 	return &OpExpr{
 		OpOID:      op.OID,
 		OpName:     op.Name,
-		ResultType: op.Result,
+		ResultType: resultType,
 		Collation:  opColl,
 		Left:       left,
 		Right:      right,
@@ -3582,16 +3587,30 @@ func (ac *analyzeCtx) transformTypeCast(tc *nodes.TypeCast) (AnalyzedExpr, error
 		return nil, err
 	}
 
+	// An ARRAY[] cast to an array type, or a domain over one, builds that
+	// array of its elements each cast to the element type.
 	var arg AnalyzedExpr
-	if ae, isArr := tc.Arg.(*nodes.A_ArrayExpr); isArr {
-		arg, err = ac.transformAArrayExprWithTarget(ae, targetOID)
+	ae, isArr := tc.Arg.(*nodes.A_ArrayExpr)
+	baseType, baseTypMod := targetOID, targetTypMod
+	for dt := ac.catalog.domainTypes[baseType]; dt != nil; dt = ac.catalog.domainTypes[baseType] {
+		baseType, baseTypMod = dt.BaseTypeOID, dt.BaseTypMod
+	}
+	if elem := ac.catalog.getArrayElementType(baseType); isArr && elem != 0 {
+		arg, err = ac.transformArrayExpr(ae, baseType, elem, baseTypMod)
 	} else {
 		arg, err = ac.transformExpr(tc.Arg)
 	}
 	if err != nil {
 		return nil, err
 	}
+	return ac.castTo(arg, targetOID, targetTypMod)
+}
 
+// castTo casts arg explicitly to targetOID with targetTypMod, as a cast
+// written in the query does.
+//
+// pg: src/backend/parser/parse_coerce.c — coerce_to_target_type
+func (ac *analyzeCtx) castTo(arg AnalyzedExpr, targetOID uint32, targetTypMod int32) (AnalyzedExpr, error) {
 	// If the argument is a NULL constant, directly change its type rather than
 	// wrapping in a coercion node. PG does this in coerce_type() for Const nodes.
 	if c, ok := arg.(*ConstExpr); ok && c.IsNull {
@@ -3611,8 +3630,10 @@ func (ac *analyzeCtx) transformTypeCast(tc *nodes.TypeCast) (AnalyzedExpr, error
 		}
 	}
 	if srcType == targetOID {
-		// Same type — may still need typmod coercion.
-		if targetTypMod != -1 {
+		// Same type — may still need typmod coercion, unless arg has that
+		// type modifier already.
+		// pg: src/backend/parser/parse_coerce.c — coerce_type_typmod
+		if targetTypMod != -1 && arg.exprTypMod() != targetTypMod {
 			return &RelabelExpr{
 				Arg:        arg,
 				ResultType: targetOID,
@@ -4543,88 +4564,85 @@ func (ac *analyzeCtx) transformAExprOpAll(ae *nodes.A_Expr) (AnalyzedExpr, error
 	return ac.makeScalarArrayOp(opName, false, left, right)
 }
 
-// transformAArrayExpr transforms a raw ARRAY[...] constructor (from parser).
-//
-// pg: src/backend/parser/parse_expr.c — transformArrayExpr
+// transformAArrayExpr analyzes an ARRAY[] constructor no cast names a type
+// for.
 func (ac *analyzeCtx) transformAArrayExpr(ae *nodes.A_ArrayExpr) (AnalyzedExpr, error) {
-	return ac.transformAArrayExprWithTarget(ae, 0)
+	return ac.transformArrayExpr(ae, 0, 0, -1)
 }
 
-func (ac *analyzeCtx) transformAArrayExprWithTarget(ae *nodes.A_ArrayExpr, targetArrayOID uint32) (AnalyzedExpr, error) {
+// transformArrayExpr analyzes an ARRAY[] constructor. Cast to arrayType, of
+// elemType, each element is cast to elemType with typmod, or to arrayType
+// when the array has dimensions of arrays; otherwise the elements take their
+// common type. An element that is an array, ARRAY[] or not, makes the array
+// one of several dimensions, of that array type.
+//
+// pg: src/backend/parser/parse_expr.c — transformArrayExpr
+func (ac *analyzeCtx) transformArrayExpr(ae *nodes.A_ArrayExpr, arrayType, elemType uint32, typmod int32) (AnalyzedExpr, error) {
+	c := ac.catalog
 	var elems []AnalyzedExpr
-
+	multidims := false
 	if ae.Elements != nil {
 		for _, item := range ae.Elements.Items {
-			var expr AnalyzedExpr
-			var err error
-			if subArr, ok := item.(*nodes.A_ArrayExpr); ok && targetArrayOID != 0 {
-				expr, err = ac.transformAArrayExprWithTarget(subArr, targetArrayOID)
-			} else {
-				expr, err = ac.transformExpr(item)
+			if sub, ok := item.(*nodes.A_ArrayExpr); ok {
+				expr, err := ac.transformArrayExpr(sub, arrayType, elemType, typmod)
+				if err != nil {
+					return nil, err
+				}
+				elems = append(elems, expr)
+				multidims = true
+				continue
 			}
+			expr, err := ac.transformExpr(item)
 			if err != nil {
 				return nil, err
 			}
-			if target := ac.catalog.getBaseElementType(targetArrayOID); expr.exprType() == RECORDOID && ac.catalog.typeRelation(target) != nil {
-				if expr, err = ac.castExpr(expr, target, 'i'); err != nil {
-					return nil, err
-				}
+			if t := expr.exprType(); t != INT2VECTOROID && t != OIDVECTOROID && c.typeIsArray(t) {
+				multidims = true
 			}
 			elems = append(elems, expr)
 		}
 	}
 
-	// Determine common element type.
-	var elemType uint32
-	if len(elems) > 0 {
-		var err error
-		elemType, err = ac.catalog.selectCommonType(elems, "ARRAY")
-		if err != nil {
-			return nil, err
+	if arrayType != 0 {
+		target := elemType
+		if multidims {
+			target, typmod = arrayType, -1
 		}
-	} else {
-		if targetArrayOID != 0 {
-			if targetElem := ac.catalog.getBaseElementType(targetArrayOID); targetElem != 0 {
-				return &ArrayExprQ{
-					ElementType: targetElem,
-					ArrayType:   targetArrayOID,
-					Elements:    elems,
-				}, nil
+		for i, elem := range elems {
+			var err error
+			if elems[i], err = ac.castTo(elem, target, typmod); err != nil {
+				return nil, err
 			}
 		}
-		// pg: src/backend/parser/parse_expr.c — transformArrayExpr
-		return nil, &Error{
-			Code:    CodeIndeterminateDatatype,
-			Message: "cannot determine type of empty array",
-		}
+		return &ArrayExprQ{ElementType: elemType, ArrayType: arrayType, Elements: elems}, nil
 	}
 
-	// Coerce elements to common type.
+	if len(elems) == 0 {
+		return nil, &Error{Code: CodeIndeterminateDatatype, Message: "cannot determine type of empty array"}
+	}
+	common, err := c.selectCommonType(elems, "ARRAY")
+	if err != nil {
+		return nil, err
+	}
+	if multidims {
+		arrayType, elemType = common, c.getArrayElementType(common)
+		if elemType == 0 {
+			return nil, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("could not find element type for data type %s", c.typeName(common))}
+		}
+	} else {
+		arrayType, elemType = c.findArrayType(common), common
+		if arrayType == 0 {
+			return nil, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("could not find array type for data type %s", c.typeName(common))}
+		}
+	}
 	for i, elem := range elems {
-		et := elem.exprType()
-		if et != elemType {
-			var err error
-			elems[i], err = ac.catalog.coerceToTargetType(elem, et, elemType, 'i')
-			if err != nil {
+		if et := elem.exprType(); et != common {
+			if elems[i], err = c.coerceToTargetType(elem, et, common, 'i'); err != nil {
 				return nil, err
 			}
 		}
 	}
-
-	arrayType := ac.catalog.findArrayType(elemType)
-	if arrayType == 0 && targetArrayOID != 0 && elemType == targetArrayOID {
-		// Multidimensional array (e.g. ARRAY[[]]::int[]) keeps targetArrayOID.
-		arrayType = targetArrayOID
-		if baseElem := ac.catalog.getBaseElementType(targetArrayOID); baseElem != 0 {
-			elemType = baseElem
-		}
-	}
-
-	return &ArrayExprQ{
-		ElementType: elemType,
-		ArrayType:   arrayType,
-		Elements:    elems,
-	}, nil
+	return &ArrayExprQ{ElementType: elemType, ArrayType: arrayType, Elements: elems}, nil
 }
 
 // transformExprList transforms the expressions of a row, where t.* stands for
@@ -4714,52 +4732,30 @@ func (ac *analyzeCtx) transformIndirection(ind *nodes.A_Indirection) (AnalyzedEx
 		return result, nil
 	}
 
+	// Subscripts that follow one another are one reference, analyzed before
+	// the field that follows them or at the end.
+	var subscripts []*nodes.A_Indices
+	flush := func() error {
+		if len(subscripts) == 0 {
+			return nil
+		}
+		ref, err := ac.transformSubscripts(result, subscripts)
+		subscripts = nil
+		if err != nil {
+			return err
+		}
+		result = ref
+		return nil
+	}
 	for _, item := range ind.Indirection.Items {
+		if idx, ok := item.(*nodes.A_Indices); ok {
+			subscripts = append(subscripts, idx)
+			continue
+		}
+		if err := flush(); err != nil {
+			return nil, err
+		}
 		switch idx := item.(type) {
-		case *nodes.A_Indices:
-			// Array subscript: arr[expr] or arr[lower:upper]
-			containerType := result.exprType()
-			// Determine element type.
-			elemType := ac.catalog.getArrayElementType(containerType)
-			if elemType == 0 {
-				elemType = containerType // fallback
-			}
-
-			if idx.IsSlice {
-				// Slice: arr[lower:upper]
-				var lower, upper AnalyzedExpr
-				if idx.Lidx != nil {
-					lower, err = ac.transformExpr(idx.Lidx)
-					if err != nil {
-						return nil, err
-					}
-				}
-				if idx.Uidx != nil {
-					upper, err = ac.transformExpr(idx.Uidx)
-					if err != nil {
-						return nil, err
-					}
-				}
-				result = &SubscriptingRefExpr{
-					ContainerExpr:  result,
-					SubscriptExprs: []AnalyzedExpr{upper},
-					LowerExprs:     []AnalyzedExpr{lower},
-					ResultType:     containerType, // slice returns array type
-					IsSlice:        true,
-				}
-			} else {
-				// Simple subscript: arr[expr]
-				sub, err := ac.transformExpr(idx.Uidx)
-				if err != nil {
-					return nil, err
-				}
-				result = &SubscriptingRefExpr{
-					ContainerExpr:  result,
-					SubscriptExprs: []AnalyzedExpr{sub},
-					ResultType:     elemType,
-					IsSlice:        false,
-				}
-			}
 		case *nodes.String:
 			// Field access: rec.field — already handled as FieldSelectExprQ
 			fieldName := idx.Str
@@ -4800,8 +4796,72 @@ func (ac *analyzeCtx) transformIndirection(ind *nodes.A_Indirection) (AnalyzedEx
 			// A_Star or other — skip
 		}
 	}
-
+	if err := flush(); err != nil {
+		return nil, err
+	}
 	return result, nil
+}
+
+// transformSubscripts analyzes the subscripts that follow container as the
+// one reference PostgreSQL makes of them. If any is a slice they all are,
+// a plain subscript then the slice from 1 to it.
+//
+// pg: src/backend/parser/parse_node.c — transformContainerSubscripts
+// pg: src/backend/utils/adt/arraysubs.c — array_subscript_transform
+func (ac *analyzeCtx) transformSubscripts(container AnalyzedExpr, items []*nodes.A_Indices) (AnalyzedExpr, error) {
+	isSlice := slices.ContainsFunc(items, func(ai *nodes.A_Indices) bool { return ai.IsSlice })
+	ref := &SubscriptingRefExpr{
+		ContainerExpr: container,
+		ResultType:    ac.catalog.subscriptResultType(container.exprType(), isSlice),
+		IsSlice:       isSlice,
+	}
+	for _, ai := range items {
+		if isSlice {
+			var lower AnalyzedExpr
+			switch {
+			case ai.Lidx != nil:
+				var err error
+				if lower, err = ac.transformExpr(ai.Lidx); err != nil {
+					return nil, err
+				}
+			case !ai.IsSlice:
+				lower = &ConstExpr{TypeOID: INT4OID, TypeMod: -1, Value: "1"}
+			}
+			ref.LowerExprs = append(ref.LowerExprs, lower)
+		}
+		var upper AnalyzedExpr
+		if ai.Uidx != nil {
+			var err error
+			if upper, err = ac.transformExpr(ai.Uidx); err != nil {
+				return nil, err
+			}
+		}
+		ref.SubscriptExprs = append(ref.SubscriptExprs, upper)
+	}
+	return ref, nil
+}
+
+// rawArraySubscriptHandler is the subscript handler of a type stored as an
+// array of fixed length, as point is of two float8.
+const rawArraySubscriptHandler = 6180
+
+// subscriptResultType is the type of a reference to subscripts of a value of
+// container: for an array, or a type stored as an array of fixed length such
+// as point, its element type, or for a slice the array type; for a domain,
+// its base type's; for any other type, such as jsonb, the container type.
+//
+// pg: src/backend/parser/parse_node.c — transformContainerType
+// pg: src/backend/utils/adt/arraysubs.c — array_subscript_transform
+func (c *Catalog) subscriptResultType(container uint32, isSlice bool) uint32 {
+	base := c.getBaseType(container)
+	t := c.typeByOID[base]
+	if t == nil || t.Elem == 0 || t.Category != 'A' && t.Subscript != rawArraySubscriptHandler {
+		return container
+	}
+	if isSlice {
+		return base
+	}
+	return t.Elem
 }
 
 // wholeRowColumn returns the Var of column name of the FROM item that row, a whole-row reference, reads, or nil when row is no such
@@ -5488,6 +5548,122 @@ func (c *Catalog) canCoerceArgs(inputTypes, candidateTypes []uint32) bool {
 			return false
 		}
 	}
+	return !slices.ContainsFunc(candidateTypes, isPolymorphic) || c.genericTypesConsistent(inputTypes, candidateTypes)
+}
+
+// genericTypesConsistent reports whether the inputs can fill a candidate's
+// polymorphic parameters together: those of the anyelement family settle on
+// one type, and those of the anycompatible family have a common type. An
+// input whose type is itself polymorphic counts as unknown.
+//
+// pg: src/backend/parser/parse_coerce.c — check_generic_type_consistency
+func (c *Catalog) genericTypesConsistent(inputTypes, declared []uint32) bool {
+	var elem, array, rng, mrng, compatRange, compatRangeElem uint32
+	var compat []uint32
+	haveNonarray, haveEnum, haveCompatNonarray := false, false, false
+	for i, decl := range declared {
+		actual := inputTypes[i]
+		switch decl {
+		case ANYNONARRAYOID:
+			haveNonarray = true
+		case ANYENUMOID:
+			haveEnum = true
+		case ANYCOMPATIBLENONARRAYOID:
+			haveCompatNonarray = true
+		}
+		if actual == UNKNOWNOID || isPolymorphic(actual) {
+			continue
+		}
+		switch decl {
+		case ANYELEMENTOID, ANYNONARRAYOID, ANYENUMOID:
+			if !settleType(&elem, actual) {
+				return false
+			}
+		case ANYARRAYOID:
+			if !settleType(&array, c.getBaseType(actual)) {
+				return false
+			}
+		case ANYRANGEOID:
+			if !settleType(&rng, c.getBaseType(actual)) {
+				return false
+			}
+		case ANYMULTIRANGEOID:
+			if !settleType(&mrng, c.getBaseType(actual)) {
+				return false
+			}
+		case ANYCOMPATIBLEOID, ANYCOMPATIBLENONARRAYOID:
+			compat = append(compat, actual)
+		case ANYCOMPATIBLEARRAYOID:
+			base := c.getBaseType(actual)
+			if !c.typeIsArray(base) {
+				return false
+			}
+			compat = append(compat, c.typeByOID[base].Elem)
+		case ANYCOMPATIBLERANGEOID, ANYCOMPATIBLEMULTIRANGEOID:
+			base := c.getBaseType(actual)
+			if decl == ANYCOMPATIBLEMULTIRANGEOID {
+				if base = c.multirangeRange(base); base == 0 {
+					return false
+				}
+			}
+			if compatRange == 0 {
+				if compatRangeElem = c.rangeSubtype(base); compatRangeElem == 0 {
+					return false
+				}
+				compat = append(compat, compatRangeElem)
+			}
+			if !settleType(&compatRange, base) {
+				return false
+			}
+		}
+	}
+	if array != 0 {
+		if !c.typeIsArray(array) || !settleType(&elem, c.typeByOID[array].Elem) {
+			return false
+		}
+	}
+	if mrng != 0 {
+		if r := c.multirangeRange(mrng); r == 0 || !settleType(&rng, r) {
+			return false
+		}
+	}
+	if rng != 0 {
+		if sub := c.rangeSubtype(rng); sub == 0 || !settleType(&elem, sub) {
+			return false
+		}
+	}
+	if haveNonarray && elem != 0 && c.typeIsArray(c.getBaseType(elem)) {
+		return false
+	}
+	if haveEnum && !c.typeIsEnum(elem) {
+		return false
+	}
+	if len(compat) > 0 {
+		common, _ := c.selectCommonTypeCore(compat, "")
+		if common == 0 {
+			return false
+		}
+		for _, t := range compat {
+			if !c.CanCoerce(t, common, 'i') {
+				return false
+			}
+		}
+		if haveCompatNonarray && c.typeIsArray(c.getBaseType(common)) {
+			return false
+		}
+		if compatRangeElem != 0 && compatRangeElem != common {
+			return false
+		}
+	}
+	return true
+}
+
+// settleType settles *settled on typ, unless it has settled on another type.
+func settleType(settled *uint32, typ uint32) bool {
+	if *settled != 0 && *settled != typ {
+		return false
+	}
+	*settled = typ
 	return true
 }
 
@@ -5748,26 +5924,28 @@ func (c *Catalog) resolveOpWithCoercionFull(name opRef, leftType, rightType uint
 		}
 	}
 
-	// Resolve polymorphic types: replace with actual input types. Two
-	// operands of one polymorphic type have the same actual type, which an
-	// unknown literal takes from the other.
-	// pg: src/backend/parser/parse_coerce.c — enforce_generic_type_consistency
-	resolvedLeft := best.op.Left
-	resolvedRight := best.op.Right
-	if resolvedLeft == resolvedRight && isPolymorphic(resolvedLeft) {
-		if leftType == UNKNOWNOID {
-			leftType = rightType
-		} else if rightType == UNKNOWNOID {
-			rightType = leftType
-		}
-	}
-	if isPolymorphic(resolvedLeft) {
-		resolvedLeft = leftType
-	}
-	if isPolymorphic(resolvedRight) {
-		resolvedRight = rightType
-	}
+	resolvedLeft, resolvedRight, _ := c.resolveOperTypes(best.op, leftType, rightType)
 	return best.op, resolvedLeft, resolvedRight, nil
+}
+
+// resolveOperTypes returns the types op's operands are coerced to, given
+// operands of types left and right, and the type op returns: each
+// polymorphic one settled from the operands, so that two operands of one
+// polymorphic type have one type, which an unknown literal takes from the
+// other, and int[] || int returns int[].
+//
+// pg: src/backend/parser/parse_oper.c — make_op
+// pg: src/backend/parser/parse_coerce.c — enforce_generic_type_consistency
+func (c *Catalog) resolveOperTypes(op *BuiltinOperator, left, right uint32) (resolvedLeft, resolvedRight, result uint32) {
+	proc := &BuiltinProc{NArgs: 2, ArgTypes: []uint32{op.Left, op.Right}, RetType: op.Result}
+	args := []uint32{left, right}
+	resolve := func(declared uint32) uint32 {
+		if !isPolymorphic(declared) {
+			return declared
+		}
+		return c.resolvePolymorphicType(proc, args, false, declared)
+	}
+	return resolve(op.Left), resolve(op.Right), resolve(op.Result)
 }
 
 // resolveFuncOverload resolves function overloading and returns the best match proc
@@ -6592,7 +6770,10 @@ func (ac *analyzeCtx) transformXmlExpr(xe *nodes.XmlExpr) (AnalyzedExpr, error) 
 		TypeMod:   -1,
 	}
 
-	// IS DOCUMENT returns boolean.
+	// IS DOCUMENT returns boolean, XMLSERIALIZE the type it names.
+	if xe.Op == nodes.IS_DOCUMENT {
+		result.TypeOID = BOOLOID
+	}
 	if xe.Op == nodes.IS_XMLSERIALIZE {
 		if xe.Type != 0 {
 			result.TypeOID = uint32(xe.Type)
@@ -6644,16 +6825,38 @@ func (ac *analyzeCtx) transformXmlExpr(xe *nodes.XmlExpr) (AnalyzedExpr, error) 
 		}
 	}
 
-	// XMLROOT's version is text.
+	// Each argument is cast to the type the function takes; XMLELEMENT's
+	// content takes any type, and XMLPARSE's second is its boolean option.
+	// pg: src/backend/parser/parse_expr.c — transformXmlExpr
 	if xe.Args != nil {
-		for _, a := range xe.Args.Items {
+		for i, a := range xe.Args.Items {
 			expr, err := ac.transformExpr(a)
 			if err != nil {
 				return nil, err
 			}
-			if xe.Op == nodes.IS_XMLROOT && len(result.Args) == 1 && expr.exprType() == UNKNOWNOID {
-				if expr, err = ac.catalog.coerceToTargetTypeWithFormat(expr, UNKNOWNOID, TEXTOID, 'i', 'i'); err != nil {
+			var target uint32
+			var construct string
+			switch xe.Op {
+			case nodes.IS_XMLCONCAT:
+				target, construct = XMLOID, "XMLCONCAT"
+			case nodes.IS_XMLPARSE:
+				if i == 0 {
+					target, construct = TEXTOID, "XMLPARSE"
+				}
+			case nodes.IS_XMLPI:
+				target, construct = TEXTOID, "XMLPI"
+			case nodes.IS_XMLROOT:
+				target, construct = []uint32{XMLOID, TEXTOID, INT4OID}[min(i, 2)], "XMLROOT"
+			case nodes.IS_DOCUMENT:
+				target, construct = XMLOID, "IS DOCUMENT"
+			}
+			if target != 0 {
+				cast, err := ac.coerceToSpecificType(expr, target, construct)
+				if err != nil && ac.strict() {
 					return nil, err
+				}
+				if err == nil {
+					expr = cast
 				}
 			}
 			result.Args = append(result.Args, expr)
@@ -7366,14 +7569,20 @@ func (ac *analyzeCtx) transformLimit(n nodes.Node, clause *queryClause) (Analyze
 }
 
 // coerceToBigint casts the row count of a clause to bigint.
+func (ac *analyzeCtx) coerceToBigint(expr AnalyzedExpr, construct string) (AnalyzedExpr, error) {
+	return ac.coerceToSpecificType(expr, INT8OID, construct)
+}
+
+// coerceToSpecificType casts the argument of a construct to the type the
+// construct takes, as an assignment would.
 //
 // pg: src/backend/parser/parse_coerce.c — coerce_to_specific_type
-func (ac *analyzeCtx) coerceToBigint(expr AnalyzedExpr, construct string) (AnalyzedExpr, error) {
+func (ac *analyzeCtx) coerceToSpecificType(expr AnalyzedExpr, target uint32, construct string) (AnalyzedExpr, error) {
 	typ := expr.exprType()
-	if typ != UNKNOWNOID && !ac.catalog.CanCoerce(typ, INT8OID, 'a') {
-		return nil, errDatatypeMismatch(fmt.Sprintf("argument of %s must be type bigint, not type %s", construct, ac.catalog.typeName(typ)))
+	if typ != UNKNOWNOID && !ac.catalog.CanCoerce(typ, target, 'a') {
+		return nil, errDatatypeMismatch(fmt.Sprintf("argument of %s must be type %s, not type %s", construct, ac.catalog.FormatType(target, -1), ac.catalog.FormatType(typ, -1)))
 	}
-	return ac.catalog.coerceToTargetTypeWithFormat(expr, typ, INT8OID, 'a', 'i')
+	return ac.catalog.coerceToTargetTypeWithFormat(expr, typ, target, 'a', 'i')
 }
 
 // checkVarFree refuses an expression that reads a column of its own query.

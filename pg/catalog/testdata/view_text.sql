@@ -11,3 +11,4 @@ CREATE TABLE u(a int PRIMARY KEY, b text UNIQUE, z int);
 CREATE SCHEMA s2;
 CREATE TABLE s2.t(a int, q text);
 CREATE TABLE "Mixed"("Col" int, "select" text);
+CREATE TABLE geo(bx box, ls lseg);

@@ -2276,35 +2276,32 @@ func (d *deparseCtx) getSortGroupClause(sgc *SortGroupClause, tlist []*TargetEnt
 	}
 }
 
-// getSubscriptingRef deparses an array subscript expression.
+// getSubscriptingRef deparses a reference to subscripts. Its container is
+// parenthesized unless it is a column or a field; another reference to
+// subscripts must be, or its subscripts would join these.
 //
-// pg: src/backend/utils/adt/ruleutils.c — SubscriptingRef case
+// pg: src/backend/utils/adt/ruleutils.c — get_rule_expr (T_SubscriptingRef), printSubscripts
 func (d *deparseCtx) getSubscriptingRef(s *SubscriptingRefExpr) {
 	switch s.ContainerExpr.(type) {
-	case *VarExpr, *FieldSelectExprQ, *ParamExpr, *SubscriptingRefExpr:
-		// Subscripts that follow each other are one reference of several.
+	case *VarExpr, *FieldSelectExprQ, *ParamExpr:
 		d.getRuleExpr(s.ContainerExpr, true)
 	default:
 		d.buf.WriteByte('(')
 		d.getRuleExpr(s.ContainerExpr, true)
 		d.buf.WriteByte(')')
 	}
-	if s.IsSlice {
+	for i, sub := range s.SubscriptExprs {
 		d.buf.WriteByte('[')
-		if len(s.LowerExprs) > 0 && s.LowerExprs[0] != nil {
-			d.getRuleExpr(s.LowerExprs[0], false)
+		if s.IsSlice {
+			if i < len(s.LowerExprs) && s.LowerExprs[i] != nil {
+				d.getRuleExpr(s.LowerExprs[i], false)
+			}
+			d.buf.WriteByte(':')
 		}
-		d.buf.WriteByte(':')
-		if len(s.SubscriptExprs) > 0 && s.SubscriptExprs[0] != nil {
-			d.getRuleExpr(s.SubscriptExprs[0], false)
+		if sub != nil {
+			d.getRuleExpr(sub, false)
 		}
 		d.buf.WriteByte(']')
-	} else {
-		for _, sub := range s.SubscriptExprs {
-			d.buf.WriteByte('[')
-			d.getRuleExpr(sub, false)
-			d.buf.WriteByte(']')
-		}
 	}
 }
 
