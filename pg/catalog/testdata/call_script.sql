@@ -1,0 +1,19 @@
+-- The functions the views of call_script.txt call.
+CREATE SCHEMA s1;
+CREATE FUNCTION s1.f(int) RETURNS int IMMUTABLE LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION s2.f(int) RETURNS text IMMUTABLE LANGUAGE sql AS 'SELECT ''a''::text';
+CREATE FUNCTION s2.f(bigint) RETURNS bigint IMMUTABLE LANGUAGE sql AS 'SELECT 1::bigint';
+CREATE FUNCTION public.g(numeric) RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION s1.g(int) RETURNS text LANGUAGE sql AS 'SELECT ''a''::text';
+CREATE FUNCTION public.lower(text) RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION public.lower(mood) RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION public.count() RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION public.vv(VARIADIC int[]) RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION s1.vv(int, int) RETURNS text LANGUAGE sql AS 'SELECT ''a''::text';
+CREATE FUNCTION s1.n(p int, q int DEFAULT 1) RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION s2.n(q int, p int) RETURNS text LANGUAGE sql AS 'SELECT ''a''::text';
+CREATE FUNCTION s1.rowf(t) RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION s2.rowf(t) RETURNS text LANGUAGE sql AS 'SELECT ''a''::text';
+CREATE PROCEDURE s1.p(int) LANGUAGE sql AS 'SELECT 1';
+CREATE AGGREGATE s1.total(int) (SFUNC = int4pl, STYPE = int);
+CREATE AGGREGATE s2.total(int) (SFUNC = int84pl, STYPE = bigint, INITCOND = 0);

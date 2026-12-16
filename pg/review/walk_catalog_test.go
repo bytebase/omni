@@ -55,7 +55,7 @@ func TestWalkThroughCatalogRefusals(t *testing.T) {
 		{sql: "CALL f_double('1');", message: "PostgreSQL refuses this statement: f_double(unknown) is not a procedure (SQLSTATE 42809)."},
 		{sql: "CALL nope('x', NULL);", message: "PostgreSQL refuses this statement: procedure nope(unknown, unknown) does not exist (SQLSTATE 42883)."},
 		{sql: "CALL nope();", message: "PostgreSQL refuses this statement: procedure nope() does not exist (SQLSTATE 42883)."},
-		{sql: "CREATE TRIGGER tr BEFORE UPDATE OF nope ON t FOR EACH ROW EXECUTE FUNCTION f_double();", message: `PostgreSQL refuses this statement: function "f_double" does not exist (SQLSTATE 42883).`},
+		{sql: "CREATE TRIGGER tr BEFORE UPDATE OF nope ON t FOR EACH ROW EXECUTE FUNCTION f_double();", message: `PostgreSQL refuses this statement: function f_double() does not exist (SQLSTATE 42883).`},
 		{sql: "ALTER TABLE t ALTER n TYPE text USING missing::text;", message: `PostgreSQL refuses this statement: column "missing" does not exist (SQLSTATE 42703).`},
 		{sql: "ALTER TABLE t ALTER n TYPE json USING JSON_ARRAYAGG(n);", message: "PostgreSQL refuses this statement: aggregate functions are not allowed in transform expressions (SQLSTATE 42803)."},
 		{sql: "DO $$ BEGIN RAISE EXCEPTION 'boom'; END $$;", message: "PostgreSQL refuses this statement: boom (SQLSTATE P0001)."},

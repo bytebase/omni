@@ -1112,7 +1112,7 @@ func (c *Catalog) CreateCast(stmt *nodes.CreateCastStmt) error {
 //
 // (pgddl helper — simplified version of PG's LookupFuncWithArgs)
 func (c *Catalog) resolveObjectWithArgs(owa *nodes.ObjectWithArgs) (uint32, error) {
-	_, funcName := qualifiedName(owa.Objname)
+	schemaName, funcName := qualifiedName(owa.Objname)
 	if funcName == "" {
 		return 0, errUndefinedFunction("", nil)
 	}
@@ -1132,23 +1132,15 @@ func (c *Catalog) resolveObjectWithArgs(owa *nodes.ObjectWithArgs) (uint32, erro
 		}
 	}
 
-	// Search procByName for matching function.
-	for _, p := range c.procByName[funcName] {
-		if int(p.NArgs) != len(argOIDs) {
-			continue
-		}
-		match := true
-		for i, a := range argOIDs {
-			if p.ArgTypes[i] != a {
-				match = false
-				break
-			}
-		}
-		if match {
+	procs, err := c.procsNamed(schemaName, funcName)
+	if err != nil {
+		return 0, err
+	}
+	for _, p := range procs {
+		if slices.Equal(p.ArgTypes, argOIDs) {
 			return p.OID, nil
 		}
 	}
-
 	return 0, errUndefinedFunction(funcName, argOIDs)
 }
 

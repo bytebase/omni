@@ -2985,7 +2985,7 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 	}
 
 	// count(*) special case.
-	if fc.AggStar && funcName == "count" {
+	if fc.AggStar && funcName == "count" && (fSchema == "" || fSchema == "pg_catalog") {
 		if fc.AggWithinGroup {
 			return nil, errNotOrderedSetAggregate(funcName)
 		}
@@ -3023,8 +3023,10 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		}, nil
 	}
 
-	// Resolve function along routine search_path (excluding implicit pg_temp).
-	procs := ac.catalog.filterProcsBySearchPath(fSchema, ac.catalog.procByName[funcName])
+	procs, err := ac.catalog.procsNamed(fSchema, funcName)
+	if err != nil && !ac.opts.OpaqueUnknownFunctions {
+		return nil, err
+	}
 	plain := !fc.AggStar && !fc.AggDistinct && !fc.AggWithinGroup && !fc.FuncVariadic && fc.AggOrder == nil && fc.AggFilter == nil && fc.Over == nil
 	if plain && len(args) == 1 && !slices.ContainsFunc(procs, func(p *BuiltinProc) bool { return slices.Equal(p.ArgTypes, argTypes) }) {
 		if typ := ac.catalog.castByName(fc.Funcname, args[0]); typ != 0 {
@@ -3043,8 +3045,7 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 
 	proc, matchedArgTypes, err := ac.catalog.resolveFuncOverload(procs, argTypes, argNames, fc.AggStar, fc.FuncVariadic)
 	if err != nil {
-		var catErr *Error
-		if ac.opts.OpaqueUnknownFunctions && errors.As(err, &catErr) && catErr.Code == CodeUndefinedFunction {
+		if ac.opts.OpaqueUnknownFunctions {
 			return ac.opaqueFuncCall(fc, funcName, args, nDirect, aggOrder, aggFilter)
 		}
 		return nil, err
@@ -5473,27 +5474,28 @@ func (c *Catalog) coerceToTargetTypeWithFormat(expr AnalyzedExpr, srcType, targe
 	}
 }
 
-// filterProcsBySearchPath excludes routines in implicit pg_temp when the call
-// is unqualified and pg_temp is not explicitly listed in search_path.
-func (c *Catalog) filterProcsBySearchPath(fSchema string, procs []*BuiltinProc) []*BuiltinProc {
-	if len(procs) == 0 || fSchema != "" || c.schemaByName["pg_temp"] == nil {
-		return procs
-	}
-	for _, name := range c.searchPath {
-		if isTempSchemaName(name) {
-			return procs
+// procsNamed returns the routines called name in schema, or without one those
+// in the schemas of the search path, in its order.
+//
+// pg: src/backend/catalog/namespace.c — FuncnameGetCandidates
+func (c *Catalog) procsNamed(schema, name string) ([]*BuiltinProc, error) {
+	path := c.routineSearchPathWithCatalog()
+	if schema != "" {
+		s := c.schemaByName[schema]
+		if s == nil {
+			return nil, errUndefinedSchema(schema)
 		}
+		path = []uint32{s.OID}
 	}
-	out := make([]*BuiltinProc, 0, len(procs))
-	for _, p := range procs {
-		if p.OID >= FirstNormalObjectId {
-			if up := c.userProcs[p.OID]; up != nil && up.Schema != nil && isTempSchemaName(up.Schema.Name) {
-				continue
+	var out []*BuiltinProc
+	for _, ns := range path {
+		for _, p := range c.procByName[name] {
+			if c.procNamespace(p.OID) == ns {
+				out = append(out, p)
 			}
 		}
-		out = append(out, p)
 	}
-	return out
+	return out, nil
 }
 
 // opRef is an operator as written: its name, and the schema of OPERATOR(s.=).
@@ -5909,7 +5911,8 @@ func (c *Catalog) resolveOpWithCoercionFull(name opRef, leftType, rightType uint
 }
 
 // resolveFuncOverload resolves function overloading and returns the best match proc
-// and the resolved argument types (after resolving UNKNOWN).
+// and the resolved argument types (after resolving UNKNOWN). procs are in the
+// order of the search path.
 //
 // pg: src/backend/parser/parse_func.c — FuncnameGetCandidates + func_select_candidate
 func (c *Catalog) resolveFuncOverload(procs []*BuiltinProc, argTypes []uint32, argNames []string, hasStar bool, explicitVariadic bool) (*BuiltinProc, []uint32, error) {
@@ -5930,8 +5933,10 @@ func (c *Catalog) resolveFuncOverload(procs []*BuiltinProc, argTypes []uint32, a
 		} else {
 			candArgTypes, ok = candidateArgTypesForCall(p, len(argTypes), explicitVariadic)
 		}
-		if !ok {
-			continue
+		if !ok || slices.ContainsFunc(candidates, func(earlier funcCandidate) bool {
+			return c.procNamespace(earlier.proc.OID) != c.procNamespace(p.OID) && slices.Equal(earlier.argTypes, candArgTypes)
+		}) {
+			continue // not callable so, or hidden by one of an earlier schema
 		}
 		candidates = append(candidates, funcCandidate{
 			argTypes: candArgTypes,
@@ -5974,7 +5979,7 @@ func (c *Catalog) resolveFuncOverload(procs []*BuiltinProc, argTypes []uint32, a
 	// 4. Delegate to funcSelectCandidate for multi-phase resolution.
 	best := c.funcSelectCandidate(argTypes, coercible)
 	if best == nil {
-		return nil, nil, errUndefinedFunction(procs[0].Name, argTypes)
+		return nil, nil, errAmbiguousFunction(procs[0].Name)
 	}
 	return best.proc, buildResolvedArgs(argTypes, best.argTypes), nil
 }

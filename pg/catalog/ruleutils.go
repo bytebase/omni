@@ -2878,38 +2878,25 @@ func (d *deparseCtx) generateRelationName(rte *RangeTableEntry) string {
 	return quoteIdentifier(relName)
 }
 
-// generateFuncName generates a function name for deparse, qualifying a user
-// function the search path does not find first by its name.
+// generateFuncName generates a function name for deparse, qualifying one the
+// search path does not find first by its name. It ignores argument types, so
+// it can qualify a name the server would leave bare, never the reverse. name
+// is used when oid is not known.
 //
 // pg: src/backend/utils/adt/ruleutils.c — generate_function_name
 func (d *deparseCtx) generateFuncName(oid uint32, name string) string {
-	up := d.catalog.userProcs[oid]
-	if up == nil {
+	proc := d.catalog.procByOID[oid]
+	if proc == nil {
 		return quoteIdentifier(name)
 	}
-	if up.Schema != nil && !d.catalog.functionNameIsVisible(up) {
-		return quoteIdentifier(up.Schema.Name) + "." + quoteIdentifier(up.Name)
+	ns := d.catalog.procNamespace(oid)
+	if first, _ := d.catalog.procsNamed("", proc.Name); len(first) > 0 && d.catalog.procNamespace(first[0].OID) == ns {
+		return quoteIdentifier(proc.Name)
 	}
-	return quoteIdentifier(up.Name)
-}
-
-// functionNameIsVisible reports whether up's schema is the first in the search
-// path to hold a function of its name. It ignores argument types, so it can
-// qualify a name the server would leave bare, never the reverse.
-//
-// pg: src/backend/catalog/namespace.c — FunctionIsVisibleExt
-func (c *Catalog) functionNameIsVisible(up *UserProc) bool {
-	for _, nsOID := range c.searchPathWithCatalog() {
-		if nsOID == up.Schema.OID {
-			return true
-		}
-		for _, p := range c.procByName[up.Name] {
-			if c.procNamespace(p.OID) == nsOID {
-				return false
-			}
-		}
+	if s := d.catalog.schemas[ns]; s != nil {
+		return quoteIdentifier(s.Name) + "." + quoteIdentifier(proc.Name)
 	}
-	return false
+	return quoteIdentifier(proc.Name)
 }
 
 func (c *Catalog) procNamespace(oid uint32) uint32 {
