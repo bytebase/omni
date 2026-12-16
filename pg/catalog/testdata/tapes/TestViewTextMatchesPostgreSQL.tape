@@ -12861,3 +12861,116 @@
 | 42883 could not identify an ordering operator for type t
 | position: 44
 | hint: Use an explicit ordering operator or modify the query.
+> exec
+| CREATE VIEW _v AS SELECT (SELECT a FROM t LIMIT 1 FOR UPDATE OF t) AS x FROM t
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT ( SELECT t_1.a
+|            FROM t t_1
+|          LIMIT 1
+|          FOR UPDATE OF t_1) AS x
+|    FROM t;
+> exec
+| DROP VIEW _v
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT a FROM t t_1 FOR SHARE OF t_1 SKIP LOCKED
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT a
+|    FROM t t_1
+|  FOR SHARE OF t_1 SKIP LOCKED;
+> exec
+| DROP VIEW _v
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ROW(1, NULL) IS DISTINCT FROM NULL AS x
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (ROW(1, NULL::unknown) IS DISTINCT FROM NULL) AS x;
+> exec
+| DROP VIEW _v
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ROW(1, NULL) IS NOT DISTINCT FROM NULL AS x
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (ROW(1, NULL::unknown) IS NOT DISTINCT FROM NULL) AS x;
+> exec
+| DROP VIEW _v
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT t IS DISTINCT FROM NULL AS x FROM t
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (t.* IS DISTINCT FROM NULL) AS x
+|    FROM t;
+> exec
+| DROP VIEW _v
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ROW(1, NULL) IS NOT NULL AS x
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (ROW(1, NULL::unknown) IS NOT NULL) AS x;
+> exec
+| DROP VIEW _v
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT a IS DISTINCT FROM NULL AS x FROM t
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (a IS NOT NULL) AS x
+|    FROM t;
+> exec
+| DROP VIEW _v
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT EXTRACT('%9' FROM ts) AS n FROM t
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT EXTRACT("%9" FROM ts) AS n
+|    FROM t;
+> exec
+| DROP VIEW _v
+< ok 0 -

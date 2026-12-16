@@ -4459,7 +4459,7 @@ func (ac *analyzeCtx) transformDistinct(ae *nodes.A_Expr) (AnalyzedExpr, error) 
 	isNot := ae.Kind == nodes.AEXPR_NOT_DISTINCT
 	for _, side := range [][2]AnalyzedExpr{{right, left}, {left, right}} {
 		if c, ok := side[0].(*ConstExpr); ok && c.IsNull && c.TypeOID == UNKNOWNOID {
-			return &NullTestExpr{Arg: side[1], IsNull: isNot}, nil
+			return &NullTestExpr{Arg: side[1], IsNull: isNot, FromDistinct: true}, nil
 		}
 	}
 	out, err := ac.distinct(left, right)

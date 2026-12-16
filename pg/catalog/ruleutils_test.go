@@ -636,11 +636,6 @@ func TestRuleutilsLockingClauseDeparse(t *testing.T) {
 			&LockingClauseQ{Strength: LockForUpdate, WaitPolicy: LockWaitSkip},
 			"FOR UPDATE SKIP LOCKED",
 		},
-		{
-			"for_update_of_table",
-			&LockingClauseQ{Strength: LockForUpdate, Tables: []string{"t1"}},
-			"FOR UPDATE OF t1",
-		},
 	}
 
 	for _, tt := range tests {

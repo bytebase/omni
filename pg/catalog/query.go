@@ -346,6 +346,9 @@ func (b *BoolExprQ) exprCollation() uint32 { return 0 }
 type NullTestExpr struct {
 	Arg    AnalyzedExpr
 	IsNull bool // true=IS NULL, false=IS NOT NULL
+	// FromDistinct marks IS [NOT] DISTINCT FROM NULL, which asks of a row
+	// whether it is null and not whether its fields are.
+	FromDistinct bool
 }
 
 func (n *NullTestExpr) exprType() uint32      { return BOOLOID }
@@ -1463,7 +1466,7 @@ const (
 type LockingClauseQ struct {
 	Strength   LockClauseStrength
 	WaitPolicy LockWaitPolicy
-	Tables     []string // table names (empty = all tables)
+	Tables     []int // range table indexes of those after OF (empty = all tables)
 }
 
 // isPolymorphic returns true if the given OID is a polymorphic pseudo-type.

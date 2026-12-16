@@ -566,7 +566,7 @@ func (ac *analyzeCtx) transformLocking(list *nodes.List) error {
 					return &Error{Code: CodeFeatureNotSupported, Message: "FOR UPDATE/SHARE cannot be applied to " + refused}
 				}
 			}
-			lcq.Tables = append(lcq.Tables, rv.Relname)
+			lcq.Tables = append(lcq.Tables, i)
 		}
 		q.LockingClauses = append(q.LockingClauses, lcq)
 	}

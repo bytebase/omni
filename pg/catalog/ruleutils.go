@@ -1389,7 +1389,13 @@ func (d *deparseCtx) getSQLSyntaxCall(f *FuncCallExpr) bool {
 		if !ok {
 			return false
 		}
-		form = "EXTRACT(" + field.Value + " FROM %2)"
+		d.buf.WriteString("EXTRACT(")
+		if quoteIdentifier(field.Value) == field.Value {
+			d.buf.WriteString(field.Value)
+		} else {
+			simpleQuoteLiteral(d.buf, field.Value)
+		}
+		form = " FROM %2)"
 	case "is_normalized", "normalize":
 		kind := ""
 		if n == 2 {
@@ -1690,9 +1696,15 @@ func (d *deparseCtx) getNullTest(n *NullTestExpr) {
 		d.buf.WriteByte('(')
 	}
 	d.getRuleExprParen(n.Arg, true, n)
-	if n.IsNull {
+	row := n.FromDistinct && (n.Arg.exprType() == RECORDOID || d.catalog.typeRelation(d.catalog.getBaseType(n.Arg.exprType())) != nil)
+	switch {
+	case row && n.IsNull:
+		d.buf.WriteString(" IS NOT DISTINCT FROM NULL")
+	case row:
+		d.buf.WriteString(" IS DISTINCT FROM NULL")
+	case n.IsNull:
 		d.buf.WriteString(" IS NULL")
-	} else {
+	default:
 		d.buf.WriteString(" IS NOT NULL")
 	}
 	if !d.prettyParen {
@@ -3470,11 +3482,11 @@ func (d *deparseCtx) getLockingClause(lc *LockingClauseQ) {
 	}
 	if len(lc.Tables) > 0 {
 		d.buf.WriteString(" OF ")
-		for i, t := range lc.Tables {
+		for i, idx := range lc.Tables {
 			if i > 0 {
 				d.buf.WriteString(", ")
 			}
-			d.buf.WriteString(quoteIdentifier(t))
+			d.buf.WriteString(quoteIdentifier(d.rteRefName(d.query, d.query.RangeTable[idx])))
 		}
 	}
 	switch lc.WaitPolicy {
