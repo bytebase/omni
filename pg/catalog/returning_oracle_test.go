@@ -77,18 +77,6 @@ var returningScripts = []struct{ name, sql string }{
 	{"rule_insert_on_conflict", "CREATE RULE r AS ON UPDATE TO v DO INSTEAD INSERT INTO t VALUES (new.a, new.b) ON CONFLICT DO NOTHING RETURNING old.a, new.b"},
 }
 
-// returningTextGaps are the scripts whose RETURNING list the catalog prints
-// otherwise than PostgreSQL 18 stores it, with the catalog's print. An entry
-// fails once the catalog prints otherwise.
-var returningTextGaps = map[string]string{
-	// A whole-row reference prints bare, as the catalog prints the target's
-	// (RETURNING t, where ruleutils prints t.*::t AS t); it reads the same.
-	"whole_row": "function f RETURNING old;",
-	// A column of a JOIN's USING alias prints by the alias, as written,
-	// where ruleutils prints it through the join input it comes from (x.b).
-	"using_alias_old": "function f RETURNING old.b;",
-}
-
 // TestReturningOldNewMatchPostgres holds the catalog at PG18 to the pg18
 // pin. Each script is refused with PostgreSQL's SQLSTATE, or leaves the
 // functions and rules PostgreSQL stores, compared by the RETURNING list
@@ -110,7 +98,7 @@ func TestReturningOldNewMatchPostgres(t *testing.T) {
 				return
 			}
 			stored := o.returningLists(t)
-			checkReturningLists(t, returningTextGaps, tc.name, catalogReturningLists(c), stored)
+			checkReturningLists(t, catalogReturningLists(c), stored)
 			migration := GenerateMigration(NewWithVersion(PG18), c, Diff(NewWithVersion(PG18), c)).SQL()
 			if err := o.run(t, migration); err != nil {
 				t.Fatalf("PostgreSQL refuses the catalog's DDL: %v\n%s", err, migration)
@@ -139,25 +127,14 @@ func TestReturningOldNewMatchPostgres17(t *testing.T) {
 				t.Fatalf("omni: %s (%v), postgres: %s (%v)", got, omniErr, want, pgErr)
 			}
 			if want == "ok" {
-				checkReturningLists(t, returningTextGaps, tc.name, catalogReturningLists(c), o.returningLists(t))
+				checkReturningLists(t, catalogReturningLists(c), o.returningLists(t))
 			}
 		})
 	}
 }
 
-// checkReturningLists compares the catalog's RETURNING lists with those
-// PostgreSQL stores, unless gaps lists the script.
-func checkReturningLists(t *testing.T, gaps map[string]string, name string, omni, stored []string) {
+func checkReturningLists(t *testing.T, omni, stored []string) {
 	t.Helper()
-	if gap, ok := gaps[name]; ok {
-		switch {
-		case slices.Equal(omni, stored):
-			t.Errorf("the text gaps list %s, and the catalog now prints what PostgreSQL stores: remove the entry", name)
-		case strings.Join(omni, "\n") != gap:
-			t.Errorf("the text gaps record the catalog printing %q, and it prints %q; PostgreSQL stores %q", gap, omni, stored)
-		}
-		return
-	}
 	if !slices.Equal(omni, stored) {
 		t.Errorf("RETURNING lists:\nomni:     %q\npostgres: %q", omni, stored)
 	}

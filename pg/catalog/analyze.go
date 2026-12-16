@@ -122,10 +122,6 @@ func (ac *analyzeCtx) analyzeSetOp(stmt *nodes.SelectStmt) (*Query, error) {
 			rte.Expr = coerced
 		}
 
-		// Align right branch column names with left branch.
-		// PG does this via the resultDesc mechanism in the deparser.
-		rte.ResName = lte.ResName
-
 		// Top-level target entry with the common type, standing for column
 		// i+1 of both branches. Never shown by the deparser.
 		var coll uint32
@@ -285,8 +281,10 @@ func (ac *analyzeCtx) analyzeSelect(stmt *nodes.SelectStmt) (*Query, error) {
 	if stmt == nil {
 		return nil, fmt.Errorf("NULL select statement")
 	}
-	if stmt.IntoClause != nil && ac.parent != nil && ac.strict() {
-		return nil, &Error{Code: CodeSyntaxError, Message: "SELECT ... INTO is not allowed here"}
+	if ac.parent != nil && ac.strict() {
+		if err := refuseInto(stmt); err != nil {
+			return nil, err
+		}
 	}
 	if stmt.Op != nodes.SETOP_NONE {
 		return ac.analyzeSetOp(stmt)
@@ -300,18 +298,9 @@ func (ac *analyzeCtx) analyzeSelect(stmt *nodes.SelectStmt) (*Query, error) {
 	ac.nameWindows(stmt.WindowClause)
 	if stmt.FromClause != nil {
 		for _, item := range stmt.FromClause.Items {
-			jn, err := ac.transformFromClauseItem(item)
-			if err != nil {
+			if err := ac.addFromItem(item); err != nil {
 				return nil, err
 			}
-			if q.JoinTree != nil {
-				if err := ac.checkFromConflicts(q.JoinTree.FromList, []JoinNode{jn}); err != nil {
-					return nil, err
-				}
-			} else {
-				q.JoinTree = &JoinTree{}
-			}
-			q.JoinTree.FromList = append(q.JoinTree.FromList, jn)
 		}
 	}
 	if stmt.ValuesLists != nil {
@@ -372,21 +361,10 @@ func (ac *analyzeCtx) analyzeSelect(stmt *nodes.SelectStmt) (*Query, error) {
 		return nil, err
 	}
 
-	// An output column that is still of no type is text, except in an arm of
-	// a set operation, whose other arm may give it one.
-	// pg: src/backend/parser/parse_target.c — resolveTargetListUnknowns
-	if ac.parent == nil || !ac.parent.setOp {
-		for _, te := range q.TargetList {
-			if te.ResJunk || te.Expr.exprType() != UNKNOWNOID {
-				continue
-			}
-			switch v := te.Expr.(type) {
-			case *ConstExpr:
-				v.TypeOID = TEXTOID
-			case *ParamExpr:
-				v.ParamType = TEXTOID
-			}
-		}
+	// A set operation's other arm, or the column an INSERT sets, may give a
+	// column of no type one.
+	if !ac.insertSource && (ac.parent == nil || !ac.parent.setOp) {
+		resolveUnknownTargets(q.TargetList)
 	}
 	if err := ac.transformLocking(stmt.LockingClause); err != nil {
 		return nil, err
@@ -493,8 +471,8 @@ type analyzeCtx struct {
 	domainBaseTypMod    int32        // base type modifier for domain VALUE keyword
 	domainBaseCollation uint32       // base type collation for domain VALUE keyword
 	opts                AnalyzeOptions
-	onNamespace         []JoinNode         // while analyzing a JOIN's ON condition, the join's two inputs
-	onVisible           map[int]bool       // the range table entries of onNamespace, built by visibleRTEs when first asked
+	scope               []JoinNode         // when not nil, the only FROM items an expression sees: a join's two inputs in its ON condition, or what see chose
+	scopeVisible        map[int]bool       // the range table entries of scope, built by sees when first asked
 	windowDefs          []*nodes.WindowDef // the definitions of the query's WindowClause
 	recursive           *CommonTableExprQ  // the recursive WITH item whose UNION this context analyzes
 
@@ -511,11 +489,12 @@ type analyzeCtx struct {
 	// one (tableoid in a CHECK).
 	systemColumns bool
 
-	setOp       bool        // the level of a set operation
-	noCTEs      bool        // the level of a set operation with no WITH clause
-	cteParent   *analyzeCtx // the level lookupCTE searches after this one
-	outerCols   *analyzeCtx // the level findColumnRef searches for a column this one lacks, or nil
-	outerColsUp int         // how many levels up outerCols is
+	setOp        bool        // the level of a set operation
+	insertSource bool        // the query an INSERT takes its rows from
+	noCTEs       bool        // the level of a set operation with no WITH clause
+	cteParent    *analyzeCtx // the level lookupCTE searches after this one
+	outerCols    *analyzeCtx // the level findColumnRef searches for a column this one lacks, or nil
+	outerColsUp  int         // how many levels up outerCols is
 }
 
 // subContext returns the context of a query nested in ac. A query in FROM
@@ -544,6 +523,42 @@ func (ac *analyzeCtx) subContext(disallowParentCols bool) *analyzeCtx {
 	}
 	sub.outerCols, sub.outerColsUp = cols, up
 	return sub
+}
+
+// resolveUnknownTargets makes each output column of no type text.
+//
+// pg: src/backend/parser/parse_target.c — resolveTargetListUnknowns
+func resolveUnknownTargets(list []*TargetEntry) {
+	for _, te := range list {
+		if te.ResJunk || te.Expr.exprType() != UNKNOWNOID {
+			continue
+		}
+		switch v := te.Expr.(type) {
+		case *ConstExpr:
+			v.TypeOID = TEXTOID
+		case *ParamExpr:
+			v.ParamType = TEXTOID
+		}
+	}
+}
+
+// addFromItem analyzes an item of the query's FROM clause and adds it.
+//
+// pg: src/backend/parser/parse_clause.c — transformFromClause
+func (ac *analyzeCtx) addFromItem(n nodes.Node) error {
+	jn, err := ac.transformFromClauseItem(n)
+	if err != nil {
+		return err
+	}
+	if ac.query.JoinTree == nil {
+		ac.query.JoinTree = &JoinTree{}
+	}
+	from := &ac.query.JoinTree.FromList
+	if err := ac.checkFromConflicts(append(ac.ruleRows(), *from...), []JoinNode{jn}); err != nil {
+		return err
+	}
+	*from = append(*from, jn)
+	return nil
 }
 
 // transformFromClauseItem processes a FROM clause item.
@@ -663,15 +678,17 @@ func (ac *analyzeCtx) transformRangeVar(rv *nodes.RangeVar) (JoinNode, error) {
 		}
 	}
 
-	_, rel, err := ac.catalog.findRelation(rv.Schemaname, rv.Relname)
+	rel, err := ac.catalog.readRangeVar(rv)
 	if err != nil {
-		seq, seqErr := ac.catalog.findSequence(rv.Schemaname, rv.Relname)
-		if seqErr != nil || seq == nil {
-			return nil, err
-		}
-		rel = seq.relation()
+		return nil, err
 	}
+	return ac.addTable(rel, rv)
+}
 
+// addTable enters the relation rv names in the range table.
+//
+// pg: src/backend/parser/parse_relation.c — addRangeTableEntry
+func (ac *analyzeCtx) addTable(rel *Relation, rv *nodes.RangeVar) (*RangeTableRef, error) {
 	alias := ""
 	if rv.Alias != nil {
 		alias = rv.Alias.Aliasname
@@ -703,6 +720,7 @@ func (ac *analyzeCtx) transformRangeVar(rv *nodes.RangeVar) (JoinNode, error) {
 	rtIdx := len(ac.query.RangeTable)
 	rte := &RangeTableEntry{
 		Kind:          RTERelation,
+		drops:         len(rel.droppedAttNums),
 		RelOID:        rel.OID,
 		RelName:       rv.Relname,
 		SchemaName:    rv.Schemaname,
@@ -843,10 +861,10 @@ func (ac *analyzeCtx) transformJoinExpr(je *nodes.JoinExpr) (JoinNode, error) {
 	case je.Quals != nil:
 		// The ON condition sees the columns of the join's two inputs.
 		// pg: src/backend/parser/parse_clause.c — transformJoinOnClause
-		outer, outerVisible := ac.onNamespace, ac.onVisible
-		ac.onNamespace, ac.onVisible = []JoinNode{left, right}, nil
+		outer, outerVisible := ac.scope, ac.scopeVisible
+		ac.scope, ac.scopeVisible = []JoinNode{left, right}, nil
 		quals, err = ac.transformCondition(je.Quals, clauseJoin, "JOIN/ON")
-		ac.onNamespace, ac.onVisible = outer, outerVisible
+		ac.scope, ac.scopeVisible = outer, outerVisible
 		if err != nil {
 			return nil, err
 		}
@@ -1793,12 +1811,12 @@ func (ac *analyzeCtx) expandStar(cr *nodes.ColumnRef, startIdx int) ([]*TargetEn
 	var entries []*TargetEntry
 	hasSource := false
 
-	if tableName == "" && ac.query.JoinTree != nil {
+	if from := ac.fromItems(); tableName == "" && from != nil {
 		// Unqualified *: walk the join tree so that JOIN USING deduplication
 		// is respected. Each top-level FROM item contributes its columns;
 		// for JoinExprNode the RTE already has the correct (deduplicated) list.
-		hasSource = len(ac.query.JoinTree.FromList) > 0
-		for _, jn := range ac.query.JoinTree.FromList {
+		hasSource = len(from) > 0
+		for _, jn := range from {
 			ac.expandStarFromJoinNode(jn, &entries, startIdx)
 		}
 	} else {
@@ -1811,6 +1829,11 @@ func (ac *analyzeCtx) expandStar(cr *nodes.ColumnRef, startIdx int) ([]*TargetEn
 					continue
 				}
 				reached = n
+			} else if rte.qualifiedOnly {
+				continue
+			}
+			if !ac.sees(rtIdx) {
+				continue
 			}
 			if rte.Kind == RTEJoin && rte.Alias == "" && (tableName == "" || rte.JoinUsingAlias != tableName) {
 				continue
@@ -1819,7 +1842,7 @@ func (ac *analyzeCtx) expandStar(cr *nodes.ColumnRef, startIdx int) ([]*TargetEn
 				if rte.Kind != RTERelation || rte.Alias != "" {
 					continue
 				}
-				rel := ac.catalog.relationByOID[rte.RelOID]
+				rel := ac.catalog.rteRelation(rte)
 				if rel == nil || rel.Schema == nil || rel.Schema.Name != schemaName {
 					continue
 				}
@@ -1959,6 +1982,11 @@ func (ac *analyzeCtx) transformExpr(n nodes.Node) (AnalyzedExpr, error) {
 		}
 	case *nodes.MergeSupportFunc:
 		// pg: src/backend/parser/parse_expr.c — transformMergeSupportFunc
+		for level := ac; level != nil; level = level.parent {
+			if level.clause == clauseReturning && level.query.DML.Command == nodes.CMD_MERGE {
+				return &MergeActionExprQ{}, nil
+			}
+		}
 		return nil, &Error{
 			Code:    CodeSyntaxError,
 			Message: "MERGE_ACTION() can only be used in the RETURNING list of a MERGE command",
@@ -2140,18 +2168,17 @@ func (ac *analyzeCtx) inferredAt(v *VarExpr) bool {
 	return ctx.query.RangeTable[v.RangeIdx].inferredColumn(v.AttNum)
 }
 
-// visibleRTEs returns the range table entries visible at this query level,
-// or nil when all are: within an ON condition, only the join's inputs. The
-// set is built once per ON condition, not once per column the condition
-// names: in a left-deep chain of joins each ON condition sees every table
-// before it.
+// sees reports whether an expression here may refer to range table entry i:
+// to any the query has so far, or in a scope only to the scope's. The set is
+// built once per ON condition, not once per column the condition names: in a
+// left-deep chain of joins each ON condition sees every table before it.
 //
 // pg: src/backend/parser/parse_clause.c — transformJoinOnClause
-func (ac *analyzeCtx) visibleRTEs() map[int]bool {
-	if ac.onNamespace == nil {
-		return nil
+func (ac *analyzeCtx) sees(i int) bool {
+	if ac.scope == nil {
+		return !ac.query.RangeTable[i].hidden
 	}
-	if ac.onVisible == nil {
+	if ac.scopeVisible == nil {
 		visible := map[int]bool{}
 		var add func(jn JoinNode)
 		add = func(jn JoinNode) {
@@ -2164,20 +2191,40 @@ func (ac *analyzeCtx) visibleRTEs() map[int]bool {
 				add(n.Right)
 			}
 		}
-		for _, jn := range ac.onNamespace {
+		for _, jn := range ac.scope {
 			add(jn)
 		}
-		ac.onVisible = visible
+		ac.scopeVisible = visible
 	}
-	return ac.onVisible
+	return ac.scopeVisible[i]
+}
+
+// see makes items the only ones the expressions that follow see.
+//
+// pg: src/backend/parser/parse_clause.c — p_namespace
+func (ac *analyzeCtx) see(items ...JoinNode) {
+	ac.scope = append([]JoinNode{}, items...)
+	ac.scopeVisible = nil
+}
+
+// fromItems returns the items a bare column name and * read.
+func (ac *analyzeCtx) fromItems() []JoinNode {
+	if ac.scope != nil {
+		return slices.DeleteFunc(slices.Clone(ac.scope), func(jn JoinNode) bool {
+			return ac.query.RangeTable[joinNodeRTIndex(jn)].qualifiedOnly
+		})
+	}
+	if ac.query.JoinTree != nil {
+		return ac.query.JoinTree.FromList
+	}
+	return nil
 }
 
 // hasVisibleAlias reports whether a range table entry visible at this level
 // has the reference name name.
 func (ac *analyzeCtx) hasVisibleAlias(name string) bool {
-	visible := ac.visibleRTEs()
 	for i, rte := range ac.query.RangeTable {
-		if _, ok := rte.refColumns(name); ok && (visible == nil || visible[i]) {
+		if _, ok := rte.refColumns(name); ok && ac.sees(i) {
 			return true
 		}
 	}
@@ -2189,10 +2236,9 @@ func (ac *analyzeCtx) hasVisibleAlias(name string) bool {
 // the only one. Within a JOIN's ON condition only the join's inputs count.
 // It reports ambiguous when more than one function could own the name.
 func (ac *analyzeCtx) addUnknownColumn(tableName, colName string) (v *VarExpr, ambiguous bool) {
-	inScope := ac.visibleRTEs()
 	idx := -1
 	for i, rte := range ac.query.RangeTable {
-		if !rte.UnknownColumns || (tableName != "" && rte.ERef != tableName) || (inScope != nil && !inScope[i]) {
+		if !rte.UnknownColumns || (tableName != "" && rte.ERef != tableName) || !ac.sees(i) {
 			continue
 		}
 		if idx >= 0 {
@@ -2227,7 +2273,7 @@ func (ac *analyzeCtx) usingJoinNames(idx int, colName string, extra ...JoinNode)
 		}
 		return false, false
 	}
-	roots := append(append([]JoinNode(nil), ac.onNamespace...), extra...)
+	roots := append(append([]JoinNode(nil), ac.scope...), extra...)
 	if ac.query.JoinTree != nil {
 		roots = append(roots, ac.query.JoinTree.FromList...)
 	}
@@ -2320,7 +2366,7 @@ func (ac *analyzeCtx) appendUnknownColumn(idx int, colName string, inferred bool
 		}
 		return false
 	}
-	roots := append(append([]JoinNode(nil), ac.onNamespace...), extra...)
+	roots := append(append([]JoinNode(nil), ac.scope...), extra...)
 	if ac.query.JoinTree != nil {
 		roots = append(roots, ac.query.JoinTree.FromList...)
 	}
@@ -2349,26 +2395,22 @@ func (ac *analyzeCtx) findColumnRef(tableName, colName string) (*VarExpr, error)
 	// level. Other FROM items are hidden, and the search goes on to the
 	// enclosing levels.
 	// pg: src/backend/parser/parse_clause.c — transformJoinOnClause
-	visible := ac.visibleRTEs()
-	inScope := func(i int) bool { return visible == nil || visible[i] }
-
-	fromItems := ac.onNamespace
-	if fromItems == nil && ac.query.JoinTree != nil {
-		fromItems = ac.query.JoinTree.FromList
-	}
-	if tableName == "" && len(fromItems) > 0 {
+	if tableName == "" {
 		var cands []*VarExpr
-		for _, jn := range fromItems {
+		for _, jn := range ac.fromItems() {
 			cands = append(cands, ac.findVarsInRTE(joinNodeRTIndex(jn), colName)...)
 		}
 		if len(cands) > 0 {
-			return ac.pickColumn(cands, colName, visible)
+			return ac.pickColumn(cands, colName)
 		}
 	}
 
 	var cands []*VarExpr
 	ownsTable := false
 	for rtIdx, rte := range ac.query.RangeTable {
+		if _, named := rte.refColumns(tableName); rte.hidden && (named || tableName == "" && slices.Contains(rte.ColNames, colName)) {
+			return nil, &Error{Code: CodeInvalidColumnReference, Message: fmt.Sprintf("invalid reference to FROM-clause entry for table %q", rte.ERef)}
+		}
 		reached := len(rte.ColNames)
 		if tableName != "" {
 			n, ok := rte.refColumns(tableName)
@@ -2376,8 +2418,10 @@ func (ac *analyzeCtx) findColumnRef(tableName, colName string) (*VarExpr, error)
 				continue
 			}
 			reached = n
+		} else if rte.qualifiedOnly {
+			continue
 		}
-		if !inScope(rtIdx) {
+		if !ac.sees(rtIdx) {
 			continue
 		}
 		ownsTable = tableName != ""
@@ -2404,7 +2448,7 @@ func (ac *analyzeCtx) findColumnRef(tableName, colName string) (*VarExpr, error)
 		cands = append(cands, inTable...)
 	}
 	if len(cands) > 0 {
-		return ac.pickColumn(cands, colName, visible)
+		return ac.pickColumn(cands, colName)
 	}
 	// A table name this level has is this level's, even when the column is
 	// missing: it shadows an enclosing level's table of the same name.
@@ -2416,7 +2460,7 @@ func (ac *analyzeCtx) findColumnRef(tableName, colName string) (*VarExpr, error)
 	var found *VarExpr
 	if tableName == "" {
 		for rtIdx, rte := range ac.query.RangeTable {
-			if !inScope(rtIdx) {
+			if !ac.sees(rtIdx) {
 				continue
 			}
 			if v := ac.makeWholeRowVar(rtIdx, rte, colName); v != nil {
@@ -2466,7 +2510,7 @@ func (ac *analyzeCtx) findColumnRef(tableName, colName string) (*VarExpr, error)
 // are ambiguous. With only inferred candidates, the name is also ambiguous
 // while another visible function whose columns are unknown lacks it but
 // could have it, as it is before either has gained the column.
-func (ac *analyzeCtx) pickColumn(cands []*VarExpr, colName string, visible map[int]bool) (*VarExpr, error) {
+func (ac *analyzeCtx) pickColumn(cands []*VarExpr, colName string) (*VarExpr, error) {
 	var concrete []*VarExpr
 	owners := map[int]bool{}
 	for _, v := range cands {
@@ -2480,7 +2524,7 @@ func (ac *analyzeCtx) pickColumn(cands []*VarExpr, colName string, visible map[i
 		cands = concrete
 	} else {
 		for i, rte := range ac.query.RangeTable {
-			if rte.UnknownColumns && !owners[i] && !slices.Contains(rte.ColNames, colName) && (visible == nil || visible[i]) {
+			if rte.UnknownColumns && !owners[i] && !slices.Contains(rte.ColNames, colName) && ac.sees(i) {
 				return nil, errAmbiguousColumn(colName)
 			}
 		}
@@ -2578,7 +2622,7 @@ func (ac *analyzeCtx) systemColumnVar(rtIdx int, name string) *VarExpr {
 	if rte.Kind != RTERelation || slices.Contains(rte.ColNames, name) {
 		return nil
 	}
-	rel := ac.catalog.relationByOID[rte.RelOID]
+	rel := ac.catalog.rteRelation(rte)
 	if rel != nil && len(rte.ColNames) == visibleColumns(rel) {
 		for i := len(rte.ColNames); i < len(rel.Columns); i++ {
 			if col := rel.Columns[i]; col.Name == name {
@@ -2619,7 +2663,7 @@ func (ac *analyzeCtx) makeWholeRowVar(rtIdx int, rte *RangeTableEntry, name stri
 		return v
 	}
 	if rte.Kind == RTERelation && rte.ERef == name {
-		rel := ac.catalog.relationByOID[rte.RelOID]
+		rel := ac.catalog.rteRelation(rte)
 		if rel != nil && rel.RowTypeOID != 0 {
 			return &VarExpr{
 				RangeIdx: rtIdx,
@@ -2627,6 +2671,9 @@ func (ac *analyzeCtx) makeWholeRowVar(rtIdx int, rte *RangeTableEntry, name stri
 				TypeOID:  rel.RowTypeOID,
 				TypeMod:  -1,
 			}
+		}
+		if rel != nil && rel.OID < FirstNormalObjectId {
+			return &VarExpr{RangeIdx: rtIdx, TypeOID: RECORDOID, TypeMod: -1}
 		}
 	}
 	if rte.Kind == RTERelation || rte.ERef != name || rte.UnknownColumns {
@@ -2699,18 +2746,16 @@ func (ac *analyzeCtx) resolveWholeRowStar(prefix []nodes.Node) (*VarExpr, error)
 	default:
 		return nil, &Error{Code: CodeSyntaxError, Message: "improper qualified name (too many dotted names)"}
 	}
-	visible := ac.visibleRTEs()
-	inScope := func(i int) bool { return visible == nil || visible[i] }
 	var found *VarExpr
 	for rtIdx, rte := range ac.query.RangeTable {
-		if !inScope(rtIdx) || rte.ERef != relName {
+		if !ac.sees(rtIdx) || rte.ERef != relName {
 			continue
 		}
 		if schemaName != "" {
 			if rte.Kind != RTERelation || rte.Alias != "" {
 				continue
 			}
-			rel := ac.catalog.relationByOID[rte.RelOID]
+			rel := ac.catalog.rteRelation(rte)
 			if rel == nil || rel.Schema == nil || rel.Schema.Name != schemaName {
 				continue
 			}
@@ -2863,12 +2908,39 @@ func parseBitStringLiteral(bsval string) (string, error) {
 	}
 }
 
+// castByName returns the type a call of one argument casts it to, or 0: one
+// named as the function, which the argument has no conversion function to.
+//
+// pg: src/backend/parser/parse_func.c — func_get_detail (FUNCDETAIL_COERCION)
+func (c *Catalog) castByName(name *nodes.List, arg AnalyzedExpr) uint32 {
+	if _, named := arg.(*NamedArgExprQ); named {
+		return 0
+	}
+	typ, _, err := c.resolveTypeName(&nodes.TypeName{Names: name, Typemod: -1})
+	if err != nil || c.typeRelation(typ) != nil {
+		return 0
+	}
+	from := arg.exprType()
+	if from == UNKNOWNOID {
+		return typ
+	}
+	switch path, _ := c.FindCoercionPathway(from, typ, 'e'); path {
+	case CoercionRelabel:
+		return typ
+	case CoercionIO:
+		// A row is not made text by a name that could be one of its fields.
+		if from != RECORDOID && c.typeRelation(c.getBaseType(from)) == nil || c.typeByOID[typ].Category != 'S' {
+			return typ
+		}
+	}
+	return 0
+}
+
 // transformFuncCall transforms a function call.
 //
 // pg: src/backend/parser/parse_func.c — ParseFuncOrColumn
 func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error) {
 	fSchema, funcName := qualifiedName(fc.Funcname)
-	funcName = strings.ToLower(funcName)
 
 	// Transform arguments.
 	srfs := ac.srfs
@@ -2953,9 +3025,18 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 
 	// Resolve function along routine search_path (excluding implicit pg_temp).
 	procs := ac.catalog.filterProcsBySearchPath(fSchema, ac.catalog.procByName[funcName])
+	plain := !fc.AggStar && !fc.AggDistinct && !fc.AggWithinGroup && !fc.FuncVariadic && fc.AggOrder == nil && fc.AggFilter == nil && fc.Over == nil
+	if plain && len(args) == 1 && !slices.ContainsFunc(procs, func(p *BuiltinProc) bool { return slices.Equal(p.ArgTypes, argTypes) }) {
+		if typ := ac.catalog.castByName(fc.Funcname, args[0]); typ != 0 {
+			return ac.castExpr(args[0], typ, 'e')
+		}
+	}
 	if len(procs) == 0 {
 		if ac.opts.OpaqueUnknownFunctions {
 			return ac.opaqueFuncCall(fc, funcName, args, nDirect, aggOrder, aggFilter)
+		}
+		if fSchema != "" {
+			funcName = fSchema + "." + funcName
 		}
 		return nil, errUndefinedFunction(funcName, argTypes)
 	}
@@ -3594,7 +3675,7 @@ func (ac *analyzeCtx) transformTypeCast(tc *nodes.TypeCast) (AnalyzedExpr, error
 
 	// If the argument is a NULL constant, directly change its type rather than
 	// wrapping in a coercion node. PG does this in coerce_type() for Const nodes.
-	if c, ok := arg.(*ConstExpr); ok && c.IsNull {
+	if c, ok := arg.(*ConstExpr); ok && c.IsNull && c.TypeOID == UNKNOWNOID && ac.catalog.getBaseType(targetOID) == targetOID {
 		return &ConstExpr{
 			TypeOID: targetOID,
 			TypeMod: targetTypMod,
@@ -3659,7 +3740,7 @@ func (ac *analyzeCtx) castExpr(expr AnalyzedExpr, target uint32, format byte) (A
 	c, from := ac.catalog, expr.exprType()
 	if from == RECORDOID && target != RECORDOID {
 		if rel := c.typeRelation(target); rel != nil {
-			return ac.coerceRecordToComplex(expr, target, rel)
+			return ac.coerceRecordToComplex(expr, target, rel, 'e')
 		}
 	}
 	if from != UNKNOWNOID && (target != RECORDOID || !c.IsBinaryCoercible(from, RECORDOID)) {
@@ -3675,7 +3756,7 @@ func (ac *analyzeCtx) castExpr(expr AnalyzedExpr, target uint32, format byte) (A
 // of a whole-row reference are known.
 //
 // pg: src/backend/parser/parse_coerce.c — coerce_record_to_complex
-func (ac *analyzeCtx) coerceRecordToComplex(arg AnalyzedExpr, targetOID uint32, rel *Relation) (AnalyzedExpr, error) {
+func (ac *analyzeCtx) coerceRecordToComplex(arg AnalyzedExpr, targetOID uint32, rel *Relation, format byte) (AnalyzedExpr, error) {
 	refuse := func(detail string) error {
 		return &Error{Code: CodeCannotCoerce, Message: fmt.Sprintf("cannot cast type record to %s%s", ac.catalog.typeName(targetOID), detail)}
 	}
@@ -3711,8 +3792,7 @@ func (ac *analyzeCtx) coerceRecordToComplex(arg AnalyzedExpr, targetOID uint32, 
 		}
 		fields[i] = field
 	}
-	arg = &RowExprQ{Args: fields, ResultType: row.ResultType}
-	return &RelabelExpr{Arg: arg, ResultType: targetOID, TypeMod: -1, Format: 'e'}, nil
+	return &RowExprQ{Args: fields, ResultType: targetOID, CastFormat: format}, nil
 }
 
 // transformBoolExpr transforms AND/OR/NOT expressions.
@@ -4035,6 +4115,14 @@ func (ac *analyzeCtx) analyzeSubSelect(stmt *nodes.SelectStmt) (*Query, error) {
 }
 
 func (ac *analyzeCtx) analyzeSubSelectWithOptions(stmt *nodes.SelectStmt, disallowParentCols bool) (*Query, error) {
+	if rule := ac.ruleRows(); disallowParentCols && len(rule) > 0 {
+		// A rule's OLD and NEW are not among the FROM items, whose columns
+		// take LATERAL to read.
+		scope := ac.scope
+		ac.see(rule...)
+		defer func() { ac.scope, ac.scopeVisible = scope, nil }()
+		disallowParentCols = false
+	}
 	return ac.subContext(disallowParentCols).analyzeSelect(stmt)
 }
 
@@ -4698,6 +4786,86 @@ func (ac *analyzeCtx) transformRowExpr(re *nodes.RowExpr) (AnalyzedExpr, error) 
 	return out, nil
 }
 
+// subscriptRun returns the subscripts that start at item i of an indirection
+// and follow each other, which are one reference, or nil when i continues
+// one.
+//
+// pg: src/backend/parser/parse_expr.c — transformIndirection
+func subscriptRun(items []nodes.Node, i int) []*nodes.A_Indices {
+	if i > 0 {
+		if _, ok := items[i-1].(*nodes.A_Indices); ok {
+			return nil
+		}
+	}
+	var run []*nodes.A_Indices
+	for _, item := range items[i:] {
+		idx, ok := item.(*nodes.A_Indices)
+		if !ok {
+			break
+		}
+		run = append(run, idx)
+	}
+	return run
+}
+
+// transformSubscripts analyzes the subscripts of a reference to a container,
+// and returns them with the type the reference has: an integer each for an
+// array, text or an integer for jsonb. Another type reads what it likes.
+//
+// pg: src/backend/parser/parse_node.c — transformContainerSubscripts
+// pg: src/backend/utils/adt/arraysubs.c — array_subscript_transform
+// pg: src/backend/utils/adt/jsonbsubs.c — jsonb_subscript_transform
+func (ac *analyzeCtx) transformSubscripts(run []*nodes.A_Indices, container uint32) ([]SubscriptQ, uint32, error) {
+	c := ac.catalog
+	typ := c.getBaseType(container)
+	elem := c.getArrayElementType(typ)
+	if t := c.typeByOID[typ]; elem == 0 && t != nil && t.Subscript == 0 && typ != UNKNOWNOID && ac.strict() {
+		return nil, 0, errDatatypeMismatch(fmt.Sprintf("cannot subscript type %s because it does not support subscripting", c.typeName(container)))
+	}
+	sliced := slices.ContainsFunc(run, func(idx *nodes.A_Indices) bool { return idx.IsSlice })
+	if sliced && typ == JSONBOID && ac.strict() {
+		return nil, 0, errDatatypeMismatch("jsonb subscript does not support slices")
+	}
+	one := func(n nodes.Node) (AnalyzedExpr, error) {
+		if n == nil {
+			return nil, nil
+		}
+		expr, err := ac.transformExpr(n)
+		if err != nil || elem == 0 && typ != JSONBOID {
+			return expr, err
+		}
+		from, target := expr.exprType(), uint32(INT4OID)
+		if typ == JSONBOID && (from == UNKNOWNOID || !c.CanCoerce(from, INT4OID, 'i')) {
+			target = TEXTOID
+		}
+		out, err := c.coerceToTargetTypeWithFormat(expr, from, target, 'a', 'i')
+		if err != nil && !ac.strict() {
+			return expr, nil
+		}
+		return out, err
+	}
+	var out []SubscriptQ
+	for _, idx := range run {
+		s := SubscriptQ{IsSlice: sliced}
+		var err error
+		if s.Lower, err = one(idx.Lidx); err != nil {
+			return nil, 0, err
+		}
+		if s.Upper, err = one(idx.Uidx); err != nil {
+			return nil, 0, err
+		}
+		if sliced && !idx.IsSlice {
+			// A subscript among slices is one from the first element.
+			s.Lower = &ConstExpr{TypeOID: INT4OID, TypeMod: -1, Value: "1"}
+		}
+		out = append(out, s)
+	}
+	if elem == 0 || sliced {
+		return out, container, nil
+	}
+	return out, elem, nil
+}
+
 // transformIndirection transforms an A_Indirection node into either
 // a FieldSelectExprQ (for field access like rec.field) or a SubscriptingRefExpr
 // (for array subscript like arr[1]).
@@ -4714,52 +4882,18 @@ func (ac *analyzeCtx) transformIndirection(ind *nodes.A_Indirection) (AnalyzedEx
 		return result, nil
 	}
 
-	for _, item := range ind.Indirection.Items {
+	for i, item := range ind.Indirection.Items {
 		switch idx := item.(type) {
 		case *nodes.A_Indices:
-			// Array subscript: arr[expr] or arr[lower:upper]
-			containerType := result.exprType()
-			// Determine element type.
-			elemType := ac.catalog.getArrayElementType(containerType)
-			if elemType == 0 {
-				elemType = containerType // fallback
+			run := subscriptRun(ind.Indirection.Items, i)
+			if run == nil {
+				continue // read with the subscript before it
 			}
-
-			if idx.IsSlice {
-				// Slice: arr[lower:upper]
-				var lower, upper AnalyzedExpr
-				if idx.Lidx != nil {
-					lower, err = ac.transformExpr(idx.Lidx)
-					if err != nil {
-						return nil, err
-					}
-				}
-				if idx.Uidx != nil {
-					upper, err = ac.transformExpr(idx.Uidx)
-					if err != nil {
-						return nil, err
-					}
-				}
-				result = &SubscriptingRefExpr{
-					ContainerExpr:  result,
-					SubscriptExprs: []AnalyzedExpr{upper},
-					LowerExprs:     []AnalyzedExpr{lower},
-					ResultType:     containerType, // slice returns array type
-					IsSlice:        true,
-				}
-			} else {
-				// Simple subscript: arr[expr]
-				sub, err := ac.transformExpr(idx.Uidx)
-				if err != nil {
-					return nil, err
-				}
-				result = &SubscriptingRefExpr{
-					ContainerExpr:  result,
-					SubscriptExprs: []AnalyzedExpr{sub},
-					ResultType:     elemType,
-					IsSlice:        false,
-				}
+			ref := &SubscriptingRefExpr{ContainerExpr: result}
+			if ref.Subscripts, ref.ResultType, err = ac.transformSubscripts(run, result.exprType()); err != nil {
+				return nil, err
 			}
+			result = ref
 		case *nodes.String:
 			// Field access: rec.field — already handled as FieldSelectExprQ
 			fieldName := idx.Str
@@ -4958,9 +5092,8 @@ func (ac *analyzeCtx) analyzeCTEs(withClause *nodes.WithClause) error {
 	}
 
 	for _, cte := range items {
-		sub, ok := cte.Ctequery.(*nodes.SelectStmt)
-		if !ok {
-			return fmt.Errorf("CTE query is not a SELECT")
+		if _, reads := cte.Ctequery.(*nodes.SelectStmt); !reads && ac.parent != nil && ac.strict() {
+			return &Error{Code: CodeFeatureNotSupported, Message: "WITH clause containing a data-modifying statement must be at the top level"}
 		}
 		item := &CommonTableExprQ{Name: cte.Ctename, Materialized: cte.Ctematerialized, analyzing: true}
 		if cte.Aliascolnames != nil {
@@ -4975,7 +5108,7 @@ func (ac *analyzeCtx) analyzeCTEs(withClause *nodes.WithClause) error {
 			child.recursive = item
 			q.CTEList = append(q.CTEList, item)
 		}
-		full, err := child.analyzeSelect(sub)
+		full, err := child.analyzeStmt(cte.Ctequery)
 		if err != nil {
 			return err
 		}
@@ -5030,12 +5163,12 @@ func cteColumnType(te *TargetEntry) uint32 {
 }
 
 func validateCTEAliasCount(name string, aliases []string, query *Query) error {
-	if len(aliases) == 0 || query == nil || len(aliases) <= len(query.TargetList) {
+	if len(aliases) == 0 || query == nil || len(aliases) <= len(query.output()) {
 		return nil
 	}
 	return &Error{
 		Code:    CodeInvalidColumnReference,
-		Message: fmt.Sprintf("WITH query %q has %d columns available but %d columns specified", name, len(query.TargetList), len(aliases)),
+		Message: fmt.Sprintf("WITH query %q has %d columns available but %d columns specified", name, len(query.output()), len(aliases)),
 	}
 }
 
@@ -5061,14 +5194,15 @@ func (ac *analyzeCtx) transformCTERef(cte *CommonTableExprQ, idx int, aliasNode 
 		eref = alias
 	}
 
-	colNames := make([]string, 0, len(subQuery.TargetList))
-	colTypes := make([]uint32, 0, len(subQuery.TargetList))
-	colTypMods := make([]int32, 0, len(subQuery.TargetList))
-	colCollations := make([]uint32, 0, len(subQuery.TargetList))
-	for i, te := range subQuery.TargetList {
-		if te.ResJunk {
-			continue
-		}
+	output := subQuery.output()
+	if subQuery.DML != nil && len(output) == 0 && ac.strict() {
+		return nil, &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("WITH query %q does not have a RETURNING clause", cteName)}
+	}
+	colNames := make([]string, 0, len(output))
+	colTypes := make([]uint32, 0, len(output))
+	colTypMods := make([]int32, 0, len(output))
+	colCollations := make([]uint32, 0, len(output))
+	for i, te := range output {
 		name := te.ResName
 		if i < len(cte.Aliases) {
 			name = cte.Aliases[i]
@@ -5259,6 +5393,13 @@ func (c *Catalog) coerceToTargetTypeWithFormat(expr AnalyzedExpr, srcType, targe
 		// wrapping in a coercion node, and the type's input function reads the
 		// literal now. A snapshot's literals have been read by the server.
 		if lit, ok := expr.(*ConstExpr); ok {
+			if base := c.getBaseType(targetType); base != targetType {
+				read, err := c.coerceToTargetTypeWithFormat(expr, srcType, base, context, format)
+				if err != nil {
+					return nil, err
+				}
+				return &RelabelExpr{Arg: read, ResultType: targetType, TypeMod: -1, Format: format}, nil
+			}
 			if !lit.IsNull && !c.snapshot {
 				if err := c.validateLiteralForType(lit.Value, targetType); err != nil {
 					return nil, err
@@ -5268,11 +5409,19 @@ func (c *Catalog) coerceToTargetTypeWithFormat(expr AnalyzedExpr, srcType, targe
 			if targetType == BOOLOID && !lit.IsNull {
 				value = strconv.FormatBool(boolLiteral(value))
 			}
+			var relOID uint32
+			if targetType == REGCLASSOID && !lit.IsNull {
+				var err error
+				if relOID, err = c.regclassin(value); err != nil && !c.snapshot {
+					return nil, err
+				}
+			}
 			return &ConstExpr{
 				TypeOID: targetType,
 				TypeMod: -1,
 				IsNull:  lit.IsNull,
 				Value:   value,
+				RelOID:  relOID,
 			}, nil
 		}
 		if p, ok := expr.(*ParamExpr); ok {
@@ -5355,16 +5504,26 @@ func opRefOf(list *nodes.List) opRef {
 	return opRef{schema, name}
 }
 
-// operatorsIn returns the operators an operator named in schema can be, or one
-// without a schema.
+// operatorsIn returns those of ops in schema, or without one those in the
+// schemas of the search path, in its order.
+//
+// pg: src/backend/catalog/namespace.c — OpernameGetCandidates
 func (c *Catalog) operatorsIn(schema string, ops []*BuiltinOperator) []*BuiltinOperator {
+	schemas := []string{schema}
 	if schema == "" {
-		return c.filterOperatorsBySearchPath(ops)
+		schemas = schemas[:0]
+		for _, oid := range c.searchPathWithCatalog() {
+			if s := c.schemas[oid]; s != nil {
+				schemas = append(schemas, s.Name)
+			}
+		}
 	}
 	var out []*BuiltinOperator
-	for _, op := range ops {
-		if c.operatorSchema(op.OID) == schema {
-			out = append(out, op)
+	for _, name := range schemas {
+		for _, op := range ops {
+			if c.operatorSchema(op.OID) == name {
+				out = append(out, op)
+			}
 		}
 	}
 	return out
@@ -5379,27 +5538,6 @@ func (c *Catalog) operatorSchema(oid uint32) string {
 		return s.Name
 	}
 	return ""
-}
-
-func (c *Catalog) filterOperatorsBySearchPath(ops []*BuiltinOperator) []*BuiltinOperator {
-	if len(ops) == 0 || c.schemaByName["pg_temp"] == nil {
-		return ops
-	}
-	for _, name := range c.searchPath {
-		if isTempSchemaName(name) {
-			return ops
-		}
-	}
-	out := make([]*BuiltinOperator, 0, len(ops))
-	for _, op := range ops {
-		if op.OID >= FirstNormalObjectId {
-			if sc := c.schemas[c.operatorSchemas[op.OID]]; sc != nil && isTempSchemaName(sc.Name) {
-				continue
-			}
-		}
-		out = append(out, op)
-	}
-	return out
 }
 
 // resolveOperator resolves an operator expression and returns the operator
@@ -6047,6 +6185,8 @@ func colNameOf(n nodes.Node) (string, int) {
 			return "overlaps", 2
 		}
 		return "", 0
+	case *nodes.MergeSupportFunc:
+		return "merge_action", 2
 	case *nodes.SubLink:
 		switch nodes.SubLinkType(v.SubLinkType) {
 		case nodes.EXISTS_SUBLINK:
@@ -6313,6 +6453,9 @@ type AnalyzeOptions struct {
 	// types of its parameters, $N has no others, and a name no column takes
 	// is one of them.
 	fn *sqlFnParams
+	// rule is the relation of the rule whose action is analyzed, whose OLD
+	// and NEW the query an INSERT takes its rows from reads too.
+	rule *Relation
 }
 
 // AnalyzeSelectStmtWithOptions is AnalyzeSelectStmt with the relaxations
@@ -6525,6 +6668,7 @@ func (c *Catalog) AnalyzeDomainExpr(expr nodes.Node, domainBaseTypeOID uint32, d
 func (c *Catalog) buildRelationRTE(rel *Relation) *RangeTableEntry {
 	rte := &RangeTableEntry{
 		Kind:    RTERelation,
+		drops:   len(rel.droppedAttNums),
 		RelOID:  rel.OID,
 		RelName: rel.Name,
 		ERef:    rel.Name,
@@ -6592,8 +6736,10 @@ func (ac *analyzeCtx) transformXmlExpr(xe *nodes.XmlExpr) (AnalyzedExpr, error) 
 		TypeMod:   -1,
 	}
 
-	// IS DOCUMENT returns boolean.
-	if xe.Op == nodes.IS_XMLSERIALIZE {
+	switch xe.Op {
+	case nodes.IS_DOCUMENT:
+		result.TypeOID = BOOLOID
+	case nodes.IS_XMLSERIALIZE:
 		if xe.Type != 0 {
 			result.TypeOID = uint32(xe.Type)
 		} else {
@@ -6715,7 +6861,7 @@ func (ac *analyzeCtx) transformRangeTableSampleItem(rts *nodes.RangeTableSample)
 		return nil, fmt.Errorf("TABLESAMPLE on non-table item")
 	}
 	rte := ac.query.RangeTable[rtRef.RTIndex]
-	if rel := ac.catalog.relationByOID[rte.RelOID]; ac.strict() && (rel == nil || rel.RelKind != 'r' && rel.RelKind != 'p' && rel.RelKind != 'm') {
+	if rel := ac.catalog.rteRelation(rte); ac.strict() && (rel == nil || rel.RelKind != 'r' && rel.RelKind != 'p' && rel.RelKind != 'm') {
 		return nil, &Error{Code: CodeFeatureNotSupported, Message: "TABLESAMPLE clause can only be applied to tables and materialized views"}
 	}
 	if err := ac.transformRangeTableSample(rts, rte); err != nil {

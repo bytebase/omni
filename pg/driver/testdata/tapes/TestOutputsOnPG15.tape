@@ -74966,10 +74966,11 @@
 | RETURNS numeric
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
+|  SELECT sum(spans.n) AS sum
+|     FROM r14.spans;
 | END;
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     ('{"a": 1}'::jsonb)['a'] AS a,
+|     ('{"a": 1}'::jsonb)['a'::text] AS a,
 |     ranges
 |    FROM r14.spans
 < ok 0 -
@@ -76699,7 +76700,8 @@
 | RETURNS numeric
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
+|  SELECT sum(spans.n) AS sum
+|     FROM r14.spans;
 | END;
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
 |     ('{"a": 1}'::jsonb)['a'::text] AS a,
@@ -78414,7 +78416,8 @@
 | RETURNS numeric
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
+|  SELECT sum(spans.n) AS sum
+|     FROM r14.spans;
 | END;
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
 |     ('{"a": 1}'::jsonb)['a'::text] AS a,
@@ -83507,10 +83510,11 @@
 | RETURNS bigint
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
+|  SELECT sum(spans.n) AS sum
+|     FROM r14.spans;
 | END;
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
-|     ('{"a": 1}'::jsonb)['a'] AS a
+|     ('{"a": 1}'::jsonb)['a'::text] AS a
 |    FROM r14.spans
 < ok 0 -
 
@@ -85214,7 +85218,8 @@
 | RETURNS bigint
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
+|  SELECT sum(spans.n) AS sum
+|     FROM r14.spans;
 | END;
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
 |     ('{"a": 1}'::jsonb)['a'::text] AS a
@@ -86903,7 +86908,8 @@
 | RETURNS bigint
 | LANGUAGE sql
 | BEGIN ATOMIC
-|  SELECT sum(spans.n) AS sum FROM r14.spans;
+|  SELECT sum(spans.n) AS sum
+|     FROM r14.spans;
 | END;
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
 |     ('{"a": 1}'::jsonb)['a'::text] AS a
@@ -121496,7 +121502,7 @@
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
 | ALTER TABLE "audit"."scratch" OWNER TO postgres;
 | ALTER TABLE "public"."plain" OWNER TO postgres;
-| CREATE RULE "plain_log" AS ON INSERT TO "public"."plain" WHERE (new.b IS NOT NULL) DO ALSO INSERT INTO audit.scratch (note) VALUES (new.b);
+| CREATE RULE "plain_log" AS ON INSERT TO "public"."plain" WHERE new.b IS NOT NULL DO ALSO INSERT INTO audit.scratch (note) VALUES (new.b);
 | CREATE RULE "plain_nothing" AS ON DELETE TO "public"."plain" DO INSTEAD NOTHING;
 | ALTER TABLE "public"."z_source" OWNER TO postgres;
 | CREATE VIEW "public"."a_count" AS  SELECT count(*) AS n
@@ -122424,7 +122430,7 @@
 < ok 0 -
 > exec
 |
-| CREATE RULE "plain_log" AS ON INSERT TO "public"."plain" WHERE (new.b IS NOT NULL) DO ALSO INSERT INTO audit.scratch (note) VALUES (new.b);
+| CREATE RULE "plain_log" AS ON INSERT TO "public"."plain" WHERE new.b IS NOT NULL DO ALSO INSERT INTO audit.scratch (note) VALUES (new.b);
 < ok 0 -
 > exec
 |

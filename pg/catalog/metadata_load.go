@@ -1072,6 +1072,7 @@ func (c *Catalog) installMetadataObject(o *metadataObject, full bool) error {
 		if o.createStmt == nil {
 			return errors.New("no definition that parses")
 		}
+		defer c.setSource(o.function.GetDefinition())()
 		return c.CreateFunctionStmt(o.createStmt)
 	case metadataIndex:
 		if isKeyIndex(o.index) {

@@ -1,0 +1,142 @@
+package catalog
+
+import (
+	_ "embed"
+	"strings"
+	"sync"
+
+	nodes "github.com/bytebase/omni/pg/ast"
+)
+
+// systemRelationsTSV lists the system catalogs and the views of pg_catalog
+// and information_schema: the first release with the line's columns, then
+// the schema, relation, relkind, and each column with its type, a domain's
+// base type standing for it. This query on postgres:17.12-alpine wrote it,
+// and on postgres:18.7-alpine the lines that differ there:
+//
+//	SELECT n.nspname, c.relname, c.relkind, string_agg(a.attname || ' ' || coalesce(b.typname, t.typname), ',' ORDER BY a.attnum)
+//	FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+//	JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0
+//	JOIN pg_type t ON t.oid = a.atttypid LEFT JOIN pg_type b ON b.oid = nullif(t.typbasetype, 0)
+//	WHERE n.nspname IN ('pg_catalog', 'information_schema') AND c.relkind IN ('r', 'v')
+//	GROUP BY 1, 2, 3
+//
+//go:embed system_relations.tsv
+var systemRelationsTSV string
+
+// systemRelations holds the relations PostgreSQL itself defines, which a
+// query may read and no statement changes, so they are in no schema of a
+// Catalog.
+type systemRelations struct {
+	byName map[[2]string]*Relation // by schema and name
+	byOID  map[uint32]*Relation
+}
+
+// firstSystemRelationOID starts the OIDs given to system relations, which
+// unlike their types have no fixed ones. They are below FirstNormalObjectId,
+// so nothing records a dependency on one.
+const firstSystemRelationOID = 13000
+
+var (
+	systemRelations17 = sync.OnceValue(func() *systemRelations { return readSystemRelations(false) })
+	systemRelations18 = sync.OnceValue(func() *systemRelations { return readSystemRelations(true) })
+)
+
+func (c *Catalog) systemRelations() *systemRelations {
+	if c.Version() >= PG18 {
+		return systemRelations18()
+	}
+	return systemRelations17()
+}
+
+func readSystemRelations(pg18 bool) *systemRelations {
+	types := map[string]*BuiltinType{}
+	for i := range BuiltinTypes {
+		types[BuiltinTypes[i].TypeName] = &BuiltinTypes[i]
+	}
+	schemas := map[string]*Schema{}
+	out := &systemRelations{byName: map[[2]string]*Relation{}, byOID: map[uint32]*Relation{}}
+	for i, line := range strings.Split(strings.TrimSpace(systemRelationsTSV), "\n") {
+		f := strings.Split(line, "\t")
+		if f[0] == "18" && !pg18 {
+			continue
+		}
+		if schemas[f[1]] == nil {
+			schemas[f[1]] = &Schema{Name: f[1]}
+		}
+		rel := &Relation{OID: firstSystemRelationOID + uint32(i), Name: f[2], Schema: schemas[f[1]], RelKind: f[3][0], Persistence: 'p'}
+		for j, col := range strings.Split(f[4], ",") {
+			name, typeName, _ := strings.Cut(col, " ")
+			typ := types[typeName]
+			if typ == nil {
+				typ = types["record"] // _pg_statistic, an array of rows
+			}
+			rel.Columns = append(rel.Columns, &Column{AttNum: int16(j + 1), Name: name, TypeOID: typ.OID, TypeMod: -1, Collation: typ.Collation})
+		}
+		out.byName[[2]string{f[1], f[2]}] = rel
+		out.byOID[rel.OID] = rel
+	}
+	return out
+}
+
+// readRelation finds a relation a query names: a table or the like, a
+// sequence, or one PostgreSQL itself defines. Those of pg_catalog come before
+// any other schema's of a search path.
+func (c *Catalog) readRelation(schema, name string) (*Relation, error) {
+	key := [2]string{schema, name}
+	if schema == "" {
+		key[0] = "pg_catalog"
+	}
+	if rel := c.systemRelations().byName[key]; rel != nil {
+		return rel, nil
+	}
+	_, rel, err := c.findRelation(schema, name)
+	if err != nil {
+		if seq, seqErr := c.findSequence(schema, name); seqErr == nil {
+			return seq.relation(), nil
+		}
+	}
+	return rel, err
+}
+
+// readRangeVar finds the relation a FROM item or a statement's target names.
+func (c *Catalog) readRangeVar(rv *nodes.RangeVar) (*Relation, error) {
+	if rv.Catalogname != "" {
+		if err := c.checkDatabaseQualifier(rv.Catalogname); err != nil {
+			return nil, err
+		}
+	}
+	return c.readRelation(rv.Schemaname, rv.Relname)
+}
+
+// rteRelation returns the relation a range table entry reads, or nil.
+func (c *Catalog) rteRelation(rte *RangeTableEntry) *Relation {
+	if rel := c.relationByOID[rte.RelOID]; rel != nil {
+		return rel
+	}
+	if seq := c.sequenceByOID[rte.RelOID]; seq != nil {
+		return seq.relation()
+	}
+	return c.systemRelations().byOID[rte.RelOID]
+}
+
+// rteColumn returns column attNum of the relation a range table entry reads
+// as it is now, or nil.
+func (c *Catalog) rteColumn(rte *RangeTableEntry, attNum int16) *Column {
+	rel := c.rteRelation(rte)
+	if rel == nil {
+		return nil
+	}
+	for _, dropped := range rel.droppedAttNums[min(rte.drops, len(rel.droppedAttNums)):] {
+		if attNum == dropped {
+			return nil
+		}
+		if attNum > dropped {
+			attNum--
+		}
+	}
+	if attNum < 1 || int(attNum) > len(rel.Columns) {
+		return nil
+	}
+	return rel.Columns[attNum-1]
+}

@@ -63,7 +63,7 @@ func TestWalkThroughCatalogRefusals(t *testing.T) {
 		{sql: "ALTER TABLE t ADD UNIQUE (n) WITH (nope);", message: `PostgreSQL refuses this statement: unrecognized parameter "nope" (SQLSTATE 22023).`},
 		{sql: "ALTER TABLE t ADD FOREIGN KEY (n) REFERENCES t (n);", message: `PostgreSQL refuses this statement: there is no unique constraint matching given keys for referenced table "t" (SQLSTATE 42830).`},
 		{sql: "CREATE FUNCTION f() RETURNS bigint LANGUAGE sql AS 'SELECT count(*) FROM missing_t';", message: `PostgreSQL refuses this statement: relation "missing_t" does not exist (SQLSTATE 42P01).`},
-		{sql: "CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'UPDATE t SET nope = 1 RETURNING n';", message: `PostgreSQL refuses this statement: column "nope" does not exist (SQLSTATE 42703).`},
+		{sql: "CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'UPDATE t SET nope = 1 RETURNING n';", message: `PostgreSQL refuses this statement: column "nope" of relation "t" does not exist (SQLSTATE 42703).`},
 		{sql: "CREATE FUNCTION f() RETURNS int LANGUAGE plpgsql AS $$ BEGIN RAISE nope_condition; END $$;", message: `PostgreSQL refuses this statement: unrecognized exception condition "nope_condition" (SQLSTATE 42704).`},
 		{sql: "DO LANGUAGE sql $$ SELECT 1 $$;", message: `PostgreSQL refuses this statement: language "sql" does not support inline code execution (SQLSTATE 0A000).`},
 		{sql: "CREATE TABLE u (a int);\nCREATE FUNCTION g() RETURNS void LANGUAGE plpgsql AS $$ BEGIN RETURN 1; END $$;", statement: 1, message: "PostgreSQL refuses this statement: RETURN cannot have a parameter in function returning void (SQLSTATE 42804)."},

@@ -5013,23 +5013,7 @@ func (c *Catalog) shiftAttnumsAfterDrop(rel *Relation, attnum int16) {
 	for _, trig := range c.triggersByRel[rel.OID] {
 		trig.Columns = shiftAll(trig.Columns)
 	}
-	for _, rule := range c.rules {
-		if rule == nil || rule.bindings == nil {
-			continue
-		}
-		for ref, cb := range rule.bindings.colByRef {
-			if cb.relOID == rel.OID && cb.attNum > attnum {
-				cb.attNum--
-				rule.bindings.colByRef[ref] = cb
-			}
-		}
-		for rt, cb := range rule.bindings.colByRT {
-			if cb.relOID == rel.OID && cb.attNum > attnum {
-				cb.attNum--
-				rule.bindings.colByRT[rt] = cb
-			}
-		}
-	}
+	rel.droppedAttNums = append(slices.Clip(rel.droppedAttNums), attnum)
 	if rel.PartitionInfo != nil {
 		rel.PartitionInfo.KeyAttNums = shiftAll(rel.PartitionInfo.KeyAttNums)
 	}

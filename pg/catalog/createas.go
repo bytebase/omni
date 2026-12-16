@@ -300,7 +300,7 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 
 	// Record dependencies on source tables.
 	// pg: src/backend/catalog/dependency.c — recordDependencyOnExpr
-	c.recordViewDepsQ(relOID, analyzedQuery)
+	c.recordQueryDeps('r', relOID, analyzedQuery)
 
 	return nil
 }

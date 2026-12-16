@@ -22062,7 +22062,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -25355,7 +25356,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -28664,7 +28666,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -33661,7 +33664,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -37026,7 +37030,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -40407,7 +40412,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -65554,7 +65560,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -68847,7 +68854,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -72156,7 +72164,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -77153,7 +77162,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -80518,7 +80528,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -83899,7 +83910,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -109820,7 +109832,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -113263,7 +113276,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -116722,7 +116736,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -121944,7 +121959,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -125459,7 +125475,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer
@@ -128990,7 +129007,8 @@
 | LANGUAGE sql
 | STABLE
 | BEGIN ATOMIC
-|  SELECT count(*) AS count FROM rb.t;
+|  SELECT count(*) AS count
+|     FROM rb.t;
 | END;
 | CREATE FUNCTION "rb"."rowid"("r" rb.t)
 | RETURNS integer

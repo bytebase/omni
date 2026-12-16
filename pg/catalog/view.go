@@ -345,7 +345,7 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 
 	// Record dependencies on source tables/views.
 	// pg: src/backend/catalog/dependency.c — recordDependencyOnExpr
-	c.recordViewDepsQ(relOID, analyzedQuery)
+	c.recordQueryDeps('r', relOID, analyzedQuery)
 
 	return nil
 }
@@ -437,7 +437,7 @@ func (c *Catalog) replaceView(schema *Schema, rel *Relation, newCols []*ResultCo
 
 	// Re-record dependencies on source tables/views.
 	// pg: src/backend/catalog/dependency.c — recordDependencyOnExpr
-	c.recordViewDepsQ(rel.OID, analyzedQuery)
+	c.recordQueryDeps('r', rel.OID, analyzedQuery)
 
 	return nil
 }
@@ -595,24 +595,25 @@ func targetListHasWindowFunc(tlist []*TargetEntry) bool {
 	return false
 }
 
-// recordViewDepsQ records dependencies from a view to the tables referenced in its query.
-// Walks the analyzed Query tree (range table entries) instead of the legacy SelectStmt.
+// recordQueryDeps records what a query of an object uses: a view's, or a
+// statement of a rule or a routine's body.
 //
 // pg: src/backend/catalog/dependency.c — recordDependencyOnExpr
-func (c *Catalog) recordViewDepsQ(viewOID uint32, q *Query) {
-	w := &viewDepWalker{c: c, viewOID: viewOID}
+func (c *Catalog) recordQueryDeps(objType byte, objOID uint32, q *Query) {
+	w := &queryDepWalker{c: c, objType: objType, objOID: objOID}
 	w.query(q)
 }
 
-// viewDepWalker records the dependencies of one view's query. levels holds
+// queryDepWalker records the dependencies of one object's query. levels holds
 // the query levels enclosing the part being walked, innermost last, to
 // resolve Vars with LevelsUp > 0. The walk pushes a level on entering a query
 // and pops it on leaving, never copying the stack: the analyzer nests each
 // set operation of a left-deep UNION one level inside the next, and a copy
 // per level made a 30,000-arm UNION ALL allocate 9 GB.
-type viewDepWalker struct {
+type queryDepWalker struct {
 	c       *Catalog
-	viewOID uint32
+	objType byte
+	objOID  uint32
 	levels  []*Query
 }
 
@@ -622,7 +623,7 @@ type viewDepWalker struct {
 //
 // pg: src/backend/catalog/dependency.c — find_expr_references_walker, which
 // reaches every part of a Query through query_tree_walker
-func (w *viewDepWalker) query(q *Query) {
+func (w *queryDepWalker) query(q *Query) {
 	if q == nil {
 		return
 	}
@@ -631,16 +632,67 @@ func (w *viewDepWalker) query(q *Query) {
 
 	walkQueryParts(q, func(rte *RangeTableEntry) {
 		if rte.Kind == RTERelation && rte.RelOID != 0 {
-			w.c.recordDependency('r', w.viewOID, 0, w.c.relationRefType(rte.RelOID), rte.RelOID, 0, DepNormal)
+			w.relation(rte.RelOID, 0)
 		}
 		if rte.TableFunc != nil {
 			for _, col := range rte.TableFunc.Columns {
 				if col.TypeOID >= FirstNormalObjectId {
-					w.c.recordDependency('r', w.viewOID, 0, 't', col.TypeOID, 0, DepNormal)
+					w.add('t', col.TypeOID)
 				}
 			}
 		}
 	}, w.expr, w.query)
+	w.sort(q.SortClause)
+	for _, wc := range q.WindowClause {
+		w.sort(wc.OrderBy)
+	}
+	if q.DML != nil {
+		w.changes(q)
+	}
+}
+
+// sort records the operators ORDER BY ... USING names.
+func (w *queryDepWalker) sort(list []*SortGroupClause) {
+	for _, item := range list {
+		w.add('O', item.UsingOp)
+	}
+}
+
+func (w *queryDepWalker) add(refType byte, oid uint32) {
+	if oid >= FirstNormalObjectId {
+		w.c.recordDependency(w.objType, w.objOID, 0, refType, oid, 0, DepNormal)
+	}
+}
+
+// relation records a dependency on a relation, or on its column attNum. A
+// rule already has one on the relation it is on.
+func (w *queryDepWalker) relation(oid uint32, attNum int16) {
+	if oid < FirstNormalObjectId || attNum == 0 && w.objType == 'R' && w.c.rules[w.objOID].OwnerRelOID == oid {
+		return
+	}
+	w.c.recordDependency(w.objType, w.objOID, 0, w.c.relationRefType(oid), oid, int32(attNum), DepNormal)
+}
+
+// changes records what a statement that changes data names outside its
+// expressions: the columns it sets, and what ON CONFLICT infers an index by.
+func (w *queryDepWalker) changes(q *Query) {
+	target := q.RangeTable[q.DML.Target].RelOID
+	set := func(list []*AssignmentQ) {
+		for _, a := range list {
+			w.relation(target, a.AttNum)
+		}
+	}
+	set(q.DML.Assignments)
+	for _, m := range q.DML.MergeActions {
+		set(m.Assignments)
+	}
+	if oc := q.DML.OnConflict; oc != nil {
+		set(oc.Set)
+		w.add('c', oc.ConstraintOID)
+		for _, el := range oc.Elems {
+			w.add('q', el.OpClassOID)
+		}
+	}
 }
 
 // lacksCollation reports whether expr is of a collatable type with no
@@ -761,17 +813,17 @@ func isComputedExpr(e AnalyzedExpr) bool {
 
 // expr records what one expression of a view references: the functions and
 // types it uses, and the columns it reads.
-func (w *viewDepWalker) expr(expr AnalyzedExpr) {
+func (w *queryDepWalker) expr(expr AnalyzedExpr) {
 	if expr == nil {
 		return
 	}
-	w.c.recordDependencyOnExpr('r', w.viewOID, expr, DepNormal)
+	w.c.recordDependencyOnExpr(w.objType, w.objOID, expr, DepNormal)
 	w.varDeps(expr)
 }
 
 // varDeps records a column dependency for each Var in expr, and the
 // dependencies of the subqueries it contains.
-func (w *viewDepWalker) varDeps(expr AnalyzedExpr) {
+func (w *queryDepWalker) varDeps(expr AnalyzedExpr) {
 	WalkAnalyzedExpr(expr, func(e AnalyzedExpr) bool {
 		switch v := e.(type) {
 		case *VarExpr:
@@ -793,7 +845,7 @@ func (w *viewDepWalker) varDeps(expr AnalyzedExpr) {
 //
 // pg: src/backend/catalog/dependency.c — find_expr_references_walker (Var,
 // including the RTE_JOIN case through joinaliasvars)
-func (w *viewDepWalker) varDep(v *VarExpr) {
+func (w *queryDepWalker) varDep(v *VarExpr) {
 	if v == nil || v.AttNum <= 0 || v.LevelsUp < 0 || v.LevelsUp >= len(w.levels) {
 		return
 	}
@@ -804,7 +856,7 @@ func (w *viewDepWalker) varDep(v *VarExpr) {
 	switch rte := q.RangeTable[v.RangeIdx]; rte.Kind {
 	case RTERelation:
 		if rte.RelOID != 0 {
-			w.c.recordDependency('r', w.viewOID, 0, w.c.relationRefType(rte.RelOID), rte.RelOID, int32(v.AttNum), DepNormal)
+			w.relation(rte.RelOID, v.AttNum)
 		}
 	case RTEJoin:
 		if int(v.AttNum) > len(rte.JoinAliasVars) {

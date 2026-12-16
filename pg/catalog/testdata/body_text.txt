@@ -1,0 +1,255 @@
+INSERT INTO t VALUES (1, 'x')
+INSERT INTO t VALUES (p, q, 3)
+INSERT INTO t (a, b) VALUES (p, q)
+INSERT INTO t (b, a) VALUES (DEFAULT, 1 + 2)
+INSERT INTO t (a, b) VALUES (1, 'x'), (2, DEFAULT), (p, q)
+INSERT INTO t DEFAULT VALUES
+INSERT INTO t AS x (a) VALUES (1) RETURNING x.a, b
+INSERT INTO t SELECT * FROM t
+INSERT INTO t (a, b) SELECT a, b FROM u WHERE z > p
+INSERT INTO t (a, b) SELECT 1, 'x'
+INSERT INTO t (a, b) SELECT a, 'lit' FROM u ORDER BY a LIMIT 3
+INSERT INTO t (a) SELECT a FROM u UNION SELECT c FROM t
+INSERT INTO t (a, b) (VALUES (1, 'a') ORDER BY 1)
+INSERT INTO t (a) WITH w AS (SELECT a FROM u) SELECT a FROM w
+WITH w AS (SELECT a FROM u) INSERT INTO t (a) SELECT a FROM w
+WITH w AS (DELETE FROM t RETURNING a, b) INSERT INTO u (a, b) SELECT a, b FROM w RETURNING *
+WITH w AS (SELECT 1 AS n), x AS (INSERT INTO t (a) SELECT n FROM w RETURNING a) SELECT * FROM x
+WITH w AS (UPDATE t SET a = 1 RETURNING *) SELECT w.a, count(*) FROM w GROUP BY w.a
+WITH w(k) AS (INSERT INTO u (a) VALUES (1) RETURNING a) DELETE FROM t USING w WHERE t.a = w.k
+WITH w AS (DELETE FROM t) SELECT 1
+WITH w AS (DELETE FROM t) SELECT * FROM w
+SELECT * FROM (WITH w AS (DELETE FROM t RETURNING a) SELECT a FROM w) s
+INSERT INTO t (a, d) VALUES (1, 2.5) ON CONFLICT DO NOTHING
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT (a) DO NOTHING
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT (a) DO UPDATE SET b = excluded.b
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT (a) DO UPDATE SET b = excluded.b || u.b, z = z + 1 WHERE u.z > excluded.z
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT (a) DO UPDATE SET (b, z) = (excluded.b, 1)
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT (a) DO UPDATE SET (b, z) = (SELECT b, a FROM t LIMIT 1)
+INSERT INTO u AS k (a, b) VALUES (1, 'x') ON CONFLICT (b) DO UPDATE SET z = k.z + excluded.z RETURNING k.*
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT ON CONSTRAINT u_pkey DO NOTHING
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT ON CONSTRAINT u_nope DO NOTHING
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT (lower(b)) WHERE z > 0 DO NOTHING
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT ((z + 1)) DO NOTHING
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT (b COLLATE "C" text_pattern_ops) DO NOTHING
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT (b text_ops) DO NOTHING
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT DO UPDATE SET b = 'x'
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT (nope) DO NOTHING
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT (a) DO UPDATE SET b = a
+INSERT INTO u (a, b) VALUES (1, 'x') ON CONFLICT (a) DO UPDATE SET a = DEFAULT, b = nope
+INSERT INTO u (a) SELECT a FROM t ON CONFLICT (a) DO UPDATE SET z = excluded.a RETURNING a, z
+INSERT INTO ident VALUES (1, 2)
+INSERT INTO ident OVERRIDING SYSTEM VALUE VALUES (1, 2)
+INSERT INTO ident OVERRIDING USER VALUE SELECT a, c FROM t
+INSERT INTO comp (arr[1], arr[2]) VALUES (1, 2)
+INSERT INTO comp (cp.street, cp.num) VALUES ('s', 3)
+INSERT INTO comp (cp.street, arr[1:2], cps[2].num) VALUES ('s', '{1,2}', 4), ('r', '{3,4}', 5)
+INSERT INTO comp (cp) VALUES (ROW('s', 1)), (NULL)
+INSERT INTO comp (cp) VALUES (('s', 1)::addr)
+INSERT INTO comp (j) VALUES ('{"a": 1}')
+INSERT INTO comp (m) VALUES ('happy')
+INSERT INTO comp (m) VALUES ('nope')
+INSERT INTO comp (dm) VALUES (3)
+INSERT INTO t (a, a) VALUES (1, 2)
+INSERT INTO t (nope) VALUES (1)
+INSERT INTO t (ctid) VALUES ('(0,1)')
+INSERT INTO t (a) VALUES (1, 2)
+INSERT INTO t (a, b) VALUES (1)
+INSERT INTO t (a) VALUES ('x')
+INSERT INTO t (a) VALUES ('1')
+INSERT INTO t (a) VALUES (now())
+INSERT INTO t (a) VALUES (1.6)
+INSERT INTO t (a) SELECT now()
+INSERT INTO t (a) VALUES (a)
+INSERT INTO t (a) VALUES (sum(1))
+INSERT INTO t (a) VALUES (generate_series(1, 2))
+INSERT INTO t (a) VALUES (generate_series(1, 2)), (3)
+INSERT INTO t (a) VALUES ((SELECT max(a) FROM u))
+INSERT INTO t (a) VALUES (1), (2, 3)
+INSERT INTO t (b) VALUES (1)
+INSERT INTO t (d) VALUES (p)
+INSERT INTO v1 (a) VALUES (1)
+INSERT INTO s2.t (q) VALUES ('x') RETURNING s2.t.q
+INSERT INTO "Mixed" ("Col", "select") VALUES (1, 'x') RETURNING "Col" AS "Out"
+INSERT INTO t (a) VALUES (1) RETURNING a, a + 1, a + 1 AS n, b AS c, t
+INSERT INTO t (a) VALUES (1), (2) RETURNING a
+INSERT INTO t (a) VALUES (1) RETURNING *
+INSERT INTO t (a) VALUES (1) RETURNING u.a
+INSERT INTO t (a) VALUES (1) RETURNING count(*)
+INSERT INTO t (a) VALUES (1) RETURNING (SELECT max(z) FROM u WHERE u.a = t.a)
+UPDATE t SET a = 1
+UPDATE t SET a = p WHERE b = q
+UPDATE t SET a = a + 1, b = DEFAULT, d = 2
+UPDATE ONLY t SET a = 1
+UPDATE t AS x SET a = x.c WHERE x.a IS NULL
+UPDATE t x SET a = t.a
+UPDATE t SET (a, b) = (1, 'x')
+UPDATE t SET (a, b) = ROW(1, DEFAULT)
+UPDATE t SET (a, b) = (SELECT z, b FROM u WHERE u.a = t.a)
+UPDATE t SET (a, b) = (SELECT z, b FROM u WHERE u.a = t.a), c = 3, (d, f) = (SELECT 1, 2)
+UPDATE t SET (a) = (SELECT 1)
+UPDATE t SET (a, b) = (SELECT 1)
+UPDATE t SET (a, b) = (1, 2, 3)
+UPDATE t SET (a, b) = (c, b)
+UPDATE t SET a = u.z FROM u WHERE u.a = t.a
+UPDATE t SET a = u.z FROM u JOIN s2.t t2 ON t2.a = u.a WHERE t2.a = t.a RETURNING t.*, u.b
+UPDATE t SET a = s.n FROM (SELECT count(*) AS n FROM u) s
+UPDATE t SET a = 1 FROM t
+UPDATE t SET a = 1 FROM t t2 WHERE t2.a = t.a
+UPDATE t SET a = 1 FROM LATERAL (SELECT t.a) s
+UPDATE t SET a = 1 FROM u, LATERAL (SELECT u.a AS k) s WHERE s.k = t.a
+UPDATE t SET a = b
+UPDATE t SET a = a FROM u
+UPDATE t SET b = z FROM u WHERE a = 1
+UPDATE t SET nope = 1
+UPDATE t SET t.a = 1
+UPDATE t SET a = 'x'
+UPDATE t SET a = true
+UPDATE t SET a = 1 WHERE a
+UPDATE t SET a = 1 WHERE count(*) > 0
+UPDATE t SET a = count(*)
+UPDATE t SET a = generate_series(1, 2)
+UPDATE t SET arr[1] = 5, arr[2:3] = '{1,2}', arr[:2] = '{3}'
+UPDATE comp SET cp.num = 5, cps[1].street = 's', cp.street = 't'
+UPDATE comp SET cp.nope = 5
+UPDATE comp SET cp = NULL, cp.num = 3
+UPDATE t SET a[1] = 5
+UPDATE t SET a.x = 5
+UPDATE t SET j['k'] = '1', j['a']['b'] = '2'
+UPDATE t SET a = 1, a = 2
+UPDATE t SET a = 1 RETURNING a, old.a, new.a
+UPDATE t SET a = 1 RETURNING old.*, new.*
+UPDATE t SET a = 1 RETURNING WITH (OLD AS o, NEW AS n) o.a, n.a, *
+UPDATE t SET a = 1 RETURNING WITH (OLD AS o) o.a, new.b
+UPDATE t SET a = 1 RETURNING WITH (OLD AS new) new.a
+UPDATE t SET a = 1 RETURNING old, new AS r
+UPDATE t SET a = 1 FROM u old WHERE old.a = t.a RETURNING old.b
+UPDATE t old SET a = 1 RETURNING old.a, new.a
+UPDATE t SET a = 1 RETURNING (SELECT old.a + new.a)
+UPDATE t SET a = 1 RETURNING tableoid, ctid, old.ctid
+UPDATE v1 SET a = 1
+UPDATE mv SET a = 1
+UPDATE sq SET last_value = 1
+UPDATE nope SET a = 1
+UPDATE t SET a = (SELECT max(a) FROM u WHERE u.b = t.b) WHERE EXISTS (SELECT 1 FROM u WHERE u.a = t.a)
+UPDATE t SET a = CASE WHEN a > 1 THEN 2 ELSE 3 END, b = COALESCE(b, q, 'none')
+UPDATE t SET a = 1 WHERE CURRENT OF cur
+DELETE FROM t
+DELETE FROM ONLY t WHERE a = 1
+DELETE FROM t x WHERE x.a = p RETURNING *
+DELETE FROM t USING u WHERE t.a = u.a
+DELETE FROM t USING u, s2.t s WHERE t.a = u.a AND s.a = u.a RETURNING u.*
+DELETE FROM t USING t WHERE true
+DELETE FROM t USING u LEFT JOIN s2.t s ON s.a = u.a WHERE t.a = u.a
+DELETE FROM t WHERE a IN (SELECT a FROM u)
+DELETE FROM t WHERE nope = 1
+DELETE FROM t RETURNING old.a, new.a
+DELETE FROM t WHERE ctid = '(0,1)'
+WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 5) DELETE FROM t USING r WHERE a = r.n
+MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN DELETE
+MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN UPDATE SET b = u.b, c = t.c + 1 WHEN NOT MATCHED THEN INSERT (a, b) VALUES (u.a, u.b)
+MERGE INTO t AS x USING (SELECT a, b FROM u) s ON x.a = s.a WHEN MATCHED AND x.c > 1 THEN DO NOTHING WHEN MATCHED THEN UPDATE SET (b, c) = (s.b, 2) WHEN NOT MATCHED AND s.a > 0 THEN INSERT VALUES (s.a)
+MERGE INTO t USING u ON t.a = u.a WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN NOT MATCHED BY TARGET THEN INSERT (a) VALUES (DEFAULT)
+MERGE INTO t USING u ON t.a = u.a WHEN NOT MATCHED THEN INSERT DEFAULT VALUES
+MERGE INTO t USING u ON t.a = u.a WHEN NOT MATCHED BY SOURCE THEN UPDATE SET b = u.b
+MERGE INTO t USING u ON t.a = u.a WHEN NOT MATCHED THEN INSERT (a) VALUES (t.a)
+MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN DELETE WHEN MATCHED THEN DO NOTHING
+MERGE INTO t USING u ON a = 1 WHEN MATCHED THEN DELETE
+MERGE INTO t USING t ON true WHEN MATCHED THEN DELETE
+MERGE INTO ONLY t USING ONLY t t2 ON t.a = t2.a WHEN MATCHED THEN DELETE
+MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN UPDATE SET b = u.b RETURNING merge_action(), t.*, u.b
+MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN UPDATE SET b = u.b RETURNING *
+MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN DELETE RETURNING old.a, new.a, (SELECT merge_action())
+MERGE INTO ident USING u ON ident.id = u.a WHEN NOT MATCHED THEN INSERT (id, n) OVERRIDING SYSTEM VALUE VALUES (u.a, 1)
+WITH w AS (SELECT a FROM u) MERGE INTO t USING w ON t.a = w.a WHEN MATCHED THEN DELETE
+WITH m AS (MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN DELETE RETURNING t.a) SELECT * FROM m
+MERGE INTO v1 USING u ON v1.a = u.a WHEN MATCHED THEN DELETE
+MERGE INTO mv USING u ON mv.a = u.a WHEN MATCHED THEN DELETE
+UPDATE t SET a = 1 RETURNING merge_action()
+SELECT p, q
+SELECT p + 1 AS n
+SELECT a FROM t WHERE a = p
+SELECT t.a, _f.p FROM t
+SELECT $1, $2 || 'x'
+SELECT (SELECT p), (SELECT a FROM t LIMIT p)
+SELECT p FROM (SELECT 1) s
+SELECT relname, relkind FROM pg_class WHERE oid = 'pg_class'::regclass
+SELECT c.relname, n.nspname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind IN ('r', 'v')
+SELECT * FROM pg_am
+SELECT count(*) FROM information_schema.tables
+SELECT nope FROM pg_class
+SELECT unnest(conkey) FROM pg_constraint WHERE conrelid = p::oid
+SELECT nextval('sq'), nextval('sq'::regclass), currval('public.sq')
+SELECT nextval('nope')
+SELECT 'x'::text, NULL, 1 AS one, 'y'
+SELECT public.fu(a) FROM t
+SELECT s2.fq(1), fu(p)
+SELECT 1 INTO x
+INSERT INTO pg_class (relname) VALUES ('x')
+INSERT INTO gen VALUES (1, 2)
+INSERT INTO gen VALUES (1, DEFAULT)
+INSERT INTO gen VALUES (1, DEFAULT), (2, DEFAULT)
+INSERT INTO gen VALUES (1, DEFAULT), (2, 3)
+INSERT INTO gen SELECT 1, 2
+INSERT INTO gen (a) SELECT 1
+UPDATE gen SET g = 1
+UPDATE gen SET g = DEFAULT
+UPDATE ident SET id = 5
+UPDATE ident SET id = DEFAULT
+INSERT INTO ident VALUES (DEFAULT, 1)
+INSERT INTO ident (n) VALUES (1)
+INSERT INTO ident OVERRIDING USER VALUE VALUES (1, 2)
+INSERT INTO ident SELECT 1, 2
+INSERT INTO va VALUES (1)
+UPDATE va SET n = 1
+DELETE FROM va
+INSERT INTO vi VALUES (1)
+UPDATE vi SET n = 1
+WITH w AS (INSERT INTO gen VALUES (1, 2) RETURNING a) SELECT * FROM w
+MERGE INTO gen USING u ON gen.a = u.a WHEN MATCHED THEN UPDATE SET g = 1
+MERGE INTO va USING u ON va.n = u.a WHEN MATCHED THEN DELETE
+INSERT INTO v1 (a) VALUES (1) ON CONFLICT DO NOTHING
+SELECT "Fu"(1), "Fu"(b => 3, a => p), public."Fu"(p, VARIADIC NULL)
+SELECT "Fu"(b => 3, a => p)
+SELECT s2.agg(a), count(DISTINCT b) FILTER (WHERE a > p) FROM t
+SELECT s2.agg(a) OVER (PARTITION BY b) FROM t
+SELECT p IS NULL, q || p::text, -p, (p + 1) * 2, p BETWEEN 1 AND 2, p = ANY (ARRAY[1, 2])
+SELECT CASE p WHEN 1 THEN q ELSE 'z' END
+SELECT a FROM t WHERE b = q UNION ALL SELECT p ORDER BY 1 LIMIT p
+SELECT a FROM t WHERE (a, b) IN (SELECT a, b FROM u)
+SELECT * FROM generate_series(1, p) g
+SELECT * FROM generate_series(1, p) WITH ORDINALITY AS g(x, y)
+SELECT * FROM t WHERE a = (SELECT max(u.a) FROM u WHERE u.b = t.b AND u.z = p) FOR UPDATE
+SELECT j ->> 'a', j['a'], j['a']['b'], arr[1], arr[p], arr[1:p] FROM t
+SELECT a[1] FROM t
+SELECT arr['x'] FROM t
+SELECT (cp).num, (cps[1]).street, cps[1].num FROM comp
+SELECT (cp).nope FROM comp
+SELECT ROW(1, 'x')::addr, (ROW(1, 'x')::addr).street, ROW(1, 2) = ROW(p, 3)
+SELECT x.* FROM comp, LATERAL unnest(cps) x
+SELECT EXISTS (SELECT 1 FROM u WHERE u.a = p), ARRAY(SELECT a FROM u ORDER BY a)
+SELECT count(*) FROM t GROUP BY ROLLUP (a, b) HAVING count(*) > p
+SELECT DISTINCT ON (a) a, b FROM t ORDER BY a, b DESC
+SELECT row_number() OVER w, sum(a) OVER (w ROWS 2 PRECEDING) FROM t WINDOW w AS (PARTITION BY b ORDER BY a)
+SELECT now()::date, current_date, interval '1 day' * p
+SELECT t FROM t
+SELECT t.*::text FROM t
+SELECT t::text FROM t
+SELECT _f.q FROM (SELECT 1 AS q) s
+SELECT q FROM (SELECT 1 AS q) s
+SELECT _f.nope
+SELECT nope
+SELECT nope(1)
+SELECT $3
+VALUES (1, p), (2, 3)
+VALUES (p)
+TABLE t
+SELECT
+UPDATE t SET arr[1:2][3] = '{1}', arr[1][2] = 5
+UPDATE comp SET cps[1:2] = NULL, arr[1.6] = 2
+UPDATE comp SET cps[1].num[2] = 1
+SELECT (string_to_array(q, ','))[p], ($2)[1]
+INSERT INTO u (a) VALUES (1) ON CONFLICT (a DESC) DO NOTHING
+INSERT INTO u (a) VALUES (1) ON CONFLICT (a NULLS FIRST) DO NOTHING
+INSERT INTO comp (dm) VALUES ('3'), (NULL)
+INSERT INTO t (a) SELECT '5'

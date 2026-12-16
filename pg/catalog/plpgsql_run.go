@@ -74,7 +74,7 @@ func (c *Catalog) runPLpgSQL(body string) error {
 		for _, item := range list.Items {
 			stmt := unwrapRawStmt(item)
 			if isDML(stmt) {
-				if _, _, err := c.bindSQLFunctionBody([]nodes.Node{stmt}, nil); err != nil {
+				if _, err := c.analyzeSQLFunctionBody([]nodes.Node{stmt}, nil); err != nil && !c.snapshot {
 					return fail(err)
 				}
 				continue
@@ -171,20 +171,15 @@ func plRefusedUtility(stmt nodes.Node) error {
 //
 // pg: src/backend/commands/functioncmds.c — ExecuteCallStmt
 func (c *Catalog) execCall(fc *nodes.FuncCall) error {
-	b := newRuleBindings(0, 0)
-	if err := c.checkCall(b, fc, &ruleEvalContext{}); err != nil {
+	oid, err := c.checkCall(fc, nil)
+	if err != nil {
 		return err
 	}
-	// checkCall records the procedure after what its arguments use.
-	n := len(b.funcDeps)
-	if n == 0 {
-		return errNotRun
-	}
-	up := c.userProcs[b.funcDeps[n-1]]
+	up := c.userProcs[oid]
 	if up == nil || up.Kind != 'p' || !strings.EqualFold(up.Language, "plpgsql") || len(up.ArgNames) > 0 || len(up.ArgTypes) > 0 || len(up.SetConfig) > 0 || up.SecDef {
 		return errNotRun
 	}
-	err := c.runPLpgSQL(up.Body)
+	err = c.runPLpgSQL(up.Body)
 	var e *Error
 	if errors.As(err, &e) {
 		inBody := *e
@@ -248,7 +243,7 @@ func plRunnableSQL(text string) bool {
 				return false
 			}
 		case *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt:
-			if l := dmlReturningList(s); l != nil && len(l.Items) > 0 {
+			if dmlReturningClause(s) != nil {
 				return false
 			}
 		case *nodes.VariableShowStmt, *nodes.ExplainStmt, *nodes.ExecuteStmt, *nodes.CopyStmt:

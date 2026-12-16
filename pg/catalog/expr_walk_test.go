@@ -16,12 +16,12 @@ import (
 var everyAnalyzedExpr = []AnalyzedExpr{
 	&AggExpr{}, &ArrayExprQ{},
 	&BoolExprQ{}, &BooleanTestExpr{}, &CaseExprQ{}, &CoalesceExprQ{}, &CoerceToDomainValueExpr{},
-	&CoerceViaIOExpr{}, &CollateExprQ{}, &ConstExpr{}, &DistinctExprQ{}, &FieldSelectExprQ{}, &FuncCallExpr{},
+	&CoerceViaIOExpr{}, &CollateExprQ{}, &ConstExpr{}, &CurrentOfExprQ{}, &DistinctExprQ{}, &FieldSelectExprQ{}, &FuncCallExpr{},
 	&GroupingFuncExpr{}, &JsonConstructorExprQ{},
 	&JsonExprQ{}, &JsonIsPredicateExpr{}, &JsonValueExprQ{},
-	&MinMaxExprQ{}, &NamedArgExprQ{}, &NullIfExprQ{}, &NullTestExpr{}, &OpExpr{}, &ParamExpr{},
+	&MergeActionExprQ{}, &MinMaxExprQ{}, &NamedArgExprQ{}, &NullIfExprQ{}, &NullTestExpr{}, &OpExpr{}, &ParamExpr{},
 	&RelabelExpr{}, &RowCompareExprQ{}, &RowExprQ{},
-	&SQLValueFuncExpr{}, &ScalarArrayOpExpr{}, &SetOpColumnExpr{},
+	&SQLValueFuncExpr{}, &ScalarArrayOpExpr{}, &SetOpColumnExpr{}, &SetToDefaultExpr{},
 	&SubLinkExpr{}, &SubscriptingRefExpr{},
 	&VarExpr{}, &WindowFuncExpr{}, &XmlExprQ{},
 }

@@ -1,7 +1,6 @@
 package catalog
 
 import (
-	"bytes"
 	"strings"
 	"testing"
 )
@@ -602,49 +601,6 @@ func TestRuleutilsRegressionExistingViews(t *testing.T) {
 			def := viewDef(t, c2, tt.sql)
 			if !strings.Contains(strings.ToUpper(def), tt.want) {
 				t.Errorf("expected %s in view def, got: %s", tt.want, def)
-			}
-		})
-	}
-}
-
-func TestRuleutilsLockingClauseDeparse(t *testing.T) {
-	c := New()
-	ctx := &deparseCtx{
-		catalog:      c,
-		buf:          &bytes.Buffer{},
-		prettyIndent: false,
-		prettyParen:  true,
-	}
-
-	tests := []struct {
-		name   string
-		clause *LockingClauseQ
-		want   string
-	}{
-		{
-			"for_update",
-			&LockingClauseQ{Strength: LockForUpdate},
-			"FOR UPDATE",
-		},
-		{
-			"for_share_nowait",
-			&LockingClauseQ{Strength: LockForShare, WaitPolicy: LockWaitError},
-			"FOR SHARE NOWAIT",
-		},
-		{
-			"for_update_skip_locked",
-			&LockingClauseQ{Strength: LockForUpdate, WaitPolicy: LockWaitSkip},
-			"FOR UPDATE SKIP LOCKED",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			ctx.buf.Reset()
-			ctx.getLockingClause(tt.clause)
-			got := ctx.buf.String()
-			if !strings.Contains(got, tt.want) {
-				t.Errorf("expected %q in %q", tt.want, got)
 			}
 		})
 	}

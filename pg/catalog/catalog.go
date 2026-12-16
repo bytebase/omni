@@ -168,6 +168,7 @@ type Catalog struct {
 	// no tablespace or access-method objects, so a name it does not hold may
 	// still exist on the server the snapshot came from.
 	snapshot           bool
+	source             string // the SQL text the statement being run was parsed from, "" when unknown
 	installingSnapshot bool
 	// plRunDepth counts the PL/pgSQL bodies runPLpgSQL is running, one
 	// inside another through CALL or DO.
@@ -639,31 +640,53 @@ func (c *Catalog) DrainWarnings() []Warning {
 	return w
 }
 
-// regclassout formats a regclass value (relation name) for output,
-// stripping schema qualification when the relation is visible via search_path.
+// regclassin finds the relation, sequence or index a regclass literal names.
+// It returns 0 for an OID in digits, "-" or a relation PostgreSQL itself
+// defines.
+//
+// pg: src/backend/utils/adt/regproc.c — regclassin
+func (c *Catalog) regclassin(text string) (uint32, error) {
+	if strings.Trim(text, "0123456789") == "" || text == "-" {
+		return 0, nil
+	}
+	schema, name, ok := regclassName(text)
+	if !ok {
+		return 0, &Error{Code: CodeSyntaxError, Message: "invalid name syntax"}
+	}
+	if seq, err := c.findSequence(schema, name); err == nil {
+		return seq.OID, nil
+	}
+	if _, idx, err := c.findIndexRelation(schema, name); err == nil {
+		return idx.OID, nil
+	}
+	rel, err := c.readRelation(schema, name)
+	if err != nil || rel.OID < FirstNormalObjectId {
+		return 0, err
+	}
+	return rel.OID, nil
+}
+
+// regclassout formats the relation, sequence or index of oid, qualified
+// when the search path does not find it first.
 //
 // pg: src/backend/utils/adt/regproc.c — regclassout
-func (c *Catalog) regclassout(name string) string {
-	// Parse schema.name from the stored value.
-	var schemaName, relName string
-	if idx := strings.LastIndex(name, "."); idx >= 0 {
-		schemaName = name[:idx]
-		relName = name[idx+1:]
-	} else {
-		return name // no schema prefix, already unqualified
+func (c *Catalog) regclassout(oid uint32) string {
+	var schema *Schema
+	var name string
+	if rel := c.relationByOID[oid]; rel != nil {
+		schema, name = rel.Schema, rel.Name
+	} else if seq := c.sequenceByOID[oid]; seq != nil {
+		schema, name = seq.Schema, seq.Name
+	} else if idx := c.indexes[oid]; idx != nil {
+		schema, name = idx.Schema, idx.Name
 	}
-
-	// Look up the relation by schema and name.
-	rel := c.GetRelation(schemaName, relName)
-	if rel == nil {
-		return name // can't find it, keep as-is
+	if found, err := c.regclassin(quoteIdentifier(name)); err == nil && found == oid {
+		return quoteIdentifier(name)
 	}
-
-	// pg: regclassout — use RelationIsVisible to decide qualification
-	if c.RelationIsVisible(rel.OID) {
-		return relName
+	if schema == nil {
+		return quoteIdentifier(name)
 	}
-	return name
+	return quoteIdentifier(schema.Name) + "." + quoteIdentifier(name)
 }
 
 // TypeIsVisible checks whether a type is visible in the current search path.

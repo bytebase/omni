@@ -889,6 +889,7 @@ func (c *Catalog) installMigrationBehaviorObjects(meta *metadatapb.DatabaseSchem
 		} else if stmt.Relation.Schemaname == "" {
 			stmt.Relation.Schemaname = schemaName
 		}
+		defer c.setSource(rule.GetDefinition())()
 		if err := c.CreateRuleStmt(stmt); err != nil {
 			report.Missing[key] = err
 			return

@@ -2863,14 +2863,14 @@
 |     "v" text,
 |     CONSTRAINT "Mixed_pkey" PRIMARY KEY ("id")
 | );
-| ALTER TABLE public.keep ADD COLUMN "Ser" integer NOT NULL DEFAULT nextval('public."keep_Ser_seq"'::regclass);
+| ALTER TABLE public.keep ADD COLUMN "Ser" integer NOT NULL DEFAULT nextval('"keep_Ser_seq"'::regclass);
 | ALTER TABLE sn.keep ADD COLUMN "Ser" integer NOT NULL DEFAULT nextval('sn."keep_Ser_seq"'::regclass);
 | ALTER TABLE "public"."Order" OWNER TO postgres;
 | ALTER TABLE "public"."Pub" OWNER TO postgres;
 | ALTER TABLE "public"."we'q" OWNER TO postgres;
 | ALTER TABLE "sn"."Mixed" OWNER TO postgres;
 | CREATE TABLE "public"."uses" (
-|     "a" integer DEFAULT nextval('public."Pub_id_seq"'::regclass),
+|     "a" integer DEFAULT nextval('"Pub_id_seq"'::regclass),
 |     "b" integer DEFAULT nextval('sn."Mixed_id_seq"'::regclass)
 | );
 | ALTER TABLE "public"."uses" OWNER TO postgres;
@@ -5746,7 +5746,7 @@
 |     CONSTRAINT "Mixed_pkey" PRIMARY KEY ("id")
 | );
 | CREATE TABLE "public"."uses" (
-|     "a" integer DEFAULT nextval('public."Pub_id_seq"'::regclass),
+|     "a" integer DEFAULT nextval('"Pub_id_seq"'::regclass),
 |     "b" integer DEFAULT nextval('sn."Mixed_id_seq"'::regclass)
 | );
 | ALTER TABLE public.keep ADD COLUMN "Ser" integer NOT NULL DEFAULT nextval('"keep_Ser_seq"'::regclass);
@@ -23162,14 +23162,14 @@
 |     "v" text,
 |     CONSTRAINT "Mixed_pkey" PRIMARY KEY ("id")
 | );
-| ALTER TABLE public.keep ADD COLUMN "Ser" integer NOT NULL DEFAULT nextval('public."keep_Ser_seq"'::regclass);
+| ALTER TABLE public.keep ADD COLUMN "Ser" integer NOT NULL DEFAULT nextval('"keep_Ser_seq"'::regclass);
 | ALTER TABLE sn.keep ADD COLUMN "Ser" integer NOT NULL DEFAULT nextval('sn."keep_Ser_seq"'::regclass);
 | ALTER TABLE "public"."Order" OWNER TO postgres;
 | ALTER TABLE "public"."Pub" OWNER TO postgres;
 | ALTER TABLE "public"."we'q" OWNER TO postgres;
 | ALTER TABLE "sn"."Mixed" OWNER TO postgres;
 | CREATE TABLE "public"."uses" (
-|     "a" integer DEFAULT nextval('public."Pub_id_seq"'::regclass),
+|     "a" integer DEFAULT nextval('"Pub_id_seq"'::regclass),
 |     "b" integer DEFAULT nextval('sn."Mixed_id_seq"'::regclass)
 | );
 | ALTER TABLE "public"."uses" OWNER TO postgres;
@@ -26045,7 +26045,7 @@
 |     CONSTRAINT "Mixed_pkey" PRIMARY KEY ("id")
 | );
 | CREATE TABLE "public"."uses" (
-|     "a" integer DEFAULT nextval('public."Pub_id_seq"'::regclass),
+|     "a" integer DEFAULT nextval('"Pub_id_seq"'::regclass),
 |     "b" integer DEFAULT nextval('sn."Mixed_id_seq"'::regclass)
 | );
 | ALTER TABLE public.keep ADD COLUMN "Ser" integer NOT NULL DEFAULT nextval('"keep_Ser_seq"'::regclass);
@@ -43636,14 +43636,14 @@
 |     "v" text,
 |     CONSTRAINT "Mixed_pkey" PRIMARY KEY ("id")
 | );
-| ALTER TABLE public.keep ADD COLUMN "Ser" integer NOT NULL DEFAULT nextval('public."keep_Ser_seq"'::regclass);
+| ALTER TABLE public.keep ADD COLUMN "Ser" integer NOT NULL DEFAULT nextval('"keep_Ser_seq"'::regclass);
 | ALTER TABLE sn.keep ADD COLUMN "Ser" integer NOT NULL DEFAULT nextval('sn."keep_Ser_seq"'::regclass);
 | ALTER TABLE "public"."Order" OWNER TO postgres;
 | ALTER TABLE "public"."Pub" OWNER TO postgres;
 | ALTER TABLE "public"."we'q" OWNER TO postgres;
 | ALTER TABLE "sn"."Mixed" OWNER TO postgres;
 | CREATE TABLE "public"."uses" (
-|     "a" integer DEFAULT nextval('public."Pub_id_seq"'::regclass),
+|     "a" integer DEFAULT nextval('"Pub_id_seq"'::regclass),
 |     "b" integer DEFAULT nextval('sn."Mixed_id_seq"'::regclass)
 | );
 | ALTER TABLE "public"."uses" OWNER TO postgres;
@@ -46694,7 +46694,7 @@
 |     CONSTRAINT "Mixed_pkey" PRIMARY KEY ("id")
 | );
 | CREATE TABLE "public"."uses" (
-|     "a" integer DEFAULT nextval('public."Pub_id_seq"'::regclass),
+|     "a" integer DEFAULT nextval('"Pub_id_seq"'::regclass),
 |     "b" integer DEFAULT nextval('sn."Mixed_id_seq"'::regclass)
 | );
 | ALTER TABLE public.keep ADD COLUMN "Ser" integer NOT NULL DEFAULT nextval('"keep_Ser_seq"'::regclass);
