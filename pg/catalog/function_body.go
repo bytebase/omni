@@ -416,35 +416,9 @@ func (c *Catalog) checkCall(fc *nodes.FuncCall, fn *sqlFnParams) (uint32, error)
 		}
 	}
 	schemaName, name := qualifiedName(fc.Funcname)
-	var searchNS []uint32
-	if schemaName != "" {
-		ns := c.schemaByName[schemaName]
-		if ns == nil {
-			return 0, errUndefinedSchema(schemaName)
-		}
-		searchNS = []uint32{ns.OID}
-	} else {
-		searchNS = c.routineSearchPathWithCatalog()
-	}
-	// Every routine visible on the search path is a candidate; one in a
-	// later schema with the signature of an earlier one is hidden.
-	// pg: src/backend/catalog/namespace.c — FuncnameGetCandidates
-	var candidates []*BuiltinProc
-	for _, nsOID := range searchNS {
-		for _, p := range c.procByName[name] {
-			pNS := uint32(PGCatalogNamespace)
-			if p.OID >= FirstNormalObjectId {
-				up := c.userProcs[p.OID]
-				if up == nil || up.Schema == nil {
-					continue
-				}
-				pNS = up.Schema.OID
-			}
-			if pNS != nsOID || slices.ContainsFunc(candidates, func(q *BuiltinProc) bool { return slices.Equal(q.ArgTypes, p.ArgTypes) }) {
-				continue
-			}
-			candidates = append(candidates, p)
-		}
+	candidates, err := c.procsNamed(schemaName, name)
+	if err != nil {
+		return 0, err
 	}
 	// CALL passes an argument for each OUT parameter too, which the call
 	// signature here leaves out; accept a call to such a procedure.
@@ -466,11 +440,7 @@ func (c *Catalog) checkCall(fc *nodes.FuncCall, fn *sqlFnParams) (uint32, error)
 		if errors.As(err, &ce) && ce.Code == CodeUndefinedFunction {
 			return 0, undefined
 		}
-		// Ambiguity and the rest are left to PostgreSQL.
-		return 0, nil
-	}
-	if best == nil {
-		return 0, undefined
+		return 0, err
 	}
 	if best.Kind != 'p' {
 		return 0, &Error{

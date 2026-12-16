@@ -160,6 +160,23 @@ func TestViewScriptMatchesPostgreSQL(t *testing.T) {
 	}.check(t, testcontainer.PG18, PG18)
 }
 
+// TestCallScriptMatchesPostgreSQL holds to pg_get_viewdef the function a call
+// names, when several schemas have one of its name.
+func TestCallScriptMatchesPostgreSQL(t *testing.T) {
+	const qualified = "omni qualifies a name an earlier schema has too, whatever the argument types"
+	textCase{
+		files:  []string{"view_text.sql", "call_script.sql"},
+		lines:  "call_script.txt",
+		create: "%s",
+		ask:    "SELECT pg_get_viewdef('public._v'::regclass)",
+		print:  func(c *Catalog) (string, error) { return c.GetViewDefinition("public", "_v") },
+		differs: map[string]string{
+			"CREATE VIEW _v AS SELECT lower(m) AS l FROM lt":                                                 qualified,
+			"SET search_path = public, s1, s2; CREATE VIEW _v AS SELECT f(a) AS x, f(a::bigint) AS y FROM t": qualified,
+		},
+	}.check(t, testcontainer.PG18, PG18)
+}
+
 // TestBodyTextMatchesPostgreSQL holds the body stored for a SQL-standard
 // routine to pg_get_function_sqlbody.
 func TestBodyTextMatchesPostgreSQL(t *testing.T) {

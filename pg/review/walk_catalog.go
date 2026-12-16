@@ -368,7 +368,7 @@ func failsLookup(message string, node ast.Node, snap *pgSnapshot) bool {
 	switch v := node.(type) {
 	case *ast.CreateTrigStmt:
 		n := name(v.Funcname)
-		return n != "" && message == `function "`+n+`" does not exist`
+		return n != "" && message == "function "+n+"() does not exist"
 	case *ast.CreateEventTrigStmt:
 		n := name(v.Funcname)
 		return n != "" && message == "function "+n+"() does not exist"

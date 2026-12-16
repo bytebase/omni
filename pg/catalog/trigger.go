@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 
 	nodes "github.com/bytebase/omni/pg/ast"
 )
@@ -59,9 +60,6 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 	if stmt.Events&nodes.TRIGGER_TYPE_TRUNCATE != 0 {
 		events |= TriggerEventTruncate
 	}
-
-	// Function name.
-	funcSchema, funcName := qualifiedName(stmt.Funcname)
 
 	// Relation.
 	var relSchema, relName string
@@ -265,13 +263,9 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 	}
 
 	// Find trigger function.
-	funcBP, wrongRet := c.findTriggerFunc(funcSchema, funcName)
-	if funcBP == nil {
-		if wrongRet {
-			return errInvalidObjectDefinition(fmt.Sprintf(
-				"function %q must return type trigger", funcName))
-		}
-		return &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("function %q does not exist", funcName)}
+	funcBP, err := c.findTriggerFunc(stmt.Funcname, TRIGGEROID)
+	if err != nil {
+		return err
 	}
 
 	// Check for duplicate trigger name on this relation (and descendant partitions
@@ -596,36 +590,24 @@ func (c *Catalog) removeTrigger(trig *Trigger) {
 	}
 }
 
-// findTriggerFunc finds a function suitable for a trigger.
-// Returns (proc, false) on success, (nil, true) if found but wrong return type,
-// (nil, false) if not found at all.
-func (c *Catalog) findTriggerFunc(schemaName, funcName string) (*BuiltinProc, bool) {
-	// Triggers call functions with 0 declared args that return TRIGGER.
-	foundAny := false
-	for _, p := range c.procByName[funcName] {
-		if p.NArgs != 0 {
-			continue
-		}
-		if schemaName != "" {
-			if schemaName == "pg_catalog" {
-				// Built-in functions live in pg_catalog; allow them through.
-				// Only skip if this is a user-defined proc in a different schema.
-				if up := c.userProcs[p.OID]; up != nil {
-					continue // user proc, not pg_catalog
-				}
-			} else {
-				up := c.userProcs[p.OID]
-				if up == nil || c.schemaByName[schemaName] == nil || up.Schema.OID != c.schemaByName[schemaName].OID {
-					continue
-				}
-			}
-		}
-		foundAny = true
-		if p.RetType == TRIGGEROID {
-			return p, false
-		}
+// findTriggerFunc finds the function of no arguments a trigger calls, which
+// must return retType.
+//
+// pg: src/backend/parser/parse_func.c — LookupFuncName
+func (c *Catalog) findTriggerFunc(name *nodes.List, retType uint32) (*BuiltinProc, error) {
+	schemaName, funcName := qualifiedName(name)
+	procs, err := c.procsNamed(schemaName, funcName)
+	if err != nil {
+		return nil, err
 	}
-	return nil, foundAny
+	i := slices.IndexFunc(procs, func(p *BuiltinProc) bool { return p.NArgs == 0 })
+	if i < 0 {
+		return nil, errUndefinedFunction(funcName, nil)
+	}
+	if procs[i].RetType != retType {
+		return nil, errInvalidObjectDefinition(fmt.Sprintf("function %s must return type %s", funcName, c.FormatType(retType, -1)))
+	}
+	return procs[i], nil
 }
 
 // TriggersOf returns all triggers on the given relation.

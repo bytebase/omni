@@ -34,13 +34,9 @@ func (c *Catalog) CreateEventTriggerStmt(stmt *nodes.CreateEventTrigStmt) error 
 		return errDuplicateObject("event trigger", stmt.Trigname)
 	}
 
-	funcSchema, funcName := qualifiedName(stmt.Funcname)
-	funcBP, wrongRet := c.findEventTriggerFunc(funcSchema, funcName)
-	if funcBP == nil {
-		if wrongRet {
-			return errInvalidObjectDefinition(fmt.Sprintf("function %s must return type event_trigger", funcName))
-		}
-		return errUndefinedFunction(funcName, nil)
+	funcBP, err := c.findTriggerFunc(stmt.Funcname, EVENTTRIGGEROID)
+	if err != nil {
+		return err
 	}
 
 	oid := c.oidGen.Next()
@@ -411,26 +407,6 @@ var eventTriggerTableRewriteTags = map[string]bool{
 	"ALTER MATERIALIZED VIEW": true,
 	"ALTER TABLE":             true,
 	"ALTER TYPE":              true,
-}
-
-func (c *Catalog) findEventTriggerFunc(schemaName, funcName string) (*BuiltinProc, bool) {
-	foundAny := false
-	for _, p := range c.procByName[funcName] {
-		if p.NArgs != 0 {
-			continue
-		}
-		if schemaName != "" {
-			up := c.userProcs[p.OID]
-			if up == nil || c.schemaByName[schemaName] == nil || up.Schema.OID != c.schemaByName[schemaName].OID {
-				continue
-			}
-		}
-		foundAny = true
-		if p.RetType == EVENTTRIGGEROID {
-			return p, false
-		}
-	}
-	return nil, foundAny
 }
 
 func diffEventTriggers(from, to *Catalog) []EventTriggerDiffEntry {

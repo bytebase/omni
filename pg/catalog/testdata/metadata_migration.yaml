@@ -428,7 +428,7 @@
         }
       ]
     }
-  error: 'cannot generate a migration for objects whose definitions could not be loaded: con:public.users.users_account_id_fkey: ERROR: there is no unique constraint matching given keys for referenced table "accounts" (SQLSTATE 42830); trg:public.users.users_touch_updated_at: ERROR: function "touch_updated_at" does not exist (SQLSTATE 42883)'
+  error: 'cannot generate a migration for objects whose definitions could not be loaded: con:public.users.users_account_id_fkey: ERROR: there is no unique constraint matching given keys for referenced table "accounts" (SQLSTATE 42830); trg:public.users.users_touch_updated_at: ERROR: function touch_updated_at() does not exist (SQLSTATE 42883)'
 - description: TestCockroachMetadataDiffCreateIndexUsesFullDefinitionFromMetadata
   oldMetadata: |-
     {
