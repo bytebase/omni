@@ -975,7 +975,8 @@ func isHashOrKeyPartitioning(pi *PartitionInfo) bool {
 }
 
 func partitionUsesColumn(tbl *Table, colName string) bool {
-	return tbl.Partitioning != nil && containsFold(tbl.Partitioning.keyColumns, colName)
+	pi := tbl.Partitioning
+	return pi != nil && !pi.followsPrimaryKey && containsFold(pi.keyColumns, colName)
 }
 
 // alterExchangeSelf refuses an EXCHANGE PARTITION that names the table being
@@ -2157,25 +2158,9 @@ func (c *Catalog) alterDropConstraint(tbl *Table, cmd *nodes.AlterTableCmd, drop
 		return errCantDropKey(name)
 	}
 
-	// For FK constraints, MySQL keeps the backing index when dropping the FK,
-	// and it is no longer an FK-generated index unless another FK still needs it.
-	// For other constraints (e.g., PRIMARY KEY), also remove the corresponding index.
-	if isForeignKey {
-		for _, idx := range tbl.Indexes {
-			if idx != nil && idx.Generated {
-				needed := false
-				for _, con := range tbl.Constraints {
-					if con != nil && con.Type == ConForeignKey && fkIndexCoversColumns(idx, con.Columns) {
-						needed = true
-						break
-					}
-				}
-				if !needed {
-					idx.Generated = false
-				}
-			}
-		}
-	} else {
+	// Dropping a foreign key leaves its index, which one that covers it still
+	// replaces. Any other constraint goes with its index.
+	if !isForeignKey {
 		for i, idx := range tbl.Indexes {
 			if toLower(idx.Name) == key {
 				dropped := idx
@@ -2646,7 +2631,6 @@ func (c *Catalog) alterIndexVisibility(tbl *Table, cmd *nodes.AlterTableCmd, vis
 				return &Error{Code: 3522, SQLState: "HY000", Message: "A primary key index cannot be invisible"}
 			}
 			idx.Visible = visible
-			idx.Generated = false
 			return nil
 		}
 	}

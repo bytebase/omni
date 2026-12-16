@@ -798,7 +798,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 				unnamedFKCount++
 				conName = fmt.Sprintf("%s_ibfk_%d", tableName, unnamedFKCount)
 			}
-			if foreignKeyConstraintNameExists(db, tbl, conName) {
+			if isInnoDBEngine(tbl.Engine) && foreignKeyConstraintNameExists(db, tbl, conName) {
 				return errFKDupName(conName)
 			}
 			refDB := ""
@@ -1236,6 +1236,7 @@ func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *P
 		pi.Type = "KEY"
 		pi.Columns = pc.Columns
 		if len(pi.Columns) == 0 {
+			pi.followsPrimaryKey = true
 			pi.Columns = primaryKeyColumns(tbl)
 		}
 		pi.Algorithm = pc.Algorithm
@@ -3305,9 +3306,15 @@ func (c *Catalog) validateKeyPrefixLength(tbl *Table, col *Column, ic *IndexColu
 			ic.Length = maxBytes / mb
 		}
 		return nil
-	default:
-		return errIncorrectPrefixKey()
+	case "enum", "set":
+		if strings.EqualFold(col.Charset, "binary") {
+			// MySQL drops a prefix of the one byte such a value takes; a longer
+			// one it refuses is let through.
+			ic.Length = 0
+			return nil
+		}
 	}
+	return errIncorrectPrefixKey()
 }
 
 // isFulltextColumnType reports whether a column's type may be part of a

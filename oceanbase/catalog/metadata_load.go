@@ -1067,9 +1067,9 @@ func metadataForeignKey(fk *metadata.ForeignKeyMetadata, snapshotDatabase string
 	return &nodes.Constraint{
 		Type:       nodes.ConstrForeignKey,
 		Name:       fk.GetName(),
-		Columns:    fk.GetColumns(),
+		Columns:    slices.Clone(fk.GetColumns()),
 		RefTable:   &nodes.TableRef{Schema: refSchema, Name: fk.GetReferencedTable()},
-		RefColumns: fk.GetReferencedColumns(),
+		RefColumns: slices.Clone(fk.GetReferencedColumns()),
 		OnUpdate:   referenceAction(fk.GetOnUpdate()),
 		OnDelete:   referenceAction(fk.GetOnDelete()),
 		Match:      strings.ToUpper(fk.GetMatchType()),
