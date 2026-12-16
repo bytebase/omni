@@ -27,7 +27,10 @@ func (c *Catalog) dropTable(stmt *nodes.DropTableStmt) error {
 			return err
 		}
 		key := toLower(ref.Name)
-		tbl := db.Tables[key]
+		tbl := db.temporary[key]
+		if tbl == nil && !stmt.Temporary {
+			tbl = db.Tables[key]
+		}
 		if tbl == nil {
 			if stmt.IfExists {
 				continue
@@ -41,13 +44,16 @@ func (c *Catalog) dropTable(stmt *nodes.DropTableStmt) error {
 	// (unless foreign_key_checks=0).
 	if c.foreignKeyChecks {
 		for _, t := range targets {
+			if t.tbl.Temporary {
+				continue
+			}
 			if childTable, conName, ok := c.findReferencingFKExcept(t.db.Name, t.tbl.Name, dropping); ok {
 				return errFKCannotDropParent(t.tbl.Name, conName, childTable)
 			}
 		}
 	}
 	for _, t := range targets {
-		delete(t.db.Tables, t.key)
+		delete(t.db.tables(t.tbl.Temporary), t.key)
 	}
 	return nil
 }

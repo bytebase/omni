@@ -7,6 +7,7 @@ type Database struct {
 	Charset    string
 	Collation  string
 	Tables     map[string]*Table // lowered name -> Table
+	temporary  map[string]*Table // the session's temporary tables, which hide a table or view of their name
 	Views      map[string]*View
 	Functions  map[string]*Routine // lowered name -> stored function
 	Procedures map[string]*Routine // lowered name -> stored procedure
@@ -20,6 +21,7 @@ func newDatabase(name, charset, collation string) *Database {
 		Charset:    charset,
 		Collation:  collation,
 		Tables:     make(map[string]*Table),
+		temporary:  make(map[string]*Table),
 		Views:      make(map[string]*View),
 		Functions:  make(map[string]*Routine),
 		Procedures: make(map[string]*Routine),
@@ -28,8 +30,22 @@ func newDatabase(name, charset, collation string) *Database {
 	}
 }
 
+// GetTable returns the table a statement means by name: a temporary table
+// before one of the database's.
 func (db *Database) GetTable(name string) *Table {
+	if tbl := db.temporary[toLower(name)]; tbl != nil {
+		return tbl
+	}
 	return db.Tables[toLower(name)]
+}
+
+// tables returns the map that holds the database's temporary tables or the
+// others.
+func (db *Database) tables(temporary bool) map[string]*Table {
+	if temporary {
+		return db.temporary
+	}
+	return db.Tables
 }
 
 func toLower(s string) string {

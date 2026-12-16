@@ -143,13 +143,13 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 	}
 
 	// Check for duplicate table or view with the same name.
-	if db.Tables[key] != nil {
+	if db.tables(stmt.Temporary)[key] != nil {
 		if stmt.IfNotExists {
 			return nil
 		}
 		return errDupTable(tableName)
 	}
-	if db.Views[key] != nil {
+	if !stmt.Temporary && db.Views[key] != nil {
 		if stmt.IfNotExists {
 			return nil
 		}
@@ -1121,7 +1121,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 		c.registerMetadataTableTablespaces(tbl)
 	}
 
-	db.Tables[key] = tbl
+	db.tables(tbl.Temporary)[key] = tbl
 	return nil
 }
 
@@ -4331,7 +4331,7 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 	}
 	stripTableQualifiersFromTableExprs(tbl, likeSrcDB, srcTbl.Name, true, nil)
 
-	db.Tables[key] = tbl
+	db.tables(tbl.Temporary)[key] = tbl
 	return nil
 }
 

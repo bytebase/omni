@@ -44,6 +44,10 @@ type Table struct {
 	// DROP INDEX in the same ALTER to succeed (matching MySQL 8.0 behavior).
 	droppedByCleanup map[string]bool
 
+	// replacedColumns holds, during an ALTER TABLE, the columns it drops and
+	// adds under the same name: MySQL leaves the keys of the old one on the new.
+	replacedColumns map[string]bool
+
 	// ignoredGeneratedIndexes marks pre-existing implicitly generated FK
 	// backing indexes (HA_GENERATED_KEY) during an ALTER TABLE or CREATE INDEX
 	// that adds an index so name collision checks and automatic index naming

@@ -22,7 +22,7 @@ func (c *Catalog) createIndex(stmt *nodes.CreateIndexStmt) error {
 
 	tableName := stmt.Table.Name
 	tableKey := toLower(tableName)
-	tbl := db.Tables[tableKey]
+	tbl := db.GetTable(tableName)
 	if tbl == nil {
 		if db.Views[tableKey] != nil {
 			return errWrongObject(db.Name, tableName, "BASE TABLE")
@@ -203,7 +203,7 @@ func (c *Catalog) dropIndex(stmt *nodes.DropIndexStmt) error {
 
 	tableName := stmt.Table.Name
 	tableKey := toLower(tableName)
-	tbl := db.Tables[tableKey]
+	tbl := db.GetTable(tableName)
 	if tbl == nil {
 		if db.Views[tableKey] != nil {
 			return errWrongObject(db.Name, tableName, "BASE TABLE")

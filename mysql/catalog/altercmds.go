@@ -37,7 +37,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 
 	tableName := stmt.Table.Name
 	key := toLower(tableName)
-	tbl := db.Tables[key]
+	tbl := db.GetTable(tableName)
 	if tbl == nil {
 		// ANALYZE, CHECK, OPTIMIZE and REPAIR PARTITION do not open the table
 		// when it is the statement's only action: mysql:8.0.46 takes each on a
@@ -474,21 +474,20 @@ func alterFinalColumns(tbl *Table, commands []*nodes.AlterTableCmd) map[string]b
 			continue
 		}
 		switch cmd.Type {
-		case nodes.ATAddColumn:
-			for _, colDef := range alterColumnDefs(cmd) {
-				if colDef != nil {
-					cols[toLower(colDef.Name)] = true
-				}
-			}
-		case nodes.ATDropColumn:
+		case nodes.ATDropColumn, nodes.ATRenameColumn, nodes.ATChangeColumn:
 			delete(cols, toLower(cmd.Name))
-		case nodes.ATRenameColumn:
-			delete(cols, toLower(cmd.Name))
+		}
+	}
+	for _, cmd := range commands {
+		if cmd == nil {
+			continue
+		}
+		if cmd.Type == nodes.ATRenameColumn {
 			cols[toLower(cmd.NewName)] = true
-		case nodes.ATChangeColumn:
-			if cmd.Column != nil {
-				delete(cols, toLower(cmd.Name))
-				cols[toLower(cmd.Column.Name)] = true
+		}
+		for _, colDef := range alterColumnDefs(cmd) {
+			if colDef != nil {
+				cols[toLower(colDef.Name)] = true
 			}
 		}
 	}
@@ -553,10 +552,22 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 	for _, col := range tbl.Columns {
 		beforeColumns[col] = true
 	}
-	for _, cmd := range stmt.Commands {
+	commands, err := alterOrder(tbl, stmt.Commands, keepsOldPartitioning)
+	if err != nil {
+		undoAlter(db, origKey, tbl, snapshot)
+		return err
+	}
+	for _, cmd := range commands {
 		if err := c.execAlterCmd(db, tbl, cmd, leaves, targetEngine, !deferKeyWidths, keepsOldPartitioning, willBePartitioned, preExprs, &droppedIndexes); err != nil {
 			undoAlter(db, origKey, tbl, snapshot)
 			return err
+		}
+	}
+	for _, idx := range tbl.Indexes {
+		for _, part := range idx.Columns {
+			if col := tbl.GetColumn(part.Name); idx.Primary && tbl.replacedColumns[toLower(part.Name)] && col != nil {
+				col.Nullable = false
+			}
 		}
 	}
 	dropChecksOfDroppedColumns(tbl, stmt.Commands, beforeConstraints)
@@ -590,6 +601,14 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 	if err := c.validateDroppedIndexesForFK(tbl, &snapshot, droppedIndexes); err != nil {
 		undoAlter(db, origKey, tbl, snapshot)
 		return err
+	}
+	for _, name := range droppedOrRenamed {
+		for _, col := range tbl.Columns {
+			if beforeColumns[col] && col.Hidden != ColumnHiddenSystem && col.Generated != nil && generatedExprReferencesColumn(col.Generated.Expr, name) {
+				undoAlter(db, origKey, tbl, snapshot)
+				return errDependentByGeneratedColumn(name, col.Name, tbl.Name)
+			}
+		}
 	}
 	if err := validateDroppedOrRenamedDefaultExprDeps(tbl, origTableName, droppedOrRenamed, preExprs); err != nil {
 		undoAlter(db, origKey, tbl, snapshot)
@@ -638,7 +657,7 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 		}
 	}
 	// Clear transient cleanup tracking after successful ALTER.
-	tbl.droppedByCleanup = nil
+	tbl.droppedByCleanup, tbl.replacedColumns = nil, nil
 	return nil
 }
 
@@ -1119,11 +1138,11 @@ func alterConstraints(cmd *nodes.AlterTableCmd) []*nodes.Constraint {
 // in the statement may have moved the table to another database, under another name,
 // so its entry there goes first.
 func undoAlter(db *Database, key string, tbl *Table, snapshot Table) {
-	if cur := tbl.Database; cur != nil && cur.Tables[toLower(tbl.Name)] == tbl {
-		delete(cur.Tables, toLower(tbl.Name))
+	if cur := tbl.Database; cur != nil && cur.tables(tbl.Temporary)[toLower(tbl.Name)] == tbl {
+		delete(cur.tables(tbl.Temporary), toLower(tbl.Name))
 	}
 	*tbl = snapshot
-	db.Tables[key] = tbl
+	db.tables(tbl.Temporary)[key] = tbl
 }
 
 func (c *Catalog) execAlterCmd(db *Database, tbl *Table, cmd *nodes.AlterTableCmd, leaves map[string]bool, targetEngine string, checkIndexWidths, keepsOldPartitioning, willBePartitioned bool, preExprs map[nodes.ExprNode]bool, droppedIndexes *[]*Index) error {
@@ -1521,6 +1540,9 @@ func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd, keepsOld
 // Associated constraints are also cleaned up.
 func cleanupIndexesForDroppedColumn(tbl *Table, colName string) {
 	colKey := toLower(colName)
+	if tbl.replacedColumns[colKey] {
+		return
+	}
 
 	// Clean up indexes.
 	newIndexes := make([]*Index, 0, len(tbl.Indexes))
@@ -2248,16 +2270,16 @@ func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTab
 	newKey := toLower(newName)
 	oldKey := toLower(tbl.Name)
 
-	if (newDB != oldDB || newKey != oldKey) && (newDB.Tables[newKey] != nil || newDB.Views[newKey] != nil) {
+	if (newDB != oldDB || newKey != oldKey) && (newDB.tables(tbl.Temporary)[newKey] != nil || !tbl.Temporary && newDB.Views[newKey] != nil) {
 		return errDupTable(newName)
 	}
 
 	oldDBName := oldDB.Name
 	oldTableName := tbl.Name
-	delete(oldDB.Tables, oldKey)
+	delete(oldDB.tables(tbl.Temporary), oldKey)
 	tbl.Name = newName
 	tbl.Database = newDB
-	newDB.Tables[newKey] = tbl
+	newDB.tables(tbl.Temporary)[newKey] = tbl
 	stripTableQualifiersFromTableExprs(tbl, oldDBName, oldTableName, true, preExprs)
 	return nil
 }

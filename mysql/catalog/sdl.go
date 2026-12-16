@@ -183,13 +183,16 @@ func loadSDL(sql string, version Version, defaultDB string) (*Catalog, error) {
 		if db == nil {
 			continue
 		}
-		names := make([]string, 0, len(db.Tables))
+		names := make([]string, 0, len(db.Tables)+len(db.temporary))
 		for name := range db.Tables {
+			names = append(names, name)
+		}
+		for name := range db.temporary {
 			names = append(names, name)
 		}
 		sort.Strings(names)
 		for _, tblName := range names {
-			tbl := db.Tables[tblName]
+			tbl := db.GetTable(tblName)
 			if tbl == nil {
 				continue
 			}
