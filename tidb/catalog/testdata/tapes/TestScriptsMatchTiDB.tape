@@ -1,9 +1,65 @@
 -- pin: default pingcap/tidb:v8.5.5 sha256:f2178ff6cd26f190c64a92cf867148ec6ee6fa31e214cc402bfbbb6bf5f70f26 v8.5.5
 
-== TestScriptsMatchTiDB/CREATE_SEQUENCE_s;_CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_ADD_b_INT_DEFAULT_NEXTVAL(s);_ALTER_SEQUENCE_s_MAXVALUE_50;_ALTER_SEQUENCE_s_START_WITH_60;_ALTER_SEQUENCE_s_MINVALUE_70;_CREATE_SEQUENCE_s2_INCREMENT_0;_CREATE_SEQUENCE_s2_START_5_MAXVALUE_3 default#1
+== TestScriptsMatchTiDB/CREATE_DATABASE_own;_USE_own;_CREATE_TABLE_t_(a_INT,_b_INT);_CREATE_TEMPORARY_TABLE_u_(x_INT);_DROP_DATABASE_own;_CREATE_DATABASE_own;_USE_own;_CREATE_TEMPORARY_TABLE_u_(x_INT);_CREATE_TABLE_u_(y_INT);_CREATE_TABLE_t_(y_INT) default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
-| USE test
+| CREATE DATABASE own
 < ok 0 0
+> exec
+| USE own
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT, b INT)
+< ok 0 0
+> exec
+| CREATE TEMPORARY TABLE u (x INT)
+< ok 0 0
+> exec
+| DROP DATABASE own
+< ok 0 0
+> exec
+| CREATE DATABASE own
+< ok 0 0
+> exec
+| USE own
+< ok 0 0
+> exec
+| CREATE TEMPORARY TABLE u (x INT)
+< error
+| 1050 42S01 Table 'own.u' already exists
+> exec
+| CREATE TABLE u (y INT)
+< ok 0 0
+> exec
+| CREATE TABLE t (y INT)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `y` int DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== TestScriptsMatchTiDB/CREATE_SEQUENCE_s;_CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_ADD_b_INT_DEFAULT_NEXTVAL(s);_ALTER_SEQUENCE_s_MAXVALUE_50;_ALTER_SEQUENCE_s_START_WITH_60;_ALTER_SEQUENCE_s_MINVALUE_70;_CREATE_SEQUENCE_s2_INCREMENT_0;_CREATE_SEQUENCE_s2_START_5_MAXVALUE_3 default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE SEQUENCE s
 < ok 0 0
@@ -47,9 +103,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id),_CONSTRAINT_F_FOREIGN_KEY_(b)_REFERENCES_p_(id));_CREATE_TABLE_t_(a_INT,_b_INT,_KEY_f_(b),_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_CREATE_TABLE_t_(a_INT,_KEY_f_(a),_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id)) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY)
 < ok 0 0
@@ -80,9 +140,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_KEY_i_(a));_ALTER_TABLE_t_ADD_COLUMN_b_INT,_RENAME_INDEX_i_TO_i;_ALTER_TABLE_t_RENAME_INDEX_i_TO_I;_ALTER_TABLE_t_RENAME_INDEX_`PRIMARY`_TO_k;_ALTER_TABLE_t_RENAME_INDEX_i_TO_`PRIMARY`;_ALTER_TABLE_t_RENAME_INDEX_nope_TO_nope;_ALTER_TABLE_t_RENAME_COLUMN_a_TO_a;_ALTER_TABLE_t_RENAME_COLUMN_nope_TO_nope;_ALTER_TABLE_t_RENAME_COLUMN_a_TO_A,_ADD_COLUMN_c_INT default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY)
 < ok 0 0
@@ -135,9 +199,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_KEY_i_(a),_KEY_j_(b));_ALTER_TABLE_t_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id),_MODIFY_a_VARCHAR(40) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY)
 < ok 0 0
@@ -167,9 +235,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_SET_GLOBAL_foreign_key_checks_=_0;_CREATE_TABLE_t_(a_INT,_FOREIGN_KEY_(a)_REFERENCES_nope_(id));_SET_SESSION_foreign_key_checks_=_1;_CREATE_TABLE_u_(a_INT,_FOREIGN_KEY_(a)_REFERENCES_nope_(id));_SET_GLOBAL_foreign_key_checks_=_1 default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY)
 < ok 0 0
@@ -205,9 +277,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY,_u_INT);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_ALTER_TABLE_t_ADD_CONSTRAINT_g_FOREIGN_KEY_(b)_REFERENCES_p_(id),_ADD_INDEX_g_(b);_ALTER_TABLE_t_ADD_CONSTRAINT_g_FOREIGN_KEY_(b)_REFERENCES_p_(id),_MODIFY_b_BIGINT;_ALTER_TABLE_p_DROP_COLUMN_id;_ALTER_TABLE_p_MODIFY_id_BIGINT;_ALTER_TABLE_p_RENAME_COLUMN_id_TO_pid;_TRUNCATE_TABLE_p;_DROP_TABLE_p;_DROP_TABLE_p,_t;_CREATE_TABLE_t_(a_INT) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY, u INT)
 < ok 0 0
@@ -261,9 +337,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY,_u_INT);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_ALTER_TABLE_t_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(id);_ALTER_TABLE_t_DROP_FOREIGN_KEY_fk_1,_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(id);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(id) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY, u INT)
 < ok 0 0
@@ -302,9 +382,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY,_u_INT);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_ALTER_TABLE_t_ADD_INDEX_ib_(b);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(id),_DROP_INDEX_ib;_ALTER_TABLE_t_ADD_COLUMN_c_INT,_ADD_FOREIGN_KEY_(c)_REFERENCES_p_(id);_ALTER_TABLE_t_ADD_CONSTRAINT_g_FOREIGN_KEY_(b)_REFERENCES_p_(u);_ALTER_TABLE_t_ADD_CONSTRAINT_ib_FOREIGN_KEY_(b)_REFERENCES_p_(id) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY, u INT)
 < ok 0 0
@@ -350,9 +434,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY,_u_INT);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_ALTER_TABLE_t_DROP_FOREIGN_KEY_f,_ADD_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id);_ALTER_TABLE_t_DROP_FOREIGN_KEY_f,_DROP_INDEX_f;_ALTER_TABLE_t_DROP_INDEX_f;_ALTER_TABLE_t_DROP_FOREIGN_KEY_f,_DROP_COLUMN_a;_ALTER_TABLE_t_DROP_COLUMN_a;_ALTER_TABLE_t_MODIFY_a_BIGINT;_ALTER_TABLE_t_DROP_FOREIGN_KEY_f,_MODIFY_a_BIGINT;_ALTER_TABLE_t_DROP_FOREIGN_KEY_f;_ALTER_TABLE_t_DROP_INDEX_f default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY, u INT)
 < ok 0 0
@@ -410,9 +498,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY,_u_INT);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_ALTER_TABLE_t_RENAME_TO_t9;_ALTER_TABLE_t9_RENAME_TO_t;_ALTER_TABLE_t_DROP_FOREIGN_KEY_f;_ALTER_TABLE_t_ADD_CONSTRAINT_g_FOREIGN_KEY_(b)_REFERENCES_p_(nope);_ALTER_TABLE_t_ADD_CONSTRAINT_g_FOREIGN_KEY_(b,_a)_REFERENCES_p_(id);_ALTER_TABLE_t_ADD_CONSTRAINT_g_FOREIGN_KEY_(zz)_REFERENCES_p_(id) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY, u INT)
 < ok 0 0
@@ -458,9 +550,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY,_u_INT);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_SET_GLOBAL_foreign_key_checks_=_0;_DROP_TABLE_p;_SET_GLOBAL_foreign_key_checks_=_1 default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY, u INT)
 < ok 0 0
@@ -495,9 +591,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY,_u_INT);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_SET_foreign_key_checks_=_0;_ALTER_TABLE_t_MODIFY_a_BIGINT;_ALTER_TABLE_t_DROP_COLUMN_a;_ALTER_TABLE_t_ADD_CONSTRAINT_g_FOREIGN_KEY_(b)_REFERENCES_nope_(id);_DROP_TABLE_p default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY, u INT)
 < ok 0 0
@@ -542,9 +642,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_ADD_b_INT,_DROP_a;_ALTER_TABLE_t_DROP_a,_ADD_b_INT;_ALTER_TABLE_t_DROP_a,_ADD_COLUMN_(b_INT,_c_INT);_ALTER_TABLE_t_ADD_b_INT;_ALTER_TABLE_t_DROP_a default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT)
 < ok 0 0
@@ -580,9 +684,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT);_CREATE_SEQUENCE_s;_CREATE_VIEW_v_AS_SELECT_`nextval`(s);_CREATE_VIEW_w_AS_SELECT_`now`()_AS_n;_CREATE_VIEW_x_AS_SELECT_`nosuch`(a)_AS_n_FROM_t;_CREATE_TABLE_u_(a_INT)_PARTITION_BY_HASH_(`rand`())_PARTITIONS_2;_CREATE_TABLE_u_(a_INT)_PARTITION_BY_HASH_(`abs`(a))_PARTITIONS_2;_DROP_VIEW_w default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT)
 < ok 0 0
@@ -624,9 +732,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_KEY_(a(4)));_CREATE_TABLE_t_(b_BIGINT,_KEY_(b(8)));_CREATE_TABLE_t_(c_CHAR(4),_KEY_(c(4))) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, KEY (a(4)))
 < error
@@ -653,9 +765,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_COLUMN_(c_INT,_d_INT);_ALTER_TABLE_t_ADD_COLUMN_(e_INT,_e_INT);_ALTER_TABLE_t_ADD_COLUMN_(e_INT,_INDEX_k_(e));_ALTER_TABLE_t_ADD_COLUMN_(e_INT,_INDEX_k_(a));_ALTER_TABLE_t_ADD_COLUMN_(INDEX_k_(b));_ALTER_TABLE_t_ADD_COLUMN_(f_INT,_b_INT) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -700,9 +816,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_COLUMN_(c_INT,_d_INT,_PRIMARY_KEY_(a),_UNIQUE_KEY_u_(c));_ALTER_TABLE_t_ADD_COLUMN_(c_INT,_d_INT,_PRIMARY_KEY_(a),_UNIQUE_KEY_u_(b)) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -732,9 +852,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_UNIQUE;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_PRIMARY_KEY;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_VARCHAR(99999);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_AFTER_zz;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_AS_(zz);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_DEFAULT_'x' default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -773,9 +897,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_COLUMN_q_INT,_DROP_COLUMN_IF_EXISTS_q;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_q_INT,_DROP_COLUMN_q;_ALTER_TABLE_t_DROP_COLUMN_IF_EXISTS_q,_DROP_COLUMN_IF_EXISTS_q;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT,_MODIFY_a_BIGINT;_ALTER_TABLE_t_MODIFY_IF_EXISTS_z_INT,_ADD_COLUMN_z_INT default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -810,9 +938,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_INDEX_IF_NOT_EXISTS_k_(a),_ADD_INDEX_IF_NOT_EXISTS_k_(b);_ALTER_TABLE_t_ADD_INDEX_IF_NOT_EXISTS_k_(a);_ALTER_TABLE_t_ADD_INDEX_IF_NOT_EXISTS_k_(zz);_ALTER_TABLE_t_ADD_INDEX_IF_NOT_EXISTS_k_(b),_DROP_INDEX_k;_ALTER_TABLE_t_DROP_INDEX_IF_EXISTS_k,_ADD_INDEX_k_(a) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -848,9 +980,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_INDEX_e_((a_+_b));_ALTER_TABLE_t_DROP_COLUMN_a;_ALTER_TABLE_t_ADD_INDEX_e2_((a));_ALTER_TABLE_t_ADD_INDEX_e2_((RAND()));_ALTER_TABLE_t_ADD_INDEX_e2_((zz_+_1));_ALTER_TABLE_t_RENAME_COLUMN_a_TO_z;_ALTER_TABLE_t_DROP_INDEX_e;_CREATE_INDEX_e_ON_t_((a_+_1));_DROP_INDEX_e_ON_t;_CREATE_INDEX_e_ON_t_(zz);_DROP_INDEX_e_ON_t default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -909,9 +1045,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_c_INT_AUTO_INCREMENT;_ALTER_TABLE_t_ADD_c_INT_AUTO_INCREMENT_UNIQUE;_ALTER_TABLE_t_MODIFY_a_INT_AUTO_INCREMENT;_ALTER_TABLE_t_ADD_c_INT_UNIQUE;_ALTER_TABLE_t_ADD_c_INT_PRIMARY_KEY;_ALTER_TABLE_t_ADD_c_INT_CHECK_(c_>_0);_ALTER_TABLE_t_ADD_c_INT_REFERENCES_p_(id);_ALTER_TABLE_t_MODIFY_a_INT_UNIQUE;_ALTER_TABLE_t_MODIFY_a_INT_PRIMARY_KEY default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -966,9 +1106,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_c_INT_NOT_NULL_DEFAULT_NULL;_ALTER_TABLE_t_ADD_c_INT_DEFAULT_'x';_ALTER_TABLE_t_MODIFY_a_INT_DEFAULT_'x';_ALTER_TABLE_t_ALTER_a_SET_DEFAULT_'x';_ALTER_TABLE_t_ADD_c_DECIMAL(70,_2);_ALTER_TABLE_t_ADD_c_DECIMAL(5,_9);_ALTER_TABLE_t_ADD_c_DATETIME(9);_ALTER_TABLE_t_ADD_c_TEXT_DEFAULT_'x';_ALTER_TABLE_t_ADD_c_JSON_DEFAULT_'{}';_ALTER_TABLE_t_ADD_c_ENUM('a',_'a');_ALTER_TABLE_t_ADD_c_BIT(99);_ALTER_TABLE_t_ADD_c_VARCHAR(20000) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -1035,9 +1179,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_CACHE,_NOCACHE;_ALTER_TABLE_t_CACHE,_ADD_COLUMN_c_INT;_ALTER_TABLE_t_ATTRIBUTES_=_'k=v',_ADD_COLUMN_c_INT;_ALTER_TABLE_t_SHARD_ROW_ID_BITS_=_2_COMMENT_'x';_ALTER_TABLE_t_COMMENT_'x',_SHARD_ROW_ID_BITS_=_3;_ALTER_TABLE_t_COMMENT_'y',_SHARD_ROW_ID_BITS_=_2;_ALTER_TABLE_t_AUTO_ID_CACHE_=_5,_COMMENT_'x';_ALTER_TABLE_t_AUTO_ID_CACHE_=_5_COMMENT_=_'x',_ADD_COLUMN_c_INT default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -1086,9 +1234,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=2 */ COMMENT='y'
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_CHARSET_latin1;_ALTER_TABLE_t_CONVERT_TO_CHARACTER_SET_latin1;_ALTER_TABLE_t_CONVERT_TO_CHARACTER_SET_utf8mb4_COLLATE_utf8mb4_general_ci;_ALTER_TABLE_t_CHARSET_nope;_ALTER_TABLE_t_COLLATE_nope;_ALTER_TABLE_t_ENGINE_=_nope;_ALTER_TABLE_t_AUTO_ID_CACHE_=_1;_ALTER_TABLE_t_TTL_=_a_+_INTERVAL_1_DAY;_ALTER_TABLE_t_ADD_d_DATETIME;_ALTER_TABLE_t_TTL_=_d_+_INTERVAL_1_DAY;_ALTER_TABLE_t_DROP_COLUMN_d;_ALTER_TABLE_t_MODIFY_d_INT;_ALTER_TABLE_t_REMOVE_TTL;_ALTER_TABLE_t_DROP_COLUMN_d default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -1158,9 +1310,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_COMMENT_'x',_AUTO_INCREMENT_=_100;_ALTER_TABLE_t_COMMENT_'x',_ENGINE_=_InnoDB;_ALTER_TABLE_t_COMMENT_'x',_ROW_FORMAT_=_COMPACT;_ALTER_TABLE_t_COMMENT_'x',_DISABLE_KEYS;_ALTER_TABLE_t_COMMENT_'x',_WITH_VALIDATION;_ALTER_TABLE_t_COMMENT_'x',_ADD_FULLTEXT_INDEX_ft_(b);_ALTER_TABLE_t_COMMENT_'x',_CHARSET_utf8mb4,_COLLATE_utf8mb4_general_ci default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -1200,9 +1356,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='x'
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_COMMENT_'x',_RENAME_TO_t2;_ALTER_TABLE_t_RENAME_TO_t2,_RENAME_TO_t3;_ALTER_TABLE_t_RENAME_TO_T,_ADD_COLUMN_c_INT;_ALTER_TABLE_t_ADD_COLUMN_d_INT,_RENAME_TO_t;_ALTER_TABLE_t_ALGORITHM_=_INPLACE,_LOCK_=_NONE,_COMMENT_'y' default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -1240,9 +1400,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='y'
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_DROP_COLUMN_IF_EXISTS_a,_DROP_COLUMN_b;_ALTER_TABLE_t_CHANGE_IF_EXISTS_z_y_INT;_ALTER_TABLE_t_CHANGE_IF_EXISTS_b_y_INT;_ALTER_TABLE_t_DROP_INDEX_IF_EXISTS_z,_ADD_INDEX_z_(y) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -1275,9 +1439,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_DROP_COLUMN_a,_DROP_COLUMN_b;_ALTER_TABLE_t_DROP_COLUMN_a,_DROP_COLUMN_b,_ADD_COLUMN_c_INT;_ALTER_TABLE_t_DROP_COLUMN_c;_ALTER_TABLE_t_DROP_COLUMN_a default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -1310,9 +1478,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_CREATE_TEMPORARY_TABLE_t_(x_INT);_ALTER_TABLE_t_ADD_y_INT;_CREATE_INDEX_k_ON_t_(x);_DROP_TEMPORARY_TABLE_t;_ALTER_TABLE_t_ADD_y_INT;_CREATE_TEMPORARY_TABLE_u_(x_INT,_FOREIGN_KEY_(x)_REFERENCES_t_(a));_CREATE_TEMPORARY_TABLE_u_(x_INT)_PARTITION_BY_HASH_(x)_PARTITIONS_2;_CREATE_TEMPORARY_TABLE_u_LIKE_t default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -1359,52 +1531,14 @@
 |   `y` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
-== TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_CREATE_TEMPORARY_TABLE_u_(x_INT);_DROP_DATABASE_test;_CREATE_DATABASE_test;_USE_test;_CREATE_TEMPORARY_TABLE_u_(x_INT);_CREATE_TABLE_u_(y_INT);_CREATE_TABLE_t_(y_INT) default#1
-> exec
-| USE test
-< ok 0 0
-> exec
-| CREATE TABLE t (a INT, b INT)
-< ok 0 0
-> exec
-| CREATE TEMPORARY TABLE u (x INT)
-< ok 0 0
-> exec
-| DROP DATABASE test
-< ok 0 0
-> exec
-| CREATE DATABASE test
-< ok 0 0
-> exec
-| USE test
-< ok 0 0
-> exec
-| CREATE TEMPORARY TABLE u (x INT)
-< error
-| 1050 42S01 Table 'test.u' already exists
-> exec
-| CREATE TABLE u (y INT)
-< ok 0 0
-> exec
-| CREATE TABLE t (y INT)
-< ok 0 0
+== TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_CREATE_VIEW_v_AS_SELECT_a,_a_FROM_t;_CREATE_VIEW_v_AS_SELECT_zz_FROM_t;_CREATE_VIEW_v_(x)_AS_SELECT_a,_b_FROM_t;_CREATE_VIEW_v0_(x)_AS_SELECT_a_FROM_t_ORDER_BY_b;_CREATE_VIEW_v1_(x)_AS_SELECT_a_+_1_FROM_t_GROUP_BY_a;_CREATE_VIEW_v_(x,_y,_z)_AS_SELECT_a,_b_FROM_t;_CREATE_VIEW_v_AS_SELECT_*;_CREATE_VIEW_v_AS_SELECT_nope.*_FROM_t;_CREATE_VIEW_v_AS_SELECT_a_FROM_t_WHERE_a_>_?;_CREATE_VIEW_v_AS_SELECT_@x;_CREATE_VIEW_v_AS_SELECT_nosuch(a)_FROM_t;_CREATE_VIEW_v_AS_SELECT_`abs`(a)_FROM_t;_CREATE_OR_REPLACE_VIEW_v_AS_SELECT_`now`()_AS_n;_CREATE_OR_REPLACE_VIEW_v_AS_SELECT_NEXTVAL(t) default#1
 > query
-| SHOW CREATE TABLE t
+| SELECT DATABASE()
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "DATABASE()" "VARCHAR" "string"
 < row
 : bytes
-| t
-: bytes
-| CREATE TABLE `t` (
-|   `y` int DEFAULT NULL
-| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_CREATE_VIEW_v_AS_SELECT_a,_a_FROM_t;_CREATE_VIEW_v_AS_SELECT_zz_FROM_t;_CREATE_VIEW_v_(x)_AS_SELECT_a,_b_FROM_t;_CREATE_VIEW_v0_(x)_AS_SELECT_a_FROM_t_ORDER_BY_b;_CREATE_VIEW_v1_(x)_AS_SELECT_a_+_1_FROM_t_GROUP_BY_a;_CREATE_VIEW_v_(x,_y,_z)_AS_SELECT_a,_b_FROM_t;_CREATE_VIEW_v_AS_SELECT_*;_CREATE_VIEW_v_AS_SELECT_nope.*_FROM_t;_CREATE_VIEW_v_AS_SELECT_a_FROM_t_WHERE_a_>_?;_CREATE_VIEW_v_AS_SELECT_@x;_CREATE_VIEW_v_AS_SELECT_nosuch(a)_FROM_t;_CREATE_VIEW_v_AS_SELECT_`abs`(a)_FROM_t;_CREATE_OR_REPLACE_VIEW_v_AS_SELECT_`now`()_AS_n;_CREATE_OR_REPLACE_VIEW_v_AS_SELECT_NEXTVAL(t) default#1
-> exec
-| USE test
-< ok 0 0
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -1475,9 +1609,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_CREATE_VIEW_v_AS_SELECT_a_FROM_t;_CREATE_INDEX_k_ON_v_(a);_CREATE_INDEX_k_ON_v_((1_+_1));_CREATE_VIEW_w_AS_SELECT_RANK()_OVER_w_FROM_t;_CREATE_VIEW_w_AS_SELECT_SUM(a)_OVER_(ROWS_BETWEEN_CURRENT_ROW_AND_1_PRECEDING)_FROM_t default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT)
 < ok 0 0
@@ -1514,9 +1652,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT,_KEY_i_(b))_PARTITION_BY_RANGE_(a)_(PARTITION_p0_VALUES_LESS_THAN_(10),_PARTITION_p1_VALUES_LESS_THAN_(20));_ALTER_TABLE_t_COMMENT_'x',_ADD_PARTITION_(PARTITION_p2_VALUES_LESS_THAN_(30));_ALTER_TABLE_t_COMMENT_'x',_DROP_PARTITION_p1;_ALTER_TABLE_t_COMMENT_'x',_TRUNCATE_PARTITION_p1;_ALTER_TABLE_t_COMMENT_'x',_DROP_PARTITION_p9;_ALTER_TABLE_t_ADD_COLUMN_c_INT,_ADD_INDEX_k_(b) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT, KEY i (b)) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (20))
 < ok 0 0
@@ -1560,9 +1702,13 @@
 |  PARTITION `p1` VALUES LESS THAN (20))
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT,_KEY_i_(b))_PARTITION_BY_RANGE_(a)_(PARTITION_p0_VALUES_LESS_THAN_(10),_PARTITION_p1_VALUES_LESS_THAN_(20));_ALTER_TABLE_t_DROP_COLUMN_a;_ALTER_TABLE_t_RENAME_COLUMN_a_TO_z;_ALTER_TABLE_t_MODIFY_a_BIGINT;_ALTER_TABLE_t_ADD_UNIQUE_u_(b);_ALTER_TABLE_t_ADD_UNIQUE_u_(a,_b);_ALTER_TABLE_t_ADD_PRIMARY_KEY_(b);_ALTER_TABLE_t_DROP_COLUMN_b;_ALTER_TABLE_t_CACHE;_ALTER_TABLE_t_ADD_PARTITION_(PARTITION_p1_VALUES_LESS_THAN_(30));_ALTER_TABLE_t_ADD_PARTITION_(PARTITION_p2_VALUES_LESS_THAN_(15));_ALTER_TABLE_t_DROP_PARTITION_p0;_ALTER_TABLE_t_DROP_PARTITION_p1 default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT, KEY i (b)) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (20))
 < ok 0 0
@@ -1630,9 +1776,13 @@
 | (PARTITION `p1` VALUES LESS THAN (20))
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT,_KEY_k_(a),_KEY_k_(b));_CREATE_TABLE_t_(a_INT,_b_INT,_KEY_k_(a),_UNIQUE_KEY_K_(b));_CREATE_TABLE_t_(a_INT,_a_INT);_CREATE_TABLE_t_(a_INT,_KEY_(a),_KEY_(a));_CREATE_TABLE_u_(a_INT,_KEY_`PRIMARY`_(a));_CREATE_TABLE_u_(a_INT_PRIMARY_KEY,_PRIMARY_KEY_(a));_CREATE_TABLE_u_(a_INT,_KEY_k_(zz)) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT, KEY k (a), KEY k (b))
 < error
@@ -1676,9 +1826,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT_AS_(`rand`())_VIRTUAL);_CREATE_TABLE_t_(a_INT,_b_INT_AS_(`abs`(a))_VIRTUAL);_ALTER_TABLE_t_ADD_INDEX_e_((`rand`()));_ALTER_TABLE_t_ADD_INDEX_e_((`now`())) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, b INT AS (`rand`()) VIRTUAL)
 < error
@@ -1709,9 +1863,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_g_INT_AS_(a_+_1),_h_INT_AS_(g_+_1)_STORED,_KEY_kg_(g));_ALTER_TABLE_t_DROP_COLUMN_a;_ALTER_TABLE_t_DROP_COLUMN_h,_DROP_COLUMN_g;_ALTER_TABLE_t_MODIFY_g_INT;_ALTER_TABLE_t_MODIFY_g_INT_AS_(a_+_2);_ALTER_TABLE_t_MODIFY_h_INT;_ALTER_TABLE_t_RENAME_COLUMN_a_TO_z;_ALTER_TABLE_t_ADD_x_INT_AS_(nope_+_1);_ALTER_TABLE_t_ADD_x_INT_AS_(RAND());_ALTER_TABLE_t_ADD_x_INT_AS_(a_+_1)_STORED;_ALTER_TABLE_t_DROP_COLUMN_h default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, g INT AS (a + 1), h INT AS (g + 1) STORED, KEY kg (g))
 < ok 0 0
@@ -1769,9 +1927,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_s_INT_AS_(a_+_1)_STORED,_v_INT_AS_(a_+_1));_ALTER_TABLE_t_MODIFY_a_INT_AS_(1)_STORED;_ALTER_TABLE_t_MODIFY_s_INT_AS_(a_+_1)_STORED;_ALTER_TABLE_t_MODIFY_s_INT;_ALTER_TABLE_t_MODIFY_v_INT_AS_(2)_STORED;_ALTER_TABLE_t_MODIFY_a_INT_AS_(1);_ALTER_TABLE_t_MODIFY_v_INT_AS_(a_+_2);_ALTER_TABLE_t_MODIFY_v_INT default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT, s INT AS (a + 1) STORED, v INT AS (a + 1))
 < ok 0 0
@@ -1816,9 +1978,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT_AUTO_INCREMENT);_CREATE_TABLE_u_(a_INT_AUTO_INCREMENT,_b_INT_AUTO_INCREMENT,_KEY_(a),_KEY_(b));_DROP_TABLE_t;_CREATE_TABLE_t_(a_BIGINT_AUTO_RANDOM_PRIMARY_KEY,_b_INT);_ALTER_TABLE_t_ADD_c_BIGINT_AUTO_RANDOM;_ALTER_TABLE_t_DROP_COLUMN_a;_ALTER_TABLE_t_AUTO_RANDOM_BASE_=_5 default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT AUTO_INCREMENT)
 < ok 0 0
@@ -1859,9 +2025,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_rand_base] AUTO_RANDOM_BASE=5 */
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT_NOT_NULL,_b_INT_NOT_NULL,_PRIMARY_KEY_(a)_NONCLUSTERED);_ALTER_TABLE_t_DROP_PRIMARY_KEY,_ADD_PRIMARY_KEY_(b);_ALTER_TABLE_t_DROP_PRIMARY_KEY;_ALTER_TABLE_t_ADD_PRIMARY_KEY_(b)_NONCLUSTERED;_ALTER_TABLE_t_DROP_INDEX_`PRIMARY` default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT NOT NULL, b INT NOT NULL, PRIMARY KEY (a) NONCLUSTERED)
 < ok 0 0
@@ -1893,9 +2063,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT_NULL_PRIMARY_KEY);_CREATE_TABLE_t_(a_VARCHAR(9),_KEY_(a(0)));_CREATE_TABLE_t_(a_DECIMAL(40,_31));_CREATE_TABLE_t_(a_JSON,_v_INT_AS_(1)_VIRTUAL);_ALTER_TABLE_t_ADD_INDEX_e_((a->'$.x'));_ALTER_TABLE_t_ADD_INDEX_e_((a->>'$.x'));_ALTER_TABLE_t_ADD_FOREIGN_KEY_(v)_REFERENCES_t_(v) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT NULL PRIMARY KEY)
 < error
@@ -1938,9 +2112,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT_PRIMARY_KEY,_b_INT);_ALTER_TABLE_t_MODIFY_a_BIGINT;_ALTER_TABLE_t_MODIFY_a_VARCHAR(10);_ALTER_TABLE_t_CHANGE_a_z_INT;_ALTER_TABLE_t_MODIFY_z_INT_NULL;_ALTER_TABLE_t_MODIFY_b_VARCHAR(10);_ALTER_TABLE_t_MODIFY_b_INT_UNSIGNED;_ALTER_TABLE_t_MODIFY_b_TINYINT;_ALTER_TABLE_t_DROP_COLUMN_z default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT PRIMARY KEY, b INT)
 < ok 0 0
@@ -1988,9 +2166,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT_PRIMARY_KEY_NONCLUSTERED);_ALTER_TABLE_t_ALTER_INDEX_`PRIMARY`_VISIBLE;_ALTER_TABLE_t_ALTER_INDEX_`PRIMARY`_INVISIBLE;_DROP_TABLE_t;_CREATE_TABLE_t_(a_INT_PRIMARY_KEY);_ALTER_TABLE_t_ALTER_INDEX_`primary`_VISIBLE default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a INT PRIMARY KEY NONCLUSTERED)
 < ok 0 0
@@ -2026,9 +2208,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_VARCHAR(40),_b_INT,_KEY_k_(a(30)));_ALTER_TABLE_t_MODIFY_a_INT default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a VARCHAR(40), b INT, KEY k (a(30)))
 < ok 0 0
@@ -2051,9 +2237,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_VARCHAR(40),_b_INT,_KEY_k_(a(30)));_ALTER_TABLE_t_MODIFY_a_TEXT;_ALTER_TABLE_t_ADD_INDEX_k2_(a);_ALTER_TABLE_t_ADD_s_TEXT,_ADD_INDEX_k3_(s) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a VARCHAR(40), b INT, KEY k (a(30)))
 < ok 0 0
@@ -2084,9 +2274,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_VARCHAR(40),_b_INT,_KEY_k_(a(30),_b));_ALTER_TABLE_t_MODIFY_a_VARCHAR(50);_ALTER_TABLE_t_MODIFY_a_VARCHAR(30);_ALTER_TABLE_t_MODIFY_a_VARCHAR(20);_ALTER_TABLE_t_ADD_INDEX_k2_(b(3));_ALTER_TABLE_t_ADD_INDEX_k2_(a(60)) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a VARCHAR(40), b INT, KEY k (a(30), b))
 < ok 0 0
@@ -2123,9 +2317,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_VARCHAR(9),_b_INT)_PARTITION_BY_RANGE_(LENGTH(a))_(PARTITION_p0_VALUES_LESS_THAN_(3));_CREATE_TABLE_t_(b_INT)_PARTITION_BY_RANGE_(RAND())_(PARTITION_p0_VALUES_LESS_THAN_(1));_CREATE_TABLE_t_(b_INT) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (a VARCHAR(9), b INT) PARTITION BY RANGE (LENGTH(a)) (PARTITION p0 VALUES LESS THAN (3))
 < error
@@ -2151,9 +2349,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(id_INT,_pid_INT,_KEY_(id),_FOREIGN_KEY_(pid)_REFERENCES_t_(id));_ALTER_TABLE_t_RENAME_COLUMN_id_TO_i2,_ADD_COLUMN_extra_INT;_ALTER_TABLE_t_CHANGE_i2_i3_INT,_ADD_COLUMN_more_INT;_ALTER_TABLE_t_DROP_COLUMN_i3,_ADD_COLUMN_last_INT;_ALTER_TABLE_t_DROP_COLUMN_i3;_ALTER_TABLE_t_DROP_COLUMN_pid default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (id INT, pid INT, KEY (id), FOREIGN KEY (pid) REFERENCES t (id))
 < ok 0 0
@@ -2195,9 +2397,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_c_VARCHAR(20),_KEY_i_(a),_KEY_j_(a,_b));_ALTER_TABLE_t_ADD_COLUMN_g_INT_AS_(a_+_1),_DROP_COLUMN_b;_ALTER_TABLE_t_ADD_COLUMN_g_INT_AS_(a_+_1),_MODIFY_a_BIGINT;_ALTER_TABLE_t_ADD_COLUMN_h_INT_AS_(g_+_1),_ADD_COLUMN_k_INT_AS_(h_+_1);_ALTER_TABLE_t_DROP_COLUMN_g,_DROP_COLUMN_h;_ALTER_TABLE_t_ADD_INDEX_e_((a_+_1)),_MODIFY_a_BIGINT default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT, c VARCHAR(20), KEY i (a), KEY j (a, b))
 < ok 0 0
@@ -2241,9 +2447,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_c_VARCHAR(20),_KEY_i_(a),_KEY_j_(a,_b));_ALTER_TABLE_t_ADD_COLUMN_x_INT,_ADD_COLUMN_X_INT;_ALTER_TABLE_t_DROP_COLUMN_c,_DROP_COLUMN_c;_ALTER_TABLE_t_MODIFY_a_BIGINT,_MODIFY_a_INT;_ALTER_TABLE_t_MODIFY_a_BIGINT,_ALTER_a_SET_DEFAULT_1;_ALTER_TABLE_t_ALTER_a_SET_DEFAULT_1,_ALTER_a_DROP_DEFAULT;_ALTER_TABLE_t_CHANGE_a_x_INT,_CHANGE_b_x_INT;_ALTER_TABLE_t_ADD_COLUMN_x_INT,_RENAME_COLUMN_a_TO_x default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT, c VARCHAR(20), KEY i (a), KEY j (a, b))
 < ok 0 0
@@ -2295,9 +2505,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_c_VARCHAR(20),_KEY_i_(a),_KEY_j_(a,_b));_ALTER_TABLE_t_ADD_COLUMN_x_INT,_ADD_INDEX_k_(x);_ALTER_TABLE_t_ADD_INDEX_k_(x),_ADD_COLUMN_x_INT;_ALTER_TABLE_t_ADD_COLUMN_x_INT,_ADD_COLUMN_y_INT_AFTER_x;_ALTER_TABLE_t_ADD_COLUMN_x_INT,_DROP_COLUMN_x;_ALTER_TABLE_t_ADD_COLUMN_x_INT,_MODIFY_x_BIGINT default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT, c VARCHAR(20), KEY i (a), KEY j (a, b))
 < ok 0 0
@@ -2341,9 +2555,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_c_VARCHAR(20),_KEY_i_(a),_KEY_j_(a,_b));_ALTER_TABLE_t_ADD_INDEX_k_(a),_ADD_INDEX_k_(b);_ALTER_TABLE_t_ADD_INDEX_(a),_ADD_INDEX_(a);_ALTER_TABLE_t_ADD_INDEX_(a),_ADD_INDEX_(b);_ALTER_TABLE_t_DROP_INDEX_i,_DROP_INDEX_I;_ALTER_TABLE_t_ALTER_INDEX_i_INVISIBLE,_ALTER_INDEX_i_VISIBLE;_ALTER_TABLE_t_ALTER_INDEX_i_INVISIBLE,_DROP_INDEX_i;_ALTER_TABLE_t_ADD_UNIQUE_k_(a),_ADD_INDEX_k_(a) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT, c VARCHAR(20), KEY i (a), KEY j (a, b))
 < ok 0 0
@@ -2396,9 +2614,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_c_VARCHAR(20),_KEY_i_(a),_KEY_j_(a,_b));_ALTER_TABLE_t_ADD_PRIMARY_KEY_(a),_DROP_PRIMARY_KEY;_ALTER_TABLE_t_DROP_PRIMARY_KEY,_ADD_PRIMARY_KEY_(a) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT, c VARCHAR(20), KEY i (a), KEY j (a, b))
 < ok 0 0
@@ -2430,9 +2652,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_c_VARCHAR(20),_KEY_i_(a),_KEY_j_(a,_b));_ALTER_TABLE_t_DROP_COLUMN_b,_DROP_INDEX_j;_ALTER_TABLE_t_DROP_INDEX_j,_DROP_COLUMN_b;_ALTER_TABLE_t_DROP_INDEX_j;_ALTER_TABLE_t_DROP_COLUMN_a,_DROP_INDEX_i;_ALTER_TABLE_t_DROP_COLUMN_b,_DROP_COLUMN_c default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT, c VARCHAR(20), KEY i (a), KEY j (a, b))
 < ok 0 0
@@ -2468,9 +2694,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_c_VARCHAR(20),_KEY_i_(a),_KEY_j_(a,_b));_ALTER_TABLE_t_DROP_COLUMN_c,_ADD_INDEX_k_(c);_ALTER_TABLE_t_ADD_INDEX_k_(c),_DROP_COLUMN_c;_ALTER_TABLE_t_MODIFY_a_BIGINT,_ADD_INDEX_k_(a);_ALTER_TABLE_t_ADD_COLUMN_x_INT_AFTER_c,_DROP_COLUMN_c;_ALTER_TABLE_t_MODIFY_c_VARCHAR(30),_ADD_COLUMN_x_INT_AFTER_c;_ALTER_TABLE_t_ADD_COLUMN_y_INT_AFTER_c,_MODIFY_c_VARCHAR(40) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT, c VARCHAR(20), KEY i (a), KEY j (a, b))
 < ok 0 0
@@ -2518,9 +2748,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_c_VARCHAR(20),_KEY_i_(a),_KEY_j_(a,_b));_ALTER_TABLE_t_DROP_INDEX_i,_ADD_INDEX_i_(b);_ALTER_TABLE_t_ADD_INDEX_i_(b),_DROP_INDEX_i;_ALTER_TABLE_t_DROP_COLUMN_c,_ADD_COLUMN_c_INT;_ALTER_TABLE_t_RENAME_INDEX_i_TO_k,_RENAME_INDEX_j_TO_i;_ALTER_TABLE_t_RENAME_INDEX_i_TO_k,_DROP_INDEX_k default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT, c VARCHAR(20), KEY i (a), KEY j (a, b))
 < ok 0 0
@@ -2564,9 +2798,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_c_VARCHAR(20),_KEY_i_(a),_KEY_j_(a,_b));_ALTER_TABLE_t_RENAME_COLUMN_a_TO_b,_RENAME_COLUMN_b_TO_a;_ALTER_TABLE_t_RENAME_COLUMN_a_TO_x,_RENAME_COLUMN_x_TO_y;_ALTER_TABLE_t_RENAME_COLUMN_a_TO_x,_MODIFY_x_BIGINT;_ALTER_TABLE_t_RENAME_COLUMN_a_TO_x,_MODIFY_a_BIGINT default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT, c VARCHAR(20), KEY i (a), KEY j (a, b))
 < ok 0 0
@@ -2606,9 +2844,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TEMPORARY_TABLE_t_(a_INT);_ALTER_TABLE_t_COMPACT;_ALTER_TABLE_t_COMPACT_PARTITION_p0;_ALTER_TABLE_t_CACHE;_CREATE_SEQUENCE_s;_ALTER_TABLE_s_COMPACT;_ALTER_TABLE_s_COMPACT_PARTITION_p0;_ALTER_TABLE_s_CACHE default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TEMPORARY TABLE t (a INT)
 < ok 0 0
@@ -2651,9 +2893,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TEMPORARY_TABLE_t_(a_INT)_PARTITION_BY_HASH_(a)_PARTITIONS_2;_CREATE_TEMPORARY_TABLE_t_(a_INT);_CREATE_TEMPORARY_TABLE_IF_NOT_EXISTS_t_(a_INT)_PARTITION_BY_HASH_(a)_PARTITIONS_2;_CREATE_TEMPORARY_TABLE_t_(a_INT)_PARTITION_BY_HASH_(a)_PARTITIONS_2 default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TEMPORARY TABLE t (a INT) PARTITION BY HASH (a) PARTITIONS 2
 < error
@@ -2682,9 +2928,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TEMPORARY_TABLE_tt_(a_INT,_KEY_k_(a),_KEY_k_(a));_CREATE_TABLE_t_(a_INT,_FOREIGN_KEY_(zz)_REFERENCES_t_(a));_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_FOREIGN_KEY_(a)_REFERENCES_t_(id));_ALTER_TABLE_t_DROP_PRIMARY_KEY default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | CREATE TEMPORARY TABLE tt (a INT, KEY k (a), KEY k (a))
 < error
@@ -2718,9 +2968,13 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/SET_foreign_key_checks_=_0;_CREATE_TABLE_p_(a_INT,_b_INT);_CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(a);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(a,_a)_REFERENCES_p_(a,_b);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(zz);_CREATE_TABLE_u_(a_INT,_FOREIGN_KEY_(a)_REFERENCES_nosuch_(zz));_DROP_TABLE_u;_CREATE_INDEX_e_ON_t_((d_+_1));_ALTER_TABLE_t_ADD_INDEX_e_((d_+_1));_CREATE_TABLE_u_(a_INT,_KEY_((d_+_1))) default#1
-> exec
-| USE test
-< ok 0 0
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
 > exec
 | SET foreign_key_checks = 0
 < ok 0 0

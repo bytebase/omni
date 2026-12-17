@@ -90,7 +90,7 @@ func TestScriptsMatchTiDB(t *testing.T) {
 		"CREATE SEQUENCE s; CREATE TABLE t (a INT); ALTER TABLE t ADD b INT DEFAULT NEXTVAL(s); ALTER SEQUENCE s MAXVALUE 50; ALTER SEQUENCE s START WITH 60; ALTER SEQUENCE s MINVALUE 70; CREATE SEQUENCE s2 INCREMENT 0; CREATE SEQUENCE s2 START 5 MAXVALUE 3",
 		// Temporary tables hide the others.
 		plain + "CREATE TEMPORARY TABLE t (x INT); ALTER TABLE t ADD y INT; CREATE INDEX k ON t (x); DROP TEMPORARY TABLE t; ALTER TABLE t ADD y INT; CREATE TEMPORARY TABLE u (x INT, FOREIGN KEY (x) REFERENCES t (a)); CREATE TEMPORARY TABLE u (x INT) PARTITION BY HASH (x) PARTITIONS 2; CREATE TEMPORARY TABLE u LIKE t",
-		plain + "CREATE TEMPORARY TABLE u (x INT); DROP DATABASE test; CREATE DATABASE test; USE test; CREATE TEMPORARY TABLE u (x INT); CREATE TABLE u (y INT); CREATE TABLE t (y INT)",
+		"CREATE DATABASE own; USE own; CREATE TABLE t (a INT, b INT); CREATE TEMPORARY TABLE u (x INT); DROP DATABASE own; CREATE DATABASE own; USE own; CREATE TEMPORARY TABLE u (x INT); CREATE TABLE u (y INT); CREATE TABLE t (y INT)",
 		// Options.
 		plain + "ALTER TABLE t CHARSET latin1; ALTER TABLE t CONVERT TO CHARACTER SET latin1; ALTER TABLE t CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci; ALTER TABLE t CHARSET nope; ALTER TABLE t COLLATE nope; ALTER TABLE t ENGINE = nope; ALTER TABLE t AUTO_ID_CACHE = 1; ALTER TABLE t TTL = a + INTERVAL 1 DAY; ALTER TABLE t ADD d DATETIME; ALTER TABLE t TTL = d + INTERVAL 1 DAY; ALTER TABLE t DROP COLUMN d; ALTER TABLE t MODIFY d INT; ALTER TABLE t REMOVE TTL; ALTER TABLE t DROP COLUMN d",
 	} {
@@ -98,10 +98,11 @@ func TestScriptsMatchTiDB(t *testing.T) {
 			ctr, cleanup := startContainer(t)
 			defer cleanup()
 			c := New()
-			if err := ctr.execSQL("USE test"); err != nil {
+			var database string
+			if err := ctr.db.QueryRowContext(ctr.ctx, "SELECT DATABASE()").Scan(&database); err != nil {
 				t.Fatal(err)
 			}
-			for _, setup := range []string{"CREATE DATABASE test", "USE test"} {
+			for _, setup := range []string{"CREATE DATABASE " + database, "USE " + database} {
 				simulationCatalogRefusal(t, c, setup)
 			}
 			for _, stmt := range strings.Split(script, "; ") {
@@ -119,7 +120,7 @@ func TestScriptsMatchTiDB(t *testing.T) {
 			if err := ctr.db.QueryRowContext(ctr.ctx, "SHOW CREATE TABLE t").Scan(&name, &want); err != nil {
 				t.Fatal(err)
 			}
-			if got := c.ShowCreateTable("test", "t"); got != want {
+			if got := c.ShowCreateTable(c.CurrentDatabase(), "t"); got != want {
 				t.Errorf("catalog\n%s\ntidb\n%s", got, want)
 			}
 		})

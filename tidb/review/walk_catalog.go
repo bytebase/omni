@@ -99,7 +99,7 @@ func losesSettings(s statement) bool {
 		name := strings.TrimPrefix(strings.ToLower(a.Column.Column), "@@")
 		name = name[strings.LastIndexByte(name, '.')+1:]
 		switch name {
-		case "foreign_key_checks":
+		case "foreign_key_checks", "tidb_enable_check_constraint", "tidb_enable_extended_stats":
 			return setSwitch(a.Value) == review.SwitchUnknown
 		case "sql_mode":
 			switch a.Value.(type) {

@@ -550,6 +550,8 @@ func TestWalkThroughTiDBCatalog(t *testing.T) {
 	noFinding(t, "SET sql_mode = @old;\nCREATE TABLE x (b int, b int);", shop)
 	noFinding(t, "TRACE SET sql_mode = CONCAT('', '');\nCREATE TABLE x (b int, b int);", shop)
 	noFinding(t, "SET foreign_key_checks = @old;\nCREATE TABLE x (b int, b int);", shop)
+	noFinding(t, "SET GLOBAL tidb_enable_check_constraint = 1;\nSET GLOBAL tidb_enable_check_constraint = (1 - 1);\nCREATE TABLE x (a int, CHECK (nosuch > 0));", shop)
+	oneFinding(t, "SET GLOBAL tidb_enable_check_constraint = 'ON';\nCREATE TABLE x (b int, b int);", 1, twice, shop)
 	oneFinding(t, "SET sql_mode = '';\nCREATE TABLE x (b int, b int);", 1, twice, shop)
 
 	// Another spec may have changed any table first.
