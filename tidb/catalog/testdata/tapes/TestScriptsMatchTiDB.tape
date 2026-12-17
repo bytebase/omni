@@ -1,5 +1,43 @@
 -- pin: default pingcap/tidb:v8.5.5 sha256:f2178ff6cd26f190c64a92cf867148ec6ee6fa31e214cc402bfbbb6bf5f70f26 v8.5.5
 
+== TestScriptsMatchTiDB/CREATE_DATABASE_own;_CREATE_TABLE_own.t_(a_INT);_ALTER_TABLE_own.t_RENAME_TO_t,_ADD_COLUMN_b_INT;_ALTER_TABLE_own.t_RENAME_TO_own.T,_ADD_COLUMN_b_INT;_ALTER_TABLE_own.t_RENAME_TO_t default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| CREATE DATABASE own
+< ok 0 0
+> exec
+| CREATE TABLE own.t (a INT)
+< ok 0 0
+> exec
+| ALTER TABLE own.t RENAME TO t, ADD COLUMN b INT
+< error
+| 8200 HY000 Unsupported multi schema change for rename table
+> exec
+| ALTER TABLE own.t RENAME TO own.T, ADD COLUMN b INT
+< ok 0 0
+> exec
+| ALTER TABLE own.t RENAME TO t
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
 == TestScriptsMatchTiDB/CREATE_DATABASE_own;_USE_own;_CREATE_TABLE_t_(a_INT,_b_INT);_CREATE_TEMPORARY_TABLE_u_(x_INT);_DROP_DATABASE_own;_CREATE_DATABASE_own;_USE_own;_CREATE_TEMPORARY_TABLE_u_(x_INT);_CREATE_TABLE_u_(y_INT);_CREATE_TABLE_t_(y_INT) default#1
 > query
 | SELECT DATABASE()
@@ -2965,6 +3003,60 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   KEY `fk_1` (`a`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`a`) REFERENCES `t` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== TestScriptsMatchTiDB/SET_GLOBAL_tidb_enable_check_constraint_=_1;_CREATE_TABLE_t_(a_INT,_CHECK_(nosuch_>_0));_CREATE_TABLE_t_(a_INT,_CONSTRAINT_k_CHECK_(nosuch_>_0));_CREATE_TABLE_t_(a_INT_CHECK_(nosuch_>_0));_CREATE_TABLE_t_(a_INT_CHECK_(b_>_0),_b_INT);_CREATE_TABLE_t_(a_INT_CHECK_(A_>_0),_b_INT,_CHECK_(a_>_b));_ALTER_TABLE_t_ADD_CHECK_(nosuch_>_0);_ALTER_TABLE_t_ADD_CONSTRAINT_k_CHECK_(nosuch_>_0) default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| SET GLOBAL tidb_enable_check_constraint = 1
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT, CHECK (nosuch > 0))
+< error
+| 3820 HY000 Check constraint 't_chk_1' refers to non-existing column 'nosuch'.
+> exec
+| CREATE TABLE t (a INT, CONSTRAINT k CHECK (nosuch > 0))
+< error
+| 3820 HY000 Check constraint 'k' refers to non-existing column 'nosuch'.
+> exec
+| CREATE TABLE t (a INT CHECK (nosuch > 0))
+< error
+| 3813 HY000 Column check constraint 't_chk_1' references other column.
+> exec
+| CREATE TABLE t (a INT CHECK (b > 0), b INT)
+< error
+| 3813 HY000 Column check constraint 't_chk_1' references other column.
+> exec
+| CREATE TABLE t (a INT CHECK (A > 0), b INT, CHECK (a > b))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD CHECK (nosuch > 0)
+< error
+| 1054 42S22 Unknown column 'nosuch' in 'check constraint t_chk_3 expression'
+> exec
+| ALTER TABLE t ADD CONSTRAINT k CHECK (nosuch > 0)
+< error
+| 1054 42S22 Unknown column 'nosuch' in 'check constraint k expression'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   CONSTRAINT `t_chk_1` CHECK ((`a` > `b`)),
+|   CONSTRAINT `t_chk_2` CHECK ((`A` > 0))
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/SET_foreign_key_checks_=_0;_CREATE_TABLE_p_(a_INT,_b_INT);_CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(a);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(a,_a)_REFERENCES_p_(a,_b);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(zz);_CREATE_TABLE_u_(a_INT,_FOREIGN_KEY_(a)_REFERENCES_nosuch_(zz));_DROP_TABLE_u;_CREATE_INDEX_e_ON_t_((d_+_1));_ALTER_TABLE_t_ADD_INDEX_e_((d_+_1));_CREATE_TABLE_u_(a_INT,_KEY_((d_+_1))) default#1

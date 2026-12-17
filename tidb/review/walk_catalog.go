@@ -265,6 +265,8 @@ var catalogCodes = map[int]review.FindingCode{
 	3762: review.UnsupportedForm,
 	3770: review.UnsupportedForm,
 	3780: review.UnsupportedForm,
+	3813: review.UnsupportedForm,
+	3820: review.ObjectNotFound,
 	3837: review.UnsupportedForm,
 	3855: review.UnsupportedForm,
 	3959: review.UnsupportedForm,

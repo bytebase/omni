@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -84,7 +85,7 @@ func (c *Catalog) checkActions(db *Database, tbl *Table, actions [][]*nodes.Alte
 
 // actionSkips reports whether IF [NOT] EXISTS, or a name that stays the same,
 // leaves an action nothing to do.
-func (*Catalog) actionSkips(tbl *Table, cmd *nodes.AlterTableCmd) bool {
+func (c *Catalog) actionSkips(tbl *Table, cmd *nodes.AlterTableCmd) bool {
 	switch cmd.Type {
 	case nodes.ATAddColumn:
 		return cmd.IfNotExists && cmd.Column != nil && tbl.GetColumn(cmd.Column.Name) != nil
@@ -100,7 +101,7 @@ func (*Catalog) actionSkips(tbl *Table, cmd *nodes.AlterTableCmd) bool {
 	case nodes.ATRenameIndex:
 		return cmd.Name == cmd.NewName && findIndexByName(tbl, cmd.Name) != nil
 	case nodes.ATRenameTable:
-		return cmd.NewTable != nil && (cmd.NewTable.Schema == "" || eqFoldStr(cmd.NewTable.Schema, tbl.Database.Name)) && eqFoldStr(cmd.NewTable.Name, tbl.Name)
+		return cmd.NewTable != nil && eqFoldStr(cmp.Or(cmd.NewTable.Schema, c.currentDB), tbl.Database.Name) && eqFoldStr(cmd.NewTable.Name, tbl.Name)
 	}
 	return false
 }

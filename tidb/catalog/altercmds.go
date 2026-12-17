@@ -1124,7 +1124,7 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd) error
 		if conName == "" {
 			conName = fmt.Sprintf("%s_chk_%d", tbl.Name, nextCheckNumber(tbl))
 		}
-		if err := validateCheckConstraint(tbl, conName, con.Expr); err != nil {
+		if err := validateCheckConstraint(tbl, conName, con.Expr, errCheckUnknownColumn); err != nil {
 			return err
 		}
 		tbl.Constraints = append(tbl.Constraints, &Constraint{

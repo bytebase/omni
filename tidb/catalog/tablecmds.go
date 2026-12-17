@@ -212,7 +212,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 	// after the table-level ones: `a INT CHECK (a > 0), CHECK (a <> b)` gives
 	// t_chk_1 for the second and t_chk_2 for the first, listed in that order
 	// (read on 2026-11-06, with tidb_enable_check_constraint ON).
-	var columnChecks []*nodes.ColumnConstraint
+	var columnChecks []columnCheck
 
 	// Process columns.
 	for i, colDef := range stmt.Columns {
@@ -382,7 +382,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			case nodes.ColConstrCheck:
 				// Added after the table's own constraints: see columnChecks.
 				if c.checkConstraints {
-					columnChecks = append(columnChecks, cc)
+					columnChecks = append(columnChecks, columnCheck{colDef.Name, cc})
 				}
 			case nodes.ColConstrReferences:
 				// TiDB reads a REFERENCES clause on a column and keeps nothing:
@@ -705,7 +705,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 				unnamedCheckCount++
 				conName = fmt.Sprintf("%s_chk_%d", tableName, unnamedCheckCount)
 			}
-			if err := validateCheckConstraint(tbl, conName, con.Expr); err != nil {
+			if err := validateCheckConstraint(tbl, conName, con.Expr, errCheckMissingColumn); err != nil {
 				return err
 			}
 			tbl.Constraints = append(tbl.Constraints, &Constraint{
@@ -802,7 +802,10 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			unnamedCheckCount++
 			conName = fmt.Sprintf("%s_chk_%d", tableName, unnamedCheckCount)
 		}
-		if err := validateCheckConstraint(tbl, conName, cc.Expr); err != nil {
+		if cc.readsOther() {
+			return &Error{Code: 3813, SQLState: "HY000", Message: fmt.Sprintf("Column check constraint '%s' references other column.", conName)}
+		}
+		if err := validateCheckConstraint(tbl, conName, cc.Expr, errCheckMissingColumn); err != nil {
 			return err
 		}
 		tbl.Constraints = append(tbl.Constraints, &Constraint{
