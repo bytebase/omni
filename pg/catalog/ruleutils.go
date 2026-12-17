@@ -2339,9 +2339,11 @@ func (d *deparseCtx) getSortGroupClause(sgc *SortGroupClause, tlist []*TargetEnt
 	}
 }
 
-// getSubscriptingRef deparses an array subscript expression.
+// getSubscriptingRef deparses a reference to subscripts. Its container is
+// parenthesized unless it is a column or a field; another reference to
+// subscripts must be, or its subscripts would join these.
 //
-// pg: src/backend/utils/adt/ruleutils.c — SubscriptingRef case
+// pg: src/backend/utils/adt/ruleutils.c — get_rule_expr (T_SubscriptingRef), printSubscripts
 func (d *deparseCtx) getSubscriptingRef(s *SubscriptingRefExpr) {
 	switch s.ContainerExpr.(type) {
 	case *VarExpr, *FieldSelectExprQ:

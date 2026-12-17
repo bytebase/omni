@@ -79,18 +79,19 @@ func TestWalkSimulation(t *testing.T) {
 		// out (42704, 42710, 2BP01); a routine a body calls, which an
 		// aggregate may answer (42883); a relation
 		// a procedure's body or a DO block runs into, or one a PL/pgSQL
-		// declaration names (42P01); a cast a retype, a return or a call
-		// may use (42804, 42846, 42P13, and a CALL's 42809 on an argument
-		// of a known type); a function called in attribute notation (NEW.f
-		// for f(NEW)) or a domain in a schema named as a table (a.b%TYPE),
-		// for a qualified column (42703). Left too are a built-in name a
-		// user routine may shadow (42803, 42P20, and a set-returning
+		// declaration names (42P01); an operator a body's query uses, which
+		// a user may define (42883); a cast a retype, a return, a call or
+		// an XML argument may use (42804, 42846, 42P13, and a CALL's 42809
+		// on an argument of a known type); a function called in attribute
+		// notation (NEW.f for f(NEW)) or a domain in a schema named as a
+		// table (a.b%TYPE), for a qualified column (42703). Left too are a
+		// built-in name a user routine may shadow (42803, 42P20, and a set-returning
 		// function's 0A000), a procedure's RETURNS clause, which the
 		// parser refuses (42601), and an identity sequence option out of
 		// its bounds (22023). The walk reports a utility statement in a
 		// SQL-standard body (0A000) through the catalog.
-		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), pg17Version, 0.615},
-		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), pg18Version, 0.610},
+		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), pg17Version, 0.614},
+		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), pg18Version, 0.607},
 	} {
 		t.Run(suite.name, func(t *testing.T) {
 			res := walktest.CheckSimulation(t, walktest.Simulation{

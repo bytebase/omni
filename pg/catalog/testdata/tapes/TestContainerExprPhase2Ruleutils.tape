@@ -3598,7 +3598,7 @@
 < ok 0 -
 > exec
 | SET search_path TO "test_15", public;
-| CREATE VIEW "v" AS  SELECT XMLPI(NAME php, 'echo "hi";') AS "xmlpi"
+| CREATE VIEW "v" AS  SELECT XMLPI(NAME php, 'echo "hi";'::text) AS "xmlpi"
 |    FROM t
 < ok 0 -
 > exec
