@@ -34,7 +34,7 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 			opts.Log.CommandExecute(command)
 		}
 		statement := dbxanalysis.TrimStatement(command.Text)
-		result, err := d.queryStatement(ctx, statement, driver.QueryOptions{})
+		result, err := d.queryStatement(ctx, statement)
 		if err != nil {
 			if opts.Log != nil {
 				opts.Log.CommandResponse(0, nil, err)

@@ -30,6 +30,8 @@ type session struct {
 	conn *sql.Conn
 }
 
+var _ driver.StreamSession = (*session)(nil)
+
 func (s *session) Close() error {
 	discardConn(s.conn)
 	return nil
@@ -53,9 +55,16 @@ func discardConn(conn *sql.Conn) {
 // server's: gosnowflake's *gosnowflake.SnowflakeError for a statement Snowflake
 // refused.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	return driver.CollectResults(ctx, s, script, opts)
+}
+
+// QueryStream runs script as Query does and streams its rows into stream
+// without materializing Result.Rows. The client downloads a result in chunks
+// and holds the few it has fetched ahead of the reader.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	segments, err := snowflakeanalysis.Engine.Split(script)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	var statements []string
 	for _, statement := range segments {
@@ -65,7 +74,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		statements = append(statements, statement.Text)
 	}
 	if len(statements) == 0 {
-		return nil, nil
+		return nil
 	}
 
 	type preparedStatement struct {
@@ -77,7 +86,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		if opts.Explain {
 			explained, err := snowflakeanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			statement = explained
 		} else if opts.Limit > 0 {
@@ -91,16 +100,15 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		}
 		returns, err := classify(statement, opts.MaskingEnabled)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		prepared = append(prepared, preparedStatement{text: statement, returnsData: returns})
 	}
 
-	var results []*driver.Result
-	for _, statement := range prepared {
+	for stmtIdx, statement := range prepared {
 		if opts.Schema != "" {
 			if _, err := s.conn.ExecContext(ctx, "USE SCHEMA "+quoteIdent(opts.Schema)); err != nil {
-				return nil, err
+				return err
 			}
 		} else {
 			// A session whose earlier statement ran USE DATABASE would otherwise
@@ -108,29 +116,16 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 			// exist in the database, and there is nothing to do about it here.
 			_, _ = s.conn.ExecContext(ctx, "USE SCHEMA PUBLIC")
 		}
-
-		startTime := time.Now()
-		result, err := s.runStatement(ctx, statement.text, statement.returnsData, opts)
+		header := driver.ResultHeader{StatementIndex: stmtIdx, Statement: statement.text}
+		failed, err := s.streamStatement(ctx, header, statement.returnsData, opts, stream)
 		if err != nil {
-			result = &driver.Result{Err: err}
+			return err
 		}
-		result.Statement = statement.text
-		result.Latency = time.Since(startTime)
-		if format, executed, ok := snowflakeanalysis.DescribeExplain(statement.text); ok {
-			result.Plan = &driver.Plan{Format: format, Executed: executed}
-		}
-		results = append(results, result)
-		if err != nil {
+		if failed {
 			break
 		}
 	}
-	if opts.Explain {
-		format := driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
-		for _, res := range results {
-			res.Plan = driver.ExplainPlan(res, format)
-		}
-	}
-	return results, nil
+	return nil
 }
 
 // classify reports whether the session runs statement as a query rather than as
@@ -185,21 +180,26 @@ func isSpaceOrSemicolon(r rune) bool {
 	return unicode.IsSpace(r) || r == ';'
 }
 
-// runStatement runs one statement as a query when it returns rows and as a
-// command otherwise.
-func (s *session) runStatement(ctx context.Context, statement string, returnsData bool, opts driver.QueryOptions) (*driver.Result, error) {
+// streamStatement runs the statement header names, as a query when it returns
+// rows and as a command otherwise. It reports whether the statement failed,
+// which ends the script; the error is the stream's own.
+func (s *session) streamStatement(ctx context.Context, header driver.ResultHeader, returnsData bool, opts driver.QueryOptions, stream driver.ResultStream) (failed bool, streamErr error) {
+	startTime := time.Now()
+	end := func(end driver.ResultEnd) (bool, error) {
+		end.Latency = time.Since(startTime)
+		end.Plan = statementPlan(header.Statement, end, opts)
+		return end.Err != nil, stream.OnResultEnd(end)
+	}
 	if returnsData {
-		rows, err := s.conn.QueryContext(statementContext(ctx), statement)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		return readRows(rows, opts.MaxResultBytes)
+		return s.streamQuery(ctx, header, opts, stream, end)
 	}
 
-	sqlResult, err := s.conn.ExecContext(statementContext(ctx), statement)
+	sqlResult, err := s.conn.ExecContext(statementContext(ctx), header.Statement)
+	if cbErr := stream.OnResultStart(header); cbErr != nil {
+		return false, cbErr
+	}
 	if err != nil {
-		return nil, err
+		return end(driver.ResultEnd{Err: err})
 	}
 	affectedRows, err := sqlResult.RowsAffected()
 	if err != nil {
@@ -207,19 +207,72 @@ func (s *session) runStatement(ctx context.Context, statement string, returnsDat
 		// it from DDL here.
 		affectedRows = 0
 	}
-	return &driver.Result{AffectedRows: &affectedRows}, nil
+	return end(driver.ResultEnd{AffectedRows: &affectedRows})
 }
 
-// readRows decodes rows into a Result, stopping at maxResultBytes when that is
-// positive and setting Result.Truncated.
-func readRows(rows *sql.Rows, maxResultBytes int64) (*driver.Result, error) {
+// streamQuery runs a statement that returns rows and reports its end through
+// end. A callback that fails cancels the statement before the cursor closes, so
+// the client downloads no chunk after it.
+func (s *session) streamQuery(ctx context.Context, header driver.ResultHeader, opts driver.QueryOptions, stream driver.ResultStream, end func(driver.ResultEnd) (bool, error)) (failed bool, streamErr error) {
+	startFailed := func(err error) (bool, error) {
+		if cbErr := stream.OnResultStart(header); cbErr != nil {
+			return false, cbErr
+		}
+		return end(driver.ResultEnd{Err: err})
+	}
+
+	stmtCtx, cancelStmt := context.WithCancel(statementContext(ctx))
+	defer cancelStmt()
+	rows, err := s.conn.QueryContext(stmtCtx, header.Statement)
+	if err != nil {
+		return startFailed(err)
+	}
+	defer rows.Close()
+	defer func() {
+		if streamErr != nil {
+			cancelStmt()
+		}
+	}()
+
+	columns, metas, err := readColumns(rows)
+	if err != nil {
+		return startFailed(err)
+	}
+	header.Columns = columns
+	if err := stream.OnResultStart(header); err != nil {
+		return false, err
+	}
+	truncated, err, cbErr := streamRows(rows, columns, metas, opts.MaxResultBytes, stream)
+	if cbErr != nil {
+		return false, cbErr
+	}
+	return end(driver.ResultEnd{Truncated: truncated, Err: err})
+}
+
+// statementPlan is the plan a statement answered with: the one the statement's
+// own text asks for, or the one an explain request wrapped it to ask.
+func statementPlan(statement string, end driver.ResultEnd, opts driver.QueryOptions) *driver.Plan {
+	var plan *driver.Plan
+	if format, executed, ok := snowflakeanalysis.DescribeExplain(statement); ok {
+		plan = &driver.Plan{Format: format, Executed: executed}
+	}
+	if opts.Explain {
+		format := driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
+		plan = driver.ExplainPlan(&driver.Result{Err: end.Err, Truncated: end.Truncated, Plan: plan}, format)
+	}
+	return plan
+}
+
+// readColumns reads a result set's columns and what the conversions need of
+// each.
+func readColumns(rows *sql.Rows) ([]driver.Column, []columnMeta, error) {
 	columnNames, err := rows.Columns()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	columnTypes, err := rows.ColumnTypes()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	columns := make([]driver.Column, len(columnNames))
 	metas := make([]columnMeta, len(columnTypes))
@@ -230,41 +283,41 @@ func readRows(rows *sql.Rows, maxResultBytes int64) (*driver.Result, error) {
 			TypeName: strings.ToUpper(metas[i].typeName),
 		}
 	}
-	result := &driver.Result{Columns: columns}
-	totalBytes := driver.HeaderByteSize(columns)
-	if len(columns) == 0 {
-		return result, nil
-	}
+	return columns, metas, nil
+}
 
-	for rows.Next() {
-		// One destination for every column: the client answers a column's value
-		// as the Go type its own type map picks, and the conversion below reads
-		// that type together with the column's type name.
-		values := make([]any, len(columns))
-		dest := make([]any, len(columns))
-		for i := range values {
-			dest[i] = &values[i]
-		}
+// streamRows decodes rows into stream, stopping at maxResultBytes when that is
+// positive. stmtErr is the statement's error and streamErr a callback's.
+func streamRows(rows *sql.Rows, columns []driver.Column, metas []columnMeta, maxResultBytes int64, stream driver.ResultStream) (truncated bool, stmtErr, streamErr error) {
+	if len(columns) == 0 {
+		return false, nil, nil
+	}
+	batcher := driver.NewRowBatcher(columns, maxResultBytes, stream)
+	// One destination for every column: the client answers a column's value as
+	// the Go type its own type map picks, and the conversion below reads that
+	// type together with the column's type name.
+	values := make([]any, len(columns))
+	dest := make([]any, len(columns))
+	for i := range values {
+		dest[i] = &values[i]
+	}
+	for !truncated && rows.Next() {
 		if err := rows.Scan(dest...); err != nil {
-			return nil, err
+			return false, err, nil
 		}
-		row := make([]driver.Value, len(columns))
+		row := batcher.NextRow()
 		for i := range columns {
 			row[i] = convertValue(metas[i], values[i])
 		}
-		result.Rows = append(result.Rows, row)
-		if maxResultBytes > 0 {
-			totalBytes += driver.RowByteSize(row)
-			if totalBytes > maxResultBytes {
-				result.Truncated = true
-				break
-			}
+		var err error
+		if truncated, err = batcher.Commit(); err != nil {
+			return false, nil, err
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return false, err, nil
 	}
-	return result, nil
+	return truncated, nil, batcher.Flush()
 }
 
 // columnMeta is what the conversions read off a result column besides its name:

@@ -8,12 +8,17 @@ when one of them disagrees.
 
 BigQuery has no image omni can start and no emulator that answers its API — there
 is no local BigQuery — so recording needs a Google Cloud project, a service
-account and a scratch dataset. All six driver tests now replay offline in CI from
+account and a scratch dataset. All eight driver tests now replay offline in CI from
 committed tapes under `testdata/tapes/` through `bigquery/internal/testcontainer`
 and the unexported `client` seam in `client.go`, needing no credentials and no
 network access. The run on 2026-11-17 verified the live paths and fixed six
 defects; the run on 2026-11-21 built step 4's seam and recorded all six
 deterministic tapes.
+
+The tapes were recorded again on 2026-12-17 against a recreated `omni_record`,
+since dropped, when `TestQueryStreamOverBatchSize` and
+`TestQueryStreamCallbackAbort` joined them. The other six changed in their pin
+line alone.
 
 ## What is here, and what is missing
 
@@ -26,10 +31,10 @@ deterministic tapes.
 | `Dump` | ported as a **no-op**: `bigquery` has no catalog, and Bytebase's BigQuery `Dump` wrote nothing |
 | row-estimate (`CountAffectedRows`) | **not ported**: BigQuery has no EXPLAIN to read one from, and Bytebase counted none |
 | client seam for tapes | **built**: `client.go` holds the unexported `client`/`job`/`rowIterator` seam; `bigquery/internal/testcontainer` holds `tape.OpenRaw`'s server, live config validation, and pin verification |
-| tapes (`testdata/tapes`) | **committed**: all six driver tests replay offline with zero credentials (`TestSyncInstance`, `TestSyncDatabase`, `TestSyncDatabaseMissing`, `TestQuery`, `TestQueryWrites`, `TestExecute`) |
+| tapes (`testdata/tapes`) | **committed**: all eight driver tests replay offline with zero credentials (`TestSyncInstance`, `TestSyncDatabase`, `TestSyncDatabaseMissing`, `TestQuery`, `TestQueryWrites`, `TestQueryStreamOverBatchSize`, `TestQueryStreamCallbackAbort`, `TestExecute`) |
 | sync goldens (`testdata/sync`) | `omni_record.json`, compared with `proto.Equal` by `TestSyncDatabase` |
 | `driver` row in `bigquery/testdata/pins.tsv` | **pinned and verified**: `bytebase-dev`, `US`, SHA-256 digest of `<id> <location> <creationTime>` checked by `testcontainer.VerifyPin` during `OMNI_RECORD=1` |
-| driver tests (`live_test.go`) | **all six pass offline** from committed tapes and record live against `bytebase-dev:omni_record` with `OMNI_RECORD=1` |
+| driver tests (`live_test.go`) | **all eight pass offline** from committed tapes and record live against `bytebase-dev:omni_record` with `OMNI_RECORD=1` |
 
 The unit tests that do run cover the client configuration and the four credential
 document types, statement classification, the result-limit wrap, the cell

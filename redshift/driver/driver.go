@@ -5,8 +5,8 @@
 // # Recorded from a cluster
 //
 // The sync, query, execute and row-estimate paths replay tapes recorded from a
-// single-node rg.large cluster running Redshift 1.0.539507 (PostgreSQL 8.0.2)
-// in us-west-2 on 2026-11-17, and testdata/sync/dev.json holds the metadata the
+// single-node rg.large cluster running Redshift 1.0.635772 (PostgreSQL 8.0.2)
+// in us-west-2 on 2026-12-17, and testdata/sync/dev.json holds the metadata the
 // sync built from the corpus in testdata/corpus.sql. A replay starts no server
 // and needs no credentials; a recording (OMNI_RECORD=1) reads REDSHIFT_DSN and
 // testcontainer fails without it rather than write an empty tape. The pin row

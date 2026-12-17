@@ -16,9 +16,8 @@ judged by the AWS docs and why this package's tests skip.
 ## What the recording found (2026-11-17)
 
 Recorded from a single-node `rg.large` cluster in us-west-2, `Redshift
-1.0.539507` on PostgreSQL 8.0.2, pinned as `driver aws:redshift:1.0.539507` in
-`redshift/testdata/pins.tsv` by the SHA-256 of `SELECT version()`. The cluster
-was scratch and is deleted; the corpus is `redshift/driver/testdata/corpus.sql`.
+1.0.539507` on PostgreSQL 8.0.2, pinned in `redshift/testdata/pins.tsv` by the
+SHA-256 of `SELECT version()`. The cluster was scratch and is deleted; the corpus is `redshift/driver/testdata/corpus.sql`.
 
 defects this package had, each found only by asking the server:
 
@@ -73,6 +72,11 @@ what the server disagreed with in these documents:
 - A public endpoint accepted TCP 5439 a few minutes *after* `describe_clusters`
   said `available`; the first `psql` connection timed out.
 
+The tapes were recorded again on 2026-12-17, when `TestQueryStreamOverBatchSize`
+and `TestQueryStreamCallbackAbort` joined them, from a scratch `rg.large` cluster
+in us-west-2 that ran `Redshift 1.0.635772` and is deleted. Beside the pin, only
+the release and the login name changed in the other six.
+
 ## What is here, and what is missing
 
 | capability | state |
@@ -82,9 +86,9 @@ what the server disagreed with in these documents:
 | `Execute` (one transaction, autocommit, `CreateDatabase`) | ported, recorded from a cluster |
 | `CountAffectedRows` | ported, recorded from a cluster |
 | `Dump` | **not implemented**: `catalog.DatabaseDefinition` exists, but `SyncDatabase` does not yet sync functions, procedures, MVs, or storage attributes |
-| tapes (`testdata/tapes`) | six, recorded on 2026-11-17 and byte-identical across two recordings |
+| tapes (`testdata/tapes`) | eight, recorded on 2026-12-17 and byte-identical across two recordings |
 | sync goldens (`testdata/sync`) | `dev.json`, compared with `proto.Equal` |
-| `driver` row in `redshift/testdata/pins.tsv` | `aws:redshift:1.0.539507`, digest of `SELECT version()` |
+| `driver` row in `redshift/testdata/pins.tsv` | `aws:redshift:1.0.635772`, digest of `SELECT version()` |
 | live tests (`live_test.go`) | replay tapes with no credentials; record with `OMNI_RECORD=1` and `REDSHIFT_DSN` |
 
 The unit tests that do run without a server cover the connection configuration,
