@@ -35,6 +35,10 @@ type Catalog struct {
 	// pendingRetargets holds the foreign key retargeting the renames of the
 	// running ALTER TABLE queued, applied once the statement holds.
 	pendingRetargets []func()
+	// loadingMetadata is true while LoadMetadata runs. A snapshot lists every
+	// index its tables have, the ones TiDB made for a foreign key too, which a
+	// release before v6.6 did not.
+	loadingMetadata bool
 	// alterExisting holds the constraints the table the running ALTER TABLE
 	// changes began with: a column rename moves the references of those, not
 	// of a key the statement adds, which names its columns as they end.

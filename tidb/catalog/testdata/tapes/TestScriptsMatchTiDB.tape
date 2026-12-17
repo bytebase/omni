@@ -2112,6 +2112,50 @@
 |   `b` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
+== TestScriptsMatchTiDB/CREATE_TABLE_t_(id_INT,_pid_INT,_KEY_(id),_FOREIGN_KEY_(pid)_REFERENCES_t_(id));_ALTER_TABLE_t_RENAME_COLUMN_id_TO_i2,_ADD_COLUMN_extra_INT;_ALTER_TABLE_t_CHANGE_i2_i3_INT,_ADD_COLUMN_more_INT;_ALTER_TABLE_t_DROP_COLUMN_i3,_ADD_COLUMN_last_INT;_ALTER_TABLE_t_DROP_COLUMN_i3;_ALTER_TABLE_t_DROP_COLUMN_pid default#1
+> exec
+| USE test
+< ok 0 0
+> exec
+| CREATE TABLE t (id INT, pid INT, KEY (id), FOREIGN KEY (pid) REFERENCES t (id))
+< ok 0 0
+> exec
+| ALTER TABLE t RENAME COLUMN id TO i2, ADD COLUMN extra INT
+< ok 0 0
+> exec
+| ALTER TABLE t CHANGE i2 i3 INT, ADD COLUMN more INT
+< ok 0 0
+> exec
+| ALTER TABLE t DROP COLUMN i3, ADD COLUMN last INT
+< error
+| 1829 HY000 Cannot drop column 'i3': needed in a foreign key constraint 'fk_1' of table 't'
+> exec
+| ALTER TABLE t DROP COLUMN i3
+< error
+| 1829 HY000 Cannot drop column 'i3': needed in a foreign key constraint 'fk_1' of table 't'
+> exec
+| ALTER TABLE t DROP COLUMN pid
+< error
+| 1828 HY000 Cannot drop column 'pid': needed in a foreign key constraint 'fk_1'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `i3` int DEFAULT NULL,
+|   `pid` int DEFAULT NULL,
+|   `extra` int DEFAULT NULL,
+|   `more` int DEFAULT NULL,
+|   KEY `id` (`i3`),
+|   KEY `fk_1` (`pid`),
+|   CONSTRAINT `fk_1` FOREIGN KEY (`pid`) REFERENCES `t` (`i3`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_c_VARCHAR(20),_KEY_i_(a),_KEY_j_(a,_b));_ALTER_TABLE_t_ADD_COLUMN_g_INT_AS_(a_+_1),_DROP_COLUMN_b;_ALTER_TABLE_t_ADD_COLUMN_g_INT_AS_(a_+_1),_MODIFY_a_BIGINT;_ALTER_TABLE_t_ADD_COLUMN_h_INT_AS_(g_+_1),_ADD_COLUMN_k_INT_AS_(h_+_1);_ALTER_TABLE_t_DROP_COLUMN_g,_DROP_COLUMN_h;_ALTER_TABLE_t_ADD_INDEX_e_((a_+_1)),_MODIFY_a_BIGINT default#1
 > exec
 | USE test

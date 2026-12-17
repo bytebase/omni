@@ -88,7 +88,7 @@ func changesSchema(s statement) bool {
 // catalog judges by to a value that is not written out, such as
 // @OLD_SQL_MODE.
 func losesSettings(s statement) bool {
-	set, ok := s.node.(*ast.SetStmt)
+	set, ok := executed(s.node).(*ast.SetStmt)
 	if !ok {
 		return false
 	}

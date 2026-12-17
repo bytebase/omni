@@ -83,6 +83,8 @@ func (c *Catalog) LoadMetadataInto(ctx context.Context, meta *metadata.DatabaseS
 		}
 		c.SetCurrentDatabase(name)
 	}
+	c.loadingMetadata = true
+	defer func() { c.loadingMetadata = false }()
 	fkChecks := c.ForeignKeyChecks()
 	c.SetForeignKeyChecks(false)
 	defer c.SetForeignKeyChecks(fkChecks)

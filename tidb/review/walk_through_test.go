@@ -548,6 +548,7 @@ func TestWalkThroughTiDBCatalog(t *testing.T) {
 	noFinding(t, "ALTER TABLE c DROP CHECK k;\nALTER TABLE c DROP COLUMN a;", checked)
 	// A setting the script does not write out ends the replay.
 	noFinding(t, "SET sql_mode = @old;\nCREATE TABLE x (b int, b int);", shop)
+	noFinding(t, "TRACE SET sql_mode = CONCAT('', '');\nCREATE TABLE x (b int, b int);", shop)
 	noFinding(t, "SET foreign_key_checks = @old;\nCREATE TABLE x (b int, b int);", shop)
 	oneFinding(t, "SET sql_mode = '';\nCREATE TABLE x (b int, b int);", 1, twice, shop)
 
@@ -573,4 +574,22 @@ func TestWalkThroughTiDBCatalog(t *testing.T) {
 	noFinding(t, "ALTER TABLE t ADD INDEX k (nosuch);", review.Target{Schema: partly})
 	noFinding(t, "ALTER TABLE r ADD INDEX k (nosuch);", review.Target{Schema: partly})
 	oneFinding(t, "CREATE TABLE x (b int, b int);", 0, twice, review.Target{Schema: partly})
+}
+
+// TestWalkThroughTiDBForeignKeyWithoutIndex pins that a synced foreign key has
+// only the indexes the sync lists: TiDB v6.5 makes none of its own.
+func TestWalkThroughTiDBForeignKeyWithoutIndex(t *testing.T) {
+	schema := &metadata.DatabaseSchemaMetadata{Name: "shop", Schemas: []*metadata.SchemaMetadata{{Tables: []*metadata.TableMetadata{
+		{Name: "p", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "int(11)"}}},
+		{
+			Name:    "c",
+			Columns: []*metadata.ColumnMetadata{{Name: "a", Type: "int(11)", Nullable: true}},
+			ForeignKeys: []*metadata.ForeignKeyMetadata{{
+				Name: "fk", Columns: []string{"a"}, ReferencedTable: "p", ReferencedColumns: []string{"id"},
+			}},
+		},
+	}}}}
+	shop := review.Target{Schema: schema}
+	noFinding(t, "CREATE INDEX fk ON c (a);", shop)
+	oneFinding(t, "CREATE INDEX fk ON c (a);\nCREATE INDEX fk ON c (a);", 1, "Index `fk` already exists in `c`.", shop)
 }

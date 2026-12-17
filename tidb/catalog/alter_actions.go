@@ -58,7 +58,10 @@ func (c *Catalog) checkActions(db *Database, tbl *Table, actions [][]*nodes.Alte
 		if c.actionSkips(tbl, action[0]) {
 			continue
 		}
-		before := cloneTable(tbl)
+		// The trial runs on a copy, so the table keeps its own constraints,
+		// which alterExisting holds.
+		before := *tbl
+		*tbl = cloneTable(tbl)
 		err := c.execAlterAction(db, tbl, action)
 		undoAlter(db, toLower(before.Name), tbl, before)
 		c.pendingRetargets = nil

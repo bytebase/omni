@@ -638,14 +638,11 @@ func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd) error {
 	// or that a composite (multi-column) index covers. A column covered only by
 	// single-column secondary indexes drops cleanly — those indexes drop with
 	// it (see cleanupIndexesForDroppedColumn). Measured against the container.
-	// A column another table's foreign key references is 1829, ahead of the
+	// A column a foreign key references, the table's own too, is 1829, ahead of the
 	// keys that cover it (v8.5.5: DROP COLUMN id over customers, the primary
 	// key orders' fk_customer references, is 1829 and not 8200).
 	if c.foreignKeyChecks {
 		for _, ref := range c.referencingForeignKeys(tbl) {
-			if ref.child == tbl {
-				continue
-			}
 			for _, rc := range ref.con.RefColumns {
 				if toLower(rc) == colKey {
 					return &Error{Code: 1829, SQLState: "HY000", Message: fmt.Sprintf(
