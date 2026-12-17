@@ -19,6 +19,10 @@ import (
 // value: the row conversion below is the driver's in a replay too.
 type client interface {
 	Query(ctx context.Context, statement string, pageSize int, pageState []byte) (columns []gocql.ColumnInfo, rows []gocql.RowData, nextPageState []byte, err error)
+	// StreamPage reads one page of statement, invoking onHeader once with the
+	// page's column metadata and onRow for each scanned row until exhaustion,
+	// until onRow returns false, or until a callback returns an error.
+	StreamPage(ctx context.Context, statement string, pageSize int, pageState []byte, onHeader func(columns []gocql.ColumnInfo) error, onRow func(row gocql.RowData) (bool, error)) (nextPageState []byte, err error)
 	Exec(ctx context.Context, statement string) error
 	Close()
 }
@@ -54,6 +58,57 @@ func (c *liveClient) Query(ctx context.Context, statement string, pageSize int, 
 		return nil, nil, nil, err
 	}
 	return iter.Columns(), rows, nextPageState, nil
+}
+
+// StreamPage streams one page of statement row by row without buffering the
+// whole page in memory. Callers should pass a bounded positive pageSize; a
+// non-positive value falls back to defaultStreamPageSize so gocql never
+// disables CQL paging with PageSize(0).
+func (c *liveClient) StreamPage(
+	ctx context.Context,
+	statement string,
+	pageSize int,
+	pageState []byte,
+	onHeader func(columns []gocql.ColumnInfo) error,
+	onRow func(row gocql.RowData) (bool, error),
+) ([]byte, error) {
+	if pageSize <= 0 {
+		pageSize = defaultStreamPageSize
+	}
+	iter := c.session.Query(statement).PageSize(pageSize).PageState(pageState).IterContext(ctx)
+	defer func() { _ = iter.Close() }()
+
+	if _, err := iter.RowData(); err != nil {
+		return nil, err
+	}
+
+	nextPageState := iter.PageState()
+	if onHeader != nil {
+		if err := onHeader(iter.Columns()); err != nil {
+			return nil, err
+		}
+	}
+
+	for {
+		rowData, err := iter.RowData()
+		if err != nil {
+			return nil, err
+		}
+		if !scanRow(iter, &rowData) {
+			break
+		}
+		cont, err := onRow(rowData)
+		if err != nil {
+			return nil, err
+		}
+		if !cont {
+			return nil, nil
+		}
+	}
+	if err := iter.Close(); err != nil {
+		return nil, err
+	}
+	return nextPageState, nil
 }
 
 // scanRow reads the iterator's current row into rowData and reports whether
