@@ -211,7 +211,7 @@ var walkCases = []walkCase{
 	{name: "settings from variables", change: "SET @m = 'IGNORE_BAD_TABLE_OPTIONS';\nSET sql_mode = @m;\nALTER TABLE t x = 1;"},
 	{name: "settings of one statement", change: "SET @m = 'IGNORE_BAD_TABLE_OPTIONS';\nSET STATEMENT sql_mode = @m FOR ALTER TABLE t x = 1;"},
 	{name: "settings by number", change: "SET sql_mode = 0;\nALTER TABLE t x = 1;\nSET sql_mode = 1073741824;\nALTER TABLE t x = 1;"},
-	{name: "settings written out", change: "SET @OLD = @@sql_mode, sql_mode = 'IGNORE_BAD_TABLE_OPTIONS';\nALTER TABLE t x = 1;\nSET SESSION sql_mode = 'STRICT_TRANS_TABLES';\nALTER TABLE t y = 1;\nSET sql_mode = DEFAULT;\nALTER TABLE t y = 1;", complete: true},
+	{name: "settings written out", change: "SET @OLD = @@sql_mode, sql_mode = 'IGNORE_BAD_TABLE_OPTIONS';\nALTER TABLE t x = 1;\nSET SESSION sql_mode = 'STRICT_TRANS_TABLES';\nALTER TABLE t y = 1;", complete: true},
 }
 
 // walkSystem are the databases the server starts with, which no change of

@@ -97,7 +97,7 @@ func changesSchema(s statement) bool {
 
 // losesSettings reports whether a statement sets one of the variables the
 // catalog judges by, or runs under one, to a value that is not written out,
-// such as @OLD_SQL_MODE.
+// such as @OLD_SQL_MODE or DEFAULT, which takes the global value.
 func losesSettings(s statement) bool {
 	assignments := s.options
 	if set, ok := s.node.(*ast.SetStmt); ok {
@@ -113,7 +113,7 @@ func losesSettings(s statement) bool {
 			return false
 		}
 		switch x := a.Value.(type) {
-		case *ast.StringLit, *ast.BoolLit, *ast.DefaultExpr, *ast.ColumnRef:
+		case *ast.StringLit, *ast.BoolLit, *ast.ColumnRef:
 			return false
 		case *ast.IntLit:
 			return name == "sql_mode" && x.Value != 0 // a number names modes by their bits
