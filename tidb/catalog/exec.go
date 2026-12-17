@@ -102,11 +102,7 @@ func (c *Catalog) execSet(stmt *nodes.SetStmt) error {
 		varName, scope := systemVariable(asgn.Column.Column, asgn.Scope)
 		switch varName {
 		case "foreign_key_checks":
-			// SET GLOBAL foreign_key_checks leaves the session's as it is.
-			if scope == "global" {
-				continue
-			}
-			// Extract the value.
+			// SET GLOBAL foreign_key_checks changes the session's too.
 			val := nodeToSQLValue(asgn.Value)
 			switch toLower(val) {
 			case "0", "off", "false":

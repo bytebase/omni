@@ -30,7 +30,9 @@ func checkWalkThrough(ctx context.Context, sql string, stmts []statement, t revi
 }
 
 // walkThrough walks the change on one target and returns the first
-// violation, or nil.
+// violation, or nil. The walk judges the names a statement uses; what TiDB
+// refuses of a statement's form, the catalog judges, as far as the walk
+// goes.
 func walkThrough(ctx context.Context, sql string, stmts []statement, t review.Target) (*walk.Violation, error) {
 	if t.Schema == nil {
 		return nil, nil
@@ -41,7 +43,28 @@ func walkThrough(ctx context.Context, sql string, stmts []statement, t review.Ta
 		// Another spec of the plan may have changed anything first.
 		snap = nil
 	}
-	return walk.Run(ctx, len(stmts), snap, w.lower)
+	// The walk ends at a statement whose effect it cannot follow, which the
+	// catalog does not follow either, and the replay where a setting is no
+	// longer known. What the catalog refuses of the former, TiDB refuses before
+	// it runs.
+	end, settingsLost := 0, false
+	v, err := walk.Run(ctx, len(stmts), snap, func(i int, l *walk.Ledger) *walk.Step {
+		settingsLost = settingsLost || losesSettings(stmts[i])
+		if !settingsLost {
+			end = i + 1
+		}
+		return w.lower(i, l)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if v != nil {
+		end = min(end, v.Statement)
+	}
+	if refusal := catalogRefusal(ctx, sql, stmts[:end], w.snap, t); refusal != nil {
+		return refusal, nil
+	}
+	return v, nil
 }
 
 // namesOutsideASCII reports whether a statement's text holds a name with a
@@ -143,11 +166,6 @@ func wrongKind(name, kind, need string) string {
 	return review.Code(name) + " is a " + kind + ", not a " + need + "."
 }
 
-// statesTwice reads "This statement adds column `c` twice.".
-func statesTwice(verb, kind, name string) string {
-	return "This statement " + verb + " " + kind + " " + review.Code(name) + " twice."
-}
-
 // hasPrimaryKey and noPrimaryKey are the texts for a table that has a
 // primary key, or has none, where the statement needs the other.
 func hasPrimaryKey(table string) string {
@@ -157,9 +175,6 @@ func hasPrimaryKey(table string) string {
 func noPrimaryKey(table string) string {
 	return review.Code(table) + " has no primary key."
 }
-
-// reservedPrimary is the text for an index named PRIMARY (1280).
-var reservedPrimary = review.Code("PRIMARY") + " is reserved for the primary key's index."
 
 // named writes a kind and a name, "Table `t`", or the name alone.
 func named(kind, name string) string {
@@ -190,10 +205,6 @@ type walker struct {
 	noDatabase bool
 	lost       bool
 	fkChecks   review.Switch
-	// renamedColumns is set once the change renames a column: a foreign
-	// key of another table may then name it under its old name, so the walk
-	// claims nothing of a foreign key's referenced columns.
-	renamedColumns bool
 	// TiDB has no triggers or stored functions (1064), so no statement
 	// runs code that creates or drops a temporary table: the walk keeps no
 	// record of either.

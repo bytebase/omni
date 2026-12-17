@@ -23,49 +23,13 @@ func columnInAnyIndex(tbl *Table, name string) bool {
 	return false
 }
 
-// checkMultiCmdGenerated holds the commands of an ALTER TABLE to the
-// generated-column rules TiDB judges on the table the statement began with,
-// before any command runs: an ADD COLUMN of a STORED generated column is 3106
-// ahead of a key the statement adds over it (ADD COLUMN g ... STORED, ADD
-// INDEX idx_g (g)), and a DROP COLUMN of a column a generated column reads is
-// 3108 even when the statement drops that generated column too (DROP COLUMN
-// full_name, DROP COLUMN name_len, DROP COLUMN first_name).
-func checkMultiCmdGenerated(tbl *Table, cmds []*nodes.AlterTableCmd) error {
-	for _, cmd := range cmds {
-		if cmd == nil || cmd.Type != nodes.ATAddColumn {
-			continue
-		}
-		defs := cmd.Columns
-		if cmd.Column != nil {
-			defs = append([]*nodes.ColumnDef{cmd.Column}, defs...)
-		}
-		for _, def := range defs {
-			if def != nil && def.Generated != nil && def.Generated.Stored {
-				return errAlterStoredGeneratedColumn()
-			}
-		}
-	}
-	for _, cmd := range cmds {
-		if cmd == nil || cmd.Type != nodes.ATDropColumn || tbl.GetColumn(cmd.Name) == nil {
-			continue
-		}
-		for _, gc := range tbl.Columns {
-			if gc.Generated != nil && !strings.EqualFold(gc.Name, cmd.Name) && generatedExprReferencesColumn(gc.Generated.Expr, cmd.Name) {
-				return errDependentByGeneratedColumn(cmd.Name, gc.Name, tbl.Name)
-			}
-		}
-	}
-	return nil
-}
-
 // validateCheckConstraint holds a CHECK a statement adds to what v8.5.5 takes:
 // a name no CHECK of the schema holds (3822: CHECK constraint names are the
 // schema's, so CREATE TABLE chk3 (..., CONSTRAINT chk_age CHECK (a > 0)) beside
-// people's chk_age is refused), columns the table has (1054 in 'check
-// constraint <name> expression'), no function whose value changes between rows
-// (3814), and no AUTO_INCREMENT column (3818). tbl holds the statement's
-// columns.
-func validateCheckConstraint(tbl *Table, name string, expr nodes.ExprNode) error {
+// people's chk_age is refused), columns the table has (noColumn answers for one
+// it lacks), no function whose value changes between rows (3814), and no
+// AUTO_INCREMENT column (3818). tbl holds the statement's columns.
+func validateCheckConstraint(tbl *Table, name string, expr nodes.ExprNode, noColumn func(name, column string) *Error) error {
 	if db := tbl.Database; db != nil {
 		for _, other := range db.Tables {
 			if other == tbl {
@@ -96,8 +60,7 @@ func validateCheckConstraint(tbl *Table, name string, expr nodes.ExprNode) error
 			col := tbl.GetColumn(e.Column)
 			switch {
 			case col == nil:
-				refused = &Error{Code: ErrNoSuchColumn, SQLState: sqlState(ErrNoSuchColumn),
-					Message: fmt.Sprintf("Unknown column '%s' in 'check constraint %s expression'", e.Column, name)}
+				refused = noColumn(name, e.Column)
 			case col.AutoIncrement:
 				refused = &Error{Code: 3818, SQLState: "HY000",
 					Message: fmt.Sprintf("Check constraint '%s' cannot refer to an auto-increment column.", name)}
@@ -113,30 +76,38 @@ func validateCheckConstraint(tbl *Table, name string, expr nodes.ExprNode) error
 	return refused
 }
 
-func errDupCheckName(name string) error {
-	return &Error{Code: 3822, SQLState: "HY000", Message: fmt.Sprintf("Duplicate check constraint name '%s'.", name)}
+// errCheckUnknownColumn is what an ALTER TABLE answers for a CHECK over a column
+// the table lacks, and errCheckMissingColumn what a CREATE TABLE does.
+func errCheckUnknownColumn(name, column string) *Error {
+	return &Error{Code: ErrNoSuchColumn, SQLState: sqlState(ErrNoSuchColumn),
+		Message: fmt.Sprintf("Unknown column '%s' in 'check constraint %s expression'", column, name)}
 }
 
-// checkFunctionalKeyColumns refuses an expression key part that names a
-// column the table does not have: 1054 in 'expression'.
-func checkFunctionalKeyColumns(tbl *Table, parts []*nodes.IndexColumn) error {
-	for _, ic := range parts {
-		if ic == nil || !ic.Functional {
-			continue
+func errCheckMissingColumn(name, column string) *Error {
+	return &Error{Code: 3820, SQLState: "HY000", Message: fmt.Sprintf("Check constraint '%s' refers to non-existing column '%s'.", name, column)}
+}
+
+// columnCheck is a CHECK written on a column.
+type columnCheck struct {
+	column string
+	*nodes.ColumnConstraint
+}
+
+// readsOther reports whether the CHECK names another column, which a CREATE
+// TABLE refuses whether or not the table has it.
+func (c columnCheck) readsOther() bool {
+	other := false
+	nodes.Inspect(c.Expr, func(n nodes.Node) bool {
+		if ref, ok := n.(*nodes.ColumnRef); ok && !strings.EqualFold(ref.Column, c.column) {
+			other = true
 		}
-		var missing string
-		nodes.Inspect(ic.Expr, func(n nodes.Node) bool {
-			if ref, ok := n.(*nodes.ColumnRef); ok && missing == "" && ref.Column != "" && tbl.GetColumn(ref.Column) == nil {
-				missing = ref.Column
-			}
-			return missing == ""
-		})
-		if missing != "" {
-			return &Error{Code: ErrNoSuchColumn, SQLState: sqlState(ErrNoSuchColumn),
-				Message: fmt.Sprintf("Unknown column '%s' in 'expression'", missing)}
-		}
-	}
-	return nil
+		return !other
+	})
+	return other
+}
+
+func errDupCheckName(name string) error {
+	return &Error{Code: 3822, SQLState: "HY000", Message: fmt.Sprintf("Duplicate check constraint name '%s'.", name)}
 }
 
 // checkGeneratedColumnOrder refuses a CREATE TABLE's generated column that
@@ -196,6 +167,10 @@ func (c *Catalog) checkColumnLength(colDef *nodes.ColumnDef, charset string) err
 			Message: fmt.Sprintf("Column length too big for column '%s' (max = %d); use BLOB or TEXT instead", colDef.Name, max)}
 	}
 	switch strings.ToLower(dt.Name) {
+	case "bit":
+		if dt.Length > 64 {
+			return &Error{Code: 1439, SQLState: "42000", Message: fmt.Sprintf("Display width out of range for column '%s' (max = 64)", colDef.Name)}
+		}
 	case "char", "character":
 		if dt.Length > 255 {
 			return tooLong(255)

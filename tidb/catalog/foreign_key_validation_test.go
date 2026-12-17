@@ -116,31 +116,13 @@ func TestForeignKeyValidation_CreateFKNonexistentTableFKOff(t *testing.T) {
 	}
 }
 
-// Scenario 6: CREATE TABLE with FK referencing nonexistent column, foreign_key_checks=0 — succeeds.
+// Scenario 6: CREATE TABLE with FK referencing nonexistent column, foreign_key_checks=0 — refused, since only a missing table is let through.
 func TestForeignKeyValidation_CreateFKNonexistentColumnFKOff(t *testing.T) {
 	c := wtSetup(t)
 	wtExec(t, c, "CREATE TABLE parent (id INT PRIMARY KEY)")
 	wtExec(t, c, "SET foreign_key_checks = 0")
-	wtExec(t, c, "CREATE TABLE child (id INT, pid INT, FOREIGN KEY (pid) REFERENCES parent(nonexistent_col))")
-
-	child := c.GetDatabase("testdb").GetTable("child")
-	if child == nil {
-		t.Fatal("child table should exist")
-	}
-	// Verify FK constraint is stored.
-	var fk *Constraint
-	for _, con := range child.Constraints {
-		if con.Type == ConForeignKey {
-			fk = con
-			break
-		}
-	}
-	if fk == nil {
-		t.Fatal("FK constraint should be stored")
-	}
-	if len(fk.RefColumns) == 0 || fk.RefColumns[0] != "nonexistent_col" {
-		t.Errorf("FK should reference 'nonexistent_col', got %v", fk.RefColumns)
-	}
+	results, _ := c.Exec("CREATE TABLE child (id INT, pid INT, FOREIGN KEY (pid) REFERENCES parent(nonexistent_col))", nil)
+	assertError(t, results[0].Error, 3734)
 }
 
 // Scenario 7: ALTER TABLE ADD FK with type mismatch (INT vs VARCHAR), foreign_key_checks=1 — error.

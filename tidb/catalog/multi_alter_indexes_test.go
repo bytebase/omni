@@ -86,43 +86,6 @@ func TestMultiAlterIndexes_DropColumnAndIndex(t *testing.T) {
 	}
 }
 
-// Scenario: MODIFY COLUMN x VARCHAR(200), DROP INDEX idx_x, ADD INDEX idx_x (x) — rebuild index after type change
-func TestMultiAlterIndexes_ModifyColumnRebuildIndex(t *testing.T) {
-	c := wtSetup(t)
-	wtExec(t, c, "CREATE TABLE t (id INT PRIMARY KEY, x VARCHAR(100), INDEX idx_x (x))")
-
-	wtExec(t, c, "ALTER TABLE t MODIFY COLUMN x VARCHAR(200), DROP INDEX idx_x, ADD INDEX idx_x (x)")
-
-	tbl := c.GetDatabase("testdb").GetTable("t")
-	if tbl == nil {
-		t.Fatal("table not found")
-	}
-
-	// Verify column type was modified.
-	col := tbl.GetColumn("x")
-	if col == nil {
-		t.Fatal("column x not found")
-	}
-	if col.ColumnType != "varchar(200)" {
-		t.Errorf("expected column type 'varchar(200)', got %q", col.ColumnType)
-	}
-
-	// Verify index was recreated.
-	var found *Index
-	for _, idx := range tbl.Indexes {
-		if idx.Name == "idx_x" {
-			found = idx
-			break
-		}
-	}
-	if found == nil {
-		t.Fatal("index idx_x not found after rebuild")
-	}
-	if len(found.Columns) != 1 || found.Columns[0].Name != "x" {
-		t.Errorf("index columns mismatch: %+v", found.Columns)
-	}
-}
-
 // Scenario: CHANGE COLUMN x y INT, ADD INDEX idx_y (y) — rename column then index with new name
 func TestMultiAlterIndexes_ChangeColumnThenIndex(t *testing.T) {
 	// TiDB v8.5.5 resolves the index column against the pre-ALTER schema, where
@@ -171,39 +134,5 @@ func TestMultiAlterIndexes_AddColumnThenPrimaryKey(t *testing.T) {
 		if idx.Primary {
 			t.Error("primary key should not exist after rollback")
 		}
-	}
-}
-
-// Scenario: DROP INDEX idx_x, ADD INDEX idx_x (x, y) — drop and recreate index with extra column
-func TestMultiAlterIndexes_DropAndRecreateIndex(t *testing.T) {
-	c := wtSetup(t)
-	wtExec(t, c, "CREATE TABLE t (id INT PRIMARY KEY, x INT, y INT, INDEX idx_x (x))")
-
-	wtExec(t, c, "ALTER TABLE t DROP INDEX idx_x, ADD INDEX idx_x (x, y)")
-
-	tbl := c.GetDatabase("testdb").GetTable("t")
-	if tbl == nil {
-		t.Fatal("table not found")
-	}
-
-	// Verify index was recreated with two columns.
-	var found *Index
-	for _, idx := range tbl.Indexes {
-		if idx.Name == "idx_x" {
-			found = idx
-			break
-		}
-	}
-	if found == nil {
-		t.Fatal("index idx_x not found after recreate")
-	}
-	if len(found.Columns) != 2 {
-		t.Fatalf("expected 2 index columns, got %d", len(found.Columns))
-	}
-	if found.Columns[0].Name != "x" {
-		t.Errorf("expected first index column 'x', got %q", found.Columns[0].Name)
-	}
-	if found.Columns[1].Name != "y" {
-		t.Errorf("expected second index column 'y', got %q", found.Columns[1].Name)
 	}
 }

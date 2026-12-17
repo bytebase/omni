@@ -501,9 +501,12 @@ func errFunctionalIndexOnBlob() error {
 
 // errFunctionalIndexFunctionNotAllowed is TiDB 3758 for an expression index that
 // calls a non-deterministic / disallowed function.
-func errFunctionalIndexFunctionNotAllowed(fn string) error {
+func errFunctionalIndexFunctionNotAllowed(index string) error {
+	if index == "" {
+		index = "expression_index"
+	}
 	return &Error{Code: ErrFunctionalIndexFunctionIsNotAllowed, SQLState: sqlState(ErrFunctionalIndexFunctionIsNotAllowed),
-		Message: fmt.Sprintf("Expression of expression index 'expression_index' contains a disallowed function: `%s`.", strings.ToUpper(fn))}
+		Message: fmt.Sprintf("Expression of expression index '%s' contains a disallowed function", index)}
 }
 
 // validateFunctionalIndexColumns rejects functional (expression) key parts TiDB
@@ -511,7 +514,7 @@ func errFunctionalIndexFunctionNotAllowed(fn string) error {
 // JSON/GEOMETRY (3753, the -> operator), one returning BLOB/TEXT (3757, the ->>
 // operator), or one that calls a non-deterministic / disallowed function (3758).
 // Measured against a live container (2026-11-09).
-func validateFunctionalIndexColumns(cols []*nodes.IndexColumn) error {
+func validateFunctionalIndexColumns(tbl *Table, index string, cols []*nodes.IndexColumn) error {
 	for _, ic := range cols {
 		if !ic.Functional {
 			continue
@@ -541,7 +544,7 @@ func validateFunctionalIndexColumns(cols []*nodes.IndexColumn) error {
 			}
 			if fn, ok := n.(*nodes.FuncCallExpr); ok {
 				if disallowedGeneratedColumnFuncs[strings.ToLower(fn.Name)] {
-					bad = errFunctionalIndexFunctionNotAllowed(fn.Name)
+					bad = errFunctionalIndexFunctionNotAllowed(index)
 					return false
 				}
 			}
@@ -549,6 +552,11 @@ func validateFunctionalIndexColumns(cols []*nodes.IndexColumn) error {
 		})
 		if bad != nil {
 			return bad
+		}
+		for _, name := range exprColumnNames(ic.Expr) {
+			if tbl.GetColumn(name) == nil {
+				return errNoSuchColumn(name, "expression")
+			}
 		}
 	}
 	return nil
@@ -606,14 +614,6 @@ func checkAlterColumnCharsets(cmds []*nodes.AlterTableCmd) error {
 // SET member, and 1054 for a generated-column expression that names a column
 // the table does not have.
 func checkAlterColumnDefinition(tbl *Table, colDef *nodes.ColumnDef, col *Column) error {
-	if colDef.Generated != nil && colDef.Generated.Stored {
-		// TiDB v8.5.5 takes a STORED generated column at CREATE TABLE and not
-		// through ALTER: an ADD is 3106 "'Adding generated stored column
-		// through ALTER TABLE'", a MODIFY or CHANGE of one 3106 as well, and
-		// both come ahead of the expression's own resolution (read on
-		// 2026-11-19). addSingleColumn answers the ADD's own message first.
-		return errUnsupportedGeneratedStorageChange(col.Name, tbl.Name)
-	}
 	if err := checkDecimalBounds(colDef.Name, colDef.TypeName); err != nil {
 		return err
 	}
@@ -635,6 +635,9 @@ func checkAlterColumnDefinition(tbl *Table, colDef *nodes.ColumnDef, col *Column
 	if err := checkBareDefaultFunction(col.Name, columnDefaultExpr(colDef)); err != nil {
 		return err
 	}
+	if err := checkNumericDefault(col, columnDefaultExpr(colDef)); err != nil {
+		return err
+	}
 	if err := checkEnumSetDuplicates(col.Name, colDef.TypeName); err != nil {
 		return err
 	}
@@ -644,6 +647,22 @@ func checkAlterColumnDefinition(tbl *Table, colDef *nodes.ColumnDef, col *Column
 		}
 		if err := checkGeneratedColumnRefs(tbl, colDef.Generated.Expr); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// checkNumericDefault refuses a string that starts no number as the default of
+// a number (1067).
+func checkNumericDefault(col *Column, expr nodes.ExprNode) error {
+	text, ok := expr.(*nodes.StringLit)
+	if !ok {
+		return nil
+	}
+	switch toLower(col.DataType) {
+	case "tinyint", "smallint", "mediumint", "int", "bigint", "decimal", "float", "double":
+		if v := strings.TrimSpace(text.Value); v != "" && !strings.ContainsAny(v[:1], "0123456789+-.") {
+			return errInvalidDefault(col.Name)
 		}
 	}
 	return nil
@@ -1130,6 +1149,9 @@ func columnTypeFsp(columnType string) int {
 // cannot hold is 1067. An ENUM's members are read back out of its rendered
 // column type, which is the only place this catalog keeps them.
 func checkExistingColumnDefault(tbl *Table, col *Column, expr nodes.ExprNode) error {
+	if err := checkNumericDefault(col, expr); err != nil {
+		return err
+	}
 	if expr == nil {
 		return nil
 	}

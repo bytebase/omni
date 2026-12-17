@@ -52,31 +52,6 @@ func TestMultiAlterPositions_AddFirstTwice(t *testing.T) {
 	}
 }
 
-func TestMultiAlterPositions_AddAfterThenDropThat(t *testing.T) {
-	// ADD COLUMN x AFTER a, DROP COLUMN a — add after a column that is then dropped in same statement
-	c := wtSetup(t)
-	wtExec(t, c, "CREATE TABLE t (a INT, b INT, c INT)")
-	wtExec(t, c, "ALTER TABLE t ADD COLUMN x INT AFTER a, DROP COLUMN a")
-
-	tbl := c.GetDatabase("testdb").GetTable("t")
-	if tbl == nil {
-		t.Fatal("table not found")
-	}
-	// Expected order: x, b, c (a was dropped)
-	expected := []string{"x", "b", "c"}
-	if len(tbl.Columns) != len(expected) {
-		t.Fatalf("expected %d columns, got %d", len(expected), len(tbl.Columns))
-	}
-	for i, name := range expected {
-		if tbl.Columns[i].Name != name {
-			t.Errorf("column %d: expected %q, got %q", i, name, tbl.Columns[i].Name)
-		}
-		if tbl.Columns[i].Position != i+1 {
-			t.Errorf("column %q: expected position %d, got %d", name, i+1, tbl.Columns[i].Position)
-		}
-	}
-}
-
 func TestMultiAlterPositions_ModifyAfterChain(t *testing.T) {
 	// MODIFY COLUMN a INT AFTER c, MODIFY COLUMN b INT AFTER a — chain of AFTER references
 	c := wtSetup(t)

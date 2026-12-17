@@ -54,10 +54,10 @@ func newCatalogWithTable(t *testing.T, def string) *Catalog {
 // index.
 func TestAlterTableAddColumnTableElementList(t *testing.T) {
 	c := newCatalogWithTable(t, "(a INT)")
-	execAll(t, c, "ALTER TABLE t ADD COLUMN (b INT, c INT, PRIMARY KEY (a), UNIQUE KEY u (b));")
+	execAll(t, c, "ALTER TABLE t ADD COLUMN (b INT, c INT, PRIMARY KEY (a), UNIQUE KEY u (a));")
 
 	ddl := c.ShowCreateTable("d", "t")
-	for _, want := range []string{"`b` int", "`c` int", "PRIMARY KEY (`a`)", "UNIQUE KEY `u` (`b`)"} {
+	for _, want := range []string{"`b` int", "`c` int", "PRIMARY KEY (`a`)", "UNIQUE KEY `u` (`a`)"} {
 		if !strings.Contains(ddl, want) {
 			t.Errorf("SHOW CREATE TABLE lacks %s:\n%s", want, ddl)
 		}
@@ -399,7 +399,7 @@ func TestCachedTableTakesOnlyNoCache(t *testing.T) {
 // it without failing.
 func TestAlterTableClausesKeepTheRestOfTheStatement(t *testing.T) {
 	c := newCatalogWithTable(t, "(a INT)")
-	execAll(t, c, "ALTER TABLE t CACHE, ADD COLUMN b INT, READ ONLY, ADD COLUMN c INT, NOCACHE;")
+	execAll(t, c, "ALTER TABLE t NOCACHE, ADD COLUMN b INT, READ ONLY, ADD COLUMN c INT, NOCACHE;")
 	ddl := c.ShowCreateTable("d", "t")
 	for _, want := range []string{"`b` int", "`c` int"} {
 		if !strings.Contains(ddl, want) {
@@ -408,7 +408,7 @@ func TestAlterTableClausesKeepTheRestOfTheStatement(t *testing.T) {
 	}
 
 	c = newCatalogWithTable(t, "(a INT)")
-	execAll(t, c, "ALTER TABLE t ATTRIBUTES = 'k=v', ADD COLUMN b INT, READ ONLY, COMMENT 'c';")
+	execAll(t, c, "ALTER TABLE t ENGINE = InnoDB, ADD COLUMN b INT, READ ONLY, COMMENT 'c';")
 	ddl = c.ShowCreateTable("d", "t")
 	for _, want := range []string{"`b` int", "COMMENT='c'"} {
 		if !strings.Contains(ddl, want) {

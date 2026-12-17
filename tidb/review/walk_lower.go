@@ -297,7 +297,7 @@ func (b *builder) dropDatabase(v *ast.DropDatabaseStmt) bool {
 // aside: a session's temporary tables outlive DROP DATABASE of theirs
 // (verified).
 func (b *builder) clearDatabase(d string) {
-	for _, space := range append([]string{spaceRelation, spaceColumn, spaceIndex, spaceTableForeignKey, spacePartitioning, spacePartition, spaceTableCharset, spaceSequenceBounds, spaceAutoRandom}, shapeSpaces...) {
+	for _, space := range []string{spaceRelation, spaceColumn, spaceIndex, spaceTableForeignKey} {
 		b.Clear(walk.Scope{Space: space, Parent: walk.Path(d), Deep: true})
 	}
 }
@@ -335,28 +335,6 @@ func (b *builder) use(v *ast.UseStmt) bool {
 // column list, LIKE, or AS SELECT.
 func (b *builder) createTable(v *ast.CreateTableStmt) bool {
 	if b.namesTooLong(v) {
-		return true
-	}
-	// TiDB v8.5.5 judges preprocess-time column defaults/charsets (1067/1115),
-	// unsupported CREATE TABLE ... SELECT (1105), unsupported table options
-	// (8232/8233/1286/8266), and empty column definitions (1113) before table
-	// name lookup.
-	for _, col := range v.Columns {
-		if b.checkColumnDefPreprocess(col, rangeOf(col.Loc)) {
-			return true
-		}
-	}
-	if v.Select != nil {
-		b.fail(b.anchor(), nil, review.UnsupportedForm, engineName+" doesn't support "+review.Code("CREATE TABLE ... SELECT")+".")
-		return true
-	}
-	for _, opt := range v.Options {
-		if b.checkTableOption(opt, rangeOf(opt.Loc), false) {
-			return true
-		}
-	}
-	if v.Like == nil && v.Select == nil && len(v.Columns) == 0 {
-		b.fail(b.anchor(), nil, review.UnsupportedForm, review.Code("CREATE TABLE")+" must define at least one column.")
 		return true
 	}
 	r, st := b.ref(v.Table)
@@ -404,9 +382,6 @@ func (b *builder) createTable(v *ast.CreateTableStmt) bool {
 			}
 			return true
 		}
-		if b.tableTextFails(v, r) {
-			return true
-		}
 		b.Set(tk, walk.Present, relTable)
 		return true
 	}
@@ -424,9 +399,6 @@ func (b *builder) createTable(v *ast.CreateTableStmt) bool {
 		// The table may exist, as a table or a view, and the statement be
 		// a note: what it would create may or may not be there.
 		b.Optional()
-	}
-	if b.tableTextFails(v, r) || b.createShapeFails(v, r) {
-		return true
 	}
 	if b.fks {
 		// A foreign key's name is the table's: one another table's foreign
@@ -469,73 +441,6 @@ func (b *builder) namesTooLong(v *ast.CreateTableStmt) bool {
 	return false
 }
 
-// tableTextFails fails a CREATE TABLE its text alone refutes (verified):
-// a column named twice (1060), two indexes of one name (1061), two foreign
-// keys of one name (1826, or 1061 for the index each would add), two
-// primary keys (1068), or an index named PRIMARY (1280).
-func (b *builder) tableTextFails(v *ast.CreateTableStmt, r tableRef) bool {
-	columns := make(map[string]bool)
-	for _, c := range v.Columns {
-		k, ok := b.key(spaceColumn, c.Name)
-		if !ok {
-			continue
-		}
-		if columns[k] {
-			b.fail(rangeOf(c.Loc), nil, review.DuplicateName, statesTwice("declares", "column", ident(c.Name)))
-			return true
-		}
-		columns[k] = true
-	}
-	primaries := 0
-	indexes := make(map[string]bool)
-	foreignKeys := make(map[string]bool)
-	for _, c := range v.Columns {
-		for _, cc := range c.Constraints {
-			if cc.Type == ast.ColConstrPrimaryKey {
-				primaries++
-			}
-		}
-	}
-	for _, c := range v.Constraints {
-		switch c.Type {
-		case ast.ConstrPrimaryKey:
-			primaries++
-			continue
-		case ast.ConstrForeignKey:
-			if b.checkConstraintForeignKeyShape(c, rangeOf(c.Loc)) {
-				return true
-			}
-			if k, ok := b.key(spaceTableForeignKey, keyName(c)); ok && b.fks {
-				if foreignKeys[k] {
-					b.fail(rangeOf(c.Loc), nil, review.DuplicateName, statesTwice("declares", "foreign key", ident(keyName(c))))
-					return true
-				}
-				foreignKeys[k] = true
-			}
-			continue
-		case ast.ConstrCheck, ast.ConstrFulltextIndex:
-			continue
-		}
-		k, ok := b.key(spaceIndex, c.Name)
-		switch {
-		case !ok:
-			continue
-		case k == primaryIndex:
-			b.fail(rangeOf(c.Loc), nil, review.ReservedName, reservedPrimary)
-			return true
-		case indexes[k]:
-			b.fail(rangeOf(c.Loc), nil, review.DuplicateName, statesTwice("declares", "index", ident(c.Name)))
-			return true
-		}
-		indexes[k] = true
-	}
-	if primaries > 1 {
-		b.fail(r.rng, nil, review.NameTaken, hasPrimaryKey(r.written))
-		return true
-	}
-	return false
-}
-
 // created records what a CREATE TABLE makes: the table, holding exactly
 // its column list's columns and named keys, with generated names as
 // May-effects. A table copied with LIKE or filled from a query holds what
@@ -561,12 +466,6 @@ func (b *builder) created(v *ast.CreateTableStmt, r tableRef) {
 	}
 	if !primary && v.Like == nil && v.Select == nil {
 		b.Set(idxKey(r.db, r.name, primaryIndex), walk.Absent, "")
-	}
-	if v.Like == nil && v.Select == nil {
-		b.setPartitioning(r, v.Partitions)
-		b.createdCharset(v, r)
-		b.createdAutoRandom(v, r)
-		b.createdShape(v, r)
 	}
 	b.Set(colKey(r.db, r.name, rowIDColumn), walk.Unknown, "")
 }

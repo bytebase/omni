@@ -7,14 +7,14 @@ import "testing"
 // entire ALTER is rolled back and the table state is unchanged.
 func TestMultiAlterErrors(t *testing.T) {
 	t.Run("dup_column_in_same_alter", func(t *testing.T) {
-		// ADD COLUMN x INT, ADD COLUMN x INT — duplicate column error, verify rollback
+		// ADD COLUMN x INT, ADD COLUMN x INT — two actions on one column, verify rollback
 		c := setupTestTable(t) // t1: id INT NOT NULL, name VARCHAR(100), age INT
 
 		results, _ := c.Exec(
 			"ALTER TABLE t1 ADD COLUMN x INT, ADD COLUMN x INT",
 			&ExecOptions{ContinueOnError: true},
 		)
-		assertError(t, results[0].Error, ErrDupColumn)
+		assertError(t, results[0].Error, ErrUnsupportedDDL)
 
 		// Verify rollback: table should be unchanged.
 		tbl := c.GetDatabase("test").GetTable("t1")

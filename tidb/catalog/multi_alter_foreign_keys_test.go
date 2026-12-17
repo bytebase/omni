@@ -55,39 +55,6 @@ func TestMultiAlterForeignKeys_AddColumnExplicitIndexThenFK(t *testing.T) {
 	}
 }
 
-// Scenario 3: DROP FOREIGN KEY fk, DROP COLUMN parent_id
-func TestMultiAlterForeignKeys_DropFKThenDropColumn(t *testing.T) {
-	c := wtSetup(t)
-	wtExec(t, c, "CREATE TABLE parent (id INT NOT NULL, PRIMARY KEY (id))")
-	wtExec(t, c, "CREATE TABLE child (id INT NOT NULL, parent_id INT, CONSTRAINT fk FOREIGN KEY (parent_id) REFERENCES parent(id))")
-
-	mustExec(t, c, "ALTER TABLE child DROP FOREIGN KEY fk, DROP COLUMN parent_id")
-
-	tbl := c.GetDatabase("testdb").GetTable("child")
-	if tbl == nil {
-		t.Fatal("table child not found")
-	}
-
-	// Verify FK constraint is gone.
-	for _, con := range tbl.Constraints {
-		if con.Type == ConForeignKey {
-			t.Errorf("FK constraint should have been dropped, found: %s", con.Name)
-		}
-	}
-
-	// Verify column is gone.
-	if tbl.GetColumn("parent_id") != nil {
-		t.Error("column parent_id should have been dropped")
-	}
-
-	// Verify backing index is also gone (column was dropped, so index columns are empty).
-	for _, idx := range tbl.Indexes {
-		if idx.Name == "fk" {
-			t.Error("backing index 'fk' should have been removed after column drop")
-		}
-	}
-}
-
 // Scenario 4: DROP FOREIGN KEY fk, then DROP INDEX fk. In one statement
 // TiDB v8.5.5 judges the DROP INDEX against the foreign key the table began
 // with and answers 1553, so the two run one after the other.

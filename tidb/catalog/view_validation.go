@@ -558,8 +558,10 @@ func checkWindowDef(wd *nodes.WindowDef, defined map[string]bool) error {
 			Message:  fmt.Sprintf("Window '%s': INTERVAL can only be used with RANGE frames.", winName),
 		}
 	}
-	// A ROWS frame counts rows, so a float or decimal bound is 3586.
-	if f.Type == nodes.FrameRows && (isFloatBound(f.Start) || isFloatBound(f.End)) {
+	// A ROWS frame counts rows, so a float or decimal bound is 3586, as is any
+	// frame that ends before it starts.
+	if f.Type == nodes.FrameRows && (isFloatBound(f.Start) || isFloatBound(f.End)) ||
+		f.Start != nil && f.End != nil && frameBoundRank(f.End) < frameBoundRank(f.Start) {
 		return &Error{
 			Code:     ErrWindowFrameIllegal,
 			SQLState: sqlState(ErrWindowFrameIllegal),
@@ -567,6 +569,22 @@ func checkWindowDef(wd *nodes.WindowDef, defined map[string]bool) error {
 		}
 	}
 	return nil
+}
+
+// frameBoundRank orders frame bounds from the first row to the last; a bound
+// with an offset ranks by its side alone.
+func frameBoundRank(b *nodes.WindowFrameBound) int {
+	switch b.Type {
+	case nodes.BoundUnboundedPreceding:
+		return 0
+	case nodes.BoundPreceding:
+		return 1
+	case nodes.BoundCurrentRow:
+		return 2
+	case nodes.BoundFollowing:
+		return 3
+	}
+	return 4
 }
 
 // isFloatBound reports whether a frame bound's offset is a float or decimal

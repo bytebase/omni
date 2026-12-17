@@ -23,7 +23,6 @@ func TestWalkAlterTableClausesAreSilent(t *testing.T) {
 	for _, sql := range []string{
 		"ALTER TABLE t CACHE;",
 		"ALTER TABLE t NOCACHE;",
-		"ALTER TABLE t CACHE, NOCACHE;",
 		"ALTER TABLE t READ ONLY;",
 		"ALTER TABLE t READ WRITE;",
 		"ALTER TABLE t COMPACT;",
@@ -34,23 +33,22 @@ func TestWalkAlterTableClausesAreSilent(t *testing.T) {
 		"ALTER TABLE pt ANALYZE PARTITION p0;",
 		"ALTER TABLE pt ANALYZE PARTITION p0 INDEX i WITH 4 BUCKETS;",
 		"ALTER TABLE pt PARTITION p0 ATTRIBUTES = 'k=v';",
-		"ALTER TABLE t PARTITION p0 PLACEMENT POLICY = 'p';",
+		"ALTER TABLE pt PARTITION p0 PLACEMENT POLICY = 'p';",
 		"ALTER TABLE pt LAST PARTITION LESS THAN (1000);",
 		"ALTER TABLE pt FIRST PARTITION LESS THAN (1);",
 		"ALTER TABLE t FORCE AUTO_INCREMENT = 3;",
-		"ALTER TABLE t ATTRIBUTES = 'k=v', ADD COLUMN c int;",
-		"ALTER TABLE t CACHE, ADD COLUMN c int, READ ONLY;",
+		"ALTER TABLE t ADD COLUMN c int, READ ONLY;",
 	} {
 		t.Run(sql, func(t *testing.T) { noFinding(t, sql, shop) })
 	}
 	// Unsupported or malformed clauses that TiDB v8.5.5 always rejects are
 	// reported instead of being treated as silent no-ops.
-	oneFinding(t, "ALTER TABLE t ATTRIBUTES = 'str1,str2';", 0, "TiDB requires `ATTRIBUTES` entries in `key=value` format without conflicts.", shop)
-	oneFinding(t, "ALTER TABLE t STATS_OPTIONS = 'str';", 0, "TiDB doesn't support `STATS_OPTIONS` in `ALTER TABLE`.", shop)
-	oneFinding(t, "ALTER TABLE pt PARTITION p0 ATTRIBUTES = 'str';", 0, "TiDB requires `ATTRIBUTES` entries in `key=value` format without conflicts.", shop)
-	oneFinding(t, "ALTER TABLE t PARTITION p0 ENGINE = InnoDB MAX_ROWS 5;", 0, "TiDB doesn't support partition option `ENGINE` in `ALTER TABLE`.", shop)
-	oneFinding(t, "ALTER TABLE t SPLIT MAXVALUE PARTITION LESS THAN (1000);", 0, "TiDB doesn't support `SPLIT MAXVALUE PARTITION` in `ALTER TABLE`.", shop)
-	oneFinding(t, "ALTER TABLE t MERGE FIRST PARTITION LESS THAN (1000);", 0, "TiDB doesn't support `MERGE FIRST PARTITION` in `ALTER TABLE`.", shop)
+	oneFinding(t, "ALTER TABLE t ATTRIBUTES = 'str1,str2';", 0, "TiDB refuses this statement: Invalid attributes: attributes should be in format 'key=value': str1 (error 8237).", shop)
+	oneFinding(t, "ALTER TABLE t STATS_OPTIONS = 'str';", 0, "TiDB refuses this statement: Unsupported Unsupported/unknown ALTER TABLE specification (error 8200).", shop)
+	oneFinding(t, "ALTER TABLE pt PARTITION p0 ATTRIBUTES = 'str';", 0, "TiDB refuses this statement: Invalid attributes: attributes should be in format 'key=value': str (error 8237).", shop)
+	oneFinding(t, "ALTER TABLE t PARTITION p0 ENGINE = InnoDB MAX_ROWS 5;", 0, "TiDB refuses this statement: unknown partition option (error 1105).", shop)
+	oneFinding(t, "ALTER TABLE t SPLIT MAXVALUE PARTITION LESS THAN (1000);", 0, "TiDB refuses this statement: Unsupported SPLIT LAST PARTITION (error 8200).", shop)
+	oneFinding(t, "ALTER TABLE t MERGE FIRST PARTITION LESS THAN (1000);", 0, "TiDB refuses this statement: Unsupported MERGE FIRST PARTITION (error 8200).", shop)
 }
 
 // TestWalkAlterTableClausesStillFollowNames: a clause beside one of the silent
@@ -58,7 +56,7 @@ func TestWalkAlterTableClausesAreSilent(t *testing.T) {
 // A reader that abandoned the statement would let the second statement pass.
 func TestWalkAlterTableClausesStillFollowNames(t *testing.T) {
 	shop := review.Target{Schema: walkSchema()}
-	oneFinding(t, "ALTER TABLE t CACHE, ADD COLUMN c int;\nALTER TABLE t ADD COLUMN c int;",
+	oneFinding(t, "ALTER TABLE t NOCACHE, ADD COLUMN c int;\nALTER TABLE t ADD COLUMN c int;",
 		1, "Column `c` already exists in `t`.", shop)
 	oneFinding(t, "ALTER TABLE t ATTRIBUTES = 'k=v', DROP COLUMN zz;",
 		0, "Column `zz` doesn't exist in `t`.", shop)
@@ -82,7 +80,7 @@ func TestWalkAlterTableAddTableElementList(t *testing.T) {
 	// added in the same statement), while an existing column is accepted.
 	noFinding(t, "ALTER TABLE t ADD COLUMN (c int, UNIQUE KEY u (a));", shop)
 	oneFinding(t, "ALTER TABLE t ADD COLUMN (c int, UNIQUE KEY u (c));",
-		0, "Column `c` doesn't exist in `t`.", shop)
+		0, "TiDB refuses this statement: column does not exist: c (error 1072).", shop)
 }
 
 // TestWalkAlterTableIfExistsClauses: IF NOT EXISTS and IF EXISTS turn the

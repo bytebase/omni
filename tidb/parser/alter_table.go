@@ -494,9 +494,10 @@ func (p *Parser) parseMoreAlterTableOptions() ([]*nodes.AlterTableCmd, error) {
 			return cmds, nil
 		}
 		cmds = append(cmds, &nodes.AlterTableCmd{
-			Loc:    nodes.Loc{Start: start, End: p.prev.End},
-			Type:   nodes.ATTableOption,
-			Option: opt,
+			Loc:        nodes.Loc{Start: start, End: p.prev.End},
+			Type:       nodes.ATTableOption,
+			Option:     opt,
+			SameAction: true,
 		})
 	}
 }

@@ -82,11 +82,11 @@ func TestWalkThroughFollowsTiDBAdminStatements(t *testing.T) {
 func TestWalkThroughClaimsNothingAboutWhatTheStatementNames(t *testing.T) {
 	shop := review.Target{Schema: walkSchema()}
 	noFinding(t, "RECOMMEND INDEX RUN FOR 'select * from nosuch';", shop)
-	noFinding(t, "ALTER RANGE t PLACEMENT POLICY nosuch;", shop)
+	noFinding(t, "ALTER RANGE global PLACEMENT POLICY nosuch;", shop)
 	noFinding(t, "SET CONFIG t nosuch.item = 1;", shop)
 	noFinding(t, "FLUSH TIDB PLUGINS t;", shop)
 	// Nothing here makes the name either: the table is still the one that is missing.
-	oneFinding(t, "ALTER RANGE nosuch PLACEMENT POLICY nosuch;\nDROP TABLE nosuch;",
+	oneFinding(t, "ALTER RANGE global PLACEMENT POLICY nosuch;\nDROP TABLE nosuch;",
 		1, "Table `nosuch` doesn't exist.", shop)
 }
 

@@ -65,72 +65,256 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 < row
 : bytes
 | b
+: int64 1
+: int64 1
+: int64 9223372036854775806
+: int64 1
+: int64 0
+: int64 1000
+: bytes
+|
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -139,7 +323,45 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -905,69 +1127,269 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -1729,69 +2151,269 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -2215,72 +2837,256 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 < row
 : bytes
 | s
+: int64 1
+: int64 1
+: int64 9223372036854775806
+: int64 1
+: int64 0
+: int64 1000
+: bytes
+|
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | s
@@ -2289,7 +3095,45 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -2665,104 +3509,384 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | b
 : bytes
 | PRIMARY
+: bytes
+| id
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 < row
 : bytes
 | b
 : bytes
 | x
+: bytes
+| x
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | a
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| bigint
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | b
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | b
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | b
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 < row
 : bytes
 | a
+: bytes
+| SELECT 1 AS `x`
+: bytes
+| DEFINER
+: bytes
+| CASCADED
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+| SHOW CREATE VIEW `shop`.`a`
+< result
+< column "View" "VARCHAR"
+< column "Create View" "VARCHAR"
+< column "character_set_client" "VARCHAR"
+< column "collation_connection" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `a` (`x`) AS SELECT 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -2771,7 +3895,21 @@
 : bytes
 |
 : bytes
+|
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+: bytes
 | NONCLUSTERED
+: bytes
+|
 < row
 : bytes
 | b
@@ -2780,7 +3918,61 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`b`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| b
+: bytes
+| CREATE TABLE `b` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   UNIQUE KEY `x` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -3401,77 +4593,291 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | A
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| bigint
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 < row
 : bytes
 | A
+: bytes
+| SELECT 1 AS `x`
+: bytes
+| DEFINER
+: bytes
+| CASCADED
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+| SHOW CREATE VIEW `shop`.`A`
+< result
+< column "View" "VARCHAR"
+< column "Create View" "VARCHAR"
+< column "character_set_client" "VARCHAR"
+< column "collation_connection" "VARCHAR"
+< row
+: bytes
+| A
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `A` (`x`) AS SELECT 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -3480,7 +4886,45 @@
 : bytes
 |
 : bytes
+|
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -3767,69 +5211,269 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -4193,69 +5837,269 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -4584,109 +6428,391 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | b
 : bytes
 | PRIMARY
+: bytes
+| id
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 < row
 : bytes
 | v
 : bytes
 | I
+: bytes
+| x
 : int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | b
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | b
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | b
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | v
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | v
 : bytes
 | y
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 < row
 : bytes
 | c
+: int64 1
+: int64 1
+: int64 9223372036854775806
+: int64 1
+: int64 0
+: int64 1000
+: bytes
+|
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4695,7 +6821,21 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
 < row
 : bytes
 | c
@@ -4704,7 +6844,21 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
 < row
 : bytes
 | v
@@ -4713,7 +6867,74 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`b`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| b
+: bytes
+| CREATE TABLE `b` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+| SHOW CREATE TABLE `shop`.`v`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| v
+: bytes
+| CREATE TABLE `v` (
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   KEY `I` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -5226,69 +7447,269 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -5612,104 +8033,384 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | c
 : bytes
 | PRIMARY
+: bytes
+| id
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 < row
 : bytes
 | c
 : bytes
 | j
+: bytes
+| x
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | b
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| bigint
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | c
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | c
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | c
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 < row
 : bytes
 | b
+: bytes
+| SELECT 1 AS `x`
+: bytes
+| DEFINER
+: bytes
+| CASCADED
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+| SHOW CREATE VIEW `shop`.`b`
+< result
+< column "View" "VARCHAR"
+< column "Create View" "VARCHAR"
+< column "character_set_client" "VARCHAR"
+< column "collation_connection" "VARCHAR"
+< row
+: bytes
+| b
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b` (`x`) AS SELECT 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -5718,7 +8419,21 @@
 : bytes
 |
 : bytes
+|
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+: bytes
 | NONCLUSTERED
+: bytes
+|
 < row
 : bytes
 | c
@@ -5727,7 +8442,61 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`c`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| c
+: bytes
+| CREATE TABLE `c` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   UNIQUE KEY `j` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -6519,101 +9288,359 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
-< row
-: bytes
-| v
-: bytes
-| i
-: int64 1
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | b
 : bytes
 | I
+: bytes
+| x
 : int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| YES
+< row
+: bytes
+| v
+: bytes
+| i
+: bytes
+| x
+: int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | b
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | b
 : bytes
 | y
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | v
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | v
 : bytes
 | y
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6622,7 +9649,21 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
 < row
 : bytes
 | v
@@ -6631,7 +9672,73 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`b`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| b
+: bytes
+| CREATE TABLE `b` (
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   KEY `I` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+| SHOW CREATE TABLE `shop`.`v`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| v
+: bytes
+| CREATE TABLE `v` (
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   KEY `i` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -7291,85 +10398,302 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | A
 : bytes
 | PRIMARY
+: bytes
+| id
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | A
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | A
 : bytes
 | y
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -7378,7 +10702,59 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`A`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| A
+: bytes
+| CREATE TABLE `A` (
+|   `id` int NOT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -7814,69 +11190,269 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -8169,85 +11745,302 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | a
 : bytes
 | j
+: bytes
+| x
 : int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | a
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | a
 : bytes
 | y
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8256,7 +12049,59 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   KEY `j` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -8389,90 +12234,323 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | v
 : bytes
 | PRIMARY
+: bytes
+| id
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | v
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | v
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | v
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -8481,7 +12559,60 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`v`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| v
+: bytes
+| CREATE TABLE `v` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -9356,101 +13487,394 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
+< row
+: bytes
+| v
+: bytes
+| x
+: bytes
+| x
+: int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| YES
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
+< row
+: bytes
+| b
+: bytes
+| x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| bigint
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| s
+: bytes
+| x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| bigint
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | v
 : bytes
 | x
 : int64 1
-> query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
-: string
-| shop
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
-< row
+: null
 : bytes
-| b
+| YES
 : bytes
-| x
-< row
+| int
 : bytes
-| s
+|
 : bytes
-| x
-< row
+|
 : bytes
-| v
+| ''
 : bytes
-| x
+|
+: bytes
+|
 < row
 : bytes
 | v
 : bytes
 | y
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 < row
 : bytes
 | b
+: bytes
+| SELECT 1 AS `x`
+: bytes
+| DEFINER
+: bytes
+| CASCADED
 < row
 : bytes
 | s
+: bytes
+| SELECT 1 AS `x`
+: bytes
+| DEFINER
+: bytes
+| CASCADED
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+| SHOW CREATE VIEW `shop`.`b`
+< result
+< column "View" "VARCHAR"
+< column "Create View" "VARCHAR"
+< column "character_set_client" "VARCHAR"
+< column "collation_connection" "VARCHAR"
+< row
+: bytes
+| b
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `b` (`x`) AS SELECT 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE VIEW `shop`.`s`
+< result
+< column "View" "VARCHAR"
+< column "Create View" "VARCHAR"
+< column "character_set_client" "VARCHAR"
+< column "collation_connection" "VARCHAR"
+< row
+: bytes
+| s
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `s` (`x`) AS SELECT 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -9459,7 +13883,21 @@
 : bytes
 |
 : bytes
+|
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+: bytes
 | NONCLUSTERED
+: bytes
+|
 < row
 : bytes
 | s
@@ -9468,7 +13906,21 @@
 : bytes
 |
 : bytes
+|
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+: bytes
 | NONCLUSTERED
+: bytes
+|
 < row
 : bytes
 | v
@@ -9477,7 +13929,59 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`v`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| v
+: bytes
+| CREATE TABLE `v` (
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   KEY `x` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -10521,69 +15025,269 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -10934,101 +15638,380 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | A
 : bytes
 | PRIMARY
+: bytes
+| id
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | A
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | A
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | A
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | c
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| bigint
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 < row
 : bytes
 | c
+: bytes
+| SELECT 1 AS `x`
+: bytes
+| DEFINER
+: bytes
+| CASCADED
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+| SHOW CREATE VIEW `shop`.`c`
+< result
+< column "View" "VARCHAR"
+< column "Create View" "VARCHAR"
+< column "character_set_client" "VARCHAR"
+< column "collation_connection" "VARCHAR"
+< row
+: bytes
+| c
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `c` (`x`) AS SELECT 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 < row
 : bytes
 | v
+: int64 1
+: int64 1
+: int64 9223372036854775806
+: int64 1
+: int64 0
+: int64 1000
+: bytes
+|
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -11037,7 +16020,21 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
 < row
 : bytes
 | c
@@ -11046,7 +16043,21 @@
 : bytes
 |
 : bytes
+|
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+: bytes
 | NONCLUSTERED
+: bytes
+|
 < row
 : bytes
 | v
@@ -11055,7 +16066,60 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`A`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| A
+: bytes
+| CREATE TABLE `A` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -11750,104 +16814,384 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | a
 : bytes
 | PRIMARY
+: bytes
+| id
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 < row
 : bytes
 | a
 : bytes
 | x
+: bytes
+| x
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | a
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | a
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | a
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | s
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| bigint
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 < row
 : bytes
 | s
+: bytes
+| SELECT 1 AS `x`
+: bytes
+| DEFINER
+: bytes
+| CASCADED
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+| SHOW CREATE VIEW `shop`.`s`
+< result
+< column "View" "VARCHAR"
+< column "Create View" "VARCHAR"
+< column "character_set_client" "VARCHAR"
+< column "collation_connection" "VARCHAR"
+< row
+: bytes
+| s
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `s` (`x`) AS SELECT 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -11856,7 +17200,21 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
 < row
 : bytes
 | s
@@ -11865,7 +17223,61 @@
 : bytes
 |
 : bytes
+|
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   UNIQUE KEY `x` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -12269,90 +17681,323 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | a
 : bytes
 | PRIMARY
+: bytes
+| id
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | a
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | a
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | a
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -12361,7 +18006,60 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -12865,90 +18563,323 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | a
 : bytes
 | PRIMARY
+: bytes
+| id
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | a
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | a
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | a
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -12957,7 +18888,60 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -14033,90 +20017,323 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | s
 : bytes
 | PRIMARY
+: bytes
+| id
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | s
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | s
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | s
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | s
@@ -14125,7 +20342,60 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`s`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| s
+: bytes
+| CREATE TABLE `s` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -14876,72 +21146,256 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 < row
 : bytes
 | A
+: int64 1
+: int64 1
+: int64 9223372036854775806
+: int64 1
+: int64 0
+: int64 1000
+: bytes
+|
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -14950,7 +21404,45 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -15318,90 +21810,323 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | b
 : bytes
 | PRIMARY
+: bytes
+| id
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | b
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | b
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | b
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -15410,7 +22135,60 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`b`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| b
+: bytes
+| CREATE TABLE `b` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -16144,69 +22922,269 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -16698,72 +23676,256 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 < row
 : bytes
 | v
+: int64 1
+: int64 1
+: int64 9223372036854775806
+: int64 1
+: int64 0
+: int64 1000
+: bytes
+|
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -16772,7 +23934,45 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -17204,85 +24404,302 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | s
 : bytes
 | i
+: bytes
+| x
 : int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | s
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | s
 : bytes
 | y
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | s
@@ -17291,7 +24708,59 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`s`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| s
+: bytes
+| CREATE TABLE `s` (
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   KEY `i` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -17779,112 +25248,395 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
-< row
-: bytes
-| s
-: bytes
-| PRIMARY
-: int64 0
-< row
-: bytes
-| s
-: bytes
-| x
-: int64 0
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | A
 : bytes
 | j
+: bytes
+| x
 : int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| YES
+< row
+: bytes
+| s
+: bytes
+| PRIMARY
+: bytes
+| id
+: int64 1
+: int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
+< row
+: bytes
+| s
+: bytes
+| x
+: bytes
+| x
+: int64 1
+: int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | A
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | A
 : bytes
 | y
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | s
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | s
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | s
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -17893,7 +25645,21 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
 < row
 : bytes
 | s
@@ -17902,7 +25668,75 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`A`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| A
+: bytes
+| CREATE TABLE `A` (
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   KEY `j` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+| SHOW CREATE TABLE `shop`.`s`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| s
+: bytes
+| CREATE TABLE `s` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   UNIQUE KEY `x` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -18553,96 +26387,359 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | v
 : bytes
 | i
+: bytes
+| x
 : int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | s
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| bigint
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | v
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | v
 : bytes
 | y
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 < row
 : bytes
 | s
+: bytes
+| SELECT 1 AS `x`
+: bytes
+| DEFINER
+: bytes
+| CASCADED
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+| SHOW CREATE VIEW `shop`.`s`
+< result
+< column "View" "VARCHAR"
+< column "Create View" "VARCHAR"
+< column "character_set_client" "VARCHAR"
+< column "collation_connection" "VARCHAR"
+< row
+: bytes
+| s
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `s` (`x`) AS SELECT 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 < row
 : bytes
 | b
+: int64 1
+: int64 1
+: int64 9223372036854775806
+: int64 1
+: int64 0
+: int64 1000
+: bytes
+|
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -18651,7 +26748,21 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
 < row
 : bytes
 | s
@@ -18660,7 +26771,21 @@
 : bytes
 |
 : bytes
+|
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+: bytes
 | NONCLUSTERED
+: bytes
+|
 < row
 : bytes
 | v
@@ -18669,7 +26794,59 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`v`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| v
+: bytes
+| CREATE TABLE `v` (
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   KEY `i` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -19100,90 +27277,323 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | c
 : bytes
 | PRIMARY
+: bytes
+| id
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | c
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | c
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | c
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -19192,7 +27602,60 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`c`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| c
+: bytes
+| CREATE TABLE `c` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -19612,85 +28075,302 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | b
 : bytes
 | j
+: bytes
+| x
 : int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | b
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | b
 : bytes
 | y
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -19699,7 +28379,59 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`b`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| b
+: bytes
+| CREATE TABLE `b` (
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   KEY `j` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -20073,117 +28805,416 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
-< row
-: bytes
-| c
-: bytes
-| PRIMARY
-: int64 0
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | A
 : bytes
 | PRIMARY
+: bytes
+| id
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 < row
 : bytes
 | A
 : bytes
 | x
+: bytes
+| x
+: int64 1
 : int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
+< row
+: bytes
+| c
+: bytes
+| PRIMARY
+: bytes
+| id
+: int64 1
+: int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | A
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | A
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | A
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | c
 : bytes
 | id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | c
 : bytes
 | x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | c
 : bytes
 | y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -20192,7 +29223,21 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
 < row
 : bytes
 | c
@@ -20201,7 +29246,76 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`A`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| A
+: bytes
+| CREATE TABLE `A` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   UNIQUE KEY `x` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+| SHOW CREATE TABLE `shop`.`c`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| c
+: bytes
+| CREATE TABLE `c` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -20796,77 +29910,291 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | s
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| bigint
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 < row
 : bytes
 | s
+: bytes
+| SELECT 1 AS `x`
+: bytes
+| DEFINER
+: bytes
+| CASCADED
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+| SHOW CREATE VIEW `shop`.`s`
+< result
+< column "View" "VARCHAR"
+< column "Create View" "VARCHAR"
+< column "character_set_client" "VARCHAR"
+< column "collation_connection" "VARCHAR"
+< row
+: bytes
+| s
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `s` (`x`) AS SELECT 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | s
@@ -20875,7 +30203,45 @@
 : bytes
 |
 : bytes
+|
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -22795,106 +32161,380 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| PRIMARY
+: bytes
+| id
+: int64 1
+: int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
+< row
+: bytes
+| c
+: bytes
+| x
+: bytes
+| x
+: int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| YES
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| a
+: bytes
+| x
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| a
+: bytes
+| y
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | c
 : bytes
 | x
 : int64 1
-< row
+: null
 : bytes
-| a
+| YES
 : bytes
-| PRIMARY
-: int64 0
-> query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
-: string
-| shop
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
-< row
+| int
 : bytes
-| a
+|
 : bytes
-| id
-< row
+|
 : bytes
-| a
+| ''
 : bytes
-| x
-< row
+|
 : bytes
-| a
-: bytes
-| y
-< row
-: bytes
-| c
-: bytes
-| x
+|
 < row
 : bytes
 | c
 : bytes
 | y
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -22903,7 +32543,21 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
 | CLUSTERED
+: bytes
+|
 < row
 : bytes
 | c
@@ -22912,7 +32566,74 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `id` int NOT NULL,
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+| SHOW CREATE TABLE `shop`.`c`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| c
+: bytes
+| CREATE TABLE `c` (
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   KEY `x` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -23427,69 +33148,269 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -24806,85 +34727,302 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | v
 : bytes
 | i
+: bytes
+| x
 : int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| YES
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | v
 : bytes
 | x
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 < row
 : bytes
 | v
 : bytes
 | y
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -24893,7 +35031,59 @@
 : bytes
 | InnoDB
 : bytes
+| utf8mb4_bin
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| NOT_SHARDED
+: bytes
 | NONCLUSTERED
+: bytes
+|
+> query
+| SHOW CREATE TABLE `shop`.`v`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| v
+: bytes
+| CREATE TABLE `v` (
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL,
+|   KEY `i` (`x`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -26103,69 +36293,269 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -26678,69 +37068,269 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -27088,69 +37678,269 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.0.11-TiDB-v8.5.5
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			KEY_NAME,
+| 			COLUMN_NAME,
+| 			SEQ_IN_INDEX,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			SUB_PART,
+| 			EXPRESSION,
+| 			IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "SEQ_IN_INDEX" "BIGINT"
 < column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
-| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			GENERATION_EXPRESSION,
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(SECURITY_TYPE, ''),
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(SECURITY_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR" "string"
 > query
-| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
+|
+| 		SELECT
+| 			kcu.TABLE_SCHEMA,
+| 			fks.TABLE_NAME,
+| 			fks.CONSTRAINT_NAME,
+| 			kcu.COLUMN_NAME,
+| 			kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME,
+| 			kcu.REFERENCED_COLUMN_NAME,
+| 			fks.DELETE_RULE,
+| 			fks.UPDATE_RULE,
+| 			fks.MATCH_OPTION
 | 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
 | 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
 | 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
 | 				AND fks.TABLE_NAME = kcu.TABLE_NAME
 | 				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
 | 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
+| 	
 : string
 | shop
 < result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 > query
-| SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-| 		FROM information_schema.CHECK_CONSTRAINTS cc
-| 			JOIN information_schema.TABLE_CONSTRAINTS tc
-| 				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-| 				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-| 		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA
+|
+| 		SELECT
+| 			CONSTRAINT_NAME,
+| 			CHECK_CLAUSE
+| 		FROM information_schema.CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?
+| 		ORDER BY CONSTRAINT_NAME
+| 	
+: string
+| shop
+< result
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			REPLICA_COUNT,
+| 			IFNULL(LOCATION_LABELS, '')
+| 		FROM information_schema.TIFLASH_REPLICA
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+| 	
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REPLICA_COUNT" "BIGINT"
+< column "IFNULL(LOCATION_LABELS, '')" "VARCHAR" "string"
 > query
-| SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME
+|
+| 		SELECT
+| 			SEQUENCE_NAME,
+| 			START,
+| 			MIN_VALUE,
+| 			MAX_VALUE,
+| 			INCREMENT,
+| 			CYCLE,
+| 			CACHE_VALUE,
+| 			IFNULL(COMMENT, '')
+| 		FROM information_schema.SEQUENCES
+| 		WHERE SEQUENCE_SCHEMA = ?
+| 		ORDER BY SEQUENCE_NAME
 : string
 | shop
 < result
 < column "SEQUENCE_NAME" "VARCHAR" "string"
+< column "START" "BIGINT"
+< column "MIN_VALUE" "BIGINT"
+< column "MAX_VALUE" "BIGINT"
+< column "INCREMENT" "BIGINT" "int64"
+< column "CYCLE" "TINYINT" "int8"
+< column "CACHE_VALUE" "BIGINT"
+< column "IFNULL(COMMENT, '')" "VARCHAR" "string"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''),
+| 			IFNULL(TIDB_PK_TYPE, ''),
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
 : string
 | shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
 < column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT" "int64"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT" "int64"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
 < column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+: bytes
+|
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA

@@ -182,34 +182,40 @@ func ParseExpr(sql string) (nodes.ExprNode, error) {
 // ParseExprInSession parses an expression as ParseExpr does, lexed under the
 // session's sql_mode.
 func ParseExprInSession(sql string, session Session) (nodes.ExprNode, error) {
+	return parseFragment(sql, session, (*Parser).parseExpr)
+}
+
+// ParseDataType parses text holding one data type and nothing else, such as
+// "varchar(255)" or "enum('a','b')".
+func ParseDataType(text string) (*nodes.DataType, error) {
+	return parseFragment(text, nil, (*Parser).parseDataType)
+}
+
+// parseFragment parses sql as the one node parse reads.
+func parseFragment[T nodes.Node](sql string, session Session, parse func(*Parser) (T, error)) (T, error) {
+	var zero T
 	p := &Parser{lexer: NewLexerWithOffset(sql, 0)}
 	p.lexer.ansiQuotes = session != nil && session.ANSIQuotes()
 	p.lexer.dotNamesWord = true
 	p.lexer.bareAtAt = true
 	p.advance()
 	start := p.cur.Loc
-	expr, err := p.parseExpr()
-	if err != nil {
-		// A lexing error (an unterminated string, comment or identifier) is the
-		// more specific cause, as in Parse.
-		if lexErr := p.lexerError(); lexErr != nil {
-			return nil, p.enrichError(lexErr)
-		}
-		return nil, p.enrichError(err)
+	node, err := parse(p)
+	if err == nil && p.cur.Type != tokEOF {
+		err = p.syntaxErrorAtCur()
 	}
-	if p.cur.Type != tokEOF {
-		if lexErr := p.lexerError(); lexErr != nil {
-			return nil, p.enrichError(lexErr)
-		}
-		return nil, p.syntaxErrorAtCur()
-	}
+	// A lexing error (an unterminated string, comment or identifier) is the more
+	// specific cause, as in Parse.
 	if lexErr := p.lexerError(); lexErr != nil {
-		return nil, p.enrichError(lexErr)
+		return zero, p.enrichError(lexErr)
 	}
-	if treeTooHigh(expr, p.prev.End-start) {
-		return nil, p.enrichError(nestedTooDeeply(start))
+	if err != nil {
+		return zero, p.enrichError(err)
 	}
-	return expr, nil
+	if treeTooHigh(node, p.prev.End-start) {
+		return zero, p.enrichError(nestedTooDeeply(start))
+	}
+	return node, nil
 }
 
 // advance consumes the current token and moves to the next one.

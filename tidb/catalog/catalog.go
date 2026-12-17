@@ -9,11 +9,18 @@ type Catalog struct {
 
 	databases         map[string]*Database        // lowered name -> Database
 	placementPolicies map[string]*PlacementPolicy // lowered name -> PlacementPolicy (TiDB)
-	rangePolicies     map[string]string           // lowered range name -> policy ALTER RANGE set (TiDB)
+	// orphanedTemporary holds the temporary tables of the databases the session
+	// dropped, which outlive them (v8.5.5).
+	orphanedTemporary map[string]map[string]*Table
+	rangePolicies     map[string]string // lowered range name -> policy ALTER RANGE set (TiDB)
 	currentDB         string
 	defaultCharset    string
 	defaultCollation  string
 	foreignKeyChecks  bool // SET foreign_key_checks (default true)
+	// alterBefore is the table as an ALTER TABLE of several actions found it,
+	// while the actions run: TiDB has judged the foreign keys they add against
+	// it, and whether each needs an index (nil otherwise).
+	alterBefore *Table
 	// checkConstraints is tidb_enable_check_constraint, OFF by default. While it
 	// is off, v8.5.5 parses CHECK and keeps nothing: a CHECK clause in CREATE or
 	// ALTER TABLE adds no constraint, and DROP CHECK, DROP CONSTRAINT and ALTER
@@ -29,6 +36,10 @@ type Catalog struct {
 	// pendingRetargets holds the foreign key retargeting the renames of the
 	// running ALTER TABLE queued, applied once the statement holds.
 	pendingRetargets []func()
+	// loadingMetadata is true while LoadMetadata runs. A snapshot lists every
+	// index its tables have, the ones TiDB made for a foreign key too, which a
+	// release before v6.6 did not.
+	loadingMetadata bool
 	// alterExisting holds the constraints the table the running ALTER TABLE
 	// changes began with: a column rename moves the references of those, not
 	// of a key the statement adds, which names its columns as they end.
@@ -46,6 +57,7 @@ func New() *Catalog {
 	return &Catalog{
 		databases:          make(map[string]*Database),
 		placementPolicies:  make(map[string]*PlacementPolicy),
+		orphanedTemporary:  make(map[string]map[string]*Table),
 		rangePolicies:      make(map[string]string),
 		defaultCharset:     "utf8mb4",
 		defaultCollation:   "utf8mb4_bin", // TiDB v8.5 default (MySQL 8.0 uses utf8mb4_0900_ai_ci)

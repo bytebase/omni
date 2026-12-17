@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	nodes "github.com/bytebase/omni/tidb/ast"
@@ -42,7 +43,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 	if stmt.Like == nil && stmt.Select == nil && len(stmt.Columns) == 0 {
 		return errTableMustHaveColumns()
 	}
-	if (stmt.Temporary || stmt.Global) && stmt.Partitions != nil {
+	if stmt.Global && stmt.Partitions != nil {
 		return errPartitionNoTemporary()
 	}
 	// Resolve database.
@@ -71,6 +72,9 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			return nil
 		}
 		return errDupTableQualified(db.Name, tableName)
+	}
+	if stmt.Temporary && stmt.Partitions != nil {
+		return errPartitionNoTemporary()
 	}
 
 	// CREATE TABLE ... AS SELECT (CTAS) — not supported yet, skip silently
@@ -209,7 +213,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 	// after the table-level ones: `a INT CHECK (a > 0), CHECK (a <> b)` gives
 	// t_chk_1 for the second and t_chk_2 for the first, listed in that order
 	// (read on 2026-11-06, with tidb_enable_check_constraint ON).
-	var columnChecks []*nodes.ColumnConstraint
+	var columnChecks []columnCheck
 
 	// Process columns.
 	for i, colDef := range stmt.Columns {
@@ -379,7 +383,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			case nodes.ColConstrCheck:
 				// Added after the table's own constraints: see columnChecks.
 				if c.checkConstraints {
-					columnChecks = append(columnChecks, cc)
+					columnChecks = append(columnChecks, columnCheck{colDef.Name, cc})
 				}
 			case nodes.ColConstrReferences:
 				// TiDB reads a REFERENCES clause on a column and keeps nothing:
@@ -433,6 +437,9 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			return err
 		}
 		if err := checkDefaultExprFunction(col.Name, columnDefaultExpr(colDef)); err != nil {
+			return err
+		}
+		if err := checkNumericDefault(col, columnDefaultExpr(colDef)); err != nil {
 			return err
 		}
 		if err := checkEnumSetDuplicates(col.Name, colDef.TypeName); err != nil {
@@ -564,7 +571,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 					c.Nullable = false
 				}
 			}
-			if err := validateFunctionalIndexColumns(con.IndexColumns); err != nil {
+			if err := validateFunctionalIndexColumns(tbl, con.Name, con.IndexColumns); err != nil {
 				return err
 			}
 			idxCols := buildIndexColumns(con)
@@ -606,8 +613,10 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			idxName := con.Name
 			if idxName == "" {
 				idxName = autoIndexName(tbl, cols)
+			} else if indexNameExists(tbl, idxName) {
+				return errDupKeyName(idxName)
 			}
-			if err := validateFunctionalIndexColumns(con.IndexColumns); err != nil {
+			if err := validateFunctionalIndexColumns(tbl, con.Name, con.IndexColumns); err != nil {
 				return err
 			}
 			idxCols := buildIndexColumns(con)
@@ -659,8 +668,14 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			if len(con.RefColumns) == 0 {
 				return errFKKeyRefMismatch(conName)
 			}
-			if findForeignKey(tbl, conName) != nil {
+			if tbl.Temporary {
 				return errCannotAddForeign()
+			}
+			if findForeignKey(tbl, conName) != nil {
+				return errDupForeignKey(conName)
+			}
+			if err := checkForeignKeyColumns(tbl, cols); err != nil {
+				return err
 			}
 			refDB := ""
 			refTable := ""
@@ -691,7 +706,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 				unnamedCheckCount++
 				conName = fmt.Sprintf("%s_chk_%d", tableName, unnamedCheckCount)
 			}
-			if err := validateCheckConstraint(tbl, conName, con.Expr); err != nil {
+			if err := validateCheckConstraint(tbl, conName, con.Expr, errCheckMissingColumn); err != nil {
 				return err
 			}
 			tbl.Constraints = append(tbl.Constraints, &Constraint{
@@ -709,8 +724,10 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			idxName := con.Name
 			if idxName == "" {
 				idxName = autoIndexName(tbl, cols)
+			} else if indexNameExists(tbl, idxName) {
+				return errDupKeyName(idxName)
 			}
-			if err := validateFunctionalIndexColumns(con.IndexColumns); err != nil {
+			if err := validateFunctionalIndexColumns(tbl, con.Name, con.IndexColumns); err != nil {
 				return err
 			}
 			idxCols := buildIndexColumns(con)
@@ -786,7 +803,10 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			unnamedCheckCount++
 			conName = fmt.Sprintf("%s_chk_%d", tableName, unnamedCheckCount)
 		}
-		if err := validateCheckConstraint(tbl, conName, cc.Expr); err != nil {
+		if cc.readsOther() {
+			return &Error{Code: 3813, SQLState: "HY000", Message: fmt.Sprintf("Column check constraint '%s' references other column.", conName)}
+		}
+		if err := validateCheckConstraint(tbl, conName, cc.Expr, errCheckMissingColumn); err != nil {
 			return err
 		}
 		tbl.Constraints = append(tbl.Constraints, &Constraint{
@@ -818,13 +838,16 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 
 	// Process deferred FK backing indexes now that all explicit indexes are in place.
 	for _, fk := range pendingFKs {
+		if c.loadingMetadata {
+			break
+		}
 		if err := ensureFKBackingIndex(tbl, fk.conName, fk.cols, fk.idxCols); err != nil {
 			return err
 		}
 	}
 
-	// Validate foreign key constraints (unless foreign_key_checks=0).
-	if c.foreignKeyChecks {
+	// A table's definition (DefineTable) may come before those it references.
+	if declared || c.foreignKeyChecks {
 		if err := c.validateForeignKeys(db, tbl); err != nil {
 			return err
 		}
@@ -1130,6 +1153,9 @@ func (c *Catalog) validateSingleFK(db *Database, tbl *Table, con *Constraint) er
 	}
 
 	if refTbl == nil {
+		if !c.foreignKeyChecks {
+			return nil
+		}
 		return errFKNoRefTable(con.RefTable)
 	}
 
@@ -1192,18 +1218,17 @@ func hasIndexOnColumns(tbl *Table, cols []string) bool {
 	return false
 }
 
-// fkTypesCompatible checks whether two columns have compatible types for FK relationships.
-// MySQL requires that FK and referenced columns have the same storage type.
+// fkTypesCompatible reports whether a new foreign key may pair two columns:
+// those of one type, signed alike.
 func fkTypesCompatible(col, refCol *Column) bool {
-	// Compare base data types.
-	if col.DataType != refCol.DataType {
-		return false
-	}
+	unsigned := func(c *Column) bool { return strings.Contains(strings.ToLower(c.ColumnType), "unsigned") }
+	return fkTypesMatch(col, refCol) && unsigned(col) == unsigned(refCol)
+}
 
-	// For integer types, check signedness (unsigned must match).
-	colUnsigned := strings.Contains(strings.ToLower(col.ColumnType), "unsigned")
-	refUnsigned := strings.Contains(strings.ToLower(refCol.ColumnType), "unsigned")
-	if colUnsigned != refUnsigned {
+// fkTypesMatch reports whether a foreign key may keep pairing two columns once
+// one is redefined, for which TiDB does not compare signs (v8.5.5).
+func fkTypesMatch(col, refCol *Column) bool {
+	if col.DataType != refCol.DataType {
 		return false
 	}
 
@@ -1285,26 +1310,28 @@ func autoIndexName(tbl *Table, cols []string) string {
 	return allocIndexName(tbl, "expression_index")
 }
 
+// servesForeignKey reports whether the table has an index for a foreign key an
+// ALTER TABLE adds over cols. A clustered primary key of one integer column is
+// the row's handle and no index, so TiDB adds one there, which it does not for
+// a foreign key CREATE TABLE declares (v8.5.5).
+func servesForeignKey(tbl *Table, cols []string) bool {
+	return slices.ContainsFunc(tbl.Indexes, func(idx *Index) bool {
+		handle := idx.Primary && isRowHandle(tbl, idx) && primaryKeyClustered(tbl, idx)
+		return !handle && indexLeadsWith(idx, cols)
+	})
+}
+
 // hasIndexCoveringColumns returns true if the table already has an index whose
 // leading columns match the given FK columns (left-prefix match). MySQL 8.0
 // reuses such an index instead of creating an implicit backing index for the FK.
 func hasIndexCoveringColumns(tbl *Table, fkCols []string) bool {
-	for _, idx := range tbl.Indexes {
-		if len(idx.Columns) < len(fkCols) {
-			continue
-		}
-		match := true
-		for i, col := range fkCols {
-			if !strings.EqualFold(idx.Columns[i].Name, col) {
-				match = false
-				break
-			}
-		}
-		if match {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(tbl.Indexes, func(idx *Index) bool { return indexLeadsWith(idx, fkCols) })
+}
+
+func indexLeadsWith(idx *Index, cols []string) bool {
+	return len(idx.Columns) >= len(cols) && slices.EqualFunc(idx.Columns[:len(cols)], cols, func(part *IndexColumn, col string) bool {
+		return strings.EqualFold(part.Name, col)
+	})
 }
 
 // fkName returns the name a foreign key takes, and the index it adds when
@@ -1334,7 +1361,7 @@ func ensureFKBackingIndex(tbl *Table, conName string, cols []string, idxCols []*
 	// 1061 from addIndexForForeignKey in CREATE TABLE and from createIndex in
 	// ALTER TABLE (pkg/ddl/create_table.go, executor.go).
 	if indexNameExists(tbl, idxName) {
-		return errDupKeyName(idxName)
+		return &Error{Code: ErrDupKeyName, SQLState: sqlState(ErrDupKeyName), Message: "duplicate key name " + idxName}
 	}
 	tbl.Indexes = append(tbl.Indexes, &Index{
 		Name:    idxName,

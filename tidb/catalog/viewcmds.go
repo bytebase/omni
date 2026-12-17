@@ -102,6 +102,9 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 	if !hasExplicit {
 		viewCols = derivedCols
 	}
+	if checkBody && hasExplicit && analyzedQuery != nil && len(stmt.Columns) != outputColumns(analyzedQuery) {
+		return &Error{Code: 1353, SQLState: "HY000", Message: "In definition of view, derived table or common table expression, SELECT list and column names list have different column counts"}
+	}
 	if err := checkViewColumnNames(viewCols); err != nil {
 		return err
 	}
@@ -648,4 +651,16 @@ func showCreateView(v *View) string {
 	b.WriteString(") AS ")
 	b.WriteString(v.Definition)
 	return b.String()
+}
+
+// outputColumns counts the columns a query returns, without those its ORDER BY
+// and GROUP BY read.
+func outputColumns(q *Query) int {
+	n := 0
+	for _, target := range q.TargetList {
+		if !target.ResJunk {
+			n++
+		}
+	}
+	return n
 }

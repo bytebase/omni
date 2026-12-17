@@ -502,7 +502,7 @@ var tidb50Gaps = func() map[string][]tidb50Gap {
 		}
 		for _, pair := range []string{"empty_to_schema", "schema_to_changed", "changed_to_schema"} {
 			gaps["migration/bit/"+pair+"/"+version] = []tidb50Gap{
-				{statement: "MetadataMigration", err: `type "bit(8) unsigned": unexpected token`, cause: causeBit},
+				{statement: "MetadataMigration", err: `type "bit(8) unsigned": syntax error`, cause: causeBit},
 			}
 		}
 	}
