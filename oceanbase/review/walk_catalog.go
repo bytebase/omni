@@ -64,7 +64,7 @@ func catalogRefusal(ctx context.Context, sql string, stmts []statement, snap *oc
 	}
 	last = results[last].Index
 	code, ok := catalogCodes[refusal.Code]
-	if !ok || uncertain(refusal, stmts[last].node, report, t.OtherSpecs) || namesPartial(stmts[last].node, snap) {
+	if !ok || uncertain(refusal, stmts[last].node, report, snap, t.OtherSpecs) || namesPartial(stmts[last].node, snap) {
 		return nil
 	}
 	if t.LowerCaseTableNames == 0 && namesInTwoCases(stmts[:last+1], schema) {
@@ -132,9 +132,10 @@ func losesSettings(s statement) bool {
 // it is: the primary key, for which it takes a secondary index named PRIMARY;
 // the hidden column __pk_increment; a name OceanBase makes up for a constraint;
 // the recycle bin and catalogs; a function the catalog did not load, another spec
-// may have made, or another database may hold; a relation a statement drops
+// may have made, another database may hold, or the sync lists by a name outside
+// ASCII, where fé is also fe; a relation a statement drops
 // (1051), not one a query's select list names; and clauses of one ALTER TABLE.
-func uncertain(refusal *catalog.Error, n ast.Node, report *catalog.LoadMetadataReport, otherSpecs bool) bool {
+func uncertain(refusal *catalog.Error, n ast.Node, report *catalog.LoadMetadataReport, snap *oceanBaseSnapshot, otherSpecs bool) bool {
 	message := strings.ToLower(refusal.Message)
 	if _, creates := n.(*ast.CreateTableStmt); !creates && strings.Contains(message, "'"+primaryIndex+"'") || strings.Contains(message, "'"+pkIncrement+"'") {
 		return true
@@ -161,7 +162,7 @@ func uncertain(refusal *catalog.Error, n ast.Node, report *catalog.LoadMetadataR
 				return true
 			}
 		}
-		return !query || otherSpecs || callsQualified(n)
+		return !query || otherSpecs || callsQualified(n) || snap.partial[[2]string{spaceFunction, ""}]
 	}
 	return false
 }
@@ -237,7 +238,6 @@ var catalogCodes = map[int]review.FindingCode{
 	1331:  review.DuplicateName,
 	1517:  review.DuplicateName,
 	1052:  review.UnsupportedForm,
-	1059:  review.UnsupportedForm,
 	1064:  review.UnsupportedForm,
 	1067:  review.UnsupportedForm,
 	1074:  review.UnsupportedForm,
@@ -265,7 +265,6 @@ var catalogCodes = map[int]review.FindingCode{
 	1351:  review.UnsupportedForm,
 	1362:  review.UnsupportedForm,
 	1363:  review.UnsupportedForm,
-	1406:  review.UnsupportedForm,
 	1488:  review.UnsupportedForm,
 	1500:  review.UnsupportedForm,
 	1503:  review.UnsupportedForm,

@@ -107,6 +107,8 @@ func TestFindingCodes(t *testing.T) {
 		{review.WalkThrough, "CREATE TABLE x (a int, a int);", review.Change{}, walkTarget, codes(review.DuplicateName)},
 		{review.WalkThrough, "DROP DATABASE shop;\nDROP VIEW IF EXISTS v;", review.Change{}, walkTarget, codes(review.NoCurrentSchema)},
 		{review.WalkThrough, "CREATE TABLE " + strings.Repeat("x", 65) + " (a int);", review.Change{}, walkTarget, codes(review.NameTooLong)},
+		{review.WalkThrough, "CREATE SEQUENCE " + strings.Repeat("x", 129) + ";", review.Change{}, walkTarget, codes(review.NameTooLong)},
+		{review.WalkThrough, "CREATE SEQUENCE s INCREMENT BY 0;", review.Change{}, walkTarget, codes(review.UnsupportedForm)},
 		{review.WalkThrough, "CREATE TABLE x (a int, KEY `PRIMARY` (a));", review.Change{}, walkTarget, codes(review.ReservedName)},
 		{review.WalkThrough, "ALTER TABLE t ADD COLUMN b int DEFAULT 'x';", review.Change{}, walkTarget, codes(review.UnsupportedForm)},
 		{review.PriorBackup, "UPDATE t SET n = 1 WHERE id = 1;", backup, shopTarget, codes(review.PriorBackupUnsupported)},

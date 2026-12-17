@@ -20,7 +20,11 @@ func (b *builder) sequence(v *ast.ObjectDDLStmt) bool {
 	}
 	var refusal *catalog.Error
 	if errors.As(catalog.CheckSequenceStatement(v), &refusal) {
-		b.fail(b.anchor(), nil, review.UnsupportedForm, refused(refusal))
+		code := review.UnsupportedForm
+		if refusal.Code == 1059 {
+			code = review.NameTooLong
+		}
+		b.fail(b.anchor(), nil, code, refused(refusal))
 	}
 	return true
 }

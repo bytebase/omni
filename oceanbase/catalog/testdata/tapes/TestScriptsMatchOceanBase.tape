@@ -764,6 +764,51 @@
 |   KEY `b_2` (`b`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
 
+== TestScriptsMatchOceanBase/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_VARCHAR(10),_c_INT,_KEY_i_(a),_KEY_j_(b));_ALTER_TABLE_t_ADD_KEY_k_(a(1)),_CONVERT_TO_CHARACTER_SET_gbk;_ALTER_TABLE_t_CONVERT_TO_CHARACTER_SET_utf8mb4,_DROP_KEY_i,_RENAME_KEY_j_TO_k;_ALTER_TABLE_t_DROP_KEY_i;_ALTER_TABLE_t_ADD_KEY_k_(c),_DEFAULT_CHARACTER_SET_gbk default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b VARCHAR(10), c INT, KEY i (a), KEY j (b))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD KEY k (a(1)), CONVERT TO CHARACTER SET gbk
+< ok 0 0
+> exec
+| ALTER TABLE t CONVERT TO CHARACTER SET utf8mb4, DROP KEY i, RENAME KEY j TO k
+< ok 0 0
+> exec
+| ALTER TABLE t DROP KEY i
+< ok 0 0
+> exec
+| ALTER TABLE t ADD KEY k (c), DEFAULT CHARACTER SET gbk
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_scripts_22" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int(11) NOT NULL,
+|   `a` int(11) DEFAULT NULL,
+|   `b` varchar(10) CHARACTER SET utf8mb4 DEFAULT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   KEY `j` (`b`) BLOCK_SIZE 16384 LOCAL,
+|   KEY `k` (`c`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = gbk ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+
 == TestScriptsMatchOceanBase/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_VARCHAR(10),_c_INT,_KEY_i_(a),_KEY_j_(b));_ALTER_TABLE_t_ADD_KEY_k_(a),_DROP_KEY_k;_ALTER_TABLE_t_RENAME_KEY_i_TO_k,_RENAME_KEY_k_TO_i;_ALTER_TABLE_t_DROP_KEY_i,_ADD_KEY_i_(c);_ALTER_TABLE_t_ADD_UNIQUE_k_(c),_DROP_KEY_j;_ALTER_TABLE_t_DROP_KEY_nosuch,_ADD_KEY_k_(a) default#1
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b VARCHAR(10), c INT, KEY i (a), KEY j (b))
@@ -1194,5 +1239,58 @@
 |   `a` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`),
 |   KEY `i` (`b`) BLOCK_SIZE 16384 LOCAL,
+|   KEY `j` (`c`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+
+== TestScriptsMatchOceanBase/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_VARCHAR(10),_c_INT,_KEY_i_(a),_KEY_j_(b));_ALTER_TABLE_t_RENAME_KEY_i_TO_j,_RENAME_KEY_j_TO_i;_ALTER_TABLE_t_RENAME_KEY_i_TO_j,_RENAME_KEY_j_TO_k;_ALTER_TABLE_t_RENAME_KEY_i_TO_k,_ADD_KEY_i_(c);_ALTER_TABLE_t_ADD_KEY_j_(c),_RENAME_KEY_j_TO_m;_ALTER_TABLE_t_RENAME_KEY_k_TO_K default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b VARCHAR(10), c INT, KEY i (a), KEY j (b))
+< ok 0 0
+> exec
+| ALTER TABLE t RENAME KEY i TO j, RENAME KEY j TO i
+< error
+| 1061 42000 Duplicate key name 'j'
+> exec
+| ALTER TABLE t RENAME KEY i TO j, RENAME KEY j TO k
+< error
+| 1061 42000 Duplicate key name 'j'
+> exec
+| ALTER TABLE t RENAME KEY i TO k, ADD KEY i (c)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD KEY j (c), RENAME KEY j TO m
+< ok 0 0
+> exec
+| ALTER TABLE t RENAME KEY k TO K
+< error
+| 1061 42000 Duplicate key name 'K'
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_scripts_21" "VARCHAR" "string"
+< column "Table_type" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int(11) NOT NULL,
+|   `a` int(11) DEFAULT NULL,
+|   `b` varchar(10) DEFAULT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   KEY `k` (`a`) BLOCK_SIZE 16384 LOCAL,
+|   KEY `m` (`b`) BLOCK_SIZE 16384 LOCAL,
+|   KEY `i` (`c`) BLOCK_SIZE 16384 LOCAL,
 |   KEY `j` (`c`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0

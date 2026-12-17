@@ -49,6 +49,10 @@ func TestScriptsMatchOceanBase(t *testing.T) {
 		"CREATE TABLE p (id INT PRIMARY KEY); SET GLOBAL foreign_key_checks = 0; CREATE TABLE t (a INT, FOREIGN KEY (a) REFERENCES nosuch (id)); SET GLOBAL foreign_key_checks = 1, foreign_key_checks = 0; CREATE TABLE t (a INT, CONSTRAINT f FOREIGN KEY (a) REFERENCES nosuch (id)); SET foreign_key_checks = 1",
 		// The clause and the column a query's 1054 names.
 		"CREATE TABLE t (a INT, b INT); CREATE VIEW v AS SELECT x.a FROM t; CREATE VIEW v AS SELECT t.x FROM t; CREATE VIEW v AS SELECT x.a; CREATE VIEW v AS SELECT a FROM t WHERE x = 1; CREATE VIEW v AS SELECT a FROM t WHERE x.b = 1; CREATE VIEW v AS SELECT t.a FROM t JOIN t y ON t.a = y.x; CREATE VIEW v AS SELECT a FROM t GROUP BY x; CREATE VIEW v AS SELECT a FROM t GROUP BY a HAVING x > 1; CREATE VIEW v AS SELECT a FROM t ORDER BY x; CREATE VIEW v AS SELECT a FROM t WHERE b = 1",
+		// A key takes no name the table has, even one another rename frees.
+		abc + "ALTER TABLE t RENAME KEY i TO j, RENAME KEY j TO i; ALTER TABLE t RENAME KEY i TO j, RENAME KEY j TO k; ALTER TABLE t RENAME KEY i TO k, ADD KEY i (c); ALTER TABLE t ADD KEY j (c), RENAME KEY j TO m; ALTER TABLE t RENAME KEY k TO K",
+		// CONVERT TO leaves the keys as they are.
+		abc + "ALTER TABLE t ADD KEY k (a(1)), CONVERT TO CHARACTER SET gbk; ALTER TABLE t CONVERT TO CHARACTER SET utf8mb4, DROP KEY i, RENAME KEY j TO k; ALTER TABLE t DROP KEY i; ALTER TABLE t ADD KEY k (c), DEFAULT CHARACTER SET gbk",
 	} {
 		t.Run(script, func(t *testing.T) {
 			ctx := context.Background()

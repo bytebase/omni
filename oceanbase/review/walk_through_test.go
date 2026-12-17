@@ -86,6 +86,8 @@ func TestWalkThrough(t *testing.T) {
 	noFinding(t, "ALTER TABLE nokey DROP COLUMN a, ADD COLUMN b int AFTER a;\nALTER TABLE nokey ADD COLUMN a int;", shop)
 	oneFinding(t, "ALTER TABLE nokey ADD COLUMN a int, DROP COLUMN a;", 0, serverText("Duplicate column name 'a'", 1060), shop)
 	oneFinding(t, "ALTER TABLE t ADD COLUMN b int, ADD COLUMN b int;", 0, serverText("Duplicate column name 'b'", 1060), shop)
+	// OceanBase leaves the keys as they are beside a CONVERT TO.
+	noFinding(t, "ALTER TABLE t DROP INDEX i, CONVERT TO CHARACTER SET utf8mb4;\nALTER TABLE t DROP INDEX i;", shop)
 	// RENAME TABLE runs its pairs in order.
 	noFinding(t, "RENAME TABLE t TO tmp, r TO t, tmp TO r;\nALTER TABLE r ADD COLUMN zz int;\nALTER TABLE t ADD COLUMN zz int;", shop)
 	oneFinding(t, "RENAME TABLE t TO u;\nCREATE TABLE u (a int);", 1, "Table `u` already exists.", shop)
@@ -120,6 +122,10 @@ func TestWalkThroughNamesOutsideASCII(t *testing.T) {
 	noFinding(t, "CREATE TABLE x (id INT, café INT);\nALTER TABLE x DROP COLUMN CAFé;", shop)
 	noFinding(t, "CREATE TABLE x (k INT);\nALTER TABLE x DROP COLUMN `\u212a`;\nALTER TABLE x DROP COLUMN zz;", shop)
 	noFinding(t, "CREATE DATABASE q;\nCREATE PROCEDURE q.`pé`() SELECT 1;\nDROP PROCEDURE q.pe;", shop)
+	accented := walkSchema()
+	accented.Schemas[0].Functions = []*metadata.FunctionMetadata{{Name: "fé"}}
+	oneFinding(t, "CREATE VIEW w AS SELECT fe();", 0, serverText("FUNCTION fe does not exist", 1305), shop)
+	noFinding(t, "CREATE VIEW w AS SELECT fe();", review.Target{Schema: accented})
 	// A string is no name.
 	oneFinding(t, "CREATE TABLE x (a int) COMMENT '中文';\nCREATE TABLE x (a int);", 1, "Table `x` already exists.", shop)
 	oneFinding(t, "INSERT INTO nokey VALUES ('é');\nDROP TEMPORARY TABLE nosuch;", 1, "Temporary table `nosuch` doesn't exist.", shop)

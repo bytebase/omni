@@ -1090,30 +1090,10 @@ func (c *Catalog) alterRenameColumn(tbl *Table, cmd *nodes.AlterTableCmd) error 
 // alterRenameIndex changes an index name in-place.
 func (c *Catalog) alterRenameIndex(tbl *Table, cmd *nodes.AlterTableCmd) error {
 	oldKey := toLower(cmd.Name)
-	newKey := toLower(cmd.NewName)
-
-	// OceanBase looks the key up first (1176), then the new name, which may not be
-	// any key's, the key's own included: RENAME KEY k TO k is 1061
-	// (TestOracle_OceanBaseNameOrder).
-	var found *Index
-	for _, idx := range tbl.Indexes {
-		if toLower(idx.Name) == oldKey {
-			found = idx
-			break
-		}
+	if err := checkRenamedIndex(tbl, cmd); err != nil {
+		return err
 	}
-	if found == nil {
-		return errKeyNotExist(cmd.Name, tbl.Name)
-	}
-	if newKey != oldKey {
-		if err := validateNonPrimaryIndexName(cmd.NewName); err != nil {
-			return err
-		}
-	}
-	if indexNameExists(tbl, cmd.NewName) {
-		return errDupKeyName(cmd.NewName)
-	}
-
+	found := tbl.Indexes[slices.IndexFunc(tbl.Indexes, func(idx *Index) bool { return toLower(idx.Name) == oldKey })]
 	found.Name = cmd.NewName
 	renameFunctionalIndexHiddenColumns(tbl, found, cmd.NewName)
 	// Also update any constraint that references this index.
@@ -1122,6 +1102,24 @@ func (c *Catalog) alterRenameIndex(tbl *Table, cmd *nodes.AlterTableCmd) error {
 			con.IndexName = cmd.NewName
 			con.Name = cmd.NewName
 		}
+	}
+	return nil
+}
+
+// checkRenamedIndex looks up the key RENAME KEY names (1176), then the new name,
+// which may not be any key's, the key's own included: RENAME KEY k TO k is 1061
+// (TestOracle_OceanBaseNameOrder).
+func checkRenamedIndex(tbl *Table, cmd *nodes.AlterTableCmd) error {
+	if !tableHasIndex(tbl, cmd.Name) {
+		return errKeyNotExist(cmd.Name, tbl.Name)
+	}
+	if !strings.EqualFold(cmd.Name, cmd.NewName) {
+		if err := validateNonPrimaryIndexName(cmd.NewName); err != nil {
+			return err
+		}
+	}
+	if indexNameExists(tbl, cmd.NewName) {
+		return errDupKeyName(cmd.NewName)
 	}
 	return nil
 }

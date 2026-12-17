@@ -83,8 +83,9 @@ const standIn = "\x00"
 // command may (1054). What the statement renames gives up its name at once, so
 // RENAME COLUMN a TO b, RENAME COLUMN b TO a swaps two columns, but a column it
 // drops keeps its own: DROP a, ADD a INT is 1060 and DROP a, ADD b INT AFTER a
-// runs. A key comes after the columns it may name, and the table's new name
-// last.
+// runs. A key is renamed to no name the table has, though a key the statement
+// adds may take the old one. A key comes after the columns it may name, and the
+// table's new name last.
 //
 // A renamed column or key whose name another command takes is first given a
 // stand-in name on tbl, its own after standIn, which the commands then use for
@@ -94,7 +95,7 @@ func alterOrder(tbl *Table, commands []*nodes.AlterTableCmd) ([]*nodes.AlterTabl
 		column bool
 		key    string
 	}
-	if alterRepartition(commands) != nil {
+	if IgnoresKeys(commands) {
 		commands = slices.DeleteFunc(slices.Clone(commands), touchesKey)
 	}
 	taken := map[name]bool{}
@@ -133,8 +134,8 @@ func alterOrder(tbl *Table, commands []*nodes.AlterTableCmd) ([]*nodes.AlterTabl
 				rename(true, from, cmd.NewName)
 			}
 		case nodes.ATRenameIndex:
-			if !tableHasIndex(tbl, cmd.Name) {
-				return nil, errKeyNotExist(cmd.Name, tbl.Name)
+			if err := checkRenamedIndex(tbl, cmd); err != nil {
+				return nil, err
 			}
 			rename(false, cmd.Name, cmd.NewName)
 		}
@@ -205,8 +206,17 @@ func alterOrder(tbl *Table, commands []*nodes.AlterTableCmd) ([]*nodes.AlterTabl
 	return slices.Concat(first, drops, keys, tableRenames), nil
 }
 
+// IgnoresKeys reports whether an ALTER TABLE adds, drops or renames a key other
+// than the primary one beside a PARTITION BY or a CONVERT TO CHARACTER SET:
+// OceanBase runs the statement and leaves the keys as they are.
+func IgnoresKeys(commands []*nodes.AlterTableCmd) bool {
+	return slices.ContainsFunc(commands, touchesKey) && slices.ContainsFunc(commands, func(cmd *nodes.AlterTableCmd) bool {
+		return cmd.Type == nodes.ATPartitionBy || cmd.Type == nodes.ATConvertCharset
+	})
+}
+
 // touchesKey reports whether a command adds, drops or renames a key other than
-// the primary one, which OceanBase does not do beside a PARTITION BY.
+// the primary one.
 func touchesKey(cmd *nodes.AlterTableCmd) bool {
 	if con := cmd.Constraint; con != nil {
 		_, ok := constraintKeyKind(con)

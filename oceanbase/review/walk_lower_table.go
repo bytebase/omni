@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/oceanbase/ast"
+	"github.com/bytebase/omni/oceanbase/catalog"
 	"github.com/bytebase/omni/review"
 	"github.com/bytebase/omni/review/walk"
 )
@@ -44,7 +45,7 @@ func (b *builder) alterTable(v *ast.AlterTableStmt) bool {
 	if f == walk.Absent || kind == relView {
 		return true
 	}
-	if b.primaryIndexNamed(v) {
+	if b.primaryIndexNamed(v) || catalog.IgnoresKeys(v.Commands) {
 		return false
 	}
 	var rename *ast.AlterTableCmd
