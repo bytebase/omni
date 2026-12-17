@@ -63,6 +63,9 @@ func catalogRefusal(ctx context.Context, sql string, stmts []statement, snap *my
 	if !ok || uncertainName(refusal, stmts[last.Index].node, snap) || code != review.UnsupportedForm && namesPartial(stmts[last.Index].node, snap) {
 		return nil
 	}
+	if t.LowerCaseTableNames == 0 && namesInTwoCases(stmts[:last.Index+1], schema) {
+		return nil
+	}
 	partly := partlyLoaded(report, schema)
 	for _, s := range stmts[:last.Index+1] {
 		if namesOutsideASCII(sql, s.loc) || namesAny(s.node, partly) || t.OtherSpecs && createsIfMissing(s.node) {
@@ -311,6 +314,37 @@ func partlyLoaded(report *catalog.LoadMetadataReport, schema *metadata.DatabaseS
 		}
 	}
 	return tied
+}
+
+// namesInTwoCases reports whether the statements name a table or database whose
+// name the schema or another of them has in another case. A server whose
+// lower_case_table_names is 0 tells the two apart, which the catalog does not.
+func namesInTwoCases(stmts []statement, schema *metadata.DatabaseSchemaMetadata) bool {
+	spelled := map[string]string{strings.ToLower(schema.GetName()): schema.GetName()}
+	for _, s := range schema.GetSchemas() {
+		for _, table := range s.GetTables() {
+			spelled[strings.ToLower(table.GetName())] = table.GetName()
+		}
+		for _, view := range s.GetViews() {
+			spelled[strings.ToLower(view.GetName())] = view.GetName()
+		}
+	}
+	twice := false
+	for _, s := range stmts {
+		ast.Inspect(s.node, func(n ast.Node) bool {
+			if ref, ok := n.(*ast.TableRef); ok {
+				for _, name := range []string{ref.Schema, ref.Name} {
+					key := strings.ToLower(name)
+					if other, seen := spelled[key]; seen && other != name {
+						twice = true
+					}
+					spelled[key] = name
+				}
+			}
+			return !twice
+		})
+	}
+	return twice
 }
 
 // namesAny reports whether a statement names one of relations.
