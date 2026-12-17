@@ -59,6 +59,14 @@ func (c *Catalog) checkActions(db *Database, tbl *Table, actions [][]*nodes.Alte
 		if c.actionSkips(tbl, action[0]) {
 			continue
 		}
+		if con := action[0].Constraint; con != nil && con.Type == nodes.ConstrForeignKey && fkName(con) == "" {
+			// TiDB names the statement's unnamed foreign keys first.
+			foreignKeyID++
+			cmd, named := *action[0], *con
+			named.Name = fmt.Sprintf("fk_%d", foreignKeyID)
+			cmd.Constraint = &named
+			action = []*nodes.AlterTableCmd{&cmd}
+		}
 		// The trial runs on a copy, so the table keeps its own constraints,
 		// which alterExisting holds.
 		before := *tbl
@@ -73,10 +81,7 @@ func (c *Catalog) checkActions(db *Database, tbl *Table, actions [][]*nodes.Alte
 			if job := c.jobOfItsOwn(tbl, cmd); job != "" {
 				return nil, errMultiSchemaChange(job)
 			}
-			if con := cmd.Constraint; con != nil && con.Type == nodes.ConstrForeignKey && fkName(con) == "" {
-				foreignKeyID++
-			}
-			info.add(tbl, cmd, foreignKeyID)
+			info.add(tbl, cmd)
 		}
 		run = append(run, action)
 	}
@@ -175,7 +180,7 @@ type multiSchemaInfo struct {
 	foreignKeys                                                              [][]string
 }
 
-func (m *multiSchemaInfo) add(tbl *Table, cmd *nodes.AlterTableCmd, foreignKeyID int) {
+func (m *multiSchemaInfo) add(tbl *Table, cmd *nodes.AlterTableCmd) {
 	to := func(list *[]string, names ...string) {
 		for _, name := range names {
 			if name != "" {
@@ -230,14 +235,10 @@ func (m *multiSchemaInfo) add(tbl *Table, cmd *nodes.AlterTableCmd, foreignKeyID
 			to(&m.addIndexes, "primary")
 		case nodes.ConstrForeignKey:
 			m.foreignKeys = append(m.foreignKeys, cols)
-			if hasIndexCoveringColumns(tbl, cols) {
+			if servesForeignKey(tbl, cols) {
 				return
 			}
-			name := fkName(con)
-			if name == "" {
-				name = fmt.Sprintf("fk_%d", foreignKeyID)
-			}
-			to(&m.addIndexes, name)
+			to(&m.addIndexes, fkName(con))
 		case nodes.ConstrIndex, nodes.ConstrUnique:
 			name := con.Name
 			if name == "" && len(cols) > 0 {

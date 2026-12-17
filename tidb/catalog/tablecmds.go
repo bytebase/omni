@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	nodes "github.com/bytebase/omni/tidb/ast"
@@ -1310,26 +1311,28 @@ func autoIndexName(tbl *Table, cols []string) string {
 	return allocIndexName(tbl, "expression_index")
 }
 
+// servesForeignKey reports whether the table has an index for a foreign key an
+// ALTER TABLE adds over cols. A clustered primary key of one integer column is
+// the row's handle and no index, so TiDB adds one there, which it does not for
+// a foreign key CREATE TABLE declares (v8.5.5).
+func servesForeignKey(tbl *Table, cols []string) bool {
+	return slices.ContainsFunc(tbl.Indexes, func(idx *Index) bool {
+		handle := idx.Primary && isRowHandle(tbl, idx) && primaryKeyClustered(tbl, idx)
+		return !handle && indexLeadsWith(idx, cols)
+	})
+}
+
 // hasIndexCoveringColumns returns true if the table already has an index whose
 // leading columns match the given FK columns (left-prefix match). MySQL 8.0
 // reuses such an index instead of creating an implicit backing index for the FK.
 func hasIndexCoveringColumns(tbl *Table, fkCols []string) bool {
-	for _, idx := range tbl.Indexes {
-		if len(idx.Columns) < len(fkCols) {
-			continue
-		}
-		match := true
-		for i, col := range fkCols {
-			if !strings.EqualFold(idx.Columns[i].Name, col) {
-				match = false
-				break
-			}
-		}
-		if match {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(tbl.Indexes, func(idx *Index) bool { return indexLeadsWith(idx, fkCols) })
+}
+
+func indexLeadsWith(idx *Index, cols []string) bool {
+	return len(idx.Columns) >= len(cols) && slices.EqualFunc(idx.Columns[:len(cols)], cols, func(part *IndexColumn, col string) bool {
+		return strings.EqualFold(part.Name, col)
+	})
 }
 
 // fkName returns the name a foreign key takes, and the index it adds when

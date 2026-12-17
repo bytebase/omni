@@ -103,7 +103,7 @@ func losesSettings(s statement) bool {
 			return setSwitch(a.Value) == review.SwitchUnknown
 		case "sql_mode":
 			switch a.Value.(type) {
-			case *ast.StringLit, *ast.DefaultExpr, *ast.ColumnRef:
+			case *ast.StringLit, *ast.ColumnRef:
 				return false
 			}
 			return true

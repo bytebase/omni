@@ -17,9 +17,10 @@ type Catalog struct {
 	defaultCharset    string
 	defaultCollation  string
 	foreignKeyChecks  bool // SET foreign_key_checks (default true)
-	// foreignKeysJudged is set while an ALTER TABLE applies actions it has
-	// judged, whose foreign keys are not judged against one another.
-	foreignKeysJudged bool
+	// alterBefore is the table as an ALTER TABLE of several actions found it,
+	// while the actions run: TiDB has judged the foreign keys they add against
+	// it, and whether each needs an index (nil otherwise).
+	alterBefore *Table
 	// checkConstraints is tidb_enable_check_constraint, OFF by default. While it
 	// is off, v8.5.5 parses CHECK and keeps nothing: a CHECK clause in CREATE or
 	// ALTER TABLE adds no constraint, and DROP CHECK, DROP CONSTRAINT and ALTER

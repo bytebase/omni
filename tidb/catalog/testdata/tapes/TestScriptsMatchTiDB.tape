@@ -140,6 +140,49 @@
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
+== TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id),_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id);_ALTER_TABLE_t_DROP_INDEX_fk_1;_ALTER_TABLE_t_ADD_INDEX_k_(b),_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(id) default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES p (id), ADD FOREIGN KEY (a) REFERENCES p (id)
+< ok 0 0
+> exec
+| ALTER TABLE t DROP INDEX fk_1
+< ok 0 0
+> exec
+| ALTER TABLE t ADD INDEX k (b), ADD FOREIGN KEY (b) REFERENCES p (id)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   KEY `fk_2` (`a`),
+|   KEY `k` (`b`),
+|   KEY `fk_3` (`b`),
+|   CONSTRAINT `fk_1` FOREIGN KEY (`a`) REFERENCES `p` (`id`),
+|   CONSTRAINT `fk_2` FOREIGN KEY (`a`) REFERENCES `p` (`id`),
+|   CONSTRAINT `fk_3` FOREIGN KEY (`b`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id),_CONSTRAINT_F_FOREIGN_KEY_(b)_REFERENCES_p_(id));_CREATE_TABLE_t_(a_INT,_b_INT,_KEY_f_(b),_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_CREATE_TABLE_t_(a_INT,_KEY_f_(a),_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id)) default#1
 > query
 | SELECT DATABASE()
@@ -175,6 +218,262 @@
 |   `a` int DEFAULT NULL,
 |   KEY `f` (`a`),
 |   CONSTRAINT `f` FOREIGN KEY (`a`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT,_FOREIGN_KEY_(a)_REFERENCES_p_(id));_ALTER_TABLE_t_DROP_FOREIGN_KEY_fk_1,_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(id);_ALTER_TABLE_t_ADD_INDEX_fk_4_(a),_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id) default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT, b INT, FOREIGN KEY (a) REFERENCES p (id))
+< ok 0 0
+> exec
+| ALTER TABLE t DROP FOREIGN KEY fk_1, ADD FOREIGN KEY (b) REFERENCES p (id)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD INDEX fk_4 (a), ADD FOREIGN KEY (a) REFERENCES p (id)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   KEY `fk_1` (`a`),
+|   KEY `fk_2` (`b`),
+|   KEY `fk_4` (`a`),
+|   CONSTRAINT `fk_2` FOREIGN KEY (`b`) REFERENCES `p` (`id`),
+|   CONSTRAINT `fk_3` FOREIGN KEY (`a`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT,_KEY_fk_1_(a));_ALTER_TABLE_t_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id),_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(id);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id) default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT, b INT, KEY fk_1 (a))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES p (id), ADD FOREIGN KEY (b) REFERENCES p (id)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES p (id)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   KEY `fk_1` (`a`),
+|   KEY `fk_2` (`b`),
+|   CONSTRAINT `fk_1` FOREIGN KEY (`a`) REFERENCES `p` (`id`),
+|   CONSTRAINT `fk_2` FOREIGN KEY (`b`) REFERENCES `p` (`id`),
+|   CONSTRAINT `fk_3` FOREIGN KEY (`a`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT,_c_INT);_ALTER_TABLE_t_ADD_CONSTRAINT_x_FOREIGN_KEY_(a)_REFERENCES_p_(id),_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(id);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(c)_REFERENCES_p_(id) default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT, b INT, c INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD CONSTRAINT x FOREIGN KEY (a) REFERENCES p (id), ADD FOREIGN KEY (b) REFERENCES p (id)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (c) REFERENCES p (id)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   `c` int DEFAULT NULL,
+|   KEY `x` (`a`),
+|   KEY `fk_1` (`b`),
+|   KEY `fk_3` (`c`),
+|   CONSTRAINT `x` FOREIGN KEY (`a`) REFERENCES `p` (`id`),
+|   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `p` (`id`),
+|   CONSTRAINT `fk_3` FOREIGN KEY (`c`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT,_c_INT);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id),_ADD_CONSTRAINT_x_FOREIGN_KEY_(b)_REFERENCES_p_(id),_ADD_FOREIGN_KEY_(c)_REFERENCES_p_(id);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(c)_REFERENCES_p_(id) default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT, b INT, c INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES p (id), ADD CONSTRAINT x FOREIGN KEY (b) REFERENCES p (id), ADD FOREIGN KEY (c) REFERENCES p (id)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (c) REFERENCES p (id)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   `c` int DEFAULT NULL,
+|   KEY `fk_1` (`a`),
+|   KEY `x` (`b`),
+|   KEY `fk_2` (`c`),
+|   CONSTRAINT `fk_1` FOREIGN KEY (`a`) REFERENCES `p` (`id`),
+|   CONSTRAINT `x` FOREIGN KEY (`b`) REFERENCES `p` (`id`),
+|   CONSTRAINT `fk_2` FOREIGN KEY (`c`) REFERENCES `p` (`id`),
+|   CONSTRAINT `fk_4` FOREIGN KEY (`c`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(id_INT,_a_INT,_PRIMARY_KEY_(id)_NONCLUSTERED);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(id)_REFERENCES_p_(id) default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (id INT, a INT, PRIMARY KEY (id) NONCLUSTERED)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (id) REFERENCES p (id)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */,
+|   CONSTRAINT `fk_1` FOREIGN KEY (`id`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(id_INT,_a_INT,_PRIMARY_KEY_(id,_a));_ALTER_TABLE_t_ADD_FOREIGN_KEY_(id)_REFERENCES_p_(id) default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (id INT, a INT, PRIMARY KEY (id, a))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (id) REFERENCES p (id)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int NOT NULL,
+|   PRIMARY KEY (`id`,`a`) /*T![clustered_index] CLUSTERED */,
+|   CONSTRAINT `fk_1` FOREIGN KEY (`id`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_FOREIGN_KEY_(id)_REFERENCES_p_(id)) default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, FOREIGN KEY (id) REFERENCES p (id))
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   CONSTRAINT `fk_1` FOREIGN KEY (`id`) REFERENCES `p` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_KEY_i_(a));_ALTER_TABLE_t_ADD_COLUMN_b_INT,_RENAME_INDEX_i_TO_i;_ALTER_TABLE_t_RENAME_INDEX_i_TO_I;_ALTER_TABLE_t_RENAME_INDEX_`PRIMARY`_TO_k;_ALTER_TABLE_t_RENAME_INDEX_i_TO_`PRIMARY`;_ALTER_TABLE_t_RENAME_INDEX_nope_TO_nope;_ALTER_TABLE_t_RENAME_COLUMN_a_TO_a;_ALTER_TABLE_t_RENAME_COLUMN_nope_TO_nope;_ALTER_TABLE_t_RENAME_COLUMN_a_TO_A,_ADD_COLUMN_c_INT default#1
@@ -234,6 +533,45 @@
 |   `c` int DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   KEY `PRIMARY` (`a`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_KEY_ka_(a));_ALTER_TABLE_t_ADD_FOREIGN_KEY_(id)_REFERENCES_p_(id);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id) default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, KEY ka (a))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (id) REFERENCES p (id)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES p (id)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   KEY `ka` (`a`),
+|   KEY `fk_1` (`id`),
+|   CONSTRAINT `fk_1` FOREIGN KEY (`id`) REFERENCES `p` (`id`),
+|   CONSTRAINT `fk_2` FOREIGN KEY (`a`) REFERENCES `p` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_KEY_i_(a),_KEY_j_(b));_ALTER_TABLE_t_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id),_MODIFY_a_VARCHAR(40) default#1
@@ -677,6 +1015,39 @@
 |   KEY `g` (`b`),
 |   CONSTRAINT `f` FOREIGN KEY (`a`) REFERENCES `p` (`id`),
 |   CONSTRAINT `g` FOREIGN KEY (`b`) REFERENCES `nope` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== TestScriptsMatchTiDB/CREATE_TABLE_p_(id_VARCHAR(9)_PRIMARY_KEY);_CREATE_TABLE_t_(id_VARCHAR(9)_PRIMARY_KEY,_a_INT);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(id)_REFERENCES_p_(id) default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| CREATE TABLE p (id VARCHAR(9) PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (id VARCHAR(9) PRIMARY KEY, a INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (id) REFERENCES p (id)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` varchar(9) NOT NULL,
+|   `a` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   CONSTRAINT `fk_1` FOREIGN KEY (`id`) REFERENCES `p` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_ADD_b_INT,_DROP_a;_ALTER_TABLE_t_DROP_a,_ADD_b_INT;_ALTER_TABLE_t_DROP_a,_ADD_COLUMN_(b_INT,_c_INT);_ALTER_TABLE_t_ADD_b_INT;_ALTER_TABLE_t_DROP_a default#1

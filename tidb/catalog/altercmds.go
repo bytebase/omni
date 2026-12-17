@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -98,7 +99,8 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		}
 	}
 	actions := alterActions(stmt.Commands)
-	if len(actions) > 1 {
+	several := len(actions) > 1
+	if several {
 		if actions, err = c.checkActions(db, tbl, actions); err != nil {
 			return err
 		}
@@ -106,8 +108,6 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	// The columns a statement of several actions drops go last, since the table
 	// may keep only those it adds, and so do the foreign keys it adds, which are
 	// already judged and hold no other action back.
-	c.foreignKeysJudged = len(actions) > 1
-	defer func() { c.foreignKeysJudged = false }()
 	last := func(action []*nodes.AlterTableCmd) int {
 		con := action[0].Constraint
 		switch {
@@ -120,6 +120,10 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	}
 	slices.SortStableFunc(actions, func(a, b []*nodes.AlterTableCmd) int { return last(a) - last(b) })
 	snapshot := cloneTable(tbl)
+	if several {
+		c.alterBefore = &snapshot
+		defer func() { c.alterBefore = nil }()
+	}
 	for _, action := range actions {
 		if err := c.execAlterAction(db, tbl, action); err != nil {
 			undoAlter(db, key, tbl, snapshot)
@@ -1099,20 +1103,20 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd) error
 			OnDelete:    refActionToString(con.OnDelete),
 			OnUpdate:    refActionToString(con.OnUpdate),
 		}
-		// The backing index TiDB creates first takes the foreign key's name.
-		if !hasIndexCoveringColumns(tbl, cols) && indexNameExists(tbl, conName) {
+		// The index TiDB adds first takes the foreign key's name.
+		indexed := servesForeignKey(cmp.Or(c.alterBefore, tbl), cols)
+		if !indexed && indexNameExists(tbl, conName) {
 			return errDupKeyName(conName)
 		}
 		db := tbl.Database
-		if !c.foreignKeysJudged {
+		if c.alterBefore == nil {
 			if err := c.validateSingleFK(db, tbl, fkCon); err != nil {
 				return err
 			}
 		}
 		tbl.Constraints = append(tbl.Constraints, fkCon)
-		// Add implicit backing index for FK if needed.
-		if err := ensureFKBackingIndex(tbl, conName, cols, buildIndexColumns(con)); err != nil {
-			return err
+		if !indexed {
+			tbl.Indexes = append(tbl.Indexes, &Index{Name: conName, Table: tbl, Columns: buildIndexColumns(con), Visible: true})
 		}
 		tbl.maxForeignKeyID = fkID
 
