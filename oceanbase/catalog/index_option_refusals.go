@@ -20,7 +20,7 @@ func checkIndexOptions(opts []*nodes.IndexOption, createIndex bool) error {
 			if createIndex {
 				return &Error{Code: 4179, SQLState: "HY000", Message: "create index with index_table_id/data_table_id not allowed"}
 			}
-			return errIndexOptionNotSupported("specify " + strings.ToLower(strings.TrimSuffix(opt.Name, "_ID")) + " id not for restore purpose in create index")
+			return errIndexOptionNotSupported("specify " + strings.ToLower(strings.ReplaceAll(opt.Name, "_", " ")) + " not for restore purpose in create index")
 		case "VIRTUAL_COLUMN_ID":
 			if createIndex {
 				return &Error{Code: 1064, SQLState: "42000", Message: "Parse error"}

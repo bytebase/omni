@@ -94,7 +94,7 @@ func (v *validator) walkRoutine(s *nodes.CreateFunctionStmt) {
 
 	// A RETURN anywhere in the body will do, on a path that is taken or not.
 	if !s.IsProcedure && !containsReturn(s.Body) {
-		v.emit("function_missing_return", 1320, "No RETURN found in FUNCTION", s.Name.Name, s.Loc)
+		v.emit("function_missing_return", 1320, "No Return found in FUNCTION '"+s.Name.Name+"'", "", s.Loc)
 	}
 }
 
@@ -166,11 +166,11 @@ func (v *validator) walk(n nodes.Node) {
 		v.walkDeclareHandler(s)
 	case *nodes.LeaveStmt:
 		if !v.scope.hasLabel(s.Label, false) {
-			v.emit("undeclared_label", 1308, "LEAVE with no matching label", s.Label, s.Loc)
+			v.emit("undeclared_label", 1308, "no matching label", s.Label, s.Loc)
 		}
 	case *nodes.IterateStmt:
 		if !v.scope.hasLabel(s.Label, true) {
-			v.emit("undeclared_loop_label", 1308, "ITERATE with no matching label", s.Label, s.Loc)
+			v.emit("undeclared_loop_label", 1308, "no matching label", s.Label, s.Loc)
 		}
 	case *nodes.OpenCursorStmt:
 		v.checkCursor(s.Name, s.Loc)
@@ -215,7 +215,7 @@ func (v *validator) walkBlock(stmts []nodes.Node, cond ...nodes.ExprNode) {
 func (v *validator) walkLabeled(begin, end string, loop bool, stmts []nodes.Node, loc nodes.Loc, cond ...nodes.ExprNode) {
 	// An end label without a begin label is a syntax error (oceanbase/parser's checkLabelMatch).
 	if begin != "" && end != "" && lower(begin) != lower(end) {
-		v.emit("label_mismatch", 1308, "End label with no matching label", end, loc)
+		v.emit("label_mismatch", 1308, "no matching label", end, loc)
 	}
 	if begin == "" {
 		v.walkBlock(stmts, cond...)

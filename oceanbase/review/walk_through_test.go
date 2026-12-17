@@ -2,10 +2,10 @@ package review
 
 import (
 	"context"
-	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/oceanbase/catalog"
 	"github.com/bytebase/omni/review"
 	"github.com/bytebase/omni/review/walk"
 	"github.com/bytebase/omni/review/walk/walktest"
@@ -13,43 +13,29 @@ import (
 
 // walkSchema is the synced shop database the unit tests walk on.
 func walkSchema() *metadata.DatabaseSchemaMetadata {
-	cols := func(names ...string) []*metadata.ColumnMetadata {
-		var out []*metadata.ColumnMetadata
-		for _, n := range names {
-			out = append(out, &metadata.ColumnMetadata{Name: n})
-		}
-		return out
+	return schemaOf(`
+CREATE TABLE r (id int PRIMARY KEY);
+CREATE TABLE t (id int PRIMARY KEY, a int, KEY i (a), CONSTRAINT fk1 FOREIGN KEY (a) REFERENCES r (id));
+CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 1;
+CREATE TABLE nokey (a int);
+CREATE VIEW v AS SELECT id FROM r;
+CREATE PROCEDURE p() SELECT 1;
+CREATE FUNCTION f() RETURNS int RETURN 1;
+CREATE EVENT e ON SCHEDULE EVERY 1 DAY DO SELECT 1;`)
+}
+
+// schemaOf is the schema of a shop database that ddl makes.
+func schemaOf(ddl string) *metadata.DatabaseSchemaMetadata {
+	c, err := catalog.LoadSQL("CREATE DATABASE shop;\nUSE shop;\n" + ddl)
+	if err != nil {
+		panic(err)
 	}
-	return &metadata.DatabaseSchemaMetadata{
-		Name: "shop",
-		Schemas: []*metadata.SchemaMetadata{{
-			Tables: []*metadata.TableMetadata{
-				{
-					Name:        "t",
-					Columns:     cols("id", "a"),
-					Indexes:     []*metadata.IndexMetadata{{Name: "PRIMARY", Primary: true, Unique: true}, {Name: "i"}},
-					ForeignKeys: []*metadata.ForeignKeyMetadata{{Name: "fk1", ReferencedTable: "r"}},
-					Triggers:    []*metadata.TriggerMetadata{{Name: "tr"}},
-				},
-				{Name: "r", Columns: cols("id"), Indexes: []*metadata.IndexMetadata{{Name: "PRIMARY", Primary: true, Unique: true}}},
-				{Name: "nokey", Columns: cols("a")},
-			},
-			Views:      []*metadata.ViewMetadata{{Name: "v"}},
-			Procedures: []*metadata.ProcedureMetadata{{Name: "p"}},
-			Functions:  []*metadata.FunctionMetadata{{Name: "f"}},
-			Events:     []*metadata.EventMetadata{{Name: "e"}},
-		}},
-	}
+	return c.DatabaseMetadata("shop")
 }
 
 func walkFindings(t *testing.T, sql string, targets ...review.Target) []review.Finding {
 	t.Helper()
-	return reviewFindings(t, Review, sql, targets...)
-}
-
-func reviewFindings(t *testing.T, rev reviewFunc, sql string, targets ...review.Target) []review.Finding {
-	t.Helper()
-	result, err := rev(context.Background(), sql, review.Options{Rules: []review.Rule{review.WalkThrough}}, targets)
+	result, err := ReviewOceanBase(context.Background(), sql, review.Options{Rules: []review.Rule{review.WalkThrough}}, targets)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,30 +50,25 @@ func reviewFindings(t *testing.T, rev reviewFunc, sql string, targets ...review.
 // oneFinding asserts the change's one WALK_THROUGH finding.
 func oneFinding(t *testing.T, sql string, statement int, message string, target review.Target) {
 	t.Helper()
-	oneFindingOf(t, Review, sql, statement, message, target)
-}
-
-func noFinding(t *testing.T, sql string, target review.Target) {
-	t.Helper()
-	noFindingOf(t, Review, sql, target)
-}
-
-func oneFindingOf(t *testing.T, rev reviewFunc, sql string, statement int, message string, target review.Target) {
-	t.Helper()
-	got := reviewFindings(t, rev, sql, target)
+	got := walkFindings(t, sql, target)
 	if len(got) != 1 || got[0].Statement != statement || got[0].Message != message {
 		t.Errorf("%s\nfindings = %+v, want statement %d: %q", sql, got, statement, message)
 	}
 }
 
-func noFindingOf(t *testing.T, rev reviewFunc, sql string, target review.Target) {
+// serverText is the text of a finding that is OceanBase's own error.
+func serverText(message string, code int) string {
+	return refused(&catalog.Error{Code: code, Message: message})
+}
+
+func noFinding(t *testing.T, sql string, target review.Target) {
 	t.Helper()
-	if got := reviewFindings(t, rev, sql, target); len(got) != 0 {
+	if got := walkFindings(t, sql, target); len(got) != 0 {
 		t.Errorf("%s\nfindings = %+v, want none", sql, got)
 	}
 }
 
-func TestWalkThroughMySQL(t *testing.T) {
+func TestWalkThrough(t *testing.T) {
 	shop := review.Target{Schema: walkSchema()}
 	oneFinding(t, "CREATE TABLE x (a int);\nCREATE TABLE t (a int);", 1, "Table `t` already exists.", shop)
 	oneFinding(t, "ALTER TABLE nosuch ADD COLUMN b int;", 0, "Table `nosuch` doesn't exist.", shop)
@@ -95,22 +76,27 @@ func TestWalkThroughMySQL(t *testing.T) {
 	oneFinding(t, "ALTER TABLE t ADD COLUMN A int;", 0, "Column `A` already exists in `t`.", shop)
 	oneFinding(t, "ALTER TABLE t DROP COLUMN zz;", 0, "Column `zz` doesn't exist in `t`.", shop)
 	oneFinding(t, "ALTER TABLE t ADD INDEX I (a);", 0, "Index `I` already exists in `t`.", shop)
-	oneFinding(t, "ALTER TABLE t ADD PRIMARY KEY (a);", 0, "`t` already has a primary key.", shop)
+	oneFinding(t, "CREATE TABLE x (a int PRIMARY KEY);\nALTER TABLE x ADD PRIMARY KEY (a);", 1, "`x` already has a primary key.", shop)
 	oneFinding(t, "ALTER TABLE nokey ADD CONSTRAINT FK1 FOREIGN KEY (a) REFERENCES r (id);", 0, "Foreign key `FK1` already exists.", shop)
 	oneFinding(t, "DROP TABLE t, nosuch;", 0, "Table `nosuch` doesn't exist.", shop)
 	oneFinding(t, "DROP VIEW t;", 0, "`t` is a table, not a view.", shop)
 	oneFinding(t, "CREATE TRIGGER tr BEFORE INSERT ON nokey FOR EACH ROW SET NEW.a = 1;", 0, "Trigger `tr` already exists.", shop)
 	oneFinding(t, "DROP PROCEDURE nosuch;", 0, "Procedure `nosuch` doesn't exist.", shop)
-	oneFinding(t, "CREATE EVENT e ON SCHEDULE EVERY 1 DAY DO SELECT 1;", 0, "Event `e` already exists.", shop)
-	// ALTER TABLE judges drops against the table as it was.
-	noFinding(t, "ALTER TABLE t ADD COLUMN a int, DROP COLUMN a;\nALTER TABLE t DROP COLUMN a;", shop)
-	oneFinding(t, "ALTER TABLE t ADD COLUMN b int, ADD COLUMN b int;", 0, "This statement adds column `b` twice.", shop)
+	// A dropped column keeps its name to the end of the ALTER TABLE.
+	noFinding(t, "ALTER TABLE nokey DROP COLUMN a, ADD COLUMN b int AFTER a;\nALTER TABLE nokey ADD COLUMN a int;", shop)
+	oneFinding(t, "ALTER TABLE nokey ADD COLUMN a int, DROP COLUMN a;", 0, serverText("Duplicate column name 'a'", 1060), shop)
+	oneFinding(t, "ALTER TABLE t ADD COLUMN b int, ADD COLUMN b int;", 0, serverText("Duplicate column name 'b'", 1060), shop)
+	// OceanBase leaves the keys as they are beside a CONVERT TO.
+	noFinding(t, "ALTER TABLE t DROP INDEX i, CONVERT TO CHARACTER SET utf8mb4;\nALTER TABLE t DROP INDEX i;", shop)
+	// A WITH clause names tables for its own query alone.
+	noFinding(t, "CREATE VIEW w AS WITH x AS (SELECT 1 AS a), y AS (SELECT a FROM x) SELECT a FROM y UNION ALL SELECT a FROM t WHERE a IN (SELECT a FROM x);", shop)
+	oneFinding(t, "CREATE VIEW w AS SELECT a FROM x UNION ALL (WITH x AS (SELECT 1 AS a) SELECT a FROM x);", 0, "`x` doesn't exist.", shop)
 	// RENAME TABLE runs its pairs in order.
 	noFinding(t, "RENAME TABLE t TO tmp, r TO t, tmp TO r;\nALTER TABLE r ADD COLUMN zz int;\nALTER TABLE t ADD COLUMN zz int;", shop)
 	oneFinding(t, "RENAME TABLE t TO u;\nCREATE TABLE u (a int);", 1, "Table `u` already exists.", shop)
 }
 
-func TestWalkThroughMySQLCase(t *testing.T) {
+func TestWalkThroughCase(t *testing.T) {
 	sensitive := review.Target{Schema: walkSchema()}
 	folded := review.Target{Schema: walkSchema(), LowerCaseTableNames: 1}
 	noFinding(t, "CREATE TABLE T (a int);", sensitive)
@@ -123,29 +109,33 @@ func TestWalkThroughMySQLCase(t *testing.T) {
 	noFinding(t, "CREATE TRIGGER TR BEFORE UPDATE ON nokey FOR EACH ROW SET NEW.a = 1;\nDROP TRIGGER TR;\nDROP TRIGGER tr;", sensitive)
 	noFinding(t, "DROP TRIGGER TR;\nDROP TRIGGER tr;", sensitive)
 	both := walkSchema()
-	both.Schemas[0].Tables[0].Triggers = append(both.Schemas[0].Tables[0].Triggers, &metadata.TriggerMetadata{Name: "TR"})
+	both.Schemas[0].Tables[2].Triggers = append(both.Schemas[0].Tables[2].Triggers, &metadata.TriggerMetadata{Name: "TR"})
 	noFinding(t, "DROP TRIGGER tr;\nDROP TRIGGER TR;", review.Target{Schema: both})
 	oneFinding(t, "DROP TRIGGER tr;\nDROP TRIGGER tr;", 1, "Trigger `tr` doesn't exist.", sensitive)
 }
 
-// TestWalkThroughMySQLNamesOutsideASCII pins that the walk follows no name
-// outside ASCII, which MySQL compares by rules of its own per space: a
+// TestWalkThroughNamesOutsideASCII pins that the walk follows no name
+// outside ASCII, which OceanBase compares by rules of its own per space: a
 // statement that names one ends the walk, and a synced space that lists
 // one has no name known to be absent, since the Kelvin sign is k as a
 // column and é is e as a routine or a trigger.
-func TestWalkThroughMySQLNamesOutsideASCII(t *testing.T) {
+func TestWalkThroughNamesOutsideASCII(t *testing.T) {
 	shop := review.Target{Schema: walkSchema()}
 	noFinding(t, "ALTER TABLE t DROP COLUMN `é`;", shop)
 	noFinding(t, "CREATE TABLE x (id INT, café INT);\nALTER TABLE x DROP COLUMN CAFé;", shop)
 	noFinding(t, "CREATE TABLE x (k INT);\nALTER TABLE x DROP COLUMN `\u212a`;\nALTER TABLE x DROP COLUMN zz;", shop)
 	noFinding(t, "CREATE DATABASE q;\nCREATE PROCEDURE q.`pé`() SELECT 1;\nDROP PROCEDURE q.pe;", shop)
+	accented := walkSchema()
+	accented.Schemas[0].Functions = []*metadata.FunctionMetadata{{Name: "fé"}}
+	oneFinding(t, "CREATE VIEW w AS SELECT fe();", 0, serverText("FUNCTION fe does not exist", 1305), shop)
+	noFinding(t, "CREATE VIEW w AS SELECT fe();", review.Target{Schema: accented})
 	// A string is no name.
 	oneFinding(t, "CREATE TABLE x (a int) COMMENT '中文';\nCREATE TABLE x (a int);", 1, "Table `x` already exists.", shop)
 	oneFinding(t, "INSERT INTO nokey VALUES ('é');\nDROP TEMPORARY TABLE nosuch;", 1, "Temporary table `nosuch` doesn't exist.", shop)
 	mixed := walkSchema()
 	schema := mixed.Schemas[0]
-	schema.Tables[2].Columns = append(schema.Tables[2].Columns, &metadata.ColumnMetadata{Name: "\u212a"})
-	schema.Tables[0].Triggers = append(schema.Tables[0].Triggers, &metadata.TriggerMetadata{Name: "tré"})
+	schema.Tables[0].Columns = append(schema.Tables[0].Columns, &metadata.ColumnMetadata{Name: "\u212a"})
+	schema.Tables[2].Triggers = append(schema.Tables[2].Triggers, &metadata.TriggerMetadata{Name: "tré"})
 	schema.Tables = append(schema.Tables, &metadata.TableMetadata{Name: "t\u212a"})
 	schema.Procedures = append(schema.Procedures, &metadata.ProcedureMetadata{Name: "pé"})
 	target := review.Target{Schema: mixed}
@@ -156,7 +146,7 @@ func TestWalkThroughMySQLNamesOutsideASCII(t *testing.T) {
 	oneFinding(t, "DROP EVENT nosuch;", 0, "Event `nosuch` doesn't exist.", target)
 }
 
-func TestWalkThroughMySQLSession(t *testing.T) {
+func TestWalkThroughSession(t *testing.T) {
 	shop := review.Target{Schema: walkSchema()}
 	// Another database is unknown, until the change makes it.
 	noFinding(t, "USE other;\nCREATE TABLE t (a int);", shop)
@@ -174,56 +164,38 @@ func TestWalkThroughMySQLSession(t *testing.T) {
 	on := review.Target{Schema: walkSchema(), ForeignKeyChecks: review.SwitchOn}
 	oneFinding(t, "CREATE TABLE x (a int, FOREIGN KEY (a) REFERENCES nosuch (id));", 0, "Referenced table `nosuch` doesn't exist.", on)
 	noFinding(t, "SET FOREIGN_KEY_CHECKS = 0;\nCREATE TABLE x (a int, FOREIGN KEY (a) REFERENCES nosuch (id));", on)
-	// Each assignment has a scope of its own: an unprefixed one the
-	// statement's, past a prefixed one, and an @@session or bare @@ one the
-	// session's. A global one leaves the session's checks as they are.
+	// Each assignment has a scope of its own, and a global one leaves the
+	// session's checks as they are.
 	const fk = "CREATE TABLE x (a int, FOREIGN KEY (a) REFERENCES nosuch (id));"
 	const missing = "Referenced table `nosuch` doesn't exist."
 	oneFinding(t, "SET GLOBAL foreign_key_checks = 0;\n"+fk, 1, missing, on)
 	oneFinding(t, "SET @@global.foreign_key_checks = 0;\n"+fk, 1, missing, on)
 	noFinding(t, "SET GLOBAL foreign_key_checks = 1;\n"+fk, shop)
-	oneFinding(t, "SET GLOBAL sql_mode = DEFAULT, foreign_key_checks = 0;\n"+fk, 1, missing, on)
-	oneFinding(t, "SET GLOBAL sql_mode = DEFAULT, @@session.foreign_key_checks = 1, foreign_key_checks = 0;\n"+fk, 1, missing, shop)
-	noFinding(t, "SET GLOBAL sql_mode = DEFAULT, @@session.foreign_key_checks = 0;\n"+fk, on)
-	noFinding(t, "SET GLOBAL sql_mode = DEFAULT, @@foreign_key_checks = 0;\n"+fk, on)
 	noFinding(t, "SET @@global.foreign_key_checks = 1, foreign_key_checks = 0;\n"+fk, on)
 	noFinding(t, "SET SESSION foreign_key_checks = 0;\n"+fk, on)
-	// A later assignment writes its own scope, and on MySQL the most recent scope reaches
-	// one that writes none.
 	oneFinding(t, "SET @a = 1, GLOBAL foreign_key_checks = 0;\n"+fk, 1, missing, on)
-	noFinding(t, "SET GLOBAL sql_mode = DEFAULT, SESSION foreign_key_checks = 0;\n"+fk, on)
-	oneFinding(t, "SET SESSION sql_mode = DEFAULT, GLOBAL sql_mode = DEFAULT, foreign_key_checks = 0;\n"+fk, 1, missing, on)
-	noFinding(t, "SET GLOBAL sql_mode = DEFAULT, SESSION sql_mode = DEFAULT, foreign_key_checks = 0;\n"+fk, on)
 	// With another spec of the plan, only the change's own facts count.
 	other := review.Target{Schema: walkSchema(), OtherSpecs: true}
 	noFinding(t, "CREATE TABLE t (a int);", other)
 	oneFinding(t, "CREATE TABLE x (a int);\nCREATE TABLE x (a int);", 1, "Table `x` already exists.", other)
 }
 
-// TestWalkThroughMySQLForeignKeyNames pins the names a foreign key takes:
-// the CONSTRAINT symbol, or without one a generated name, never the name
-// after FOREIGN KEY, which names only its index (verified on 8.0.46). A
-// long name there fails only without a symbol.
-func TestWalkThroughMySQLForeignKeyNames(t *testing.T) {
+// TestWalkThroughForeignKeyNames pins the name a foreign key takes: the
+// CONSTRAINT symbol, or a generated one, never the name after FOREIGN KEY,
+// which names nothing (verified on 4.3.5).
+func TestWalkThroughForeignKeyNames(t *testing.T) {
 	shop := review.Target{Schema: walkSchema()}
-	long := strings.Repeat("f", 65)
-	noFinding(t, "CREATE TABLE x (a int, CONSTRAINT cx FOREIGN KEY fx (a) REFERENCES r (id));\nALTER TABLE x DROP FOREIGN KEY cx;\nALTER TABLE x DROP INDEX cx;", shop)
+	noFinding(t, "CREATE TABLE x (a int, CONSTRAINT cx FOREIGN KEY fx (a) REFERENCES r (id));\nALTER TABLE x DROP FOREIGN KEY cx;", shop)
 	oneFinding(t, "CREATE TABLE x (a int, CONSTRAINT cx FOREIGN KEY fx (a) REFERENCES r (id));\nALTER TABLE x DROP FOREIGN KEY fx;", 1, "Foreign key `fx` doesn't exist in `x`.", shop)
-	noFinding(t, "CREATE TABLE y (a int, FOREIGN KEY fy (a) REFERENCES r (id));\nALTER TABLE y DROP FOREIGN KEY y_ibfk_1;", shop)
 	noFinding(t, "CREATE TABLE y (a int, FOREIGN KEY fy (a) REFERENCES r (id));\nCREATE TABLE z (a int, CONSTRAINT fy FOREIGN KEY (a) REFERENCES r (id));", shop)
 	noFinding(t, "ALTER TABLE nokey ADD CONSTRAINT nk FOREIGN KEY fk1 (a) REFERENCES r (id);", shop)
-	noFinding(t, "ALTER TABLE nokey ADD CONSTRAINT nk FOREIGN KEY f (a) REFERENCES r (id), ADD CONSTRAINT nk2 FOREIGN KEY f (a) REFERENCES r (id);", shop)
 	oneFinding(t, "ALTER TABLE nokey ADD CONSTRAINT fk1 FOREIGN KEY nk (a) REFERENCES r (id);", 0, "Foreign key `fk1` already exists.", shop)
-	noFinding(t, "CREATE TABLE w (a int, CONSTRAINT cw FOREIGN KEY "+long+" (a) REFERENCES r (id));", shop)
-	noFinding(t, "ALTER TABLE nokey ADD CONSTRAINT cw FOREIGN KEY "+long+" (a) REFERENCES r (id);", shop)
-	oneFinding(t, "CREATE TABLE w (a int, FOREIGN KEY "+long+" (a) REFERENCES r (id));", 0, "The name `"+long+"` is longer than MySQL's 64-character limit.", shop)
-	oneFinding(t, "ALTER TABLE nokey ADD FOREIGN KEY "+long+" (a) REFERENCES r (id);", 0, "The name `"+long+"` is longer than MySQL's 64-character limit.", shop)
 }
 
-// TestWalkThroughMySQLNoDatabase pins what fails once the change drops
+// TestWalkThroughNoDatabase pins what fails once the change drops
 // the current database: an unqualified name (1046), but for DROP FUNCTION,
-// which then looks for a loadable function alone (verified on 8.0.46).
-func TestWalkThroughMySQLNoDatabase(t *testing.T) {
+// which then looks for a loadable function alone (verified on 4.3.5).
+func TestWalkThroughNoDatabase(t *testing.T) {
 	shop := review.Target{Schema: walkSchema()}
 	noFinding(t, "DROP DATABASE shop;\nDROP FUNCTION IF EXISTS nosuch;\nDROP FUNCTION nosuch;\nDROP FUNCTION IF EXISTS shop.f;", shop)
 	for stmt, name := range map[string]string{"DROP PROCEDURE IF EXISTS p;": "p", "DROP TRIGGER IF EXISTS tr;": "tr", "DROP VIEW IF EXISTS v;": "v", "DROP EVENT IF EXISTS e;": "e", "DROP TABLE IF EXISTS nokey;": "nokey", "CREATE FUNCTION f2() RETURNS int DETERMINISTIC RETURN 1;": "f2", "ALTER FUNCTION f COMMENT 'x';": "f"} {
@@ -231,21 +203,11 @@ func TestWalkThroughMySQLNoDatabase(t *testing.T) {
 	}
 }
 
-// TestWalkThroughMySQLParentBesideRename pins that an ALTER TABLE that
-// also renames its table checks no foreign key's parent: MySQL resolves
-// it in the database the table moves to (verified on 8.0.46).
-func TestWalkThroughMySQLParentBesideRename(t *testing.T) {
-	on := review.Target{Schema: walkSchema(), ForeignKeyChecks: review.SwitchOn}
-	noFinding(t, "CREATE DATABASE q;\nCREATE TABLE q.p2 (id int PRIMARY KEY);\nALTER TABLE nokey RENAME TO q.nokey, ADD FOREIGN KEY (a) REFERENCES p2 (id);", on)
-	noFinding(t, "ALTER TABLE nokey RENAME TO nk, ADD FOREIGN KEY (a) REFERENCES nosuch (id);", on)
-	oneFinding(t, "ALTER TABLE nokey ADD FOREIGN KEY (a) REFERENCES nosuch (id);", 0, "Referenced table `nosuch` doesn't exist.", on)
-}
-
-// TestWalkThroughMySQLStoredFunctions pins the calls that may run a stored
-// function, which may create a temporary table (verified on 8.0.46): one a
+// TestWalkThroughStoredFunctions pins the calls that may run a stored
+// function, which may create a temporary table (verified on 4.3.5): one a
 // view's query makes, and an unqualified one after a USE of a database the
 // change did not make.
-func TestWalkThroughMySQLStoredFunctions(t *testing.T) {
+func TestWalkThroughStoredFunctions(t *testing.T) {
 	shop := review.Target{Schema: walkSchema()}
 	const drop = "DROP TEMPORARY TABLE made;"
 	noFinding(t, "SELECT * FROM v;\n"+drop, shop)
@@ -264,10 +226,10 @@ func TestWalkThroughMySQLStoredFunctions(t *testing.T) {
 	oneFinding(t, "CREATE DATABASE q;\nUSE q;\nSELECT mk();\nUSE shop;\n"+drop, 4, "Temporary table `made` doesn't exist.", shop)
 }
 
-// TestWalkThroughMySQLTargetGroups pins OtherSpecs and ForeignKeyChecks in
+// TestWalkThroughTargetGroups pins OtherSpecs and ForeignKeyChecks in
 // the target grouping: two targets of one schema that differ in either are
 // walked apart.
-func TestWalkThroughMySQLTargetGroups(t *testing.T) {
+func TestWalkThroughTargetGroups(t *testing.T) {
 	schema := walkSchema()
 	got := walkFindings(t, "CREATE TABLE t (a int);", review.Target{Schema: schema}, review.Target{Schema: schema, OtherSpecs: true})
 	if len(got) != 1 || len(got[0].Targets) != 1 || got[0].Targets[0] != 0 {
@@ -343,13 +305,13 @@ var walkForms = []walktest.Form{
 	{SQL: "GRANT SELECT ON shop.t TO 'u'@'%';"},
 }
 
-func TestWalkThroughMySQLLowersEveryForm(t *testing.T) {
-	walktest.Coverage(t, walkForms, formLowering(walkSchema(), dialect{}))
+func TestWalkThroughLowersEveryForm(t *testing.T) {
+	walktest.Coverage(t, walkForms, formLowering(walkSchema()))
 }
 
 // formLowering walks a form on the schema in the dialect, as
 // walktest.Coverage asks.
-func formLowering(schema *metadata.DatabaseSchemaMetadata, d dialect) func(t *testing.T, sql string) (n, lowered int, last bool) {
+func formLowering(schema *metadata.DatabaseSchemaMetadata) func(t *testing.T, sql string) (n, lowered int, last bool) {
 	return func(t *testing.T, sql string) (n, lowered int, last bool) {
 		t.Helper()
 		ranges := statementRanges(sql)
@@ -357,7 +319,7 @@ func formLowering(schema *metadata.DatabaseSchemaMetadata, d dialect) func(t *te
 		if syntax != nil {
 			t.Fatalf("syntax: %s\n%s", syntax.Message, sql)
 		}
-		w := newWalker(sql, stmts, review.Target{Schema: schema}, d)
+		w := newWalker(sql, stmts, review.Target{Schema: schema})
 		l := walk.NewLedger(w.snap)
 		for i := range stmts {
 			s := w.lower(i, l)

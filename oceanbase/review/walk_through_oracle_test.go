@@ -185,15 +185,11 @@ var walkCodes = []struct {
 	{func(m, _ string) bool { return strings.HasPrefix(m, "Temporary table ") }, []string{"1051"}},
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "Referenced table ") || strings.HasSuffix(m, ", not a table a foreign key can reference.")
-	}, []string{"1824", "1215"}},
-	{func(m, _ string) bool { return saysTwice(m, "foreign key", "declares", "adds") }, []string{"1826", "1061"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "MySQL doesn't accept `RENAME TABLE` of view ") }, []string{"1450"}},
+	}, []string{"1146", "1215", "1235"}},
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "Foreign key ") && strings.HasSuffix(m, " already exists.")
-	}, []string{"1826", "1022"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Foreign key ") || saysTwice(m, "foreign key", "drops")
-	}, []string{"1091"}},
+	}, []string{"1826"}},
+	{func(m, _ string) bool { return strings.HasPrefix(m, "Foreign key ") }, []string{"1091"}},
 	{func(m, _ string) bool {
 		return (strings.HasPrefix(m, "Table ") || strings.HasPrefix(m, "View ")) && strings.HasSuffix(m, " already exists.") ||
 			strings.HasPrefix(m, "The name ") && strings.HasSuffix(m, " is already taken.")
@@ -208,26 +204,24 @@ var walkCodes = []struct {
 	}, []string{"1146", "1051", "1017"}},
 	{func(m, stmt string) bool { return strings.HasPrefix(m, "View ") && leads(stmt, "ALTER") }, []string{"1146", "1051", "1017"}},
 	{func(m, _ string) bool { return strings.HasPrefix(m, "View ") }, []string{"1051"}},
-	{func(m, _ string) bool { return saysWrongKind(m) }, []string{"1347"}},
+	{func(m, _ string) bool { return saysWrongKind(m) }, []string{"1347", "1235"}},
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "Database ") && strings.HasSuffix(m, " already exists.")
 	}, []string{"1007"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Database ") }, []string{"1049", "1008", "1025"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "No database is selected for ") }, []string{"1046"}},
+	{func(m, _ string) bool { return strings.HasPrefix(m, "Database ") }, []string{"1049", "1008", "1210"}},
+	{func(m, _ string) bool { return strings.HasPrefix(m, "No database is selected for ") }, []string{"1046", "1210"}},
 	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " already exists in ") || saysTwice(m, "column", "declares", "adds", "drops")
-	}, []string{"1060", "1091"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Column ") }, []string{"1054", "1091"}},
+		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " already exists in ")
+	}, []string{"1060"}},
+	{func(m, _ string) bool { return strings.HasPrefix(m, "Column ") }, []string{"1054", "1072", "1091"}},
 	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Index ") && strings.Contains(m, " already exists in ") || saysTwice(m, "index", "declares", "adds")
+		return strings.HasPrefix(m, "Index ") && strings.Contains(m, " already exists in ")
 	}, []string{"1061"}},
-	{func(m, _ string) bool { return m == reservedPrimary }, []string{"1280"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Index ") || saysTwice(m, "index", "drops") || m == "This statement drops the primary key twice."
-	}, []string{"1091", "1176"}},
+	{func(m, _ string) bool { return strings.HasPrefix(m, "Index ") }, []string{"1091", "1176"}},
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "Trigger ") && strings.HasSuffix(m, " already exists.")
-	}, []string{"1359"}},
+	}, []string{"5734", "5735"}},
+	{func(m, _ string) bool { return strings.HasSuffix(m, " are in different databases.") }, []string{"1049", "1435"}},
 	{func(m, _ string) bool { return strings.HasPrefix(m, "Trigger ") }, []string{"1360"}},
 	{func(m, _ string) bool {
 		return (strings.HasPrefix(m, "Procedure ") || strings.HasPrefix(m, "Function ")) && strings.HasSuffix(m, " already exists.")
@@ -239,18 +233,7 @@ var walkCodes = []struct {
 	{func(m, _ string) bool { return strings.HasPrefix(m, "Event ") }, []string{"1539"}},
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "The name ") && strings.HasSuffix(m, "-character limit.")
-	}, []string{"1059"}},
-}
-
-// saysTwice reports whether a message says the statement names kind twice, by
-// one of verbs.
-func saysTwice(m, kind string, verbs ...string) bool {
-	for _, v := range verbs {
-		if strings.HasPrefix(m, "This statement "+v+" "+kind+" ") && strings.HasSuffix(m, " twice.") {
-			return true
-		}
-	}
-	return false
+	}, []string{"1059", "1406"}},
 }
 
 // saysWrongKind reports whether a message says a relation is of another kind

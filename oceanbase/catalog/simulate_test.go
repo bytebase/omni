@@ -194,12 +194,18 @@ func simulationOmni(fx simulate.Fixture, statement string, engine simulate.Answe
 		return simulate.Omni{}
 	}
 
+	return storesForms(simulationDatabase, c, engine.Forms)
+}
+
+// storesForms reports whether c stores what a catalog loaded from forms, the
+// SHOW CREATE texts of database, does.
+func storesForms(database string, c *Catalog, forms []simulate.Form) simulate.Omni {
 	var stored strings.Builder
-	stored.WriteString(database)
+	fmt.Fprintf(&stored, "CREATE DATABASE %[1]s DEFAULT CHARSET=utf8mb4;\nUSE %[1]s;\n", database)
 	// Forms arrive in name order, so a child table may precede its parent.
 	stored.WriteString("SET foreign_key_checks = 0;\n")
 	for _, kind := range []string{"TABLE", "VIEW"} { // a view reads the tables
-		for _, f := range engine.Forms {
+		for _, f := range forms {
 			if f.Kind == kind {
 				stored.WriteString(f.Text + ";\n")
 			}

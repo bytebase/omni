@@ -56,68 +56,24 @@ func (b *builder) createIndex(v *ast.CreateIndexStmt) bool {
 		return true
 	}
 	k, ok := b.key(spaceIndex, v.IndexName)
-	if !ok {
+	if !ok || k == primaryIndex {
+		// PRIMARY is a secondary index's name here, which the sync does not
+		// tell from the primary key (verified on 4.3.5).
 		return false
 	}
-	if k == primaryIndex {
-		if b.w.oceanBase {
-			// A secondary index of the name (verified on 4.3.5).
-			return false
-		}
-		b.fail(rng, nil, review.ReservedName, reservedPrimary) // 1280
-		return true
-	}
 	ik := idxKey(r.db, r.name, k)
-	if !v.IfNotExists {
-		b.need(ik, walk.Absent, nil, rng, "", alreadyExists("index", ident(v.IndexName), r.written)) // 1061
-	}
-	if b.w.oceanBase {
-		kind := obKeyPlain
-		switch {
-		case v.Fulltext:
-			kind = obKeyFulltext
-		case v.Spatial:
-			kind = obKeySpatial
-		case v.Vector:
-			kind = obKeyVector
-		}
-		if b.checkKeyPartsOB(r, nil, v.Columns, kind, v.Options, rng) {
-			return true
-		}
-	}
 	if v.IfNotExists {
 		b.Next()
 		b.Optional()
+	} else {
+		b.need(ik, walk.Absent, nil, rng, "", alreadyExists("index", ident(v.IndexName), r.written)) // 1061
 	}
 	b.Set(ik, walk.Present, "")
-	rel := relKey(r.db, r.name)
-	b.Session(func() {
-		if b.w.indexLeadsKnown[rel] {
-			var cols []string
-			for _, ic := range v.Columns {
-				if ic == nil || ic.Functional {
-					cols = nil
-					break
-				}
-				if cr, ok := ic.Expr.(*ast.ColumnRef); ok && cr.Column != "" {
-					cols = append(cols, strings.ToLower(cr.Column))
-				} else {
-					cols = nil
-					break
-				}
-			}
-			if len(cols) > 0 {
-				b.w.indexLeads[rel] = append(b.w.indexLeads[rel], cols)
-			} else {
-				delete(b.w.indexLeadsKnown, rel)
-			}
-		}
-	})
 	return true
 }
 
 func (b *builder) dropIndex(v *ast.DropIndexStmt) bool {
-	if k, ok := b.key(spaceIndex, v.Name); ok && k == primaryIndex && b.w.oceanBase {
+	if k, ok := b.key(spaceIndex, v.Name); ok && k == primaryIndex {
 		// OceanBase drops a secondary index of the name, never the primary
 		// key (1091 for a table with only that; verified on 4.3.5).
 		return false
@@ -126,19 +82,10 @@ func (b *builder) dropIndex(v *ast.DropIndexStmt) bool {
 	if !ok {
 		return lowered
 	}
-	rel := relKey(r.db, r.name)
-	b.Session(func() {
-		delete(b.w.indexLeadsKnown, rel)
-		delete(b.w.indexLeads, rel)
-	})
 	return b.dropIndexName(r, v.Name, b.anchor())
 }
 
 func (b *builder) createView(v *ast.CreateViewStmt) bool {
-	if b.w.oceanBase && v.HasTableID {
-		b.fail(b.anchor(), nil, review.UnsupportedForm, b.engine()+" refuses TABLE_ID on a view.")
-		return true
-	}
 	r, st := b.ref(v.Name)
 	switch st {
 	case refFailed:
@@ -152,9 +99,7 @@ func (b *builder) createView(v *ast.CreateViewStmt) bool {
 	if v.Name.Schema != "" {
 		b.databaseNeeds(r.db, v.Name.Schema, r.rng) // 1049
 	}
-	if b.w.oceanBase && v.Select != nil && b.queryFails(v.Select, true) {
-		return true
-	}
+	b.queryNeeds(v.Select, nil)
 	k := relKey(r.db, r.name)
 	if v.OrReplace && b.w.materialized[k] {
 		b.fail(r.rng, nil, review.WrongObjectKind, wrongKind(r.written, "materialized view", "view"))
@@ -189,7 +134,7 @@ const (
 // materializedViewLog follows a materialized view log statement to its base
 // table. The walk models no log itself, but every form requires the table to
 // exist and be a base table, and it keeps whether a log of the table does.
-func (b *builder) materializedViewLog(tr *ast.TableRef, op int, replace bool, columns []string) bool {
+func (b *builder) materializedViewLog(tr *ast.TableRef, op int, replace bool) bool {
 	r, ok, lowered := b.tableOf(tr)
 	if !ok {
 		return lowered
@@ -198,18 +143,6 @@ func (b *builder) materializedViewLog(tr *ast.TableRef, op int, replace bool, co
 	if b.w.materialized[k] {
 		b.fail(r.rng, nil, review.WrongObjectKind, wrongKind(r.written, "materialized view", "table"))
 		return true
-	}
-	if op == materializedLogCreate && len(columns) > 0 {
-		path := tablePath(r.db, r.name)
-		for _, name := range columns {
-			ck, ok := b.key(spaceColumn, name)
-			if !ok {
-				return false
-			}
-			if f, _ := b.l.Lookup(walk.Key{Space: spaceColumn, Parent: path, Name: ck}); f == walk.Absent {
-				b.fail(r.rng, nil, review.ObjectNotFound, notFound("column", name, r.written))
-			}
-		}
 	}
 	state := b.w.materializedLogs[k]
 	switch op {
@@ -254,54 +187,11 @@ func (b *builder) createMaterializedView(v *ast.CreateMaterializedViewStmt) bool
 	if v.Name.Schema != "" {
 		b.databaseNeeds(r.db, v.Name.Schema, r.rng) // 1049
 	}
-	// A primary key names a column of the materialized view's output.
-	if v.PrimaryKey != nil {
-		outs := materializedViewColumns(v)
-		for _, name := range v.PrimaryKey.Columns {
-			found := false
-			for _, out := range outs {
-				if strings.EqualFold(out, name) {
-					found = true
-					break
-				}
-			}
-			if !found && len(outs) > 0 {
-				b.fail(r.rng, nil, review.ObjectNotFound, notFound("column", name, r.written))
-			}
-		}
-	}
 	k := relKey(r.db, r.name)
 	b.needFree(k, r.rng, r.written, "materialized view")
 	b.Set(k, walk.Present, "")
 	b.w.materialized[k] = true
 	return true
-}
-
-// materializedViewColumns lists the names a materialized view's column list or
-// SELECT target list gives it.
-func materializedViewColumns(v *ast.CreateMaterializedViewStmt) []string {
-	if len(v.Columns) > 0 {
-		return v.Columns
-	}
-	if v.Select == nil {
-		return nil
-	}
-	var names []string
-	for _, target := range ast.LeftmostQueryLeaf(v.Select).TargetList {
-		t, ok := target.(*ast.ResTarget)
-		if !ok {
-			continue
-		}
-		switch {
-		case t.Name != "":
-			names = append(names, t.Name)
-		default:
-			if ref, ok := t.Val.(*ast.ColumnRef); ok {
-				names = append(names, ref.Column)
-			}
-		}
-	}
-	return names
 }
 
 // alterMaterializedView follows ALTER MATERIALIZED VIEW, which names an object
@@ -325,10 +215,6 @@ func (b *builder) alterMaterializedView(v *ast.AlterMaterializedViewStmt) bool {
 }
 
 func (b *builder) alterView(v *ast.AlterViewStmt) bool {
-	if b.w.oceanBase && v.HasTableID {
-		b.fail(b.anchor(), nil, review.UnsupportedForm, b.engine()+" refuses TABLE_ID on a view.")
-		return true
-	}
 	r, st := b.ref(v.Name)
 	switch st {
 	case refFailed:
@@ -340,9 +226,7 @@ func (b *builder) alterView(v *ast.AlterViewStmt) bool {
 			return true
 		}
 		b.needKind(k, []string{relView}, r.rng, notFound("view", r.written, ""), r.written, "view") // 1146, 1347
-		if b.w.oceanBase && v.Select != nil && b.queryFails(v.Select, true) {
-			return true
-		}
+		b.queryNeeds(v.Select, nil)
 	}
 	return true
 }
@@ -371,7 +255,7 @@ func (b *builder) dropView(v *ast.DropViewStmt) bool {
 		switch {
 		case !v.IfExists:
 			b.needKind(k, []string{relView}, r.rng, notFound("view", r.written, ""), r.written, "view") // 1051, 1347
-		case b.w.oceanBase && f == walk.Present && kind == relTable:
+		case f == walk.Present && kind == relTable:
 			// OceanBase refuses IF EXISTS of a table too (1347, verified on
 			// 4.3.5), which a temporary table of the name may shadow.
 			if tf, _ := b.l.Lookup(tempKey(r.db, r.name)); tf == walk.Absent {
@@ -428,8 +312,8 @@ func (b *builder) dropMaterializedView(v *ast.DropViewStmt) bool {
 }
 
 // createTrigger follows CREATE TRIGGER [IF NOT EXISTS]. Trigger names are
-// unique in the database and compare without case on 8.0 but with case on
-// 5.7, so the name is claimed taken only by the spelling the walk has.
+// unique in the database and compare without case; the walk claims a name
+// taken only in the spelling it has.
 func (b *builder) createTrigger(v *ast.CreateTriggerStmt) bool {
 	r, ok, lowered := b.tableOf(v.Table)
 	if !ok {
@@ -443,8 +327,13 @@ func (b *builder) createTrigger(v *ast.CreateTriggerStmt) bool {
 	if b.tooLong(spaceTrigger, v.Name, rng) {
 		return true
 	}
-	if b.checkCreateTriggerOB(r, v, rng) {
-		return true
+	// The trigger's own database must be its table's: 1049 for one that does
+	// not exist and 1435 for any other.
+	if v.Schema != "" {
+		if d, ok := b.key(spaceDatabase, v.Schema); ok && d != r.db {
+			b.fail(rng, nil, review.TriggerSchemaMismatch, "Trigger "+review.Code(ident(v.Schema)+"."+ident(v.Name))+" and table "+review.Code(r.written)+" are in different databases.")
+			return true
+		}
 	}
 	k, ok := b.key(spaceTrigger, v.Name)
 	if !ok {
@@ -455,12 +344,10 @@ func (b *builder) createTrigger(v *ast.CreateTriggerStmt) bool {
 	switch {
 	case f == walk.Present && spelling == v.Name:
 		if !v.IfNotExists {
-			b.need(tk, walk.Absent, nil, rng, "", alreadyExists("trigger", ident(v.Name), "")) // 1359
+			b.need(tk, walk.Absent, nil, rng, "", alreadyExists("trigger", ident(v.Name), "")) // 5734, 5735
 		}
 	case f == walk.Present:
-		// A case variant, or a spelling the walk does not have: 8.0 and
-		// 8.4 refuse it (1359), and 5.7 keeps both under the one key
-		// (verified).
+		// A case variant, or a spelling the walk does not have.
 		b.Set(tk, walk.Unknown, "")
 	case f == walk.Unknown:
 		b.Set(tk, walk.Present, "")
@@ -472,9 +359,8 @@ func (b *builder) createTrigger(v *ast.CreateTriggerStmt) bool {
 	return true
 }
 
-// dropTrigger follows DROP TRIGGER, which drops the trigger of the
-// spelling on 5.7 and of any case variant on 8.0 and 8.4: the key is
-// Absent after it only when it held that one spelling.
+// dropTrigger follows DROP TRIGGER. The key is Absent after it only when it
+// held that one spelling.
 func (b *builder) dropTrigger(v *ast.DropTriggerStmt) bool {
 	k, db, st := b.dbObject(spaceTrigger, v.Name)
 	if st != refOK {
@@ -552,9 +438,6 @@ func (b *builder) createRoutine(v *ast.CreateFunctionStmt) bool {
 	if b.tooLong(space, v.Name.Name, b.anchor()) {
 		return true
 	}
-	if b.storedProgramFails(v, dbKey(db)) {
-		return true
-	}
 	rk := objKey(space, db, k)
 	if !v.IfNotExists && !v.OrReplace {
 		b.need(rk, walk.Absent, nil, b.anchor(), "", alreadyExists(word, table(v.Name), "")) // 1304
@@ -571,22 +454,12 @@ func (b *builder) alterRoutine(v *ast.AlterRoutineStmt) bool {
 	return true
 }
 
-// dropRoutine follows DROP PROCEDURE and DROP FUNCTION. An unqualified
-// DROP FUNCTION drops a loadable function of the name first, which the
-// sync does not list: it succeeds with no stored function, and leaves the
-// stored one when both exist (verified on 8.0 and 8.4). OceanBase has no
-// loadable function (1235 to create one, verified on 4.3.5), so there it
-// is the stored one's.
-//
-// With no database selected, an unqualified DROP FUNCTION looks for a
-// loadable function alone: IF EXISTS makes a missing one a note, and
-// without it the statement fails with 1305, not 1046, only where none is
-// loaded, which the walk cannot know (verified on 8.0.46). OceanBase's
-// IF EXISTS succeeds then too (verified on 4.3.5).
+// dropRoutine follows DROP PROCEDURE and DROP FUNCTION. With no database
+// selected, DROP FUNCTION IF EXISTS of an unqualified name succeeds (verified
+// on 4.3.5), and the walk judges neither form.
 func (b *builder) dropRoutine(v *ast.DropRoutineStmt) bool {
 	space, word := routineSpace(v.IsProcedure)
-	unqualified := !v.IsProcedure && v.Name != nil && v.Name.Schema == ""
-	if unqualified && b.w.noDatabase && !b.w.lost {
+	if !v.IsProcedure && v.Name != nil && v.Name.Schema == "" && b.w.noDatabase && !b.w.lost {
 		return true
 	}
 	k, db, st := b.dbObject(space, v.Name)
@@ -594,12 +467,6 @@ func (b *builder) dropRoutine(v *ast.DropRoutineStmt) bool {
 		return st == refFailed
 	}
 	rk := objKey(space, db, k)
-	if unqualified && !b.w.oceanBase {
-		if f, _ := b.l.Lookup(rk); f == walk.Present {
-			b.Set(rk, walk.Unknown, "")
-		}
-		return true
-	}
 	if !v.IfExists {
 		b.need(rk, walk.Present, nil, b.anchor(), notFound(word, table(v.Name), ""), "") // 1305
 	}
@@ -607,12 +474,10 @@ func (b *builder) dropRoutine(v *ast.DropRoutineStmt) bool {
 	return true
 }
 
-// event resolves an event name. The parser takes no qualified one, so
-// the name is one identifier, a period and all: `shop.e` is an event of
-// the current database (verified). OceanBase splits it at the period,
+// event resolves an event name. OceanBase splits a quoted one at its period,
 // `shop.e` e of shop (verified on 4.3.5), which the walk does not follow.
 func (b *builder) event(name string) (walk.Key, refState) {
-	if b.w.oceanBase && strings.Contains(name, ".") {
+	if strings.Contains(name, ".") {
 		return walk.Key{}, refUnknown
 	}
 	k, db, st := b.dbObject(spaceEvent, &ast.TableRef{Name: name})
@@ -623,9 +488,6 @@ func (b *builder) createEvent(v *ast.CreateEventStmt) bool {
 	ek, st := b.event(v.Name)
 	if st != refOK {
 		return st == refFailed
-	}
-	if b.checkEventScheduleOB(v.Schedule, b.anchor()) {
-		return true
 	}
 	if !v.IfNotExists {
 		b.need(ek, walk.Absent, nil, b.anchor(), "", alreadyExists("event", ident(v.Name), "")) // 1537
@@ -639,17 +501,10 @@ func (b *builder) alterEvent(v *ast.AlterEventStmt) bool {
 	if st != refOK {
 		return st == refFailed
 	}
-	if b.checkEventScheduleOB(v.Schedule, b.anchor()) {
-		return true
-	}
 	if v.RenameTo != "" {
 		nk, st := b.event(v.RenameTo)
 		if st != refOK {
 			return st == refFailed
-		}
-		if nk == ek && b.w.oceanBase {
-			b.fail(b.anchor(), nil, review.DuplicateName, "Event "+review.Code(ident(v.Name))+" cannot be renamed to itself.")
-			return true
 		}
 		b.need(ek, walk.Present, nil, b.anchor(), notFound("event", ident(v.Name), ""), "") // 1539
 		if nk != ek {
@@ -724,69 +579,78 @@ func (b *builder) dml(n ast.Node, targets []*ast.TableRef) bool {
 
 // set follows SET: foreign_key_checks of the session changes whether a
 // foreign key's target is checked. A global setting reaches only later
-// sessions. Each assignment has a scope of its own (verified on 8.0 and
-// 8.4): @@session., @@local., and a bare @@ name the session's,
-// @@global., @@persist., and @@persist_only. not, and an unprefixed name
-// the statement's GLOBAL, PERSIST, or PERSIST_ONLY, past any prefixed
-// assignment between. So SET GLOBAL sql_mode = DEFAULT,
-// @@session.foreign_key_checks = 0 turns the session's checks off, and
-// SET GLOBAL sql_mode = DEFAULT, foreign_key_checks = 0 leaves them as
-// they are.
-//
-// OceanBase differs twice (verified on 4.3.5). Its grammar gives each
-// assignment a scope of its own, so the statement's keyword reaches only
-// the first: SET GLOBAL foreign_key_checks = 1, foreign_key_checks = 0
-// turns the session's checks off. And an assignment after one to DEFAULT
-// does not take its value: SET sql_mode = DEFAULT, foreign_key_checks = 0
-// leaves them on, so the walk takes the checks as Unknown after it.
+// sessions, and each assignment has a scope of its own (verified on 4.3.5):
+// SET GLOBAL foreign_key_checks = 1, foreign_key_checks = 0 turns the session's
+// checks off. An assignment after one to DEFAULT does not take its value.
 func (b *builder) set(v *ast.SetStmt) bool {
 	if b.callsStoredFunction(v) {
 		b.forgetTemporary()
 	}
-	global := false
-	afterDefault := false
+	besideDefault := false
 	for _, a := range v.Assignments {
-		if a.Scope != "" || b.w.oceanBase {
-			global = strings.EqualFold(a.Scope, "GLOBAL") || strings.EqualFold(a.Scope, "PERSIST") || strings.EqualFold(a.Scope, "PERSIST_ONLY")
+		if sessionVariable(a) == "foreign_key_checks" {
+			on := setSwitch(a.Value)
+			if besideDefault {
+				on = review.SwitchUnknown
+			}
+			b.Session(func() { b.w.fkChecks = on })
 		}
-		unknown := afterDefault && b.w.oceanBase
 		if _, ok := a.Value.(*ast.DefaultExpr); ok {
-			afterDefault = true
+			besideDefault = true
 		}
-		if a.Column == nil {
-			continue
-		}
-		name := strings.ToLower(a.Column.Column)
-		switch {
-		case strings.HasPrefix(name, "@@global."), strings.HasPrefix(name, "@@persist"):
-			continue
-		case strings.HasPrefix(name, "@@session."), strings.HasPrefix(name, "@@local."):
-			name = name[strings.IndexByte(name, '.')+1:]
-		case strings.HasPrefix(name, "@@"):
-			name = name[2:]
-		case global:
-			continue
-		}
-		if name != "foreign_key_checks" {
-			continue
-		}
-		on := review.SwitchUnknown
-		switch x := a.Value.(type) {
-		case *ast.IntLit:
-			on = review.SwitchOff
-			if x.Value != 0 {
-				on = review.SwitchOn
-			}
-		case *ast.BoolLit:
-			on = review.SwitchOff
-			if x.Value {
-				on = review.SwitchOn
-			}
-		}
-		if unknown {
-			on = review.SwitchUnknown
-		}
-		b.Session(func() { b.w.fkChecks = on })
 	}
 	return true
+}
+
+// sessionVariable returns the variable of the session an assignment sets, in
+// lower case, "" for a global one or none.
+func sessionVariable(a *ast.Assignment) string {
+	if a.Column == nil {
+		return ""
+	}
+	name := strings.ToLower(a.Column.Column)
+	if scoped, ok := strings.CutPrefix(name, "@@"); ok {
+		for _, prefix := range []string{"session.", "local."} {
+			scoped = strings.TrimPrefix(scoped, prefix)
+		}
+		if strings.Contains(scoped, ".") {
+			return ""
+		}
+		return scoped
+	}
+	switch strings.ToUpper(a.Scope) {
+	case "GLOBAL", "PERSIST", "PERSIST_ONLY":
+		return ""
+	}
+	return name
+}
+
+// setSwitch reads the value foreign_key_checks is set to.
+func setSwitch(value ast.ExprNode) review.Switch {
+	word := ""
+	switch x := value.(type) {
+	case *ast.IntLit:
+		if x.Value != 0 {
+			return review.SwitchOn
+		}
+		return review.SwitchOff
+	case *ast.BoolLit:
+		if x.Value {
+			return review.SwitchOn
+		}
+		return review.SwitchOff
+	case *ast.StringLit:
+		word = x.Value
+	case *ast.ColumnRef:
+		if x.Table == "" {
+			word = x.Column
+		}
+	}
+	switch strings.ToLower(word) {
+	case "on", "true", "1":
+		return review.SwitchOn
+	case "off", "false", "0":
+		return review.SwitchOff
+	}
+	return review.SwitchUnknown
 }

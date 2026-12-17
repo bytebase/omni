@@ -167,6 +167,9 @@ func (c *Catalog) dropIndex(stmt *nodes.DropIndexStmt) error {
 		return errNoSuchTable(db.Name, tableName)
 	}
 
+	if indexServesFK(tbl, stmt.Name) {
+		return errColumnUsedInFK(stmt.Name)
+	}
 	// Find and remove index.
 	key := toLower(stmt.Name)
 	found := false

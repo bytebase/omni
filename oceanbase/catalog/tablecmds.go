@@ -795,6 +795,7 @@ func buildPartitionInfoWithSubpartOffset(tbl *Table, pc *nodes.PartitionClause, 
 		pi.Columns = pc.Columns
 		if len(pi.Columns) == 0 {
 			pi.Columns = primaryKeyColumns(tbl)
+			pi.byPrimaryKey = true
 		}
 		pi.Algorithm = pc.Algorithm
 	}
@@ -1756,8 +1757,7 @@ func indexNameExists(tbl *Table, name string) bool {
 
 // validateIndexColumns checks a key's parts against tbl.
 //
-// A key names columns the table has: 1072 otherwise, in a key part's expression too,
-// unless a later ADD COLUMN of the same ALTER TABLE adds it (tbl.addedLater). A
+// A key names columns the table has: 1072 otherwise, in a key part's expression too. A
 // FULLTEXT key's columns are CHAR, VARCHAR or TEXT (1283). Each part is checked in
 // order, so FULLTEXT (int_col, missing) is 1283 and FULLTEXT (missing, int_col) 1072
 // (TestOracle_OceanBaseKeyColumns).
@@ -1771,9 +1771,6 @@ func validateIndexColumns(tbl *Table, idxCols []*IndexColumn, fulltext, spatial 
 		}
 		col := tbl.GetColumn(ic.Name)
 		if col == nil {
-			if tbl.addedLater[toLower(ic.Name)] {
-				continue
-			}
 			return errKeyColumnNotExist(ic.Name)
 		}
 		if fulltext {
@@ -1788,7 +1785,7 @@ func validateIndexColumns(tbl *Table, idxCols []*IndexColumn, fulltext, spatial 
 			continue
 		}
 		if !fulltext && isTextBlobType(col.DataType) && ic.Length == 0 {
-			return &Error{Code: 1170, SQLState: "42000", Message: "BLOB/TEXT column used in key specification without a key length"}
+			return &Error{Code: 1167, SQLState: "42000", Message: fmt.Sprintf("The used storage engine can't index column '%s'", ic.Name)}
 		}
 		if ic.Length > 0 {
 			if maxLen, ok := fixedLengthStringColumnLimit(col); ok && ic.Length > maxLen {
@@ -1823,7 +1820,7 @@ func missingExprColumn(tbl *Table, expr nodes.ExprNode) string {
 		if missing != "" {
 			return false
 		}
-		if ref, ok := n.(*nodes.ColumnRef); ok && ref.Table == "" && tbl.GetColumn(ref.Column) == nil && !tbl.addedLater[toLower(ref.Column)] {
+		if ref, ok := n.(*nodes.ColumnRef); ok && ref.Table == "" && tbl.GetColumn(ref.Column) == nil {
 			missing = ref.Column
 		}
 		return missing == ""
@@ -2668,7 +2665,7 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 	// A table copied onto its own name is 1066, before the source is looked up (1146)
 	// and before the name (1050).
 	if srcDB == db && toLower(stmt.Like.Name) == key {
-		return errNotUniqueTable(tableName)
+		return errNotUniqueTable(strings.ToLower(tableName))
 	}
 	srcTbl := srcDB.GetTable(stmt.Like.Name)
 	if srcTbl == nil {

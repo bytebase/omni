@@ -53,21 +53,6 @@ func TestFindingCodes(t *testing.T) {
 	runCodeCases(t, Review, []codeCase{
 		{review.Syntax, "SELEC 1;", review.Change{}, shopTarget, codes(review.SyntaxError)},
 
-		{review.WalkThrough, "ALTER TABLE nosuch ADD COLUMN b int;", review.Change{}, walkTarget, codes(review.ObjectNotFound)},
-		{review.WalkThrough, "ALTER TABLE t DROP COLUMN zz;", review.Change{}, walkTarget, codes(review.ObjectNotFound)},
-		{review.WalkThrough, "CREATE TABLE t (a int);", review.Change{}, walkTarget, codes(review.NameTaken)},
-		{review.WalkThrough, "ALTER TABLE t ADD PRIMARY KEY (a);", review.Change{}, walkTarget, codes(review.NameTaken)},
-		{review.WalkThrough, "CREATE TABLE x (a int PRIMARY KEY, b int, PRIMARY KEY (b));", review.Change{}, walkTarget, codes(review.NameTaken)},
-		{review.WalkThrough, "ALTER TABLE v ADD COLUMN b int;", review.Change{}, walkTarget, codes(review.WrongObjectKind)},
-		// The message says the view is no table that exists.
-		{review.WalkThrough, "DROP TABLE v;", review.Change{}, walkTarget, codes(review.WrongObjectKind)},
-		{review.WalkThrough, "ALTER TABLE t ADD COLUMN b int, ADD COLUMN b int;", review.Change{}, walkTarget, codes(review.DuplicateName)},
-		{review.WalkThrough, "CREATE TABLE x (a int, a int);", review.Change{}, walkTarget, codes(review.DuplicateName)},
-		{review.WalkThrough, "DROP DATABASE shop;\nDROP VIEW IF EXISTS v;", review.Change{}, walkTarget, codes(review.NoCurrentSchema)},
-		{review.WalkThrough, "CREATE TABLE " + strings.Repeat("x", 65) + " (a int);", review.Change{}, walkTarget, codes(review.NameTooLong)},
-		{review.WalkThrough, "CREATE INDEX `PRIMARY` ON nokey (a);", review.Change{}, walkTarget, codes(review.ReservedName)},
-		{review.WalkThrough, "RENAME TABLE v TO other.v;", review.Change{}, walkTarget, codes(review.UnsupportedForm)},
-
 		{review.OnlineMigration, "-- gh-ost = {\"no-such-flag\":\"1\"}\nALTER TABLE plain ADD COLUMN m INT;", ghost, shopTarget, codes(review.DirectiveInvalid)},
 		{review.OnlineMigration, "CREATE INDEX i ON t (n);", ghost, shopTarget, codes(review.UnsupportedChange)},
 		{review.OnlineMigration, "ALTER TABLE pv ADD COLUMN m INT;", ghost, shopTarget, codes(review.UnsupportedChange)},
@@ -111,6 +96,21 @@ func TestFindingCodes(t *testing.T) {
 	})
 	// ReviewOceanBase reports the request for a prior backup itself.
 	runCodeCases(t, ReviewOceanBase, []codeCase{
+		{review.WalkThrough, "ALTER TABLE nosuch ADD COLUMN b int;", review.Change{}, walkTarget, codes(review.ObjectNotFound)},
+		{review.WalkThrough, "ALTER TABLE t DROP COLUMN zz;", review.Change{}, walkTarget, codes(review.ObjectNotFound)},
+		{review.WalkThrough, "CREATE TABLE t (a int);", review.Change{}, walkTarget, codes(review.NameTaken)},
+		{review.WalkThrough, "CREATE TABLE x (a int PRIMARY KEY);\nALTER TABLE x ADD PRIMARY KEY (a);", review.Change{}, walkTarget, codes(review.NameTaken)},
+		{review.WalkThrough, "CREATE TABLE x (a int PRIMARY KEY, b int, PRIMARY KEY (b));", review.Change{}, walkTarget, codes(review.DuplicateName)},
+		{review.WalkThrough, "ALTER TABLE v ADD COLUMN b int;", review.Change{}, walkTarget, codes(review.WrongObjectKind)},
+		{review.WalkThrough, "DROP TABLE v;", review.Change{}, walkTarget, codes(review.WrongObjectKind)},
+		{review.WalkThrough, "ALTER TABLE t ADD COLUMN b int, ADD COLUMN b int;", review.Change{}, walkTarget, codes(review.DuplicateName)},
+		{review.WalkThrough, "CREATE TABLE x (a int, a int);", review.Change{}, walkTarget, codes(review.DuplicateName)},
+		{review.WalkThrough, "DROP DATABASE shop;\nDROP VIEW IF EXISTS v;", review.Change{}, walkTarget, codes(review.NoCurrentSchema)},
+		{review.WalkThrough, "CREATE TABLE " + strings.Repeat("x", 65) + " (a int);", review.Change{}, walkTarget, codes(review.NameTooLong)},
+		{review.WalkThrough, "CREATE SEQUENCE " + strings.Repeat("x", 129) + ";", review.Change{}, walkTarget, codes(review.NameTooLong)},
+		{review.WalkThrough, "CREATE SEQUENCE s INCREMENT BY 0;", review.Change{}, walkTarget, codes(review.UnsupportedForm)},
+		{review.WalkThrough, "CREATE TABLE x (a int, KEY `PRIMARY` (a));", review.Change{}, walkTarget, codes(review.ReservedName)},
+		{review.WalkThrough, "ALTER TABLE t ADD COLUMN b int DEFAULT 'x';", review.Change{}, walkTarget, codes(review.UnsupportedForm)},
 		{review.PriorBackup, "UPDATE t SET n = 1 WHERE id = 1;", backup, shopTarget, codes(review.PriorBackupUnsupported)},
 	})
 }
@@ -121,7 +121,7 @@ func TestFindingCodes(t *testing.T) {
 func TestFindingCodesAcrossTargets(t *testing.T) {
 	noView := walkSchema()
 	noView.Schemas[0].Views = nil
-	result, err := Review(context.Background(), "DROP TABLE v;", review.Options{Rules: []review.Rule{review.WalkThrough}},
+	result, err := ReviewOceanBase(context.Background(), "DROP TABLE v;", review.Options{Rules: []review.Rule{review.WalkThrough}},
 		[]review.Target{{Schema: noView}, {Schema: walkSchema()}, {Schema: noView}})
 	if err != nil {
 		t.Fatalf("Review: %v", err)

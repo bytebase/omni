@@ -900,8 +900,15 @@ func (p *Parser) parseReferenceDefinition(start int) (*nodes.ColumnConstraint, e
 		constr.Match = m
 	}
 
-	// ON DELETE / ON UPDATE
-	for p.cur.Type == kwON {
+	// ON DELETE / ON UPDATE, and a CHECK, which OceanBase reads here and
+	// ignores (4.3.5.6 takes a INT REFERENCES p (id) CHECK (nosuch > 0)).
+	for p.cur.Type == kwON || p.cur.Type == kwCHECK {
+		if p.cur.Type == kwCHECK {
+			if _, err := p.parseColumnCheckConstraint(p.cur.Loc); err != nil {
+				return nil, err
+			}
+			continue
+		}
 		p.advance()
 		if _, ok := p.match(kwDELETE); ok {
 			act, err := p.parseReferenceAction()

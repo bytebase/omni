@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	nodes "github.com/bytebase/omni/oceanbase/ast"
@@ -255,21 +256,23 @@ func validateNewIndexCoversPartitioning(tbl *Table, idx *Index) error {
 	return err
 }
 
-// renamePartitionKeyColumn follows a column rename in the partitioning's key columns,
-// as the catalog follows it in the indexes. 4.3.5.6 takes ALTER TABLE ... CHANGE of a
-// partitioning column to a new name.
+// renamePartitionKeyColumn follows a column rename in the columns the partitioning
+// lists, as the catalog follows it in the indexes: 4.3.5.6 takes ALTER TABLE ...
+// CHANGE of a partitioning column to a new name.
 func renamePartitionKeyColumn(tbl *Table, oldName, newName string) {
-	if tbl.Partitioning == nil || len(tbl.Partitioning.keyColumns) == 0 {
+	pi := tbl.Partitioning
+	if pi == nil {
 		return
 	}
-	cols := make([]string, len(tbl.Partitioning.keyColumns))
-	for i, name := range tbl.Partitioning.keyColumns {
-		if toLower(name) == toLower(oldName) {
-			name = newName
+	for _, list := range []*[]string{&pi.keyColumns, &pi.Columns, &pi.SubColumns} {
+		cols := slices.Clone(*list)
+		for i, name := range cols {
+			if toLower(name) == toLower(oldName) {
+				cols[i] = newName
+			}
 		}
-		cols[i] = name
+		*list = cols
 	}
-	tbl.Partitioning.keyColumns = cols
 }
 
 // checkPartitionNames refuses a partitioning that names a column tbl lacks, or a

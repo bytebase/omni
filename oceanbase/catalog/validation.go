@@ -92,7 +92,7 @@ func validateColumnDefSemanticsMode(colDef *nodes.ColumnDef, isView bool) error 
 		return errInvalidDefault(colDef.Name)
 	}
 	if colDef.Generated != nil {
-		if err := validateGeneratedExpr(colDef.Name, colDef.Generated.Expr); err != nil {
+		if err := validateGeneratedExpr(colDef.Generated.Expr); err != nil {
 			return err
 		}
 		if !colDef.Generated.Stored && columnDefHasPrimaryKey(colDef) {
@@ -185,7 +185,7 @@ func columnDefNullable(colDef *nodes.ColumnDef) bool {
 	return nullable
 }
 
-func validateGeneratedExpr(colName string, expr nodes.ExprNode) error {
+func validateGeneratedExpr(expr nodes.ExprNode) error {
 	var invalid bool
 	nodes.Inspect(expr, func(n nodes.Node) bool {
 		if invalid {
@@ -204,13 +204,13 @@ func validateGeneratedExpr(colName string, expr nodes.ExprNode) error {
 		return !invalid
 	})
 	if invalid {
-		return &Error{Code: 3763, SQLState: "HY000", Message: "Expression of generated column '" + colName + "' contains a disallowed function"}
+		return &Error{Code: 3102, SQLState: "HY000", Message: "Expression of generated column contains a disallowed function"}
 	}
 	return nil
 }
 
 func errPrimaryKeyOnGeneratedColumn(colName string) error {
-	return &Error{Code: 3106, SQLState: "HY000", Message: "Defining a virtual generated column as primary key is not supported"}
+	return &Error{Code: 3106, SQLState: "HY000", Message: "'Defining a generated column as primary key' is not supported for generated columns."}
 }
 
 func validatePrimaryKeyColumns(tbl *Table, cols []string) error {

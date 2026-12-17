@@ -109,6 +109,10 @@ func LoadSQL(sql string) (*Catalog, error) {
 func (c *Catalog) execSet(stmt *nodes.SetStmt) error {
 	for _, asgn := range stmt.Assignments {
 		varName := normalizeSetVariableName(asgn.Column)
+		if setsGlobal(asgn) && varName != "sql_generate_invisible_primary_key" && varName != "show_gipk_in_create_table_and_information_schema" {
+			// Only later sessions take it.
+			continue
+		}
 		switch varName {
 		case "foreign_key_checks":
 			if v, ok := parseSetBool(asgn.Value); ok {
@@ -152,6 +156,20 @@ func (c *Catalog) execSet(stmt *nodes.SetStmt) error {
 		}
 	}
 	return nil
+}
+
+// setsGlobal reports whether an assignment sets a global variable. Each has a
+// scope of its own.
+func setsGlobal(asgn *nodes.Assignment) bool {
+	switch strings.ToUpper(asgn.Scope) {
+	case "GLOBAL", "PERSIST", "PERSIST_ONLY":
+		return true
+	}
+	name := ""
+	if asgn.Column != nil {
+		name = toLower(asgn.Column.Column)
+	}
+	return strings.HasPrefix(name, "@@global.") || strings.HasPrefix(name, "@@persist")
 }
 
 func normalizeSetVariableName(col *nodes.ColumnRef) string {

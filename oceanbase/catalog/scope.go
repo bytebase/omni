@@ -15,6 +15,7 @@ type rteColKey struct {
 // analyzerScope wraps scope.Scope and adds analyzer-specific features:
 // parent chain for correlated subqueries, and rteIdx mapping.
 type analyzerScope struct {
+	clause      string // the clause being analyzed, as OceanBase's 1054 names it; "" is the field list
 	base        *scope.Scope
 	rteMap      []int       // parallel to base entries: entry index -> RTE index in Query.RangeTable
 	rteEntryIdx map[int]int // RTE index -> entry index in base
@@ -196,6 +197,28 @@ func (s *analyzerScope) unsure(err error) error {
 		return fmt.Errorf("%v (a derived column's name is not known)", err)
 	}
 	return err
+}
+
+// noSuchColumn is the 1054 for a column, as written, in the clause being
+// analyzed.
+func (s *analyzerScope) noSuchColumn(name string) error {
+	return errNoSuchColumn(name, s.clauseName())
+}
+
+func (s *analyzerScope) clauseName() string {
+	if s.clause == "" {
+		return "field list"
+	}
+	return s.clause
+}
+
+// noSuchQualifier is the error for a column of a table the query does not
+// read: 1109 in a query that reads none.
+func (s *analyzerScope) noSuchQualifier(table, column string) error {
+	if len(s.quals) == 0 {
+		return errUnknownTableInFieldList(table)
+	}
+	return s.noSuchColumn(table + "." + column)
 }
 
 // selectAliases maps the names of the select list's items to them, the first of
@@ -423,6 +446,10 @@ func (s *analyzerScope) resolveQualifiedRefFull(catalog, schema, tableName, colN
 		return &VarExprQ{RangeIdx: rteIdx, AttNum: attNum, LevelsUp: levelsUp}, nil
 	}
 
+	qualName := tableName
+	if schema != "" {
+		qualName = schema + "." + tableName
+	}
 	for cur, levelsUp := s, 0; cur != nil; cur, levelsUp = cur.parent, levelsUp+1 {
 		var matches []rteQualifier
 		for _, q := range cur.quals {
@@ -444,7 +471,7 @@ func (s *analyzerScope) resolveQualifiedRefFull(catalog, schema, tableName, colN
 			return nil, s.unsure(&Error{
 				Code:     1052,
 				SQLState: "23000",
-				Message:  fmt.Sprintf("Column '%s' in field list is ambiguous", colName),
+				Message:  fmt.Sprintf("Column '%s' in %s is ambiguous", colName, s.clauseName()),
 			})
 		}
 		if len(matches) == 1 {
@@ -458,15 +485,11 @@ func (s *analyzerScope) resolveQualifiedRefFull(catalog, schema, tableName, colN
 					return &VarExprQ{RangeIdx: m.rteIdx, AttNum: j + 1, LevelsUp: levelsUp}, nil
 				}
 			}
-			return nil, s.unsure(errNoSuchColumn(colName, "field list"))
+			return nil, s.unsure(s.noSuchColumn(qualName + "." + colName))
 		}
 	}
 
-	qualName := tableName
-	if schema != "" {
-		qualName = schema + "." + tableName
-	}
-	return nil, s.unsure(errUnknownTableInFieldList(qualName))
+	return nil, s.unsure(s.noSuchQualifier(qualName, colName))
 }
 
 func (s *analyzerScope) add(name string, rteIdx int, columns []*Column) {
@@ -505,10 +528,10 @@ func (s *analyzerScope) resolveColumn(colName string) (int, int, error) {
 			return 0, 0, &Error{
 				Code:     1052,
 				SQLState: "23000",
-				Message:  fmt.Sprintf("Column '%s' in field list is ambiguous", colName),
+				Message:  fmt.Sprintf("Column '%s' in %s is ambiguous", colName, s.clauseName()),
 			}
 		}
-		return 0, 0, errNoSuchColumn(colName, "field list")
+		return 0, 0, s.noSuchColumn(colName)
 	}
 	return s.rteMap[entryIdx], pos, nil
 }
@@ -522,13 +545,13 @@ func (s *analyzerScope) resolveQualifiedColumn(tableName, colName string) (int, 
 			return 0, 0, &Error{
 				Code:     1052,
 				SQLState: "23000",
-				Message:  fmt.Sprintf("Column '%s' in field list is ambiguous", colName),
+				Message:  fmt.Sprintf("Column '%s' in %s is ambiguous", colName, s.clauseName()),
 			}
 		}
 		if strings.Contains(err.Error(), "unknown table") {
-			return 0, 0, errUnknownTableInFieldList(tableName)
+			return 0, 0, s.noSuchQualifier(tableName, colName)
 		}
-		return 0, 0, errNoSuchColumn(colName, "field list")
+		return 0, 0, s.noSuchColumn(tableName + "." + colName)
 	}
 	return s.rteMap[entryIdx], pos, nil
 }

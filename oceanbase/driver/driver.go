@@ -88,6 +88,12 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 	}, nil
 }
 
+// OpenDB returns a driver for database over db, such as a test's recorded
+// connection, which stays the caller's to close.
+func OpenDB(db *sql.DB, database string) *Driver {
+	return &Driver{db: db, databaseName: database}
+}
+
 func connConfig(cfg driver.Config) (*gomysql.Config, error) {
 	if cfg.User == "" {
 		return nil, errors.New("user must be set")

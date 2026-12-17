@@ -37,13 +37,6 @@ type Table struct {
 	ColumnGroups     ColumnGroups // WITH COLUMN GROUP (...), and what ALTER TABLE adds and drops
 	SkipDump         bool
 
-	// droppedByCleanup tracks indexes auto-removed by DROP COLUMN cleanup
-	// during multi-command ALTER TABLE. This allows a subsequent explicit
-	// DROP INDEX in the same ALTER to succeed (matching MySQL 8.0 behavior).
-	droppedByCleanup map[string]bool
-	// addedLater holds, while an ALTER TABLE runs, the lowered names of the columns
-	// it adds or renames to, which a key earlier in the statement may name.
-	addedLater map[string]bool
 	// nextColumnID tracks OceanBase's monotonic column ID allocator (starting at
 	// OB_APP_MIN_COLUMN_ID = 16) for functional-index hidden columns SYS_NC<id>$.
 	nextColumnID int
@@ -84,6 +77,8 @@ type PartitionInfo struct {
 	// which every unique key must include (partition_key_coverage.go). Empty when the
 	// catalog cannot tell them, which skips the check.
 	keyColumns []string
+	// byPrimaryKey is true for KEY (), which names no column of its own.
+	byPrimaryKey bool
 	// SubPartTemplate is OceanBase's SUBPARTITION TEMPLATE, kept after CREATE because
 	// a partition ALTER TABLE ... ADD PARTITION adds later without subpartitions of its
 	// own takes the template's. SUBPARTITIONS N is a template of p0 ... p<N-1> on

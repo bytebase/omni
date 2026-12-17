@@ -5,39 +5,32 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/oceanbase/ast"
-	obcatalog "github.com/bytebase/omni/oceanbase/catalog"
+	"github.com/bytebase/omni/oceanbase/catalog"
 	"github.com/bytebase/omni/review"
 )
 
-// spaceSequence names a sequence's name for its length limit; the ledger keeps
-// no sequence.
-const spaceSequence = "sequence"
-
 // sequence lowers CREATE, ALTER or DROP SEQUENCE, false for OceanBase's other
-// objects, which the walk does not follow. A sequence's name is apart from
-// every name the walk keeps, and Bytebase's OceanBase sync reads no sequence,
+// objects, which the walk does not follow. Bytebase's sync reads no sequence,
 // so the walk holds a sequence statement only to what OceanBase refuses of it
-// whatever the database holds (obcatalog.CheckSequenceStatement), and goes on
+// whatever the database holds (catalog.CheckSequenceStatement), and goes on
 // past it.
 func (b *builder) sequence(v *ast.ObjectDDLStmt) bool {
-	if !strings.HasSuffix(v.Action, " SEQUENCE") {
+	if !isSequence(v) {
 		return false
 	}
-	rng := b.anchor()
-	if b.tooLong(spaceSequence, v.Name, rng) {
-		return true
+	var refusal *catalog.Error
+	if errors.As(catalog.CheckSequenceStatement(v), &refusal) {
+		code := review.UnsupportedForm
+		if refusal.Code == 1059 {
+			code = review.NameTooLong
+		}
+		b.fail(b.anchor(), nil, code, refused(refusal))
 	}
-	var refusal *obcatalog.Error
-	if !errors.As(obcatalog.CheckSequenceStatement(v), &refusal) {
-		return true
-	}
-	code, message := review.UnsupportedForm, refusal.Message
-	switch refusal.Code {
-	case 1059:
-		code = review.NameTooLong
-	case 1149:
-		message = "only ALTER SEQUENCE takes RESTART"
-	}
-	b.fail(rng, nil, code, "Sequence "+review.Code(ident(v.Name))+": "+message+".")
 	return true
+}
+
+// isSequence reports whether a statement creates, alters or drops a sequence.
+func isSequence(n ast.Node) bool {
+	v, ok := n.(*ast.ObjectDDLStmt)
+	return ok && strings.HasSuffix(v.Action, " SEQUENCE")
 }

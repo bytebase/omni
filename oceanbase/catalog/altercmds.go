@@ -1,7 +1,9 @@
 package catalog
 
 import (
+	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -15,6 +17,9 @@ import (
 // ALTER TABLE a PARTITION BY RANGE() back as `partition by range() size
 // ('2048MB')` (TestSimulationCausesOracle).
 const defaultAutoSplitSize = "2048MB"
+
+// splitSize matches the sizes SIZE takes.
+var splitSize = regexp.MustCompile(`(?i)^\s*\d+([KMGTP]?B?)$`)
 
 func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	if err := rejectRemoteRef(stmt.Table); err != nil {
@@ -38,7 +43,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	// answers 1064 for it on a table or a view and 1146 on a missing name
 	// (testdata/simulate.tsv, rule range_partition_option+opt_partitions).
 	if rp := alterRepartition(stmt.Commands); rp != nil && rp.Type == nodes.PartitionRange && rp.Expr == nil && len(rp.Columns) == 0 && rp.NumParts != 0 && (tbl != nil || db.Views[key] != nil) {
-		return &Error{Code: 1064, SQLState: "42000", Message: "PARTITIONS cannot be given to an automatic range partitioning"}
+		return &Error{Code: 1064, SQLState: "42000", Message: "Wrong number of partitions defined, mismatch with previous setting"}
 	}
 	if tbl == nil {
 		if v := db.Views[key]; v != nil {
@@ -114,10 +119,9 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 
 // alterTableCommands runs the commands of an ALTER TABLE on tbl, found under key in db.
 func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt *nodes.AlterTableStmt) error {
-	// A key may name a column a later ADD COLUMN of the statement adds: OceanBase takes
-	// ADD KEY (n), ADD n INT.
-	tbl.addedLater = statementAddedColumns(stmt.Commands)
-	defer func() { tbl.addedLater = nil }()
+	if err := checkTogether(tbl, stmt.Commands); err != nil {
+		return err
+	}
 	checksGone, err := checksDroppedWithColumns(tbl, stmt.Commands)
 	if err != nil {
 		return err
@@ -139,15 +143,21 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 	logs, known := cloneBoolMap(db.MaterializedViewLogs), cloneBoolMap(db.MaterializedViewLogsKnown)
 	origKey := key
 
-	for _, cmd := range stmt.Commands {
+	commands, err := alterOrder(tbl, stmt.Commands)
+	if err != nil {
+		return err
+	}
+	for _, cmd := range commands {
 		if err := c.execAlterCmd(db, tbl, cmd); err != nil {
+			var refusal *Error
+			if errors.As(err, &refusal) {
+				refusal.Message = strings.ReplaceAll(refusal.Message, standIn, "")
+			}
 			undoAlter(db, origKey, tbl, snapshot, logs, known)
 			return err
 		}
 	}
 	dropChecks(tbl, checksGone)
-	// Clear transient cleanup tracking after successful multi-command ALTER.
-	tbl.droppedByCleanup = nil
 	return nil
 }
 
@@ -185,19 +195,19 @@ func (c *Catalog) execAlterCmd(db *Database, tbl *Table, cmd *nodes.AlterTableCm
 		// generated_column_attribute/ID_INTNUM). A column's id is given when it
 		// is created and never altered.
 		if alterCarriesColumnID(cmd) {
-			return &Error{Code: 1064, SQLState: "42000", Message: "a column id cannot be altered"}
+			return &Error{Code: 1064, SQLState: "42000", Message: "Parse error"}
 		}
 		return c.alterAddColumn(tbl, cmd)
 	case nodes.ATDropColumn:
 		return c.alterDropColumn(tbl, cmd)
 	case nodes.ATModifyColumn:
 		if alterCarriesColumnID(cmd) {
-			return &Error{Code: 1064, SQLState: "42000", Message: "a column id cannot be altered"}
+			return &Error{Code: 1064, SQLState: "42000", Message: "Parse error"}
 		}
 		return c.alterModifyColumn(tbl, cmd)
 	case nodes.ATChangeColumn:
 		if alterCarriesColumnID(cmd) {
-			return &Error{Code: 1064, SQLState: "42000", Message: "a column id cannot be altered"}
+			return &Error{Code: 1064, SQLState: "42000", Message: "Parse error"}
 		}
 		return c.alterChangeColumn(tbl, cmd)
 	case nodes.ATAddIndex, nodes.ATAddConstraint:
@@ -251,7 +261,7 @@ func (c *Catalog) execAlterCmd(db *Database, tbl *Table, cmd *nodes.AlterTableCm
 	case nodes.ATAlterIndexStorageCachePolicy:
 		// OceanBase parses the policy and refuses it outside shared storage,
 		// which is what checkIndexOptions records for the same option: 1235.
-		return errNotSupported("storage cache policy")
+		return errNotSupported("storage cache policy is not supported in shared storage mode")
 	case nodes.ATAlterIndexParallel:
 		// Parallelism itself is not modeled, but the index the statement names
 		// must exist: the server answers 1176 when it does not.
@@ -299,24 +309,12 @@ func (c *Catalog) execAlterCmd(db *Database, tbl *Table, cmd *nodes.AlterTableCm
 	case nodes.ATRefresh:
 		// REFRESH refreshes an external table's metadata. This catalog models no
 		// external table, so an ordinary one is a 1210 to the server.
-		return &Error{Code: 1210, SQLState: "HY000", Message: "Incorrect arguments to REFRESH"}
+		return &Error{Code: 1210, SQLState: "HY000", Message: "Invalid argument"}
 	case nodes.ATPartitionBy:
-		// OceanBase parses a repartition that carries a SIZE ('size') and then
-		// refuses it: the pinned server answers 1064 on a table that exists
-		// (testdata/simulate.tsv, rule opt_auto_split_tablet_size_option). A
-		// table's tablet size is set when the table is created. The rest of the
-		// clause is parsed and not kept, as it was before.
-		// RANGE () SIZE ('s') and RANGE (expr) SIZE ('s') (PARTITION ...) are the
-		// two forms the server refuses with 1064; RANGE (expr) SIZE ('s') with no
-		// partition list reaches the executor and answers 1235, which is the gap
-		// this row records.
-		if pb := cmd.PartitionBy; pb != nil && pb.SplitSize != "" {
-			if len(pb.Partitions) > 0 || (pb.Expr == nil && len(pb.Columns) == 0) {
-				return &Error{Code: 1064, SQLState: "42000", Message: "SIZE cannot be altered"}
-			}
-			// RANGE (expr) SIZE ('s') with no partition list reaches the executor,
-			// which answers 1235 rather than the parser's 1064.
-			return errNotSupported("auto split tablet size")
+		// SIZE takes digits and a unit, and the server reads any other text as a
+		// statement it cannot run.
+		if pb := cmd.PartitionBy; pb != nil && pb.SplitSize != "" && !splitSize.MatchString(pb.SplitSize) {
+			return &Error{Code: 1064, SQLState: "42000", Message: "Parse error"}
 		}
 		return nil
 	case nodes.ATRemovePartitioning:
@@ -371,11 +369,11 @@ func alterCarriesColumnID(cmd *nodes.AlterTableCmd) bool {
 
 // alterAddColumn adds a new column to the table.
 func (c *Catalog) alterAddColumn(tbl *Table, cmd *nodes.AlterTableCmd) error {
-	// lob_storage_clause follows the ADD's column list, and the pinned server
-	// parses it and refuses to run it: 1210 on a table that exists
-	// (testdata/simulate.tsv, rule
-	// alter_column_option/ADD_(_column_definition_list_)_lob_storage_clause).
-	if cmd.LobStorage != nil {
+	// lob_storage_clause follows the ADD's column list: the pinned server takes it
+	// on an added JSON column and answers 1210 on any other.
+	if lob := cmd.LobStorage; lob != nil && !slices.ContainsFunc(cmd.Columns, func(col *nodes.ColumnDef) bool {
+		return strings.EqualFold(col.Name, lob.Column) && col.TypeName != nil && strings.EqualFold(col.TypeName.Name, "json")
+	}) {
 		return &Error{Code: 1210, SQLState: "HY000", Message: "Invalid argument"}
 	}
 	// Handle multi-column parenthesized form: ADD (col1 INT, col2 INT, ...)
@@ -515,11 +513,8 @@ func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd) error {
 		return errCantRemoveAllFields()
 	}
 
-	// Check if column is referenced by a generated column expression.
-	for _, col := range tbl.Columns {
-		if col.Generated != nil && generatedExprReferencesColumn(col.Generated.Expr, cmd.Name) {
-			return errDependentByGeneratedColumn(cmd.Name, col.Name, tbl.Name)
-		}
+	if err := checkReadByGeneratedColumn(tbl, cmd.Name); err != nil {
+		return err
 	}
 
 	// Check if column is referenced by a foreign key constraint.
@@ -563,11 +558,6 @@ func cleanupIndexesForDroppedColumn(tbl *Table, colName string) {
 			// Index has no columns left — remove it.
 			nameKey := toLower(idx.Name)
 			removedIndexNames[nameKey] = true
-			// Track for multi-command ALTER so explicit DROP INDEX succeeds.
-			if tbl.droppedByCleanup == nil {
-				tbl.droppedByCleanup = make(map[string]bool)
-			}
-			tbl.droppedByCleanup[nameKey] = true
 			continue
 		}
 		idx.Columns = newCols
@@ -636,23 +626,19 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 		}
 	}
 
-	// The column a BEFORE names is looked up before anything is replaced or
-	// removed: an ALTER that fails must leave the table as it was. Naming the
-	// column being replaced is no target, since it is the one that goes.
-	if cmd.Before != "" {
-		if toLower(cmd.Before) == oldKey {
-			return errNoSuchColumn(cmd.Before, tbl.Name)
-		}
-		if _, ok := tbl.colByName[toLower(cmd.Before)]; !ok {
-			return errNoSuchColumn(cmd.Before, tbl.Name)
-		}
-	}
-	if cmd.After != "" {
-		if toLower(cmd.After) == oldKey {
-			return errNoSuchColumn(cmd.After, tbl.Name)
-		}
-		if _, ok := tbl.colByName[toLower(cmd.After)]; !ok {
-			return errNoSuchColumn(cmd.After, tbl.Name)
+	// The column an AFTER or BEFORE names is looked up before anything is
+	// replaced, as an ALTER that fails leaves the table as it was. The column
+	// itself, by either name, leaves it in place.
+	after, before := cmd.After, cmd.Before
+	for _, beside := range []*string{&after, &before} {
+		switch key := toLower(*beside); {
+		case key == "":
+		case key == oldKey || key == newKey:
+			*beside = ""
+		default:
+			if _, ok := tbl.colByName[key]; !ok {
+				return errNoSuchColumn(*beside, tbl.Name)
+			}
 		}
 	}
 
@@ -671,6 +657,9 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	if col.AutoIncrement && tableHasOtherAutoIncrementColumn(tbl, oldName) {
 		return errIncorrectAutoIncrementDefinition()
 	}
+	if containsFold(primaryKeyColumns(tbl), oldName) {
+		col.Nullable = false
+	}
 	col.Position = idx + 1
 	tbl.Columns[idx] = col
 
@@ -683,10 +672,10 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	}
 
 	// Handle repositioning.
-	if cmd.First || cmd.After != "" || cmd.Before != "" {
+	if cmd.First || after != "" || before != "" {
 		tbl.Columns = append(tbl.Columns[:idx], tbl.Columns[idx+1:]...)
 		rebuildColIndex(tbl)
-		if err := insertColumn(tbl, col, cmd.First, cmd.After, cmd.Before); err != nil {
+		if err := insertColumn(tbl, col, cmd.First, after, before); err != nil {
 			return err
 		}
 	} else {
@@ -971,6 +960,9 @@ func (c *Catalog) alterDropIndex(tbl *Table, cmd *nodes.AlterTableCmd) error {
 	key := toLower(name)
 
 	found := false
+	if indexServesFK(tbl, name) {
+		return errColumnUsedInFK(name)
+	}
 	for i, idx := range tbl.Indexes {
 		if toLower(idx.Name) == key {
 			tbl.Indexes = append(tbl.Indexes[:i], tbl.Indexes[i+1:]...)
@@ -980,11 +972,6 @@ func (c *Catalog) alterDropIndex(tbl *Table, cmd *nodes.AlterTableCmd) error {
 	}
 	if !found {
 		if cmd.IfExists {
-			return nil
-		}
-		// If the index was auto-removed by DROP COLUMN cleanup in this
-		// multi-command ALTER, treat as success (matches MySQL 8.0 behavior).
-		if tbl.droppedByCleanup[key] {
 			return nil
 		}
 		return errCantDropKey(name)
@@ -1056,6 +1043,26 @@ func (c *Catalog) alterDropConstraint(tbl *Table, cmd *nodes.AlterTableCmd) erro
 	return nil
 }
 
+// checkRenamedColumn refuses RENAME COLUMN, which CHANGE COLUMN is not, of a
+// column the partitioning names or another column's expression reads.
+func checkRenamedColumn(tbl *Table, name string) error {
+	if pi := tbl.Partitioning; pi != nil && !pi.byPrimaryKey && tableColumnUsedInPartition(tbl, name) {
+		return errColumnUsedInPartition(name)
+	}
+	return checkReadByGeneratedColumn(tbl, name)
+}
+
+// checkReadByGeneratedColumn refuses to take away a column that a generated
+// column, or the hidden one of a functional key, reads.
+func checkReadByGeneratedColumn(tbl *Table, name string) error {
+	for _, col := range tbl.Columns {
+		if col.Generated != nil && generatedExprReferencesColumn(col.Generated.Expr, name) {
+			return errDependentByGeneratedColumn(name, col.Hidden == ColumnHiddenSystem)
+		}
+	}
+	return nil
+}
+
 // alterRenameColumn changes a column name in-place.
 func (c *Catalog) alterRenameColumn(tbl *Table, cmd *nodes.AlterTableCmd) error {
 	oldKey := toLower(cmd.Name)
@@ -1063,8 +1070,8 @@ func (c *Catalog) alterRenameColumn(tbl *Table, cmd *nodes.AlterTableCmd) error 
 	if !exists {
 		return errNoSuchColumn(cmd.Name, tbl.Name)
 	}
-	if tableColumnUsedInPartition(tbl, cmd.Name) {
-		return errColumnUsedInPartition(cmd.Name)
+	if err := checkRenamedColumn(tbl, cmd.Name); err != nil {
+		return err
 	}
 
 	newKey := toLower(cmd.NewName)
@@ -1083,30 +1090,10 @@ func (c *Catalog) alterRenameColumn(tbl *Table, cmd *nodes.AlterTableCmd) error 
 // alterRenameIndex changes an index name in-place.
 func (c *Catalog) alterRenameIndex(tbl *Table, cmd *nodes.AlterTableCmd) error {
 	oldKey := toLower(cmd.Name)
-	newKey := toLower(cmd.NewName)
-
-	// OceanBase looks the key up first (1176), then the new name, which may not be
-	// any key's, the key's own included: RENAME KEY k TO k is 1061
-	// (TestOracle_OceanBaseNameOrder).
-	var found *Index
-	for _, idx := range tbl.Indexes {
-		if toLower(idx.Name) == oldKey {
-			found = idx
-			break
-		}
+	if err := checkRenamedIndex(tbl, cmd); err != nil {
+		return err
 	}
-	if found == nil {
-		return errKeyNotExist(cmd.Name, tbl.Name)
-	}
-	if newKey != oldKey {
-		if err := validateNonPrimaryIndexName(cmd.NewName); err != nil {
-			return err
-		}
-	}
-	if indexNameExists(tbl, cmd.NewName) {
-		return errDupKeyName(cmd.NewName)
-	}
-
+	found := tbl.Indexes[slices.IndexFunc(tbl.Indexes, func(idx *Index) bool { return toLower(idx.Name) == oldKey })]
 	found.Name = cmd.NewName
 	renameFunctionalIndexHiddenColumns(tbl, found, cmd.NewName)
 	// Also update any constraint that references this index.
@@ -1115,6 +1102,24 @@ func (c *Catalog) alterRenameIndex(tbl *Table, cmd *nodes.AlterTableCmd) error {
 			con.IndexName = cmd.NewName
 			con.Name = cmd.NewName
 		}
+	}
+	return nil
+}
+
+// checkRenamedIndex looks up the key RENAME KEY names (1176), then the new name,
+// which may not be any key's, the key's own included: RENAME KEY k TO k is 1061
+// (TestOracle_OceanBaseNameOrder).
+func checkRenamedIndex(tbl *Table, cmd *nodes.AlterTableCmd) error {
+	if !tableHasIndex(tbl, cmd.Name) {
+		return errKeyNotExist(cmd.Name, tbl.Name)
+	}
+	if !strings.EqualFold(cmd.Name, cmd.NewName) {
+		if err := validateNonPrimaryIndexName(cmd.NewName); err != nil {
+			return err
+		}
+	}
+	if indexNameExists(tbl, cmd.NewName) {
+		return errDupKeyName(cmd.NewName)
 	}
 	return nil
 }
@@ -1210,7 +1215,7 @@ func (c *Catalog) alterTableOption(tbl *Table, cmd *nodes.AlterTableCmd) error {
 		// pinned server answers 1064 on a table that exists and 1146 on one that
 		// does not (testdata/simulate.tsv, rule table_option/TABLE_ID). A table's
 		// id is given when it is created and never altered.
-		return &Error{Code: 1064, SQLState: "42000", Message: "TABLE_ID cannot be altered"}
+		return &Error{Code: 1064, SQLState: "42000", Message: "Parse error"}
 	case "engine":
 		tbl.Engine = opt.Value
 	case "charset", "character set", "default charset", "default character set":
@@ -1316,6 +1321,9 @@ func (c *Catalog) alterIndexVisibility(tbl *Table, cmd *nodes.AlterTableCmd, vis
 			continue
 		}
 		if toLower(idx.Name) == key {
+			if !visible && indexServesFK(tbl, idx.Name) {
+				return errColumnUsedInFK(cmd.Name)
+			}
 			idx.Visible = visible
 			return nil
 		}
@@ -2147,36 +2155,6 @@ func partitionKeyColumn(expr string) (string, bool) {
 	return "", false
 }
 
-// statementAddedColumns is the lowered names of the columns an ALTER TABLE adds or
-// renames to, or nil.
-func statementAddedColumns(cmds []*nodes.AlterTableCmd) map[string]bool {
-	var names map[string]bool
-	add := func(name string) {
-		if names == nil {
-			names = map[string]bool{}
-		}
-		names[toLower(name)] = true
-	}
-	for _, cmd := range cmds {
-		switch cmd.Type {
-		case nodes.ATAddColumn:
-			if cmd.Column != nil {
-				add(cmd.Column.Name)
-			}
-			for _, col := range cmd.Columns {
-				add(col.Name)
-			}
-		case nodes.ATChangeColumn:
-			if cmd.Column != nil {
-				add(cmd.Column.Name)
-			}
-		case nodes.ATRenameColumn:
-			add(cmd.NewName)
-		}
-	}
-	return names
-}
-
 // pinInheritedColumnCharsets makes a column's charset and collation its own
 // once the table's default no longer gives them: ALTER TABLE ... DEFAULT
 // CHARACTER SET or COLLATE changes no existing column, so a column that
@@ -2218,6 +2196,30 @@ func tableColumnUsedInFK(tbl *Table, colName string) bool {
 			if toLower(col) == colKey {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// indexServesFK reports whether the index named name is the only one on just
+// the columns, in any order, of one of tbl's foreign keys: OceanBase neither
+// drops nor hides it (5320).
+func indexServesFK(tbl *Table, name string) bool {
+	for _, con := range tbl.Constraints {
+		if con.Type != ConForeignKey {
+			continue
+		}
+		serving := 0
+		named := false
+		for _, idx := range tbl.Indexes {
+			if len(idx.Columns) != len(con.Columns) || slices.ContainsFunc(idx.Columns, func(ic *IndexColumn) bool { return !containsFold(con.Columns, ic.Name) }) {
+				continue
+			}
+			serving++
+			named = named || strings.EqualFold(idx.Name, name)
+		}
+		if named && serving == 1 {
+			return true
 		}
 	}
 	return false

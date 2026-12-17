@@ -202,6 +202,41 @@ func parseSingle(sql string, baseOffset int, ansiQuotes bool) (*nodes.List, erro
 	return &nodes.List{Items: stmts}, nil
 }
 
+// ParseExpr parses text holding one expression and nothing else.
+func ParseExpr(text string) (nodes.ExprNode, error) {
+	return parseFragment(text, (*Parser).parseExpr)
+}
+
+// ParseDataType parses text holding one data type and nothing else, such as
+// "varchar(255)" or "enum('a','b')".
+func ParseDataType(text string) (*nodes.DataType, error) {
+	return parseFragment(text, (*Parser).parseDataType)
+}
+
+// parseFragment parses text as the one node parse reads.
+func parseFragment[T nodes.Node](text string, parse func(*Parser) (T, error)) (T, error) {
+	var zero T
+	p := &Parser{lexer: NewLexer(text)}
+	p.advance()
+	start := p.cur.Loc
+	node, err := parse(p)
+	if err == nil && p.cur.Type != tokEOF {
+		err = p.syntaxErrorAtCur()
+	}
+	// A lexing error (an unterminated string, comment or identifier) is the more
+	// specific cause.
+	if lexErr := p.lexerError(); lexErr != nil {
+		return zero, p.enrichError(lexErr)
+	}
+	if err != nil {
+		return zero, p.enrichError(err)
+	}
+	if treeTooHigh(node, p.prev.End-start) {
+		return zero, p.enrichError(nestedTooDeeply(start))
+	}
+	return node, nil
+}
+
 // restart returns a parser over p's input that starts at pos, reading every
 // executable comment as a plain comment when plainExec is set. It keeps what
 // p knows of the input that does not depend on where reading starts: the

@@ -40,12 +40,394 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| I
+: bytes
+| x
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| a
+: bytes
+| j
+: bytes
+| x
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| a
+: bytes
+| y
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a
@@ -53,78 +435,80 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
-| x
+| CREATE TABLE `a` (
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   UNIQUE KEY `j` (`x`) BLOCK_SIZE 16384 LOCAL,
+|   KEY `I` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| a
+| utf8mb4
 : bytes
-| y
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-< row
-: bytes
-| a
-: bytes
-| I
-: int64 1
-: bytes
-| x
-: int64 -1
-< row
-: bytes
-| a
-: bytes
-| j
-: int64 0
-: bytes
-| x
-: int64 -1
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -880,125 +1264,636 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
 < row
 : bytes
-| a
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-< row
-: bytes
-| b
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-< row
-: bytes
-| v
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< row
-: bytes
-| a
-: bytes
-| x
-< row
-: bytes
-| b
-: bytes
-| id
-< row
-: bytes
-| b
-: bytes
-| x
-< row
-: bytes
-| b
-: bytes
-| y
-< row
-: bytes
-| v
-: bytes
-| x
-< row
-: bytes
-| v
-: bytes
-| y
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 < row
 : bytes
 | b
 : bytes
 | PRIMARY
-: int64 0
 : bytes
 | id
+: bytes
+| A
 : int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
 < row
 : bytes
 | v
 : bytes
 | j
-: int64 1
 : bytes
 | x
+: bytes
+| A
 : int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| b
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| b
+: bytes
+| x
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| b
+: bytes
+| y
+: uint64 3
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| v
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| v
+: bytes
+| y
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| b
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| v
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SHOW CREATE TABLE `shop`.`b`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| b
+: bytes
+| CREATE TABLE `b` (
+|   `id` int(11) NOT NULL,
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SHOW CREATE TABLE `shop`.`v`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| v
+: bytes
+| CREATE TABLE `v` (
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   KEY `j` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -1775,56 +2670,357 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -2256,56 +3452,357 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -2769,12 +4266,337 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a
@@ -2782,55 +4604,77 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
-| x
+| CREATE TABLE `a` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
 > query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -3230,12 +5074,382 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| a_obfk_1
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+< row
+: bytes
+| a_obfk_1
+: bytes
+| select 1 AS `x`
+: bytes
+| NONE
+> query
+| SHOW CREATE VIEW `shop`.`a_obfk_1`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| a_obfk_1
+: bytes
+| CREATE VIEW `a_obfk_1` AS select 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a
@@ -3243,6 +5457,22 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 < row
 : bytes
 | a_obfk_1
@@ -3250,60 +5480,77 @@
 | VIEW
 : bytes
 | MEMORY
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
-| x
+| CREATE TABLE `a` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| a_obfk_1
+| utf8mb4
 : bytes
-| x
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -3837,12 +6084,359 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a_obfk_1
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+< row
+: bytes
+| a_obfk_1
+: bytes
+| select 1 AS `x`
+: bytes
+| NONE
+> query
+| SHOW CREATE VIEW `shop`.`a_obfk_1`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| a_obfk_1
+: bytes
+| CREATE VIEW `a_obfk_1` AS select 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a_obfk_1
@@ -3850,55 +6444,65 @@
 | VIEW
 : bytes
 | MEMORY
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| a_obfk_1
+| utf8mb4
 : bytes
-| x
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -4299,12 +6903,443 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| a
+: bytes
+| y
+: uint64 3
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| v
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+< row
+: bytes
+| v
+: bytes
+| select 1 AS `x`
+: bytes
+| NONE
+> query
+| SHOW CREATE VIEW `shop`.`v`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| v
+: bytes
+| CREATE VIEW `v` AS select 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a
@@ -4312,6 +7347,22 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 < row
 : bytes
 | v
@@ -4319,79 +7370,80 @@
 | VIEW
 : bytes
 | MEMORY
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
-| id
+| CREATE TABLE `a` (
+|   `id` int(11) NOT NULL,
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| a
+| utf8mb4
 : bytes
-| x
-< row
-: bytes
-| a
-: bytes
-| y
-< row
-: bytes
-| v
-: bytes
-| x
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-< row
-: bytes
-| a
-: bytes
-| PRIMARY
-: int64 0
-: bytes
-| id
-: int64 -1
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -5322,56 +8374,357 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -5706,12 +9059,337 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a_obfk_1
+: bytes
+| x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a_obfk_1
@@ -5719,55 +9397,77 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a_obfk_1`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a_obfk_1
 : bytes
-| x
+| CREATE TABLE `a_obfk_1` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
 > query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -6334,12 +10034,433 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+< row
+: bytes
+| c
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+< row
+: bytes
+| c
+: bytes
+| x
+: bytes
+| x
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| c
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| x
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| y
+: uint64 3
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| TR
+: bytes
+| c
+: bytes
+| INSERT
+: bytes
+| BEFORE
+: bytes
+| TRIGGER TR BEFORE INSERT ON c FOR EACH ROW SET NEW.x = 1
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | c
@@ -6347,88 +10468,81 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`c`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | c
 : bytes
-| id
+| CREATE TABLE `c` (
+|   `id` int(11) NOT NULL,
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   UNIQUE KEY `x` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| c
+| utf8mb4
 : bytes
-| x
-< row
-: bytes
-| c
-: bytes
-| y
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-< row
-: bytes
-| c
-: bytes
-| PRIMARY
-: int64 0
-: bytes
-| id
-: int64 -1
-< row
-: bytes
-| c
-: bytes
-| x
-: int64 0
-: bytes
-| x
-: int64 -1
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-< row
-: bytes
-| c
-: bytes
-| TR
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -6888,113 +11002,578 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
 < row
 : bytes
-| a
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-< row
-: bytes
-| c
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< row
-: bytes
-| a
-: bytes
-| x
-< row
-: bytes
-| a
-: bytes
-| y
-< row
-: bytes
-| c
-: bytes
-| id
-< row
-: bytes
-| c
-: bytes
-| x
-< row
-: bytes
-| c
-: bytes
-| y
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
 | I
-: int64 1
 : bytes
 | x
+: bytes
+| A
 : int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
 < row
 : bytes
 | c
 : bytes
 | PRIMARY
-: int64 0
 : bytes
 | id
+: bytes
+| A
 : int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| a
+: bytes
+| y
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| x
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| y
+: uint64 3
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| c
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   KEY `I` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SHOW CREATE TABLE `shop`.`c`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| c
+: bytes
+| CREATE TABLE `c` (
+|   `id` int(11) NOT NULL,
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -7414,56 +11993,357 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -8053,56 +12933,357 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -8623,12 +13804,359 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| select 1 AS `x`
+: bytes
+| NONE
+> query
+| SHOW CREATE VIEW `shop`.`a`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| CREATE VIEW `a` AS select 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a
@@ -8636,55 +14164,65 @@
 | VIEW
 : bytes
 | MEMORY
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| a
+| utf8mb4
 : bytes
-| x
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -9099,56 +14637,357 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -9503,94 +15342,514 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
 < row
 : bytes
-| b
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-< row
-: bytes
-| v
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< row
-: bytes
-| b
-: bytes
-| x
-< row
-: bytes
-| b
-: bytes
-| y
-< row
-: bytes
-| v
-: bytes
-| x
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 < row
 : bytes
 | b
 : bytes
 | j
-: int64 1
 : bytes
 | x
+: bytes
+| A
 : int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| b
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| b
+: bytes
+| y
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| v
+: bytes
+| x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
+< row
+: bytes
+| b
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| v
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`b`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| b
+: bytes
+| CREATE TABLE `b` (
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   KEY `j` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SHOW CREATE TABLE `shop`.`v`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| v
+: bytes
+| CREATE TABLE `v` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -10026,12 +16285,427 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| a_obfk_1
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+< row
+: bytes
+| a_obfk_1
+: bytes
+| select 1 AS `x`
+: bytes
+| NONE
+< row
+: bytes
+| c
+: bytes
+| select 1 AS `x`
+: bytes
+| NONE
+> query
+| SHOW CREATE VIEW `shop`.`a_obfk_1`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| a_obfk_1
+: bytes
+| CREATE VIEW `a_obfk_1` AS select 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE VIEW `shop`.`c`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| c
+: bytes
+| CREATE VIEW `c` AS select 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a
@@ -10039,6 +16713,22 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 < row
 : bytes
 | a_obfk_1
@@ -10046,6 +16736,22 @@
 | VIEW
 : bytes
 | MEMORY
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+| utf8mb4
 < row
 : bytes
 | c
@@ -10053,65 +16759,77 @@
 | VIEW
 : bytes
 | MEMORY
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
-| x
+| CREATE TABLE `a` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| a_obfk_1
+| utf8mb4
 : bytes
-| x
-< row
-: bytes
-| c
-: bytes
-| x
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -10653,56 +17371,357 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -11002,12 +18021,427 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| b
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| v
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+< row
+: bytes
+| b
+: bytes
+| select 1 AS `x`
+: bytes
+| NONE
+< row
+: bytes
+| v
+: bytes
+| select 1 AS `x`
+: bytes
+| NONE
+> query
+| SHOW CREATE VIEW `shop`.`b`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b
+: bytes
+| CREATE VIEW `b` AS select 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE VIEW `shop`.`v`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| v
+: bytes
+| CREATE VIEW `v` AS select 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | b
@@ -11015,6 +18449,22 @@
 | VIEW
 : bytes
 | MEMORY
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+| utf8mb4
 < row
 : bytes
 | c
@@ -11022,6 +18472,22 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 < row
 : bytes
 | v
@@ -11029,65 +18495,77 @@
 | VIEW
 : bytes
 | MEMORY
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< row
-: bytes
-| b
-: bytes
-| x
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`c`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | c
 : bytes
-| x
+| CREATE TABLE `c` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| v
+| utf8mb4
 : bytes
-| x
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -11638,99 +19116,537 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
 < row
 : bytes
-| a
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-< row
-: bytes
-| b
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< row
-: bytes
-| a
-: bytes
-| x
-< row
-: bytes
-| b
-: bytes
-| id
-< row
-: bytes
-| b
-: bytes
-| x
-< row
-: bytes
-| b
-: bytes
-| y
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 < row
 : bytes
 | b
 : bytes
 | PRIMARY
-: int64 0
 : bytes
 | id
+: bytes
+| A
 : int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| b
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| b
+: bytes
+| x
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| b
+: bytes
+| y
+: uint64 3
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| b
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SHOW CREATE TABLE `shop`.`b`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| b
+: bytes
+| CREATE TABLE `b` (
+|   `id` int(11) NOT NULL,
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -12322,56 +20238,357 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -12725,12 +20942,416 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+< row
+: bytes
+| b
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+< row
+: bytes
+| b
+: bytes
+| x
+: bytes
+| x
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| b
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| b
+: bytes
+| x
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| b
+: bytes
+| y
+: uint64 3
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | b
@@ -12738,83 +21359,81 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`b`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | b
 : bytes
-| id
+| CREATE TABLE `b` (
+|   `id` int(11) NOT NULL,
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   UNIQUE KEY `x` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| b
+| utf8mb4
 : bytes
-| x
-< row
-: bytes
-| b
-: bytes
-| y
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-< row
-: bytes
-| b
-: bytes
-| PRIMARY
-: int64 0
-: bytes
-| id
-: int64 -1
-< row
-: bytes
-| b
-: bytes
-| x
-: int64 0
-: bytes
-| x
-: int64 -1
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -13258,12 +21877,382 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| b
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+< row
+: bytes
+| b
+: bytes
+| select 1 AS `x`
+: bytes
+| NONE
+> query
+| SHOW CREATE VIEW `shop`.`b`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| b
+: bytes
+| CREATE VIEW `b` AS select 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a
@@ -13271,6 +22260,22 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 < row
 : bytes
 | b
@@ -13278,60 +22283,77 @@
 | VIEW
 : bytes
 | MEMORY
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
-| x
+| CREATE TABLE `a` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| b
+| utf8mb4
 : bytes
-| x
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -13790,56 +22812,357 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -14304,103 +23627,533 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
-| BASE TABLE
+| I
 : bytes
-| InnoDB
+| x
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
 < row
 : bytes
 | c
 : bytes
-| BASE TABLE
+| I
 : bytes
-| InnoDB
+| x
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
 < row
 : bytes
 | a
 : bytes
 | x
+: uint64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
 < row
 : bytes
 | a
 : bytes
 | y
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
 < row
 : bytes
 | c
 : bytes
 | x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
 > query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-< row
-: bytes
-| a
-: bytes
-| I
-: int64 1
-: bytes
-| x
-: int64 -1
-< row
-: bytes
-| c
-: bytes
-| I
-: int64 1
-: bytes
-| x
-: int64 -1
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| c
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   KEY `I` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SHOW CREATE TABLE `shop`.`c`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| c
+: bytes
+| CREATE TABLE `c` (
+|   `x` bigint(1) NOT NULL DEFAULT '0',
+|   KEY `I` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -14832,12 +24585,398 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+< row
+: bytes
+| b
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| b
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| b
+: bytes
+| x
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| b
+: bytes
+| y
+: uint64 3
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | b
@@ -14845,74 +24984,80 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`b`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | b
 : bytes
-| id
+| CREATE TABLE `b` (
+|   `id` int(11) NOT NULL,
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| b
+| utf8mb4
 : bytes
-| x
-< row
-: bytes
-| b
-: bytes
-| y
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-< row
-: bytes
-| b
-: bytes
-| PRIMARY
-: int64 0
-: bytes
-| id
-: int64 -1
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -15409,56 +25554,357 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -15903,56 +26349,357 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -16563,12 +27310,337 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a
@@ -16576,55 +27648,77 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
-| x
+| CREATE TABLE `a` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
 > query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -17108,106 +28202,572 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
 < row
 : bytes
-| a
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-< row
-: bytes
-| a_obfk_1
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-< row
-: bytes
-| b
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
 | x
+: bytes
+| x
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
 < row
 : bytes
 | a
 : bytes
 | y
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
 < row
 : bytes
 | a_obfk_1
 : bytes
 | x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
 < row
 : bytes
 | b
 : bytes
 | x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
 > query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-< row
-: bytes
-| a
-: bytes
-| x
-: int64 1
-: bytes
-| x
-: int64 -1
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| a_obfk_1
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| b
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   KEY `x` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SHOW CREATE TABLE `shop`.`a_obfk_1`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| a_obfk_1
+: bytes
+| CREATE TABLE `a_obfk_1` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SHOW CREATE TABLE `shop`.`b`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| b
+: bytes
+| CREATE TABLE `b` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -17837,12 +29397,433 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+< row
+: bytes
+| a
+: bytes
+| x
+: bytes
+| x
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| a
+: bytes
+| y
+: uint64 3
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| tr
+: bytes
+| a
+: bytes
+| INSERT
+: bytes
+| BEFORE
+: bytes
+| TRIGGER tr BEFORE INSERT ON A FOR EACH ROW SET NEW.x = 1
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a
@@ -17850,88 +29831,81 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
-| id
+| CREATE TABLE `a` (
+|   `id` int(11) NOT NULL,
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   UNIQUE KEY `x` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| a
+| utf8mb4
 : bytes
-| x
-< row
-: bytes
-| a
-: bytes
-| y
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-< row
-: bytes
-| a
-: bytes
-| PRIMARY
-: int64 0
-: bytes
-| id
-: int64 -1
-< row
-: bytes
-| a
-: bytes
-| x
-: int64 0
-: bytes
-| x
-: int64 -1
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-< row
-: bytes
-| a
-: bytes
-| tr
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -18554,12 +30528,382 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| v
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+< row
+: bytes
+| v
+: bytes
+| select 1 AS `x`
+: bytes
+| NONE
+> query
+| SHOW CREATE VIEW `shop`.`v`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| v
+: bytes
+| CREATE VIEW `v` AS select 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a
@@ -18567,6 +30911,22 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 < row
 : bytes
 | v
@@ -18574,60 +30934,77 @@
 | VIEW
 : bytes
 | MEMORY
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
-| x
+| CREATE TABLE `a` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| v
+| utf8mb4
 : bytes
-| x
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -18973,12 +31350,439 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+< row
+: bytes
+| c
+: bytes
+| I
+: bytes
+| x
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+< row
+: bytes
+| c
+: bytes
+| j
+: bytes
+| x
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| y
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| select 1 AS `x`
+: bytes
+| NONE
+> query
+| SHOW CREATE VIEW `shop`.`a`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| a
+: bytes
+| CREATE VIEW `a` AS select 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a
@@ -18986,6 +31790,22 @@
 | VIEW
 : bytes
 | MEMORY
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+| utf8mb4
 < row
 : bytes
 | c
@@ -18993,83 +31813,80 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< row
-: bytes
-| a
-: bytes
-| x
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`c`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | c
 : bytes
-| x
+| CREATE TABLE `c` (
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   UNIQUE KEY `I` (`x`) BLOCK_SIZE 16384 LOCAL,
+|   KEY `j` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| c
+| utf8mb4
 : bytes
-| y
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-< row
-: bytes
-| c
-: bytes
-| I
-: int64 0
-: bytes
-| x
-: int64 -1
-< row
-: bytes
-| c
-: bytes
-| j
-: int64 1
-: bytes
-| x
-: int64 -1
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -19892,122 +32709,597 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
 < row
 : bytes
-| a
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-< row
-: bytes
-| c
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< row
-: bytes
-| a
-: bytes
-| id
-< row
-: bytes
-| a
-: bytes
-| x
-< row
-: bytes
-| a
-: bytes
-| y
-< row
-: bytes
-| c
-: bytes
-| x
-< row
-: bytes
-| c
-: bytes
-| y
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
 | PRIMARY
-: int64 0
 : bytes
 | id
+: bytes
+| A
 : int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
 < row
 : bytes
 | a
 : bytes
 | x
-: int64 0
 : bytes
 | x
+: bytes
+| A
 : int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
 < row
 : bytes
 | c
 : bytes
 | I
-: int64 1
 : bytes
 | x
+: bytes
+| A
 : int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| a
+: bytes
+| y
+: uint64 3
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| y
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
+< row
+: bytes
+| a
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| c
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| CREATE TABLE `a` (
+|   `id` int(11) NOT NULL,
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   UNIQUE KEY `x` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+| SHOW CREATE TABLE `shop`.`c`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| c
+: bytes
+| CREATE TABLE `c` (
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   KEY `I` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -20707,12 +33999,337 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| c
+: bytes
+| x
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | c
@@ -20720,55 +34337,77 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 1
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`c`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | c
 : bytes
-| x
+| CREATE TABLE `c` (
+|   `x` bigint(1) NOT NULL DEFAULT '0'
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
 > query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -21240,12 +34879,376 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+< row
+: bytes
+| c
+: bytes
+| i
+: bytes
+| x
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| c
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| y
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | c
@@ -21253,69 +35256,79 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`c`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | c
 : bytes
-| x
+| CREATE TABLE `c` (
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   KEY `i` (`x`) BLOCK_SIZE 16384 LOCAL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| c
+| utf8mb4
 : bytes
-| y
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-< row
-: bytes
-| c
-: bytes
-| i
-: int64 1
-: bytes
-| x
-: int64 -1
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -21732,56 +35745,357 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
 < result
-< column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
 < column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
 > query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
 > query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
 < result
+< column "ROUTINE_NAME" "VARCHAR" "string"
 < column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
-< column "EVENT_NAME" "VARCHAR"
+< column "TABLE_NAME" "CHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 > query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "MVIEW_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -22235,12 +36549,398 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+< row
+: bytes
+| a
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| a
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| a
+: bytes
+| x
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| a
+: bytes
+| y
+: uint64 3
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | a
@@ -22248,74 +36948,80 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`a`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a
 : bytes
-| id
+| CREATE TABLE `a` (
+|   `id` int(11) NOT NULL,
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| a
+| utf8mb4
 : bytes
-| x
-< row
-: bytes
-| a
-: bytes
-| y
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-< row
-: bytes
-| a
-: bytes
-| PRIMARY
-: int64 0
-: bytes
-| id
-: int64 -1
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
@@ -22783,12 +37489,477 @@
 > exec
 | SET SESSION group_concat_max_len = 16777216
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
-| SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR"
+< row
+: bytes
+| 5.7.25-OceanBase_CE-v4.3.5.6
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR" "string"
+< column "IFNULL(SUB_PART, -1)" "BIGINT"
+< column "EXPRESSION" "VARBINARY" "[]uint8"
+< column "SEQ_IN_INDEX" "UNSIGNED BIGINT" "uint64"
+< column "INDEX_TYPE" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "BIGINT" "int64"
+< column "INDEX_COMMENT" "TEXT" "string"
+< row
+: bytes
+| c
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			NULL
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "VARBINARY" "[]uint8"
+< column "EXTRA" "VARCHAR"
+< column "NULL" "NULL" "*interface {}"
+< row
+: bytes
+| c
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| x
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| c
+: bytes
+| y
+: uint64 3
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| v
+: bytes
+| x
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION,
+| 			IFNULL(CHECK_OPTION, '')
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "IFNULL(CHECK_OPTION, '')" "VARCHAR"
+< row
+: bytes
+| v
+: bytes
+| select 1 AS `x`
+: bytes
+| NONE
+> query
+| SHOW CREATE VIEW `shop`.`v`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| v
+: bytes
+| CREATE VIEW `v` AS select 1 AS `x`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR"
+< column "ACTION_TIMING" "VARCHAR"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| tr2
+: bytes
+| c
+: bytes
+| INSERT
+: bytes
+| BEFORE
+: bytes
+| TRIGGER tr2 BEFORE INSERT ON c FOR EACH ROW SET NEW.x = 1
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| tr
+: bytes
+| c
+: bytes
+| INSERT
+: bytes
+| BEFORE
+: bytes
+| TRIGGER tr BEFORE INSERT ON c FOR EACH ROW SET NEW.x = 1
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			EVENT_NAME,
+| 			EVENT_TYPE,
+| 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 			IFNULL(INTERVAL_VALUE, ''),
+| 			IFNULL(INTERVAL_FIELD, ''),
+| 			IFNULL(CAST(STARTS AS CHAR), ''),
+| 			IFNULL(CAST(ENDS AS CHAR), ''),
+| 			IFNULL(STATUS, ''),
+| 			IFNULL(ON_COMPLETION, ''),
+| 			IFNULL(EVENT_COMMENT, ''),
+| 			IFNULL(TIME_ZONE, ''),
+| 			IFNULL(SQL_MODE, ''),
+| 			IFNULL(EVENT_DEFINITION, '')
+| 		FROM information_schema.EVENTS
+| 		WHERE EVENT_SCHEMA = ?
+| 		ORDER BY EVENT_NAME
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR"
+< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR"
+< column "IFNULL(STATUS, '')" "VARCHAR"
+< column "IFNULL(ON_COMPLETION, '')" "VARCHAR"
+< column "IFNULL(EVENT_COMMENT, '')" "TEXT"
+< column "IFNULL(TIME_ZONE, '')" "VARCHAR"
+< column "IFNULL(SQL_MODE, '')" "TEXT"
+< column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR"
+< column "UPDATE_RULE" "VARCHAR"
+< column "MATCH_OPTION" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			SUBPARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM information_schema.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION, SUBPARTITION_ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "SUBPARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT"
+> query
+|
+| 		SELECT
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR"
+< column "SQL_MODE" "TEXT"
+< column "CHARACTER_SET_CLIENT" "VARCHAR"
+< column "COLLATION_CONNECTION" "VARCHAR"
+< column "DATABASE_COLLATION" "VARCHAR"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
 < result
 < column "TABLE_NAME" "CHAR"
-< column "TABLE_TYPE" "VARCHAR"
-< column "COALESCE(ENGINE, '')" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" precision 20 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR"
 < row
 : bytes
 | c
@@ -22796,6 +37967,22 @@
 | BASE TABLE
 : bytes
 | InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
 < row
 : bytes
 | v
@@ -22803,89 +37990,80 @@
 | VIEW
 : bytes
 | MEMORY
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+| utf8mb4
 > query
-| SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
+|
+| 		SELECT MVIEW_NAME, CONTAINER_NAME, QUERY
+| 		FROM oceanbase.DBA_MVIEWS
+| 		WHERE OWNER = ?
+| 		ORDER BY MVIEW_NAME
+: string
+| shop
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "MVIEW_NAME" "VARCHAR" "string"
+< column "CONTAINER_NAME" "VARCHAR" "string"
+< column "QUERY" "TEXT" "string"
+> query
+|
+| 		SELECT MASTER, LOG_TABLE
+| 		FROM oceanbase.DBA_MVIEW_LOGS
+| 		WHERE LOG_OWNER = ?
+| 		ORDER BY MASTER
+: string
+| shop
+< result
+< column "MASTER" "VARCHAR" "string"
+< column "LOG_TABLE" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `shop`.`c`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | c
 : bytes
-| id
+| CREATE TABLE `c` (
+|   `id` int(11) NOT NULL,
+|   `x` int(11) DEFAULT NULL,
+|   `y` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
 : bytes
-| c
+| utf8mb4
 : bytes
-| x
-< row
-: bytes
-| c
-: bytes
-| y
-< row
-: bytes
-| v
-: bytes
-| x
-> query
-| SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "BIGINT"
-< column "COALESCE(COLUMN_NAME, '')" "VARCHAR"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
-< row
-: bytes
-| c
-: bytes
-| PRIMARY
-: int64 0
-: bytes
-| id
-: int64 -1
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "REFERENCED_TABLE_NAME" "VARCHAR"
-> query
-| SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-| SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME
-< result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
-< row
-: bytes
-| c
-: bytes
-| tr
-< row
-: bytes
-| c
-: bytes
-| tr2
-> query
-| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
-< result
-< column "ROUTINE_TYPE" "VARCHAR"
-< column "ROUTINE_NAME" "VARCHAR"
-> query
-| SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
-< result
-< column "EVENT_NAME" "VARCHAR"
-> query
-| SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME
-< result
-< column "MVIEW_NAME" "VARCHAR"
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
 | SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
