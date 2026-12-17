@@ -95,6 +95,7 @@ func (c *Catalog) analyzeSelectStmtIn(stmt *nodes.SelectStmt, parentScope *analy
 	if stmt.Where != nil {
 		savedAliases := scope.selectAliases
 		scope.selectAliases = nil
+		scope.clause = "where clause"
 		analyzed, err := analyzeExpr(c, stmt.Where, scope)
 		scope.selectAliases = savedAliases
 		if err != nil {
@@ -105,16 +106,18 @@ func (c *Catalog) analyzeSelectStmtIn(stmt *nodes.SelectStmt, parentScope *analy
 
 	// Step 4: GROUP BY
 	if len(stmt.GroupBy) > 0 {
+		scope.clause = "group statement"
 		if err := c.analyzeGroupBy(stmt.GroupBy, q, scope); err != nil {
-			return nil, retagNoSuchColumn(err, "group statement")
+			return nil, err
 		}
 	}
 
 	// Step 5: HAVING
 	if stmt.Having != nil {
+		scope.clause = "having clause"
 		analyzed, err := analyzeExpr(c, stmt.Having, scope)
 		if err != nil {
-			return nil, retagNoSuchColumn(err, "having clause")
+			return nil, err
 		}
 		q.HavingQual = analyzed
 	}
@@ -124,8 +127,9 @@ func (c *Catalog) analyzeSelectStmtIn(stmt *nodes.SelectStmt, parentScope *analy
 
 	// Step 7: ORDER BY
 	if len(stmt.OrderBy) > 0 {
+		scope.clause = "order clause"
 		if err := c.analyzeOrderBy(stmt.OrderBy, q, scope); err != nil {
-			return nil, retagNoSuchColumn(err, "order clause")
+			return nil, err
 		}
 	}
 
@@ -260,7 +264,7 @@ func analyzeTableExpr(c *Catalog, te nodes.TableExpr, q *Query, scope *analyzerS
 		// single-row table, which contributes no columns to scope.
 		if ref.Schema == "" && strings.EqualFold(ref.Name, "dual") {
 			db := c.GetDatabase(c.CurrentDatabase())
-			if db == nil || (db.GetTable(ref.Name) == nil && db.Views[toLower(ref.Name)] == nil) {
+			if db == nil || (db.openTable(ref.Name) == nil && db.Views[toLower(ref.Name)] == nil) {
 				return nil, nil
 			}
 		}
@@ -345,7 +349,9 @@ func analyzeJoinClause(c *Catalog, jc *nodes.JoinClause, q *Query, scope *analyz
 
 	switch cond := jc.Condition.(type) {
 	case *nodes.OnCondition:
+		scope.clause = "on clause"
 		quals, err = analyzeExpr(c, cond.Expr, scope)
+		scope.clause = ""
 		if err != nil {
 			return nil, nil, err
 		}
@@ -593,7 +599,7 @@ func analyzeTableRef(c *Catalog, ref *nodes.TableRef) (*RangeTableEntryQ, []*Col
 	}
 
 	// Check for a table first, then a view.
-	tbl := db.GetTable(ref.Name)
+	tbl := db.openTable(ref.Name)
 	if tbl != nil {
 		eref := ref.Name
 		if ref.Alias != "" {

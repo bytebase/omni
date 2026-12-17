@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -1194,5 +1196,26 @@ func TestLoadMetadataReadsCachedCreateOptions(t *testing.T) {
 	}
 	if requireTable(t, c, "other").Cached {
 		t.Errorf("CREATE_OPTIONS %q is not cached=on", "partitioned")
+	}
+}
+
+// TestLoadMetadataKeepsTheSnapshot holds that what runs on a catalog leaves
+// the snapshot it was loaded from as it was.
+func TestLoadMetadataKeepsTheSnapshot(t *testing.T) {
+	source, err := LoadSQL("CREATE DATABASE d; USE d; CREATE TABLE p (id INT PRIMARY KEY); CREATE TABLE c (a INT, KEY k (a), CONSTRAINT f FOREIGN KEY (a) REFERENCES p (id));")
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot := source.DatabaseMetadata("d")
+	want := proto.CloneOf(snapshot)
+	c := New()
+	if _, err := c.LoadMetadata(context.Background(), snapshot); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Exec("ALTER TABLE c RENAME COLUMN a TO b; ALTER TABLE p RENAME COLUMN id TO i2;", nil); err != nil {
+		t.Fatal(err)
+	}
+	if !proto.Equal(snapshot, want) {
+		t.Errorf("the snapshot changed:\n%v\nwant\n%v", snapshot, want)
 	}
 }

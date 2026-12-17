@@ -39,6 +39,10 @@ type userVarValue struct {
 
 // Catalog is the in-memory MySQL catalog.
 type Catalog struct {
+	// orphanedTemporary holds the session's temporary tables by the lowered name
+	// of their database, once that is dropped: they outlive it.
+	orphanedTemporary map[string]map[string]*Table
+
 	databases                        map[string]*Database      // lowered name -> Database
 	tablespaces                      map[string]bool           // exact general tablespace names
 	droppedTablespaces               map[string]bool           // tablespaces explicitly dropped in session
@@ -63,6 +67,7 @@ type Catalog struct {
 	globalGenerateGIPK               bool
 	globalShowGIPK                   bool
 	globalExplicitDefaultsTS         bool
+	globalInnoDBStrictMode           bool
 	globalDefaultTableEncrypt        bool
 	globalDefaultEngine              string
 	globalDefaultTmpEngine           string
@@ -93,6 +98,7 @@ type SessionState struct {
 	CharsetClient                string
 	CollationConnection          string
 	ExplicitDefaultsForTimestamp bool
+	InnoDBStrictMode             bool
 	DefaultTableEncryption       bool
 	// DefaultStorageEngine and DefaultTmpStorageEngine are the engines a
 	// CREATE TABLE without ENGINE gets, "" for InnoDB.
@@ -128,6 +134,7 @@ func New() *Catalog {
 		globalGenerateGIPK:       session.GenerateInvisiblePrimaryKey,
 		globalShowGIPK:           session.ShowGIPK,
 		globalExplicitDefaultsTS: session.ExplicitDefaultsForTimestamp,
+		globalInnoDBStrictMode:   session.InnoDBStrictMode,
 		defaultCharset:           "utf8mb4",
 		defaultCollation:         "utf8mb4_0900_ai_ci",
 		charsetClient:            session.CharsetClient,
@@ -145,6 +152,7 @@ func defaultSessionState() SessionState {
 		CharsetClient:                "utf8mb4",
 		CollationConnection:          "utf8mb4_0900_ai_ci",
 		ExplicitDefaultsForTimestamp: true,
+		InnoDBStrictMode:             true,
 		SQLMode:                      "DEFAULT",
 		TimeZone:                     "SYSTEM",
 		SystemTimeZone:               "UTC",

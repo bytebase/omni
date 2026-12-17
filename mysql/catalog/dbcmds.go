@@ -31,18 +31,31 @@ func (c *Catalog) createDatabase(stmt *nodes.CreateDatabaseStmt) error {
 			collation = dc
 		}
 	}
-	c.databases[key] = newDatabase(name, charset, collation)
+	db := newDatabase(name, charset, collation)
+	for k, tbl := range c.orphanedTemporary[key] {
+		tbl.Database = db
+		db.temporary[k] = tbl
+	}
+	delete(c.orphanedTemporary, key)
+	c.databases[key] = db
 	return nil
 }
 
 func (c *Catalog) dropDatabase(stmt *nodes.DropDatabaseStmt) error {
 	name := stmt.Name
 	key := toLower(name)
-	if c.databases[key] == nil {
+	db := c.databases[key]
+	if db == nil {
 		if stmt.IfExists {
 			return nil
 		}
 		return errUnknownDatabase(name)
+	}
+	if len(db.temporary) > 0 {
+		if c.orphanedTemporary == nil {
+			c.orphanedTemporary = make(map[string]map[string]*Table)
+		}
+		c.orphanedTemporary[key] = db.temporary
 	}
 	delete(c.databases, key)
 	if toLower(c.currentDB) == key {

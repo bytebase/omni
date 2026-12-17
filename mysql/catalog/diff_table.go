@@ -67,9 +67,7 @@ func diffTables(from, to *Catalog, n *Normalizer) []TableDiffEntry {
 	return result
 }
 
-// buildTableMap indexes every base table in a catalog by (database, name). Temporary
-// tables are excluded: they are session-scoped and never part of a persisted schema
-// snapshot, so they must not appear in a declarative diff.
+// buildTableMap indexes every base table in a catalog by (database, name).
 func buildTableMap(c *Catalog) map[tableKey]*Table {
 	m := make(map[tableKey]*Table)
 	if c == nil {
@@ -77,11 +75,6 @@ func buildTableMap(c *Catalog) map[tableKey]*Table {
 	}
 	for _, db := range c.Databases() {
 		for name, tbl := range db.Tables {
-			// Guard a nil entry (defensive — the loader never stores nil) and skip
-			// temporary tables (session-scoped, never part of a persisted snapshot).
-			if tbl == nil || tbl.Temporary {
-				continue
-			}
 			m[tableKey{db: toLower(db.Name), name: name}] = tbl
 		}
 	}

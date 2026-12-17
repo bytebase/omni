@@ -177,32 +177,65 @@ func columnDefNullable(colDef *nodes.ColumnDef) bool {
 }
 
 func validateGeneratedExpr(colName string, expr nodes.ExprNode) error {
-	var invalid bool
+	switch function, kind := disallowedInExpr(expr); kind {
+	case disallowedFunction:
+		return &Error{Code: 3763, SQLState: "HY000", Message: fmt.Sprintf(
+			"Expression of generated column '%s' contains a disallowed function: %s.", colName, function)}
+	case disallowedSubquery:
+		return &Error{Code: 3102, SQLState: "HY000", Message: fmt.Sprintf(
+			"Expression of generated column '%s' contains a disallowed function.", colName)}
+	case disallowedVariable:
+		return errDefaultValExprVariable(colName)
+	}
+	return nil
+}
+
+type disallowedKind int
+
+const (
+	disallowedNone disallowedKind = iota
+	disallowedFunction
+	disallowedSubquery
+	disallowedVariable
+)
+
+// disallowedInExpr returns the first thing in a generated column's or CHECK
+// constraint's expression that MySQL keeps out of it, and a function's name as
+// the server's message gives it. What is inside a subquery comes before the
+// subquery.
+func disallowedInExpr(expr nodes.Node) (function string, kind disallowedKind) {
 	nodes.Inspect(expr, func(n nodes.Node) bool {
-		if invalid {
+		if kind != disallowedNone {
 			return false
 		}
 		switch x := n.(type) {
 		case *nodes.SubqueryExpr:
-			invalid = true
+			if x.Select != nil {
+				function, kind = disallowedInExpr(x.Select)
+			}
+			if kind == disallowedNone {
+				kind = disallowedSubquery
+			}
 		case *nodes.VariableRef:
-			invalid = true
+			kind = disallowedVariable
 		case *nodes.FuncCallExpr:
-			// A spaced gated keyword is a generic stored-function call, which a
-			// generated expression forbids: mysql:8.0 answers 3763 for
-			// `b INT AS (position (a))`, where the adjacent builtin is a syntax
-			// error at parse. Admitting it would also store the space-dropped
-			// `position(a)`, an invalid builtin call.
-			if isNondeterministicFunc(x.Name) || x.SpacedParen {
-				invalid = true
+			// A spaced gated keyword is a generic stored-function call:
+			// mysql:8.0 refuses `b INT AS (position (a))`, where the adjacent
+			// builtin is a syntax error at parse, and `CHECK (sum (a) > 0)`.
+			// Admitting it would also store the space-dropped `position(a)`,
+			// an invalid builtin call.
+			switch {
+			case x.Schema != "":
+				function, kind = "`"+x.Schema+"`.`"+strings.ToLower(x.Name)+"`", disallowedFunction
+			case x.SpacedParen:
+				function, kind = "`"+strings.ToLower(x.Name)+"`", disallowedFunction
+			case isNondeterministicFunc(x.Name):
+				function, kind = builtinFuncName(x.Name), disallowedFunction
 			}
 		}
-		return !invalid
+		return kind == disallowedNone
 	})
-	if invalid {
-		return &Error{Code: 3763, SQLState: "HY000", Message: "Expression of generated column '" + colName + "' contains a disallowed function"}
-	}
-	return nil
+	return function, kind
 }
 
 // validateGeneratedColumnSelfReference refuses a generated column whose own
@@ -275,6 +308,9 @@ func validateColumnDisplayWidth(colDef *nodes.ColumnDef) error {
 		}
 	case "bit":
 		max = 64
+	}
+	if colDef.TypeName.Length > maxDisplayWidth {
+		max = maxDisplayWidth
 	}
 	if colDef.TypeName.Length > max {
 		return errTooBigDisplayWidth(colDef.Name, max)
@@ -739,42 +775,15 @@ func validateCheckExpr(name string, expr nodes.ExprNode) error {
 	if !checkExprIsBoolean(expr) {
 		return errCheckNotBoolean(name)
 	}
-	var invalid bool
-	var named string
-	exprSQL := strings.ToLower(nodeToSQL(expr))
-	if strings.Contains(exprSQL, "select ") || strings.Contains(exprSQL, "(select") {
-		return errCheckConstraintNotAllowed(name)
-	}
-	nodes.Inspect(expr, func(n nodes.Node) bool {
-		if invalid {
-			return false
-		}
-		switch x := n.(type) {
-		case *nodes.SubqueryExpr:
-			invalid = true
-		case *nodes.VariableRef:
-			invalid = true
-		case *nodes.FuncCallExpr:
-			// A spaced gated keyword is a generic stored-function call, which a
-			// check constraint forbids: mysql:8.0 answers 3814 for
-			// `CHECK (sum (a) > 0)`.
-			if isNondeterministicFunc(x.Name) && !x.SpacedParen && x.Schema == "" {
-				named = strings.ToLower(x.Name)
-				invalid = true
-			} else if isNondeterministicFunc(x.Name) || x.SpacedParen {
-				invalid = true
-			}
-		}
-		return !invalid
-	})
-	if named != "" {
-		// A function MySQL names in the refusal is 3814: CHECK (age >
-		// RAND()) is "contains disallowed function: rand." (mysql:8.0.46).
+	switch function, kind := disallowedInExpr(expr); kind {
+	case disallowedFunction:
 		return &Error{Code: 3814, SQLState: "HY000", Message: fmt.Sprintf(
-			"An expression of a check constraint '%s' contains disallowed function: %s.", name, named)}
-	}
-	if invalid {
+			"An expression of a check constraint '%s' contains disallowed function: %s.", name, function)}
+	case disallowedSubquery:
 		return errCheckConstraintNotAllowed(name)
+	case disallowedVariable:
+		return &Error{Code: 3816, SQLState: "HY000", Message: fmt.Sprintf(
+			"An expression of a check constraint '%s' cannot refer to a user or system variable.", name)}
 	}
 	return nil
 }
@@ -827,6 +836,20 @@ func isNondeterministicFunc(name string) bool {
 	default:
 		return false
 	}
+}
+
+// builtinFuncName is the name MySQL's messages give a builtin function, whichever
+// synonym the statement wrote.
+func builtinFuncName(name string) string {
+	switch name = strings.ToLower(name); name {
+	case "current_timestamp", "localtime", "localtimestamp":
+		return "now"
+	case "current_time":
+		return "curtime"
+	case "current_date":
+		return "curdate"
+	}
+	return name
 }
 
 func firstIntArg(fn *nodes.FuncCallExpr) (int, bool) {

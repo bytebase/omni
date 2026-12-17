@@ -3,6 +3,8 @@ package catalog
 import (
 	"fmt"
 	"strings"
+
+	nodes "github.com/bytebase/omni/mysql/ast"
 )
 
 type Error struct {
@@ -435,9 +437,13 @@ func errPartitionSubpartMix() error {
 
 // errPartitionsMustBeDefined is 1492, a RANGE or LIST partitioning that defines
 // no partition.
-func errPartitionsMustBeDefined() error {
+func errPartitionsMustBeDefined(list bool) error {
+	kind := "RANGE"
+	if list {
+		kind = "LIST"
+	}
 	return &Error{Code: 1492, SQLState: sqlState(1492),
-		Message: "Partitions must be defined for RANGE/LIST partitioning"}
+		Message: fmt.Sprintf("For %s partitions each partition must be defined", kind)}
 }
 
 // errSpatialNotGeometrical is 1687, a SPATIAL key over a column of another type.
@@ -558,6 +564,18 @@ func errFunctionNotDefined(name string) error {
 		Message: fmt.Sprintf("Function '%s' is not defined", name)}
 }
 
+// errBlobKeyWithoutLength is 1170, a key on a whole BLOB or TEXT column.
+func errBlobKeyWithoutLength(column string) error {
+	return &Error{Code: 1170, SQLState: "42000",
+		Message: fmt.Sprintf("BLOB/TEXT column '%s' used in key specification without a key length", column)}
+}
+
+// errCollationCharsetMismatch is 1253, a collation of another character set.
+func errCollationCharsetMismatch(collation, charset string) error {
+	return &Error{Code: 1253, SQLState: "42000",
+		Message: fmt.Sprintf("COLLATION '%s' is not valid for CHARACTER SET '%s'", toLower(collation), normalizeCharsetName(charset))}
+}
+
 // errTooBigDisplayWidth is 1439, a type's length argument past what MySQL holds
 // for it; max is the widest the type takes.
 func errTooBigDisplayWidth(name string, max int) error {
@@ -574,7 +592,7 @@ func errPartitionMgmtOnNonPartitioned() error {
 
 func errFKCannotDropParent(table, fkName, refTable string) error {
 	return &Error{Code: ErrFKCannotDropParent, SQLState: sqlState(ErrFKCannotDropParent),
-		Message: fmt.Sprintf("Cannot drop table '%s' referenced by a foreign key constraint '%s' on table '%s'", table, fkName, refTable)}
+		Message: fmt.Sprintf("Cannot drop table '%s' referenced by a foreign key constraint '%s' on table '%s'.", table, fkName, refTable)}
 }
 
 func errCantDropKey(name string) error {
@@ -701,9 +719,9 @@ func errUnsupportedGeneratedStorageChange(col, table string) error {
 		Message: fmt.Sprintf("'Changing the STORED status' is not supported for generated columns.")}
 }
 
-func errDependentByGeneratedColumn(column, genColumn, table string) error {
+func errDependentByGeneratedColumn(column string) error {
 	return &Error{Code: ErrDependentByGenCol, SQLState: sqlState(ErrDependentByGenCol),
-		Message: fmt.Sprintf("Column '%s' has a generated column dependency and cannot be dropped or renamed. A generated column '%s' refers to this column in table '%s'.", column, genColumn, table)}
+		Message: fmt.Sprintf("Column '%s' has a generated column dependency.", column)}
 }
 
 func errCannotDropColumnFunctionalIndex(column string) error {
@@ -743,9 +761,24 @@ func errNotAllowedCommand() error {
 		Message: "The used command is not allowed with this MySQL version"}
 }
 
-func errWrongFkDef(forStr, reason string) error {
+// errSyntaxNear is 1064 at the byte at of sql, whose last statement starts at
+// start. Like the server's, it quotes at most 80 characters.
+func errSyntaxNear(sql string, start, at int) error {
+	near := sql[at:]
+	if runes := []rune(near); len(runes) > 80 {
+		near = string(runes[:80])
+	}
+	return &Error{Code: 1064, SQLState: "42000",
+		Message: fmt.Sprintf("You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '%s' at line %d", near, 1+strings.Count(sql[start:at], "\n"))}
+}
+
+func errWrongFkDef(fk *nodes.Constraint, reason string) error {
+	name := fk.Name
+	if name == "" {
+		name = "foreign key without name"
+	}
 	return &Error{Code: ErrWrongFkDef, SQLState: sqlState(ErrWrongFkDef),
-		Message: fmt.Sprintf("Incorrect foreign key definition for '%s': %s", forStr, reason)}
+		Message: fmt.Sprintf("Incorrect foreign key definition for '%s': %s", name, reason)}
 }
 
 func errDuplicatedValueInType(colName, val, typ string) error {
@@ -938,12 +971,12 @@ func errDefaultValExprRefAutoInc(colName string) error {
 
 func errDefaultValExprSubquery(colName string) error {
 	return &Error{Code: ErrDefaultValExprContainSubquery, SQLState: sqlState(ErrDefaultValExprContainSubquery),
-		Message: fmt.Sprintf("Default value expression of column '%s' cannot contain subqueries.", colName)}
+		Message: fmt.Sprintf("Default value expression of column '%s' contains a disallowed function.", colName)}
 }
 
 func errDefaultValExprVariable(colName string) error {
 	return &Error{Code: ErrDefaultValExprRefVariable, SQLState: sqlState(ErrDefaultValExprRefVariable),
-		Message: fmt.Sprintf("Default value expression of column '%s' cannot refer to user or system variables.", colName)}
+		Message: fmt.Sprintf("Default value expression of column '%s' cannot refer user or system variables.", colName)}
 }
 
 func errRowIsReferenced2() error {
@@ -1071,7 +1104,7 @@ func errDropLastPartition() error {
 
 func errCoalesceOnlyOnHashPartition() error {
 	return &Error{Code: ErrCoalesceOnlyOnHashPartition, SQLState: "HY000",
-		Message: "COALESCE PARTITION can only be used on hash/key partitions"}
+		Message: "COALESCE PARTITION can only be used on HASH/KEY partitions"}
 }
 
 func errReorgNoParam() error {
@@ -1096,7 +1129,7 @@ func errDependentByPartitionFunc(colName string) error {
 
 func errAlterConstraintNotSupported(name string) error {
 	return &Error{Code: ErrAlterConstraintNotSupported, SQLState: "HY000",
-		Message: fmt.Sprintf("ALTER CONSTRAINT statement is not supported for the constraint '%s'.", name)}
+		Message: fmt.Sprintf("Altering constraint enforcement is not supported for the constraint '%s'. Enforcement state alter is not supported for the PRIMARY, UNIQUE and FOREIGN KEY type constraints.", name)}
 }
 
 func errInvalidGroupFuncUse() error {

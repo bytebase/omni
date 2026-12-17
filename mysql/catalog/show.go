@@ -89,7 +89,7 @@ func (c *Catalog) ShowCreateTable(database, table string) string {
 	if db == nil {
 		return ""
 	}
-	tbl := db.GetTable(table)
+	tbl := db.openTable(table)
 	if tbl == nil {
 		return ""
 	}

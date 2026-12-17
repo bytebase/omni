@@ -4,7 +4,8 @@ import (
 	"container/heap"
 	"errors"
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 
 	nodes "github.com/bytebase/omni/mysql/ast"
 	mysqlparser "github.com/bytebase/omni/mysql/parser"
@@ -183,20 +184,13 @@ func loadSDL(sql string, version Version, defaultDB string) (*Catalog, error) {
 		if db == nil {
 			continue
 		}
-		names := make([]string, 0, len(db.Tables))
-		for name := range db.Tables {
-			names = append(names, name)
-		}
-		sort.Strings(names)
-		for _, tblName := range names {
-			tbl := db.Tables[tblName]
-			if tbl == nil {
-				continue
-			}
-			// A temporary table needs its AUTO_INCREMENT key too: mysql:8.0.46
-			// answers 1075 for CREATE TEMPORARY TABLE t (a INT AUTO_INCREMENT).
-			if err := validateAutoIncrementKeyed(tbl); err != nil {
-				return c, err
+		// A temporary table needs its AUTO_INCREMENT key too: mysql:8.0.46
+		// answers 1075 for CREATE TEMPORARY TABLE t (a INT AUTO_INCREMENT).
+		for _, tables := range []map[string]*Table{db.Tables, db.temporary} {
+			for _, name := range slices.Sorted(maps.Keys(tables)) {
+				if err := validateAutoIncrementKeyed(tables[name]); err != nil {
+					return c, err
+				}
 			}
 		}
 	}
