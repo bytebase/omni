@@ -38,7 +38,7 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 
 	for _, sName := range sortedMapKeys(db.Sequences) {
 		seq := db.Sequences[sName]
-		if seq == nil || seq.Temporary {
+		if seq == nil {
 			continue
 		}
 		schemaMeta.Sequences = append(schemaMeta.Sequences, &metadata.SequenceMetadata{
@@ -60,7 +60,7 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 	tableProtoByLowerName := make(map[string]*metadata.TableMetadata, len(db.Tables))
 	for _, tName := range sortedMapKeys(db.Tables) {
 		t := db.Tables[tName]
-		if t == nil || t.Temporary {
+		if t == nil {
 			continue
 		}
 		tableProto := tableToProto(db.Name, t)
@@ -2870,12 +2870,6 @@ func tableCreateOptions(t *Table) string {
 	}
 	if t.RowFormat != "" {
 		opts = append(opts, "row_format="+t.RowFormat)
-	}
-	if t.Compression != "" {
-		opts = append(opts, fmt.Sprintf("compression='%s'", escapeComment(unquoteTableOption(t.Compression))))
-	}
-	if t.Encryption != "" {
-		opts = append(opts, fmt.Sprintf("encryption='%s'", escapeComment(unquoteTableOption(t.Encryption))))
 	}
 	if t.StatsPersistent != "" && !eqFoldStr(t.StatsPersistent, "DEFAULT") {
 		opts = append(opts, "stats_persistent="+t.StatsPersistent)

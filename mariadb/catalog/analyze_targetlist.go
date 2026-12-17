@@ -56,12 +56,12 @@ func analyzeTargetEntry(c *Catalog, item nodes.ExprNode, q *Query, scope *analyz
 
 	case *nodes.StarExpr:
 		// SELECT *
-		return expandStar("", "", q, scope, resNo)
+		return expandStar(c, "", "", q, scope, resNo)
 
 	case *nodes.ColumnRef:
 		if n.Star {
 			// SELECT [db.]t.*
-			return expandStar(n.Schema, n.Table, q, scope, resNo)
+			return expandStar(c, n.Schema, n.Table, q, scope, resNo)
 		}
 		// Bare column reference: SELECT col
 		analyzed, err := analyzeExpr(c, item, scope)
@@ -114,7 +114,7 @@ func unwrapParenExpr(e nodes.ExprNode) nodes.ExprNode {
 
 // expandStar expands a star expression (SELECT * or SELECT [db.]t.*) into
 // individual TargetEntryQ values.
-func expandStar(schema, tableName string, q *Query, scope *analyzerScope, resNo *int) ([]*TargetEntryQ, error) {
+func expandStar(c *Catalog, schema, tableName string, q *Query, scope *analyzerScope, resNo *int) ([]*TargetEntryQ, error) {
 	var result []*TargetEntryQ
 
 	if tableName == "" {
@@ -132,14 +132,10 @@ func expandStar(schema, tableName string, q *Query, scope *analyzerScope, resNo 
 		if i := scope.entryIndexWithDB(schema, lower); i >= 0 {
 			result = expandScopeEntry(scope.entry(i), q, resNo)
 		} else {
-			if schema != "" {
-				return nil, errUnknownTable(schema, tableName)
+			if schema == "" {
+				schema = c.CurrentDatabase()
 			}
-			return nil, &Error{
-				Code:     ErrUnknownTable,
-				SQLState: sqlState(ErrUnknownTable),
-				Message:  fmt.Sprintf("Unknown table '%s'", tableName),
-			}
+			return nil, errUnknownTable(schema, tableName)
 		}
 	}
 

@@ -7,7 +7,7 @@ import (
 
 // --- Section 5.2: Generated Column Dependencies (6 scenarios) ---
 
-// Scenario 1: DROP COLUMN referenced by VIRTUAL generated column — MySQL 8.0 error 3108
+// Scenario 1: DROP COLUMN referenced by VIRTUAL generated column — 1054
 func TestGeneratedColumnDependencies_DropColumnReferencedByVirtual(t *testing.T) {
 	c := wtSetup(t)
 	wtExec(t, c, `CREATE TABLE t (
@@ -19,7 +19,7 @@ func TestGeneratedColumnDependencies_DropColumnReferencedByVirtual(t *testing.T)
 
 	// Dropping column 'a' should fail because generated column 'v' references it.
 	results, _ := c.Exec("ALTER TABLE t DROP COLUMN a", &ExecOptions{ContinueOnError: true})
-	assertError(t, results[0].Error, ErrDependentByGenCol)
+	assertError(t, results[0].Error, ErrNoSuchColumn)
 
 	// Verify column was NOT dropped (error should prevent it).
 	tbl := c.GetDatabase("testdb").GetTable("t")
@@ -31,7 +31,7 @@ func TestGeneratedColumnDependencies_DropColumnReferencedByVirtual(t *testing.T)
 	}
 }
 
-// Scenario 2: DROP COLUMN referenced by STORED generated column — MySQL 8.0 error 3108
+// Scenario 2: DROP COLUMN referenced by STORED generated column — 1054
 func TestGeneratedColumnDependencies_DropColumnReferencedByStored(t *testing.T) {
 	c := wtSetup(t)
 	wtExec(t, c, `CREATE TABLE t (
@@ -43,7 +43,7 @@ func TestGeneratedColumnDependencies_DropColumnReferencedByStored(t *testing.T) 
 
 	// Dropping column 'b' should fail because stored generated column 's' references it.
 	results, _ := c.Exec("ALTER TABLE t DROP COLUMN b", &ExecOptions{ContinueOnError: true})
-	assertError(t, results[0].Error, ErrDependentByGenCol)
+	assertError(t, results[0].Error, ErrNoSuchColumn)
 
 	// Verify column was NOT dropped.
 	tbl := c.GetDatabase("testdb").GetTable("t")
@@ -140,7 +140,7 @@ func TestGeneratedColumnDependencies_GeneratedReferencingGenerated(t *testing.T)
 
 	// v2 references v1, so dropping v1 should fail.
 	results, _ := c.Exec("ALTER TABLE t DROP COLUMN v1", &ExecOptions{ContinueOnError: true})
-	assertError(t, results[0].Error, ErrDependentByGenCol)
+	assertError(t, results[0].Error, ErrNoSuchColumn)
 }
 
 // Scenario 5: Index on generated column — index created, rendered correctly

@@ -8,10 +8,18 @@ func (c *Catalog) createDatabase(stmt *nodes.CreateDatabaseStmt) error {
 	name := stmt.Name
 	key := toLower(name)
 	if c.databases[key] != nil {
-		if stmt.IfNotExists {
+		switch {
+		case stmt.IfNotExists:
 			return nil
+		case stmt.OrReplace:
+			// It drops the database first, and leaves none selected when it
+			// is the current one (mariadb:11.8.8).
+			if err := c.dropDatabase(&nodes.DropDatabaseStmt{Name: name}); err != nil {
+				return err
+			}
+		default:
+			return errDupDatabase(name)
 		}
-		return errDupDatabase(name)
 	}
 	charset := c.defaultCharset
 	collation := c.defaultCollation

@@ -235,22 +235,12 @@ func TestScenario_C8(t *testing.T) {
 			t.Errorf("oracle CREATE_OPTIONS unexpectedly contains compression: %q", opts)
 		}
 
-		// Omni: no Compression field exists. We still verify that a
-		// CREATE with an explicit COMPRESSION option parses without
-		// error. This exercises the omni parser path even though the
-		// value is dropped.
+		// MariaDB has no COMPRESSION option, and InnoDB none of that name.
 		results, err := c.Exec(`CREATE TABLE t_cmp (a INT) COMPRESSION='NONE';`, nil)
 		if err != nil {
-			t.Errorf("omni: parse error for COMPRESSION='NONE': %v", err)
+			t.Fatal(err)
 		}
-		for _, r := range results {
-			if r.Error != nil {
-				t.Errorf("omni: exec error for COMPRESSION='NONE': %v", r.Error)
-			}
-		}
-		// Intentional: document that Compression is not modeled.
-		// This is a MED-severity omni gap. See mysql/catalog/scenarios_bug_queue/c8.md.
-		_ = c.GetDatabase("testdb").GetTable("t_cmp")
+		assertError(t, results[0].Error, 1911)
 	})
 
 	// --- 8.8 ENCRYPTION depends on server default_table_encryption ------
@@ -272,17 +262,12 @@ func TestScenario_C8(t *testing.T) {
 			t.Errorf("oracle CREATE_OPTIONS unexpectedly contains encryption: %q", opts)
 		}
 
-		// Omni gap: no Encryption field. Verify parser accepts the
-		// option without crashing.
+		// MariaDB has no ENCRYPTION option, and InnoDB none of that name.
 		results, err := c.Exec(`CREATE TABLE t_enc (a INT) ENCRYPTION='N';`, nil)
 		if err != nil {
-			t.Errorf("omni: parse error for ENCRYPTION='N': %v", err)
+			t.Fatal(err)
 		}
-		for _, r := range results {
-			if r.Error != nil {
-				t.Errorf("omni: exec error for ENCRYPTION='N': %v", r.Error)
-			}
-		}
+		assertError(t, results[0].Error, 1911)
 	})
 
 	// --- 8.9 STATS_PERSISTENT defaults to DEFAULT -----------------------

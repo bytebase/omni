@@ -15,8 +15,11 @@ func (c *Catalog) dropTable(stmt *nodes.DropTableStmt) error {
 	// and orders. Each table is judged once the ones before it went.
 	var refused error
 	for _, ref := range stmt.Tables {
-		dbName := ref.Schema
-		db, err := c.resolveDatabase(dbName)
+		open := func() (*Database, error) { return c.openDatabase(ref.Schema, ref.Name) }
+		if stmt.Temporary {
+			open = func() (*Database, error) { return c.temporaryDatabase(ref.Schema) }
+		}
+		db, err := open()
 		if err != nil {
 			if stmt.IfExists {
 				continue
@@ -25,8 +28,7 @@ func (c *Catalog) dropTable(stmt *nodes.DropTableStmt) error {
 		}
 		key := toLower(ref.Name)
 		// DROP TABLE drops a sequence too. Measured on mariadb:11.8.8.
-		// DROP TEMPORARY TABLE drops only a temporary one.
-		if seq := db.Sequences[key]; seq != nil && db.Tables[key] == nil && (!stmt.Temporary || seq.Temporary) {
+		if db.Sequences[key] != nil {
 			delete(db.Sequences, key)
 			continue
 		}
@@ -34,14 +36,14 @@ func (c *Catalog) dropTable(stmt *nodes.DropTableStmt) error {
 			if stmt.IfExists {
 				continue
 			}
-			if !stmt.Temporary && db.Views[key] != nil {
+			if db.Views[key] != nil {
 				return errIsAView(db.Name, ref.Name)
 			}
 			return errUnknownTable(db.Name, ref.Name)
 		}
 		// Check if any other table in any database has a FK referencing this table
 		// (unless foreign_key_checks=0).
-		if c.foreignKeyChecks {
+		if c.foreignKeyChecks && !db.Tables[key].Temporary {
 			if child, _ := c.findFKReference(db.Name, ref.Name); child != nil {
 				if refused == nil {
 					refused = errRowIsReferenced()
@@ -49,9 +51,7 @@ func (c *Catalog) dropTable(stmt *nodes.DropTableStmt) error {
 				continue
 			}
 		}
-		if !db.Tables[key].Temporary {
-			dropTableTriggers(db, ref.Name)
-		}
+		dropTableTriggers(db, ref.Name)
 		delete(db.Tables, key)
 	}
 	return refused
@@ -89,8 +89,7 @@ func (c *Catalog) findFKReference(dbName, tableName string) (*Table, *Constraint
 
 func (c *Catalog) truncateTable(stmt *nodes.TruncateStmt) error {
 	for _, ref := range stmt.Tables {
-		dbName := ref.Schema
-		db, err := c.resolveDatabase(dbName)
+		db, err := c.openDatabase(ref.Schema, ref.Name)
 		if err != nil {
 			return err
 		}
@@ -109,7 +108,7 @@ func (c *Catalog) truncateTable(stmt *nodes.TruncateStmt) error {
 		// foreign_key_checks is on (mariadb:11.8.8: TRUNCATE TABLE customers
 		// under orders' fk_customer is 1701). A foreign key to itself does not
 		// count.
-		if c.foreignKeyChecks {
+		if c.foreignKeyChecks && !tbl.Temporary {
 			if child, con := c.findFKReference(db.Name, tbl.Name); child != nil {
 				return errTruncateReferenced(child, con, db.Name, tbl.Name)
 			}

@@ -25,8 +25,8 @@
 > query
 | SHOW CREATE TABLE t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -57,7 +57,7 @@
 | SELECT IS_NULLABLE FROM information_schema.COLUMNS
 |              WHERE TABLE_SCHEMA='testdb' AND TABLE_NAME='t' AND COLUMN_NAME='a'
 < result
-< column "IS_NULLABLE" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR" "string"
 < row
 : bytes
 | NO
@@ -77,7 +77,7 @@
 | SELECT IS_NULLABLE FROM information_schema.COLUMNS
 |              WHERE TABLE_SCHEMA='testdb' AND TABLE_NAME='t' AND COLUMN_NAME='a'
 < result
-< column "IS_NULLABLE" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR" "string"
 < row
 : bytes
 | NO
@@ -96,8 +96,8 @@
 > query
 | SHOW CREATE TABLE t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -122,7 +122,7 @@
 | SELECT IS_NULLABLE FROM information_schema.COLUMNS
 |              WHERE TABLE_SCHEMA='testdb' AND TABLE_NAME='t' AND COLUMN_NAME='a'
 < result
-< column "IS_NULLABLE" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR" "string"
 < row
 : bytes
 | YES
@@ -130,7 +130,7 @@
 | SELECT INDEX_NAME FROM information_schema.STATISTICS
 |              WHERE TABLE_SCHEMA='testdb' AND TABLE_NAME='t' AND NON_UNIQUE=0
 < result
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -153,7 +153,7 @@
 | SELECT IS_NULLABLE FROM information_schema.COLUMNS
 |              WHERE TABLE_SCHEMA='testdb' AND TABLE_NAME='t' AND COLUMN_NAME='b'
 < result
-< column "IS_NULLABLE" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR" "string"
 < row
 : bytes
 | YES
@@ -173,7 +173,7 @@
 | SELECT IS_NULLABLE FROM information_schema.COLUMNS
 |              WHERE TABLE_SCHEMA='testdb' AND TABLE_NAME='t' AND COLUMN_NAME='id'
 < result
-< column "IS_NULLABLE" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR" "string"
 < row
 : bytes
 | NO
@@ -198,8 +198,8 @@
 > query
 | SHOW CREATE TABLE t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t

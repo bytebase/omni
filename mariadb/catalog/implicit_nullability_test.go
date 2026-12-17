@@ -143,8 +143,8 @@ func TestScenario_C3(t *testing.T) {
 		assertBoolEq(t, "omni column a Nullable", col.Nullable, false)
 	})
 
-	// --- 3.4 Explicit NULL on PRIMARY KEY column is a hard error ------------
-	t.Run("3_4_explicit_null_pk_errors", func(t *testing.T) {
+	// --- 3.4 Explicit NULL on PRIMARY KEY column is NOT NULL ------------
+	t.Run("3_4_explicit_null_pk", func(t *testing.T) {
 		scenarioReset(t, mc)
 		c := scenarioNewCatalog(t)
 
@@ -161,18 +161,12 @@ func TestScenario_C3(t *testing.T) {
 			t.Errorf("oracle: expected the PK column to be NOT NULL, got %s", create)
 		}
 
-		// omni: should also reject.
-		results, err := c.Exec("CREATE TABLE t (a INT NULL PRIMARY KEY);", nil)
-		omniErrored := err != nil
-		if !omniErrored {
-			for _, r := range results {
-				if r.Error != nil {
-					omniErrored = true
-					break
-				}
-			}
+		if code, message := scriptRefusal(t, c, "CREATE TABLE t (a INT NULL PRIMARY KEY)"); code != 0 {
+			t.Fatalf("omni: %d %s", code, message)
 		}
-		assertBoolEq(t, "omni rejects NULL + PK", omniErrored, true)
+		if create := c.ShowCreateTable("testdb", "t"); !strings.Contains(create, "`a` int(11) NOT NULL") {
+			t.Errorf("omni: expected the PK column to be NOT NULL, got %s", create)
+		}
 	})
 
 	// --- 3.5 UNIQUE does NOT imply NOT NULL ---------------------------------

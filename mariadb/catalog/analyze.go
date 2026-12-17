@@ -106,13 +106,13 @@ func (c *Catalog) analyzeSelectStmtIn(stmt *nodes.SelectStmt, parentScope *analy
 							}
 						}
 						if matches == 0 {
-							return nil, errNoSuchColumn(n.Column, "order clause")
+							return nil, errNoSuchColumn(n.Column, "ORDER BY")
 						}
 						if matches > 1 {
 							return nil, &Error{
 								Code:     1052,
 								SQLState: "23000",
-								Message:  fmt.Sprintf("Column '%s' in order clause is ambiguous", n.Column),
+								Message:  fmt.Sprintf("Column '%s' in ORDER BY is ambiguous", n.Column),
 							}
 						}
 						sortClauses = append(sortClauses, &SortGroupClauseQ{
@@ -134,8 +134,9 @@ func (c *Catalog) analyzeSelectStmtIn(stmt *nodes.SelectStmt, parentScope *analy
 							}
 							exprScope.add("__paren__", 0, cols)
 						}
+						exprScope.clause = "ORDER BY"
 						if _, err := analyzeExpr(c, item.Expr, exprScope); err != nil {
-							return nil, retagNoSuchColumn(err, "order clause")
+							return nil, err
 						}
 						cannotFlatten = true
 					}
@@ -193,6 +194,7 @@ func (c *Catalog) analyzeSelectStmtIn(stmt *nodes.SelectStmt, parentScope *analy
 
 	// Step 3: Analyze WHERE clause.
 	if stmt.Where != nil {
+		scope.clause = "WHERE"
 		analyzed, err := analyzeExpr(c, stmt.Where, scope)
 		if err != nil {
 			return nil, err
@@ -201,17 +203,20 @@ func (c *Catalog) analyzeSelectStmtIn(stmt *nodes.SelectStmt, parentScope *analy
 	}
 
 	// Step 4: GROUP BY
+	scope.outputs = q.TargetList
 	if len(stmt.GroupBy) > 0 {
+		scope.clause = "GROUP BY"
 		if err := c.analyzeGroupBy(stmt.GroupBy, q, scope); err != nil {
-			return nil, retagNoSuchColumn(err, "group statement")
+			return nil, err
 		}
 	}
 
 	// Step 5: HAVING
 	if stmt.Having != nil {
+		scope.clause = "HAVING"
 		analyzed, err := analyzeExpr(c, stmt.Having, scope)
 		if err != nil {
-			return nil, retagNoSuchColumn(err, "having clause")
+			return nil, err
 		}
 		q.HavingQual = analyzed
 	}
@@ -221,8 +226,9 @@ func (c *Catalog) analyzeSelectStmtIn(stmt *nodes.SelectStmt, parentScope *analy
 
 	// Step 7: ORDER BY
 	if len(stmt.OrderBy) > 0 {
+		scope.clause = "ORDER BY"
 		if err := c.analyzeOrderBy(stmt.OrderBy, q, scope); err != nil {
-			return nil, retagNoSuchColumn(err, "order clause")
+			return nil, err
 		}
 	}
 
@@ -401,7 +407,10 @@ func analyzeJoinClause(c *Catalog, jc *nodes.JoinClause, q *Query, scope *analyz
 
 	switch cond := jc.Condition.(type) {
 	case *nodes.OnCondition:
+		clause := scope.clause
+		scope.clause = "ON"
 		quals, err = analyzeExpr(c, cond.Expr, scope)
+		scope.clause = clause
 		if err != nil {
 			return nil, nil, err
 		}
@@ -637,9 +646,9 @@ func analyzeTableRef(c *Catalog, ref *nodes.TableRef) (*RangeTableEntryQ, []*Col
 		return nil, nil, errNoDatabaseSelected()
 	}
 
-	db := c.GetDatabase(dbName)
-	if db == nil {
-		return nil, nil, errUnknownDatabase(dbName)
+	db, err := c.openDatabase(dbName, ref.Name)
+	if err != nil {
+		return nil, nil, err
 	}
 
 	// Check for a table first, then a view.
@@ -1260,8 +1269,9 @@ func (c *Catalog) analyzeSetOpIn(stmt *nodes.SelectStmt, parentScope *analyzerSc
 		setScope.add("__setop__", 0, cols)
 
 		if len(stmt.OrderBy) > 0 {
+			setScope.clause = "ORDER BY"
 			if err := c.analyzeOrderBy(stmt.OrderBy, q, setScope); err != nil {
-				return nil, retagNoSuchColumn(err, "order clause")
+				return nil, err
 			}
 		}
 		if stmt.Limit != nil {

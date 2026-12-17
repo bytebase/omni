@@ -1,6 +1,9 @@
 package catalog
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 type Error struct {
 	Code     int
@@ -261,14 +264,34 @@ func errReorgNoParam() error {
 	return &Error{Code: 1511, SQLState: "HY000", Message: "REORGANIZE PARTITION without parameters can only be used on auto-partitioned tables using HASH PARTITIONs"}
 }
 
-// errPartitionsMustBeDefined is 1492, ADD PARTITION without definitions on a RANGE/LIST table.
+// errSyntaxNear is 1064 at the byte at of sql, whose last statement starts at
+// start. Like the server's, it quotes at most 80 characters.
+func errSyntaxNear(sql string, start, at int) error {
+	near := sql[at:]
+	if runes := []rune(near); len(runes) > 80 {
+		near = string(runes[:77]) + "..."
+	}
+	return &Error{Code: 1064, SQLState: "42000",
+		Message: fmt.Sprintf("You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near '%s' at line %d", near, 1+strings.Count(sql[start:at], "\n"))}
+}
+
+// errCollationCharset is 1253, a collation of another character set.
+func errCollationCharset(collation, charset string) error {
+	name := toLower(collation)
+	if rest, ok := strings.CutPrefix(name, "utf8_"); ok {
+		name = "utf8mb3_" + rest
+	}
+	return &Error{Code: 1253, SQLState: "42000", Message: fmt.Sprintf("COLLATION '%s' is not valid for CHARACTER SET '%s'", name, normalizeCharsetName(charset))}
+}
+
+// errPartitionsMustBeDefined is 1492, RANGE or LIST partitioning without definitions.
 func errPartitionsMustBeDefined(kind string) error {
 	return &Error{Code: 1492, SQLState: "HY000", Message: fmt.Sprintf("For %s partitions each partition must be defined", kind)}
 }
 
 // errForeignKeyOnPartitioned is 1506, foreign key operations on a partitioned table.
 func errForeignKeyOnPartitioned() error {
-	return &Error{Code: 1506, SQLState: "HY000", Message: "Foreign keys are not yet supported in conjunction with partitioning"}
+	return &Error{Code: 1506, SQLState: "HY000", Message: "Partitioned tables do not support FOREIGN KEY"}
 }
 
 // errDropIndexFK is 1553, dropping an index or column whose backing index is needed by an FK.
@@ -365,9 +388,9 @@ func errInvalidOnUpdate(name string) error {
 		Message: fmt.Sprintf("Invalid ON UPDATE clause for '%s' column", name)}
 }
 
-func errTooBigPrecision(precision int, typ string) error {
+func errTooBigPrecision(what string, max int) error {
 	return &Error{Code: ErrTooBigPrecision, SQLState: sqlState(ErrTooBigPrecision),
-		Message: fmt.Sprintf("Too big precision %d specified for '%s'. Maximum is 6.", precision, typ)}
+		Message: fmt.Sprintf("Too big precision specified for '%s'. Maximum is %d", what, max)}
 }
 
 // The window-reference errors. Every message is the server's own, read off
@@ -531,11 +554,6 @@ func errFKNameTaken(db, table string) error {
 			"\"Duplicate key on write or update\")", db, table)}
 }
 
-func errFKDupName(name string) error {
-	return &Error{Code: ErrFKDupName, SQLState: sqlState(ErrFKDupName),
-		Message: fmt.Sprintf("Duplicate foreign key constraint name '%s'", name)}
-}
-
 func errCheckConstraintDupName(name string) error {
 	return &Error{Code: ErrFKDupName, SQLState: sqlState(ErrFKDupName),
 		Message: fmt.Sprintf("Duplicate CHECK constraint name '%s'", name)}
@@ -566,9 +584,9 @@ func errNoSuchProcedure(db, name string) error {
 		Message: fmt.Sprintf("PROCEDURE %s.%s does not exist", db, name)}
 }
 
-func errDupTrigger(name string) error {
+func errDupTrigger(db, name string) error {
 	return &Error{Code: ErrDupTrigger, SQLState: sqlState(ErrDupTrigger),
-		Message: fmt.Sprintf("Trigger already exists")}
+		Message: fmt.Sprintf("Trigger '%s.%s' already exists", db, name)}
 }
 
 func errNoSuchTrigger(db, name string) error {
@@ -720,11 +738,6 @@ func errWrongRowColumnType(table, col string) error {
 		Message: fmt.Sprintf("`%s` in `%s` must be of type TIMESTAMP(6) or BIGINT(20) UNSIGNED", col, table)}
 }
 
-func errDependentByGeneratedColumn(column, genColumn, table string) error {
-	return &Error{Code: ErrDependentByGenCol, SQLState: sqlState(ErrDependentByGenCol),
-		Message: fmt.Sprintf("Column '%s' has a generated column dependency and cannot be dropped or renamed. A generated column '%s' refers to this column in table '%s'.", column, genColumn, table)}
-}
-
 func errCannotDropColumnFunctionalIndex(column string) error {
 	return &Error{Code: ErrDependentByGenCol, SQLState: sqlState(ErrDependentByGenCol),
 		Message: fmt.Sprintf("Cannot drop column '%s' because it is used by a functional index.", column)}
@@ -749,6 +762,18 @@ func errUnknownOption(name string) error {
 func errTablespaceExists(db, table string) error {
 	return &Error{Code: 1813, SQLState: "HY000",
 		Message: fmt.Sprintf("Tablespace for table '%s/%s' exists. Please DISCARD the tablespace before IMPORT", db, table)}
+}
+
+// errPartitionFieldNotFound is 1488, a partitioning over a column, or for KEY ()
+// a primary key, the table does not have.
+func errPartitionFieldNotFound() error {
+	return &Error{Code: 1488, SQLState: "HY000", Message: "Field in list of fields for partition function not found in table"}
+}
+
+// errTriggerOnWrongTable is 1361, a trigger on a sequence or a temporary table.
+func errTriggerOnWrongTable(name string) error {
+	return &Error{Code: 1361, SQLState: "HY000",
+		Message: fmt.Sprintf("Trigger's '%s' is a view, temporary table or sequence", name)}
 }
 
 // refuseTablespaceEngine refuses DISCARD and IMPORT TABLESPACE on a table that
@@ -824,12 +849,17 @@ func errDupEnumValue(column, value, kind string) error {
 		Message: fmt.Sprintf("Column '%s' has duplicated value '%s' in %s", column, value, kind)}
 }
 
-// errSequenceInvalidTableStructure is 4086: SEQUENCE=1 on a table whose columns
-// are not a sequence's. Measured on mariadb:11.8.8.
-func errSequenceInvalidTableStructure(db, table string) error {
+// errSequenceInvalidTableStructure is 4086, a table that would not have a
+// sequence's columns, or would have more: why is what MariaDB names of it.
+func errSequenceInvalidTableStructure(db, table, why string) error {
 	return &Error{Code: 4086, SQLState: "HY000",
-		Message: fmt.Sprintf("Sequence '%s.%s' table structure is invalid (Wrong number of columns)", db, table)}
+		Message: fmt.Sprintf("Sequence '%s.%s' table structure is invalid (%s)", db, table, why)}
 }
+
+const (
+	sequenceColumnCount = "Wrong number of columns"
+	sequenceKeys        = "Sequence tables cannot have any keys"
+)
 
 // errSequenceOutOfRange is 4085: sequence options that leave no valid value,
 // such as a start below the minimum. Measured on mariadb:11.8.8.

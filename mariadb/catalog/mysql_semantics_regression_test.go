@@ -29,7 +29,7 @@ ALTER TABLE t ALTER COLUMN a SET DEFAULT NULL;`,
 			sql: `CREATE TABLE t (a INT);
 ALTER TABLE t CHANGE COLUMN a a GEOMETRY;
 ALTER TABLE t ALTER COLUMN a SET DEFAULT 'x';`,
-			code: 1101,
+			code: 1416,
 		},
 		{
 			name: "create_table_rejects_duplicate_auto_increment",

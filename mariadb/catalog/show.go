@@ -44,8 +44,8 @@ var defaultCollationForCharset = deparse.DefaultCollations
 // ShowCreateTable produces MariaDB-compatible SHOW CREATE TABLE output.
 // Returns "" if the database or table does not exist.
 func (c *Catalog) ShowCreateTable(database, table string) string {
-	db := c.GetDatabase(database)
-	if db == nil {
+	db, err := c.openDatabase(database, table)
+	if err != nil {
 		return ""
 	}
 	tbl := db.GetTable(table)
@@ -946,12 +946,6 @@ func showTableOptions(tbl *Table) string {
 	}
 	if tbl.Comment != "" {
 		parts = append(parts, fmt.Sprintf("COMMENT='%s'", escapeComment(tbl.Comment)))
-	}
-	if tbl.Compression != "" {
-		parts = append(parts, fmt.Sprintf("COMPRESSION='%s'", escapeComment(unquoteTableOption(tbl.Compression))))
-	}
-	if tbl.Encryption != "" {
-		parts = append(parts, fmt.Sprintf("ENCRYPTION='%s'", escapeComment(unquoteTableOption(tbl.Encryption))))
 	}
 	if tbl.Tablespace != "" {
 		parts = append(parts, fmt.Sprintf("/*!50100 TABLESPACE `%s` */", unquoteTableOption(tbl.Tablespace)))

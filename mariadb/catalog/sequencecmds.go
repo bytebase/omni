@@ -48,13 +48,15 @@ var sequenceTypes = map[string][2]string{
 const defaultSequenceCache = "1000"
 
 func (c *Catalog) createSequence(stmt *nodes.CreateSequenceStmt) error {
-	db, err := c.resolveDatabase(stmt.Name.Schema)
+	resolve := c.resolveDatabase
+	if stmt.Temporary {
+		resolve = c.temporaryDatabase
+	}
+	db, err := resolve(stmt.Name.Schema)
 	if err != nil {
 		return err
 	}
 	key := toLower(stmt.Name.Name)
-	// As with tables, the catalog keeps one object per name, so a temporary
-	// sequence that would shadow a permanent object is reported a duplicate.
 	// OR REPLACE over a view is 1965, after the sequence's own options are
 	// judged: measured on mariadb:11.8.8, `CREATE OR REPLACE SEQUENCE v` over a
 	// view answers 1965 and `CREATE OR REPLACE SEQUENCE v START WITH 5 MINVALUE
@@ -64,9 +66,9 @@ func (c *Catalog) createSequence(stmt *nodes.CreateSequenceStmt) error {
 		switch {
 		case stmt.IfNotExists:
 			return nil
-		case stmt.OrReplace && !stmt.Temporary && db.Views[key] != nil:
+		case stmt.OrReplace && db.Views[key] != nil:
 			viewErr = errIsAView(db.Name, stmt.Name.Name)
-		case stmt.OrReplace && db.Views[key] == nil && (!stmt.Temporary || temporaryOnly(db, key)):
+		case stmt.OrReplace:
 		default:
 			return errDupTable(stmt.Name.Name)
 		}
@@ -101,19 +103,17 @@ func (c *Catalog) createSequence(stmt *nodes.CreateSequenceStmt) error {
 	return nil
 }
 
-// temporaryOnly reports whether every object named key in db is temporary.
-func temporaryOnly(db *Database, key string) bool {
-	if t := db.Tables[key]; t != nil && !t.Temporary {
-		return false
+// openSequence returns what holds the sequence a statement means by a name: a
+// temporary sequence of it before the database's, past a temporary table.
+func (c *Catalog) openSequence(dbName, name string) (*Database, error) {
+	if tmp, err := c.temporaryDatabase(dbName); err == nil && tmp.Sequences[toLower(name)] != nil {
+		return tmp, nil
 	}
-	if s := db.Sequences[key]; s != nil && !s.Temporary {
-		return false
-	}
-	return true
+	return c.resolveDatabase(dbName)
 }
 
 func (c *Catalog) alterSequence(stmt *nodes.AlterSequenceStmt) error {
-	db, err := c.resolveDatabase(stmt.Name.Schema)
+	db, err := c.openSequence(stmt.Name.Schema, stmt.Name.Name)
 	if err != nil {
 		return err
 	}
@@ -148,7 +148,7 @@ func (c *Catalog) alterSequence(stmt *nodes.AlterSequenceStmt) error {
 			{"maximum_value", seq.MaxValue},
 			{"start_value", seq.Start},
 		} {
-			if v, ok := new(big.Int).SetString(pair.val, 10); ok && (v.Cmp(typeMin) < 0 || v.Cmp(typeMax) > 0) {
+			if v, ok := new(big.Int).SetString(pair.val, 10); ok && c.isStrictSQLMode() && (v.Cmp(typeMin) < 0 || v.Cmp(typeMax) > 0) {
 				return errOutOfRangeColumn(pair.col)
 			}
 		}
@@ -177,7 +177,11 @@ func (c *Catalog) alterSequence(stmt *nodes.AlterSequenceStmt) error {
 
 func (c *Catalog) dropSequence(stmt *nodes.DropSequenceStmt) error {
 	for _, ref := range stmt.Sequences {
-		db, err := c.resolveDatabase(ref.Schema)
+		open := func() (*Database, error) { return c.openSequence(ref.Schema, ref.Name) }
+		if stmt.Temporary {
+			open = func() (*Database, error) { return c.temporaryDatabase(ref.Schema) }
+		}
+		db, err := open()
 		if err != nil {
 			if stmt.IfExists {
 				continue
@@ -185,14 +189,14 @@ func (c *Catalog) dropSequence(stmt *nodes.DropSequenceStmt) error {
 			return err
 		}
 		key := toLower(ref.Name)
-		if seq := db.Sequences[key]; seq == nil || (stmt.Temporary && !seq.Temporary) {
+		if db.Sequences[key] == nil {
 			if stmt.IfExists {
 				continue
 			}
 			if db.Views[key] != nil {
 				return errIsAView(db.Name, ref.Name)
 			}
-			if db.Tables[key] != nil {
+			if db.Tables[key] != nil && !stmt.Temporary {
 				return errNotSequence(4090, db.Name, ref.Name)
 			}
 			return errUnknownSequence(db.Name + "." + ref.Name)
@@ -385,8 +389,8 @@ func sequenceNumber(e nodes.ExprNode) (string, bool) {
 // ShowCreateSequence renders a sequence as MariaDB 11.8.8's SHOW CREATE
 // SEQUENCE does. It returns "" when there is no such sequence.
 func (c *Catalog) ShowCreateSequence(database, name string) string {
-	db := c.GetDatabase(database)
-	if db == nil {
+	db, err := c.openSequence(database, name)
+	if err != nil {
 		return ""
 	}
 	seq := db.Sequences[toLower(name)]
@@ -425,11 +429,11 @@ func showCreateSequence(seq *Sequence) string {
 // canonicalEngineName spells a storage engine as SHOW CREATE writes it.
 func canonicalEngineName(name string) string {
 	switch toLower(name) {
-	case "innodb":
+	case "innodb", "innobase":
 		return "InnoDB"
 	case "myisam":
 		return "MyISAM"
-	case "aria":
+	case "aria", "maria":
 		return "Aria"
 	case "memory", "heap":
 		return "MEMORY"
@@ -511,7 +515,7 @@ func qualifySequenceCallsInDB(expr nodes.ExprNode, db string) nodes.ExprNode {
 // two share a name space, and the table takes the name. Measured on
 // mariadb:11.8.8.
 func dropReplacedSequence(db *Database, key string, stmt *nodes.CreateTableStmt) {
-	if stmt.OrReplace && !stmt.Temporary {
+	if stmt.OrReplace {
 		delete(db.Sequences, key)
 	}
 }
@@ -526,6 +530,22 @@ func isSequenceColumn(name string) bool {
 		}
 	}
 	return false
+}
+
+// keepsSequenceColumn reports whether a definition gives one of a sequence's
+// columns the type it has.
+func keepsSequenceColumn(def *nodes.ColumnDef) bool {
+	if def == nil || def.TypeName == nil || !columnDefNotNull(def) {
+		return false
+	}
+	want := "bigint(21)"
+	switch toLower(def.Name) {
+	case "cache_size":
+		want = "bigint(21) unsigned"
+	case "cycle_option":
+		want = "tinyint(1) unsigned"
+	}
+	return strings.EqualFold(formatColumnType(def.TypeName), want)
 }
 
 // alterSequenceTable handles ALTER TABLE targeting a sequence. In MariaDB a
@@ -555,7 +575,7 @@ func (c *Catalog) alterSequenceTable(db *Database, seq *Sequence, key string, st
 		if repartition.Type == nodes.PartitionSystemTime {
 			return errNotSystemVersioned(seq.Name)
 		}
-		return errSequenceInvalidTableStructure(db.Name, seq.Name)
+		return &Error{Code: 1478, SQLState: "HY000", Message: "Table storage engine 'partition' does not support the create option 'SEQUENCE'"}
 	}
 	for _, cmd := range stmt.Commands {
 		if addsColumnVersioning(cmd) {
@@ -584,7 +604,10 @@ func (c *Catalog) alterSequenceTable(db *Database, seq *Sequence, key string, st
 			if cmd.After != "" && !isSequenceColumn(cmd.After) {
 				return errNoSuchColumn(cmd.After, next.Name)
 			}
-			return errSequenceInvalidTableStructure(curDB.Name, next.Name)
+			if cmd.IfNotExists && cmd.Column != nil && isSequenceColumn(cmd.Column.Name) {
+				continue
+			}
+			return errSequenceInvalidTableStructure(curDB.Name, next.Name, sequenceColumnCount)
 		case nodes.ATDropColumn:
 			if !isSequenceColumn(cmd.Name) {
 				if cmd.IfExists {
@@ -592,7 +615,7 @@ func (c *Catalog) alterSequenceTable(db *Database, seq *Sequence, key string, st
 				}
 				return errCantDropKey("COLUMN", cmd.Name)
 			}
-			return errSequenceInvalidTableStructure(curDB.Name, next.Name)
+			return errSequenceInvalidTableStructure(curDB.Name, next.Name, sequenceColumnCount)
 		case nodes.ATModifyColumn:
 			colName := cmd.Name
 			if colName == "" && cmd.Column != nil {
@@ -604,7 +627,10 @@ func (c *Catalog) alterSequenceTable(db *Database, seq *Sequence, key string, st
 				}
 				return errNoSuchColumn(colName, next.Name)
 			}
-			return errSequenceInvalidTableStructure(curDB.Name, next.Name)
+			if keepsSequenceColumn(cmd.Column) {
+				continue
+			}
+			return errSequenceInvalidTableStructure(curDB.Name, next.Name, colName)
 		case nodes.ATChangeColumn, nodes.ATAlterColumnDefault, nodes.ATRenameColumn:
 			if !isSequenceColumn(cmd.Name) {
 				if cmd.IfExists {
@@ -612,7 +638,14 @@ func (c *Catalog) alterSequenceTable(db *Database, seq *Sequence, key string, st
 				}
 				return errNoSuchColumn(cmd.Name, next.Name)
 			}
-			return errSequenceInvalidTableStructure(curDB.Name, next.Name)
+			changed := cmd.Name
+			switch {
+			case cmd.Type == nodes.ATRenameColumn:
+				changed = cmd.NewName
+			case cmd.Column != nil:
+				changed = cmd.Column.Name
+			}
+			return errSequenceInvalidTableStructure(curDB.Name, next.Name, changed)
 		case nodes.ATAddConstraint:
 			if cmd.Constraint != nil && cmd.Constraint.Type == nodes.ConstrForeignKey {
 				for _, col := range cmd.Constraint.Columns {
@@ -621,9 +654,13 @@ func (c *Catalog) alterSequenceTable(db *Database, seq *Sequence, key string, st
 					}
 				}
 			}
-			return errSequenceInvalidTableStructure(curDB.Name, next.Name)
+			why := sequenceKeys
+			if cmd.Constraint != nil && cmd.Constraint.Type == nodes.ConstrCheck {
+				why = "Sequence tables cannot have any constraints"
+			}
+			return errSequenceInvalidTableStructure(curDB.Name, next.Name, why)
 		case nodes.ATAddIndex:
-			return errSequenceInvalidTableStructure(curDB.Name, next.Name)
+			return errSequenceInvalidTableStructure(curDB.Name, next.Name, sequenceKeys)
 		case nodes.ATDropIndex:
 			if cmd.IfExists {
 				continue
@@ -633,7 +670,7 @@ func (c *Catalog) alterSequenceTable(db *Database, seq *Sequence, key string, st
 			if cmd.IfExists {
 				continue
 			}
-			return errCantDropKey("CONSTRAINT", cmd.Name)
+			return errNoConstraintToDrop(cmd)
 		case nodes.ATAlterIndexVisible, nodes.ATAlterIndexInvisible, nodes.ATRenameIndex:
 			// A sequence has no key, so IF EXISTS skips it with a note.
 			if cmd.IfExists {
@@ -650,7 +687,7 @@ func (c *Catalog) alterSequenceTable(db *Database, seq *Sequence, key string, st
 			nodes.ATDiscardPartitionTablespace, nodes.ATImportPartitionTablespace:
 			return errPartitionMgmtOnNonpartitioned()
 		case nodes.ATAddSystemVersioning:
-			return errSequenceInvalidTableStructure(curDB.Name, next.Name)
+			return errSequenceInvalidTableStructure(curDB.Name, next.Name, sequenceColumnCount)
 		case nodes.ATDropSystemVersioning:
 			return errNotSystemVersioned(next.Name)
 		case nodes.ATDropPeriod:
@@ -663,10 +700,10 @@ func (c *Catalog) alterSequenceTable(db *Database, seq *Sequence, key string, st
 			return errCantDropPeriod(cmd.PeriodName)
 		case nodes.ATAddPeriod:
 			if !isSystemTimePeriodName(cmd.PeriodName) {
-				return errSequenceInvalidTableStructure(curDB.Name, next.Name)
+				return &Error{Code: 1063, SQLState: "42000", Message: fmt.Sprintf("Incorrect column specifier for column '%s'", cmd.PeriodStartCol)}
 			}
 		case nodes.ATOrderBy:
-			return errSequenceInvalidTableStructure(curDB.Name, next.Name)
+			return errSequenceInvalidTableStructure(curDB.Name, next.Name, "ORDER BY")
 		case nodes.ATImportTablespace:
 			if err := refuseTablespaceEngine(synth); err != nil {
 				return err
@@ -703,7 +740,11 @@ func (c *Catalog) alterSequenceTable(db *Database, seq *Sequence, key string, st
 			if newTable == nil {
 				newTable = &nodes.TableRef{Name: cmd.NewName}
 			}
-			newDB, err := c.resolveDatabase(newTable.Schema)
+			resolve := c.resolveDatabase
+			if seq.Temporary {
+				resolve = c.temporaryDatabase
+			}
+			newDB, err := resolve(newTable.Schema)
 			if err != nil {
 				return err
 			}
@@ -726,4 +767,18 @@ func (c *Catalog) alterSequenceTable(db *Database, seq *Sequence, key string, st
 	}
 	*seq = next
 	return nil
+}
+
+// errTableIsNoSequence is SEQUENCE=1 on a table: 4086 but for one with a
+// sequence's columns, which must hold its one row (1815).
+func errTableIsNoSequence(tbl *Table) error {
+	if len(tbl.Columns) != len(sequenceColumnNames) {
+		return errSequenceInvalidTableStructure(tbl.Database.Name, tbl.Name, sequenceColumnCount)
+	}
+	for i, col := range tbl.Columns {
+		if !strings.EqualFold(col.Name, sequenceColumnNames[i]) {
+			return errSequenceInvalidTableStructure(tbl.Database.Name, tbl.Name, col.Name)
+		}
+	}
+	return &Error{Code: 1815, SQLState: "HY000", Message: "Internal error: Fewer than one row in the table"}
 }
