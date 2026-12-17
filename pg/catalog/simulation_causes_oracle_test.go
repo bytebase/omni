@@ -4619,7 +4619,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			}
 		}
 		migEmpty115Xml := GenerateMigration(New(), c115XmlTo, Diff(New(), c115XmlTo))
-		if !strings.Contains(migEmpty115Xml.SQL(), "XMLPARSE(DOCUMENT '<b/>' STRIP WHITESPACE)") || !strings.Contains(migEmpty115Xml.SQL(), "XMLSERIALIZE(DOCUMENT") {
+		if !strings.Contains(migEmpty115Xml.SQL(), "XMLPARSE(DOCUMENT '<b/>'::text STRIP WHITESPACE)") || !strings.Contains(migEmpty115Xml.SQL(), "XMLSERIALIZE(DOCUMENT") {
 			t.Fatalf("expected XML expressions in rule migration DDL, got:\n%s", migEmpty115Xml.SQL())
 		}
 		c115XmlApplied := New()
@@ -4630,7 +4630,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("expected zero remaining ops after empty->c115XmlTo, got:\n%s", rem.SQL())
 		}
 		mig115XmlDiff := GenerateMigration(c115XmlFrom, c115XmlTo, Diff(c115XmlFrom, c115XmlTo))
-		if !strings.Contains(mig115XmlDiff.SQL(), "XMLPARSE(DOCUMENT '<b/>' STRIP WHITESPACE)") {
+		if !strings.Contains(mig115XmlDiff.SQL(), "XMLPARSE(DOCUMENT '<b/>'::text STRIP WHITESPACE)") {
 			t.Fatalf("expected XML diff in rule migration, got:\n%s", mig115XmlDiff.SQL())
 		}
 

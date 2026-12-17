@@ -15,6 +15,9 @@
 | CREATE SCHEMA s2;
 | CREATE TABLE s2.t(a int, q text);
 | CREATE TABLE "Mixed"("Col" int, "select" text);
+| CREATE TABLE geo(bx box, ls lseg);
+| CREATE TABLE ta OF addr;
+| CREATE FUNCTION ft(t) RETURNS int LANGUAGE sql AS 'SELECT $1.a';
 |
 < ok 0 -
 > exec
@@ -16068,6 +16071,390 @@
 |     (NOT c) AS d
 |    FROM x
 |   ORDER BY o;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ARRAY[1, 'NaN']::float8[] AS a
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT ARRAY[(1)::double precision, 'NaN'::double precision] AS a;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ARRAY['abc', 'de']::varchar(2)[] AS a
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT ARRAY['abc'::character varying(2), 'de'::character varying(2)] AS a;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ARRAY[[1, 2], [3, 4]] AS a, array_length(ARRAY[[1, 2], [3, 4]], 2) AS n
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT ARRAY[ARRAY[1, 2], ARRAY[3, 4]] AS a,
+|     array_length(ARRAY[ARRAY[1, 2], ARRAY[3, 4]], 2) AS n;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ARRAY[ia, ia] AS a, ARRAY[ARRAY[i4], ARRAY[i8]] AS b, ARRAY[[i4], [i2]]::bigint[] AS c FROM lt
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT ARRAY[ia, ia] AS a,
+|     ARRAY[(ARRAY[i4])::bigint[], ARRAY[i8]] AS b,
+|     ARRAY[ARRAY[(i4)::bigint], ARRAY[(i2)::bigint]] AS c
+|    FROM lt;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT p[0] AS x FROM lt ORDER BY p[1]
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT p[0] AS x
+|    FROM lt
+|   ORDER BY p[1];
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT bx[0] AS c, (bx[0])[1] AS y, ls[1] AS e FROM geo
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT bx[0] AS c,
+|     (bx[0])[1] AS y,
+|     ls[1] AS e
+|    FROM geo;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ia[1:2][3] AS s, (ia[1:2])[1] AS e, ia[2][1:3] AS f FROM lt
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT ia[1:2][1:3] AS s,
+|     (ia[1:2])[1] AS e,
+|     ia[1:2][1:3] AS f
+|    FROM lt;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT x IS DOCUMENT AS d FROM lt WHERE x IS NOT DOCUMENT
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (x IS DOCUMENT) AS d
+|    FROM lt
+|   WHERE (NOT (x IS DOCUMENT));
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ia || i4 AS a, ia || ia AS b, i4 || ia AS c, ia || i8 AS d FROM lt
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (ia || i4) AS a,
+|     (ia || ia) AS b,
+|     (i4 || ia) AS c,
+|     ((ia)::bigint[] || i8) AS d
+|    FROM lt;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ia || t AS a FROM lt
+< error
+| 42883 operator does not exist: integer[] || text
+| position: 29
+| hint: No operator matches the given name and argument types. You might need to add explicit type casts.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT 'x'::char AS a, CAST('ab' AS char) AS b, char 'xy' AS c, bit '101' AS d, '1'::bit AS e
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT 'x'::character(1) AS a,
+|     'ab'::character(1) AS b,
+|     'xy'::bpchar AS c,
+|     '101'::"bit" AS d,
+|     '1'::bit(1) AS e;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT t::char AS a, c::character AS b, 'jk'::text::char AS e FROM lt
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (t)::character(1) AS a,
+|     (c)::character(1) AS b,
+|     ('jk'::text)::character(1) AS e
+|    FROM lt;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT '<a/>' IS DOCUMENT AS d, XMLCONCAT('<a/>', x) AS c, XMLPI(NAME php, i4) AS p, XMLROOT('<a/>', VERSION '1.0') AS r, XMLPARSE(DOCUMENT i4) AS q FROM lt
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT ('<a/>'::xml IS DOCUMENT) AS d,
+|     XMLCONCAT('<a/>'::xml, x) AS c,
+|     XMLPI(NAME php, (i4)::text) AS p,
+|     XMLROOT('<a/>'::xml, VERSION '1.0'::text) AS r,
+|     XMLPARSE(DOCUMENT (i4)::text STRIP WHITESPACE) AS q
+|    FROM lt;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT XMLROOT(x, VERSION NO VALUE) AS r, XMLROOT(x, VERSION t, STANDALONE NO) AS s FROM lt
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT XMLROOT(x, VERSION NO VALUE) AS r,
+|     XMLROOT(x, VERSION t, STANDALONE NO) AS s
+|    FROM lt;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT i4 IS DOCUMENT AS d FROM lt
+< error
+| 42804 argument of IS DOCUMENT must be type xml, not type integer
+| position: 26
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT XMLCONCAT(x, t) AS c FROM lt
+< error
+| 42804 argument of XMLCONCAT must be type xml, not type text
+| position: 39
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ARRAY[NULL::integer]::date[] AS a
+< error
+| 42846 cannot cast type integer to date
+| position: 32
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT NULL::integer::date AS a
+< error
+| 42846 cannot cast type integer to date
+| position: 39
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT NULL::integer::bigint AS a, ARRAY[NULL::integer]::bigint[] AS b, NULL::text::date AS c, NULL::varchar(3)::varchar(2) AS d, NULL::integer::posint AS e, ARRAY[NULL]::date[] AS f
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (NULL::integer)::bigint AS a,
+|     ARRAY[(NULL::integer)::bigint] AS b,
+|     (NULL::text)::date AS c,
+|     (NULL::character varying(3))::character varying(2) AS d,
+|     (NULL::integer)::posint AS e,
+|     ARRAY[NULL::date] AS f;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT tc::t AS r, (tc::t).a AS a, NULL::tc::t AS n, ft(tc) AS f FROM tc
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (tc.*)::t AS r,
+|     ((tc.*)::t).a AS a,
+|     (NULL::tc)::t AS n,
+|     ft((tc.*)::t) AS f
+|    FROM tc;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT ta::addr AS r FROM ta
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (ta.*)::addr AS r
+|    FROM ta;
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT t::tc AS r FROM t
+< error
+| 42846 cannot cast type t to tc
+| position: 27
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT (cp).street AS s, (NULL::addr).num AS n, ('(a,1)'::addr).num AS m FROM lt
+< ok 0 -
+> query
+| SELECT pg_get_viewdef('_v')
+< result
+< column "pg_get_viewdef" "TEXT"
+< row
+: string
+|  SELECT (cp).street AS s,
+|     (NULL::addr).num AS n,
+|     ('(a,1)'::addr).num AS m
+|    FROM lt;
 > exec
 | ROLLBACK
 < ok 0 -

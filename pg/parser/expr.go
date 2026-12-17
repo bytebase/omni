@@ -3516,6 +3516,12 @@ func (p *Parser) parseTypeCastedConst() (nodes.Node, error) {
 	if err != nil {
 		return nil, err
 	}
+	// ConstBit and ConstCharacter (gram.y) drop the length that
+	// BitWithoutLength and CharacterWithoutLength default to: bit '101' and
+	// char 'xy' are unrestricted.
+	if p.prev.Type != ')' && isDefaultLengthType(tn) {
+		tn.Typmods = nil
+	}
 
 	if p.cur.Type == SCONST {
 		tok := p.advance()
@@ -3528,6 +3534,16 @@ func (p *Parser) parseTypeCastedConst() (nodes.Node, error) {
 
 	// Not a type-casted constant; this shouldn't happen if isAExprConstTypeCast was correct
 	return nil, p.syntaxErrorAtCur()
+}
+
+// isDefaultLengthType reports whether tn names bpchar or bit, the types a
+// length left out defaults to 1 for.
+func isDefaultLengthType(tn *nodes.TypeName) bool {
+	if tn.Names == nil || len(tn.Names.Items) == 0 {
+		return false
+	}
+	name, ok := tn.Names.Items[len(tn.Names.Items)-1].(*nodes.String)
+	return ok && (name.Str == "bpchar" || name.Str == "bit")
 }
 
 // parseIntervalConst parses interval 'literal' [qualifier].

@@ -164,6 +164,13 @@ ok:52d2f04ec679	ok:52d2f04ec679	engine	programs@objects	program:function-sql	CRE
 ok:75ad3149b0e3	ok:75ad3149b0e3	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT 1 OPERATOR(pg_catalog.=) ANY (SELECT 1)$b$
 42P10	42P10	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sum(qty) OVER (ROWS qty PRECEDING) FROM items$b$
 ok:92ba6f09ca0a	ok:92ba6f09ca0a	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT sum(qty) OVER (ROWS 1 PRECEDING) FROM items$b$
+ok:5286120fecdb	ok:5286120fecdb	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT ARRAY[1, 'NaN']::float8[], array_length(ARRAY[[1, 2], [3, 4]], 2)$b$
+ok:98cd27ab7b4d	ok:98cd27ab7b4d	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT (point(1, 2))[0], ((box(point(0, 0), point(1, 1)))[0])[1]$b$
+ok:de09f56c60fa	ok:de09f56c60fa	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT xmlparse(DOCUMENT '<a/>') IS DOCUMENT, NOT xml '<a/>' IS NOT DOCUMENT$b$
+42804	42804	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT qty IS DOCUMENT FROM items$b$
+ok:8bf69b267c7d	ok:8bf69b267c7d	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT ARRAY[qty] || qty, ARRAY[qty] || ARRAY[qty], qty || ARRAY[qty], ARRAY[qty] || 2::bigint FROM items$b$
+42883	42883	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS void LANGUAGE sql AS $b$SELECT ARRAY[qty] || sku FROM items$b$
+ok:8c6ad9b3fae5	ok:8c6ad9b3fae5	engine	programs@objects	program:function-sql	CREATE FUNCTION f() RETURNS SETOF int[] LANGUAGE sql AS $b$WITH RECURSIVE r(n, path) AS (SELECT 1, ARRAY[1] UNION ALL SELECT n + 1, path || (n + 1) FROM r WHERE n < 3) SELECT path FROM r$b$
 42846	42846	engine	programs@objects	program:function-sql	CREATE TYPE pair AS (a int, b int); CREATE FUNCTION f() RETURNS pair LANGUAGE sql AS 'SELECT ROW(1)'
 ok:c56fc360d189	ok:c56fc360d189	engine	programs@objects	program:function-sql	CREATE TYPE pair AS (a int, b int); CREATE FUNCTION f() RETURNS pair LANGUAGE sql AS 'SELECT ROW(1, 2)'
 42846	42846	engine	programs@objects	program:function-sql	CREATE TYPE pair AS (a int, b int); CREATE FUNCTION f() RETURNS pair LANGUAGE sql AS 'SELECT ROW(1, now())'

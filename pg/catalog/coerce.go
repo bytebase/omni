@@ -1,6 +1,9 @@
 package catalog
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // CoercionPathway describes how a type cast is performed.
 type CoercionPathway int
@@ -102,7 +105,39 @@ func (c *Catalog) getBaseType(typeOID uint32) uint32 {
 // CanCoerce returns true if source can be coerced to target in the given context.
 func (c *Catalog) CanCoerce(source, target uint32, context byte) bool {
 	p, _ := c.FindCoercionPathway(source, target, context)
-	return p != CoercionNone
+	return p != CoercionNone || c.rowtypeConverts(source, target)
+}
+
+// rowtypeConverts reports whether a row of source converts to target in any
+// context, keeping the columns target has: the row of a table, or of a
+// domain over one, converts to the row type of any table it inherits from,
+// a partition's to its parent's, and a typed table's to its type.
+//
+// pg: src/backend/parser/parse_coerce.c — can_coerce_type, typeIsOfTypedTable
+// pg: src/backend/catalog/pg_inherits.c — typeInheritsFrom
+func (c *Catalog) rowtypeConverts(source, target uint32) bool {
+	rel := c.typeRelation(source)
+	if rel == nil || c.domainTypes[target] != nil {
+		return false
+	}
+	if rel.OfTypeOID == target {
+		return true
+	}
+	seen := map[uint32]bool{rel.OID: true}
+	queue := slices.Clone(rel.InhParents)
+	for len(queue) > 0 {
+		parent := c.relationByOID[queue[0]]
+		queue = queue[1:]
+		if parent == nil || seen[parent.OID] {
+			continue
+		}
+		if parent.RowTypeOID == target {
+			return true
+		}
+		seen[parent.OID] = true
+		queue = append(queue, parent.InhParents...)
+	}
+	return false
 }
 
 // IsBinaryCoercible returns true if source can be cast to target as a no-op relabel.

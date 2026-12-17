@@ -15,6 +15,9 @@
 | CREATE SCHEMA s2;
 | CREATE TABLE s2.t(a int, q text);
 | CREATE TABLE "Mixed"("Col" int, "select" text);
+| CREATE TABLE geo(bx box, ls lseg);
+| CREATE TABLE ta OF addr;
+| CREATE FUNCTION ft(t) RETURNS int LANGUAGE sql AS 'SELECT $1.a';
 |
 < ok 0 -
 > exec
