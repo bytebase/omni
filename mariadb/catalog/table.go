@@ -316,9 +316,6 @@ type Event struct {
 	Definition string
 }
 
-// cloneTable returns a deep copy of the table's mutable state.
-// The returned Table shares the same Name, Database pointer, and scalar fields,
-// but has independent slices and maps so that mutations do not affect the original.
 // rename gives the table a name, which the foreign key names the server made
 // from the old one follow.
 func (t *Table) rename(name string) {
@@ -330,6 +327,9 @@ func (t *Table) rename(name string) {
 	t.Name = name
 }
 
+// cloneTable returns a deep copy of the table's mutable state.
+// The returned Table shares the same Name, Database pointer, and scalar fields,
+// but has independent slices and maps so that mutations do not affect the original.
 func cloneTable(src *Table) Table {
 	dst := *src // shallow copy of all scalar fields
 	dst.EngineOptions = append([]EngineOption(nil), src.EngineOptions...)
