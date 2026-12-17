@@ -207,7 +207,11 @@ func TestCreateTableLikeEdgeCases_LIKEEdgeCases(t *testing.T) {
 		)`)
 		wtExec(t, c, `CREATE TEMPORARY TABLE dst LIKE src`)
 
-		dstTbl := c.GetDatabase("testdb").GetTable("dst")
+		db, err := c.openDatabase("testdb", "dst")
+		if err != nil {
+			t.Fatal(err)
+		}
+		dstTbl := db.GetTable("dst")
 		if dstTbl == nil {
 			t.Fatal("table dst not found")
 		}

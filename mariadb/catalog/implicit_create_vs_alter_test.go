@@ -183,8 +183,11 @@ func TestScenario_PS(t *testing.T) {
 				}
 			}
 		}
-		if omniErr == nil {
-			t.Errorf("PS.5 omni: expected ER_INVALID_DEFAULT-style error, got success")
+		if omniErr != nil {
+			t.Fatalf("PS.5 omni: %v", omniErr)
+		}
+		if create := strings.ToLower(c.ShowCreateTable("testdb", "t")); !strings.Contains(create, "default current_timestamp(6)") {
+			t.Errorf("PS.5 omni: expected DEFAULT current_timestamp(6), got %s", create)
 		}
 	})
 

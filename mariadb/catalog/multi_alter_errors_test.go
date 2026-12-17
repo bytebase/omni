@@ -87,30 +87,12 @@ func TestMultiAlterErrors(t *testing.T) {
 	})
 
 	t.Run("add_index_then_drop_same_column", func(t *testing.T) {
-		// ADD COLUMN x INT, ADD INDEX idx_x (x), DROP COLUMN x —
-		// MySQL processes sequentially: add x, create index, then drop x
-		// which also cleans up the index. Net result: table unchanged except
-		// droppedByCleanup tracking. The ALTER succeeds in MySQL.
+		// A column the statement adds is not one it can drop (mariadb:11.8.8).
 		c := setupTestTable(t)
-
-		mustExec(t, c,
-			"ALTER TABLE t1 ADD COLUMN x INT, ADD INDEX idx_x (x), DROP COLUMN x",
-		)
-
-		tbl := c.GetDatabase("test").GetTable("t1")
-		// x was added then dropped — should not be present.
-		if tbl.GetColumn("x") != nil {
-			t.Error("column 'x' should not exist — it was added then dropped")
+		results, err := c.Exec("ALTER TABLE t1 ADD COLUMN x INT, ADD INDEX idx_x (x), DROP COLUMN x", nil)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if len(tbl.Columns) != 3 {
-			t.Errorf("expected 3 columns, got %d", len(tbl.Columns))
-		}
-
-		// Index should also have been cleaned up when x was dropped.
-		for _, idx := range tbl.Indexes {
-			if idx.Name == "idx_x" {
-				t.Error("index 'idx_x' should not exist — its column was dropped")
-			}
-		}
+		assertError(t, results[0].Error, ErrCantDropKey)
 	})
 }

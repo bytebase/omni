@@ -12,6 +12,7 @@ import (
 
 func validateExpressionSemantics(node nodes.Node) error {
 	var err error
+	skipped := map[nodes.Node]bool{}
 	nodes.Inspect(node, func(n nodes.Node) bool {
 		if err != nil {
 			return false
@@ -25,8 +26,31 @@ func validateExpressionSemantics(node nodes.Node) error {
 			}
 			return true
 		}
+		switch x := n.(type) {
+		case *nodes.ColumnDef:
+			// A DATETIME column's own clock takes the column's precision,
+			// whatever it names.
+			for _, expr := range []nodes.ExprNode{x.DefaultValue, x.OnUpdate} {
+				if x.TypeName != nil && isColumnClock(toLower(x.TypeName.Name), expr) {
+					skipped[expr] = true
+				}
+			}
+		case *nodes.CommonTableExpr:
+			// MariaDB reads no frame of a query nothing uses.
+			nodes.Inspect(x, func(m nodes.Node) bool {
+				if frame, ok := m.(*nodes.WindowFrame); ok {
+					skipped[frame] = true
+				}
+				return true
+			})
+		case *nodes.WindowFrame:
+			if !skipped[n] {
+				err = checkWindowFrame(x)
+			}
+			return err == nil
+		}
 		fn, ok := n.(*nodes.FuncCallExpr)
-		if !ok || fn.Schema != "" || fn.SpacedParen || fn.NameQuoted {
+		if !ok || fn.Schema != "" || fn.SpacedParen || fn.NameQuoted || skipped[n] {
 			return true
 		}
 		name := strings.ToLower(fn.Name)
@@ -34,7 +58,7 @@ func validateExpressionSemantics(node nodes.Node) error {
 		case "now", "current_timestamp", "localtime", "localtimestamp", "sysdate",
 			"utc_timestamp", "curtime", "current_time", "utc_time":
 			if fsp, ok := optTimePrecisionArg(fn); ok && fsp > 6 {
-				err = errTooBigPrecision(fsp, name)
+				err = errTooBigPrecision(nondeterministicFuncName(fn), 6)
 			}
 		case "curdate", "current_date", "utc_date":
 			if len(fn.Args) > 0 {
@@ -58,7 +82,7 @@ func validateColumnDefSemantics(colDef *nodes.ColumnDef, indexed map[string]bool
 	switch typeName {
 	case "datetime", "timestamp", "time":
 		if colDef.TypeName.Length > 6 {
-			return errTooBigPrecision(colDef.TypeName.Length, typeName)
+			return errTooBigPrecision(colDef.Name, 6)
 		}
 	case "year":
 		// MariaDB takes any YEAR width: it keeps 2, which it still has, and
@@ -67,7 +91,7 @@ func validateColumnDefSemantics(colDef *nodes.ColumnDef, indexed map[string]bool
 		// mariadb:11.8.8: YEAR(2) → year(2), YEAR(3) and YEAR(5) → year(4).
 	case "decimal", "numeric", "dec", "fixed":
 		if colDef.TypeName.Length > 65 {
-			return errTooBigPrecision(colDef.TypeName.Length, typeName)
+			return errTooBigPrecision(colDef.Name, 65)
 		}
 		// MariaDB's scale maximum is 38, where MySQL 8.0's is 30, and its
 		// message names the limit rather than the value asked for. Measured on
@@ -103,15 +127,12 @@ func validateColumnDefSemantics(colDef *nodes.ColumnDef, indexed map[string]bool
 			return errPrimaryKeyOnGeneratedColumn(colDef.Name)
 		}
 	}
-	if hasExplicitNullPrimaryKey(colDef) {
-		return &Error{Code: 1171, SQLState: "42000", Message: "All parts of a PRIMARY KEY must be NOT NULL"}
-	}
 	if !columnDefNullable(colDef) && hasNullDefault(colDef) {
 		return errInvalidDefault(colDef.Name)
 	}
 	if isLiteralDefaultForbiddenType(typeName) {
 		if isLiteralDefault(colDef.DefaultValue) || hasLiteralColumnDefaultConstraint(colDef) {
-			return &Error{Code: 1101, SQLState: "42000", Message: fmtCantHaveDefault(colDef.Name)}
+			return errNotGeometry()
 		}
 	}
 
@@ -204,20 +225,6 @@ func columnDefHasPrimaryKey(colDef *nodes.ColumnDef) bool {
 	return false
 }
 
-func hasExplicitNullPrimaryKey(colDef *nodes.ColumnDef) bool {
-	hasNull := false
-	hasPK := false
-	for _, cc := range colDef.Constraints {
-		switch cc.Type {
-		case nodes.ColConstrNull:
-			hasNull = true
-		case nodes.ColConstrPrimaryKey:
-			hasPK = true
-		}
-	}
-	return hasNull && hasPK
-}
-
 func columnDefNullable(colDef *nodes.ColumnDef) bool {
 	nullable := true
 	if colDef.AutoIncrement {
@@ -239,34 +246,11 @@ func columnDefNullable(colDef *nodes.ColumnDef) bool {
 // index covers — which is what decides whether a non-deterministic function is
 // allowed.
 func validateGeneratedExpr(colName string, expr nodes.ExprNode, stored bool) error {
-	var invalid bool
-	var badFunc string
-	nodes.Inspect(expr, func(n nodes.Node) bool {
-		if invalid {
-			return false
-		}
-		switch x := n.(type) {
-		case *nodes.SubqueryExpr:
-			invalid = true
-		case *nodes.VariableRef:
-			invalid = true
-		case *nodes.FuncCallExpr:
-			// A non-deterministic function is allowed only in a VIRTUAL column
-			// no index covers: MariaDB answers 1901, "Function or expression
-			// 'rand()' cannot be used in the GENERATED ALWAYS AS clause of
-			// `a`", for a STORED column and for a VIRTUAL one with a key over
-			// it. Measured on mariadb:11.8.8. MySQL 8.0 refuses it everywhere.
-			if stored && badFunc == "" {
-				badFunc = nondeterministicFuncName(x.Name)
-			}
-		}
-		return !invalid
-	})
-	if invalid {
-		return &Error{Code: 3763, SQLState: "HY000", Message: "Expression of generated column '" + colName + "' contains a disallowed function"}
+	if !stored {
+		return nil
 	}
-	if badFunc != "" {
-		return errNondeterministicGeneratedColumn(badFunc, colName)
+	if what := nondeterministicIn(expr); what != "" {
+		return errUnusableInGeneratedColumn(what, colName)
 	}
 	return nil
 }
@@ -284,12 +268,6 @@ func columnDefHasKey(colDef *nodes.ColumnDef) bool {
 	return false
 }
 
-// errNondeterministicGeneratedColumn reports 1901, which MariaDB answers for a
-// non-deterministic expression in a materialized generated column.
-func errNondeterministicGeneratedColumn(fn, colName string) error {
-	return errUnusableInGeneratedColumn(fn+"()", colName)
-}
-
 // errUnusableInGeneratedColumn is 1901 as the server words it: what cannot be
 // used, then the column whose expression used it. A function is named with its
 // parentheses and a column the value came through by name alone, which is how
@@ -301,7 +279,7 @@ func errUnusableInGeneratedColumn(what, colName string) error {
 }
 
 func errPrimaryKeyOnGeneratedColumn(colName string) error {
-	return &Error{Code: 3106, SQLState: "HY000", Message: "Defining a virtual generated column as primary key is not supported"}
+	return &Error{Code: 1903, SQLState: "HY000", Message: "Primary key cannot be defined upon a generated column"}
 }
 
 func validatePrimaryKeyColumns(tbl *Table, cols []string) error {
@@ -386,7 +364,7 @@ func sequenceArgColumnRefs(expr nodes.ExprNode) map[*nodes.ColumnRef]bool {
 	}
 	nodes.Inspect(expr, func(n nodes.Node) bool {
 		fc, ok := n.(*nodes.FuncCallExpr)
-		if !ok || fc.Schema != "" || len(fc.Args) == 0 {
+		if !ok || fc.Schema != "" || fc.NameQuoted || len(fc.Args) == 0 {
 			return true
 		}
 		switch strings.ToUpper(fc.Name) {
@@ -423,7 +401,7 @@ func unwrapParenColumnRef(expr nodes.ExprNode) (*nodes.ColumnRef, bool) {
 // `ALTER TABLE a ADD e INT CHECK (c > 0), RENAME COLUMN c TO z` answers 1054
 // for c while `ADD e INT CHECK (z > 0), RENAME COLUMN c TO z` runs (recorded in
 // TestSimulationCausesOracle).
-func validateAlteredColumnExprColumns(tbl *Table, targetDB, targetTable string, cmds []*nodes.AlterTableCmd, skippedColumns map[*nodes.ColumnDef]bool, skippedKeys map[*nodes.Constraint]bool, checkNames map[*nodes.Constraint]string) error {
+func validateAlteredColumnExprColumns(tbl *Table, targetDB, targetTable string, cmds []*nodes.AlterTableCmd, skippedKeys map[*nodes.Constraint]bool, checkNames map[*nodes.Constraint]string) error {
 	for _, cmd := range cmds {
 		if cmd == nil {
 			continue
@@ -439,9 +417,7 @@ func validateAlteredColumnExprColumns(tbl *Table, targetDB, targetTable string, 
 			}
 		case nodes.ATAddColumn, nodes.ATModifyColumn, nodes.ATChangeColumn:
 			for _, colDef := range append([]*nodes.ColumnDef{cmd.Column}, cmd.Columns...) {
-				// A column IF NOT EXISTS finds is a note whose definition is never
-				// read.
-				if colDef == nil || skippedColumns[colDef] {
+				if colDef == nil {
 					continue
 				}
 				if err := validateColumnExprColumns(tbl, targetDB, targetTable, nil, colDef); err != nil {
@@ -749,6 +725,10 @@ func isNullDefault(expr nodes.ExprNode) bool {
 	}
 }
 
+func errNotGeometry() error {
+	return &Error{Code: 1416, SQLState: "22003", Message: "Cannot get geometry object from data you send to the GEOMETRY field"}
+}
+
 // isLiteralDefaultForbiddenType reports whether a literal DEFAULT is refused
 // for the type. MariaDB allows one on a blob, text or JSON column and stores
 // it; only the spatial types refuse, and the refusal is about the value, not
@@ -764,12 +744,11 @@ func isLiteralDefaultForbiddenType(typeName string) bool {
 	}
 }
 
-func fmtCantHaveDefault(colName string) string {
-	return "BLOB, TEXT, GEOMETRY or JSON column '" + colName + "' can't have a default value"
-}
-
 func validateTemporalExprForColumn(colName, typeName string, colFsp int, expr nodes.ExprNode, isDefault bool) error {
 	if expr == nil {
+		return nil
+	}
+	if isColumnClock(typeName, expr) {
 		return nil
 	}
 	if err := validateExpressionSemantics(expr); err != nil {
@@ -804,36 +783,10 @@ func validateTemporalExprForColumn(colName, typeName string, colFsp int, expr no
 // expression 'rand()' cannot be used in the CHECK clause of `c1`", NOW() is
 // 'current_timestamp()' and @x is '@x'.
 func validateCheckExpr(name string, expr nodes.ExprNode) error {
-	exprSQL := strings.ToLower(nodeToSQL(expr))
-	if strings.Contains(exprSQL, "select ") || strings.Contains(exprSQL, "(select") {
-		return errCheckSubquery()
+	if what := nondeterministicIn(expr); what != "" {
+		return errUnusableInCheck(what, name)
 	}
-	var refused error
-	nodes.Inspect(expr, func(n nodes.Node) bool {
-		if refused != nil {
-			return false
-		}
-		switch x := n.(type) {
-		case *nodes.SubqueryExpr:
-			refused = errCheckSubquery()
-		case *nodes.VariableRef:
-			text := "@" + x.Name
-			if x.System {
-				text = "@@" + x.Name
-			}
-			refused = errUnusableInCheck(text, name)
-		case *nodes.FuncCallExpr:
-			if fn := nondeterministicFuncName(x.Name); fn != "" {
-				refused = errUnusableInCheck(fn+"()", name)
-			}
-		}
-		return refused == nil
-	})
-	return refused
-}
-
-func errCheckSubquery() error {
-	return &Error{Code: 1970, SQLState: "42000", Message: "CHECK does not support subqueries or stored functions"}
+	return nil
 }
 
 func errUnusableInCheck(expr, name string) error {
@@ -915,8 +868,11 @@ func checkAutoIncrementInCheckExpr(tbl *Table, expr nodes.ExprNode) error {
 // 'current_timestamp()', CURRENT_TIME and LOCALTIME() are both 'curtime()',
 // CURRENT_DATE is 'curdate()', and LOCALTIMESTAMP() and SYSDATE() keep their
 // own names.
-func nondeterministicFuncName(name string) string {
-	lower := strings.ToLower(name)
+func nondeterministicFuncName(fn *nodes.FuncCallExpr) string {
+	lower := strings.ToLower(fn.Name)
+	if fn.Schema != "" || !isMariaDBBuiltinFunction(lower, fn.NameQuoted) {
+		return ""
+	}
 	switch lower {
 	case "now", "current_timestamp":
 		return "current_timestamp"
@@ -924,9 +880,20 @@ func nondeterministicFuncName(name string) string {
 		return "curtime"
 	case "curdate", "current_date":
 		return "curdate"
+	case "database", "schema":
+		return "database"
+	case "user", "system_user":
+		return "user"
 	case "localtimestamp", "sysdate", "utc_timestamp", "utc_time", "utc_date",
-		"rand", "uuid", "uuid_short", "connection_id":
+		"rand", "uuid", "uuid_short", "uuid_v4", "uuid_v7", "sys_guid", "random_bytes", "connection_id",
+		"current_user", "current_role", "session_user", "version",
+		"from_unixtime", "dayname", "monthname", "to_char", "aes_encrypt", "aes_decrypt",
+		"last_insert_id", "found_rows", "row_count", "sleep", "benchmark":
 		return lower
+	case "unix_timestamp":
+		if len(fn.Args) == 0 {
+			return lower
+		}
 	}
 	return ""
 }
@@ -1064,16 +1031,25 @@ func validateMaterializedGeneratedColumns(tbl *Table, indexed map[string]bool) e
 	return nil
 }
 
-// nondeterministicFuncIn returns the name of the first non-deterministic
-// function an expression calls, spelled as MariaDB spells it, or "".
-func nondeterministicFuncIn(expr nodes.ExprNode) string {
+// nondeterministicIn returns the first function call or variable of an
+// expression whose value changes between rows or sessions, as MariaDB's 1901
+// names it, or "".
+func nondeterministicIn(expr nodes.ExprNode) string {
 	found := ""
 	nodes.Inspect(expr, func(n nodes.Node) bool {
 		if found != "" {
 			return false
 		}
-		if fn, ok := n.(*nodes.FuncCallExpr); ok {
-			found = nondeterministicFuncName(fn.Name)
+		switch x := n.(type) {
+		case *nodes.VariableRef:
+			found = "@" + x.Name
+			if x.System {
+				found = "@@" + x.Name
+			}
+		case *nodes.FuncCallExpr:
+			if fn := nondeterministicFuncName(x); fn != "" {
+				found = fn + "()"
+			}
 		}
 		return found == ""
 	})
@@ -1144,6 +1120,32 @@ func unwrapTemporalFunc(expr nodes.ExprNode) (*nodes.FuncCallExpr, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// isColumnClock reports whether a DATETIME or TIMESTAMP column's DEFAULT or ON
+// UPDATE reads the current time.
+func isColumnClock(typeName string, expr nodes.ExprNode) bool {
+	fn, ok := expr.(*nodes.FuncCallExpr)
+	return ok && (typeName == "datetime" || typeName == "timestamp") && nondeterministicFuncName(fn) == "current_timestamp"
+}
+
+// checkWindowFrame refuses what MariaDB does not take of a window frame: an
+// EXCLUDE (4022), and a start at UNBOUNDED FOLLOWING, an end at UNBOUNDED
+// PRECEDING, or an end before the current row with a start at it and the other
+// way round (4014; Window_frame::check_frame_bounds in sql/sql_window.cc).
+func checkWindowFrame(f *nodes.WindowFrame) error {
+	if f.Exclude != "" {
+		return &Error{Code: 4022, SQLState: "HY000", Message: "Frame exclusion is not supported yet"}
+	}
+	if f.Start == nil || f.End == nil {
+		return nil
+	}
+	s, e := f.Start.Type, f.End.Type
+	if s == nodes.BoundUnboundedFollowing || e == nodes.BoundUnboundedPreceding ||
+		s == nodes.BoundCurrentRow && e == nodes.BoundPreceding || e == nodes.BoundCurrentRow && s == nodes.BoundFollowing {
+		return &Error{Code: 4014, SQLState: "HY000", Message: "Unacceptable combination of window frame bound specifications"}
+	}
+	return nil
 }
 
 // validateWindowReferences holds one query's window names and references to

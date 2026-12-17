@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -174,6 +175,9 @@ func analyzeColumnRef(ref *nodes.ColumnRef, scope *analyzerScope) (AnalyzedExpr,
 	}
 	rteIdx, attNum, levelsUp, err := scope.resolveColumnFull(ref.Column)
 	if err != nil {
+		if scope.namesOutput(ref.Column) {
+			return nil, unsupportedAnalyzerExpr()
+		}
 		return nil, err
 	}
 	return &VarExprQ{RangeIdx: rteIdx, AttNum: attNum, LevelsUp: levelsUp}, nil
@@ -192,7 +196,7 @@ func analyzeFuncCall(c *Catalog, fc *nodes.FuncCallExpr, scope *analyzerScope) (
 	// remaining value arguments for column validity, then fall back to the
 	// unsupported-expression path so the sequence name is not misread as an
 	// unknown column (1054) or represented as a plain column argument in the IR.
-	if fc.Schema == "" && !fc.SpacedParen && len(fc.Args) >= 1 &&
+	if fc.Schema == "" && !fc.SpacedParen && !fc.NameQuoted && len(fc.Args) >= 1 &&
 		(lower == "nextval" || lower == "lastval" || lower == "setval") {
 		for _, arg := range fc.Args[1:] {
 			if _, err := analyzeExpr(c, arg, scope); err != nil {
@@ -224,6 +228,11 @@ func analyzeFuncCall(c *Catalog, fc *nodes.FuncCallExpr, scope *analyzerScope) (
 					}
 				}
 				return nil, err
+			}
+			if c != nil && c.validatingViewBody && fc.Schema == "" && geometryConstructors[lower] {
+				if typ := knownArgType(arg, a, scope); typ != "" {
+					return nil, &Error{Code: 4079, SQLState: "HY000", Message: fmt.Sprintf("Illegal parameter data type %s for operation '%s'", typ, lower)}
+				}
 			}
 			args = append(args, a)
 		}
@@ -297,6 +306,8 @@ func analyzeFuncCall(c *Catalog, fc *nodes.FuncCallExpr, scope *analyzerScope) (
 	// Analyze ORDER BY (e.g., GROUP_CONCAT) and window OVER expressions so
 	// column references inside them are checked against scope.
 	if !fc.WithinGroup {
+		defer func(clause string) { scope.clause = clause }(scope.clause)
+		scope.clause = "ORDER BY"
 		for _, item := range fc.OrderBy {
 			if item != nil && item.Expr != nil {
 				if _, err := analyzeExpr(c, item.Expr, scope); err != nil {
@@ -305,11 +316,13 @@ func analyzeFuncCall(c *Catalog, fc *nodes.FuncCallExpr, scope *analyzerScope) (
 			}
 		}
 		if fc.Over != nil {
+			scope.clause = "GROUP BY"
 			for _, e := range fc.Over.PartitionBy {
 				if _, err := analyzeExpr(c, e, scope); err != nil {
 					return nil, err
 				}
 			}
+			scope.clause = "ORDER BY"
 			for _, item := range fc.Over.OrderBy {
 				if item != nil && item.Expr != nil {
 					if _, err := analyzeExpr(c, item.Expr, scope); err != nil {
@@ -321,6 +334,36 @@ func analyzeFuncCall(c *Catalog, fc *nodes.FuncCallExpr, scope *analyzerScope) (
 	}
 	result.ResultType = functionReturnType(result.Name, result.Args)
 	return result, nil
+}
+
+// geometryConstructors are the functions that build a geometry of the
+// geometries they take.
+var geometryConstructors = map[string]bool{
+	"linestring": true, "polygon": true, "multipoint": true, "multilinestring": true,
+	"multipolygon": true, "geometrycollection": true,
+}
+
+// knownArgType returns the type of an argument that is certainly no geometry, a
+// literal or a column, as MariaDB names it, and "" for any other.
+func knownArgType(arg nodes.ExprNode, analyzed AnalyzedExpr, scope *analyzerScope) string {
+	switch x := arg.(type) {
+	case *nodes.IntLit:
+		return "int"
+	case *nodes.StringLit:
+		return "varchar"
+	case *nodes.FloatLit:
+		if !strings.ContainsAny(x.Value, "eE") {
+			return "decimal"
+		}
+	}
+	if v, ok := analyzed.(*VarExprQ); ok && v.LevelsUp == 0 {
+		if entry, ok := scope.entryOfRTE(v.RangeIdx); ok {
+			if typ := toLower(scope.cols[entry][v.AttNum-1].DataType); fixedTypes[typ] {
+				return typ
+			}
+		}
+	}
+	return ""
 }
 
 // qualifiedBuiltin reports a qualified call that is still a builtin:

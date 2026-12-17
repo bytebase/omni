@@ -3,6 +3,7 @@ package catalog
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -32,7 +33,11 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 	if stmt.Table != nil {
 		dbName = stmt.Table.Schema
 	}
-	db, err := c.resolveDatabase(dbName)
+	resolve := c.resolveDatabase
+	if stmt.Temporary {
+		resolve = c.temporaryDatabase
+	}
+	db, err := resolve(dbName)
 	if err != nil {
 		return err
 	}
@@ -43,11 +48,18 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 	// An ENGINE option naming an engine the pinned server does not ship is
 	// 1286, answered before the name is looked up: a table option's and a
 	// partition definition's alike.
-	if err := validateStorageEngines(stmt.Options); err != nil {
+	if err := validateStorageEngines(stmt.Options); err != nil && !c.substitutesEngines() {
 		return err
 	}
+	for _, opt := range stmt.Options {
+		switch name := toLower(opt.Name); {
+		case opt.EngineDefined || !strings.HasSuffix(name, "charset") && !strings.HasSuffix(name, "character set"):
+		case !eqFoldStr(opt.Value, "DEFAULT") && defaultCollationForCharset[normalizeCharsetName(opt.Value)] == "":
+			return &Error{Code: 1115, SQLState: "42000", Message: fmt.Sprintf("Unknown character set: '%s'", opt.Value)}
+		}
+	}
 	if stmt.Partitions != nil {
-		if err := validatePartitionStorageEngines(stmt.Partitions.Partitions); err != nil {
+		if err := validatePartitionStorageEngines(stmt.Partitions.Partitions); err != nil && !c.substitutesEngines() {
 			return err
 		}
 	}
@@ -154,7 +166,9 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 			tbl.SystemVersioned = true
 			tableOptionVersioned = true
 		case "engine":
-			tbl.Engine = canonicalEngineName(opt.Value)
+			if shipsEngine(opt.Value) {
+				tbl.Engine = canonicalEngineName(opt.Value)
+			}
 		case "charset", "character set", "default charset", "default character set":
 			tbl.Charset = normalizeCharsetName(opt.Value)
 			tblCharsetExplicit = true
@@ -169,10 +183,8 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 			tbl.RowFormat = canonicalRowFormat(opt.Value)
 		case "key_block_size":
 			fmt.Sscanf(opt.Value, "%d", &tbl.KeyBlockSize)
-		case "compression":
-			tbl.Compression = opt.Value
-		case "encryption":
-			tbl.Encryption = opt.Value
+		case "compression", "encryption":
+			engineOptions = append(engineOptions, opt)
 		case "stats_persistent":
 			tbl.StatsPersistent = opt.Value
 		case "stats_auto_recalc":
@@ -200,14 +212,14 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 			tbl.Transactional = choiceValue(opt.Value)
 		case "sequence":
 			if opt.Value == "1" {
-				return errSequenceInvalidTableStructure(db.Name, stmt.Table.Name)
+				return errSequenceInvalidTableStructure(db.Name, stmt.Table.Name, sequenceColumnCount)
 			}
 		}
 	}
 	// Engine-defined options are checked against the engine the statement leaves,
 	// which an ENGINE option after them still sets.
 	for _, opt := range engineOptions {
-		if err := tbl.setEngineOption(opt.Name, opt.Value, opt.StringValue); err != nil {
+		if err := c.setEngineOption(tbl, opt.Name, opt.Value, opt.StringValue); err != nil {
 			return err
 		}
 	}
@@ -229,7 +241,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 	// table's charset with its 11.8 default (utf8mb4_uca1400_ai_ci).
 	tbl.Charset, tbl.Collation = c.resolveCharsetDefault(db, tbl.Charset, tbl.Collation, tblCharsetExplicit, tblCollationExplicit)
 	if tblCharsetExplicit && tblCollationExplicit && !charsetMatchesCollation(tbl.Charset, tbl.Collation) {
-		return &Error{Code: 1253, SQLState: "42000", Message: "COLLATION is not valid for CHARACTER SET"}
+		return errCollationCharset(tbl.Collation, tbl.Charset)
 	}
 	if replaced != nil {
 		// What validateColumnDefSemantics checks and MariaDB also rejects (a
@@ -437,7 +449,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 				source:           newExprSource(colDef.Generated.Expr),
 				Stored:           colDef.Generated.Stored,
 				RowBound:         rowBoundSQL(colDef.Generated.RowBound),
-				Nondeterministic: nondeterministicFuncIn(colDef.Generated.Expr),
+				Nondeterministic: nondeterministicIn(colDef.Generated.Expr),
 				Refs:             generatedColumnRefs(colDef.Generated.Expr),
 			}
 		}
@@ -520,8 +532,8 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 					unnamedFKCount++
 					conName = fmt.Sprintf("%s_ibfk_%d", tableName, unnamedFKCount)
 				}
-				if constraintNameExistsInTable(tbl, ConForeignKey, conName) {
-					return errFKDupName(conName)
+				if err := declaredForeignKeyNameFails(tbl, conName, []string{colDef.Name}); err != nil {
+					return err
 				}
 				if foreignKeyConstraintNameExists(db, nil, conName) {
 					return errFKNameTaken(db.Name, tableName)
@@ -839,8 +851,8 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 				unnamedFKCount++
 				conName = fmt.Sprintf("%s_ibfk_%d", tableName, unnamedFKCount)
 			}
-			if constraintNameExistsInTable(tbl, ConForeignKey, conName) {
-				return errFKDupName(conName)
+			if err := declaredForeignKeyNameFails(tbl, conName, cols); err != nil {
+				return err
 			}
 			if foreignKeyConstraintNameExists(db, nil, conName) {
 				return errFKNameTaken(db.Name, tableName)
@@ -1082,7 +1094,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 	// MyISAM, Aria and MEMORY tables keep the key a FOREIGN KEY made and
 	// nothing else, whatever it references, a table that does not exist
 	// included.
-	if !isInnoDB(tbl.Engine) && !eqFoldStr(tbl.Engine, "DEFAULT") {
+	if !keepsForeignKeys(tbl.Engine) {
 		kept := tbl.Constraints[:0]
 		for _, con := range tbl.Constraints {
 			if con.Type != ConForeignKey {
@@ -1097,6 +1109,9 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 	}
 
 	// Process partition clause.
+	if stmt.Partitions != nil && len(pendingFKs) > 0 {
+		return errForeignKeyOnPartitioned()
+	}
 	if stmt.Partitions != nil {
 		if err := validatePartitionClause(tbl, stmt.Partitions); err != nil {
 			return err
@@ -1131,6 +1146,9 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 		return err
 	}
 	if err := c.checkOversizeVarchars(stmt.Columns, tbl.Charset); err != nil {
+		return err
+	}
+	if err := checkCheckNamesUnique(tbl); err != nil {
 		return err
 	}
 	if err := c.checkRowLengths(tbl); err != nil {
@@ -1362,10 +1380,10 @@ func isAppPeriodColumn(tbl *Table, colName string) bool {
 // buildPartitionInfo converts an AST PartitionClause to a catalog PartitionInfo.
 func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause) *PartitionInfo {
 	pi := &PartitionInfo{
-		Linear:     pc.Linear,
-		NumParts:   pc.NumParts,
-		keyColumns: partitionKeyColumns(tbl, pc),
+		Linear:   pc.Linear,
+		NumParts: pc.NumParts,
 	}
+	pi.keyColumns, pi.followsPrimaryKey = namedPartitionColumns(pc)
 	if pi.NumParts == 0 && len(pc.Partitions) == 0 && (pc.Type == nodes.PartitionHash || pc.Type == nodes.PartitionKey) {
 		pi.NumParts = 1
 	}
@@ -1609,16 +1627,26 @@ func timestampZeroDefault(fsp int) string {
 }
 
 func setColumnDefaultFromExpr(col *Column, expr nodes.ExprNode) {
-	val, kind := columnDefaultValue(expr)
+	val, kind := columnClockValue(col, expr)
 	col.Default = &val
 	col.DefaultKind = kind
 	col.DefaultDropped = false
 }
 
 func setColumnOnUpdateFromExpr(col *Column, expr nodes.ExprNode) {
-	val, kind := columnDefaultValue(expr)
+	val, kind := columnClockValue(col, expr)
 	col.OnUpdate = val
 	col.OnUpdateKind = kind
+}
+
+// columnClockValue is columnDefaultValue, but for a DATETIME or TIMESTAMP
+// column's clock, whose precision is the column's.
+func columnClockValue(col *Column, expr nodes.ExprNode) (string, ColumnDefaultKind) {
+	val, kind := columnDefaultValue(expr)
+	if dt := toLower(col.DataType); kind == ColumnDefaultCurrentTimestamp && (dt == "datetime" || dt == "timestamp") {
+		val = timestampCurrentExpr(temporalFSP(col.ColumnType))
+	}
+	return val, kind
 }
 
 func columnDefaultValue(expr nodes.ExprNode) (string, ColumnDefaultKind) {
@@ -1750,7 +1778,20 @@ func validatePartitionClause(tbl *Table, pc *nodes.PartitionClause) error {
 		return err
 	}
 	if (pc.Type == nodes.PartitionRange || pc.Type == nodes.PartitionList) && len(pc.Partitions) == 0 {
-		return &Error{Code: 1492, SQLState: "HY000", Message: "Partitions must be defined for RANGE/LIST partitioning"}
+		kind := "RANGE"
+		if pc.Type == nodes.PartitionList {
+			kind = "LIST"
+		}
+		return errPartitionsMustBeDefined(kind)
+	}
+	if _, followsPrimaryKey := namedPartitionColumns(pc); followsPrimaryKey && effectivePrimaryKey(tbl) == nil {
+		return errPartitionFieldNotFound()
+	}
+	if pc.Type != nodes.PartitionSystemTime {
+		pi := buildPartitionInfo(tbl, pc)
+		if err := checkPartitionColumnsKept(tbl, pi); err != nil {
+			return err
+		}
 	}
 	// A column the function cannot read (1659, 1502), then a name two
 	// partitions share (1517), then RANGE bounds that do not rise and LIST
@@ -1993,6 +2034,10 @@ func fourDigitYear(s string) bool {
 }
 
 func partitionBoundInt(n nodes.Node) (int64, bool) {
+	if neg, ok := n.(*nodes.UnaryExpr); ok && neg.Op == nodes.UnaryMinus {
+		v, ok := partitionBoundInt(neg.Operand)
+		return -v, ok
+	}
 	if lit, ok := n.(*nodes.IntLit); ok {
 		// The lexer clamps a literal past int64, so either end may not be
 		// the value written.
@@ -2742,7 +2787,7 @@ func validateKeyParts(tbl *Table, idxCols []*IndexColumn, fulltext, spatial, who
 		// `ADD UNIQUE idx(a)` and for an index that covers the column
 		// second, and 1901 before the key-length 1170 where both apply.
 		if col.Generated != nil && col.Generated.Nondeterministic != "" {
-			return errNondeterministicGeneratedColumn(col.Generated.Nondeterministic, col.Name)
+			return errUnusableInGeneratedColumn(col.Generated.Nondeterministic, col.Name)
 		}
 		// The value may also come from another generated column, which
 		// carries its nondeterminism here. See nondeterministicDependency.
@@ -2763,11 +2808,17 @@ func validateKeyParts(tbl *Table, idxCols []*IndexColumn, fulltext, spatial, who
 			continue
 		}
 		if !fulltext && !wholeTextBlob && isTextBlobType(col.DataType) && ic.Length == 0 {
-			return &Error{Code: 1170, SQLState: "42000", Message: "BLOB/TEXT column used in key specification without a key length"}
+			return &Error{Code: 1170, SQLState: "42000", Message: fmt.Sprintf("BLOB/TEXT column '%s' used in key specification without a key length", col.Name)}
 		}
 		if ic.Length > 0 {
 			if maxLen, ok := fixedLengthStringColumnLimit(col); ok && ic.Length > maxLen {
 				return &Error{Code: 1089, SQLState: "HY000", Message: "Incorrect prefix key; the used key part isn't a string, the used length is longer than the key part, or the storage engine doesn't support unique prefix keys"}
+			}
+			// The whole of a fixed-width column is no prefix: KEY (i(4)) on an
+			// INT is KEY (i).
+			if ic.Length == keyPartBytes(col) {
+				ic.Length = 0
+				continue
 			}
 			// Only a string column takes a key part's length: measured on
 			// mariadb:11.8.8, a length over any other type answers 1089 for
@@ -2780,6 +2831,42 @@ func validateKeyParts(tbl *Table, idxCols []*IndexColumn, fulltext, spatial, who
 		}
 	}
 	return nil
+}
+
+// keyPartBytes is the size of a key part over a whole fixed-width column, 0
+// for a string column, which a length can shorten, and for an ENUM or SET of a
+// character set, which takes none.
+func keyPartBytes(col *Column) int {
+	switch strings.ToLower(col.DataType) {
+	case "bool", "boolean":
+		return 1
+	case "bit":
+		return (max(columnTypeLength(col.ColumnType), 1) + 7) / 8
+	case "uuid", "inet6":
+		return 16
+	case "inet4":
+		return 4
+	case "enum", "set":
+		if !strings.EqualFold(col.Charset, "binary") {
+			return 0
+		}
+		values := len(parseColumnEnumSetValues(col.ColumnType))
+		if strings.EqualFold(col.DataType, "enum") {
+			if values < 256 {
+				return 1
+			}
+			return 2
+		}
+		if n := (values + 7) / 8; n <= 4 {
+			return n
+		}
+		return 8
+	case "tinyint", "year", "smallint", "mediumint", "date", "int", "integer", "float", "bigint", "double", "real",
+		"decimal", "numeric", "datetime", "timestamp", "time":
+		n, _ := columnRecordBytes(nil, col)
+		return n
+	}
+	return 0
 }
 
 // isKeyPartLengthType reports whether a key part over a column of this type may
@@ -2877,6 +2964,48 @@ func checkConstraintNameExists(db *Database, pending *Table, name string) bool {
 		}
 	}
 	return false
+}
+
+// checkCheckNamesUnique refuses a table-level CHECK of a name a unique key or
+// foreign key of the table has (1826, mariadb:11.8.8), whichever came first.
+func checkCheckNamesUnique(tbl *Table) error {
+	names := map[string]bool{}
+	for _, con := range tbl.Constraints {
+		if con.Type == ConForeignKey || con.Type == ConUniqueKey {
+			names[toLower(con.Name)] = true
+		}
+	}
+	for _, con := range tbl.Constraints {
+		if con.Type == ConCheck && !isColumnCheck(con) && names[toLower(con.Name)] {
+			return errCheckConstraintDupName(con.Name)
+		}
+	}
+	return nil
+}
+
+// declaredForeignKeyNameFails refuses a CREATE TABLE's second foreign key of a
+// name. Each brings a key of its name, which over other columns is a second one
+// (1061), and over the same the first's, and then InnoDB refuses the name
+// (1005); another engine keeps no foreign key (mariadb:11.8.8).
+func declaredForeignKeyNameFails(tbl *Table, name string, cols []string) error {
+	for _, con := range tbl.Constraints {
+		if con.Type != ConForeignKey || toLower(con.Name) != toLower(name) {
+			continue
+		}
+		if !slices.EqualFunc(con.Columns, cols, strings.EqualFold) {
+			return errDupKeyName(name)
+		}
+		if keepsForeignKeys(tbl.Engine) {
+			return errFKNameTaken(tbl.Database.Name, tbl.Name)
+		}
+	}
+	return nil
+}
+
+// keepsForeignKeys reports whether a table of the engine keeps the foreign keys
+// declared on it. Another engine keeps the key each brings alone.
+func keepsForeignKeys(engine string) bool {
+	return isInnoDB(engine) || eqFoldStr(engine, "DEFAULT")
 }
 
 func foreignKeyConstraintNameExists(db *Database, pending *Table, name string) bool {
@@ -3872,8 +4001,8 @@ func (c *Catalog) likeSource(ref *nodes.TableRef) (*Table, error) {
 	if dbName == "" {
 		return nil, errNoDatabaseSelected()
 	}
-	srcDB := c.GetDatabase(dbName)
-	if srcDB == nil {
+	srcDB, err := c.openDatabase(dbName, ref.Name)
+	if err != nil {
 		return nil, errNoSuchTable(dbName, ref.Name)
 	}
 	if tbl := srcDB.GetTable(ref.Name); tbl != nil {
@@ -3903,10 +4032,7 @@ func (c *Catalog) refNamesTable(ref *nodes.TableRef, dbName, key string) bool {
 // https://mariadb.com/kb/en/create-table/#create-or-replace.
 //
 // OR REPLACE replaces only a table of its own kind: OR REPLACE TABLE a base
-// table, OR REPLACE TEMPORARY TABLE a temporary one. MariaDB lets a
-// temporary table shadow a base table or view of the same name, but the
-// catalog keeps one table per name, so where the other kind holds the name
-// it reports a duplicate, as plain CREATE [TEMPORARY] TABLE does.
+// table, OR REPLACE TEMPORARY TABLE a temporary one, which db then holds.
 func (c *Catalog) checkCreateOrReplace(db *Database, tableName, key string, stmt *nodes.CreateTableStmt) (replaced, srcTbl *Table, err error) {
 	// The LIKE source is opened before the target is looked at.
 	if stmt.Like != nil {
@@ -3916,9 +4042,6 @@ func (c *Catalog) checkCreateOrReplace(db *Database, tableName, key string, stmt
 	}
 	existing := db.Tables[key]
 	if stmt.Temporary {
-		if db.Views[key] != nil || (existing != nil && !existing.Temporary) {
-			return nil, nil, errDupTable(tableName)
-		}
 		if existing == nil {
 			return nil, srcTbl, nil
 		}
@@ -3937,9 +4060,6 @@ func (c *Catalog) checkCreateOrReplace(db *Database, tableName, key string, stmt
 	}
 	if existing == nil {
 		return nil, srcTbl, nil
-	}
-	if existing.Temporary {
-		return nil, nil, errDupTable(tableName)
 	}
 	// The SELECT cannot read the table it replaces (1093). MariaDB checks
 	// this only when the table exists; otherwise the SELECT fails on the
@@ -4059,8 +4179,6 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, srcTbl *T
 		Comment:          srcTbl.Comment,
 		RowFormat:        srcTbl.RowFormat,
 		KeyBlockSize:     srcTbl.KeyBlockSize,
-		Compression:      srcTbl.Compression,
-		Encryption:       srcTbl.Encryption,
 		StatsPersistent:  srcTbl.StatsPersistent,
 		StatsAutoRecalc:  srcTbl.StatsAutoRecalc,
 		StatsSamplePages: srcTbl.StatsSamplePages,

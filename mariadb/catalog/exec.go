@@ -58,7 +58,7 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 			continue
 		}
 
-		if err := validateDDL(item); err != nil {
+		if err := validateDDL(item, sql); err != nil {
 			result.Error = err
 			results = append(results, result)
 			if !continueOnError {
@@ -83,13 +83,10 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 // it is never valid in catalog DDL, though the parser accepts it as a general
 // operand (a default, generated-column or CHECK expression, a view body). Parse
 // has already bounded the tree height, so the walk is safe.
-func validateDDL(stmt nodes.Node) error {
-	if containsParamMarker(stmt) {
-		return &Error{
-			Code:     1064,
-			SQLState: "42000",
-			Message:  "parameter marker (?) is not allowed in a DDL statement",
-		}
+func validateDDL(stmt nodes.Node, sql string) error {
+	if marker := findParamMarker(stmt); marker != nil {
+		loc := stmt.GetLoc()
+		return errSyntaxNear(sql[:loc.End], loc.Start, marker.Loc.Start)
 	}
 	return validateParseTimeLookups(stmt)
 }
@@ -122,12 +119,7 @@ func validateParseTimeLookups(stmt nodes.Node) error {
 			if dt == nil || dt.Charset == "" || collate == "" || charsetMatchesCollation(dt.Charset, collate) {
 				return true
 			}
-			charset := normalizeCharsetName(dt.Charset)
-			record(dt.Loc.Start, &Error{
-				Code:     1253,
-				SQLState: sqlState(1253),
-				Message:  fmt.Sprintf("COLLATION '%s' is not valid for CHARACTER SET '%s'", strings.ToLower(collate), charset),
-			})
+			record(dt.Loc.Start, errCollationCharset(collate, dt.Charset))
 		case *nodes.CreateIndexStmt:
 			if x.Fulltext {
 				recordFulltextParser(record, x.Options)
@@ -177,7 +169,18 @@ func LoadSQL(sql string) (*Catalog, error) {
 // CHARACTER SET, sql_mode). Variables that affect DDL behavior (foreign_key_checks)
 // update the catalog state.
 func (c *Catalog) execSet(stmt *nodes.SetStmt) error {
+	global := false
 	for _, asgn := range stmt.Assignments {
+		// GLOBAL holds for the names after it, and reaches later sessions alone.
+		if asgn.Scope != "" {
+			global = eqFoldStr(asgn.Scope, "GLOBAL")
+		}
+		if asgn.Column != nil {
+			name := toLower(asgn.Column.Column)
+			if strings.HasPrefix(name, "@@global.") || global && !strings.HasPrefix(name, "@@") {
+				continue
+			}
+		}
 		varName := normalizeSetVariableName(asgn.Column)
 		switch varName {
 		case "foreign_key_checks":
@@ -196,6 +199,9 @@ func (c *Catalog) execSet(stmt *nodes.SetStmt) error {
 			if c.session.SQLMode == "" && isDefaultSetValue(asgn.Value) {
 				c.session.SQLMode = "DEFAULT"
 			}
+		case "innodb_strict_mode":
+			v, ok := parseSetBool(asgn.Value)
+			c.session.InnodbStrict = ok && v || isDefaultSetValue(asgn.Value)
 		case "names", "character set":
 			charset := normalizeCharsetName(nodeToSQLValue(asgn.Value))
 			if strings.EqualFold(charset, "DEFAULT") || charset == "" {
@@ -242,6 +248,8 @@ func (c *Catalog) execSetStatement(s *nodes.SetStatementStmt, source string) err
 			c.session.ExplicitDefaultsForTimestamp = session.ExplicitDefaultsForTimestamp
 		case "sql_mode":
 			c.session.SQLMode = session.SQLMode
+		case "innodb_strict_mode":
+			c.session.InnodbStrict = session.InnodbStrict
 		}
 	}
 	return err

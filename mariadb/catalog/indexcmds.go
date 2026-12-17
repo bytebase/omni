@@ -1,6 +1,10 @@
 package catalog
 
-import nodes "github.com/bytebase/omni/mariadb/ast"
+import (
+	"cmp"
+
+	nodes "github.com/bytebase/omni/mariadb/ast"
+)
 
 // createIndex handles standalone CREATE INDEX statements.
 func (c *Catalog) createIndex(stmt *nodes.CreateIndexStmt) error {
@@ -10,19 +14,19 @@ func (c *Catalog) createIndex(stmt *nodes.CreateIndexStmt) error {
 	if stmt.Table != nil {
 		dbName = stmt.Table.Schema
 	}
-	db, err := c.resolveDatabase(dbName)
+	tableName := stmt.Table.Name
+	db, err := c.openDatabase(dbName, tableName)
 	if err != nil {
 		return err
 	}
 
-	tableName := stmt.Table.Name
 	tbl := db.Tables[toLower(tableName)]
 	if tbl == nil {
 		if db.Views[toLower(tableName)] != nil {
 			return errWrongObject(db.Name, tableName, "BASE TABLE")
 		}
 		if db.Sequences[toLower(tableName)] != nil {
-			return errSequenceInvalidTableStructure(db.Name, tableName)
+			return errSequenceInvalidTableStructure(db.Name, tableName, sequenceKeys)
 		}
 		return errNoSuchTable(db.Name, tableName)
 	}
@@ -101,6 +105,11 @@ func (c *Catalog) createIndex(stmt *nodes.CreateIndexStmt) error {
 			return err
 		}
 	default:
+		if !stmt.Fulltext && !stmt.Spatial {
+			if err := autoPrefixTextKey(tbl, idxCols); err != nil {
+				return err
+			}
+		}
 		if err := validateIndexColumns(tbl, idxCols, stmt.Fulltext, stmt.Spatial); err != nil {
 			return err
 		}
@@ -188,16 +197,18 @@ func (c *Catalog) createIndex(stmt *nodes.CreateIndexStmt) error {
 		}
 	}
 
-	// CREATE INDEX of a plain key runs NOCOPY at best on InnoDB
-	// (alter_algorithm.go): ALGORITHM = INSTANT is 1846.
-	if !stmt.Unique && !stmt.Fulltext && !stmt.Spatial && !stmt.Vector && isInnoDB(tbl.Engine) {
-		if err := checkAlgorithm(stmt.Algorithm, []algoLimit{{algoNocopy, "ADD INDEX"}}); err != nil {
+	if !stmt.Spatial && !stmt.Vector && isInnoDB(tbl.Engine) {
+		limit := algoLimit{algoNocopy, "ADD INDEX"}
+		if stmt.Fulltext {
+			limit = algoLimit{algoInplace, ""}
+		}
+		if err := checkAlgorithm(stmt.Algorithm, []algoLimit{limit}); err != nil {
 			*tbl = snapshot
 			return err
 		}
 	}
 	tbl.Indexes = append(tbl.Indexes, idx)
-	if err := validateAutoIncrementKeyed(tbl); err != nil {
+	if err := cmp.Or(validateAutoIncrementKeyed(tbl), checkCheckNamesUnique(tbl)); err != nil {
 		*tbl = snapshot
 		return err
 	}
@@ -252,7 +263,7 @@ func (c *Catalog) replaceIndex(tbl *Table, stmt *nodes.CreateIndexStmt) error {
 		*tbl = snapshot
 		return err
 	}
-	if err := validateAutoIncrementKeyed(tbl); err != nil {
+	if err := cmp.Or(validateAutoIncrementKeyed(tbl), checkCheckNamesUnique(tbl)); err != nil {
 		*tbl = snapshot
 		return err
 	}
@@ -266,12 +277,12 @@ func (c *Catalog) dropIndex(stmt *nodes.DropIndexStmt) error {
 	if stmt.Table != nil {
 		dbName = stmt.Table.Schema
 	}
-	db, err := c.resolveDatabase(dbName)
+	tableName := stmt.Table.Name
+	db, err := c.openDatabase(dbName, tableName)
 	if err != nil {
 		return err
 	}
 
-	tableName := stmt.Table.Name
 	tbl := db.Tables[toLower(tableName)]
 	if tbl == nil {
 		if db.Views[toLower(tableName)] != nil {

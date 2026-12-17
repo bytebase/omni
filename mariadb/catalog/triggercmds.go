@@ -40,8 +40,13 @@ func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt, source string) er
 	if db == nil {
 		return errNoSuchTable(tableSchema, tableName)
 	}
-	if tableName != "" && db.GetTable(tableName) == nil {
-		return errNoSuchTable(db.Name, tableName)
+	if tableName != "" {
+		if open, err := c.openDatabase(tableSchema, tableName); err != nil || open != db || db.Sequences[toLower(tableName)] != nil {
+			return errTriggerOnWrongTable(tableName)
+		}
+		if db.GetTable(tableName) == nil {
+			return errNoSuchTable(db.Name, tableName)
+		}
 	}
 	if toLower(tableSchema) != toLower(triggerSchema) {
 		return errTriggerInWrongSchema()
@@ -50,13 +55,6 @@ func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt, source string) er
 	name := stmt.Name
 	key := toLower(name)
 
-	// CREATE OR REPLACE replaces a trigger of the name (mariadb:11.8.8).
-	if _, exists := db.Triggers[key]; exists && !stmt.OrReplace {
-		if !stmt.IfNotExists {
-			return errDupTrigger(name)
-		}
-		return nil
-	}
 	authored := source != "" && !c.loadingSDL
 	if authored {
 		if err := checkTriggerRowColumns(stmt.Body, db.GetTable(tableName)); err != nil {
@@ -72,6 +70,14 @@ func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt, source string) er
 			return &Error{Code: 4031, SQLState: "HY000",
 				Message: fmt.Sprintf("Referenced trigger '%s' for the given action time and event type does not exist", o.TriggerName)}
 		}
+	}
+	// A taken name is found last, and CREATE OR REPLACE replaces its trigger
+	// (mariadb:11.8.8).
+	if _, exists := db.Triggers[key]; exists && !stmt.OrReplace {
+		if !stmt.IfNotExists {
+			return errDupTrigger(db.Name, name)
+		}
+		return nil
 	}
 	delete(db.Triggers, key)
 

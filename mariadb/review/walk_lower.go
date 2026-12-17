@@ -12,35 +12,6 @@ import (
 // statement lowers one statement (MySQL spec §5, with MariaDB spec §2.3),
 // false when the walk does not follow it, which ends the walk before it.
 func (b *builder) statement(n ast.Node) bool {
-	switch n.(type) {
-	case *ast.CreateDatabaseStmt, *ast.DropDatabaseStmt, *ast.CreateTableStmt, *ast.AlterTableStmt,
-		*ast.RenameTableStmt, *ast.DropTableStmt, *ast.CreateSequenceStmt, *ast.DropSequenceStmt:
-		// Each may replace, rename, or drop a sequence, whose values the
-		// walk then no longer knows (walker.sequences).
-		b.Session(func() { clear(b.w.sequences) })
-	}
-	// What may change a table's indexes or foreign keys (walker.fkTables).
-	switch v := n.(type) {
-	case *ast.AlterTableStmt:
-		b.touchTables(v.Table)
-		for _, c := range v.Commands {
-			if c != nil && (c.NewTable != nil || c.ExchangeTable != nil || c.ConvertTable != nil || c.Type == ast.ATRenameTable) {
-				b.Session(func() { clear(b.w.fkTables); clear(b.w.synced) })
-			}
-		}
-	case *ast.CreateIndexStmt:
-		b.touchTables(v.Table)
-	case *ast.DropIndexStmt:
-		b.touchTables(v.Table)
-	case *ast.CreateTableStmt:
-		b.touchTables(v.Table)
-	case *ast.CreateSequenceStmt:
-		b.touchTables(v.Name)
-	case *ast.DropTableStmt:
-		b.touchTables(v.Tables...)
-	case *ast.CreateDatabaseStmt, *ast.DropDatabaseStmt, *ast.RenameTableStmt, *ast.DropSequenceStmt:
-		b.Session(func() { clear(b.w.fkTables); clear(b.w.synced) })
-	}
 	// A stored program's SET of a variable the server doesn't have is refused while MariaDB
 	// parses the program, before anything else (1193, mariadb:11.8.8).
 	if a := parser.UnknownSystemVariable(n); a != nil {
@@ -220,11 +191,6 @@ func (b *builder) clearDatabase(d string) {
 				delete(b.w.versioned, k)
 			}
 		}
-		for k := range b.w.partitioned {
-			if k.Parent == dbPath {
-				delete(b.w.partitioned, k)
-			}
-		}
 	})
 }
 
@@ -260,12 +226,7 @@ func (b *builder) use(v *ast.UseStmt) bool {
 // createTable follows CREATE [OR REPLACE] [TEMPORARY] TABLE [IF NOT
 // EXISTS], with a column list, LIKE, or AS SELECT.
 func (b *builder) createTable(v *ast.CreateTableStmt) bool {
-	if ok, failed := b.checkFieldDBs(v.FieldDBs); !ok {
-		return false
-	} else if failed {
-		return true
-	}
-	if b.namesTooLong(v) || b.optionTextFails(v.Options, nil, v.Columns) {
+	if b.namesTooLong(v) {
 		return true
 	}
 	r, st := b.ref(v.Table)
@@ -293,15 +254,11 @@ func (b *builder) createTable(v *ast.CreateTableStmt) bool {
 	if declaresVersioning(v) {
 		verFact = walk.Present
 	}
-	partFact := walk.Absent
-	if v.Partitions != nil {
-		partFact = walk.Present
-	}
 	like := func() bool {
 		if v.Like == nil {
 			return true
 		}
-		b.fks, kind, verFact, partFact = false, "", walk.Unknown, walk.Unknown
+		b.fks, kind, verFact = false, "", walk.Unknown
 		src, st := b.ref(v.Like)
 		switch st {
 		case refFailed:
@@ -320,7 +277,6 @@ func (b *builder) createTable(v *ast.CreateTableStmt) bool {
 				verFact = walk.Absent
 			} else if f == walk.Present && kind == relTable {
 				verFact = b.w.versioned[relKey(src.db, src.name)]
-				partFact = b.w.partitioned[relKey(src.db, src.name)]
 			}
 			b.fks = !v.Temporary && !temp && f == walk.Present && kind == relTable && !b.w.ignoresFKs[relKey(src.db, src.name)]
 		}
@@ -351,9 +307,6 @@ func (b *builder) createTable(v *ast.CreateTableStmt) bool {
 			if prior == walk.Unknown {
 				b.Set(tk, walk.Present, "")
 			}
-			return true
-		}
-		if b.tableTextFails(v, r) {
 			return true
 		}
 		b.Set(tk, walk.Present, kind)
@@ -388,7 +341,7 @@ func (b *builder) createTable(v *ast.CreateTableStmt) bool {
 		// a note: what it would create may or may not be there.
 		b.Optional()
 	}
-	if !like() || b.tableTextFails(v, r) {
+	if !like() {
 		return true
 	}
 	if b.fks {
@@ -426,12 +379,6 @@ func (b *builder) createTable(v *ast.CreateTableStmt) bool {
 			delete(b.w.versioned, k)
 		} else {
 			b.w.versioned[k] = verFact
-		}
-		delete(b.w.rangeOrList, k)
-		if old || kind != relTable || partFact == walk.Unknown {
-			delete(b.w.partitioned, k)
-		} else {
-			b.w.partitioned[k] = partFact
 		}
 		if !old {
 			tblPath := tablePath(r.db, r.name)
@@ -507,136 +454,6 @@ func (b *builder) namesTooLong(v *ast.CreateTableStmt) bool {
 	return false
 }
 
-// tableTextFails fails a CREATE TABLE its text alone refutes (verified):
-// PERIOD FOR SYSTEM_TIME without WITH SYSTEM VERSIONING (4125), a table with
-// no columns (1113), a SELECT with a bare column and no FROM (1054), a column
-// named twice (1060), two indexes of one name (1061), two foreign keys of one
-// name (1061 for the index each would add), two primary keys (1068), an index
-// named PRIMARY (1280), duplicate or missing index columns (1060, 1072),
-// self-referencing column expressions (4029), or FK column count mismatches (1239).
-func (b *builder) tableTextFails(v *ast.CreateTableStmt, r tableRef) bool {
-	if v.PeriodStartCol != "" && !declaresExplicitSystemVersioning(v) && !hasColumnVersioning(v) {
-		b.fail(r.rng, nil, review.UnsupportedForm, "Table "+review.Code(r.written)+" requires "+review.Code("WITH SYSTEM VERSIONING")+" for "+review.Code("PERIOD FOR SYSTEM_TIME")+".")
-		return true
-	}
-	if len(v.Columns) == 0 && v.Like == nil && v.Select == nil {
-		b.fail(r.rng, nil, review.UnsupportedForm, "Table "+review.Code(r.written)+" must have at least one column.")
-		return true
-	}
-	if b.createPartitionFails(v, r) || b.createColumnsFail(v, r) {
-		return true
-	}
-	if v.Select != nil {
-		if ref := selectBareColumnNoFrom(v.Select); ref != nil {
-			b.fail(rangeOf(ref.Loc), nil, review.ObjectNotFound, notFound("column", ident(ref.Column), ""))
-			return true
-		}
-	}
-	columns := make(map[string]bool)
-	types := make(map[string]string)
-	for _, c := range v.Columns {
-		k, ok := b.key(spaceColumn, c.Name)
-		if !ok {
-			continue
-		}
-		types[k] = astBaseType(c.TypeName)
-		if columns[k] {
-			b.fail(rangeOf(c.Loc), nil, review.DuplicateName, statesTwice("declares", "column", ident(c.Name)))
-			return true
-		}
-		columns[k] = true
-		if b.columnDefFails(c, r.written) {
-			return true
-		}
-	}
-	if v.Like == nil && v.Select == nil {
-		keyed := keyedColumns(v.Constraints)
-		for _, c := range v.Columns {
-			if b.autoIncrementUnkeyed(c, keyed) {
-				return true
-			}
-		}
-	}
-	primaries := 0
-	indexes := make(map[string]bool)
-	foreignKeys := make(map[string]bool)
-	for _, c := range v.Columns {
-		for _, cc := range c.Constraints {
-			if cc.Type == ast.ColConstrPrimaryKey {
-				primaries++
-			}
-		}
-	}
-	noExtraCols := v.Like == nil && v.Select == nil
-	// The key parts of a new InnoDB table are judged by the types its
-	// column list declares.
-	innoDB := noExtraCols && keepsFKs(engineOf(v.Options))
-	typeOf := func(k string) string { return types[k] }
-	for _, c := range v.Constraints {
-		switch c.Type {
-		case ast.ConstrPrimaryKey:
-			primaries++
-			if noExtraCols && b.checkCreateIndexColumns(c.IndexColumns, columns, r.written) {
-				return true
-			}
-			if innoDB && b.keyPartTypesFail(keyPlain, c.IndexColumns, typeOf) {
-				return true
-			}
-			continue
-		case ast.ConstrForeignKey:
-			if len(c.RefColumns) > 0 && len(c.Columns) != len(c.RefColumns) {
-				b.fail(rangeOf(c.Loc), nil, review.UnsupportedForm, "Foreign key on "+review.Code(r.written)+" has a mismatched column count.")
-				return true
-			}
-			if noExtraCols {
-				for _, colName := range c.Columns {
-					if ck, ok := b.key(spaceColumn, colName); ok && !columns[ck] {
-						b.fail(rangeOf(c.Loc), nil, review.ObjectNotFound, notFound("column", ident(colName), r.written))
-						return true
-					}
-				}
-			}
-			if k, ok := b.key(spaceForeignKey, keyName(c)); ok && b.fks {
-				if foreignKeys[k] {
-					b.fail(rangeOf(c.Loc), nil, review.DuplicateName, statesTwice("declares", "foreign key", ident(keyName(c))))
-					return true
-				}
-				foreignKeys[k] = true
-			}
-			continue
-		case ast.ConstrCheck:
-			continue
-		}
-		k, ok := b.key(spaceIndex, c.Name)
-		switch {
-		case !ok:
-		case k == primaryIndex:
-			b.fail(rangeOf(c.Loc), nil, review.ReservedName, reservedPrimary)
-			return true
-		case indexes[k]:
-			b.fail(rangeOf(c.Loc), nil, review.DuplicateName, statesTwice("declares", "index", ident(c.Name)))
-			return true
-		default:
-			indexes[k] = true
-		}
-		if noExtraCols && b.checkCreateIndexColumns(c.IndexColumns, columns, r.written) {
-			return true
-		}
-		if rtreeKey(c) {
-			b.fail(rangeOf(c.Loc), nil, review.UnsupportedForm, notRTree) // 1210
-			return true
-		}
-		if innoDB && b.keyPartTypesFail(constraintKeyKind(c), c.IndexColumns, typeOf) {
-			return true
-		}
-	}
-	if primaries > 1 {
-		b.fail(r.rng, nil, review.NameTaken, hasPrimaryKey(r.written))
-		return true
-	}
-	return false
-}
-
 // created records what a CREATE TABLE makes: the relation, of its kind,
 // holding exactly its column list's columns and named keys, with
 // generated names as May-effects. A table copied with LIKE or filled from
@@ -652,7 +469,7 @@ func (b *builder) created(v *ast.CreateTableStmt, r tableRef, kind string, versi
 	}
 	for _, c := range v.Columns {
 		if k, ok := b.key(spaceColumn, c.Name); ok {
-			b.Set(colKey(r.db, r.name, k), walk.Present, astBaseType(c.TypeName))
+			b.Set(colKey(r.db, r.name, k), walk.Present, "")
 		}
 		b.columnKeys(r, c)
 	}

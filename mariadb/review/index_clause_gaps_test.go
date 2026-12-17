@@ -18,16 +18,16 @@ func TestWalkThroughMariaDBAddIfNotExists(t *testing.T) {
 	noFinding(t, "ALTER TABLE t ADD INDEX IF NOT EXISTS n (a), ADD INDEX IF NOT EXISTS n (a);", shop)
 	noFinding(t, "ALTER TABLE t ADD (INDEX IF NOT EXISTS n (a), INDEX IF NOT EXISTS n (a));", shop)
 	noFinding(t, "ALTER TABLE t ADD PRIMARY KEY IF NOT EXISTS (a), ADD PRIMARY KEY IF NOT EXISTS (a);", shop)
-	oneFinding(t, "ALTER TABLE nokey ADD PRIMARY KEY IF NOT EXISTS (a), ADD PRIMARY KEY IF NOT EXISTS (a);", 0, "`nokey` already has a primary key.", shop)
-	oneFinding(t, "ALTER TABLE t ADD INDEX IF NOT EXISTS n (a), ADD INDEX n (a);", 0, "This statement adds index `n` twice.", shop)
+	oneFinding(t, "ALTER TABLE nokey ADD PRIMARY KEY IF NOT EXISTS (a), ADD PRIMARY KEY IF NOT EXISTS (a);", 0, "MariaDB refuses this statement: Multiple primary key defined (error 1068).", shop)
+	oneFinding(t, "ALTER TABLE t ADD INDEX IF NOT EXISTS n (a), ADD INDEX n (a);", 0, "MariaDB refuses this statement: Duplicate key name 'n' (error 1061).", shop)
 	noFinding(t, "ALTER TABLE t ADD INDEX n (a), ADD INDEX IF NOT EXISTS n (a);", shop)
 	// A CHECK and an index have a name each, and a second index of a name goes as a note only
 	// of its own kind.
 	noFinding(t, "ALTER TABLE t ADD CONSTRAINT IF NOT EXISTS ck CHECK (a > 0), ADD INDEX ck (a);", shop)
 	noFinding(t, "ALTER TABLE t ADD INDEX n (a), ADD KEY IF NOT EXISTS n (a);", shop)
 	noFinding(t, "ALTER TABLE t ADD UNIQUE IF NOT EXISTS i (a), ADD FULLTEXT IF NOT EXISTS i (a);", shop)
-	oneFinding(t, "ALTER TABLE t ADD INDEX n (a), ADD UNIQUE IF NOT EXISTS n (a);", 0, "This statement adds index `n` twice.", shop)
-	oneFinding(t, "ALTER TABLE t ADD INDEX IF NOT EXISTS n (a), ADD UNIQUE IF NOT EXISTS n (a);", 0, "This statement adds index `n` twice.", shop)
+	oneFinding(t, "ALTER TABLE t ADD INDEX n (a), ADD UNIQUE IF NOT EXISTS n (a);", 0, "MariaDB refuses this statement: Duplicate key name 'n' (error 1061).", shop)
+	oneFinding(t, "ALTER TABLE t ADD INDEX IF NOT EXISTS n (a), ADD UNIQUE IF NOT EXISTS n (a);", 0, "MariaDB refuses this statement: Duplicate key name 'n' (error 1061).", shop)
 	// A foreign key looks for a foreign key of the name on this table: fk1 is another table's
 	// here, which is the server's 1005, and an index of the name does not stand in for one.
 	if got := walkFindings(t, "ALTER TABLE nokey ADD FOREIGN KEY IF NOT EXISTS fk1 (a) REFERENCES r (id);", shop); len(got) != 1 {

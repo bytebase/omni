@@ -14,6 +14,7 @@ import (
 
 	gomysql "github.com/go-sql-driver/mysql"
 
+	"github.com/bytebase/omni/mariadb/driver"
 	"github.com/bytebase/omni/mariadb/internal/testcontainer"
 	"github.com/bytebase/omni/mariadb/parser"
 	"github.com/bytebase/omni/metadata"
@@ -205,6 +206,12 @@ var walkCases = []walkCase{
 	// ADD [COLUMN] IF NOT EXISTS finds a column the table has and leaves it, as the
 	// keys do above; a plain ADD of the name after it fails.
 	{name: "add column if not exists", change: "ALTER TABLE t ADD COLUMN IF NOT EXISTS a int;\nALTER TABLE t ADD IF NOT EXISTS z int, ADD IF NOT EXISTS z int;\nALTER TABLE t ADD z int;\nALTER TABLE t ADD IF NOT EXISTS y int, ADD y int;\nALTER TABLE t ADD y int, ADD IF NOT EXISTS y int;\nALTER TABLE t ADD IF NOT EXISTS (a int, w int);\nALTER TABLE t ADD w int;\nCREATE TABLE x LIKE r;\nALTER TABLE x ADD IF NOT EXISTS id int;\nALTER TABLE x ADD id int;", complete: true},
+	{name: "sequence functions", setup: "CREATE FUNCTION `nextval`(i int) RETURNS int DETERMINISTIC RETURN i;\nCREATE FUNCTION `setval`(i int, j int) RETURNS int DETERMINISTIC RETURN i;\n", change: "CREATE VIEW v1 AS SELECT `nextval`(a) FROM t;\nCREATE VIEW v2 AS SELECT `setval`(a, 1) FROM t;\nCREATE VIEW v3 AS SELECT nextval(a) FROM t;\nCREATE VIEW v4 AS SELECT nextval(t) FROM t;\nCREATE VIEW v5 AS SELECT nextval(sq) FROM t;", complete: true},
+	{name: "quoted functions", setup: "CREATE FUNCTION `polygon`(i int) RETURNS int DETERMINISTIC RETURN i;\nCREATE FUNCTION `now`() RETURNS int DETERMINISTIC RETURN 1;\n", change: "CREATE VIEW v1 AS SELECT `polygon`(1);\nCREATE VIEW v2 AS SELECT polygon(1);\nCREATE TABLE x (a double AS (`rand`()) STORED);\nCREATE TABLE y (a int, CHECK (a > `rand`()));\nCREATE VIEW v3 AS SELECT `now`();", complete: true},
+	{name: "settings from variables", change: "SET @m = 'IGNORE_BAD_TABLE_OPTIONS';\nSET sql_mode = @m;\nALTER TABLE t x = 1;"},
+	{name: "settings of one statement", change: "SET @m = 'IGNORE_BAD_TABLE_OPTIONS';\nSET STATEMENT sql_mode = @m FOR ALTER TABLE t x = 1;"},
+	{name: "settings by number", change: "SET sql_mode = 0;\nALTER TABLE t x = 1;\nSET sql_mode = 1073741824;\nALTER TABLE t x = 1;"},
+	{name: "settings written out", change: "SET @OLD = @@sql_mode, sql_mode = 'IGNORE_BAD_TABLE_OPTIONS';\nALTER TABLE t x = 1;\nSET SESSION sql_mode = 'STRICT_TRANS_TABLES';\nALTER TABLE t y = 1;\nSET sql_mode = DEFAULT;\nALTER TABLE t y = 1;", complete: true},
 }
 
 // walkSystem are the databases the server starts with, which no change of
@@ -351,6 +358,9 @@ type mariadbEngine struct {
 	// reported is the statement of the finding Report returned last, which
 	// walktest passes to Codes next.
 	reported string
+	// answer is the server's error for the statement Exec ran last, as a
+	// replay's finding words it, or "".
+	answer string
 }
 
 func (*mariadbEngine) RejectsPartially() {}
@@ -363,11 +373,13 @@ var errnoPattern = regexp.MustCompile(`errno: (\d+)`)
 
 func (e *mariadbEngine) Exec(t testing.TB, stmt string) walktest.Outcome {
 	t.Helper()
+	e.answer = ""
 	if _, err := e.session.ExecContext(context.Background(), stmt); err != nil {
 		var me *gomysql.MySQLError
 		if !errors.As(err, &me) {
 			t.Fatalf("%s: %v", stmt, err)
 		}
+		e.answer = fmt.Sprintf("MariaDB refuses this statement: %s (error %d).", me.Message, me.Number)
 		code := strconv.Itoa(int(me.Number))
 		if m := errnoPattern.FindStringSubmatch(me.Message); me.Number == 1005 && m != nil {
 			code += ":" + m[1]
@@ -404,6 +416,11 @@ func (e *mariadbEngine) Report(t testing.TB, change string) *walktest.Finding {
 	e.reported = ""
 	if stmts := e.Statements(change); out != nil && out.Statement < len(stmts) {
 		e.reported = stmts[out.Statement]
+		// A replay's finding reads as the server's own error.
+		_, code, replayed := strings.Cut(out.Message, " (error ")
+		if replayed && out.Statement == len(stmts)-1 && strings.HasSuffix(e.answer, " (error "+code) && out.Message != e.answer {
+			t.Errorf("%s:\nreported %s\nserver   %s", e.reported, out.Message, e.answer)
+		}
 	}
 	return out
 }
@@ -430,127 +447,15 @@ var walkCodes = []struct {
 	match func(m, stmt string) bool
 	codes []string
 }{
-	// Table options (walk_lower_options.go) and ALGORITHM and LOCK
-	// (walk_lower_algorithm.go).
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Character set ") }, []string{"1115"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Collation ") }, []string{"1253"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "MariaDB has no storage engine ") }, []string{"1286"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "InnoDB can't ") }, []string{"1845", "1846"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Storage engine ") && strings.Contains(m, " has no option ")
-	}, []string{"1911"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Storage engine ") && strings.Contains(m, " doesn't take `ROW_FORMAT=")
-	}, []string{"1478"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, " key can be an `RTREE` key.") }, []string{"1210"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, " can't be placed after itself.") }, []string{"1054"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Sequence ") && strings.Contains(m, " has a value out of the range of ")
-	}, []string{"1264"}},
-	// Foreign keys of other tables (walk_lower_fk.go).
-	{func(m, _ string) bool { return strings.HasSuffix(m, " keeps no foreign keys.") }, []string{"1217"}},
-	{func(m, stmt string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.Contains(m, " is referenced by foreign key ") && leads(stmt, "TRUNCATE")
-	}, []string{"1701"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.Contains(m, " is referenced by foreign key ")
-	}, []string{"1451"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " is referenced by foreign key ") && strings.HasSuffix(m, ", which keeps its type.")
-	}, []string{"1833", "1846"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " is in foreign key ") && strings.HasSuffix(m, ", which keeps its type.")
-	}, []string{"1832", "1846"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " is referenced by foreign key ")
-	}, []string{"1829"}},
-	// Partitions (walk_lower_partition.go).
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Partition ") && strings.HasSuffix(m, " already exists.")
-	}, []string{"1517"}},
-	{func(m, _ string) bool { return strings.Contains(m, "'s bound must be greater than ") }, []string{"1493"}},
-	{func(m, _ string) bool { return strings.Contains(m, " comes after the partition of `MAXVALUE`") }, []string{"1481"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, ", which another partition lists.") }, []string{"1495"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Partition ") && strings.Contains(m, " doesn't exist in ")
-	}, []string{"1507", "1735"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "`DROP PARTITION` works only on ") }, []string{"1512"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Cannot remove all partitions of ") }, []string{"1508"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "`COALESCE PARTITION` must remove ") }, []string{"1515"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "`REORGANIZE PARTITION` of `HASH` ") }, []string{"1510"}},
-	{func(m, _ string) bool { return strings.Contains(m, ", and a partition can be exchanged only ") }, []string{"1732"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Partition ") && strings.Contains(m, " can't take `VALUES")
-	}, []string{"1480"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Every unique key of ") }, []string{"1503"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, ", and a partitioned table takes no foreign key.") }, []string{"1506"}},
-	{func(m, _ string) bool { return strings.Contains(m, " take only a partition of it.") }, []string{"1031"}},
-	{func(m, _ string) bool { return strings.Contains(m, " is read by the partitioning function of ") }, []string{"1054", "1072", "1090"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Partition column ") && strings.HasSuffix(m, ", and the partitioning function must be an integer.")
-	}, []string{"1659"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Partition column ") && strings.HasSuffix(m, ", which no partitioning can read.")
-	}, []string{"1502"}},
-	// Columns and CHECK constraints (walk_lower_columns.go).
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Check constraint ") && strings.Contains(m, " reads column ")
-	}, []string{"1054"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Check constraint ") || saysTwice(m, "check constraint", "adds")
-	}, []string{"1826"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Constraint ") && strings.Contains(m, " doesn't exist in ")
-	}, []string{"1091"}},
-	{func(m, _ string) bool {
-		return strings.HasSuffix(m, ", whose value isn't deterministic.") || strings.Contains(m, " can't read `AUTO_INCREMENT` column ")
-	}, []string{"1901"}},
-	{func(m, _ string) bool {
-		return strings.Contains(m, " can't change between a `VIRTUAL` generated column ")
-	}, []string{"1907"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Generated column ") && strings.HasSuffix(m, ", defined after it.")
-	}, []string{"4029"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "A primary key can't be `IGNORED`") }, []string{"4174"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, " must have at least one visible column.") }, []string{"1113"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " twice in its `")
-	}, []string{"1291"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " is longer than ")
-	}, []string{"1074"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "An event's `EVERY` interval ") }, []string{"1542"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "An event's `ENDS` ") }, []string{"1543"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "An event's `AT` ") || strings.HasPrefix(m, "An event's `STARTS` ")
-	}, []string{"1525"}},
-	{func(m, _ string) bool { return m == "An event can't repeat in microseconds." }, []string{"1235"}},
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "System variable ") && strings.HasSuffix(m, " doesn't exist.")
 	}, []string{"1193"}},
-	// Triggers (walk_lower_objects.go).
 	{func(m, _ string) bool {
 		return (strings.HasPrefix(m, "`FOLLOWS` ") || strings.HasPrefix(m, "`PRECEDES` ")) && (strings.HasSuffix(m, ", which doesn't exist.") || strings.Contains(m, " trigger, not "))
 	}, []string{"4031"}},
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "Column ") && (strings.HasSuffix(m, " doesn't exist in `NEW`.") || strings.HasSuffix(m, " doesn't exist in `OLD`."))
 	}, []string{"1054"}},
-	// A view's query (walk_lower_query.go).
-	{func(m, _ string) bool { return m == "A view's query can't read a variable." }, []string{"1351"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Function ") && strings.HasSuffix(m, " isn't defined.")
-	}, []string{"1128"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, " takes a precision of at most 6.") }, []string{"1426"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "A view's query can't hold ") }, []string{"1064"}},
-	{func(m, _ string) bool { return strings.Contains(m, " query in a view needs at least one column.") }, []string{"4141"}},
-	{func(m, _ string) bool { return strings.Contains(m, " query needs the same number of columns.") }, []string{"4099"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, " doesn't exist in the query.") }, []string{"1054"}},
-	{func(m, _ string) bool { return strings.Contains(m, " takes geometry values, ") }, []string{"4079"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Window ") && strings.HasSuffix(m, " is defined twice.")
-	}, []string{"4010"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "This window frame's bounds ") }, []string{"4014"}},
-	{func(m, _ string) bool { return strings.Contains(m, " `EXCLUDE` in a window frame.") }, []string{"4022"}},
 	{func(m, _ string) bool {
 		return (strings.HasPrefix(m, "Temporary table ") || strings.HasPrefix(m, "Temporary sequence ")) && strings.HasSuffix(m, " already exists.")
 	}, []string{"1050"}},
@@ -561,10 +466,6 @@ var walkCodes = []struct {
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "Referenced table ") || strings.HasSuffix(m, ", not a table a foreign key can reference.")
 	}, []string{"1005:150"}},
-	{func(m, _ string) bool {
-		return strings.HasSuffix(m, " has no index on the columns its foreign key references.")
-	}, []string{"1005:150"}},
-	{func(m, _ string) bool { return saysTwice(m, "foreign key", "declares", "adds") }, []string{"1061"}},
 	{func(m, _ string) bool { return strings.HasPrefix(m, "MariaDB doesn't accept `RENAME TABLE` of view ") }, []string{"1450"}},
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "Foreign key ") && strings.HasSuffix(m, " already exists.")
@@ -576,15 +477,6 @@ var walkCodes = []struct {
 		return (strings.HasPrefix(m, "Table ") || strings.HasPrefix(m, "View ") || strings.HasPrefix(m, "Sequence ")) && strings.HasSuffix(m, " already exists.") ||
 			strings.HasPrefix(m, "The name ") && strings.HasSuffix(m, " is already taken.")
 	}, []string{"1050"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Sequence ") && strings.HasSuffix(m, " has an out-of-range increment.")
-	}, []string{"4085"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Sequence ") && strings.HasSuffix(m, " operation.")
-	}, []string{"4086"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Sequence ") && strings.HasSuffix(m, " has invalid values.")
-	}, []string{"4085"}},
 	{func(m, _ string) bool { return strings.HasPrefix(m, "Sequence ") }, []string{"4091"}},
 	{func(m, stmt string) bool {
 		return strings.HasSuffix(m, ", not a sequence.") && leads(stmt, "ALTER SEQUENCE")
@@ -596,18 +488,6 @@ var walkCodes = []struct {
 		return strings.HasSuffix(m, ", not a sequence.") && leads(stmt, "CREATE VIEW", "CREATE OR REPLACE VIEW", "ALTER VIEW")
 	}, []string{"4089"}},
 	{func(m, _ string) bool { return strings.HasSuffix(m, ", not a sequence.") }, []string{"4090"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "This query reads no table for ") }, []string{"1096"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.HasSuffix(m, " is not in this query.")
-	}, []string{"1051"}},
-	{func(m, _ string) bool { return m == "A view's column cannot be a row." }, []string{"1241"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Window ") && strings.HasSuffix(m, " is not defined.")
-	}, []string{"4009"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Window function ") && strings.HasSuffix(m, " takes no frame.")
-	}, []string{"4017"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, " must be a constant.") }, []string{"1210"}},
 	{func(m, stmt string) bool {
 		return strings.HasSuffix(m, ", not a table.") && leads(stmt, "DROP TABLE", "DROP TABLES")
 	}, []string{"1965"}},
@@ -624,30 +504,6 @@ var walkCodes = []struct {
 	{func(m, _ string) bool { return strings.HasSuffix(m, " already has a primary key.") }, []string{"1068"}},
 	{func(m, _ string) bool { return strings.HasSuffix(m, " has no primary key.") }, []string{"1091"}},
 	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.HasSuffix(m, " is not partitioned.")
-	}, []string{"1505"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.HasSuffix(m, " each partition it adds must be defined.")
-	}, []string{"1492"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.Contains(m, "`REORGANIZE PARTITION` without partitions")
-	}, []string{"1511"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.Contains(m, "`COALESCE PARTITION` does not take")
-	}, []string{"1509"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Partition ") && strings.HasSuffix(m, " clause.")
-	}, []string{"1479"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.HasSuffix(m, " is not system-versioned.")
-	}, []string{"4124"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.Contains(m, " requires `WITH SYSTEM VERSIONING`")
-	}, []string{"4125"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.HasSuffix(m, " must have at least one column.")
-	}, []string{"1113"}},
-	{func(m, _ string) bool {
 		return (strings.HasPrefix(m, "Table ") || strings.HasPrefix(m, "`")) && strings.HasSuffix(m, " doesn't exist.")
 	}, []string{"1146", "1051"}},
 	{func(m, stmt string) bool { return strings.HasPrefix(m, "View ") && leads(stmt, "ALTER") }, []string{"1146", "1051"}},
@@ -659,25 +515,6 @@ var walkCodes = []struct {
 	}, []string{"1007"}},
 	{func(m, _ string) bool { return strings.HasPrefix(m, "Database ") }, []string{"1049", "1008", "1025"}},
 	{func(m, _ string) bool { return strings.HasPrefix(m, "No database is selected for ") }, []string{"1046"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Column qualifier ") }, []string{"1102"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Expression for column ") }, []string{"4029"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Foreign key on ") && strings.HasSuffix(m, " has a mismatched column count.")
-	}, []string{"1239"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, " is needed by a foreign key constraint.") }, []string{"1553"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.Contains(m, "`AUTO_INCREMENT`")
-	}, []string{"1075"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.HasSuffix(m, ", which a sequence has not.")
-	}, []string{"4086"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Column ") && strings.Contains(m, "`FULLTEXT`") }, []string{"1283"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && (strings.Contains(m, "`SPATIAL`") || strings.Contains(m, "`VECTOR`"))
-	}, []string{"1210"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.HasSuffix(m, " cannot use an index prefix length.")
-	}, []string{"1089"}},
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " already exists in ") || saysTwice(m, "column", "declares", "adds", "drops", "names")
 	}, []string{"1060", "1091"}},
@@ -685,7 +522,6 @@ var walkCodes = []struct {
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "Index ") && strings.Contains(m, " already exists in ") || saysTwice(m, "index", "declares", "adds")
 	}, []string{"1061"}},
-	{func(m, _ string) bool { return m == reservedPrimary }, []string{"1280"}},
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "Index ") || strings.HasPrefix(m, "Constraint ") || strings.HasPrefix(m, "Period ") || saysTwice(m, "index", "drops") || m == "This statement drops the primary key twice."
 	}, []string{"1091", "1176"}},
@@ -698,9 +534,6 @@ var walkCodes = []struct {
 	}, []string{"1304"}},
 	{func(m, _ string) bool { return strings.HasPrefix(m, "Procedure ") }, []string{"1305"}},
 	{func(m, _ string) bool { return strings.HasPrefix(m, "Function ") }, []string{"1305", "1630"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Event ") && strings.HasSuffix(m, " cannot be renamed to itself.")
-	}, []string{"1551"}},
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "Event ") && strings.HasSuffix(m, " already exists.")
 	}, []string{"1537"}},
@@ -733,13 +566,27 @@ func leads(stmt string, phrases ...string) bool {
 	return false
 }
 
-func (e *mariadbEngine) Codes(message string) []string {
+// catalogError matches a finding of the catalog's.
+var catalogError = regexp.MustCompile(`(?s)^MariaDB refuses this statement: (.*) \(error (\d+)\)\.$`)
+
+// walkErrors returns the MariaDB errors a finding on stmt stands for.
+func walkErrors(message, stmt string) []string {
+	if m := catalogError.FindStringSubmatch(message); m != nil {
+		if errno := errnoPattern.FindStringSubmatch(m[1]); m[2] == "1005" && errno != nil {
+			return []string{"1005:" + errno[1]}
+		}
+		return m[2:]
+	}
 	for _, c := range walkCodes {
-		if c.match(message, e.reported) {
+		if c.match(message, stmt) {
 			return c.codes
 		}
 	}
 	return nil
+}
+
+func (e *mariadbEngine) Codes(message string) []string {
+	return walkErrors(message, e.reported)
 }
 
 // The inventory lists every object a change may make in a user database, one
@@ -873,66 +720,14 @@ func (e *mariadbEngine) Same(claimed, stored walk.Key) bool {
 	return claimed.Name == strings.ToLower(stored.Name)
 }
 
-// syncWalk reads shop into the metadata Bytebase's MariaDB sync produces
-// for what WalkThrough reads: base tables with their engines, columns,
-// indexes, foreign keys, and triggers, views, routines, and events;
-// sequences; and system-versioned tables, marked WITH SYSTEM VERSIONING in
-// their create options.
-//
-// bytebase: backend/plugin/db/mysql/sync.go
+// syncWalk reads shop as Bytebase's sync does.
 func syncWalk(t *testing.T, db *sql.DB) *metadata.DatabaseSchemaMetadata {
 	t.Helper()
-	conn, err := db.Conn(context.Background())
+	schema, err := driver.OpenDB(db, "shop").SyncDatabase(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
-	out := syncSchema(t, conn)
-	schema := out.Schemas[0]
-	query := func(q string, add func(a, b string)) {
-		rows, err := conn.QueryContext(context.Background(), q)
-		if err != nil {
-			t.Fatalf("%s: %v", q, err)
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var a, b string
-			if err := rows.Scan(&a, &b); err != nil {
-				t.Fatal(err)
-			}
-			add(a, b)
-		}
-	}
-	query("SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, BINARY ROUTINE_NAME", func(kind, name string) {
-		if kind == "PROCEDURE" {
-			schema.Procedures = append(schema.Procedures, &metadata.ProcedureMetadata{Name: name})
-		} else {
-			schema.Functions = append(schema.Functions, &metadata.FunctionMetadata{Name: name})
-		}
-	})
-	query("SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY BINARY EVENT_NAME", func(_, name string) {
-		schema.Events = append(schema.Events, &metadata.EventMetadata{Name: name})
-	})
-	types := make(map[string]string)
-	engines := make(map[string]string)
-	query("SELECT TABLE_NAME, CONCAT(TABLE_TYPE, '/', IFNULL(ENGINE, '')) FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY BINARY TABLE_NAME", func(name, kind string) {
-		types[name], engines[name], _ = strings.Cut(kind, "/")
-	})
-	var tables []*metadata.TableMetadata
-	for _, tbl := range schema.Tables {
-		tbl.Engine = engines[tbl.Name]
-		switch types[tbl.Name] {
-		case "BASE TABLE":
-			tables = append(tables, tbl)
-		case "SYSTEM VERSIONED":
-			tbl.CreateOptions = "WITH SYSTEM VERSIONING"
-			tables = append(tables, tbl)
-		case "SEQUENCE":
-			schema.Sequences = append(schema.Sequences, &metadata.SequenceMetadata{Name: tbl.Name})
-		}
-	}
-	schema.Tables = tables
-	return out
+	return schema
 }
 
 // TestWalkThroughInventoryMariaDB holds the inventory to one list while

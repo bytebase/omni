@@ -21,8 +21,6 @@ type Table struct {
 	Temporary        bool
 	RowFormat        string
 	KeyBlockSize     int
-	Compression      string
-	Encryption       string
 	StatsPersistent  string
 	StatsAutoRecalc  string
 	StatsSamplePages string
@@ -62,6 +60,11 @@ type Table struct {
 	// during multi-command ALTER TABLE. This allows a subsequent explicit
 	// DROP INDEX in the same ALTER to succeed (matching MySQL 8.0 behavior).
 	droppedByCleanup map[string]bool
+
+	// replacedColumns holds, during an ALTER TABLE, the columns it drops and
+	// adds under the same name: MariaDB leaves the keys of the old one on the
+	// new.
+	replacedColumns map[string]bool
 }
 
 // PartitionInfo holds partition metadata for a table.
@@ -86,10 +89,12 @@ type PartitionInfo struct {
 	// partition_info::use_default_num_subpartitions.
 	UseDefaultSubpartitions    bool
 	UseDefaultNumSubpartitions bool
-	// keyColumns are the columns the partitioning and subpartitioning functions read,
+	// keyColumns are the columns the partitioning and subpartitioning functions name,
 	// which every unique key must include (partition_key_coverage.go). Empty when the
 	// catalog cannot tell them, which skips the check.
 	keyColumns []string
+	// followsPrimaryKey is true for a KEY (), which partitions by the primary key.
+	followsPrimaryKey bool
 
 	// SYSTEM_TIME partitioning (Type == "SYSTEM_TIME").
 	IntervalValue string // INTERVAL <value>
@@ -311,6 +316,17 @@ type Event struct {
 	Definition string
 }
 
+// rename gives the table a name, which the foreign key names the server made
+// from the old one follow.
+func (t *Table) rename(name string) {
+	for _, con := range t.Constraints {
+		if number, ok := strings.CutPrefix(con.Name, t.Name+"_ibfk_"); ok && con.Type == ConForeignKey {
+			con.Name = name + "_ibfk_" + number
+		}
+	}
+	t.Name = name
+}
+
 // cloneTable returns a deep copy of the table's mutable state.
 // The returned Table shares the same Name, Database pointer, and scalar fields,
 // but has independent slices and maps so that mutations do not affect the original.
@@ -455,13 +471,15 @@ var engineTableOptions = map[string]map[string]bool{
 //
 // A name the server does not ship is 1286, answered while the statement is
 // prepared: before the table is looked up (1146), before a CREATE TABLE name
-// collides (1050), before a column-less definition (1113) and whatever the
-// session's sql_mode says. Measured on mariadb:11.8.8, where BLACKHOLE,
-// ARCHIVE, CONNECT, Spider and FEDERATED are plugins the image does not carry.
+// collides (1050) and before a column-less definition (1113). Measured on
+// mariadb:11.8.8, where BLACKHOLE, ARCHIVE, CONNECT, Spider and FEDERATED are
+// plugins the image does not carry.
 var storageEngines = map[string]bool{
 	"aria":               true,
 	"csv":                true,
 	"innodb":             true,
+	"innobase":           true,
+	"maria":              true,
 	"memory":             true,
 	"heap":               true,
 	"mrg_myisam":         true,
@@ -470,6 +488,18 @@ var storageEngines = map[string]bool{
 	"sequence":           true,
 	"performance_schema": true,
 	"default":            true,
+}
+
+func shipsEngine(name string) bool {
+	return storageEngines[toLower(strings.TrimSpace(name))]
+}
+
+// substitutesEngines reports whether sql_mode lacks NO_ENGINE_SUBSTITUTION, so
+// a table takes the default engine, or keeps its own, for one the server does
+// not ship.
+func (c *Catalog) substitutesEngines() bool {
+	mode := strings.ToUpper(c.session.SQLMode)
+	return mode != "DEFAULT" && !strings.Contains(mode, "NO_ENGINE_SUBSTITUTION") && !strings.Contains(mode, "TRADITIONAL")
 }
 
 // validateStorageEngines refuses the first ENGINE option that names an engine
@@ -482,7 +512,7 @@ func validateStorageEngines(opts []*nodes.TableOption) error {
 		}
 		switch toLower(opt.Name) {
 		case "engine", "storage engine":
-			if !storageEngines[toLower(strings.TrimSpace(opt.Value))] {
+			if !shipsEngine(opt.Value) {
 				return errUnknownStorageEngine(opt.Value)
 			}
 		}
@@ -536,12 +566,12 @@ func validatePartitionStorageEngines(defs []*nodes.PartitionDef) error {
 
 // setEngineOption applies one engine-defined option: DEFAULT removes it, any
 // other value replaces it and moves it to the end, as MariaDB 11.8.8 prints it.
-func (t *Table) setEngineOption(name, value string, quoted bool) error {
+func (c *Catalog) setEngineOption(t *Table, name, value string, quoted bool) error {
 	engine := toLower(t.Engine)
 	if engine == "" {
 		engine = "innodb"
 	}
-	if known, ok := engineTableOptions[engine]; ok && !known[toLower(name)] {
+	if known, ok := engineTableOptions[engine]; ok && !known[toLower(name)] && !c.ignoresBadTableOptions() {
 		return errUnknownOption(name)
 	}
 	var kept []EngineOption

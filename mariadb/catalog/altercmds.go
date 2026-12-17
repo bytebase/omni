@@ -1,7 +1,9 @@
 package catalog
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -18,21 +20,23 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	if stmt.Table != nil {
 		dbName = stmt.Table.Schema
 	}
-	db, err := c.resolveDatabase(dbName)
+	tableName := stmt.Table.Name
+	db, err := c.openDatabase(dbName, tableName)
 	if err != nil {
 		return err
 	}
-
-	tableName := stmt.Table.Name
 	key := toLower(tableName)
 	// An ENGINE option naming an engine the pinned server does not ship is
 	// 1286, answered before the table is looked up (measured on
 	// mariadb:11.8.8: `ALTER TABLE a ENGINE zzz` on no table answers 1286,
 	// not 1146).
-	if err := validateAlteredStorageEngines(stmt.Commands); err != nil {
+	if err := validateAlteredStorageEngines(stmt.Commands); err != nil && !c.substitutesEngines() {
 		return err
 	}
 	tbl := db.Tables[key]
+	if tbl != nil {
+		stmt = withoutAbsentIfExists(tbl, splitAddIfNotExists(tbl, stmt))
+	}
 	// A column too long for a VARCHAR (1074) is refused once the table is
 	// found, before any command runs: mariadb:11.8.8 answers it ahead of a
 	// duplicate column (1060) and of a sequence's fixed structure (4086).
@@ -75,7 +79,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		return errNoSuchTable(db.Name, tableName)
 	}
 
-	return c.alterTableKeepingOptions(db, tbl, key, withoutAbsentIfExists(tbl, stmt))
+	return c.alterTableKeepingOptions(db, tbl, key, stmt)
 }
 
 // alterTableKeepingOptions runs the ALTER and then drops PAGE_CHECKSUM unless the
@@ -99,7 +103,7 @@ func (c *Catalog) alterTableKeepingOptions(db *Database, tbl *Table, key string,
 			return err
 		}
 	}
-	refusesRowFormat := writesFixedRowFormat(tbl, stmt.Commands)
+	refusesRowFormat := c.session.InnodbStrict && writesFixedRowFormat(tbl, stmt.Commands)
 	// MariaDB holds every table an ALTER leaves to the AUTO_INCREMENT rule
 	// (1075), so the statement that can unkey the column needs a snapshot to put
 	// the table back with when it fails. See validateAutoIncrementKeyed.
@@ -136,17 +140,24 @@ func (c *Catalog) alterTableKeepingOptions(db *Database, tbl *Table, key string,
 	// the table it began with, after everything else (alter_algorithm.go).
 	algorithm := alterAlgorithm(stmt.Commands)
 	var algoLimits []algoLimit
-	if algorithm != "" && isInnoDB(tbl.Engine) {
-		algoLimits = alterAlgorithmLimits(tbl, stmt.Commands)
+	copies := c.alterCopies(tbl, stmt.Commands)
+	var lockErr error
+	if isInnoDB(tbl.Engine) {
+		lockErr = lockRefusal(stmt.Commands, algorithm)
 	}
+	if algorithm != "" && isInnoDB(tbl.Engine) {
+		algoLimits = alterAlgorithmLimits(tbl, stmt.Commands, c.foreignKeyChecks)
+	}
+	hadCheckNameTwice := checkCheckNamesUnique(tbl) != nil
 	var snapshot Table
-	if refusesRowFormat || checksAutoIncrement || inForeignKey || changesColumns || addsCheck || len(algoLimits) > 0 {
+	hasCheck := slices.ContainsFunc(tbl.Constraints, func(con *Constraint) bool { return con.Type == ConCheck })
+	if hasCheck || refusesRowFormat || checksAutoIncrement || inForeignKey || changesColumns || addsCheck || len(algoLimits) > 0 || lockErr != nil {
 		snapshot = cloneTable(tbl)
 	}
 	if err := c.alterTableRun(db, tbl, key, stmt); err != nil {
 		return err
 	}
-	if err := checkAlgorithm(algorithm, algoLimits); err != nil {
+	if err := cmp.Or(checkAlgorithm(algorithm, algoLimits), lockErr); err != nil {
 		undoAlter(db, key, tbl, snapshot)
 		return err
 	}
@@ -165,8 +176,25 @@ func (c *Catalog) alterTableKeepingOptions(db *Database, tbl *Table, key string,
 			return err
 		}
 	}
+	if c.isStrictSQLMode() {
+		for _, col := range tbl.Columns {
+			if columnsBefore[col] {
+				continue
+			}
+			if _, err := columnRecordBytes(tbl, col); err != nil {
+				undoAlter(db, key, tbl, snapshot)
+				return err
+			}
+		}
+	}
+	if !hadCheckNameTwice {
+		if err := checkCheckNamesUnique(tbl); err != nil {
+			undoAlter(db, key, tbl, snapshot)
+			return err
+		}
+	}
 	if inForeignKey {
-		if err := c.checkForeignKeyColumnChanges(tbl, origDB, origName, beforeColumns, renames, existing); err != nil {
+		if err := c.checkForeignKeyColumnChanges(tbl, origDB, origName, beforeColumns, renames, existing, &snapshot, copies); err != nil {
 			undoAlter(db, key, tbl, snapshot)
 			return err
 		}
@@ -197,7 +225,7 @@ func (c *Catalog) alterTableKeepingOptions(db *Database, tbl *Table, key string,
 		tbl.PageChecksum = ""
 	}
 	defaultAriaPageChecksum(tbl)
-	if len(renames) > 0 || tbl.Database != origDB || tbl.Name != origName {
+	if !tbl.Temporary && (len(renames) > 0 || tbl.Database != origDB || tbl.Name != origName) {
 		c.retargetReferences(tbl, origDB, origName, renames, existing)
 	}
 	return nil
@@ -343,7 +371,10 @@ func (c *Catalog) alterTableRun(db *Database, tbl *Table, key string, stmt *node
 	// with 1217 before system-versioning (4124) is checked (measured on
 	// mariadb:11.8.8).
 	if repartition != nil {
-		refChild, _ := c.findFKReference(db.Name, tbl.Name)
+		var refChild *Table
+		if !tbl.Temporary {
+			refChild, _ = c.findFKReference(db.Name, tbl.Name)
+		}
 		if tableHasForeignKey(tbl) || refChild != nil {
 			return errRowIsReferencedOld()
 		}
@@ -375,6 +406,7 @@ func (c *Catalog) alterTableRun(db *Database, tbl *Table, key string, stmt *node
 	// checks the table the statement leaves, after every other error (1060, 1061 and
 	// 1091 come first in ADD UNIQUE (b), ADD COLUMN a ...), and leaves the table as it
 	// was: snapshot it to undo the commands when the check fails.
+	primary := effectivePrimaryKey(tbl)
 	before := make(map[*Index]bool, len(tbl.Indexes))
 	for _, idx := range tbl.Indexes {
 		before[idx] = true
@@ -390,9 +422,21 @@ func (c *Catalog) alterTableRun(db *Database, tbl *Table, key string, stmt *node
 		undoAlter(db, key, tbl, snapshot)
 		return errNotSystemVersioned(tbl.Name)
 	}
+	if pi := tbl.Partitioning; pi != nil && pi.followsPrimaryKey && repartition == nil {
+		if effectivePrimaryKey(tbl) == nil {
+			undoAlter(db, key, tbl, snapshot)
+			return errPartitionFieldNotFound()
+		}
+		pi.Columns = primaryKeyColumns(tbl)
+	}
 	// A new partitioning is judged on the table the commands leave, as CREATE
 	// TABLE judges its own, unique keys last.
-	check := func() error { return validateAlteredUniqueKeys(tbl, before, repartition) }
+	check := func() error {
+		if err := checkPartitionColumnsKept(tbl, tbl.Partitioning); err != nil {
+			return err
+		}
+		return validateAlteredUniqueKeys(tbl, before, primary, repartition)
+	}
 	if repartition != nil && !systemTimeRepartition {
 		check = func() error { return validatePartitionClause(tbl, repartition) }
 	}
@@ -448,7 +492,7 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 		// requires @@system_versioning_alter_history, which is not modeled).
 		for _, cmd := range stmt.Commands {
 			if isColumnMutation(cmd) {
-				return errAlterColumnOnSystemVersioned(tbl.Name)
+				return errAlterColumnOnSystemVersioned(db.Name, tbl.Name)
 			}
 		}
 	}
@@ -457,10 +501,10 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 		return err
 	}
 
-	// The columns and keys IF NOT EXISTS finds are notes whose definitions are
-	// never read: a name the table began with, or one an earlier ADD in the same
-	// statement already installed.
-	skippedColumns, skippedKeys := computeSkippedAlterAdditions(tbl, stmt.Commands)
+	// The keys IF NOT EXISTS finds are notes whose definitions are never read: a
+	// name the table began with, or one an earlier ADD in the same statement
+	// already installed.
+	skippedKeys := alterSkippedKeys(tbl, stmt.Commands)
 
 	// A key part a statement adds WITHOUT OVERLAPS names a period, and MariaDB
 	// judges it before the key's own columns: measured on mariadb:11.8.8,
@@ -489,7 +533,7 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 	// generated one may not read a generated column the same statement adds after
 	// it. That is a check over the whole statement, and it runs before any command
 	// changes the table.
-	if err := c.validateAddedColumnOrder(tbl, origDBName, origTableName, stmt.Commands, skippedColumns, charsetPlan); err != nil {
+	if err := c.validateAddedColumnOrder(tbl, origDBName, origTableName, stmt.Commands, charsetPlan); err != nil {
 		return err
 	}
 
@@ -499,15 +543,22 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 	}
 
 	actx := &alterExecCtx{
-		checksGone:     checksGone,
+		checksGone: checksGone,
+		copies:     c.alterCopies(tbl, stmt.Commands),
+		keptKeys:   keptIndexes(tbl, stmt.Commands, skippedKeys),
+		addsColumn: slices.ContainsFunc(stmt.Commands, func(cmd *nodes.AlterTableCmd) bool {
+			return len(columnsAdded(cmd)) > 0
+		}),
+		keepsFKs:       keepsForeignKeys(alterLeavesEngine(tbl, stmt.Commands)),
 		origDBName:     origDBName,
 		origTableName:  origTableName,
 		dropsPK:        alterDropsPrimaryKey(stmt.Commands),
 		droppedColumns: alterDroppedColumns(stmt.Commands),
-		droppedFKs:     alterDroppedFKs(stmt.Commands),
+		redefined:      alterRedefinedColumns(stmt.Commands),
+		droppedFKs:     alterDroppedFKs(tbl, stmt.Commands),
+		fkNumber:       nextFKGeneratedNumber(tbl, tbl.Name),
 		droppedKeys:    alterDroppedIndexNames(stmt.Commands),
 		declaredChecks: alterDeclaredCheckNames(stmt.Commands),
-		skippedColumns: skippedColumns,
 		skippedKeys:    skippedKeys,
 		checkNames:     map[*nodes.Constraint]string{},
 		charsetPlan:    charsetPlan,
@@ -558,7 +609,7 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 			*tbl = snapshot
 			return err
 		}
-		if err := validateAlteredColumnExprColumns(tbl, origDBName, origTableName, stmt.Commands, skippedColumns, skippedKeys, actx.checkNames); err != nil {
+		if err := validateAlteredColumnExprColumns(tbl, origDBName, origTableName, stmt.Commands, skippedKeys, actx.checkNames); err != nil {
 			*tbl = snapshot
 			return err
 		}
@@ -574,18 +625,28 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 	}
 	// Multi-command ALTER: MySQL treats this as atomic.
 	// Snapshot the table so we can rollback on any sub-command failure.
+	if err := checkAlterColumnSources(tbl, stmt.Commands); err != nil {
+		return err
+	}
 	snapshot := cloneTable(tbl)
 	origKey := key
 
 	rollback := func() { undoAlter(db, origKey, tbl, snapshot) }
 
-	for _, cmd := range vectorKeysLast(stmt.Commands) {
+	for _, cmd := range vectorKeysLast(alterOrder(tbl, stmt.Commands, actx)) {
 		if skip[cmd] {
 			continue
 		}
 		if err := c.execAlterCmd(db, tbl, cmd, actx); err != nil {
 			rollback()
 			return err
+		}
+	}
+	for _, idx := range tbl.Indexes {
+		for _, part := range idx.Columns {
+			if col := tbl.GetColumn(part.Name); idx.Primary && tbl.replacedColumns[toLower(part.Name)] && col != nil {
+				col.Nullable = false
+			}
 		}
 	}
 	if charsetPlan.hasConvert {
@@ -609,7 +670,7 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 		rollback()
 		return err
 	}
-	if err := validateAlteredColumnExprColumns(tbl, origDBName, origTableName, stmt.Commands, skippedColumns, skippedKeys, actx.checkNames); err != nil {
+	if err := validateAlteredColumnExprColumns(tbl, origDBName, origTableName, stmt.Commands, skippedKeys, actx.checkNames); err != nil {
 		rollback()
 		return err
 	}
@@ -622,7 +683,7 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 		return err
 	}
 	// Clear transient cleanup tracking after successful multi-command ALTER.
-	tbl.droppedByCleanup = nil
+	tbl.droppedByCleanup, tbl.replacedColumns = nil, nil
 	return nil
 }
 
@@ -694,16 +755,22 @@ func undoAlter(db *Database, key string, tbl *Table, snapshot Table) {
 // holds the CHECK names the statement gives explicitly, which the unnamed ones
 // are named around.
 type alterExecCtx struct {
+	copies         bool // MariaDB copies the table
+	addsColumn     bool
+	addedFKs       map[string][]string // lowered name -> columns of the foreign keys added so far
+	keptKeys       indexesKept
+	keepsFKs       bool // the table the statement leaves keeps foreign keys
 	origDBName     string
 	origTableName  string
 	dropsPK        bool
 	droppedColumns map[string]bool
+	redefined      map[string]bool // lowered names of the columns the statement drops or defines anew
 	droppedFKs     map[string]bool
+	fkNumber       int             // the first number a generated foreign key name takes, past those of the keys the statement drops
 	droppedKeys    map[string]bool // lowered names of the indexes the statement drops
 	checksGone     map[*Constraint]bool
 	droppedIndexes []string
 	declaredChecks map[string]bool
-	skippedColumns map[*nodes.ColumnDef]bool
 	skippedKeys    map[*nodes.Constraint]bool
 	checkNames     map[*nodes.Constraint]string
 	charsetPlan    alterCharsetPlan
@@ -728,7 +795,7 @@ func (c *Catalog) execAlterCmd(db *Database, tbl *Table, cmd *nodes.AlterTableCm
 	case nodes.ATAddColumn:
 		return c.alterAddColumn(tbl, cmd, actx)
 	case nodes.ATDropColumn:
-		if err := c.alterDropColumn(tbl, cmd, actx.dropsPK, actx.droppedColumns, actx.droppedFKs); err != nil {
+		if err := c.alterDropColumn(tbl, cmd, actx); err != nil {
 			return err
 		}
 		dropChecks(tbl, actx.checksGone)
@@ -738,7 +805,7 @@ func (c *Catalog) execAlterCmd(db *Database, tbl *Table, cmd *nodes.AlterTableCm
 	case nodes.ATChangeColumn:
 		return c.alterChangeColumn(tbl, cmd, actx)
 	case nodes.ATAddIndex, nodes.ATAddConstraint:
-		return c.alterAddConstraint(tbl, cmd, actx.declaredChecks, actx.skippedKeys, actx.checkNames)
+		return c.alterAddConstraint(tbl, cmd, actx.declaredChecks, actx)
 	case nodes.ATDropIndex:
 		return c.alterDropIndex(tbl, cmd, actx)
 	case nodes.ATDropConstraint:
@@ -817,6 +884,11 @@ func (c *Catalog) execAlterCmd(db *Database, tbl *Table, cmd *nodes.AlterTableCm
 		// still refused (1505, measured on mariadb:11.8.8).
 		if tbl.Partitioning == nil {
 			return errPartitionMgmtOnNonpartitioned()
+		}
+		// An unknown partition is 1507 for REBUILD, and a status row for the
+		// others.
+		if cmd.Type == nodes.ATRebuildPartition && !cmd.AllPartitions && firstUnknownPartition(tbl.Partitioning, cmd.PartitionNames) != "" {
+			return errDropPartitionNonExistent()
 		}
 		return nil
 	case nodes.ATAddSystemVersioning:
@@ -1035,35 +1107,23 @@ func (c *Catalog) alterAddColumn(tbl *Table, cmd *nodes.AlterTableCmd, actx *alt
 	// `ADD COLUMN (a1 INT, PRIMARY KEY (a1))` adds both. The columns come
 	// first, as the CREATE TABLE path builds them, and MariaDB 11.8.8 makes a1
 	// the primary key for exactly that statement.
-	if len(cmd.Columns) > 0 || len(cmd.Constraints) > 0 {
-		for _, colDef := range cmd.Columns {
-			if colDef == nil || actx.skippedColumns[colDef] {
-				continue
-			}
-			if err := c.addSingleColumn(tbl, colDef, false, "", actx); err != nil {
-				return err
-			}
+	for _, colDef := range columnsAdded(cmd) {
+		if err := c.addSingleColumn(tbl, colDef, cmd.First, cmd.After, actx); err != nil {
+			return err
 		}
-		// The names these constraints give explicitly are reserved for each
-		// other, as a CREATE TABLE's are.
-		declared := declaredCheckNames(cmd.Constraints)
-		for _, con := range cmd.Constraints {
-			if err := c.alterAddConstraint(tbl, &nodes.AlterTableCmd{
-				Type:       nodes.ATAddConstraint,
-				Constraint: con,
-			}, declared, actx.skippedKeys, actx.checkNames); err != nil {
-				return err
-			}
+	}
+	// The names these constraints give explicitly are reserved for each
+	// other, as a CREATE TABLE's are.
+	declared := declaredCheckNames(cmd.Constraints)
+	for _, con := range cmd.Constraints {
+		if err := c.alterAddConstraint(tbl, &nodes.AlterTableCmd{
+			Type:       nodes.ATAddConstraint,
+			Constraint: con,
+		}, declared, actx); err != nil {
+			return err
 		}
-		return nil
 	}
-
-	colDef := cmd.Column
-	if colDef == nil || actx.skippedColumns[colDef] {
-		return nil
-	}
-
-	return c.addSingleColumn(tbl, colDef, cmd.First, cmd.After, actx)
+	return nil
 }
 
 // tableHasColumn reports whether the table has a column of the name.
@@ -1098,7 +1158,6 @@ func (c *Catalog) addSingleColumn(tbl *Table, colDef *nodes.ColumnDef, first boo
 	}
 
 	col := buildColumnFromDefInDB(tbl, actx.origDBName, colDef, plan.tableCharset, plan.tableCollation)
-	isSerial := colDef.TypeName != nil && strings.EqualFold(colDef.TypeName.Name, "serial")
 	if err := c.applyColumnEngineOptions(tbl, col, colDef); err != nil {
 		return err
 	}
@@ -1115,8 +1174,57 @@ func (c *Catalog) addSingleColumn(tbl *Table, colDef *nodes.ColumnDef, first boo
 	if err := insertColumn(tbl, col, first, after); err != nil {
 		return err
 	}
+	if err := c.addColumnKeys(tbl, col, colDef, actx); err != nil {
+		return err
+	}
+	for _, cc := range colDef.Constraints {
+		if cc.Type != nodes.ColConstrCheck {
+			continue
+		}
+		// A check declared on the added column belongs to it and takes
+		// the column's name, as one declared with the table does.
+		// Measured on mariadb:11.8.8: `ALTER TABLE t ADD COLUMN b INT
+		// CHECK (b > 0)` reports `b` int(11) DEFAULT NULL CHECK (`b` > 0)
+		// and holds the check under the name b, even where the table
+		// already has a check of that name — it takes no name of its own,
+		// so it collides with none. See checkConstraintNameExists.
+		conName := cc.Name
+		if conName == "" {
+			conName = colDef.Name
+		}
+		if err := validateColumnCheckReferences(colDef.Name, conName, cc.Expr); err != nil {
+			return err
+		}
+		tbl.Constraints = append(tbl.Constraints, &Constraint{
+			Name:        conName,
+			Type:        ConCheck,
+			Table:       tbl,
+			Column:      colDef.Name,
+			CheckExpr:   nodeToSQL(cc.Expr),
+			checkRefs:   checkExprRefs(cc.Expr),
+			checkSrc:    newExprSource(cc.Expr),
+			NotEnforced: cc.NotEnforced,
+		})
+	}
+
+	// A JSON column carries json_valid only where it declares no check of its
+	// own, so this is decided after the column's constraints are in: measured
+	// on mariadb:11.8.8, `ALTER TABLE t ADD COLUMN j JSON CHECK (j IS NOT
+	// NULL)` reports that check alone, where `ADD COLUMN j JSON` reports
+	// json_valid(`j`).
+	if col.IsJSON && !columnOwnsCheck(tbl, col.Name) {
+		tbl.Constraints = append(tbl.Constraints, jsonValidConstraint(col))
+	}
+
+	return nil
+}
+
+// addColumnKeys installs the keys and foreign keys that colDef, the definition
+// ADD, MODIFY or CHANGE gives col, declares beside the column. A replaced
+// column keeps the keys it had.
+func (c *Catalog) addColumnKeys(tbl *Table, col *Column, colDef *nodes.ColumnDef, actx *alterExecCtx) error {
 	// SERIAL implies a unique key, as it does on the CREATE TABLE path.
-	if isSerial {
+	if colDef.TypeName != nil && strings.EqualFold(colDef.TypeName.Name, "serial") {
 		idxName := allocIndexName(tbl, col.Name)
 		tbl.Indexes = append(tbl.Indexes, &Index{
 			Name:    idxName,
@@ -1133,34 +1241,8 @@ func (c *Catalog) addSingleColumn(tbl *Table, colDef *nodes.ColumnDef, first boo
 			IndexName: idxName,
 		})
 	}
-	// Process column-level constraints that produce indexes/constraints.
 	for _, cc := range colDef.Constraints {
 		switch cc.Type {
-		case nodes.ColConstrCheck:
-			// A check declared on the added column belongs to it and takes
-			// the column's name, as one declared with the table does.
-			// Measured on mariadb:11.8.8: `ALTER TABLE t ADD COLUMN b INT
-			// CHECK (b > 0)` reports `b` int(11) DEFAULT NULL CHECK (`b` > 0)
-			// and holds the check under the name b, even where the table
-			// already has a check of that name — it takes no name of its own,
-			// so it collides with none. See checkConstraintNameExists.
-			conName := cc.Name
-			if conName == "" {
-				conName = colDef.Name
-			}
-			if err := validateColumnCheckReferences(colDef.Name, conName, cc.Expr); err != nil {
-				return err
-			}
-			tbl.Constraints = append(tbl.Constraints, &Constraint{
-				Name:        conName,
-				Type:        ConCheck,
-				Table:       tbl,
-				Column:      colDef.Name,
-				CheckExpr:   nodeToSQL(cc.Expr),
-				checkRefs:   checkExprRefs(cc.Expr),
-				checkSrc:    newExprSource(cc.Expr),
-				NotEnforced: cc.NotEnforced,
-			})
 		case nodes.ColConstrPrimaryKey:
 			// Check for duplicate PK.
 			for _, idx := range tbl.Indexes {
@@ -1213,9 +1295,12 @@ func (c *Catalog) addSingleColumn(tbl *Table, colDef *nodes.ColumnDef, first boo
 			// table whose keys do not lead with a answers 1005.
 			conName := cc.Name
 			if conName == "" {
-				conName = fmt.Sprintf("%s_ibfk_%d", tbl.Name, nextFKGeneratedNumber(tbl, tbl.Name))
+				conName = fmt.Sprintf("%s_ibfk_%d", tbl.Name, max(actx.fkNumber, nextFKGeneratedNumber(tbl, tbl.Name)))
 			}
-			if foreignKeyConstraintNameExists(tbl.Database, nil, conName) {
+			if err := addedForeignKeyNameFails(tbl, conName, []string{colDef.Name}, actx); err != nil {
+				return err
+			}
+			if actx.keepsFKs && (foreignKeyConstraintNameExists(tbl.Database, nil, conName) || c.foreignKeyChecks && actx.droppedFKs[toLower(conName)]) {
 				return errFKNameTaken(tbl.Database.Name, tbl.Name)
 			}
 			refDB, refTable := "", ""
@@ -1235,12 +1320,14 @@ func (c *Catalog) addSingleColumn(tbl *Table, colDef *nodes.ColumnDef, first boo
 				OnDelete:    refActionToString(cc.OnDelete),
 				OnUpdate:    refActionToString(cc.OnUpdate),
 			}
-			if c.foreignKeyChecks {
+			if c.foreignKeyChecks && actx.keepsFKs {
 				if err := c.validateSingleFK(tbl.Database, tbl, fkCon); err != nil {
 					return err
 				}
 			}
-			tbl.Constraints = append(tbl.Constraints, fkCon)
+			if actx.keepsFKs {
+				tbl.Constraints = append(tbl.Constraints, fkCon)
+			}
 			// The backing index is named after the constraint only where the
 			// statement named one, as the CREATE TABLE path's is, and a name
 			// the table's indexes already hold is 1061, measured on
@@ -1253,16 +1340,6 @@ func (c *Catalog) addSingleColumn(tbl *Table, colDef *nodes.ColumnDef, first boo
 			insertFKBackingIndex(tbl, cc.Name, fkCols, []*IndexColumn{{Name: colDef.Name}}, len(tbl.Indexes))
 		}
 	}
-
-	// A JSON column carries json_valid only where it declares no check of its
-	// own, so this is decided after the column's constraints are in: measured
-	// on mariadb:11.8.8, `ALTER TABLE t ADD COLUMN j JSON CHECK (j IS NOT
-	// NULL)` reports that check alone, where `ADD COLUMN j JSON` reports
-	// json_valid(`j`).
-	if col.IsJSON && !columnOwnsCheck(tbl, col.Name) {
-		tbl.Constraints = append(tbl.Constraints, jsonValidConstraint(col))
-	}
-
 	return nil
 }
 
@@ -1337,12 +1414,74 @@ func alterDroppedColumns(cmds []*nodes.AlterTableCmd) map[string]bool {
 	return out
 }
 
-// alterDroppedFKs returns the lower-cased constraint names dropped by DROP
-// FOREIGN KEY or DROP CONSTRAINT in the same ALTER TABLE.
-func alterDroppedFKs(cmds []*nodes.AlterTableCmd) map[string]bool {
+// alterRedefinedColumns returns the columns the statement drops, or gives
+// another definition, by the lowered names the table has for them.
+func alterRedefinedColumns(cmds []*nodes.AlterTableCmd) map[string]bool {
+	out := alterDroppedColumns(cmds)
+	for _, cmd := range cmds {
+		if cmd.Type == nodes.ATModifyColumn || cmd.Type == nodes.ATChangeColumn {
+			out[alterSourceColumn(cmd)] = true
+		}
+	}
+	return out
+}
+
+// alterSourceColumn returns the lowered name of the column of the table that a
+// command gives another definition, name or default, "" for any other command.
+func alterSourceColumn(cmd *nodes.AlterTableCmd) string {
+	switch cmd.Type {
+	case nodes.ATModifyColumn, nodes.ATChangeColumn, nodes.ATRenameColumn, nodes.ATAlterColumnDefault:
+		if cmd.Name == "" && cmd.Column != nil {
+			return toLower(cmd.Column.Name)
+		}
+		return toLower(cmd.Name)
+	}
+	return ""
+}
+
+// checkAlterColumnSources refuses a command on a column the table does not
+// have (1054): one the statement renames to is not one it can modify, as in
+// RENAME COLUMN a TO c, MODIFY c BIGINT. One it adds is, by a MODIFY after the
+// ADD, and by an ALTER ... SET DEFAULT on either side, which in turn cannot
+// follow a column the statement also modifies or drops (mariadb:11.8.8).
+func checkAlterColumnSources(tbl *Table, cmds []*nodes.AlterTableCmd) error {
+	adds := func(cmds []*nodes.AlterTableCmd, name string) bool {
+		return slices.ContainsFunc(cmds, func(cmd *nodes.AlterTableCmd) bool {
+			return slices.ContainsFunc(columnsAdded(cmd), func(def *nodes.ColumnDef) bool { return toLower(def.Name) == name })
+		})
+	}
+	redefines := func(name string) bool {
+		return slices.ContainsFunc(cmds, func(cmd *nodes.AlterTableCmd) bool {
+			return cmd.Type == nodes.ATDropColumn && toLower(cmd.Name) == name ||
+				(cmd.Type == nodes.ATModifyColumn || cmd.Type == nodes.ATChangeColumn) && alterSourceColumn(cmd) == name
+		})
+	}
+	for i, cmd := range cmds {
+		name := alterSourceColumn(cmd)
+		missing := name != "" && !tableHasColumn(tbl, name)
+		switch cmd.Type {
+		case nodes.ATAlterColumnDefault:
+			missing = (missing || redefines(name)) && !adds(cmds, name)
+		case nodes.ATModifyColumn:
+			missing = missing && !adds(cmds[:i], name)
+		}
+		if missing {
+			if cmd.Name != "" {
+				return errNoSuchColumn(cmd.Name, tbl.Name)
+			}
+			return errNoSuchColumn(cmd.Column.Name, tbl.Name)
+		}
+	}
+	return nil
+}
+
+// alterDroppedFKs returns the lower-cased names of tbl's foreign keys that DROP
+// FOREIGN KEY or DROP CONSTRAINT drops. A foreign key the same ALTER TABLE adds
+// may not take one of them (1005, mariadb:11.8.8).
+func alterDroppedFKs(tbl *Table, cmds []*nodes.AlterTableCmd) map[string]bool {
 	out := make(map[string]bool)
 	for _, cmd := range cmds {
-		if cmd != nil && cmd.Type == nodes.ATDropConstraint && !strings.EqualFold(cmd.Name, "PRIMARY") {
+		if cmd != nil && cmd.Type == nodes.ATDropConstraint && foreignKeyNamed(tbl, cmd.Name) {
 			out[toLower(cmd.Name)] = true
 		}
 	}
@@ -1396,6 +1535,38 @@ func alterTouchesForeignKey(tbl *Table, cmds []*nodes.AlterTableCmd) bool {
 	return false
 }
 
+// addedForeignKeyNameFails refuses a foreign key of a name another the same
+// statement adds has: 1061 for the key each brings, over other columns, and
+// 1005 over the same (mariadb:11.8.8).
+func addedForeignKeyNameFails(tbl *Table, name string, cols []string, actx *alterExecCtx) error {
+	added, twice := actx.addedFKs[toLower(name)]
+	if actx.addedFKs == nil {
+		actx.addedFKs = map[string][]string{}
+	}
+	actx.addedFKs[toLower(name)] = cols
+	switch {
+	case !twice:
+		return nil
+	case !slices.EqualFunc(added, cols, strings.EqualFold):
+		return errDupKeyName(name)
+	case actx.keepsFKs:
+		return errFKIncorrectlyFormed(tbl.Database.Name, tbl.Name)
+	}
+	return nil
+}
+
+// errNoConstraintToDrop is 1091 for a DROP CONSTRAINT, FOREIGN KEY or PRIMARY
+// KEY of one the table does not have.
+func errNoConstraintToDrop(cmd *nodes.AlterTableCmd) error {
+	switch {
+	case cmd.DropForeignKey:
+		return errCantDropKey("FOREIGN KEY", cmd.Name)
+	case strings.EqualFold(cmd.Name, "PRIMARY"):
+		return errCantDropKey("INDEX", cmd.Name)
+	}
+	return errCantDropKey("CONSTRAINT", cmd.Name)
+}
+
 // keepsIndexNamed reports whether tbl has an index called name that a new
 // foreign key's generated key over cols does not replace.
 func keepsIndexNamed(tbl *Table, name string, cols []*IndexColumn) bool {
@@ -1427,7 +1598,7 @@ func foreignKeyNamed(tbl *Table, name string) bool {
 	return false
 }
 
-func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd, droppingPrimaryKey bool, droppedColumns map[string]bool, droppedFKs map[string]bool) error {
+func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd, actx *alterExecCtx) error {
 	colKey := toLower(cmd.Name)
 	if _, exists := tbl.colByName[colKey]; !exists {
 		if cmd.IfExists {
@@ -1439,26 +1610,30 @@ func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd, dropping
 	if tbl.Columns[idx].Hidden == ColumnHiddenSystem {
 		return errCannotDropColumnFunctionalIndex(cmd.Name)
 	}
-	if len(tbl.Columns) == 1 {
+	if len(tbl.Columns) == 1 && !actx.addsColumn {
 		return errCantRemoveAllFields()
 	}
 
-	// Check if column is referenced by a generated column expression.
+	// A generated column that stays may not read it, unless the statement adds
+	// another column of its name.
 	for _, col := range tbl.Columns {
-		if col.Generated != nil && generatedExprReferencesColumn(col.Generated.Expr, cmd.Name) {
-			return errDependentByGeneratedColumn(cmd.Name, col.Name, tbl.Name)
+		if col.Generated != nil && !actx.redefined[toLower(col.Name)] && !tbl.replacedColumns[colKey] && generatedExprReferencesColumn(col.Generated.Expr, cmd.Name) {
+			return errNoSuchColumn(tbl.Columns[idx].Name, "GENERATED ALWAYS AS")
 		}
 	}
 
 	// Check if column is referenced by a foreign key constraint that is not
-	// also dropped in the same ALTER TABLE. With foreign_key_checks=1, MariaDB
-	// 11.8.8 rejects dropping the backing index first (1553); with
-	// foreign_key_checks=0 (or when no backing index exists), it reports 1828.
+	// also dropped in the same ALTER TABLE. In place and with
+	// foreign_key_checks=1, MariaDB 11.8.8 rejects dropping the backing index
+	// first (1553); otherwise, or when no backing index exists, it reports 1828.
 	for _, con := range tbl.Constraints {
-		if con.Type == ConForeignKey && !droppedFKs[toLower(con.Name)] {
+		if con.Type == ConForeignKey && !actx.droppedFKs[toLower(con.Name)] {
 			for _, col := range con.Columns {
 				if toLower(col) == colKey {
-					if c.foreignKeyChecks {
+					fkName := tbl.Database.Name + "/" + con.Name
+					if actx.copies {
+						fkName = con.Name
+					} else if c.foreignKeyChecks && !tbl.replacedColumns[colKey] {
 						if backing := findCoveringIndex(tbl, con.Columns); backing != nil {
 							return errDropIndexFK(backing.Name)
 						}
@@ -1466,7 +1641,7 @@ func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd, dropping
 					return &Error{
 						Code:     1828,
 						SQLState: "HY000",
-						Message:  fmt.Sprintf("Cannot drop column '%s': needed in a foreign key constraint '%s'", cmd.Name, con.Name),
+						Message:  fmt.Sprintf("Cannot drop column '%s': needed in a foreign key constraint '%s'", cmd.Name, fkName),
 					}
 				}
 			}
@@ -1485,7 +1660,7 @@ func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd, dropping
 	// it: `DROP COLUMN a, DROP PRIMARY KEY` is accepted whichever order the
 	// clauses come in. A single-column primary key goes with its column, and a
 	// key that is not the primary one is rebuilt over what is left.
-	if !droppingPrimaryKey {
+	if !actx.dropsPK && !tbl.replacedColumns[colKey] {
 		for _, idx := range tbl.Indexes {
 			if !idx.Primary || len(idx.Columns) < 2 {
 				continue
@@ -1496,7 +1671,7 @@ func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd, dropping
 				if key == colKey {
 					covers = true
 				}
-				if droppedColumns[key] {
+				if actx.droppedColumns[key] {
 					// The column named is the last part of the key the
 					// statement drops, in the key's own order and not the
 					// statement's: measured, `PRIMARY KEY (a,b,c,d)` reports
@@ -1535,6 +1710,9 @@ func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd, dropping
 // Associated constraints are also cleaned up.
 func cleanupIndexesForDroppedColumn(tbl *Table, colName string) {
 	colKey := toLower(colName)
+	if tbl.replacedColumns[colKey] {
+		return
+	}
 
 	// Clean up indexes.
 	newIndexes := make([]*Index, 0, len(tbl.Indexes))
@@ -1640,6 +1818,9 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	idx, exists := tbl.colByName[oldKey]
 	if !exists {
 		return errNoSuchColumn(oldName, tbl.Name)
+	}
+	if cmd.After != "" && (toLower(cmd.After) == oldKey || !tableHasColumn(tbl, cmd.After)) {
+		return errNoSuchColumn(cmd.After, tbl.Name)
 	}
 
 	// Check if new name conflicts with existing column (unless same).
@@ -1783,29 +1964,13 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	}
 
 	// Update index/constraint column references if name changed.
-	if newKey != oldKey {
-		updateColumnRefsInIndexes(tbl, oldName, colDef.Name)
+	if colDef.Name != oldCol.Name {
+		updateColumnRefsInIndexes(tbl, oldCol.Name, colDef.Name)
 	}
 
-	// SERIAL implies a unique key here too: a replacement keeps the keys the
-	// old definition had and adds the new one's, so MODIFY of a SERIAL column
-	// leaves two unique keys. Measured on mariadb:11.8.8.
-	if colDef.TypeName != nil && strings.EqualFold(colDef.TypeName.Name, "serial") {
-		idxName := allocIndexName(tbl, col.Name)
-		tbl.Indexes = append(tbl.Indexes, &Index{
-			Name:    idxName,
-			Table:   tbl,
-			Columns: []*IndexColumn{{Name: col.Name}},
-			Unique:  true,
-			Visible: true,
-		})
-		tbl.Constraints = append(tbl.Constraints, &Constraint{
-			Name:      idxName,
-			Type:      ConUniqueKey,
-			Table:     tbl,
-			Columns:   []string{col.Name},
-			IndexName: idxName,
-		})
+	rebuildColIndex(tbl)
+	if err := c.addColumnKeys(tbl, col, colDef, actx); err != nil {
+		return err
 	}
 
 	// Handle repositioning.
@@ -1998,14 +2163,14 @@ func validateAddedKeyColumns(tbl *Table, cols []*nodes.IndexColumn) error {
 	return nil
 }
 
-func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, declaredChecks map[string]bool, skippedKeys map[*nodes.Constraint]bool, checkNames map[*nodes.Constraint]string) error {
+func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, declaredChecks map[string]bool, actx *alterExecCtx) error {
 	con := cmd.Constraint
 	if con == nil {
 		return nil
 	}
 
 	cols := extractColumnNames(con)
-	if skippedKeys[con] || (con.IfNotExists && addedConstraintExists(tbl, con, cols)) {
+	if actx.skippedKeys[con] || (con.IfNotExists && addedConstraintExists(tbl, con, cols)) {
 		return nil
 	}
 	if err := validateKeyPartPrefixes(con.IndexColumns, con.Type == nodes.ConstrSpatialIndex); err != nil {
@@ -2075,7 +2240,10 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, decla
 		// The ALTER's snapshot puts the columns back: MariaDB 11.8.8 leaves
 		// them nullable.
 		if !pkIdx.Visible {
-			return errPKIndexCantBeIgnored()
+			if !actx.keptKeys.added[con] {
+				return errPKIndexCantBeIgnored()
+			}
+			pkIdx.Visible = true
 		}
 		tbl.Indexes = append(tbl.Indexes, pkIdx)
 		tbl.Constraints = append(tbl.Constraints, &Constraint{
@@ -2135,9 +2303,12 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, decla
 	case nodes.ConstrForeignKey:
 		conName := fkName(con)
 		if conName == "" {
-			conName = fmt.Sprintf("%s_ibfk_%d", tbl.Name, nextFKGeneratedNumber(tbl, tbl.Name))
+			conName = fmt.Sprintf("%s_ibfk_%d", tbl.Name, max(actx.fkNumber, nextFKGeneratedNumber(tbl, tbl.Name)))
 		}
-		if foreignKeyConstraintNameExists(tbl.Database, nil, conName) {
+		if err := addedForeignKeyNameFails(tbl, conName, cols, actx); err != nil {
+			return err
+		}
+		if actx.keepsFKs && (foreignKeyConstraintNameExists(tbl.Database, nil, conName) || c.foreignKeyChecks && actx.droppedFKs[toLower(conName)]) {
 			return errFKNameTaken(tbl.Database.Name, tbl.Name)
 		}
 		refDBName := ""
@@ -2193,12 +2364,14 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, decla
 		}
 		// Validate FK before adding (unless foreign_key_checks=0).
 		db := tbl.Database
-		if c.foreignKeyChecks {
+		if c.foreignKeyChecks && actx.keepsFKs {
 			if err := c.validateSingleFK(db, tbl, fkCon); err != nil {
 				return err
 			}
 		}
-		tbl.Constraints = append(tbl.Constraints, fkCon)
+		if actx.keepsFKs {
+			tbl.Constraints = append(tbl.Constraints, fkCon)
+		}
 		if makesKey {
 			dropImplicitFKIndexesCoveredBy(tbl, fkIdxCols, "", false, false, false)
 		}
@@ -2215,9 +2388,7 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, decla
 		if err := validateCheckExpr(conName, con.Expr); err != nil {
 			return err
 		}
-		if checkNames != nil {
-			checkNames[con] = conName
-		}
+		actx.checkNames[con] = conName
 		// Column references in con.Expr are checked against the table the whole
 		// atomic ALTER leaves (validateAlteredColumnExprColumns), so `ADD CHECK
 		// (e > 0), ADD e INT` runs.
@@ -2502,7 +2673,7 @@ func (c *Catalog) alterDropConstraint(tbl *Table, cmd *nodes.AlterTableCmd, actx
 		// `ALTER TABLE t DROP CONSTRAINT a` against
 		// `CREATE TABLE t (a INT CHECK (a > 0))`. Such a check goes only with
 		// its column.
-		if isColumnCheck(con) {
+		if isColumnCheck(con) || cmd.DropForeignKey && con.Type != ConForeignKey {
 			continue
 		}
 		isForeignKey = (con.Type == ConForeignKey)
@@ -2515,11 +2686,7 @@ func (c *Catalog) alterDropConstraint(tbl *Table, cmd *nodes.AlterTableCmd, actx
 		if cmd.IfExists {
 			return nil
 		}
-		// The server names the spelling it was given, so a missing name under
-		// DROP FOREIGN KEY reports FOREIGN KEY where DROP CONSTRAINT reports
-		// CONSTRAINT. The AST folds both to ATDropConstraint and keeps no
-		// record of which was written, so this reports CONSTRAINT for both.
-		return errCantDropKey("CONSTRAINT", name)
+		return errNoConstraintToDrop(cmd)
 	}
 
 	// For FK constraints, MySQL keeps the backing index when dropping the FK.
@@ -2554,25 +2721,22 @@ func (c *Catalog) alterRenameColumn(tbl *Table, cmd *nodes.AlterTableCmd) error 
 		}
 	}
 
-	tbl.Columns[idx].Name = cmd.NewName
-	updateColumnRefsInIndexes(tbl, cmd.Name, cmd.NewName)
-	// Keep PERIOD FOR SYSTEM_TIME referencing the renamed column (MariaDB
-	// rewrites it).
-	if strings.EqualFold(tbl.PeriodStartCol, cmd.Name) {
-		tbl.PeriodStartCol = cmd.NewName
-	}
-	if strings.EqualFold(tbl.PeriodEndCol, cmd.Name) {
-		tbl.PeriodEndCol = cmd.NewName
-	}
-	// Likewise keep the application-time period referencing the renamed column.
-	if strings.EqualFold(tbl.AppPeriodStartCol, cmd.Name) {
-		tbl.AppPeriodStartCol = cmd.NewName
-	}
-	if strings.EqualFold(tbl.AppPeriodEndCol, cmd.Name) {
-		tbl.AppPeriodEndCol = cmd.NewName
+	renameColumn(tbl, tbl.Columns[idx], cmd.NewName)
+	return nil
+}
+
+// renameColumn gives a column of tbl a new name, which its keys, checks,
+// generated columns, partitioning and periods follow.
+func renameColumn(tbl *Table, col *Column, to string) {
+	from := col.Name
+	col.Name = to
+	updateColumnRefsInIndexes(tbl, from, to)
+	for _, name := range []*string{&tbl.PeriodStartCol, &tbl.PeriodEndCol, &tbl.AppPeriodStartCol, &tbl.AppPeriodEndCol} {
+		if strings.EqualFold(*name, from) {
+			*name = to
+		}
 	}
 	rebuildColIndex(tbl)
-	return nil
 }
 
 // alterRenameIndex changes an index name in-place.
@@ -2604,18 +2768,24 @@ func (c *Catalog) alterRenameIndex(tbl *Table, cmd *nodes.AlterTableCmd) error {
 		}
 	}
 
-	found.Name = cmd.NewName
-	if newKey != oldKey {
-		renameFunctionalIndexHiddenColumns(tbl, found, cmd.NewName)
+	renameIndex(tbl, found, cmd.NewName)
+	// One a foreign key brought with it is the table's own from here.
+	found.Implicit = false
+	return nil
+}
+
+// renameIndex gives an index of tbl a new name, with the constraint it holds up.
+func renameIndex(tbl *Table, idx *Index, to string) {
+	from := toLower(idx.Name)
+	idx.Name = to
+	if toLower(to) != from {
+		renameFunctionalIndexHiddenColumns(tbl, idx, to)
 	}
-	// Also update any constraint that references this index.
 	for _, con := range tbl.Constraints {
-		if toLower(con.IndexName) == oldKey {
-			con.IndexName = cmd.NewName
-			con.Name = cmd.NewName
+		if toLower(con.IndexName) == from {
+			con.IndexName, con.Name = to, to
 		}
 	}
-	return nil
 }
 
 // alterRenameTable moves a table to a new name.
@@ -2624,7 +2794,11 @@ func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTab
 	if newTable == nil {
 		newTable = &nodes.TableRef{Name: cmd.NewName}
 	}
-	newDB, err := c.resolveDatabase(newTable.Schema)
+	resolve := c.resolveDatabase
+	if tbl.Temporary {
+		resolve = c.temporaryDatabase
+	}
+	newDB, err := resolve(newTable.Schema)
 	if err != nil {
 		return err
 	}
@@ -2649,7 +2823,7 @@ func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTab
 
 	oldName := tbl.Name
 	delete(oldDB.Tables, oldKey)
-	tbl.Name = newName
+	tbl.rename(newName)
 	tbl.Database = newDB
 	newDB.Tables[newKey] = tbl
 	if oldDB == newDB {
@@ -2667,11 +2841,13 @@ func (c *Catalog) alterTableOption(tbl *Table, cmd *nodes.AlterTableCmd, plan al
 
 	// An engine-defined option is the engine's by its form, whatever its name.
 	if opt.EngineDefined {
-		return tbl.setEngineOption(opt.Name, opt.Value, opt.StringValue)
+		return c.setEngineOption(tbl, opt.Name, opt.Value, opt.StringValue)
 	}
 	switch toLower(opt.Name) {
 	case "engine":
-		tbl.Engine = canonicalEngineName(opt.Value)
+		if shipsEngine(opt.Value) {
+			tbl.Engine = canonicalEngineName(opt.Value)
+		}
 	case "charset", "character set", "default charset", "default character set",
 		"collate", "default collate":
 		tbl.Charset = plan.tableCharset
@@ -2686,10 +2862,10 @@ func (c *Catalog) alterTableOption(tbl *Table, cmd *nodes.AlterTableCmd, plan al
 		tbl.RowFormat = canonicalRowFormat(opt.Value)
 	case "key_block_size":
 		fmt.Sscanf(opt.Value, "%d", &tbl.KeyBlockSize)
-	case "compression":
-		tbl.Compression = opt.Value
-	case "encryption":
-		tbl.Encryption = opt.Value
+	case "compression", "encryption":
+		// Options of MySQL's, which are an engine's on MariaDB and no engine of
+		// its takes.
+		return c.setEngineOption(tbl, opt.Name, opt.Value, true)
 	case "stats_persistent":
 		tbl.StatsPersistent = opt.Value
 	case "stats_auto_recalc":
@@ -2721,7 +2897,7 @@ func (c *Catalog) alterTableOption(tbl *Table, cmd *nodes.AlterTableCmd, plan al
 			if tbl.Partitioning != nil {
 				return &Error{Code: 1478, SQLState: "HY000", Message: "Table storage engine 'partition' does not support the create option 'SEQUENCE'"}
 			}
-			return errSequenceInvalidTableStructure(tbl.Database.Name, tbl.Name)
+			return errTableIsNoSequence(tbl)
 		}
 	}
 	return nil
@@ -2917,7 +3093,7 @@ func buildColumnFromDefInDB(tbl *Table, seqDBName string, colDef *nodes.ColumnDe
 			source:           newExprSource(colDef.Generated.Expr),
 			Stored:           colDef.Generated.Stored,
 			RowBound:         rowBoundSQL(colDef.Generated.RowBound),
-			Nondeterministic: nondeterministicFuncIn(colDef.Generated.Expr),
+			Nondeterministic: nondeterministicIn(colDef.Generated.Expr),
 			Refs:             generatedColumnRefs(colDef.Generated.Expr),
 		}
 	}
@@ -2963,7 +3139,7 @@ func validateDefaultExprForExistingColumn(col *Column, expr nodes.ExprNode) erro
 		return errInvalidDefault(col.Name)
 	}
 	if isLiteralDefaultForbiddenType(col.DataType) && isLiteralDefault(expr) {
-		return &Error{Code: 1101, SQLState: "42000", Message: fmtCantHaveDefault(col.Name)}
+		return errNotGeometry()
 	}
 	return validateTemporalExprForColumn(col.Name, col.DataType, columnTemporalFSP(col), expr, true)
 }
@@ -3381,6 +3557,12 @@ func (c *Catalog) alterReorganizePartition(tbl *Table, cmd *nodes.AlterTableCmd)
 	if err := checkAddedPartitionKinds(tbl.Partitioning, cmd.PartitionDefs); err != nil {
 		return err
 	}
+	if len(cmd.PartitionNames) > len(tbl.Partitioning.Partitions) {
+		return &Error{Code: 1516, SQLState: "HY000", Message: "More partitions to reorganize than there are partitions"}
+	}
+	if firstUnknownPartition(tbl.Partitioning, cmd.PartitionNames) != "" {
+		return errDropPartitionNonExistent()
+	}
 	// What mariadb:11.8.8 answers once the definitions fit the method: a HASH
 	// or KEY table keeps its number of partitions (1510), a RANGE table
 	// reorganizes partitions next to each other (1519), and a new name a
@@ -3496,25 +3678,15 @@ func (c *Catalog) alterReorganizePartition(tbl *Table, cmd *nodes.AlterTableCmd)
 // so is a definition's own semantics, as `ADD a INT AS(a), ADD c INT NOT NULL DEFAULT
 // 'x'` answers 1067 for c. The statement's own commands then judge nothing again: what
 // a single ADD answers is checked where it is added (see addSingleColumn).
-func (c *Catalog) validateAddedColumnOrder(tbl *Table, origDBName, origTableName string, cmds []*nodes.AlterTableCmd, skipped map[*nodes.ColumnDef]bool, plan alterCharsetPlan) error {
+func (c *Catalog) validateAddedColumnOrder(tbl *Table, origDBName, origTableName string, cmds []*nodes.AlterTableCmd, plan alterCharsetPlan) error {
 	type addedColumn struct {
 		def         *nodes.ColumnDef
 		ifNotExists bool
 	}
 	var added []addedColumn
 	for _, cmd := range cmds {
-		if cmd == nil || cmd.Type != nodes.ATAddColumn {
-			continue
-		}
-		defs := cmd.Columns
-		if cmd.Column != nil {
-			defs = append([]*nodes.ColumnDef{cmd.Column}, defs...)
-		}
-		for _, def := range defs {
-			// A column IF NOT EXISTS finds is a note whose definition is never read.
-			if def != nil && !skipped[def] {
-				added = append(added, addedColumn{def: def, ifNotExists: cmd.IfNotExists})
-			}
+		for _, def := range columnsAdded(cmd) {
+			added = append(added, addedColumn{def: def, ifNotExists: cmd.IfNotExists})
 		}
 	}
 	generated := false
@@ -3638,7 +3810,7 @@ func (c *Catalog) planAlterCharset(tbl *Table, cmds []*nodes.AlterTableCmd) (alt
 				convColl = versionCollation(tbl.Database, convCS)
 			}
 			if cmd.NewName != "" && !charsetMatchesCollation(convCS, convColl) {
-				return plan, &Error{Code: 1253, SQLState: "42000", Message: "COLLATION is not valid for CHARACTER SET"}
+				return plan, errCollationCharset(convColl, convCS)
 			}
 			if plan.hasConvert {
 				if !eqFoldStr(plan.convertCharset, convCS) {
@@ -3677,7 +3849,7 @@ func (c *Catalog) planAlterCharset(tbl *Table, cmds []*nodes.AlterTableCmd) (alt
 		}
 		cs, coll = c.resolveCharsetDefault(tbl.Database, cs, coll, optCharsetExplicit, optCollationExplicit)
 		if optCharsetExplicit && optCollationExplicit && !charsetMatchesCollation(cs, coll) {
-			return plan, &Error{Code: 1253, SQLState: "42000", Message: "COLLATION is not valid for CHARACTER SET"}
+			return plan, errCollationCharset(coll, cs)
 		}
 		plan.tableCharset, plan.tableCollation = cs, coll
 	} else if plan.hasConvert {
@@ -3736,18 +3908,101 @@ func dropsPartitionIfExists(cmds []*nodes.AlterTableCmd) bool {
 	return false
 }
 
-// computeSkippedAlterAdditions identifies ADD COLUMN IF NOT EXISTS and ADD
-// <key/constraint> IF NOT EXISTS items that MariaDB skips as notes: any name
+// splitAddIfNotExists returns stmt with each ADD COLUMN IF NOT EXISTS in the
+// parts MariaDB judges apart: the columns, without those it finds, which the
+// table began the statement with or an earlier ADD adds, and each column's keys
+// (SplitInlineKeys), found or not. Over t (a, b), ADD COLUMN IF NOT EXISTS b INT
+// UNIQUE adds the key b, and adds nothing the second time (mariadb:11.8.8). What
+// is refused whether or not the column is there stays to be refused: any column
+// of a system-versioned table (4119), and versioning on a table without it
+// (4124).
+func splitAddIfNotExists(tbl *Table, stmt *nodes.AlterTableStmt) *nodes.AlterTableStmt {
+	if tbl.SystemVersioned {
+		return stmt
+	}
+	addsVersioning := alterAddsSystemVersioning(stmt.Commands)
+	seen := make(map[string]bool, len(tbl.Columns))
+	for _, col := range tbl.Columns {
+		seen[toLower(col.Name)] = true
+	}
+	out := *stmt
+	out.Commands = nil
+	for _, cmd := range stmt.Commands {
+		defs := columnsAdded(cmd)
+		if len(defs) > 0 && cmd.IfNotExists {
+			split := *cmd
+			split.Column, split.Columns, split.Constraints = nil, nil, nil
+			for _, def := range defs {
+				col, keys := SplitInlineKeys(def)
+				switch {
+				case seen[toLower(def.Name)] && (addsVersioning || !colDefHasVersioningMeta(def)):
+				case cmd.Column != nil:
+					split.Column = col
+				default:
+					split.Columns = append(split.Columns, col)
+				}
+				split.Constraints = append(split.Constraints, keys...)
+				seen[toLower(def.Name)] = true
+			}
+			split.Constraints = append(split.Constraints, cmd.Constraints...)
+			cmd = &split
+			if len(columnsAdded(&split))+len(split.Constraints) == 0 {
+				continue
+			}
+		}
+		// A MODIFY or CHANGE before it counts as one that adds its column, even
+		// when IF EXISTS makes that a note.
+		for _, def := range alteredColumnDefs([]*nodes.AlterTableCmd{cmd}) {
+			seen[toLower(def.Name)] = true
+		}
+		out.Commands = append(out.Commands, cmd)
+	}
+	return &out
+}
+
+// SplitInlineKeys returns the definition ADD COLUMN IF NOT EXISTS gives a
+// column without the keys it declares, and those as the constraints MariaDB
+// makes of them: each key IF NOT EXISTS too, and a foreign key always added. A
+// column keeps the NOT NULL its PRIMARY KEY or SERIAL brings whether or not the
+// key is added (mariadb:11.8.8).
+func SplitInlineKeys(def *nodes.ColumnDef) (*nodes.ColumnDef, []*nodes.Constraint) {
+	col := *def
+	col.Constraints = nil
+	var keys []*nodes.Constraint
+	add := func(con nodes.Constraint) {
+		con.Loc, con.Columns = def.Loc, []string{def.Name}
+		con.IndexColumns = []*nodes.IndexColumn{{Loc: def.Loc, Expr: &nodes.ColumnRef{Loc: def.Loc, Column: def.Name}}}
+		keys = append(keys, &con)
+	}
+	if def.TypeName != nil && strings.EqualFold(def.TypeName.Name, "serial") {
+		col.TypeName = &nodes.DataType{Loc: def.TypeName.Loc, Name: "BIGINT", Unsigned: true}
+		col.AutoIncrement = true
+		col.Constraints = append(col.Constraints, &nodes.ColumnConstraint{Loc: def.Loc, Type: nodes.ColConstrNotNull})
+		add(nodes.Constraint{Type: nodes.ConstrUnique, IfNotExists: true})
+	}
+	for _, cc := range def.Constraints {
+		switch cc.Type {
+		case nodes.ColConstrPrimaryKey:
+			col.Constraints = append(col.Constraints, &nodes.ColumnConstraint{Loc: cc.Loc, Type: nodes.ColConstrNotNull})
+			add(nodes.Constraint{Type: nodes.ConstrPrimaryKey, IfNotExists: true})
+		case nodes.ColConstrUnique:
+			add(nodes.Constraint{Type: nodes.ConstrUnique, IfNotExists: true})
+		case nodes.ColConstrReferences:
+			add(nodes.Constraint{Type: nodes.ConstrForeignKey, Name: cc.Name, RefTable: cc.RefTable,
+				RefColumns: refColumnsOrDefault(cc.RefColumns, []string{def.Name}), OnDelete: cc.OnDelete, OnUpdate: cc.OnUpdate, Match: cc.Match})
+		default:
+			col.Constraints = append(col.Constraints, cc)
+		}
+	}
+	return &col, keys
+}
+
+// alterSkippedKeys identifies the ADD <key/constraint> IF NOT EXISTS items
+// that MariaDB skips as notes: any name
 // present in tbl before the statement began (even if an earlier command in the
 // same ALTER drops or renames it) or added by an earlier non-skipped ADD in the
 // same statement (measured on mariadb:11.8.8).
-func computeSkippedAlterAdditions(tbl *Table, cmds []*nodes.AlterTableCmd) (map[*nodes.ColumnDef]bool, map[*nodes.Constraint]bool) {
-	skippedColumns := map[*nodes.ColumnDef]bool{}
-	seenCols := make(map[string]bool, len(tbl.Columns))
-	for _, col := range tbl.Columns {
-		seenCols[toLower(col.Name)] = true
-	}
-
+func alterSkippedKeys(tbl *Table, cmds []*nodes.AlterTableCmd) map[*nodes.Constraint]bool {
 	skippedKeys := map[*nodes.Constraint]bool{}
 	seenIndexes := make(map[string]bool, len(tbl.Indexes))
 	for _, idx := range tbl.Indexes {
@@ -3774,24 +4029,11 @@ func computeSkippedAlterAdditions(tbl *Table, cmds []*nodes.AlterTableCmd) (map[
 		if cmd == nil {
 			continue
 		}
-		if cmd.Type == nodes.ATAddColumn {
-			for _, colDef := range append([]*nodes.ColumnDef{cmd.Column}, cmd.Columns...) {
-				if colDef == nil {
-					continue
-				}
-				colKey := toLower(colDef.Name)
-				if cmd.IfNotExists && seenCols[colKey] {
-					skippedColumns[colDef] = true
-					continue
-				}
-				seenCols[colKey] = true
-				if colDef.TypeName != nil && strings.EqualFold(colDef.TypeName.Name, "serial") {
-					seenIndexes[colKey] = true
-				}
-				for _, cc := range colDef.Constraints {
-					if cc != nil && cc.Type == nodes.ColConstrUnique {
-						seenIndexes[colKey] = true
-					}
+		for _, colDef := range columnsAdded(cmd) {
+			_, keys := SplitInlineKeys(colDef)
+			for _, key := range keys {
+				if key.Type == nodes.ConstrUnique {
+					seenIndexes[toLower(colDef.Name)] = true
 				}
 			}
 		}
@@ -3842,7 +4084,7 @@ func computeSkippedAlterAdditions(tbl *Table, cmds []*nodes.AlterTableCmd) (map[
 			}
 		}
 	}
-	return skippedColumns, skippedKeys
+	return skippedKeys
 }
 
 // onlyPartitionMaintenance reports whether every command of an ALTER TABLE is one of

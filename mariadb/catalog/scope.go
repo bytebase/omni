@@ -19,6 +19,12 @@ type analyzerScope struct {
 	source  string // original SQL text for expression-derived column names
 	parent  *analyzerScope
 
+	// clause is the clause being analyzed, as MariaDB's errors name it.
+	clause string
+	// outputs is the select list GROUP BY, HAVING and ORDER BY can name by
+	// alias, nil in the clauses before them.
+	outputs []*TargetEntryQ
+
 	// firstByName maps each name an entry was registered under to the first
 	// such entry, for entries [0, indexed); see entryIndex.
 	firstByName map[string]int
@@ -33,9 +39,7 @@ type analyzerScope struct {
 }
 
 func newScope() *analyzerScope {
-	return &analyzerScope{
-		base: scope.New(),
-	}
+	return newScopeWithParent(nil)
 }
 
 // newScopeWithParent creates a new scope with a parent scope for correlated subquery resolution.
@@ -43,6 +47,7 @@ func newScopeWithParent(parent *analyzerScope) *analyzerScope {
 	return &analyzerScope{
 		base:   scope.New(),
 		parent: parent,
+		clause: "SELECT",
 	}
 }
 
@@ -116,10 +121,10 @@ func (s *analyzerScope) resolveColumn(colName string) (int, int, error) {
 			return 0, 0, &Error{
 				Code:     1052,
 				SQLState: "23000",
-				Message:  fmt.Sprintf("Column '%s' in field list is ambiguous", colName),
+				Message:  fmt.Sprintf("Column '%s' in %s is ambiguous", colName, s.clause),
 			}
 		}
-		return 0, 0, errNoSuchColumn(colName, "field list")
+		return 0, 0, errNoSuchColumn(colName, s.clause)
 	}
 	return s.rteMap[entryIdx], pos, nil
 }
@@ -129,16 +134,20 @@ func (s *analyzerScope) resolveColumn(colName string) (int, int, error) {
 func (s *analyzerScope) resolveQualifiedColumn(tableName, colName string) (int, int, error) {
 	entryIdx, pos, err := s.base.ResolveQualifiedColumn(tableName, colName)
 	if err != nil {
-		if strings.Contains(err.Error(), "unknown table") {
-			return 0, 0, &Error{
-				Code:     ErrUnknownTable,
-				SQLState: sqlState(ErrUnknownTable),
-				Message:  fmt.Sprintf("Unknown table '%s'", tableName),
-			}
-		}
-		return 0, 0, errNoSuchColumn(colName, "field list")
+		return 0, 0, errNoSuchColumn(tableName+"."+colName, s.clause)
 	}
 	return s.rteMap[entryIdx], pos, nil
+}
+
+// namesOutput reports whether an unqualified name is an alias of a select list
+// the clause can name one of.
+func (s *analyzerScope) namesOutput(name string) bool {
+	for ; s != nil; s = s.parent {
+		if slices.ContainsFunc(s.outputs, func(te *TargetEntryQ) bool { return strings.EqualFold(te.ResName, name) }) {
+			return true
+		}
+	}
+	return false
 }
 
 // resolveColumnFull resolves an unqualified column, trying parent scopes
@@ -190,7 +199,7 @@ func (s *analyzerScope) resolveSchemaQualifiedColumnFull(schema, tableName, colN
 				return s.rteMap[i], pos + 1, 0, nil
 			}
 		}
-		return 0, 0, 0, errNoSuchColumn(schema+"."+tableName+"."+colName, "field list")
+		return 0, 0, 0, errNoSuchColumn(schema+"."+tableName+"."+colName, s.clause)
 	}
 	if s.parent != nil {
 		rteIdx, attNum, parentLevels, parentErr := s.parent.resolveSchemaQualifiedColumnFull(schema, tableName, colName)
@@ -198,7 +207,7 @@ func (s *analyzerScope) resolveSchemaQualifiedColumnFull(schema, tableName, colN
 			return rteIdx, attNum, parentLevels + 1, nil
 		}
 	}
-	return 0, 0, 0, errNoSuchColumn(schema+"."+tableName+"."+colName, "field list")
+	return 0, 0, 0, errNoSuchColumn(schema+"."+tableName+"."+colName, s.clause)
 }
 
 // visibleCTEs returns the CTE map visible from this scope, walking parent

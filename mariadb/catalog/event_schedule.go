@@ -3,6 +3,7 @@ package catalog
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -80,6 +81,9 @@ func eventIntervalCount(expr nodes.ExprNode) (int64, bool) {
 	switch e := expr.(type) {
 	case *nodes.IntLit:
 		return e.Value, true
+	case *nodes.StringLit:
+		n, err := strconv.ParseInt(e.Value, 10, 64)
+		return n, err == nil
 	case *nodes.UnaryExpr:
 		if n, ok := eventIntervalCount(e.Operand); ok && e.Op == nodes.UnaryMinus {
 			return -n, true
@@ -132,7 +136,7 @@ func validateEventTimes(schedule *nodes.EventSchedule, now time.Time) error {
 		return nil
 	}
 	starts, ok := eventLiteralTime(schedule.Starts)
-	if ok && ends.Before(starts) {
+	if ok && !ends.After(starts) {
 		return errEventEndsBeforeStarts()
 	}
 	return nil

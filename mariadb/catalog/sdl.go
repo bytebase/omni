@@ -81,7 +81,7 @@ func LoadSDLWithVersion(sql string, version Version) (*Catalog, error) {
 		return nil, err
 	}
 	for _, stmt := range stmts {
-		if err := validateDDL(stmt); err != nil {
+		if err := validateDDL(stmt, parsed); err != nil {
 			return nil, err
 		}
 	}

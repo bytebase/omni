@@ -40,20 +40,12 @@ func (b *builder) createIndex(v *ast.CreateIndexStmt) bool {
 	if !ok {
 		return false
 	}
-	if k == primaryIndex {
-		b.fail(rng, nil, review.ReservedName, reservedPrimary) // 1280
-		return true
-	}
-	if b.indexAlgorithmFails(v, r) || b.createUniqueFails(v, r) {
-		return true
-	}
 	ik := idxKey(r.db, r.name, k)
 	idxFact, _ := b.l.Lookup(ik)
 	replacedFKIdx := false
 	if !v.Fulltext && !v.Spatial && !v.Vector && indexTypeSupportsFK(v.IndexType, v.Options) {
 		replacedFKIdx = b.replaceFKGeneratedIndexes(r, ik, v.Columns)
 	}
-	tf, _, tkind := b.resolve(r)
 	switch {
 	case v.OrReplace:
 		// It replaces an index of the name (verified).
@@ -65,18 +57,8 @@ func (b *builder) createIndex(v *ast.CreateIndexStmt) bool {
 			b.Next()
 			b.Optional()
 		}
-	case !replacedFKIdx:
+	case !replacedFKIdx && k != primaryIndex:
 		b.need(ik, walk.Absent, nil, rng, "", alreadyExists("index", ident(v.IndexName), r.written)) // 1061
-	}
-	if tf == walk.Present && tkind == relTable && (!v.IfNotExists || idxFact == walk.Absent) {
-		b.checkIndexColumns(r, v.Columns)
-		if !v.Spatial && !v.Fulltext && !v.Vector && usesRTree(v.IndexType, v.Options) {
-			b.fail(rng, nil, review.UnsupportedForm, notRTree) // 1210
-			return true
-		}
-		if !b.w.ignoresFKs[relKey(r.db, r.name)] && b.keyPartTypesFail(createIndexKeyKind(v), v.Columns, b.typeOf(r)) {
-			return true
-		}
 	}
 	b.Set(ik, walk.Present, "")
 	return true
@@ -102,9 +84,6 @@ func (b *builder) dropIndex(v *ast.DropIndexStmt) bool {
 		return true
 	}
 	b.tableNeeds(r)
-	if f == walk.Present && kind == relTable && b.fkIndexDropFails(r, []string{v.Name}, nil, b.anchor()) {
-		return true
-	}
 	return b.dropIndexName(r, v.Name, b.anchor(), v.IfExists)
 }
 
@@ -131,11 +110,7 @@ func (b *builder) createView(v *ast.CreateViewStmt) bool {
 		case walk.Unknown:
 			return false
 		case walk.Present:
-			if ref := selectBareColumnNoFrom(v.Select); ref != nil {
-				b.fail(rangeOf(ref.Loc), nil, review.ObjectNotFound, notFound("column", ident(ref.Column), "")) // 1054
-				return true
-			}
-			b.viewQueryFails(v.Select, len(v.Columns) > 0)
+			b.queryNeeds(v.Select)
 			return true
 		}
 	}
@@ -146,15 +121,7 @@ func (b *builder) createView(v *ast.CreateViewStmt) bool {
 	} else {
 		b.needFree(k, r.rng, r.written, relView) // 1050
 	}
-	if f, kind := b.l.Lookup(k); f == walk.Absent || (v.OrReplace && f == walk.Present && kind == relView) {
-		if ref := selectBareColumnNoFrom(v.Select); ref != nil {
-			b.fail(rangeOf(ref.Loc), nil, review.ObjectNotFound, notFound("column", ident(ref.Column), "")) // 1054
-			return true
-		}
-		if b.viewQueryFails(v.Select, len(v.Columns) > 0) {
-			return true
-		}
-	}
+	b.queryNeeds(v.Select)
 	b.Set(k, walk.Present, relView)
 	return true
 }
@@ -167,15 +134,7 @@ func (b *builder) alterView(v *ast.AlterViewStmt) bool {
 	case refOK:
 		k := relKey(r.db, r.name)
 		b.needKind(k, []string{relView}, r.rng, notFound("view", r.written, ""), r.written, "view") // 1146, 1347
-		if f, kind := b.l.Lookup(k); f == walk.Present && kind == relView {
-			if ref := selectBareColumnNoFrom(v.Select); ref != nil {
-				b.fail(rangeOf(ref.Loc), nil, review.ObjectNotFound, notFound("column", ident(ref.Column), "")) // 1054
-				return true
-			}
-			if b.viewQueryFails(v.Select, len(v.Columns) > 0) {
-				return true
-			}
-		}
+		b.queryNeeds(v.Select)
 	}
 	return true
 }
@@ -261,7 +220,7 @@ func (b *builder) createTrigger(v *ast.CreateTriggerStmt) bool {
 		b.Set(tk, walk.Present, v.Name)
 	}
 	rel := relKey(r.db, r.name)
-	b.Session(func() { b.w.triggered[rel] = true; b.w.triggersMade[tk] = true })
+	b.Session(func() { b.w.triggered[rel] = true })
 	return true
 }
 
@@ -287,19 +246,6 @@ func (b *builder) triggerChecks(v *ast.CreateTriggerStmt, r tableRef) {
 	ordered := objKey(spaceTrigger, r.db, k)
 	b.need(ordered, walk.Present, nil, rangeOf(o.Loc),
 		review.Code(clause)+" names trigger "+review.Code(ident(o.TriggerName))+", which doesn't exist.", "") // 4031
-	// One the sync lists on the table, which the change has not dropped or
-	// made since, answers 4031 too when its time or event is another.
-	st := b.syncedOf(r)
-	if st == nil || b.w.triggersMade[ordered] {
-		return
-	}
-	when := strings.ToUpper(v.Timing + " " + v.Event)
-	if tr := st.triggers[k]; tr.name == o.TriggerName && tr.when != "" && tr.when != when {
-		if f, spelling := b.l.Lookup(ordered); f == walk.Present && spelling == o.TriggerName {
-			b.fail(rangeOf(o.Loc), []walk.Key{ordered}, review.ObjectNotFound,
-				review.Code(clause)+" names trigger "+review.Code(ident(o.TriggerName))+", which is a "+review.Code(tr.when)+" trigger, not "+review.Code(when)+".") // 4031
-		}
-	}
 }
 
 // triggerRowColumns checks that each NEW or OLD column a trigger's body
@@ -341,7 +287,6 @@ func (b *builder) dropTrigger(v *ast.DropTriggerStmt) bool {
 	if !v.IfExists {
 		b.need(tk, walk.Present, nil, b.anchor(), notFound("trigger", table(v.Name), ""), "") // 1360
 	}
-	b.Session(func() { b.w.triggersMade[tk] = true })
 	if f, spelling := b.l.Lookup(tk); f == walk.Present && spelling == v.Name.Name || f == walk.Absent {
 		b.Set(tk, walk.Absent, "")
 	} else {
@@ -473,15 +418,13 @@ func (b *builder) createEvent(v *ast.CreateEventStmt) bool {
 	if st != refOK {
 		return st == refFailed
 	}
-	if b.eventScheduleFails(v.Schedule) {
-		return true
-	}
-	if ref := eventScheduleColumnRef(v.Schedule); ref != nil {
-		b.fail(rangeOf(ref.Loc), nil, review.ObjectNotFound, notFound("column", ident(ref.Column), "")) // 1054
-		return true
-	}
 	if !v.IfNotExists && !v.OrReplace {
 		b.need(ek, walk.Absent, nil, b.anchor(), "", alreadyExists("event", ident(v.Name), "")) // 1537
+	}
+	if v.Schedule != nil && v.Schedule.At != nil {
+		// One whose time has passed is dropped as soon as it is made.
+		b.Set(ek, walk.Unknown, "")
+		return true
 	}
 	b.Set(ek, walk.Present, "")
 	return true
@@ -492,21 +435,13 @@ func (b *builder) alterEvent(v *ast.AlterEventStmt) bool {
 	if st != refOK {
 		return st == refFailed
 	}
-	if b.eventScheduleFails(v.Schedule) {
-		return true
-	}
-	if ref := eventScheduleColumnRef(v.Schedule); ref != nil {
-		b.fail(rangeOf(ref.Loc), nil, review.ObjectNotFound, notFound("column", ident(ref.Column), "")) // 1054
-		return true
-	}
 	if v.RenameTo != "" {
 		nk, st := b.event(v.RenameSchema, v.RenameTo)
 		if st != refOK {
 			return st == refFailed
 		}
 		if nk == ek {
-			b.fail(b.anchor(), nil, review.DuplicateName, "Event "+review.Code(ident(v.Name))+" cannot be renamed to itself.") // 1551
-			return true
+			return true // 1551
 		}
 		b.need(ek, walk.Present, nil, b.anchor(), notFound("event", ident(v.Name), ""), "")         // 1539
 		b.need(nk, walk.Absent, nil, b.anchor(), "", alreadyExists("event", ident(v.RenameTo), "")) // 1537
@@ -607,14 +542,6 @@ func (b *builder) set(v *ast.SetStmt) bool {
 		case strings.HasPrefix(name, "@@"):
 			name = name[2:]
 		case global:
-			continue
-		}
-		if name == "sql_mode" && !b.sqlModeOption {
-			b.Session(func() { b.w.sqlModeSet = true })
-			continue
-		}
-		if name == "innodb_strict_mode" && !b.strictOption {
-			b.Session(func() { b.w.strictSet = true })
 			continue
 		}
 		// SET STATEMENT puts a variable it names back after the statement, whatever the

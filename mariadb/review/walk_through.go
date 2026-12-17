@@ -45,13 +45,30 @@ func walkThrough(ctx context.Context, sql string, stmts []statement, t review.Ta
 		w.anyTrigger = true
 		w.anyFunction = true
 		clear(w.versioned)
-		clear(w.partitioned)
-		clear(w.rangeOrList)
-		clear(w.sequences)
-		clear(w.fkTables)
-		clear(w.synced)
 	}
-	return walk.Run(ctx, len(stmts), snap, w.lower)
+	// The walk ends at a statement whose effect it cannot follow, such as a
+	// CALL, which the catalog does not follow either. The catalog also ends
+	// where a trigger or stored function may have made a temporary table, which
+	// could hide any other, and where a setting is no longer known. What either
+	// refuses of that statement it refuses before it runs.
+	end, settingsLost := 0, false
+	v, err := walk.Run(ctx, len(stmts), snap, func(i int, l *walk.Ledger) *walk.Step {
+		settingsLost = settingsLost || losesSettings(stmts[i])
+		if !w.temporaryLost && !settingsLost {
+			end = i + 1
+		}
+		return w.lower(i, l)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if v != nil {
+		end = min(end, v.Statement)
+	}
+	if refusal := catalogRefusal(ctx, sql, stmts[:end], w.snap, t); refusal != nil {
+		return refusal, nil
+	}
+	return v, nil
 }
 
 // namesOutsideASCII reports whether a statement's text holds a name with a
@@ -156,11 +173,6 @@ func wrongKind(name, kind, need string) string {
 	return review.Code(name) + " is a " + kind + ", not a " + need + "."
 }
 
-// statesTwice reads "This statement adds column `c` twice.".
-func statesTwice(verb, kind, name string) string {
-	return "This statement " + verb + " " + kind + " " + review.Code(name) + " twice."
-}
-
 // hasPrimaryKey and noPrimaryKey are the texts for a table that has a
 // primary key, or has none, where the statement needs the other.
 func hasPrimaryKey(table string) string {
@@ -170,9 +182,6 @@ func hasPrimaryKey(table string) string {
 func noPrimaryKey(table string) string {
 	return review.Code(table) + " has no primary key."
 }
-
-// reservedPrimary is the text for an index named PRIMARY (1280).
-var reservedPrimary = review.Code("PRIMARY") + " is reserved for the primary key's index."
 
 // named writes a kind and a name, "Table `t`", or the name alone.
 func named(kind, name string) string {
@@ -222,39 +231,13 @@ type walker struct {
 	// whatever else the walk would say (verified). So their columns are
 	// Unknown, and an ALTER TABLE of one ends the walk (MariaDB spec §2.3).
 	versioned map[walk.Key]walk.Fact
-	// partitioned records whether a base table is certainly partitioned
-	// (Present), certainly not partitioned (Absent), or Unknown (absent
-	// from the map).
-	partitioned map[walk.Key]walk.Fact
-	// rangeOrList lists the synced tables partitioned by RANGE or LIST,
-	// until a statement may change their partitioning.
-	rangeOrList map[walk.Key]bool
 	// fkGeneratedIdx lists synced index keys that may be InnoDB auto-generated
 	// foreign-key backing indexes, mapped to their lowercased column names (nil
 	// when unknown). See mariadbSnapshot.fkGeneratedIdx.
 	fkGeneratedIdx map[walk.Key][]string
-	// sequences holds the values of the synced sequences, as ALTER
-	// SEQUENCE leaves them, until a statement may replace one.
-	sequences map[walk.Key]sequenceValues
-	// fkTables holds the foreign keys and indexes of the synced InnoDB
-	// tables that no statement of the change has touched yet
-	// (fkIndexDropFails, fkIndexNameFails).
-	fkTables map[walk.Key]*fkTable
-	// synced holds what the sync says of each base table beyond its
-	// names, for the tables no statement of the change has touched yet;
-	// a statement that may change a table's definition takes it out, as
-	// it does from fkTables.
-	synced map[walk.Key]*syncedTable
-	// triggersMade lists the triggers a statement of the change may have
-	// dropped or made, whose synced time and event no longer hold.
-	triggersMade map[walk.Key]bool
-	// sqlModeSet is set once the session assigns sql_mode, which may take
-	// NO_ENGINE_SUBSTITUTION or STRICT_TRANS_TABLES out of it or put
-	// IGNORE_BAD_TABLE_OPTIONS in.
-	sqlModeSet bool
-	// strictSet is set once the session assigns innodb_strict_mode, which
-	// may turn InnoDB's refusal of a table option into a warning.
-	strictSet bool
+	// temporaryLost is set once a trigger or stored function may have made or
+	// dropped a temporary table (forgetTemporary).
+	temporaryLost bool
 }
 
 func newWalker(sql string, stmts []statement, t review.Target) *walker {
@@ -270,22 +253,7 @@ func newWalker(sql string, stmts []statement, t review.Target) *walker {
 		triggered:      make(map[walk.Key]bool),
 		ignoresFKs:     make(map[walk.Key]bool),
 		versioned:      make(map[walk.Key]walk.Fact),
-		partitioned:    make(map[walk.Key]walk.Fact),
-		rangeOrList:    make(map[walk.Key]bool),
 		fkGeneratedIdx: make(map[walk.Key][]string),
-		sequences:      make(map[walk.Key]sequenceValues),
-		fkTables:       make(map[walk.Key]*fkTable),
-		synced:         make(map[walk.Key]*syncedTable),
-		triggersMade:   make(map[walk.Key]bool),
-	}
-	for name, st := range snap.tables {
-		w.synced[relKey(snap.db, name)] = st
-	}
-	for name, ft := range snap.fkTables {
-		w.fkTables[relKey(snap.db, name)] = ft
-	}
-	for name, values := range snap.sequences {
-		w.sequences[relKey(snap.db, name)] = values
 	}
 	for name := range snap.triggered {
 		w.triggered[relKey(snap.db, name)] = true
@@ -302,14 +270,6 @@ func newWalker(sql string, stmts []statement, t review.Target) *walker {
 			w.versioned[k] = walk.Present
 		} else {
 			w.versioned[k] = walk.Absent
-		}
-		if snap.rangeOrList[name] {
-			w.rangeOrList[k] = true
-		}
-		if snap.partitioned[name] {
-			w.partitioned[k] = walk.Present
-		} else {
-			w.partitioned[k] = walk.Absent
 		}
 	}
 	for tbl, idxs := range snap.fkGeneratedIdx {
@@ -339,23 +299,8 @@ func (w *walker) lower(i int, l *walk.Ledger) *walk.Step {
 	if on, named := fkOption(w.stmts[i].options); named {
 		w.fkChecks, b.fkOption = on, true
 	}
-	// SET STATEMENT sql_mode and innodb_strict_mode hold for this
-	// statement alone too.
-	modeSet, strictSet := w.sqlModeSet, w.strictSet
-	for _, a := range w.stmts[i].options {
-		if a.Column == nil || a.Column.Table != "" {
-			continue
-		}
-		switch {
-		case strings.EqualFold(a.Column.Column, "sql_mode"):
-			w.sqlModeSet, b.sqlModeOption = true, true
-		case strings.EqualFold(a.Column.Column, "innodb_strict_mode"):
-			w.strictSet, b.strictOption = true, true
-		}
-	}
 	lowered := b.statement(w.stmts[i].node)
 	w.fkChecks = checks
-	w.sqlModeSet, w.strictSet = modeSet, strictSet
 	if !lowered {
 		return nil
 	}
@@ -369,11 +314,8 @@ type builder struct {
 	l *walk.Ledger
 	s *statement
 	// fkOption is set while the statement runs under a SET STATEMENT that
-	// names foreign_key_checks, and sqlModeOption one that names sql_mode.
-	fkOption      bool
-	sqlModeOption bool
-	// strictOption is sqlModeOption for innodb_strict_mode.
-	strictOption bool
+	// names foreign_key_checks.
+	fkOption bool
 	// fks is set when the statement's table keeps the foreign keys it
 	// names (keepsFKs). Until a lowering sets it, the statement claims
 	// nothing of foreign keys and leaves their names Unknown.
@@ -392,12 +334,6 @@ type builder struct {
 	addedCols map[string]bool
 	addedIdxs map[string]bool
 	addedFKs  map[string]bool
-	// types is set while an ALTER TABLE lowers its subcommands to the
-	// column types it sets (alterTypes); innoDB, while a statement's table
-	// is one the walk knows to be InnoDB, whose key parts it then judges
-	// by type (keyPartTypesFail).
-	types  map[string]string
-	innoDB bool
 }
 
 // leave records that an ALTER TABLE subcommand takes a column or index
@@ -755,4 +691,5 @@ func (b *builder) mayBeView(tr *ast.TableRef) bool {
 // created or dropped temporary tables of any name.
 func (b *builder) forgetTemporary() {
 	b.Forget(walk.Scope{Space: spaceTemporary, Deep: true})
+	b.Session(func() { b.w.temporaryLost = true })
 }

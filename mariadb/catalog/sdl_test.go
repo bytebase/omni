@@ -26,7 +26,7 @@ func TestLoadSDLRefusesParameterMarkers(t *testing.T) {
 		"CREATE TABLE t (a INT, CHECK (a > ?))",
 		"CREATE TABLE t (a INT, b INT AS (a + ?))",
 	} {
-		if _, err := LoadSDL(dbDDL + stmt + ";"); err == nil || !strings.Contains(err.Error(), "parameter marker") {
+		if _, err := LoadSDL(dbDDL + stmt + ";"); err == nil || !strings.Contains(err.Error(), "to use near '?") {
 			t.Errorf("%s: err = %v, want the parameter marker refused", stmt, err)
 		}
 	}

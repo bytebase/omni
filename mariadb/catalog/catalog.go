@@ -7,6 +7,7 @@ type Catalog struct {
 	sqlModes parseSession
 
 	databases          map[string]*Database // lowered name -> Database
+	temporary          map[string]*Database // lowered name -> the session's temporary tables and sequences in that database (openDatabase)
 	triggersCreated    int
 	triggerOrderSynced bool // true when seeded via LoadMetadata, whose trigger lists are in ACTION_ORDER
 	currentDB          string
@@ -31,6 +32,9 @@ type SessionState struct {
 	CollationConnection          string
 	ExplicitDefaultsForTimestamp bool
 	SQLMode                      string
+	// InnodbStrict is innodb_strict_mode, which refuses a table option InnoDB
+	// does not take rather than leave it out.
+	InnodbStrict bool
 	// Version is the release whose stored form the diff and the generated
 	// migration reproduce.
 	Version Version
@@ -40,6 +44,7 @@ func New() *Catalog {
 	session := defaultSessionState()
 	return &Catalog{
 		databases:        make(map[string]*Database),
+		temporary:        make(map[string]*Database),
 		defaultCharset:   "utf8mb4",
 		defaultCollation: "utf8mb4_uca1400_ai_ci",
 		charsetClient:    session.CharsetClient,
@@ -56,6 +61,7 @@ func defaultSessionState() SessionState {
 		CollationConnection:          "utf8mb4_uca1400_ai_ci",
 		ExplicitDefaultsForTimestamp: true,
 		SQLMode:                      "DEFAULT",
+		InnodbStrict:                 true,
 	}
 }
 
@@ -81,6 +87,40 @@ func (c *Catalog) Databases() []*Database {
 		result = append(result, db)
 	}
 	return result
+}
+
+// temporaryDatabase returns the session's temporary tables and sequences in a
+// database, the current one for "". MariaDB keeps them apart from the
+// database's own, which a temporary one of their name hides, and needs no
+// database to hold them: they outlive DROP DATABASE (mariadb:11.8.8).
+func (c *Catalog) temporaryDatabase(name string) (*Database, error) {
+	if name == "" {
+		name = c.currentDB
+	}
+	if name == "" {
+		return nil, errNoDatabaseSelected()
+	}
+	key := toLower(name)
+	tmp := c.temporary[key]
+	if tmp == nil {
+		tmp = newDatabase(name, c.defaultCharset, c.defaultCollation)
+		c.temporary[key] = tmp
+	}
+	if db := c.databases[key]; db != nil {
+		tmp.Name, tmp.Charset, tmp.Collation = db.Name, db.Charset, db.Collation
+	}
+	tmp.version = c.session.Version
+	return tmp, nil
+}
+
+// openDatabase returns what holds the table or sequence a statement means by a
+// name: the session's temporary ones of the database when they have it, or else
+// the database.
+func (c *Catalog) openDatabase(dbName, name string) (*Database, error) {
+	if tmp, err := c.temporaryDatabase(dbName); err == nil && (tmp.Tables[toLower(name)] != nil || tmp.Sequences[toLower(name)] != nil) {
+		return tmp, nil
+	}
+	return c.resolveDatabase(dbName)
 }
 
 func (c *Catalog) resolveDatabase(name string) (*Database, error) {

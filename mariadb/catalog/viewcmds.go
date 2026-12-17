@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"strings"
@@ -25,7 +26,7 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 	// (1050) or a view. A synced view's body is the engine's already, so it is
 	// not judged here.
 	if checkBody {
-		if err := validateViewPreAnalysis(stmt.Select); err != nil {
+		if err := cmp.Or(validateViewQuery(stmt.Select), validateViewPreAnalysis(stmt.Select)); err != nil {
 			return err
 		}
 	}
@@ -52,18 +53,6 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 	if _, exists := db.Views[key]; exists {
 		if !stmt.OrReplace {
 			return errDupTable(stmt.Name.Name)
-		}
-	}
-
-	// A `?` parameter marker is not allowed in a view body; MariaDB rejects
-	// CREATE VIEW with one. The grammar permits it (it is a LIMIT operand), so
-	// the rejection lives here, not in the parser, and must fail Exec rather
-	// than be swallowed as the analyzer's other failures are.
-	if checkBody && stmt.Select != nil && containsParamMarker(stmt.Select) {
-		return &Error{
-			Code:     1351,
-			SQLState: "HY000",
-			Message:  "View's SELECT contains a '?' (parameter marker)",
 		}
 	}
 
@@ -121,8 +110,8 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 
 // analyzeViewBody analyzes a view body for the semantic IR lineage and SDL
 // diff use, and reports semantic failures MariaDB's CREATE VIEW reports too.
-// Alias-bearing clauses (GROUP BY, HAVING, ORDER BY) and unsupported analyzer
-// expressions leave the view without AnalyzedQuery rather than refusing a view
+// A name that is an alias (in GROUP BY, HAVING or ORDER BY) and unsupported
+// analyzer expressions leave the view without AnalyzedQuery rather than refusing a view
 // the engine accepts.
 func (c *Catalog) analyzeViewBody(sel *nodes.SelectStmt, source string) (*Query, error) {
 	return c.analyzeViewBodyFor(sel, source, c.GetDatabase(c.CurrentDatabase()), true)
@@ -145,41 +134,16 @@ func (c *Catalog) analyzeViewBodyFor(sel *nodes.SelectStmt, source string, viewD
 	var refusal *Error
 	if errors.As(err, &refusal) {
 		switch refusal.Code {
-		case ErrNoTablesUsed, ErrUnknownTable, ErrOperandColumns,
+		case ErrNoTablesUsed, ErrUnknownTable, ErrOperandColumns, ErrNoSuchColumn, 1052, 4079,
 			ErrNoSuchFunction, ErrFuncInexistentNameCollision, ErrFunctionNotDefined:
 			return nil, refusal
 		case ErrNoSuchTable:
 			if !isSystemDatabaseTableErr(refusal) {
 				return nil, refusal
 			}
-		case ErrNoSuchColumn:
-			if !isAliasBearingColumnErr(refusal) {
-				return nil, refusal
-			}
 		}
 	}
 	return nil, nil
-}
-
-// retagNoSuchColumn updates the clause context of an ErrNoSuchColumn error so
-// analyzeViewBody can tell alias-bearing clauses (GROUP BY, HAVING, ORDER BY)
-// apart from field-list / WHERE column lookups.
-func retagNoSuchColumn(err error, context string) error {
-	var ce *Error
-	if errors.As(err, &ce) && ce.Code == ErrNoSuchColumn && strings.HasSuffix(ce.Message, "in 'field list'") {
-		return &Error{
-			Code:     ce.Code,
-			SQLState: ce.SQLState,
-			Message:  strings.TrimSuffix(ce.Message, "in 'field list'") + "in '" + context + "'",
-		}
-	}
-	return err
-}
-
-func isAliasBearingColumnErr(ce *Error) bool {
-	return strings.HasSuffix(ce.Message, "in 'group statement'") ||
-		strings.HasSuffix(ce.Message, "in 'having clause'") ||
-		strings.HasSuffix(ce.Message, "in 'order clause'")
 }
 
 func isSystemDatabaseTableErr(ce *Error) bool {
@@ -283,7 +247,7 @@ func (c *Catalog) validateViewPostAnalysis(sel *nodes.SelectStmt, defaultDB *Dat
 				err = funcErr
 				return false
 			}
-			if x.Schema == "" && !x.SpacedParen && len(x.Args) >= 1 {
+			if x.Schema == "" && !x.SpacedParen && !x.NameQuoted && len(x.Args) >= 1 {
 				switch strings.ToUpper(x.Name) {
 				case "NEXTVAL", "LASTVAL", "SETVAL":
 					if cr, ok := x.Args[0].(*nodes.ColumnRef); ok && !cr.Star && cr.Schema == "" {
@@ -376,18 +340,62 @@ func exprContainsColumnRef(expr nodes.ExprNode) bool {
 	return found
 }
 
-// containsParamMarker reports whether the subtree holds a `?` parameter
-// marker, at any depth including nested subqueries.
-func containsParamMarker(n nodes.Node) bool {
-	found := false
-	nodes.Inspect(n, func(x nodes.Node) bool {
-		if found {
+// validateViewQuery refuses what a view's query may not hold, which MariaDB
+// answers as it parses it: a variable or parameter (1351), and a VALUES row
+// with no element (4141) or of another length than the first (4099).
+func validateViewQuery(sel *nodes.SelectStmt) error {
+	if sel == nil {
+		return nil
+	}
+	var err error
+	unread := map[nodes.Node]bool{}
+	nodes.Inspect(sel, func(n nodes.Node) bool {
+		if err != nil {
 			return false
 		}
-		_, found = x.(*nodes.ParamMarkerExpr)
-		return !found
+		switch x := n.(type) {
+		case *nodes.CommonTableExpr:
+			// MariaDB counts no row of a query nothing uses.
+			nodes.Inspect(x, func(m nodes.Node) bool {
+				if values, ok := m.(*nodes.ValuesStmt); ok {
+					unread[values] = true
+				}
+				return true
+			})
+		case *nodes.VariableRef, *nodes.ParamMarkerExpr:
+			err = &Error{Code: 1351, SQLState: "HY000", Message: "View's SELECT contains a variable or parameter"}
+		case *nodes.ValuesStmt:
+			if !unread[n] {
+				err = validateValuesRows(x)
+			}
+		}
+		return err == nil
 	})
-	return found
+	return err
+}
+
+func validateValuesRows(values *nodes.ValuesStmt) error {
+	for _, row := range values.Rows {
+		if len(row) == 0 {
+			return &Error{Code: 4141, SQLState: "HY000", Message: "Row with no elements is not allowed in table value constructor in this context"}
+		}
+		if len(row) != len(values.Rows[0]) {
+			return &Error{Code: 4099, SQLState: "HY000", Message: "The used table value constructor has a different number of values"}
+		}
+	}
+	return nil
+}
+
+// findParamMarker returns the first `?` parameter marker in the subtree, or nil.
+func findParamMarker(n nodes.Node) *nodes.ParamMarkerExpr {
+	var first *nodes.ParamMarkerExpr
+	nodes.Inspect(n, func(x nodes.Node) bool {
+		if marker, ok := x.(*nodes.ParamMarkerExpr); ok && first == nil {
+			first = marker
+		}
+		return first == nil
+	})
+	return first
 }
 
 // alterView applies ALTER VIEW; source is as for createView.
@@ -407,15 +415,9 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 		return errNoSuchTable(db.Name, stmt.Name.Name)
 	}
 
-	// A `?` parameter marker is not allowed in a view body; the engine rejects
-	// ALTER VIEW with one just as it rejects CREATE VIEW. ALTER VIEW comes only
-	// from Exec, so its body is always checked.
-	if stmt.Select != nil && containsParamMarker(stmt.Select) {
-		return &Error{
-			Code:     1351,
-			SQLState: "HY000",
-			Message:  "View's SELECT contains a '?' (parameter marker)",
-		}
+	// ALTER VIEW comes only from Exec, so its body is always checked.
+	if err := validateViewQuery(stmt.Select); err != nil {
+		return err
 	}
 
 	// MySQL always sets a definer. Default to `root`@`%` when not specified.
@@ -1019,7 +1021,11 @@ func (c *Catalog) deparseViewSelect(sel *nodes.SelectStmt, rawText, source strin
 		ConnectionCollation: c.session.CollationConnection,
 		Source:              source,
 	}
+	generated := generatedNames(sel)
 	resolver.Resolve(sel)
+	if len(explicitCols) == 0 {
+		renameGeneratedTwins(sel, generated)
+	}
 
 	// Extract column names from the resolved target list.
 	derivedCols := extractViewColumns(sel)
@@ -1038,6 +1044,60 @@ func (c *Catalog) deparseViewSelect(sel *nodes.SelectStmt, rawText, source strin
 	// test.t.a, test.f(1) from test.t` in database test is stored select
 	// `t`.`a` AS `a`,`test`.`f`(1) AS `test.f(1)` from `t`.
 	return stripBodyQualifier(deparse.DeparseSelect(sel), db.Name, db.Name), derivedCols
+}
+
+// generatedNames returns the select list's expressions that a view names after
+// their text: those with no alias that are no column.
+func generatedNames(sel *nodes.SelectStmt) map[nodes.ExprNode]bool {
+	generated := map[nodes.ExprNode]bool{}
+	for _, target := range nodes.LeftmostQueryLeaf(sel).TargetList {
+		if rt, ok := target.(*nodes.ResTarget); ok {
+			if rt.Name != "" {
+				continue
+			}
+			target = rt.Val
+		}
+		if _, ok := unwrapParenExpr(target).(*nodes.ColumnRef); !ok {
+			generated[target] = true
+		}
+	}
+	return generated
+}
+
+// renameGeneratedTwins gives a view's column of a generated name another where
+// the name is taken, as mariadb:11.8.8 does: SELECT a + 1, a + 1, a + 1 has the
+// columns `a + 1`, `My_exp_a + 1` and `My_exp_1_a + 1`.
+func renameGeneratedTwins(sel *nodes.SelectStmt, generated map[nodes.ExprNode]bool) {
+	var targets []*nodes.ResTarget
+	taken := map[string]int{}
+	for _, target := range nodes.LeftmostQueryLeaf(sel).TargetList {
+		rt, ok := target.(*nodes.ResTarget)
+		if !ok {
+			return
+		}
+		targets = append(targets, rt)
+		taken[toLower(rt.Name)]++
+	}
+	rename := func(rt *nodes.ResTarget) {
+		name := "My_exp_" + rt.Name
+		for i := 1; taken[toLower(name)] > 0; i++ {
+			name = fmt.Sprintf("My_exp_%d_%s", i, rt.Name)
+		}
+		taken[toLower(rt.Name)]--
+		rt.Name = name
+		taken[toLower(name)]++
+	}
+	for i, rt := range targets {
+		for _, earlier := range targets[:i] {
+			switch {
+			case toLower(earlier.Name) != toLower(rt.Name):
+			case generated[rt.Val]:
+				rename(rt)
+			case generated[earlier.Val]:
+				rename(earlier)
+			}
+		}
+	}
 }
 
 // applyExplicitViewColumns renames the output aliases of the SELECT that
