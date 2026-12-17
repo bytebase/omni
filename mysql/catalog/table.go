@@ -49,6 +49,11 @@ type Table struct {
 	// adds under the same name: MySQL leaves the keys of the old one on the new.
 	replacedColumns map[string]bool
 
+	// foreignKeysBefore holds, during an ALTER TABLE, the names of the foreign
+	// keys it found. One it drops still holds its name against one it adds
+	// (1826), and its number against a generated name.
+	foreignKeysBefore []string
+
 	// ignoredGeneratedIndexes marks pre-existing implicitly generated FK
 	// backing indexes (HA_GENERATED_KEY) during an ALTER TABLE or CREATE INDEX
 	// that adds an index so name collision checks and automatic index naming

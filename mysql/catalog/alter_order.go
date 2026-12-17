@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strconv"
 
 	nodes "github.com/bytebase/omni/mysql/ast"
@@ -10,9 +11,11 @@ import (
 // by one, does what MySQL does with them together: what drops or renames a
 // column or index names it as the table has it, and what adds one comes after.
 // So RENAME COLUMN a TO b, RENAME COLUMN b TO a swaps two columns, and ADD KEY
-// k (b), DROP KEY k replaces a key (mysql:8.0.46).
+// k (b), DROP KEY k replaces a key (mysql:8.0.46). A key or constraint comes
+// last, since it is over the columns the statement leaves: ADD KEY k (a(3)),
+// MODIFY a VARCHAR(20) runs over an INT a.
 //
-// Commands move only when one brings a name that another takes away. Such a
+// The others move only when one brings a name that another takes away. Such a
 // name's column or index is first given a stand-in name on tbl, which the
 // command that renames it then names. partitioned is true when tbl keeps its
 // partitioning, whose columns no command takes away (3855).
@@ -71,13 +74,15 @@ func alterOrder(tbl *Table, commands []*nodes.AlterTableCmd, partitioned bool) (
 			}
 		}
 	}
-	var drops, renames, rest []*nodes.AlterTableCmd
+	var drops, renames, rest, keys []*nodes.AlterTableCmd
 	for _, cmd := range commands {
 		if cmd == nil {
 			continue
 		}
 		from, to, ok := takes(cmd)
 		switch {
+		case cmd.Constraint != nil:
+			keys = append(keys, cmd)
 		case !ok || to == from.key || !brought[from]:
 			rest = append(rest, cmd)
 		case to == "":
@@ -101,7 +106,7 @@ func alterOrder(tbl *Table, commands []*nodes.AlterTableCmd, partitioned bool) (
 			renames = append(renames, &moved)
 		}
 	}
-	return append(append(drops, renames...), rest...), nil
+	return slices.Concat(drops, renames, rest, keys), nil
 }
 
 // setName renames a column or index of tbl with everything in the table that

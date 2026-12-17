@@ -1442,7 +1442,7 @@ func alterSourceColumn(cmd *nodes.AlterTableCmd) string {
 // checkAlterColumnSources refuses a command on a column the table does not
 // have (1054): one the statement renames to is not one it can modify, as in
 // RENAME COLUMN a TO c, MODIFY c BIGINT. One it adds is, by a MODIFY after the
-// ADD, and by an ALTER ... SET DEFAULT on either side, which in turn cannot
+// ADD or a CHANGE that keeps the name, and by an ALTER ... SET DEFAULT on either side, which in turn cannot
 // follow a column the statement also modifies or drops (mariadb:11.8.8).
 func checkAlterColumnSources(tbl *Table, cmds []*nodes.AlterTableCmd) error {
 	adds := func(cmds []*nodes.AlterTableCmd, name string) bool {
@@ -1462,8 +1462,8 @@ func checkAlterColumnSources(tbl *Table, cmds []*nodes.AlterTableCmd) error {
 		switch cmd.Type {
 		case nodes.ATAlterColumnDefault:
 			missing = (missing || redefines(name)) && !adds(cmds, name)
-		case nodes.ATModifyColumn:
-			missing = missing && !adds(cmds[:i], name)
+		case nodes.ATModifyColumn, nodes.ATChangeColumn:
+			missing = missing && !(toLower(cmd.Column.Name) == name && adds(cmds[:i], name))
 		}
 		if missing {
 			if cmd.Name != "" {
@@ -1969,6 +1969,7 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	}
 
 	rebuildColIndex(tbl)
+	dropNeedlessPrefixes(tbl, col)
 	if err := c.addColumnKeys(tbl, col, colDef, actx); err != nil {
 		return err
 	}
@@ -1985,6 +1986,23 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	}
 
 	return nil
+}
+
+// dropNeedlessPrefixes makes a key over col, a column a MODIFY or CHANGE defines
+// anew, cover all of it where the key's prefix is no shorter than the column, or
+// the column's type takes none (mariadb:11.8.8).
+func dropNeedlessPrefixes(tbl *Table, col *Column) {
+	if isTextBlobType(col.DataType) {
+		return
+	}
+	limit, _ := fixedLengthStringColumnLimit(col)
+	for _, idx := range tbl.Indexes {
+		for _, part := range idx.Columns {
+			if strings.EqualFold(part.Name, col.Name) && part.Length >= limit {
+				part.Length = 0
+			}
+		}
+	}
 }
 
 // alterAddConstraint adds a constraint or index to the table.

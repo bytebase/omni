@@ -408,7 +408,7 @@ func validateKeyColumnsExist(tbl *Table, leaves map[string]bool, con *nodes.Cons
 
 // storageEngines are the engines a table may keep on mysql:8.0.46, from its SHOW
 // ENGINES: InnoDB, MyISAM, MEMORY, MRG_MYISAM, BLACKHOLE, CSV and ARCHIVE, with
-// MEMORY's other name HEAP and MRG_MYISAM's MERGE. FEDERATED, NDB and ndbinfo
+// the other names INNOBASE, HEAP and MERGE. FEDERATED, NDB and ndbinfo
 // are listed there but disabled, and naming one of them, or any engine the
 // server does not have, is 1286. `default` is the sentinel MySQL takes quoted,
 // `ENGINE = 'DEFAULT'`, for the server's configured default engine.
@@ -417,6 +417,7 @@ func validateKeyColumnsExist(tbl *Table, leaves map[string]bool, con *nodes.Cons
 // refused where those are, not while the statement is prepared.
 var storageEngines = map[string]bool{
 	"innodb":     true,
+	"innobase":   true,
 	"myisam":     true,
 	"memory":     true,
 	"heap":       true,
@@ -448,11 +449,12 @@ func validateStorageEngine(name string, refuseUnknown bool) error {
 const performanceSchemaEngine = "performance_schema"
 
 // canonicalEngineNames are the engines whose aliases MySQL stores and reports
-// under another name: `ENGINE = HEAP` reads back MEMORY and `ENGINE = MERGE`
-// MRG_MyISAM (measured on mysql:8.0.46).
+// under another name: `ENGINE = HEAP` reads back MEMORY, `ENGINE = MERGE`
+// MRG_MyISAM and `ENGINE = INNOBASE` InnoDB (measured on mysql:8.0.46).
 var canonicalEngineNames = map[string]string{
-	"heap":  "MEMORY",
-	"merge": "MRG_MyISAM",
+	"heap":     "MEMORY",
+	"merge":    "MRG_MyISAM",
+	"innobase": "InnoDB",
 }
 
 // engineSubstituted reports whether MySQL substitutes another engine for an

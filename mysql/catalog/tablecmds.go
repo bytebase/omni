@@ -3549,11 +3549,8 @@ func applyIndexOptions(idx *Index, opts []*nodes.IndexOption) {
 func nextFKGeneratedNumber(tbl *Table, tableName string) int {
 	prefix := toLower(tableName) + "_ibfk_"
 	max := 0
-	for _, con := range tbl.Constraints {
-		if con.Type != ConForeignKey {
-			continue
-		}
-		name := toLower(con.Name)
+	for _, name := range append(foreignKeyNames(tbl), tbl.foreignKeysBefore...) {
+		name = toLower(name)
 		if !strings.HasPrefix(name, prefix) {
 			continue
 		}
@@ -3578,6 +3575,16 @@ func nextFKGeneratedNumber(tbl *Table, tableName string) int {
 		}
 	}
 	return max + 1
+}
+
+func foreignKeyNames(tbl *Table) []string {
+	var names []string
+	for _, con := range tbl.Constraints {
+		if con.Type == ConForeignKey {
+			names = append(names, con.Name)
+		}
+	}
+	return names
 }
 
 // nextCheckNumber returns max(existing generated tableName_chk_N) + 1.

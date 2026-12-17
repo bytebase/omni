@@ -574,6 +574,8 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 		undoAlter(db, origKey, tbl, snapshot)
 		return err
 	}
+	tbl.foreignKeysBefore = foreignKeyNames(tbl)
+	defer func() { tbl.foreignKeysBefore = nil }()
 	var droppedIndexes []*Index
 	beforeColumns := make(map[*Column]bool, len(tbl.Columns))
 	for _, col := range tbl.Columns {
@@ -1710,6 +1712,7 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 		updateColumnRefsInIndexes(tbl, oldName, colDef.Name)
 	}
 	rebuildColIndex(tbl)
+	dropNeedlessPrefixes(tbl, col)
 	if err := c.addColumnKeys(tbl, col, colDef); err != nil {
 		return err
 	}
@@ -1726,6 +1729,23 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	}
 
 	return nil
+}
+
+// dropNeedlessPrefixes makes a key over col, a column a MODIFY or CHANGE defines
+// anew, cover all of it where the key's prefix is no shorter than the column, or
+// the column's type takes none (mysql:8.4.13).
+func dropNeedlessPrefixes(tbl *Table, col *Column) {
+	if isTextBlobType(col.DataType) {
+		return
+	}
+	limit, _ := fixedLengthStringColumnLimit(col)
+	for _, idx := range tbl.Indexes {
+		for _, part := range idx.Columns {
+			if strings.EqualFold(part.Name, col.Name) && part.Length >= limit {
+				part.Length = 0
+			}
+		}
+	}
 }
 
 // duplicateKeyColumnName names the second spelling of a column a key lists
@@ -1892,7 +1912,7 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 		if conName == "" {
 			conName = fmt.Sprintf("%s_ibfk_%d", tbl.Name, nextFKGeneratedNumber(tbl, tbl.Name))
 		}
-		if foreignKeyConstraintNameExists(tbl.Database, nil, conName) {
+		if foreignKeyConstraintNameExists(tbl.Database, nil, conName) || containsFold(tbl.foreignKeysBefore, conName) {
 			return errFKDupName(conName)
 		}
 		refDBName := ""

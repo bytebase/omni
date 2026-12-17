@@ -310,6 +310,50 @@
 |   KEY `f` (`a`)
 | ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
+== TestScriptsMatchMySQL/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT,_FOREIGN_KEY_(a)_REFERENCES_p_(id));_ALTER_TABLE_t_DROP_FOREIGN_KEY_t_ibfk_1,_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id);_ALTER_TABLE_t_DROP_FOREIGN_KEY_t_ibfk_2,_ADD_CONSTRAINT_t_ibfk_2_FOREIGN_KEY_(a)_REFERENCES_p_(id);_ALTER_TABLE_t_ADD_CONSTRAINT_T_ibfk_2_FOREIGN_KEY_(b)_REFERENCES_p_(id),_DROP_FOREIGN_KEY_t_ibfk_2;_ALTER_TABLE_t_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(id),_DROP_FOREIGN_KEY_t_ibfk_2;_ALTER_TABLE_t_DROP_FOREIGN_KEY_t_ibfk_3;_ALTER_TABLE_t_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(id) default#1
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT, b INT, FOREIGN KEY (a) REFERENCES p (id))
+< ok 0 0
+> exec
+| ALTER TABLE t DROP FOREIGN KEY t_ibfk_1, ADD FOREIGN KEY (a) REFERENCES p (id)
+< ok 0 0
+> exec
+| ALTER TABLE t DROP FOREIGN KEY t_ibfk_2, ADD CONSTRAINT t_ibfk_2 FOREIGN KEY (a) REFERENCES p (id)
+< error
+| 1826 HY000 Duplicate foreign key constraint name 't_ibfk_2'
+> exec
+| ALTER TABLE t ADD CONSTRAINT T_ibfk_2 FOREIGN KEY (b) REFERENCES p (id), DROP FOREIGN KEY t_ibfk_2
+< error
+| 1826 HY000 Duplicate foreign key constraint name 'T_ibfk_2'
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (b) REFERENCES p (id), DROP FOREIGN KEY t_ibfk_2
+< ok 0 0
+> exec
+| ALTER TABLE t DROP FOREIGN KEY t_ibfk_3
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (b) REFERENCES p (id)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   KEY `a` (`a`),
+|   KEY `b` (`b`),
+|   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`b`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
 == TestScriptsMatchMySQL/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_ALTER_TABLE_t_ADD_COLUMN_a_INT,_DROP_COLUMN_a default#1
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY)
@@ -772,6 +816,31 @@
 |   `a` int DEFAULT NULL,
 |   KEY `a` (`a`),
 |   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`a`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT)_ENGINE_=_INNOBASE;_ALTER_TABLE_t_ENGINE_=_Innobase,_ADD_b_INT;_CREATE_TABLE_u_(a_INT)_ENGINE_=_innobas default#1
+> exec
+| CREATE TABLE t (a INT) ENGINE = INNOBASE
+< ok 0 0
+> exec
+| ALTER TABLE t ENGINE = Innobase, ADD b INT
+< ok 0 0
+> exec
+| CREATE TABLE u (a INT) ENGINE = innobas
+< error
+| 1286 42000 Unknown storage engine 'innobas'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT)_ENGINE_=_MyISAM;_ALTER_TABLE_t_ADD_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_nosuch_(id) default#1
@@ -1251,6 +1320,67 @@
 |   KEY `e` (`e`),
 |   KEY `f` (`f`),
 |   KEY `g` (`g`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_VARCHAR(40),_b_INT,_KEY_k_(a(30),_b));_ALTER_TABLE_t_MODIFY_a_TEXT default#1
+> exec
+| CREATE TABLE t (a VARCHAR(40), b INT, KEY k (a(30), b))
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY a TEXT
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` text,
+|   `b` int DEFAULT NULL,
+|   KEY `k` (`a`(30),`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_VARCHAR(40),_b_INT,_KEY_k_(a(30),_b));_ALTER_TABLE_t_MODIFY_a_VARCHAR(50);_ALTER_TABLE_t_MODIFY_a_VARCHAR(30);_ALTER_TABLE_t_MODIFY_a_INT;_ALTER_TABLE_t_MODIFY_a_VARCHAR(10),_ADD_KEY_k2_(a(3));_ALTER_TABLE_t_CHANGE_a_z_INT,_ADD_KEY_k3_(z(3));_ALTER_TABLE_t_CHANGE_a_z_DATETIME default#1
+> exec
+| CREATE TABLE t (a VARCHAR(40), b INT, KEY k (a(30), b))
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY a VARCHAR(50)
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY a VARCHAR(30)
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY a INT
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY a VARCHAR(10), ADD KEY k2 (a(3))
+< ok 0 0
+> exec
+| ALTER TABLE t CHANGE a z INT, ADD KEY k3 (z(3))
+< error
+| 1089 HY000 Incorrect prefix key; the used key part isn't a string, the used length is longer than the key part, or the storage engine doesn't support unique prefix keys
+> exec
+| ALTER TABLE t CHANGE a z DATETIME
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `z` datetime DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   KEY `k` (`z`,`b`),
+|   KEY `k2` (`z`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT,_a_INT,_b_INT)_PARTITION_BY_HASH_(a)_PARTITIONS_2;_ALTER_TABLE_t_ADD_COLUMN_a_INT,_DROP_COLUMN_a default#1
@@ -1942,6 +2072,66 @@
 |   `b` int DEFAULT NULL,
 |   PRIMARY KEY (`id`),
 |   KEY `f` (((`a` + 1)))
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_KEY_i_(n),_ADD_COLUMN_n_INT;_ALTER_TABLE_t_ADD_KEY_j_(a(3)),_MODIFY_a_VARCHAR(20);_ALTER_TABLE_t_ADD_KEY_l_(b(3)),_CHANGE_b_z_VARCHAR(20);_ALTER_TABLE_t_ADD_KEY_m_(z(30)),_MODIFY_z_VARCHAR(10);_ALTER_TABLE_t_ADD_KEY_m_(a),_MODIFY_a_TEXT;_ALTER_TABLE_t_ADD_UNIQUE_(q),_ADD_COLUMN_q_INT_UNIQUE;_ALTER_TABLE_t_ADD_CHECK_(r_>_0),_ADD_COLUMN_r_INT;_ALTER_TABLE_t_ADD_KEY_(a),_RENAME_COLUMN_a_TO_y;_ALTER_TABLE_t_ADD_KEY_(y),_RENAME_COLUMN_a_TO_y default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD KEY i (n), ADD COLUMN n INT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD KEY j (a(3)), MODIFY a VARCHAR(20)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD KEY l (b(3)), CHANGE b z VARCHAR(20)
+< error
+| 1072 42000 Key column 'b' doesn't exist in table
+> exec
+| ALTER TABLE t ADD KEY m (z(30)), MODIFY z VARCHAR(10)
+< error
+| 1054 42S22 Unknown column 'z' in 't'
+> exec
+| ALTER TABLE t ADD KEY m (a), MODIFY a TEXT
+< error
+| 1170 42000 BLOB/TEXT column 'a' used in key specification without a key length
+> exec
+| ALTER TABLE t ADD UNIQUE (q), ADD COLUMN q INT UNIQUE
+< ok 0 0
+> exec
+| ALTER TABLE t ADD CHECK (r > 0), ADD COLUMN r INT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD KEY (a), RENAME COLUMN a TO y
+< error
+| 1072 42000 Key column 'a' doesn't exist in table
+> exec
+| ALTER TABLE t ADD KEY (y), RENAME COLUMN a TO y
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `y` varchar(20) DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   `n` int DEFAULT NULL,
+|   `q` int DEFAULT NULL,
+|   `r` int DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   UNIQUE KEY `q` (`q`),
+|   UNIQUE KEY `q_2` (`q`),
+|   KEY `i` (`n`),
+|   KEY `j` (`y`(3)),
+|   KEY `y` (`y`),
+|   CONSTRAINT `t_chk_1` CHECK ((`r` > 0))
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_PRIMARY_KEY_(a),_DROP_PRIMARY_KEY default#1

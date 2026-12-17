@@ -6458,6 +6458,67 @@
 |   KEY `g` (`g`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_VARCHAR(40),_b_INT,_KEY_k_(a(30),_b));_ALTER_TABLE_t_MODIFY_a_TEXT default#1
+> exec
+| CREATE TABLE t (a VARCHAR(40), b INT, KEY k (a(30), b))
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY a TEXT
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` text DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL,
+|   KEY `k` (`a`(30),`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_VARCHAR(40),_b_INT,_KEY_k_(a(30),_b));_ALTER_TABLE_t_MODIFY_a_VARCHAR(50);_ALTER_TABLE_t_MODIFY_a_VARCHAR(30);_ALTER_TABLE_t_MODIFY_a_INT;_ALTER_TABLE_t_MODIFY_a_VARCHAR(10),_ADD_KEY_k2_(a(3));_ALTER_TABLE_t_CHANGE_a_z_INT,_ADD_KEY_k3_(z(3));_ALTER_TABLE_t_CHANGE_a_z_DATETIME default#1
+> exec
+| CREATE TABLE t (a VARCHAR(40), b INT, KEY k (a(30), b))
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY a VARCHAR(50)
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY a VARCHAR(30)
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY a INT
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY a VARCHAR(10), ADD KEY k2 (a(3))
+< ok 0 0
+> exec
+| ALTER TABLE t CHANGE a z INT, ADD KEY k3 (z(3))
+< error
+| 1089 HY000 Incorrect prefix key; the used key part isn't a string, the used length is longer than the key part, or the storage engine doesn't support unique prefix keys
+> exec
+| ALTER TABLE t CHANGE a z DATETIME
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `z` datetime DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL,
+|   KEY `k` (`z`,`b`),
+|   KEY `k2` (`z`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_VARCHAR(5)_CHARACTER_SET_latin1,_b_VARCHAR(5)_CHARACTER_SET_utf8mb4_COLLATE_utf8mb4_bin);_CREATE_VIEW_v_AS_SELECT_1_FROM_t_WHERE_a_=_b default#1
 > exec
 | CREATE TABLE t (a VARCHAR(5) CHARACTER SET latin1, b VARCHAR(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin)
@@ -6533,6 +6594,35 @@
 |   UNIQUE KEY `p` (`b`),
 |   UNIQUE KEY `j` (`j`) USING HASH,
 |   UNIQUE KEY `k` (`k`) USING HASH
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT);_ALTER_TABLE_t_ADD_COLUMN_c_INT,_CHANGE_c_c_BIGINT;_ALTER_TABLE_t_CHANGE_d_d_BIGINT,_ADD_COLUMN_d_INT;_ALTER_TABLE_t_ADD_COLUMN_d_INT,_CHANGE_d_e_BIGINT default#1
+> exec
+| CREATE TABLE t (b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN c INT, CHANGE c c BIGINT
+< ok 0 0
+> exec
+| ALTER TABLE t CHANGE d d BIGINT, ADD COLUMN d INT
+< error
+| 1054 42S22 Unknown column 'd' in 't'
+> exec
+| ALTER TABLE t ADD COLUMN d INT, CHANGE d e BIGINT
+< error
+| 1054 42S22 Unknown column 'd' in 't'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `c` bigint(20) DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT);_ALTER_TABLE_t_ALTER_b_SET_DEFAULT_(NOW(7)) default#1
