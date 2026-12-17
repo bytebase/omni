@@ -269,7 +269,7 @@ func (b *builder) createTable(v *ast.CreateTableStmt) bool {
 			}
 		}
 	}
-	b.queryNeeds(v.Select)
+	b.queryNeeds(v.Select, nil)
 	// A stored function the query calls may create or drop temporary
 	// tables (verified).
 	if v.Select != nil && b.callsStoredFunction(v.Select) {

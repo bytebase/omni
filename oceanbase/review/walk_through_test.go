@@ -88,6 +88,9 @@ func TestWalkThrough(t *testing.T) {
 	oneFinding(t, "ALTER TABLE t ADD COLUMN b int, ADD COLUMN b int;", 0, serverText("Duplicate column name 'b'", 1060), shop)
 	// OceanBase leaves the keys as they are beside a CONVERT TO.
 	noFinding(t, "ALTER TABLE t DROP INDEX i, CONVERT TO CHARACTER SET utf8mb4;\nALTER TABLE t DROP INDEX i;", shop)
+	// A WITH clause names tables for its own query alone.
+	noFinding(t, "CREATE VIEW w AS WITH x AS (SELECT 1 AS a), y AS (SELECT a FROM x) SELECT a FROM y UNION ALL SELECT a FROM t WHERE a IN (SELECT a FROM x);", shop)
+	oneFinding(t, "CREATE VIEW w AS SELECT a FROM x UNION ALL (WITH x AS (SELECT 1 AS a) SELECT a FROM x);", 0, "`x` doesn't exist.", shop)
 	// RENAME TABLE runs its pairs in order.
 	noFinding(t, "RENAME TABLE t TO tmp, r TO t, tmp TO r;\nALTER TABLE r ADD COLUMN zz int;\nALTER TABLE t ADD COLUMN zz int;", shop)
 	oneFinding(t, "RENAME TABLE t TO u;\nCREATE TABLE u (a int);", 1, "Table `u` already exists.", shop)

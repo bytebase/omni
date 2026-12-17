@@ -99,7 +99,7 @@ func (b *builder) createView(v *ast.CreateViewStmt) bool {
 	if v.Name.Schema != "" {
 		b.databaseNeeds(r.db, v.Name.Schema, r.rng) // 1049
 	}
-	b.queryNeeds(v.Select)
+	b.queryNeeds(v.Select, nil)
 	k := relKey(r.db, r.name)
 	if v.OrReplace && b.w.materialized[k] {
 		b.fail(r.rng, nil, review.WrongObjectKind, wrongKind(r.written, "materialized view", "view"))
@@ -226,7 +226,7 @@ func (b *builder) alterView(v *ast.AlterViewStmt) bool {
 			return true
 		}
 		b.needKind(k, []string{relView}, r.rng, notFound("view", r.written, ""), r.written, "view") // 1146, 1347
-		b.queryNeeds(v.Select)
+		b.queryNeeds(v.Select, nil)
 	}
 	return true
 }
