@@ -10,6 +10,10 @@
 // token stay with the live client. A recording reads DATABRICKS_HOST and
 // DATABRICKS_TOKEN from the environment; neither is written down.
 //
+// A result left in cloud storage is named by a presigned URL, which is a
+// credential. The driver and the tape see a numbered stand-in under StorageHost
+// instead, and only the live side knows the URL and headers it stands for.
+//
 // An answer is narrowed to what the driver reads. Catalogs, schemas and tables
 // keep their names and the table fields the sync maps; statement answers keep
 // their columns, rows and state. Listings are sorted, and every value the
@@ -19,8 +23,11 @@
 package testcontainer
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -57,6 +64,9 @@ const (
 	Catalog     = "workspace"
 )
 
+// StorageHost is the host of the stand-ins for the service's presigned URLs.
+const StorageHost = "storage.invalid"
+
 // Server is the tape server the driver's recordings are written to.
 var Server = &tape.Server{Pins: Pins, Codec: codec{}}
 
@@ -90,11 +100,12 @@ func Open(t testing.TB) *databricks.WorkspaceClient {
 	if err != nil {
 		t.Fatalf("testcontainer: %v", err)
 	}
+	links := &links{}
 	client, err := databricks.NewWorkspaceClient(&databricks.Config{
 		Host:  "https://" + pin.Image,
 		Token: "omni-tape",
 		HTTPTransport: &transport{tape: tape.OpenRaw(t, Server, Driver, func(request string) (string, error) {
-			return live(t, pin, request)
+			return live(t, pin, links, request)
 		})},
 		HostMetadataResolver: func(context.Context, string) (*sdkconfig.HostMetadata, error) {
 			return nil, nil
@@ -106,8 +117,48 @@ func Open(t testing.TB) *databricks.WorkspaceClient {
 	return client
 }
 
+// links are the presigned URLs a recording was given, in order. The tape's
+// transport asks the live side one request at a time.
+type links struct {
+	real []externalLink
+}
+
+// standIn keeps link and returns the URL that stands for it.
+func (l *links) standIn(link externalLink) string {
+	l.real = append(l.real, link)
+	return fmt.Sprintf("https://%s/%d", StorageHost, len(l.real))
+}
+
+// download asks cloud storage for what the stand-in route names, without the
+// workspace's token. No error it returns holds the presigned URL.
+func (l *links) download(route string) ([]byte, error) {
+	for i, link := range l.real {
+		if route != fmt.Sprintf("https://%s/%d", StorageHost, i+1) {
+			continue
+		}
+		req, err := http.NewRequest(http.MethodGet, link.ExternalLink, nil)
+		if err != nil {
+			return nil, fmt.Errorf("testcontainer: %s stands for no URL", route)
+		}
+		for key, value := range link.HTTPHeaders {
+			req.Header.Set(key, value)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			return nil, fmt.Errorf("testcontainer: the download of %s failed", route)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		if resp.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("testcontainer: the download of %s answered %d", route, resp.StatusCode)
+		}
+		return io.ReadAll(resp.Body)
+	}
+	return nil, fmt.Errorf("testcontainer: no link stands behind %s", route)
+}
+
 // request is one exchange as a tape holds it. The route is the path and query
-// the SDK wrote, without the workspace host or the request's credentials.
+// the SDK wrote, without the workspace host or the request's credentials, or
+// the whole stand-in URL of a cloud storage download.
 type request struct {
 	Method string `json:"method"`
 	Route  string `json:"route"`
@@ -128,6 +179,29 @@ type answer struct {
 	Status      int    `json:"status"`
 	ContentType string `json:"contentType,omitempty"`
 	Body        string `json:"body,omitempty"`
+	// Gzip is the body of a cloud storage download, compressed because it
+	// holds up to 25 MB.
+	Gzip []byte `json:"gzip,omitempty"`
+}
+
+// content is the answer's body.
+func (a answer) content() (io.ReadCloser, error) {
+	if a.Gzip == nil {
+		return io.NopCloser(strings.NewReader(a.Body)), nil
+	}
+	return gzip.NewReader(bytes.NewReader(a.Gzip))
+}
+
+func compress(body []byte) ([]byte, error) {
+	var out bytes.Buffer
+	w := gzip.NewWriter(&out)
+	if _, err := w.Write(body); err != nil {
+		return nil, err
+	}
+	if err := w.Close(); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
 }
 
 // transport answers the SDK's HTTP exchange from the tape. A recording sends
@@ -147,7 +221,14 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 		}
 		_ = r.Body.Close()
 	}
-	text, err := request{Method: r.Method, Route: r.URL.RequestURI(), Body: string(body)}.text()
+	route := r.URL.RequestURI()
+	if r.URL.Host == StorageHost {
+		if r.Header.Get("Authorization") != "" {
+			return nil, errors.New("testcontainer: a cloud storage request carries an Authorization header")
+		}
+		route = r.URL.String()
+	}
+	text, err := request{Method: r.Method, Route: route, Body: string(body)}.text()
 	if err != nil {
 		return nil, err
 	}
@@ -159,6 +240,10 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 	if err := json.Unmarshal([]byte(answered), &a); err != nil {
 		return nil, fmt.Errorf("testcontainer: unreadable answer to %s: %w", text, err)
 	}
+	content, err := a.content()
+	if err != nil {
+		return nil, fmt.Errorf("testcontainer: unreadable answer to %s: %w", text, err)
+	}
 	header := http.Header{}
 	if a.ContentType != "" {
 		header.Set("Content-Type", a.ContentType)
@@ -167,7 +252,7 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 		StatusCode: a.Status,
 		Status:     fmt.Sprintf("%d %s", a.Status, http.StatusText(a.Status)),
 		Header:     header,
-		Body:       io.NopCloser(strings.NewReader(a.Body)),
+		Body:       content,
 		Request:    r,
 	}, nil
 }
@@ -175,11 +260,23 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 // live answers one request from the pinned workspace. It reads the host and
 // token from the environment and refuses a host other than the pin's, so a
 // recording cannot write answers under the wrong pin.
-func live(t testing.TB, pin enginetest.Pin, text string) (string, error) {
+func live(t testing.TB, pin enginetest.Pin, links *links, text string) (string, error) {
 	t.Helper()
 	var req request
 	if err := json.Unmarshal([]byte(text), &req); err != nil {
 		return "", fmt.Errorf("testcontainer: unreadable request %q: %w", text, err)
+	}
+	if strings.HasPrefix(req.Route, "https://"+StorageHost+"/") {
+		body, err := links.download(req.Route)
+		if err != nil {
+			return "", err
+		}
+		compressed, err := compress(body)
+		if err != nil {
+			return "", err
+		}
+		b, err := json.Marshal(answer{Status: http.StatusOK, Gzip: compressed})
+		return string(b), err
 	}
 	host := strings.TrimRight(strings.TrimSpace(os.Getenv("DATABRICKS_HOST")), "/")
 	host = strings.TrimPrefix(host, "https://")
@@ -206,7 +303,10 @@ func live(t testing.TB, pin enginetest.Pin, text string) (string, error) {
 		return "", err
 	}
 	contentType := resp.Header.Get("Content-Type")
-	body, contentType = narrow(req.Route, contentType, body, resp.StatusCode)
+	body, contentType = narrow(links, req.Route, contentType, body, resp.StatusCode)
+	if bytes.Count(body, []byte(`"external_link"`)) != bytes.Count(body, []byte(`"external_link":"https://`+StorageHost+`/`)) {
+		return "", fmt.Errorf("testcontainer: the answer to %s still holds a presigned URL", req.Route)
+	}
 	b, err := json.Marshal(answer{Status: resp.StatusCode, ContentType: contentType, Body: string(body)})
 	if err != nil {
 		return "", err
@@ -217,7 +317,7 @@ func live(t testing.TB, pin enginetest.Pin, text string) (string, error) {
 // narrow keeps what the driver reads of an answer, in one order. A service
 // answer that fails is kept to its status's error code and message; the rest
 // of the body names the request that failed.
-func narrow(route, contentType string, body []byte, status int) ([]byte, string) {
+func narrow(links *links, route, contentType string, body []byte, status int) ([]byte, string) {
 	path, _, _ := strings.Cut(route, "?")
 	if !strings.Contains(contentType, "application/json") {
 		return body, contentType
@@ -239,12 +339,12 @@ func narrow(route, contentType string, body []byte, status int) ([]byte, string)
 
 	switch {
 	case strings.Contains(path, "/result/chunks/"):
-		narrowed, ok := narrowResultChunk(body)
+		narrowed, ok := narrowResultChunk(links, body)
 		if ok {
 			return narrowed, "application/json"
 		}
 	case path == "/api/2.0/sql/statements", strings.HasPrefix(path, "/api/2.0/sql/statements/"):
-		narrowed, ok := narrowStatement(body)
+		narrowed, ok := narrowStatement(links, body)
 		if ok {
 			return narrowed, "application/json"
 		}
@@ -300,6 +400,9 @@ type manifest struct {
 	Format    string  `json:"format,omitempty"`
 	Schema    *schema `json:"schema,omitempty"`
 	Truncated bool    `json:"truncated"`
+	// TotalRowCount is kept of an external result, which the driver holds to
+	// it.
+	TotalRowCount int64 `json:"total_row_count,omitempty"`
 }
 
 type schema struct {
@@ -322,9 +425,29 @@ type result struct {
 	RowCount       int        `json:"row_count,omitempty"`
 	DataArray      [][]string `json:"data_array,omitempty"`
 	NextChunkIndex int        `json:"next_chunk_index,omitempty"`
+
+	ExternalLinks []externalLink `json:"external_links,omitempty"`
 }
 
-func narrowStatement(body []byte) ([]byte, bool) {
+type externalLink struct {
+	ChunkIndex     int               `json:"chunk_index,omitempty"`
+	RowOffset      int               `json:"row_offset,omitempty"`
+	RowCount       int               `json:"row_count,omitempty"`
+	NextChunkIndex int               `json:"next_chunk_index,omitempty"`
+	ExternalLink   string            `json:"external_link,omitempty"`
+	HTTPHeaders    map[string]string `json:"http_headers,omitempty"`
+}
+
+// hideLinks replaces each presigned URL with its stand-in and drops its
+// headers.
+func (r *result) hideLinks(links *links) {
+	for i, link := range r.ExternalLinks {
+		r.ExternalLinks[i].ExternalLink = links.standIn(link)
+		r.ExternalLinks[i].HTTPHeaders = nil
+	}
+}
+
+func narrowStatement(links *links, body []byte) ([]byte, bool) {
 	var response statementAnswer
 	if err := json.Unmarshal(body, &response); err != nil {
 		return nil, false
@@ -338,15 +461,21 @@ func narrowStatement(body []byte) ([]byte, bool) {
 			}
 		}
 	}
+	if response.Result != nil && len(response.Result.ExternalLinks) > 0 {
+		response.Result.hideLinks(links)
+	} else if response.Manifest != nil {
+		response.Manifest.TotalRowCount = 0
+	}
 	narrowed, err := json.Marshal(response)
 	return narrowed, err == nil
 }
 
-func narrowResultChunk(body []byte) ([]byte, bool) {
+func narrowResultChunk(links *links, body []byte) ([]byte, bool) {
 	var response result
 	if err := json.Unmarshal(body, &response); err != nil {
 		return nil, false
 	}
+	response.hideLinks(links)
 	narrowed, err := json.Marshal(response)
 	return narrowed, err == nil
 }

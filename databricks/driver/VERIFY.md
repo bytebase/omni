@@ -24,9 +24,10 @@ grammar corpus to judge.
 | `SyncInstance` (SQL version, catalog names) | verified on the pinned workspace |
 | `SyncDatabase` (schemas, tables, views, materialized views, external tables) | verified on the pinned workspace |
 | `Session.Query` (types, NULL, limit, explain, `MaxResultBytes`) | verified on the pinned workspace |
+| a result over 25 MiB (`EXTERNAL_LINKS`) | verified on the pinned workspace on 2026-12-17: 40,000 rows in two chunks of 25 MB and 15 MB, with 30 MiB of live heap added |
 | `Execute` (statement by statement, no transaction control) | verified on the pinned workspace |
 | `Dump` (`SHOW CREATE TABLE` for every object) | verified on the pinned workspace |
-| tapes (`testdata/tapes`) | eight, recorded from the pinned workspace (`TestQueryStreamOverBatchSize` and `TestQueryStreamCallbackAbort` on 2026-12-17); replay without credentials |
+| tapes (`testdata/tapes`) | nine, recorded from the pinned workspace (`TestQueryStreamOverBatchSize`, `TestQueryStreamCallbackAbort` and `TestQueryStreamOverInlineLimit` on 2026-12-17); replay without credentials |
 | sync goldens (`testdata/sync`) | `workspace.json`, compared with `proto.Equal` |
 | `driver` row in `databricks/testdata/pins.tsv` | workspace host, SQL release, warehouse ID and catalog |
 | live tests (`live_test.go`) | run against the workspace; skip without `DATABRICKS_DSN` |
@@ -174,6 +175,10 @@ The request/answer tape must narrow what the service makes up:
   materialized view's own `SHOW CREATE TABLE`, so the tape carries that answer.
 - A plan's expression IDs (`n#20318`) move between runs; the harness replaces
   them with `#0`.
+- A presigned URL is a credential. The harness replaces each `external_link`
+  with a numbered stand-in under `storage.invalid` before the driver or the tape
+  sees it, drops `http_headers`, and sends the real ones from the live side
+  only. The download's body is held compressed.
 - Listing order is not stable. The driver sorts catalogs, schemas, tables,
   columns and dependencies; a replay must not depend on the service's order.
 
@@ -345,6 +350,7 @@ settles.
 | a zero-row query keeps its columns | Bytebase dropped the result when `DataArray` was empty, losing the column list; the contract keeps the result set |
 | `QueryOptions.MaxResultBytes` stops reading | Bytebase had no cap; the contract asks for one, counted while the rows are read |
 | `QueryOptions.Explain` is `EXPLAIN FORMATTED` and leaves an existing plan alone | Databricks' plan is Spark's FORMATTED tree; Bytebase's standard rewrite also avoided planning a plan |
+| a result over 25 MiB runs the statement again with `EXTERNAL_LINKS`, if it only reads | Bytebase asked `INLINE` only, so the statement failed |
 | `Execute` returns the server's affected rows and logs each command | the API states a write's count in a `num_affected_rows` result column; Bytebase read no count and returned 0 |
 | `Dump` sorts and quotes identifiers | Bytebase's map iteration and raw interpolation were not stable; the workspace accepted the quoted form |
 | a materialized view is the server's `SHOW CREATE TABLE` | the workspace states the query and columns; Bytebase's `DESC FORMATTED` rendering had no `AS SELECT` and was not restorable |

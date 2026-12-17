@@ -321,6 +321,29 @@ func TestLiveQuery(t *testing.T) {
 	checkQuery(t, openLive(t))
 }
 
+// TestLiveQueryOverInlineLimit streams a result over the 25 MiB the service
+// answers INLINE, which the driver downloads from the workspace's cloud storage.
+func TestLiveQueryOverInlineLimit(t *testing.T) {
+	ctx := context.Background()
+	session, err := openLive(t).Session(ctx)
+	if err != nil {
+		t.Fatalf("Session: %v", err)
+	}
+	defer func() { _ = session.Close() }()
+	stream := &heapStream{}
+	before := liveHeap()
+	if err := driver.QueryStream(ctx, session, "SELECT id, repeat('x', 1000) AS s FROM range(0, 40000)", driver.QueryOptions{}, stream); err != nil {
+		t.Fatalf("QueryStream: %v", err)
+	}
+	if stream.end.Err != nil || stream.end.Truncated {
+		t.Fatalf("result end = %+v, want a whole result", stream.end)
+	}
+	if stream.rows != 40000 {
+		t.Errorf("streamed %d rows, want 40000", stream.rows)
+	}
+	t.Logf("live heap grew by %d KiB", (int64(stream.peak)-int64(before))>>10)
+}
+
 // TestLiveExecute creates a scratch schema and table against the workspace.
 func TestLiveExecute(t *testing.T) {
 	checkExecute(t, openLive(t), "omni_driver_"+strconv.FormatInt(time.Now().UnixNano(), 36))
