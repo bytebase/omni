@@ -4297,6 +4297,34 @@
 |   KEY `g` (`g`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_DROP_COLUMN_a,_ADD_COLUMN_IF_NOT_EXISTS_a_INT;_ALTER_TABLE_t_DROP_COLUMN_a,_ADD_COLUMN_IF_NOT_EXISTS_(a_INT);_ALTER_TABLE_t_DROP_COLUMN_a,_ADD_COLUMN_IF_NOT_EXISTS_(a_INT,_b_INT) default#1
+> exec
+| CREATE TABLE t (a INT)
+< ok 0 0
+> exec
+| ALTER TABLE t DROP COLUMN a, ADD COLUMN IF NOT EXISTS a INT
+< error
+| 1090 42000 You can't delete all columns with ALTER TABLE; use DROP TABLE instead
+> exec
+| ALTER TABLE t DROP COLUMN a, ADD COLUMN IF NOT EXISTS (a INT)
+< error
+| 1090 42000 You can't delete all columns with ALTER TABLE; use DROP TABLE instead
+> exec
+| ALTER TABLE t DROP COLUMN a, ADD COLUMN IF NOT EXISTS (a INT, b INT)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_DROP_PRIMARY_KEY default#1
 > exec
 | CREATE TABLE t (a INT)

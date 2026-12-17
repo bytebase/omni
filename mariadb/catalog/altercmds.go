@@ -544,7 +544,10 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 		copies:     c.alterCopies(tbl, stmt.Commands),
 		keptKeys:   keptIndexes(tbl, stmt.Commands),
 		addsColumn: slices.ContainsFunc(stmt.Commands, func(cmd *nodes.AlterTableCmd) bool {
-			return cmd != nil && cmd.Type == nodes.ATAddColumn
+			return cmd != nil && cmd.Type == nodes.ATAddColumn &&
+				slices.ContainsFunc(append([]*nodes.ColumnDef{cmd.Column}, cmd.Columns...), func(def *nodes.ColumnDef) bool {
+					return def != nil && !skippedColumns[def]
+				})
 		}),
 		keepsFKs:       keepsForeignKeys(alterLeavesEngine(tbl, stmt.Commands)),
 		origDBName:     origDBName,

@@ -58,14 +58,8 @@ func namedPartitionColumns(pc *nodes.PartitionClause) (cols []string, followsPri
 	default:
 		add(exprColumnNames(pc.Expr))
 	}
-	switch {
-	case len(pc.SubPartColumns) > 0:
-		add(pc.SubPartColumns)
-	case pc.SubPartType == nodes.PartitionKey:
-		followsPrimaryKey = true
-	case pc.SubPartExpr != nil:
-		add(exprColumnNames(pc.SubPartExpr))
-	}
+	add(pc.SubPartColumns)
+	add(exprColumnNames(pc.SubPartExpr))
 	return cols, followsPrimaryKey
 }
 
