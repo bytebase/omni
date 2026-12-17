@@ -4,27 +4,15 @@
 // database's schemas into omni/metadata, and runs interactive queries and
 // change scripts.
 //
-// # Unverified against an account
+// # Recorded from an account
 //
-// No test in this package has ever asked a Snowflake account. The package is a
-// port of Bytebase's backend/plugin/db/snowflake, whose tests reached only a
-// private key decoder and the DSN builder, and Snowflake has no image omni can
-// start in a container: every answer the sync, query, execute and dump paths
-// expect here was written from that driver and from Snowflake's documentation,
-// and none was recorded. There are no tapes, no sync goldens and no dump
-// fixture beside this package, because nothing here can produce one. VERIFY.md
-// holds the recording plan: the account or trial instance to pin, the tests to
-// record in what order, and the parity harness that holds this package to the
-// driver it replaces cell by cell. Treat a behavior this package states as
-// unconfirmed until that recording lands.
-//
-// Its tests therefore cover only what needs no account: the client
-// configuration built from a driver.Config, the private key decoder, the
-// statement classification wiring, the value conversions and the dump's text
-// transforms. Everything else is behind an environment gate and skips naming
-// it: the live tests read SNOWFLAKE_DSN, falling back to the SNOWFLAKE_COMPAT_DSN
-// the compatibility work already names, and both must point at one dedicated
-// scratch account, because those tests create objects and write.
+// The sync, query, execute and dump paths replay tapes recorded on 2026-12-17
+// from a scratch account running Snowflake 10.44.101, from the corpus in
+// testdata/corpus.sql. Snowflake has no image omni can start, so a replay reaches
+// no account and a recording (OMNI_RECORD=1) reads SNOWFLAKE_DSN. The instance
+// sync passed against that account and has no tape, because its answer names the
+// account's users. VERIFY.md records what the account showed and how to record
+// again.
 //
 // # What it implements
 //
@@ -37,8 +25,8 @@
 // with the statements that would recreate the database or its default PUBLIC
 // schema and the database qualifier taken out, and ignores the metadata it is
 // given. It needs no snowflake/catalog, and omni has none: a metadata-rendered
-// dump would need a DDL renderer for a synced snapshot. VERIFY.md records what
-// GET_DDL states before the transforms are trusted.
+// dump would need a DDL renderer for a synced snapshot. testdata/dump holds what
+// the corpus dumps as.
 //
 // # The connection
 //
@@ -60,7 +48,9 @@
 //
 // Options.Region, Options.Warehouse and Options.Role are the account's region
 // and the session's warehouse and role. Config.Params are passed to gosnowflake
-// as its own connection parameters, such as timestamp_output_format.
+// as its own connection parameters, such as timestamp_output_format. The driver
+// sets CLIENT_PREFETCH_THREADS and CLIENT_RESULT_CHUNK_SIZE when Params does
+// not, which bounds the memory a large result takes.
 //
 // Config.TLS supplies the TLS settings for the endpoint and makes the driver
 // build the HTTP transport the client uses; it is called once, with the
@@ -116,7 +106,10 @@
 // under the same default transaction mode this driver defaults to.
 // ExecuteOptions.Isolation does nothing: Snowflake has no SET TRANSACTION and
 // Bytebase's driver never asked for one. ExecuteOptions.MaxRetries does nothing:
-// the driver never retried a failed script.
+// the driver never retried a failed script. Execute sets no schema, as Bytebase's
+// did not: a login that names a database has no current schema, so a script that
+// creates an unqualified name fails unless it runs USE SCHEMA or its user has a
+// default namespace.
 //
 // A statement's error is the client's own, gosnowflake's
 // *gosnowflake.SnowflakeError, which carries the server's error number and SQL
@@ -199,7 +192,7 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 // in front of it. Config.Database is written as a quoted identifier so a
 // database whose name holds a lower-case letter is the one the caller named.
 // A private key in Options makes the login a key-pair one and the password
-// unused. Params go to the client untouched.
+// unused. Params go to the client untouched, beside the ones sessionParams adds.
 func snowConfig(cfg driver.Config) (*gosnowflake.Config, error) {
 	opts, err := driver.OptionsOf[Options](cfg)
 	if err != nil {
@@ -253,14 +246,7 @@ func snowConfig(cfg driver.Config) (*gosnowflake.Config, error) {
 	} else {
 		config.Password = cfg.Password
 	}
-	params := make(map[string]*string, len(cfg.Params))
-	for key, value := range cfg.Params {
-		value := value
-		params[key] = &value
-	}
-	if len(params) > 0 {
-		config.Params = params
-	}
+	config.Params = sessionParams(cfg.Params)
 
 	if cfg.Dial != nil || cfg.TLS != nil {
 		// The client takes a transport, not a dialer: the caller's connection
@@ -286,6 +272,36 @@ func snowConfig(cfg driver.Config) (*gosnowflake.Config, error) {
 		config.Transporter = transport
 	}
 	return config, nil
+}
+
+// resultParams bound the memory a result takes while it is read. The client
+// decodes result chunks ahead of the reader and holds them, ten by default, and
+// Snowflake makes a result's later chunks larger, up to 160 MB each: reading 6
+// million short rows held 1 GiB. One chunk ahead, at the smallest size the
+// server allows, holds about 100 MiB however many rows follow, and reads as
+// fast.
+//
+// https://docs.snowflake.com/en/sql-reference/parameters#client-result-chunk-size
+var resultParams = map[string]string{
+	"CLIENT_PREFETCH_THREADS":  "1",
+	"CLIENT_RESULT_CHUNK_SIZE": "48",
+}
+
+// sessionParams are the session parameters a login sets: the caller's, and
+// resultParams where the caller names none. A parameter's name has no case.
+func sessionParams(callers map[string]string) map[string]*string {
+	params := make(map[string]*string, len(callers)+len(resultParams))
+	named := make(map[string]bool, len(callers))
+	for key, value := range callers {
+		params[key] = &value
+		named[strings.ToUpper(key)] = true
+	}
+	for key, value := range resultParams {
+		if !named[key] {
+			params[key] = &value
+		}
+	}
+	return params
 }
 
 // splitAccountHost splits Config.Host into the account and, when the account

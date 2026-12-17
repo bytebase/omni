@@ -60,7 +60,8 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 
 // QueryStream runs script as Query does and streams its rows into stream
 // without materializing Result.Rows. The client downloads a result in chunks
-// and holds the few it has fetched ahead of the reader.
+// and holds the ones it has fetched ahead of the reader, which resultParams
+// bounds.
 func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	segments, err := snowflakeanalysis.Engine.Split(script)
 	if err != nil {

@@ -17,8 +17,7 @@ import (
 //
 // It is a server-DDL dump, so it ignores the metadata it is given: an edited or
 // narrowed snapshot changes nothing in what is written. Bytebase's Snowflake
-// dump was the same call and the same four transforms; VERIFY.md records what
-// GET_DDL states for a pinned database before they are trusted.
+// dump was the same call and the same four transforms.
 func (d *Driver) Dump(ctx context.Context, out io.Writer, _ *metadatapb.DatabaseSchemaMetadata) error {
 	query := fmt.Sprintf("SELECT GET_DDL('DATABASE', %s, TRUE)", sqlLiteral(quoteIdent(d.databaseName)))
 	var definition string

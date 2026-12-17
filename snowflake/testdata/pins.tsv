@@ -2,5 +2,8 @@
 # the Syntax blocks of the pages its image (the command index) lists, their
 # SHA-256 as snowflake/parser/cmd/docsgrammar reads them, and the date they
 # were read, which is the pin's source tag.
+# driver records snowflake/driver's tapes on a scratch account: its release, and
+# the SHA-256 of SELECT CURRENT_VERSION()'s answer.
 # columns: role, image, digest, source tag
 default	https://docs.snowflake.com/en/sql-reference/sql-all	sha256:9c6ceb51048d241b559f5412c9e28a6f7b3abe96d417c0bc248c0d60a34ac529	2026-11-18
+driver	snowflake:10.44.101	sha256:cf1763077b9417053bf6b822532d55eaff4ff21199cb3d89c5801ed0883ece12	2026-12-17

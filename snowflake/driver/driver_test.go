@@ -8,6 +8,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/pem"
+	"maps"
 	"net"
 	"net/http"
 	"strings"
@@ -219,6 +220,37 @@ func TestEndpointHost(t *testing.T) {
 		t.Run(tc.account+"/"+tc.region, func(t *testing.T) {
 			if got := endpointHost(tc.account, tc.region); got != tc.want {
 				t.Errorf("endpointHost(%q, %q) = %q, want %q", tc.account, tc.region, got, tc.want)
+			}
+		})
+	}
+}
+
+// TestSnowConfigBoundsAResultsMemory holds that a login asks for the result
+// chunks sessionParams bounds, and that a caller's own setting stands.
+func TestSnowConfigBoundsAResultsMemory(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		params map[string]string
+		want   map[string]string
+	}{
+		{name: "by default", want: map[string]string{"CLIENT_PREFETCH_THREADS": "1", "CLIENT_RESULT_CHUNK_SIZE": "48"}},
+		{
+			name:   "the caller's setting stands, whatever its case",
+			params: map[string]string{"client_prefetch_threads": "4"},
+			want:   map[string]string{"client_prefetch_threads": "4", "CLIENT_RESULT_CHUNK_SIZE": "48"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			config, err := snowConfig(driver.Config{Host: "xy12345", User: "u", Password: "p", Params: tc.params})
+			if err != nil {
+				t.Fatalf("snowConfig: %v", err)
+			}
+			got := map[string]string{}
+			for name, value := range config.Params {
+				got[name] = *value
+			}
+			if !maps.Equal(got, tc.want) {
+				t.Errorf("Params = %v, want %v", got, tc.want)
 			}
 		})
 	}
