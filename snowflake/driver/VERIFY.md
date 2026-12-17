@@ -1,32 +1,45 @@
 # Verifying snowflake/driver
 
-`snowflake/driver` is a port, not a driver anybody has seen work. This file is
-what turns an account into a day of recording instead of a week of porting: it
-lists what is missing, the account to pin, the tests to record in order, the
-parity harness that holds this package to Bytebase's, and what to do when one of
-them disagrees.
+`snowflake/driver` was recorded from a scratch account on 2026-12-17. This file
+says what that found, what is still unverified, and how to record again.
 
-Nothing in this plan runs in CI. Snowflake has no image omni can start: the
-service is proprietary, a trial instance dies after its credit runs out, and no
-stand-in answers `ACCOUNT_USAGE`, `SHOW SHARES`, `SHOW STREAMS`, `GET_DDL` or
-`CURRENT_VERSION()` — the five statements this package's sync and dump are made
-of. That is why the parser is judged by the docs and why this package's tests
-skip.
+Snowflake has no image omni can start, so CI replays tapes and reaches no account.
+
+## What the recording found (2026-12-17)
+
+Recorded on `Snowflake 10.44.101` through a key-pair login, the first time the
+package asked an account.
+
+- **A streamed result's memory grew with its rows.** gosnowflake decodes ten
+  result chunks ahead of the reader, and Snowflake makes later chunks larger: 6
+  million short rows held 1 GiB. The driver now asks for one chunk ahead
+  (`CLIENT_PREFETCH_THREADS`) of at most 48 MB (`CLIENT_RESULT_CHUNK_SIZE`), which
+  held 98 MiB for 6 million rows and 112 MiB for 20 million, at the same speed.
+- **A query that returns a `VECTOR` column fails** with `decoding arrow chunk:
+  unsupported data type`. The client cannot decode one, in v2.3.0 or v2.4.1.
+- **`Execute` has no current schema.** A login that names a database and no schema
+  leaves `CURRENT_SCHEMA()` NULL, so `CREATE TABLE t` fails with `090106`.
+  Bytebase's driver behaved the same; `Session.Query` runs `USE SCHEMA` first.
+- **`GET_DDL` does not state a script ordered to restore.** Schemas come
+  in name order, so `APP.FACTS` precedes the `PUBLIC.LOOKUP` its foreign key
+  references; the reference keeps the database's name; and a stream names its
+  table unqualified. `testdata/dump/OMNI_RECORD.sql` holds the text.
+- **A synced `TIMESTAMP_NTZ(3)` column reads `TIMESTAMP_NTZ`**: the sync does not
+  read `DATETIME_PRECISION`.
+- An interval reads as its count of months (`INTERVAL '1-2' YEAR TO MONTH` is
+  `14`), and a `GEOGRAPHY` as GeoJSON under the type name `OBJECT`.
 
 ## What is here, and what is missing
 
 | capability | state |
 | --- | --- |
-| `SyncInstance` (version, databases, users) | ported from `backend/plugin/db/snowflake`, needs an account |
-| `SyncDatabase` (schemas, tables, views, streams, tasks) | ported, needs an account |
-| `Session.Query` (decode, limit, explain, `MaxResultBytes`, `USE SCHEMA`) | ported, needs an account |
-| `Execute` (one transaction, autocommit) | ported, needs an account |
-| `Dump` (the server's own `GET_DDL`) | ported, needs an account |
+| `SyncDatabase` (schemas, tables, views, streams, tasks) | recorded, with a golden in `testdata/sync` |
+| `Session.Query` (value kinds, limit, explain, streaming) | recorded |
+| `Execute` (one transaction, its rollback) | recorded |
+| `Dump` (the server's own `GET_DDL`) | recorded, with a golden in `testdata/dump` |
+| `SyncInstance` (version, databases, users) | passes live (`TestLiveSyncInstance`); **no tape**, because the answer names the account's users |
+| an inbound share left out of the database list | **unverified**: it needs a second account |
 | `CountAffectedRows` | **not implemented**: Snowflake's `EXPLAIN` states operations and no cardinality, and Bytebase's driver never answered one |
-| tapes (`testdata/tapes`) | **none**: nothing has been recorded |
-| sync goldens (`testdata/sync`) | **none**: same reason |
-| `driver` row in `snowflake/testdata/pins.tsv` | **none**: no account to pin yet |
-| live tests (`live_test.go`) | written, never run; skip without `SNOWFLAKE_DSN` |
 
 The unit tests that do run cover the client configuration built from a
 `driver.Config`, the private key decoder, statement classification,
@@ -55,10 +68,10 @@ write the release into the pin row in Step 3.
 
 The account must provide, and a recording fails without them:
 
-**A login.** `OMNI_RECORD`, with a password (the live tests read a DSN, so a
-key-pair login is unit-tested only) and a default warehouse and role. MFA must be
-off for this user, or the login fails before any statement. A network policy must
-admit the recording host.
+**A login.** `OMNI_RECORD`, created with `TYPE = SERVICE` and an
+`RSA_PUBLIC_KEY`, and a default warehouse and role. A password login fails where
+the account requires MFA, and a programmatic access token fails until the account
+has a network policy; a key pair needs neither.
 
 **Privileges.** A role `OMNI_ROLE` with:
 
@@ -91,7 +104,7 @@ so a replay reads as the same instant.
 Two environment variables reach the account. Use the same one for both:
 
 ```bash
-export SNOWFLAKE_DSN='OMNI_RECORD:PASSWORD@<account>/OMNI_RECORD?warehouse=OMNI_WH&role=OMNI_ROLE'
+export SNOWFLAKE_DSN='OMNI_RECORD@<account>/OMNI_RECORD?warehouse=OMNI_WH&role=OMNI_ROLE&authenticator=SNOWFLAKE_JWT&privateKey=<PKCS#8 DER in URL-safe base64>'
 export SNOWFLAKE_COMPAT_DSN="$SNOWFLAKE_DSN"
 ```
 
@@ -107,7 +120,7 @@ not what Step 1 promised:
 go test ./snowflake/driver/ -run '^TestLive' -count=1 -v
 ```
 
-Each of the five must pass before anything is recorded. A failure here is the
+They must pass before anything is recorded. A failure here is the
 account, not the driver: `SyncInstance` failing names the `ACCOUNT_USAGE` grant,
 `Dump` failing names the database, and `Ping` failing is the login, the network
 policy or MFA. `TestLiveSyncDatabaseShare` is the sixth: it passes where the
@@ -119,33 +132,8 @@ account consumes a share, and skips naming the second account it needs when
 Load one corpus into the scratch database before recording, because the sync
 reads whatever is there and a tape of an empty database pins nothing:
 
-```sql
-CREATE SCHEMA APP;
-
-CREATE TABLE PUBLIC.LOOKUP (
-  ID NUMBER(38,0) NOT NULL,
-  LABEL VARCHAR(20) NOT NULL DEFAULT 'x',
-  constraint LOOKUP_PK primary key (ID)
-);
-COMMENT ON TABLE PUBLIC.LOOKUP IS 'a synced comment';
-COMMENT ON COLUMN PUBLIC.LOOKUP.LABEL IS 'a column comment';
-
-CREATE TABLE APP.FACTS (
-  ID NUMBER(38,0) NOT NULL,
-  LOOKUP_ID NUMBER(38,0),
-  AMOUNT NUMBER(12,2),
-  FLAG BOOLEAN,
-  SEEN TIMESTAMP_NTZ(3),
-  NOTES VARCHAR(80),
-  constraint FACTS_PK primary key (ID),
-  constraint FACTS_FK foreign key (LOOKUP_ID) references PUBLIC.LOOKUP (ID)
-);
-
-CREATE VIEW APP.RECENT AS SELECT ID, AMOUNT FROM APP.FACTS WHERE SEEN > '2026-01-01';
-
-CREATE STREAM APP.FACTS_STREAM ON TABLE APP.FACTS;
-CREATE TASK APP.FACTS_TASK WAREHOUSE = OMNI_WH SCHEDULE = '60 MINUTE'
-  AS INSERT INTO APP.FACTS (ID) SELECT 1;
+```bash
+snowsql -c omni_record -o exit_on_error=true -f snowflake/driver/testdata/corpus.sql
 ```
 
 The stream and the task are what make the two `GET_DDL` reads in the sync
@@ -164,86 +152,33 @@ share.
 
 ## Step 3 — the pin row
 
-`snowflake/testdata/pins.tsv` holds `role, image, digest, source tag`. The
-grammar keeps role `default`; add a second row for the account:
-
-```
-# columns: role, image, digest, source tag
-driver	snowflake:9.12.1	sha256:<SHA-256 of CURRENT_VERSION()'s answer>	2026-11-17
-```
-
-There is no image and no digest to hold, so the digest column holds the SHA-256 of
-the recorded `SELECT CURRENT_VERSION()` answer. That is the same idea as the
-grammar's `docs` row: the pin is whatever the answers were recorded from, and an
-account of another release fails the pin instead of quietly replaying. Decide the
-spelling in the recording PR; nothing here depends on the format today.
-
-The pin row says nothing about the account name, the region, the login or the
-warehouse. Those stay in `SNOWFLAKE_DSN`: they are where the account is, not what
-it answered.
+The `driver` row of `snowflake/testdata/pins.tsv` names the release and the
+SHA-256 of `SELECT CURRENT_VERSION()`'s answer. An account of another release is
+refused, so move the row and record every tape. The account's name, region and
+login are never part of a pin.
 
 ## Step 4 — the tape harness
 
-Tapes need somewhere to record through. Add `snowflake/internal/testcontainer`,
-owned by this engine (omni keeps no helper shared across engines), modeled on
-`oracle/internal/testcontainer` and `pg/internal/testcontainer`:
+`snowflake/internal/testcontainer` records the `database/sql` calls through
+`SNOWFLAKE_DSN`, and fails without it. The login happens below what it records, so
+no credential enters a tape; a `*gosnowflake.SnowflakeError` keeps its number, SQL
+state and message and leaves out the query ID, which is the account's own for each
+run.
 
-- `container.go`:
-  `var server = &tape.Server{Pins: Pins, Live: live, Codec: Codec{}}`;
-  `func Open(t testing.TB) *sql.DB { return tape.Open(t, server, Driver) }`;
-  `Pins` is `snowflake/testdata/pins.tsv` resolved from `runtime.Caller`, and
-  `const Driver = "driver"` names the row Step 3 adds, as `cassandra`,
-  `elasticsearch` and `redis` each name theirs.
-  `live` reads `SNOWFLAKE_DSN`, opens `sql.OpenDB(gosnowflake.NewConnector(...))`
-  from the same `driver.Config` the package's `liveConfig` builds, and **fails**
-  when the variable is unset — a recording without an account must not skip, or
-  `OMNI_RECORD=1` would write an empty tape and call it a pass.
-  `Codec` encodes and decodes `*gosnowflake.SnowflakeError`: its number, SQL
-  state, message and query ID, so a replayed test's `errors.As` finds the same
-  type with the same fields. The query ID is a value the account makes up, so the
-  codec writes a stand-in for it, as DynamoDB's codec does for its `RequestID`.
-- `main_test.go`: `func TestMain(m *testing.M) { os.Exit(tape.Main(m)) }`.
-- `container_test.go`: a codec round-trip of a `SnowflakeError` with and without
-  a SQL state, and a test that `Open` caps the pool at one connection (the tape
-  holds one session).
+## Step 5 — record
 
-Then turn `live_test.go`'s scenarios into recorded tests that call
-`testcontainer.Open(t)` and build their driver with
-`&Driver{db: testcontainer.Open(t), databaseName: ...}`, exactly as
-`pg/driver/query_test.go` opens its driver. The login is not on a tape: the tape
-records `database/sql` calls, so the client's REST login happens only when a
-recording opens the connection. A replay never authenticates, which is why a tape
-can be committed at all.
-
-## Step 5 — record, in this order
-
-Sync first: it is the read-only half and the half Bytebase never tested. Then the
-reads, then the writes, then the dump.
-
-| order | test | what it records |
-| --- | --- | --- |
-| 1 | `TestSyncDatabase` | `SHOW SHARES`, `INFORMATION_SCHEMA.DATABASES`, `SCHEMATA`, `COLUMNS`, `TABLES`, `VIEWS`, `SHOW STREAMS`, `SHOW TASKS` and the two `GET_DDL` reads |
-| 2 | `TestSyncInstance` | `CURRENT_VERSION()`, `ACCOUNT_USAGE.USERS`, `GRANTS_TO_USERS`, the database list, and the excluded system schemas |
-| 3 | `TestQuery` | statement classification (SELECT/SHOW/DESCRIBE/EXPLAIN vs commands), every value kind, the LIMIT rewrite and its wrapper, the EXPLAIN rows and `Plan`, `MaxResultBytes` truncation, `QueryOptions.Schema`'s `USE SCHEMA`, error halting |
-| 4 | `TestExecute` | one transaction with its BEGIN/COMMIT, the rollback of a failing script, autocommit leaving earlier statements committed; the fixture is a table the database keeps, because a temporary table lives in the session Execute ends |
-| 5 | `TestDump` | `GET_DDL('DATABASE', ...)` and the four transforms |
-| 6 | `TestSyncDatabaseShare` | the inbound-share branch, on a database shared in from a second account |
-
-Recording commands, one test at a time so a failure is attributable. The table
-names each test by what it records, which is the name it takes once it replays a
-tape; `live_test.go` holds `TestLiveSyncDatabase`, `TestLiveSyncInstance`,
-`TestLiveQuery`, `TestLiveExecute`, `TestLiveDump` and
-`TestLiveSyncDatabaseShare` today, so the commands below name those and step 4's
-conversion renames them. They name the tests that exist: a `-run` pattern that
-matches nothing exits 0 and records nothing, which reads as a pass.
+| test | what it records |
+| --- | --- |
+| `TestSyncDatabase` | `SHOW SHARES`, `INFORMATION_SCHEMA`, `SHOW STREAMS`, `SHOW TASKS` and the two `GET_DDL` reads |
+| `TestQuery` | a query, the limit rewrite, a command, a plan and a refused statement |
+| `TestQueryValueKinds` | the answer for a value of each type |
+| `TestQueryStreamOverBatchSize`, `TestQueryStreamCallbackAbort` | a result of three batches, and a call that stops in the first |
+| `TestExecute` | one transaction, and the rollback of a failing script |
+| `TestDump` | `GET_DDL('DATABASE', ...)` and the four transforms |
 
 ```bash
-OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" go test ./snowflake/driver/ -run '^TestLiveSyncDatabase$' -count=1 -v
-OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" go test ./snowflake/driver/ -run '^TestLiveSyncInstance$' -count=1 -v
-OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" go test ./snowflake/driver/ -run '^TestLiveQuery$' -count=1 -v
-OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" go test ./snowflake/driver/ -run '^TestLiveExecute$' -count=1 -v
-OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" go test ./snowflake/driver/ -run '^TestLiveDump$' -count=1 -v
-OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" go test ./snowflake/driver/ -run '^TestLiveSyncDatabaseShare$' -count=1 -v
+OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" go test ./snowflake/driver/ -run '^Test(Sync|Query|Execute|Dump)' -count=1 -v
+SNOWFLAKE_DSN="$SNOWFLAKE_DSN" go test ./snowflake/driver/ -run '^TestLive' -count=1 -v
 ```
 
 Then record everything twice and require byte-identical tapes. Two runs of one
@@ -252,9 +187,9 @@ the tapes but not in a protojson golden, so compare the sync goldens as protos:
 
 ```bash
 go test -c -o /tmp/snowflake-driver.test ./snowflake/driver/
-OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" /tmp/snowflake-driver.test -test.count=1
+(cd snowflake/driver && OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" /tmp/snowflake-driver.test -test.run '^Test(Sync|Query|Execute|Dump)' -test.count=1)
 sha256sum snowflake/driver/testdata/tapes/*.tape > /tmp/snowflake-tapes.a
-OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" /tmp/snowflake-driver.test -test.count=1
+(cd snowflake/driver && OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" /tmp/snowflake-driver.test -test.run '^Test(Sync|Query|Execute|Dump)' -test.count=1)
 sha256sum snowflake/driver/testdata/tapes/*.tape | diff /tmp/snowflake-tapes.a -
 ```
 
@@ -279,40 +214,12 @@ Snowflake-specific hazards:
   wrote them. That is what makes the dump worth recording and what makes its
   golden a *server* answer rather than omni's opinion.
 
-## Step 6 — the sync goldens
+## Step 6 — the goldens
 
-After the tapes, commit `snowflake/driver/testdata/sync/<database>.json`: the
-protojson of `SyncDatabase`'s output, compared with `proto.Equal` in the test
-rather than byte-for-byte, because protojson spacing moves between builds. One
-golden per database kind: the corpus database, and the shared one if Step 2
-produced it. `SyncInstance`'s golden is beside it, holding the version, the
-database names in sorted order and the users with their roles.
-
-## Step 7 — the dump
-
-`Dump` is a server-DDL dump: it writes `GET_DDL('DATABASE', ...)` with four
-passages taken out — the `CREATE DATABASE` it opens with, the default `PUBLIC`
-schema's `CREATE`, the database qualifier on a `CREATE` line, and `or replace`.
-`omni` has no `snowflake/catalog` and no metadata→DDL renderer, and this dump
-needs neither.
-
-Two things the recording settles, both visible in the golden:
-
-1. **The shape of the answer.** The transforms assume `GET_DDL` opens with the
-   `CREATE DATABASE` statement, writes a blank line, then the `PUBLIC` schema,
-   and states every object's `CREATE` on a line of its own. If the release writes
-   it differently, the golden holds `create or replace` or a database qualifier
-   and the transforms are wrong; fix them against the recorded text.
-2. **The qualifier inside a statement's body.** Only a `CREATE` statement's own
-   head is unqualified, so a foreign key's `REFERENCES OMNI_RECORD.PUBLIC.LOOKUP`
-   keeps the database name, as it did in Bytebase's driver. Whether such a script
-   restores into the same database is what the recorded text shows; if it does
-   not, the transform needs to unqualify a body line too, and that is a change to
-   make against the recording rather than a guess.
-
-`TestDump` records the answer; `TestDumpRestores` (dump, execute into a second
-database, dump again, require the same text) is worth adding on the day, because
-it is the only test that says the script is executable.
+A recording writes `testdata/sync/<database>.json`, the protojson of
+`SyncDatabase`'s output, compared with `proto.Equal` because protojson's spacing
+moves between builds, and `testdata/dump/<database>.sql`, the dump after its
+transforms. Read both diffs: a change there is a change in what a customer sees.
 
 ## Step 8 — the parity harness
 
@@ -408,17 +315,6 @@ means the harness is comparing something narrower than the driver does.
   re-record. A tape recorded inside the lag pins a shorter user list, and the next
   recording will disagree with it.
 
-## Step 10 — after the recording lands
-
-- `docs/engine-test-matrix.md`: the `snowflake` row says "no server" today; it
-  becomes the pinned release, and the tapes, the sync goldens and the parity
-  result are named there.
-- The package doc's "Unverified against an account" section is deleted, not
-  softened, in the PR that records.
-- `AGENTS.md`'s list of engines whose tests replay a tape gains `snowflake`, and
-  the sentence that names `SNOWFLAKE_COMPAT_DSN` gains `snowflake/driver`'s live
-  tests.
-
 ## Differences from Bytebase's driver, each to confirm on an account
 
 | difference | why |
@@ -446,13 +342,3 @@ means the harness is comparing something narrower than the driver does.
 | a private key is `Options.PrivateKey` with its passphrase beside it, not a data source field | the contract carries engine-specific settings in the engine's `Options`, as `cosmosdb/driver` does for credentials |
 | a caller's `Dial` or `TLS` is installed as the client's HTTP transport | gosnowflake takes a transport rather than a dialer; through one, it checks no certificate revocation, so OCSP fail-open applies only when this driver builds the transport |
 | a missing database is `driver.ErrNotFound`; Bytebase wrapped its own `NotFound` error | the contract's error, which `errors.Is` reads |
-
-## What would unblock it
-
-An account: a Snowflake trial or a dedicated account with `SNOWFLAKE_DSN` set,
-`GRANT IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE` for the login, and one scratch
-database. The recordings above are about a day; everything else in this package is
-already written and gated. If no account is going to exist, the alternative is to
-drop Snowflake from the first wave and leave `backend/plugin/db/snowflake` where
-it is — it has run against real accounts, which is more than this package can
-claim.

@@ -1,0 +1,125 @@
+{
+  "name": "OMNI_RECORD",
+  "schemas": [
+    {
+      "name": "APP",
+      "tables": [
+        {
+          "name": "FACTS",
+          "columns": [
+            {
+              "name": "ID",
+              "position": 1,
+              "type": "NUMBER(38,0)"
+            },
+            {
+              "name": "LOOKUP_ID",
+              "position": 2,
+              "nullable": true,
+              "type": "NUMBER(38,0)"
+            },
+            {
+              "name": "AMOUNT",
+              "position": 3,
+              "nullable": true,
+              "type": "NUMBER(12,2)"
+            },
+            {
+              "name": "FLAG",
+              "position": 4,
+              "nullable": true,
+              "type": "BOOLEAN"
+            },
+            {
+              "name": "SEEN",
+              "position": 5,
+              "nullable": true,
+              "type": "TIMESTAMP_NTZ"
+            },
+            {
+              "name": "NOTES",
+              "position": 6,
+              "nullable": true,
+              "type": "TEXT(80)"
+            }
+          ]
+        }
+      ],
+      "views": [
+        {
+          "name": "RECENT",
+          "definition": "\n\nCREATE VIEW APP.RECENT AS SELECT ID, AMOUNT FROM APP.FACTS WHERE SEEN > '2026-01-01';",
+          "dependencyColumns": [
+            {
+              "schema": "APP",
+              "table": "RECENT",
+              "column": "ID"
+            },
+            {
+              "schema": "APP",
+              "table": "RECENT",
+              "column": "AMOUNT"
+            }
+          ],
+          "columns": [
+            {
+              "name": "ID",
+              "position": 1,
+              "type": "NUMBER(38,0)"
+            },
+            {
+              "name": "AMOUNT",
+              "position": 2,
+              "nullable": true,
+              "type": "NUMBER(12,2)"
+            }
+          ]
+        }
+      ],
+      "streams": [
+        {
+          "name": "FACTS_STREAM",
+          "tableName": "OMNI_RECORD.APP.FACTS",
+          "owner": "OMNI_ROLE",
+          "type": "TYPE_DELTA",
+          "mode": "MODE_DEFAULT",
+          "definition": "create or replace stream OMNI_RECORD.APP.FACTS_STREAM on table FACTS;"
+        }
+      ],
+      "tasks": [
+        {
+          "name": "FACTS_TASK",
+          "id": "01c91fe1-cec9-af5c-0000-00000000263e",
+          "owner": "OMNI_ROLE",
+          "warehouse": "OMNI_WH",
+          "schedule": "60 MINUTE",
+          "state": "STATE_SUSPENDED",
+          "definition": "create or replace task OMNI_RECORD.APP.FACTS_TASK\n\twarehouse=OMNI_WH\n\tschedule='60 MINUTE'\n\tas INSERT INTO APP.FACTS (ID) SELECT 1;"
+        }
+      ]
+    },
+    {
+      "name": "PUBLIC",
+      "tables": [
+        {
+          "name": "LOOKUP",
+          "columns": [
+            {
+              "name": "ID",
+              "position": 1,
+              "type": "NUMBER(38,0)"
+            },
+            {
+              "name": "LABEL",
+              "position": 2,
+              "default": "'x'",
+              "type": "TEXT(20)",
+              "comment": "a column comment"
+            }
+          ],
+          "comment": "a synced comment"
+        }
+      ]
+    }
+  ]
+}
