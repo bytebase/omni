@@ -1,6 +1,7 @@
 package driver
 
 import (
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -16,8 +17,13 @@ import (
 // no service.
 func openTape(t *testing.T) *Driver {
 	t.Helper()
+	client := testcontainer.Open(t)
 	return &Driver{
-		client:      testcontainer.Open(t),
+		client: client,
+		// The tape answers for cloud storage too.
+		storage: &storage{transport: func(string) (http.RoundTripper, error) {
+			return client.Config.HTTPTransport, nil
+		}},
 		warehouseID: testcontainer.WarehouseID,
 		catalog:     testcontainer.Catalog,
 	}

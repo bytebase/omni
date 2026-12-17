@@ -189,14 +189,19 @@ func (s *storage) fetch(ctx context.Context, link dbsql.ExternalLink) ([][]strin
 	return rows, nil
 }
 
-// storageErrorCode reads the code of the XML error S3, Azure and GCS answer,
-// such as " AccessDenied". The rest of the body may repeat the request's
-// credentials.
+// storageErrorCode reads the code of a storage's error, such as
+// " AccessDenied": XML from S3, Azure and GCS, JSON from the storage Databricks
+// manages. The rest of the body may repeat the request's credentials.
 func storageErrorCode(body io.Reader) string {
-	var failure struct {
-		Code string `xml:"Code"`
+	text, err := io.ReadAll(io.LimitReader(body, 64<<10))
+	if err != nil {
+		return ""
 	}
-	if err := xml.NewDecoder(io.LimitReader(body, 64<<10)).Decode(&failure); err != nil || failure.Code == "" {
+	var failure struct {
+		XMLName xml.Name `json:"-"`
+		Code    string   `json:"error_code" xml:"Code"`
+	}
+	if json.Unmarshal(text, &failure) != nil && xml.Unmarshal(text, &failure) != nil || failure.Code == "" {
 		return ""
 	}
 	return " " + failure.Code

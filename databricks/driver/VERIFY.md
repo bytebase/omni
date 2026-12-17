@@ -24,10 +24,10 @@ grammar corpus to judge.
 | `SyncInstance` (SQL version, catalog names) | verified on the pinned workspace |
 | `SyncDatabase` (schemas, tables, views, materialized views, external tables) | verified on the pinned workspace |
 | `Session.Query` (types, NULL, limit, explain, `MaxResultBytes`) | verified on the pinned workspace |
-| a result over 25 MiB (`EXTERNAL_LINKS`) | **not verified on a workspace**: unit tests over a fake one (`external_test.go`); `TestLiveQueryOverInlineLimit` is the live check, and no tape holds it |
+| a result over 25 MiB (`EXTERNAL_LINKS`) | verified on the pinned workspace on 2026-12-17: 40,000 rows in two chunks of 25 MB and 15 MB, with 30 MiB of live heap added |
 | `Execute` (statement by statement, no transaction control) | verified on the pinned workspace |
 | `Dump` (`SHOW CREATE TABLE` for every object) | verified on the pinned workspace |
-| tapes (`testdata/tapes`) | eight, recorded from the pinned workspace (`TestQueryStreamOverBatchSize` and `TestQueryStreamCallbackAbort` on 2026-12-17); replay without credentials |
+| tapes (`testdata/tapes`) | nine, recorded from the pinned workspace (`TestQueryStreamOverBatchSize`, `TestQueryStreamCallbackAbort` and `TestQueryStreamOverInlineLimit` on 2026-12-17); replay without credentials |
 | sync goldens (`testdata/sync`) | `workspace.json`, compared with `proto.Equal` |
 | `driver` row in `databricks/testdata/pins.tsv` | workspace host, SQL release, warehouse ID and catalog |
 | live tests (`live_test.go`) | run against the workspace; skip without `DATABRICKS_DSN` |
@@ -175,10 +175,10 @@ The request/answer tape must narrow what the service makes up:
   materialized view's own `SHOW CREATE TABLE`, so the tape carries that answer.
 - A plan's expression IDs (`n#20318`) move between runs; the harness replaces
   them with `#0`.
-- An `EXTERNAL_LINKS` answer is not recorded yet, and the narrowing drops its
-  links. A recording of one must replace each `external_link` with a numbered
-  stand-in before the tape holds it, send the real one from the live side only,
-  and leave `http_headers` out: a presigned URL is a credential.
+- A presigned URL is a credential. The harness replaces each `external_link`
+  with a numbered stand-in under `storage.invalid` before the driver or the tape
+  sees it, drops `http_headers`, and sends the real ones from the live side
+  only. The download's body is held compressed.
 - Listing order is not stable. The driver sorts catalogs, schemas, tables,
   columns and dependencies; a replay must not depend on the service's order.
 

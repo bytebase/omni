@@ -214,6 +214,27 @@ func TestExternalStreamReadsAChunkAtATime(t *testing.T) {
 	}
 }
 
+// TestQueryStreamOverInlineLimit streams 40 MB from the warehouse, which fails
+// INLINE and takes two chunks of cloud storage.
+func TestQueryStreamOverInlineLimit(t *testing.T) {
+	ctx := context.Background()
+	session, err := openTape(t).Session(ctx)
+	require.NoError(t, err)
+	stream := &streamRecorder{}
+	require.NoError(t, driver.QueryStream(ctx, session, "SELECT id, repeat('x', 1000) AS s FROM range(0, 40000) ORDER BY id", driver.QueryOptions{}, stream))
+	require.Len(t, stream.ends, 1)
+	require.NoError(t, stream.ends[0].Err)
+	require.False(t, stream.ends[0].Truncated)
+	require.Equal(t, []driver.Column{{Name: "id", TypeName: "LONG"}, {Name: "s", TypeName: "STRING"}}, stream.headers[0].Columns)
+	require.Len(t, stream.rows, 40000)
+	text := strings.Repeat("x", 1000)
+	for i, row := range stream.rows {
+		if row[0].Kind != driver.Int64 || row[0].Int64 != int64(i) || row[1].Kind != driver.String || row[1].String != text {
+			t.Fatalf("row %d = %+v", i, row)
+		}
+	}
+}
+
 // heapStream keeps no row and measures the live heap at each batch.
 type heapStream struct {
 	rows int
@@ -346,6 +367,9 @@ func TestExternalExpiredLink(t *testing.T) {
 		{name: "refused", want: "cloud storage bucket.storage.invalid answered 403 AccessDenied"},
 		{name: "unreachable", want: "cloud storage bucket.storage.invalid: no route", storage: func(*http.Request, int) (*http.Response, error) {
 			return nil, errors.New("no route")
+		}},
+		{name: "refused by Databricks' own storage", want: "cloud storage bucket.storage.invalid answered 400 BAD_REQUEST", storage: func(r *http.Request, _ int) (*http.Response, error) {
+			return textResponse(r, http.StatusBadRequest, `{"error_code":"BAD_REQUEST","message":"The signature `+fakeSignature+` is invalid"}`), nil
 		}},
 		{name: "redirected", want: "cloud storage bucket.storage.invalid answered 307", storage: func(r *http.Request, _ int) (*http.Response, error) {
 			response := textResponse(r, http.StatusTemporaryRedirect, "")

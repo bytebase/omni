@@ -2,6 +2,8 @@ package testcontainer
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -45,7 +47,7 @@ func TestNarrowStatementKeepsWhatTheDriverReads(t *testing.T) {
 		"manifest":{"format":"JSON_ARRAY","schema":{"column_count":1,"columns":[{"name":"n","type_text":"INT","type_name":"INT","position":0}]},"total_chunk_count":1,"total_row_count":1,"truncated":false,"chunks":[{"chunk_index":0}]},
 		"result":{"chunk_index":0,"row_offset":0,"row_count":1,"data_array":[["1"]],"next_chunk_index":1}
 	}`)
-	narrowed, ok := narrowStatement(body)
+	narrowed, ok := narrowStatement(&links{}, body)
 	if !ok {
 		t.Fatal("narrowStatement refused the answer")
 	}
@@ -66,7 +68,7 @@ func TestNarrowStatementKeepsWhatTheDriverReads(t *testing.T) {
 // the index that names the one after it.
 func TestNarrowResultChunkKeepsTheContinuation(t *testing.T) {
 	body := []byte(`{"chunk_index":1,"row_offset":5250,"row_count":2,"data_array":[["a"],["b"]],"next_chunk_index":2}`)
-	narrowed, ok := narrowResultChunk(body)
+	narrowed, ok := narrowResultChunk(&links{}, body)
 	if !ok {
 		t.Fatal("narrowResultChunk refused the answer")
 	}
@@ -75,6 +77,48 @@ func TestNarrowResultChunkKeepsTheContinuation(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Errorf("narrowed chunk %s does not hold %s", text, want)
 		}
+	}
+}
+
+// TestPresignedLinksHaveStandIns keeps a presigned URL and its headers on the
+// live side, which sends them for the stand-in and sends no token.
+func TestPresignedLinksHaveStandIns(t *testing.T) {
+	storage := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("sig") != "secret" || r.Header.Get("X-Key") != "hidden" || r.Header.Get("Authorization") != "" {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		_, _ = w.Write([]byte(`[["1"]]`))
+	}))
+	defer storage.Close()
+
+	l := &links{}
+	link := `{"external_links":[{"external_link":"` + storage.URL + `/0?sig=secret","http_headers":{"X-Key":"hidden"},"expiration":"2026-12-17T06:00:00Z","next_chunk_index":1}]}`
+	statement, ok := narrowStatement(l, []byte(`{"manifest":{"total_row_count":1},"result":`+link+`}`))
+	if !ok {
+		t.Fatal("narrowStatement refused the answer")
+	}
+	chunk, ok := narrowResultChunk(l, []byte(link))
+	if !ok {
+		t.Fatal("narrowResultChunk refused the answer")
+	}
+	if want := `{"manifest":{"truncated":false,"total_row_count":1},"result":{"external_links":[{"next_chunk_index":1,"external_link":"https://storage.invalid/1"}]}}`; string(statement) != want {
+		t.Errorf("narrowed statement = %s, want %s", statement, want)
+	}
+	if want := `{"external_links":[{"next_chunk_index":1,"external_link":"https://storage.invalid/2"}]}`; string(chunk) != want {
+		t.Errorf("narrowed chunk = %s, want %s", chunk, want)
+	}
+
+	body, err := l.download("https://storage.invalid/2")
+	if err != nil || string(body) != `[["1"]]` {
+		t.Errorf("download = %q, %v", body, err)
+	}
+	if _, err := l.download("https://storage.invalid/3"); err == nil {
+		t.Error("a stand-in nothing stands behind was downloaded")
+	}
+	storage.Close()
+	if _, err := l.download("https://storage.invalid/1"); err == nil || strings.Contains(err.Error(), "secret") {
+		t.Errorf("download from a closed storage = %v, want an error without the URL", err)
 	}
 }
 
