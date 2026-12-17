@@ -7,6 +7,7 @@ Status: decided and built: §6 records the decisions (2026-10-26 and 2026-10-27)
 - **One copy per engine.** Each engine gets the MySQL walk as a copy in its own review package (`mariadb/review`, `tidb/review`), since an engine never imports another. The copies keep MySQL's file layout (`walk_through.go`, `walk_snapshot.go`, `walk_lower*.go`, and the three test files), so a fix in one ports to the others by diff.
 - **Deltas only where the engine differs.** Each copy changes only what §2 or §3 lists, and every delta names its verified fact in a comment.
 - **The compile delta is small:** MariaDB's DROP-form classifier has no `dropCheck`, and TiDB's `AlterTableCmd` has no `NewTable`.
+- **MariaDB's walk judges names alone.** What MariaDB refuses of a statement's form, `mariadb/review/walk_catalog.go` finds by replaying the change in `mariadb/catalog`, so a rule of that kind has one home, the catalog, whose `TestScriptsMatchMariaDB` holds its codes and texts to `mariadb:11.8.8`. An older release refuses the same statements and words some of them differently.
 - **Bytebase is not changed** (decided 2026-10-26). The walk runs on what `review.Target` carries today. `ForeignKeyChecks` and `OtherSpecs` stay unset until Bytebase fills them, and the walk behaves as it does on MySQL in that case.
 
 ## 2. MariaDB (11.8)

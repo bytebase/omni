@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/mariadb/catalog"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/review"
 	"github.com/bytebase/omni/review/walk"
@@ -15,35 +16,25 @@ import (
 // Bytebase's sync since #21665 lists it: a sequence s, and a
 // system-versioned table vt, marked in its create options.
 func walkSchema() *metadata.DatabaseSchemaMetadata {
-	cols := func(names ...string) []*metadata.ColumnMetadata {
-		var out []*metadata.ColumnMetadata
-		for _, n := range names {
-			out = append(out, &metadata.ColumnMetadata{Name: n})
-		}
-		return out
+	return schemaOf(`CREATE TABLE r (id int PRIMARY KEY);
+CREATE TABLE t (id int PRIMARY KEY, a int, KEY i (a), CONSTRAINT fk1 FOREIGN KEY (id) REFERENCES r (id));
+CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 1;
+CREATE TABLE nokey (a int);
+CREATE TABLE vt (id int PRIMARY KEY, a int) WITH SYSTEM VERSIONING;
+CREATE VIEW v AS SELECT 1 AS x;
+CREATE SEQUENCE s;
+CREATE PROCEDURE p() SELECT 1;
+CREATE FUNCTION f() RETURNS int RETURN 1;
+CREATE EVENT e ON SCHEDULE EVERY 1 DAY DO SELECT 1;`)
+}
+
+// schemaOf returns the schema ddl makes, as the sync lists it.
+func schemaOf(ddl string) *metadata.DatabaseSchemaMetadata {
+	c, err := catalog.LoadSQL("CREATE DATABASE shop;\nUSE shop;\n" + ddl)
+	if err != nil {
+		panic(err)
 	}
-	return &metadata.DatabaseSchemaMetadata{
-		Name: "shop",
-		Schemas: []*metadata.SchemaMetadata{{
-			Tables: []*metadata.TableMetadata{
-				{
-					Name:        "t",
-					Columns:     cols("id", "a"),
-					Indexes:     []*metadata.IndexMetadata{{Name: "PRIMARY", Primary: true, Unique: true}, {Name: "i"}},
-					ForeignKeys: []*metadata.ForeignKeyMetadata{{Name: "fk1", ReferencedTable: "r"}},
-					Triggers:    []*metadata.TriggerMetadata{{Name: "tr"}},
-				},
-				{Name: "r", Columns: cols("id"), Indexes: []*metadata.IndexMetadata{{Name: "PRIMARY", Primary: true, Unique: true}}},
-				{Name: "nokey", Columns: cols("a")},
-				{Name: "vt", Columns: cols("id", "a"), CreateOptions: "WITH SYSTEM VERSIONING", Indexes: []*metadata.IndexMetadata{{Name: "PRIMARY", Primary: true, Unique: true}}},
-			},
-			Views:      []*metadata.ViewMetadata{{Name: "v"}},
-			Sequences:  []*metadata.SequenceMetadata{{Name: "s"}},
-			Procedures: []*metadata.ProcedureMetadata{{Name: "p"}},
-			Functions:  []*metadata.FunctionMetadata{{Name: "f"}},
-			Events:     []*metadata.EventMetadata{{Name: "e"}},
-		}},
-	}
+	return c.DatabaseMetadata("shop")
 }
 
 func walkFindings(t *testing.T, sql string, targets ...review.Target) []review.Finding {
@@ -92,7 +83,7 @@ func TestWalkThroughMariaDB(t *testing.T) {
 	oneFinding(t, "CREATE EVENT e ON SCHEDULE EVERY 1 DAY DO SELECT 1;", 0, "Event `e` already exists.", shop)
 	// ALTER TABLE judges drops against the table as it was.
 	noFinding(t, "ALTER TABLE t ADD COLUMN a int, DROP COLUMN a;\nALTER TABLE t DROP COLUMN a;", shop)
-	oneFinding(t, "ALTER TABLE t ADD COLUMN b int, ADD COLUMN b int;", 0, "This statement adds column `b` twice.", shop)
+	oneFinding(t, "ALTER TABLE t ADD COLUMN b int, ADD COLUMN b int;", 0, "MariaDB refuses this statement: Duplicate column name 'b' (error 1060).", shop)
 	// RENAME TABLE runs its pairs in order.
 	noFinding(t, "RENAME TABLE t TO tmp, r TO t, tmp TO r;\nALTER TABLE r ADD COLUMN zz int;\nALTER TABLE t ADD COLUMN zz int;", shop)
 	oneFinding(t, "RENAME TABLE t TO u;\nCREATE TABLE u (a int);", 1, "Table `u` already exists.", shop)
@@ -203,7 +194,7 @@ func TestWalkThroughMariaDBSequences(t *testing.T) {
 	// Sequences: valid ALTER TABLE options keep the walk going; invalid
 	// sequence operations report findings directly.
 	oneFinding(t, "ALTER TABLE s COMMENT 'x';\nCREATE TABLE t (a int);", 1, "Table `t` already exists.", shop)
-	oneFinding(t, "ALTER TABLE s ADD COLUMN z int;", 0, "Sequence `s` doesn't support this `ALTER TABLE` operation.", shop)
+	oneFinding(t, "ALTER TABLE s ADD COLUMN z int;", 0, "MariaDB refuses this statement: Sequence 'shop.s' table structure is invalid (Wrong number of columns) (error 4086).", shop)
 	oneFinding(t, "TRUNCATE TABLE s;\nCREATE TABLE t (a int);", 0, "`s` is a sequence, not a table.", shop)
 	oneFinding(t, "CREATE INDEX k ON s (cache_size);\nCREATE TABLE t (a int);", 0, "`s` is a sequence, not a table.", shop)
 	oneFinding(t, "DROP INDEX k ON s;", 0, "Index `k` doesn't exist in `s`.", shop)
@@ -216,7 +207,7 @@ func TestWalkThroughMariaDBSequences(t *testing.T) {
 	oneFinding(t, "ALTER SEQUENCE nosuch NOMINVALUE;", 0, "Sequence `nosuch` doesn't exist.", shop)
 	oneFinding(t, "ALTER SEQUENCE t NOMINVALUE;", 0, "`t` is a table, not a sequence.", shop)
 	oneFinding(t, "ALTER SEQUENCE v NOMINVALUE;", 0, "`v` is a view, not a sequence.", shop)
-	oneFinding(t, "ALTER SEQUENCE s INCREMENT -9223372036854775808;", 0, "Sequence `s` has an out-of-range increment.", shop)
+	oneFinding(t, "ALTER SEQUENCE s INCREMENT -9223372036854775808;", 0, "MariaDB refuses this statement: Sequence 'shop.s' has out of range value for options (error 4085).", shop)
 	// Temporary sequences: DROP SEQUENCE drops one before a base one,
 	// passes over a temporary table, and DROP TEMPORARY SEQUENCE finds
 	// only a temporary sequence.
@@ -272,7 +263,11 @@ func TestWalkThroughMariaDBNamesOutsideASCII(t *testing.T) {
 	oneFinding(t, "INSERT INTO nokey VALUES ('é');\nDROP TEMPORARY TABLE nosuch;", 1, "Temporary table `nosuch` doesn't exist.", shop)
 	mixed := walkSchema()
 	schema := mixed.Schemas[0]
-	schema.Tables[2].Columns = append(schema.Tables[2].Columns, &metadata.ColumnMetadata{Name: "ſ"})
+	for _, table := range schema.Tables {
+		if table.Name == "nokey" {
+			table.Columns = append(table.Columns, &metadata.ColumnMetadata{Name: "ſ", Type: "int(11)"})
+		}
+	}
 	schema.Procedures = append(schema.Procedures, &metadata.ProcedureMetadata{Name: "pé"})
 	target := review.Target{Schema: mixed}
 	noFinding(t, "ALTER TABLE nokey DROP COLUMN s;\nALTER TABLE nokey DROP COLUMN zz;\nDROP PROCEDURE pe;\nDROP PROCEDURE nosuch;", target)
@@ -616,129 +611,6 @@ func TestWalkThroughMariaDBFKGeneratedIndex(t *testing.T) {
 	noFinding(t, "ALTER TABLE a ADD KEY zzz (a);\nALTER TABLE a ADD KEY a (d);", target)
 }
 
-// TestWalkThroughMariaDBRecallFamilies covers every MariaDB 11.8.8 refusal
-// family added for walk recall along with valid accepted controls.
-func TestWalkThroughMariaDBRecallFamilies(t *testing.T) {
-	schema := walkSchema()
-	schema.Schemas[0].Tables = append(schema.Schemas[0].Tables, &metadata.TableMetadata{
-		Name:       "pt",
-		Columns:    []*metadata.ColumnMetadata{{Name: "id"}, {Name: "a"}},
-		Indexes:    []*metadata.IndexMetadata{{Name: "PRIMARY", Primary: true, Unique: true}},
-		Partitions: []*metadata.TablePartitionMetadata{{Name: "p0"}, {Name: "p1"}},
-	})
-	shop := review.Target{Schema: schema, ForeignKeyChecks: review.SwitchOn}
-
-	// 1. ALTER SEQUENCE on missing, non-sequence, and valid targets.
-	oneFinding(t, "ALTER SEQUENCE nosuch RESTART 1;", 0, "Sequence `nosuch` doesn't exist.", shop)
-	oneFinding(t, "ALTER SEQUENCE t RESTART 1;", 0, "`t` is a table, not a sequence.", shop)
-	oneFinding(t, "ALTER SEQUENCE v RESTART 1;", 0, "`v` is a view, not a sequence.", shop)
-	oneFinding(t, "ALTER SEQUENCE s INCREMENT -9223372036854775808;", 0, "Sequence `s` has an out-of-range increment.", shop)
-	noFinding(t, "ALTER SEQUENCE s INCREMENT 2 START 10 CACHE 100 CYCLE;", shop)
-	noFinding(t, "CREATE TEMPORARY SEQUENCE ts;\nALTER SEQUENCE ts RESTART 5;", shop)
-
-	// 2. Sequence operations: ALTER TABLE, CREATE/DROP INDEX, TRUNCATE, CREATE TRIGGER.
-	oneFinding(t, "ALTER TABLE s ADD COLUMN x INT;", 0, "Sequence `s` doesn't support this `ALTER TABLE` operation.", shop)
-	oneFinding(t, "ALTER TABLE s ADD KEY (cache_size);", 0, "Sequence `s` doesn't support this `ALTER TABLE` operation.", shop)
-	oneFinding(t, "ALTER TABLE s DROP COLUMN cache_size;", 0, "Sequence `s` doesn't support this `ALTER TABLE` operation.", shop)
-	oneFinding(t, "ALTER TABLE s DROP COLUMN nosuch;", 0, "Column `nosuch` doesn't exist in `s`.", shop)
-	oneFinding(t, "ALTER TABLE s MODIFY nosuch INT;", 0, "Column `nosuch` doesn't exist in `s`.", shop)
-	oneFinding(t, "ALTER TABLE s DROP PRIMARY KEY;", 0, "`s` has no primary key.", shop)
-	oneFinding(t, "ALTER TABLE s DROP INDEX nosuch;", 0, "Index `nosuch` doesn't exist in `s`.", shop)
-	oneFinding(t, "ALTER TABLE s ALTER KEY nosuch IGNORED;", 0, "Index `nosuch` doesn't exist in `s`.", shop)
-	oneFinding(t, "ALTER TABLE s REMOVE PARTITIONING;", 0, "Table `s` is not partitioned.", shop)
-	oneFinding(t, "ALTER TABLE s DROP SYSTEM VERSIONING;", 0, "Table `s` is not system-versioned.", shop)
-	noFinding(t, "ALTER TABLE s COMMENT 'ok', FORCE;\nALTER TABLE s DROP COLUMN IF EXISTS nosuch;\nALTER TABLE s RENAME TO s2;\nDROP SEQUENCE s2;", shop)
-
-	// 3. Partition management on non-partitioned vs partitioned tables.
-	oneFinding(t, "ALTER TABLE t REMOVE PARTITIONING;", 0, "Table `t` is not partitioned.", shop)
-	oneFinding(t, "ALTER TABLE t ADD PARTITION (PARTITION p2 VALUES LESS THAN (200));", 0, "Table `t` is not partitioned.", shop)
-	oneFinding(t, "ALTER TABLE t ANALYZE PARTITION ALL;", 0, "Table `t` is not partitioned.", shop)
-	noFinding(t, "ALTER TABLE pt DROP PARTITION p0;", shop)
-	noFinding(t, "ALTER TABLE pt ANALYZE PARTITION ALL;", shop)
-	noFinding(t, "ALTER TABLE pt REMOVE PARTITIONING;", shop)
-	oneFinding(t, "ALTER TABLE pt REMOVE PARTITIONING;\nALTER TABLE pt DROP PARTITION p1;", 1, "Table `pt` is not partitioned.", shop)
-	noFinding(t, "CREATE TABLE np (id INT) PARTITION BY HASH (id) PARTITIONS 2;\nALTER TABLE np COALESCE PARTITION 1;", shop)
-	oneFinding(t, "CREATE TABLE plain_new (id INT);\nALTER TABLE plain_new REMOVE PARTITIONING;", 1, "Table `plain_new` is not partitioned.", shop)
-	noFinding(t, "ALTER TABLE t PARTITION BY HASH (id) PARTITIONS 2;\nALTER TABLE t COALESCE PARTITION 1;", shop)
-
-	// 4. Index/key column existence and duplicate key columns.
-	oneFinding(t, "CREATE INDEX k ON t (nosuch);", 0, "Column `nosuch` doesn't exist in `t`.", shop)
-	oneFinding(t, "CREATE INDEX IF NOT EXISTS k ON t (nosuch);", 0, "Column `nosuch` doesn't exist in `t`.", shop)
-	noFinding(t, "CREATE INDEX IF NOT EXISTS i ON t (nosuch);", shop)
-	oneFinding(t, "CREATE INDEX k ON t (a, a);", 0, "This statement names column `a` twice.", shop)
-	oneFinding(t, "ALTER TABLE t ADD KEY k (nosuch);", 0, "Column `nosuch` doesn't exist in `t`.", shop)
-	oneFinding(t, "ALTER TABLE t ADD KEY k (a, a);", 0, "This statement names column `a` twice.", shop)
-	oneFinding(t, "ALTER TABLE nokey ADD FOREIGN KEY (nosuch) REFERENCES r (id);", 0, "Column `nosuch` doesn't exist in `nokey`.", shop)
-	oneFinding(t, "CREATE TABLE bad_idx (a INT, KEY k (nosuch));", 0, "Column `nosuch` doesn't exist in `bad_idx`.", shop)
-	oneFinding(t, "CREATE TABLE bad_dup (a INT, KEY k (a, a));", 0, "This statement names column `a` twice.", shop)
-	// Valid controls: columns added/renamed in the same ALTER, functional key parts, WITHOUT OVERLAPS.
-	noFinding(t, "ALTER TABLE t ADD COLUMN q INT, ADD INDEX kq (q);", shop)
-	noFinding(t, "ALTER TABLE t ADD INDEX kq (q), ADD COLUMN q INT;", shop)
-	noFinding(t, "ALTER TABLE t ADD (q INT, KEY kq (q));", shop)
-	noFinding(t, "ALTER TABLE t RENAME COLUMN a TO a2, ADD INDEX ka2 (a2);", shop)
-	noFinding(t, "CREATE TABLE app_p (id INT, s DATE, e DATE, PERIOD FOR p (s, e), UNIQUE (id, p WITHOUT OVERLAPS));", shop)
-
-	// 5. CREATE TABLE columnless (1113) and PERIOD FOR SYSTEM_TIME without versioning (4125).
-	oneFinding(t, "CREATE TABLE empty_t;", 0, "Table `empty_t` must have at least one column.", shop)
-	oneFinding(t, "CREATE OR REPLACE TABLE t;", 0, "Table `t` must have at least one column.", shop)
-	oneFinding(t, "CREATE TABLE t;", 0, "Table `t` already exists.", shop)
-	noFinding(t, "CREATE TABLE IF NOT EXISTS t;", shop)
-	oneFinding(t, "CREATE TABLE IF NOT EXISTS empty_t;", 0, "Table `empty_t` must have at least one column.", shop)
-	oneFinding(t, "CREATE TABLE bad_per (PERIOD FOR SYSTEM_TIME (a, b));", 0, "Table `bad_per` requires `WITH SYSTEM VERSIONING` for `PERIOD FOR SYSTEM_TIME`.", shop)
-	noFinding(t, "CREATE TABLE ok_per (id INT, s TIMESTAMP(6) GENERATED ALWAYS AS ROW START, e TIMESTAMP(6) GENERATED ALWAYS AS ROW END, PERIOD FOR SYSTEM_TIME (s, e)) WITH SYSTEM VERSIONING;", shop)
-	// Column-level WITHOUT SYSTEM VERSIONING normalizes the period away into an ordinary table.
-	noFinding(t, "CREATE TABLE ok_norm (x INT WITHOUT SYSTEM VERSIONING, rs INT GENERATED ALWAYS AS ROW START, re INT GENERATED ALWAYS AS ROW END, PERIOD FOR SYSTEM_TIME (rs, re));", shop)
-
-	// 6. Bare column without FROM in views/CTAS and event schedules (1054), and event self-rename (1551).
-	oneFinding(t, "CREATE VIEW v_bad AS SELECT nosuch;", 0, "Column `nosuch` doesn't exist.", shop)
-	oneFinding(t, "ALTER VIEW v AS SELECT nosuch;", 0, "Column `nosuch` doesn't exist.", shop)
-	oneFinding(t, "CREATE TABLE ct_bad AS SELECT nosuch;", 0, "Column `nosuch` doesn't exist.", shop)
-	oneFinding(t, "CREATE EVENT ev_bad ON SCHEDULE AT nosuch DO COMMIT;", 0, "Column `nosuch` doesn't exist.", shop)
-	oneFinding(t, "ALTER EVENT e ON SCHEDULE EVERY nosuch DAY;", 0, "Column `nosuch` doesn't exist.", shop)
-	oneFinding(t, "ALTER EVENT e RENAME TO e;", 0, "Event `e` cannot be renamed to itself.", shop)
-	// A variable in a view's query is 1351 (verified on mariadb:11.8.8).
-	oneFinding(t, "CREATE VIEW v_var AS SELECT 1 AS a, CURRENT_TIMESTAMP AS ts, @x AS u, @@version AS ver;", 0, "A view's query can't read a variable.", shop)
-	noFinding(t, "CREATE VIEW v_ok AS SELECT 1 AS a, CURRENT_TIMESTAMP AS ts;", shop)
-	noFinding(t, "CREATE VIEW v_ok2 AS SELECT a FROM t;", shop)
-	noFinding(t, "CREATE VIEW v_ok3 AS SELECT (SELECT a FROM t LIMIT 1) AS x;", shop)
-	noFinding(t, "CREATE TABLE ct_ok AS SELECT 1 AS a;", shop)
-	noFinding(t, "CREATE EVENT ev_ok ON SCHEDULE AT CURRENT_TIMESTAMP + INTERVAL 1 HOUR DO COMMIT;", shop)
-
-	// 7. System-versioning ALTER TABLE checks on non-versioned tables (4124) and unknown LIKE control.
-	oneFinding(t, "ALTER TABLE t DROP SYSTEM VERSIONING;", 0, "Table `t` is not system-versioned.", shop)
-	oneFinding(t, "ALTER TABLE t DROP PERIOD FOR SYSTEM_TIME;", 0, "Table `t` is not system-versioned.", shop)
-	oneFinding(t, "ALTER TABLE t PARTITION BY SYSTEM_TIME;", 0, "Table `t` is not system-versioned.", shop)
-	oneFinding(t, "ALTER TABLE t ADD COLUMN s TIMESTAMP(6) AS ROW START;", 0, "Table `t` is not system-versioned.", shop)
-	oneFinding(t, "ALTER TABLE t ADD COLUMN x INT WITH SYSTEM VERSIONING;", 0, "Table `t` is not system-versioned.", shop)
-	noFinding(t, "ALTER TABLE t ADD SYSTEM VERSIONING PARTITION BY SYSTEM_TIME;", shop)
-	noFinding(t, "CREATE TABLE from_other LIKE other_db.vt;\nALTER TABLE from_other DROP SYSTEM VERSIONING;", shop)
-
-	// 8. 3-part field DB mismatch (1102), RENAME self (1050/1146), ALTER TABLE IF EXISTS view (1347).
-	oneFinding(t, "ALTER TABLE t DROP other.t.a;", 0, "Column qualifier `other` doesn't match database `shop`.", shop)
-	noFinding(t, "ALTER TABLE t DROP shop.t.a;", shop)
-	oneFinding(t, "RENAME TABLE t TO t, t TO t;", 0, "Table `t` already exists.", shop)
-	oneFinding(t, "RENAME TABLE nosuch TO nosuch, nosuch TO nosuch;", 0, "`nosuch` doesn't exist.", shop)
-	oneFinding(t, "ALTER TABLE IF EXISTS v;", 0, "`v` is a view, not a table.", shop)
-
-	// 9. Self-referencing column expressions (4029), CHECK/DEFAULT missing columns (1054), FK col count (1239).
-	oneFinding(t, "ALTER TABLE t ALTER a SET DEFAULT a;", 0, "Expression for column `a` cannot reference itself.", shop)
-	oneFinding(t, "ALTER TABLE t ADD COLUMN z INT DEFAULT z;", 0, "Expression for column `z` cannot reference itself.", shop)
-	oneFinding(t, "ALTER TABLE t ADD COLUMN z INT AS (z + 1);", 0, "Expression for column `z` cannot reference itself.", shop)
-	oneFinding(t, "ALTER TABLE t ADD COLUMN z INT DEFAULT nosuch;", 0, "Column `nosuch` doesn't exist in `t`.", shop)
-	oneFinding(t, "ALTER TABLE t ADD CHECK (nosuch > 0);", 0, "Column `nosuch` doesn't exist in `t`.", shop)
-	oneFinding(t, "ALTER TABLE t ADD COLUMN z INT REFERENCES r (id, id);", 0, "Foreign key on `t` has a mismatched column count.", shop)
-	noFinding(t, "ALTER TABLE t ADD COLUMN z INT DEFAULT (a + 1);", shop)
-	noFinding(t, "ALTER TABLE t ADD COLUMN z INT DEFAULT (NEXTVAL(s));", shop)
-	noFinding(t, "ALTER TABLE t ADD (z1 INT, z2 INT DEFAULT (z1 + 1));", shop)
-	noFinding(t, "ALTER TABLE t ADD COLUMN z INT, ADD CHECK (z > 0);", shop)
-	// Earlier additions in the same ALTER satisfy later IF NOT EXISTS guards, skipping validation.
-	noFinding(t, "ALTER TABLE t ADD COLUMN c INT, ADD COLUMN IF NOT EXISTS c INT DEFAULT nosuch;", shop)
-	noFinding(t, "ALTER TABLE t ADD COLUMN c INT, ADD COLUMN IF NOT EXISTS c INT DEFAULT c;", shop)
-	noFinding(t, "ALTER TABLE t RENAME COLUMN a TO c, ADD COLUMN IF NOT EXISTS c INT DEFAULT nosuch;", shop)
-	noFinding(t, "ALTER TABLE t ADD INDEX k (a), ADD INDEX IF NOT EXISTS k (nosuch);", shop)
-	noFinding(t, "ALTER TABLE t ADD INDEX IF NOT EXISTS k (a), ADD INDEX IF NOT EXISTS k (nosuch);", shop)
-}
-
 func TestWalkThroughMariaDBLowersEveryForm(t *testing.T) {
 	walktest.Coverage(t, walkForms, func(t *testing.T, sql string) (n, lowered int, last bool) {
 		t.Helper()
@@ -765,230 +637,63 @@ func TestWalkThroughMariaDBLowersEveryForm(t *testing.T) {
 	})
 }
 
-func TestWalkThroughMariaDBTypesAndQueries(t *testing.T) {
-	schema := walkSchema()
-	typed := func(name, typ string) *metadata.ColumnMetadata {
-		return &metadata.ColumnMetadata{Name: name, Type: typ}
-	}
-	pk := &metadata.IndexMetadata{Name: "PRIMARY", Primary: true, Unique: true, Expressions: []string{"id"}}
-	fk := []*metadata.ForeignKeyMetadata{{Name: "fk_p", Columns: []string{"p"}, ReferencedTable: "r", ReferencedColumns: []string{"id"}}}
-	schema.Schemas[0].Tables = append(schema.Schemas[0].Tables,
-		&metadata.TableMetadata{
-			Name:    "ty",
-			Columns: []*metadata.ColumnMetadata{typed("id", "int(11)"), typed("n", "int(11)"), typed("s", "varchar(10)"), typed("g", "point")},
-			Indexes: []*metadata.IndexMetadata{pk},
-		},
-		&metadata.TableMetadata{Name: "my", Engine: "MyISAM", Columns: []*metadata.ColumnMetadata{typed("n", "int(11)")}},
-		&metadata.TableMetadata{
-			Name:       "rp",
-			Columns:    []*metadata.ColumnMetadata{typed("id", "int(11)")},
-			Partitions: []*metadata.TablePartitionMetadata{{Name: "p0", Type: metadata.TablePartitionMetadata_RANGE, Expression: "id"}},
-		},
-		&metadata.TableMetadata{
-			Name:       "hp",
-			Columns:    []*metadata.ColumnMetadata{typed("id", "int(11)")},
-			Partitions: []*metadata.TablePartitionMetadata{{Name: "p0", Type: metadata.TablePartitionMetadata_HASH, Expression: "id"}, {Name: "p1", Type: metadata.TablePartitionMetadata_HASH, Expression: "id"}},
-		},
-		&metadata.TableMetadata{
-			Name:        "ch",
-			Columns:     []*metadata.ColumnMetadata{typed("id", "int(11)"), typed("p", "int(11)")},
-			Indexes:     []*metadata.IndexMetadata{pk, {Name: "fk_p", Expressions: []string{"p"}}},
-			ForeignKeys: fk,
-		},
-		&metadata.TableMetadata{
-			Name:        "ch3",
-			Columns:     []*metadata.ColumnMetadata{typed("id", "int(11)"), typed("p", "int(11)"), typed("x", "int(11)")},
-			Indexes:     []*metadata.IndexMetadata{pk, {Name: "fk_p", Expressions: []string{"p"}}, {Name: "k", Expressions: []string{"x", "p"}}},
-			ForeignKeys: fk,
-		},
-		&metadata.TableMetadata{
-			Name:        "ch2",
-			Columns:     []*metadata.ColumnMetadata{typed("id", "int(11)"), typed("p", "int(11)")},
-			Indexes:     []*metadata.IndexMetadata{pk, {Name: "fk_p", Expressions: []string{"p"}}, {Name: "k2", Expressions: []string{"p", "id"}}},
-			ForeignKeys: fk,
-		},
+// TestWalkThroughMariaDBCatalog pins what the replay on the catalog reports
+// (walk_catalog.go), and where it keeps quiet. mariadb/catalog's
+// TestScriptsMatchMariaDB holds each error it can answer to mariadb:11.8.8.
+func TestWalkThroughMariaDBCatalog(t *testing.T) {
+	const (
+		twice  = "MariaDB refuses this statement: Duplicate column name 'b' (error 1060)."
+		dates  = "MariaDB refuses this statement: Column 'd' cannot be part of FULLTEXT index (error 1283)."
+		parser = "ALTER TABLE t ADD COLUMN b text, ADD FULLTEXT j (b) WITH PARSER mecab;"
 	)
-	schema.Schemas[0].Sequences = append(schema.Schemas[0].Sequences, &metadata.SequenceMetadata{Name: "sq", Start: "1", MinValue: "1", MaxValue: "100", Increment: "1"})
-	shop := review.Target{Schema: schema, ForeignKeyChecks: review.SwitchOn}
+	shop := review.Target{Schema: walkSchema(), ForeignKeyChecks: review.SwitchOn}
+	oneFinding(t, "CREATE TABLE x (b int, b int);", 0, twice, shop)
+	// The first statement that fails is the finding, whichever part judges it.
+	oneFinding(t, "CREATE TABLE x (b int, b int);\nDROP TABLE nosuch;", 0, twice, shop)
+	oneFinding(t, "DROP TABLE nosuch;\nCREATE TABLE x (b int, b int);", 0, "Table `nosuch` doesn't exist.", shop)
+	// It follows what the change made, and a SET STATEMENT.
+	oneFinding(t, "ALTER TABLE t ADD COLUMN d date;\nALTER TABLE t ADD FULLTEXT j (d);", 1, dates, shop)
+	oneFinding(t, "SET STATEMENT foreign_key_checks = 0 FOR CREATE TABLE x (b int, b int);", 0, twice, shop)
+	// A session setting changes what MariaDB refuses.
+	noFinding(t, "SET sql_mode = '';\nCREATE TABLE x (b int) ENGINE = nosuch;", shop)
+	oneFinding(t, "SET GLOBAL sql_mode = '';\nCREATE TABLE x (b int) ENGINE = nosuch;", 1, "MariaDB refuses this statement: Unknown storage engine 'nosuch' (error 1286).", shop)
+	oneFinding(t, "CREATE TABLE x (b int) ENGINE = nosuch;", 0, "MariaDB refuses this statement: Unknown storage engine 'nosuch' (error 1286).", shop)
 
-	// Key parts judged by their columns' types (1283, 1210, 1089).
-	oneFinding(t, "ALTER TABLE ty ADD FULLTEXT (n);", 0, "Column `n` cannot be part of a `FULLTEXT` index.", shop)
-	oneFinding(t, "CREATE SPATIAL INDEX k ON ty (n);", 0, "Column `n` cannot be part of a `SPATIAL` index.", shop)
-	oneFinding(t, "ALTER TABLE ty ADD KEY USING RTREE (s);", 0, "Only a `SPATIAL` key can be an `RTREE` key.", shop)
-	oneFinding(t, "CREATE INDEX k USING RTREE ON ty (s);", 0, "Only a `SPATIAL` key can be an `RTREE` key.", shop)
-	oneFinding(t, "ALTER TABLE ty ADD VECTOR (n);", 0, "Column `n` cannot be part of a `VECTOR` index.", shop)
-	oneFinding(t, "ALTER TABLE ty ADD KEY (n(3));", 0, "Column `n` cannot use an index prefix length.", shop)
-	oneFinding(t, "ALTER TABLE ty ADD COLUMN m DATE;\nCREATE FULLTEXT INDEX k ON ty (m);", 1, "Column `m` cannot be part of a `FULLTEXT` index.", shop)
-	oneFinding(t, "ALTER TABLE ty ADD COLUMN m DATE, ADD FULLTEXT (m);", 0, "Column `m` cannot be part of a `FULLTEXT` index.", shop)
-	oneFinding(t, "CREATE TABLE nt (a INT, FULLTEXT (a));", 0, "Column `a` cannot be part of a `FULLTEXT` index.", shop)
-	noFinding(t, "ALTER TABLE ty ADD FULLTEXT (s);\nCREATE SPATIAL INDEX k ON ty (g);\nALTER TABLE ty ADD KEY (s(3));", shop)
-	noFinding(t, "ALTER TABLE ty MODIFY n TEXT, ADD FULLTEXT (n);", shop)
-	noFinding(t, "ALTER TABLE ty MODIFY n TEXT;\nALTER TABLE ty ADD FULLTEXT (n);", shop)
-	noFinding(t, "ALTER TABLE ty CHANGE n n TEXT;\nCREATE FULLTEXT INDEX k ON ty (n);", shop)
-	noFinding(t, "ALTER TABLE ty RENAME COLUMN s TO n2;\nALTER TABLE ty ADD SPATIAL (n2);", shop)
-	noFinding(t, "ALTER TABLE ty ADD COLUMN IF NOT EXISTS n TEXT, ADD FULLTEXT (n);", shop)
-	noFinding(t, "ALTER TABLE my ADD FULLTEXT (n);", shop)
-	noFinding(t, "CREATE TABLE nt (a INT, FULLTEXT (a)) ENGINE=Mroonga;", shop)
+	// It ends where the walk does, and where a stored function or a trigger may
+	// make a temporary table.
+	noFinding(t, "CALL p();\nALTER TABLE t ADD COLUMN c int, ADD INDEX j (nosuch);", shop)
+	noFinding(t, "SELECT f();\nALTER TABLE nokey ADD COLUMN d date, ADD FULLTEXT j (d);", shop)
+	noFinding(t, "INSERT INTO t VALUES (1, 1);\nALTER TABLE nokey ADD COLUMN d date, ADD FULLTEXT j (d);", shop)
+	oneFinding(t, "SELECT a FROM nokey;\nALTER TABLE nokey ADD COLUMN d date, ADD FULLTEXT j (d);", 1, dates, shop)
+	// An object of another database is not missing, nor a foreign key's parent.
+	noFinding(t, "ALTER TABLE q.x ADD COLUMN b int;\nDROP FUNCTION elsewhere;", shop)
+	noFinding(t, "CREATE TABLE x (b int, FOREIGN KEY (b) REFERENCES q.parent (id));", shop)
+	// A plugin may add an engine or a full-text parser.
+	noFinding(t, "CREATE TABLE x (b int) ENGINE = BLACKHOLE;", shop)
+	noFinding(t, parser, shop)
+	// @@system_versioning_alter_history may allow it.
+	noFinding(t, "ALTER TABLE vt ADD COLUMN b int, ADD COLUMN b int;", shop)
 
-	// AUTO_INCREMENT needs a key (1075).
-	oneFinding(t, "ALTER TABLE ty ADD COLUMN x INT AUTO_INCREMENT;", 0, "Column `x` is `AUTO_INCREMENT` and must be defined as a key.", shop)
-	oneFinding(t, "CREATE TABLE ai (a INT AUTO_INCREMENT, b INT, KEY (b));", 0, "Column `a` is `AUTO_INCREMENT` and must be defined as a key.", shop)
-	noFinding(t, "ALTER TABLE ty ADD COLUMN x INT AUTO_INCREMENT, ADD KEY (x);", shop)
-	noFinding(t, "ALTER TABLE ty ADD COLUMN x INT AUTO_INCREMENT UNIQUE;", shop)
-	noFinding(t, "CREATE TABLE ai (a INT AUTO_INCREMENT PRIMARY KEY);\nCREATE TABLE ai2 (a INT AUTO_INCREMENT, KEY (a));", shop)
+	// Another spec may have changed any table first.
+	other := review.Target{Schema: walkSchema(), OtherSpecs: true}
+	noFinding(t, "ALTER TABLE t ADD INDEX j (nosuch);", other)
+	oneFinding(t, "CREATE TABLE x (b int, b int);", 0, twice, other)
+	noFinding(t, "CREATE TABLE IF NOT EXISTS x (a int);\nALTER TABLE x ADD INDEX j (b);", other)
+	noFinding(t, "CREATE SEQUENCE IF NOT EXISTS x;\nALTER SEQUENCE x MAXVALUE 1 MINVALUE 2;", other)
 
-	// SEQUENCE=1 on a table of other columns (4086).
-	oneFinding(t, "ALTER TABLE ty SEQUENCE=1;", 0, "Table `ty` has column `g`, which a sequence has not.", shop)
-	noFinding(t, "ALTER TABLE ty SEQUENCE=0;", shop)
-	noFinding(t, "ALTER TABLE ty DROP COLUMN g;\nALTER TABLE ty DROP COLUMN s;\nALTER TABLE ty DROP COLUMN n;\nALTER TABLE ty DROP COLUMN id, ADD next_not_cached_value BIGINT;\nALTER TABLE ty SEQUENCE=1;", shop)
+	// The catalog cannot keep apart two names that differ in case.
+	noFinding(t, "CREATE TEMPORARY TABLE T (b int);\nALTER TABLE t ADD COLUMN b int;", shop)
+	oneFinding(t, "CREATE TEMPORARY TABLE T (b int);\nALTER TABLE t ADD COLUMN b int;", 1, twice, review.Target{Schema: walkSchema(), LowerCaseTableNames: 1})
 
-	// ALTER SEQUENCE values against the synced ones (4085).
-	oneFinding(t, "ALTER SEQUENCE sq MAXVALUE 1;", 0, "Sequence `sq` has invalid values.", shop)
-	oneFinding(t, "ALTER SEQUENCE sq START -1;", 0, "Sequence `sq` has invalid values.", shop)
-	oneFinding(t, "ALTER SEQUENCE sq MAXVALUE 50;\nALTER SEQUENCE sq START 60;", 1, "Sequence `sq` has invalid values.", shop)
-	noFinding(t, "ALTER SEQUENCE sq MAXVALUE 50 START 40;\nALTER SEQUENCE sq NO MAXVALUE;\nALTER SEQUENCE s MAXVALUE 1;", shop)
-	noFinding(t, "DROP SEQUENCE sq;\nCREATE SEQUENCE sq MINVALUE -10 START -5;\nALTER SEQUENCE sq START -1;", shop)
-
-	// Partition maintenance of a RANGE table (1479, 1492, 1509, 1511).
-	oneFinding(t, "ALTER TABLE rp COALESCE PARTITION 1;", 0, "Table `rp` is partitioned by `RANGE` or `LIST`, which `COALESCE PARTITION` does not take.", shop)
-	oneFinding(t, "ALTER TABLE rp ADD PARTITION (PARTITION p9);", 0, "Partition `p9` of `rp` requires a `VALUES` clause.", shop)
-	oneFinding(t, "ALTER TABLE rp ADD PARTITION PARTITIONS 2;", 0, "Table `rp` is partitioned by `RANGE` or `LIST`, and each partition it adds must be defined.", shop)
-	oneFinding(t, "ALTER TABLE rp REORGANIZE PARTITION;", 0, "Table `rp` is partitioned by `RANGE` or `LIST`, which `REORGANIZE PARTITION` without partitions does not take.", shop)
-	noFinding(t, "ALTER TABLE rp ADD PARTITION (PARTITION p9 VALUES LESS THAN (1000));", shop)
-	noFinding(t, "ALTER TABLE rp PARTITION BY HASH (id) PARTITIONS 4;\nALTER TABLE rp COALESCE PARTITION 1;", shop)
-	noFinding(t, "ALTER TABLE hp COALESCE PARTITION 1;", shop)
-
-	// A foreign key's only index, or its column (1553).
-	oneFinding(t, "ALTER TABLE ch DROP INDEX fk_p;", 0, "Index `fk_p` is needed by a foreign key constraint.", shop)
-	oneFinding(t, "DROP INDEX fk_p ON ch;", 0, "Index `fk_p` is needed by a foreign key constraint.", shop)
-	oneFinding(t, "ALTER TABLE ch DROP COLUMN p;", 0, "Column `p` is needed by a foreign key constraint.", shop)
-	noFinding(t, "ALTER TABLE ch DROP FOREIGN KEY fk_p, DROP INDEX fk_p;", shop)
-	noFinding(t, "ALTER TABLE ch2 DROP INDEX fk_p;", shop)
-	noFinding(t, "ALTER TABLE ch3 DROP COLUMN x, DROP INDEX fk_p;", shop)
-	noFinding(t, "ALTER TABLE ch ADD KEY k2 (p, id);\nALTER TABLE ch DROP INDEX fk_p;", shop)
-	noFinding(t, "SET foreign_key_checks = 0;\nALTER TABLE ch DROP INDEX fk_p;", shop)
-	noFinding(t, "ALTER TABLE ch DROP INDEX fk_p;", review.Target{Schema: schema})
-
-	// A view's query (1054, 1060, 1096, 1146, 1210, 1241, 4009, 4017, 4089).
-	oneFinding(t, "CREATE VIEW vw AS SELECT ROW_NUMBER() OVER w FROM t;", 0, "Window `w` is not defined.", shop)
-	oneFinding(t, "CREATE VIEW vw AS SELECT RANK() OVER (ROWS UNBOUNDED PRECEDING) FROM t;", 0, "Window function `RANK` takes no frame.", shop)
-	oneFinding(t, "CREATE VIEW vw AS SELECT NEXTVAL(t) FROM t;", 0, "`t` is a table, not a sequence.", shop)
-	oneFinding(t, "CREATE VIEW vw AS SELECT NEXT VALUE FOR nosuch;", 0, "Table `nosuch` doesn't exist.", shop)
-	oneFinding(t, "CREATE VIEW vw AS SELECT a FROM t WHERE a LIKE 'x' ESCAPE a;", 0, "The `ESCAPE` of `LIKE` must be a constant.", shop)
-	oneFinding(t, "CREATE VIEW vw AS SELECT MATCH (a) AGAINST (a) FROM t;", 0, "The `AGAINST` of `MATCH` must be a constant.", shop)
-	oneFinding(t, "CREATE VIEW vw AS SELECT nosuch FROM t;", 0, "Column `nosuch` doesn't exist in `t`.", shop)
-	oneFinding(t, "CREATE VIEW vw AS SELECT a FROM t WHERE nosuch > 0;", 0, "Column `nosuch` doesn't exist in `t`.", shop)
-	oneFinding(t, "CREATE VIEW vw AS SELECT a, a FROM t;", 0, "This statement names column `a` twice.", shop)
-	oneFinding(t, "CREATE VIEW vw AS SELECT a FROM nosuch;", 0, "Table `nosuch` doesn't exist.", shop)
-	oneFinding(t, "CREATE VIEW vw AS SELECT *;", 0, "This query reads no table for `*`.", shop)
-	oneFinding(t, "CREATE VIEW vw AS SELECT t.*;", 0, "Table `t` is not in this query.", shop)
-	oneFinding(t, "CREATE VIEW vw AS SELECT a FROM DUAL;", 0, "Column `a` doesn't exist.", shop)
-	oneFinding(t, "CREATE VIEW vw AS SELECT ROW(1, 2);", 0, "A view's column cannot be a row.", shop)
-	oneFinding(t, "ALTER VIEW v AS SELECT nosuch FROM t;", 0, "Column `nosuch` doesn't exist in `t`.", shop)
-	noFinding(t, "CREATE VIEW vw AS SELECT ROW_NUMBER() OVER w, SUM(id) OVER (ROWS UNBOUNDED PRECEDING) FROM t WINDOW w AS (ORDER BY id);", shop)
-	noFinding(t, "CREATE VIEW vw AS SELECT NEXTVAL(s), LASTVAL(s), NEXT VALUE FOR s;", shop)
-	noFinding(t, "CREATE VIEW vw AS SELECT a FROM t WHERE a LIKE 'x' ESCAPE '|';", shop)
-	noFinding(t, "CREATE VIEW vw AS SELECT x.a, a AS z, (SELECT nosuch FROM v) AS q FROM t AS x WHERE x.id > 0 ORDER BY z;", shop)
-	noFinding(t, "CREATE VIEW vw (c1, c2) AS SELECT a, a FROM t;", shop)
-	noFinding(t, "CREATE VIEW vw AS SELECT a, a + 1, a + 1 FROM t;", shop)
-	noFinding(t, "CREATE VIEW vw AS WITH c AS (SELECT 1 AS x) SELECT x FROM c;", shop)
-	noFinding(t, "CREATE VIEW vw AS SELECT nosuch FROM v;", shop)
-	noFinding(t, "CREATE TABLE nt (q INT);\nCREATE VIEW vw AS SELECT q FROM nt;", shop)
-	noFinding(t, "ALTER TABLE t ADD COLUMN q INT;\nCREATE VIEW vw AS SELECT q FROM t;", shop)
-}
-
-func TestWalkThroughMariaDBForeignKeysAndChecks(t *testing.T) {
-	schema := walkSchema()
-	typed := func(name, typ string) *metadata.ColumnMetadata {
-		return &metadata.ColumnMetadata{Name: name, Type: typ}
+	// Nor does it judge a statement on a table it could not load whole, or on
+	// one a foreign key ties to it.
+	partly := walkSchema()
+	for _, table := range partly.Schemas[0].Tables {
+		if table.Name == "t" {
+			table.Columns[1].Type = "some type"
+		}
 	}
-	pk := &metadata.IndexMetadata{Name: "PRIMARY", Primary: true, Unique: true, Expressions: []string{"id"}}
-	idxD := &metadata.IndexMetadata{Name: "idx_d", Expressions: []string{"d"}}
-	schema.Schemas[0].Tables = append(schema.Schemas[0].Tables,
-		&metadata.TableMetadata{
-			Name:       "pa",
-			Columns:    []*metadata.ColumnMetadata{typed("id", "int(11)"), typed("x", "int(11)")},
-			Indexes:    []*metadata.IndexMetadata{pk},
-			Partitions: []*metadata.TablePartitionMetadata{{Name: "p0", Type: metadata.TablePartitionMetadata_RANGE, Expression: "`id`"}},
-		},
-		&metadata.TableMetadata{
-			Name:        "fc",
-			Columns:     []*metadata.ColumnMetadata{typed("id", "int(11)"), typed("a", "int(11)"), typed("d", "int(11)")},
-			Indexes:     []*metadata.IndexMetadata{pk, idxD, {Name: "a", Expressions: []string{"a"}}},
-			ForeignKeys: []*metadata.ForeignKeyMetadata{{Name: "a", Columns: []string{"a"}, ReferencedTable: "r", ReferencedColumns: []string{"id"}}},
-		},
-		&metadata.TableMetadata{
-			Name:    "nk",
-			Columns: []*metadata.ColumnMetadata{typed("id", "int(11)"), typed("a", "int(11)"), typed("d", "int(11)")},
-			Indexes: []*metadata.IndexMetadata{pk, idxD, {Name: "a", Expressions: []string{"d", "a"}}},
-		},
-		&metadata.TableMetadata{
-			Name:             "bk",
-			Columns:          []*metadata.ColumnMetadata{typed("id", "int(11)"), typed("s", "date"), typed("e", "date"), typed("g", "int(11)")},
-			Indexes:          []*metadata.IndexMetadata{pk},
-			CheckConstraints: []*metadata.CheckConstraintMetadata{{Name: "chk", Expression: "`s` <= `e`"}},
-		},
-	)
-	schema.Schemas[0].Sequences = append(schema.Schemas[0].Sequences, &metadata.SequenceMetadata{Name: "sq", Start: "1", MinValue: "1", MaxValue: "100", Increment: "1"})
-	shop := review.Target{Schema: schema, ForeignKeyChecks: review.SwitchOn}
-	unchecked := review.Target{Schema: schema, ForeignKeyChecks: review.SwitchOff}
-
-	// ALTER SEQUENCE IF EXISTS skips a missing name, not a table (4089), and
-	// reads a decimal MINVALUE as the widest value (4085).
-	oneFinding(t, "ALTER SEQUENCE IF EXISTS t NOMINVALUE;", 0, "`t` is a table, not a sequence.", shop)
-	noFinding(t, "ALTER SEQUENCE IF EXISTS nosuch NOMINVALUE;\nALTER SEQUENCE IF EXISTS sq NOMINVALUE;", shop)
-	oneFinding(t, "ALTER SEQUENCE sq MINVALUE 1.5;", 0, "Sequence `sq` has invalid values.", shop)
-	oneFinding(t, "ALTER SEQUENCE sq MAXVALUE -1.5;", 0, "Sequence `sq` has invalid values.", shop)
-	noFinding(t, "ALTER SEQUENCE sq MAXVALUE 1.5;\nALTER SEQUENCE sq MINVALUE -1.5;", shop)
-
-	// A partitioned table's column dropped IF EXISTS (1072), and a foreign
-	// key added IF NOT EXISTS (1506).
-	oneFinding(t, "ALTER TABLE pa DROP COLUMN IF EXISTS id;", 0, "Column `id` is read by the partitioning function of `pa`.", shop)
-	oneFinding(t, "ALTER TABLE pa ADD FOREIGN KEY IF NOT EXISTS (x) REFERENCES r (id);", 0, "Table `pa` is partitioned, and a partitioned table takes no foreign key.", shop)
-	noFinding(t, "ALTER TABLE pa DROP COLUMN IF EXISTS zz;\nALTER TABLE pa ADD CONSTRAINT c FOREIGN KEY IF NOT EXISTS (x) REFERENCES r (id);", shop)
-
-	// A CHECK constraint keeps a column renamed, and reads a column dropped
-	// and added back (1054).
-	oneFinding(t, "ALTER TABLE bk RENAME COLUMN s TO s2, DROP COLUMN e;", 0, "Check constraint `chk` reads column `e`, and keeps column `s`.", shop)
-	oneFinding(t, "ALTER TABLE bk CHANGE s s2 DATE, DROP COLUMN e;", 0, "Check constraint `chk` reads column `e`, and keeps column `s`.", shop)
-	oneFinding(t, "ALTER TABLE bk DROP COLUMN s, ADD COLUMN s DATE;", 0, "Check constraint `chk` reads column `s`, and keeps column `e`.", shop)
-	noFinding(t, "ALTER TABLE bk RENAME COLUMN s TO s2, DROP COLUMN g;", shop)
-	noFinding(t, "ALTER TABLE bk DROP COLUMN e, RENAME COLUMN s TO e;", shop)
-	noFinding(t, "ALTER TABLE bk DROP COLUMN s, ADD COLUMN IF NOT EXISTS s DATE;", shop)
-
-	// A foreign key's index of a name an index holds on other columns (1061).
-	oneFinding(t, "ALTER TABLE fc ADD CONSTRAINT idx_d FOREIGN KEY (a) REFERENCES r (id);", 0, "Index `idx_d` already exists in `fc`.", shop)
-	oneFinding(t, "ALTER TABLE fc ADD FOREIGN KEY idx_d (a) REFERENCES r (id);", 0, "Index `idx_d` already exists in `fc`.", shop)
-	noFinding(t, "ALTER TABLE fc ADD CONSTRAINT idx_d FOREIGN KEY (d) REFERENCES r (id);", shop)
-	noFinding(t, "ALTER TABLE fc ADD CONSTRAINT zz FOREIGN KEY (a) REFERENCES r (id);", shop)
-	noFinding(t, "ALTER TABLE fc ADD CONSTRAINT idx_d FOREIGN KEY IF NOT EXISTS (a) REFERENCES r (id);", shop)
-	oneFinding(t, "ALTER TABLE fc ADD CONSTRAINT idx_d FOREIGN KEY (a, d) REFERENCES r (id);", 0, "Foreign key on `fc` has a mismatched column count.", shop)
-	noFinding(t, "ALTER TABLE fc DROP INDEX idx_d;\nALTER TABLE fc ADD CONSTRAINT idx_d FOREIGN KEY (a) REFERENCES r (id);", shop)
-
-	// A foreign key that references its own table checks the table as it
-	// was (1005).
-	const noIndex = "Table `nk` has no index on the columns its foreign key references."
-	oneFinding(t, "ALTER TABLE nk ADD FOREIGN KEY (a) REFERENCES nk;", 0, noIndex, shop)
-	oneFinding(t, "ALTER TABLE nk ADD FOREIGN KEY IF NOT EXISTS (a) REFERENCES nk;", 0, noIndex, shop)
-	oneFinding(t, "ALTER TABLE nk ADD z INT REFERENCES nk;", 0, noIndex, shop)
-	oneFinding(t, "ALTER TABLE nk ADD z INT REFERENCES nk (z);", 0, noIndex, shop)
-	noFinding(t, "ALTER TABLE nk ADD FOREIGN KEY (d) REFERENCES nk;", shop)
-	noFinding(t, "ALTER TABLE nk ADD FOREIGN KEY (a) REFERENCES nk (id);", shop)
-	noFinding(t, "ALTER TABLE nk ADD z INT REFERENCES nk (id);", shop)
-	noFinding(t, "ALTER TABLE fc ADD FOREIGN KEY (a) REFERENCES fc;", shop)
-	noFinding(t, "ALTER TABLE fc ADD FOREIGN KEY IF NOT EXISTS (a) REFERENCES fc (zz);", shop)
-	noFinding(t, "ALTER TABLE nk ADD FOREIGN KEY (a) REFERENCES nk;", unchecked)
-	noFinding(t, "ALTER TABLE nk ADD KEY (a);\nALTER TABLE nk ADD FOREIGN KEY (a) REFERENCES nk;", shop)
-	noFinding(t, "ALTER TABLE nk ADD z INT, ADD KEY (z), ADD FOREIGN KEY (a) REFERENCES nk (z);", shop)
-}
-
-// TestWalkThroughMariaDBViewCalls pins that a view's unqualified call of a
-// lexer word no builtin has needs a stored function of the current
-// database (1630), while any other name may be a loadable function's.
-func TestWalkThroughMariaDBViewCalls(t *testing.T) {
-	shop := review.Target{Schema: walkSchema()}
-	oneFinding(t, "CREATE VIEW w AS SELECT definer(1);", 0, "Function `definer` doesn't exist.", shop)
-	oneFinding(t, "CREATE VIEW w AS SELECT 1 FROM r WHERE id IN (SELECT system());", 0, "Function `system` doesn't exist.", shop)
-	noFinding(t, "CREATE FUNCTION definer(x INT) RETURNS INT RETURN x;\nCREATE VIEW w AS SELECT definer(1);", shop)
-	noFinding(t, "CREATE VIEW w AS SELECT mk(1), q.definer(1), `definer`(1), substring('a', 1), now();", shop)
+	noFinding(t, "ALTER TABLE t ADD COLUMN d date, ADD FULLTEXT j (d);", review.Target{Schema: partly})
+	noFinding(t, "ALTER TABLE r ADD COLUMN d date, ADD FULLTEXT j (d);", review.Target{Schema: partly})
+	oneFinding(t, "CREATE TABLE x (b int, b int);", 0, twice, review.Target{Schema: partly})
 }

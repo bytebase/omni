@@ -9,7 +9,7 @@ import (
 // TestWalkThroughMariaDBVector: a vector key in a change is an index the walk goes on
 // from, in every spelling.
 func TestWalkThroughMariaDBVector(t *testing.T) {
-	shop := review.Target{Schema: walkSchema()}
+	shop := review.Target{Schema: schemaOf("CREATE TABLE t (id int PRIMARY KEY, a VECTOR(3) NOT NULL, b int, KEY i (b));")}
 	noFinding(t, "CREATE TABLE x (id int, v VECTOR(3) NOT NULL, VECTOR KEY vi (v));\nALTER TABLE x DROP INDEX vi;\nCREATE VECTOR INDEX vj ON x (v) M=6;\nDROP INDEX vj ON x;\nALTER TABLE x DROP COLUMN v;", shop)
 	oneFinding(t, "CREATE VECTOR INDEX vi ON t (a) M=6;\nCREATE VECTOR INDEX VI ON t (a);", 1, "Index `VI` already exists in `t`.", shop)
 	oneFinding(t, "CREATE VECTOR INDEX vi ON t (a);\nDROP INDEX vi ON t;\nDROP INDEX vi ON t;", 2, "Index `vi` doesn't exist in `t`.", shop)
