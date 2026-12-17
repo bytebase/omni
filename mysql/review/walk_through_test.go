@@ -430,7 +430,7 @@ func formLowering(schema *metadata.DatabaseSchemaMetadata) func(t *testing.T, sq
 func TestWalkThroughMySQLCatalog(t *testing.T) {
 	const (
 		twice  = "MySQL refuses this statement: Duplicate column name 'b' (error 1060)."
-		longer = "MySQL refuses this statement: BLOB/TEXT column used in key specification without a key length (error 1170)."
+		longer = "MySQL refuses this statement: BLOB/TEXT column 's' used in key specification without a key length (error 1170)."
 		check  = "MySQL refuses this statement: An expression of non-boolean type specified to a check constraint 'x_chk_1'. (error 3812)."
 	)
 	shop := review.Target{Schema: walkSchema()}

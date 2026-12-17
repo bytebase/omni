@@ -10,7 +10,7 @@ import (
 
 // TestScriptsMatchMySQL runs scripts whose statements meet each other's
 // effects on mysql:8.0.46 and in the catalog: both refuse the same statement
-// with the same code, or leave the same table t.
+// with the same code and message, or leave the same table t.
 func TestScriptsMatchMySQL(t *testing.T) {
 	const (
 		keyed   = "CREATE TABLE t (a INT, b INT, c INT NOT NULL, PRIMARY KEY (a, b)) PARTITION BY KEY () PARTITIONS 2; "
@@ -139,6 +139,27 @@ func TestScriptsMatchMySQL(t *testing.T) {
 		two + "ALTER TABLE t RENAME COLUMN id TO i2 PARTITION BY HASH (i2) PARTITIONS 2",
 		two + "ALTER TABLE t ADD COLUMN c INT, DROP PRIMARY KEY, ADD PRIMARY KEY (c) PARTITION BY HASH (c) PARTITIONS 2",
 		two + "CREATE VIEW v AS SELECT 1 AS x; RENAME TABLE v TO nosuch.v",
+		// The whole of a fixed-width column is no prefix.
+		"CREATE TABLE t (a TINYINT, b INT, c BIGINT, d DECIMAL(10,2), e DATETIME(3), f BIT(9), g YEAR, KEY (a(1)), KEY (b(4)), KEY (c(8)), KEY (d(5)), KEY (e(7)), KEY (f(2)), KEY (g(1))); ALTER TABLE t ADD KEY (b(3)); ALTER TABLE t ADD KEY (b(5)); ALTER TABLE t ADD h ENUM('x'), ADD KEY (h(1))",
+		// What a refusal says.
+		two + "ALTER TABLE t PARTITION BY RANGE (id); ALTER TABLE t PARTITION BY LIST COLUMNS (id); CREATE TABLE u (a INT) PARTITION BY LIST (a)",
+		"CREATE TABLE t (a INT) PARTITION BY LIST (a) (PARTITION p0 VALUES IN (1)); ALTER TABLE t ADD PARTITION PARTITIONS 2; ALTER TABLE t COALESCE PARTITION 1",
+		two + "ALTER TABLE t ADD c BIT(65); ALTER TABLE t ADD c BIT(4294967296); ALTER TABLE t ADD c INT(256); ALTER TABLE t ADD c INT(4294967296)",
+		parent + "ALTER TABLE t ADD FOREIGN KEY g (b) REFERENCES p; ALTER TABLE t ADD CONSTRAINT h FOREIGN KEY g (b) REFERENCES p; CREATE TABLE u (a INT, FOREIGN KEY g (a) REFERENCES p)",
+		parent + "DROP TABLE p; ALTER TABLE t ALTER CONSTRAINT f ENFORCED",
+		two + "ALTER TABLE t CONVERT TO CHARACTER SET utf8mb4 COLLATE latin1_bin; ALTER TABLE t CONVERT TO CHARACTER SET DEFAULT COLLATE latin1_bin; ALTER TABLE t DEFAULT CHARACTER SET UTF8 COLLATE LATIN1_bin",
+		two + "ALTER TABLE t ADD c CHAR(5) CHARACTER SET utf8 COLLATE latin1_bin; ALTER TABLE t MODIFY a CHAR(5) CHARACTER SET latin1 COLLATE utf8mb4_bin; CREATE TABLE u (a INT) CHARSET latin1 COLLATE utf8mb4_bin; CREATE TABLE u (a CHAR(5) CHARACTER SET latin1 COLLATE utf8mb4_bin)",
+		two + "ALTER TABLE t ADD CONSTRAINT k CHECK (a < b); ALTER TABLE t RENAME COLUMN a TO z, DROP COLUMN b; ALTER TABLE t DROP COLUMN a, DROP COLUMN b; ALTER TABLE t RENAME COLUMN b TO y, RENAME COLUMN a TO z",
+		two + "ALTER TABLE t ADD g DOUBLE AS (RAND() + NOW()); ALTER TABLE t ADD g DATETIME AS (CURRENT_TIMESTAMP); ALTER TABLE t ADD g TIME AS (CURRENT_TIME); ALTER TABLE t ADD g DATE AS (CURRENT_DATE()); ALTER TABLE t ADD g INT AS (position (a))",
+		two + "ALTER TABLE t ADD g INT AS (@x + RAND()); ALTER TABLE t ADD g INT AS ((SELECT 1)); ALTER TABLE t ADD g INT AS (RAND() + (SELECT 1)); ALTER TABLE t ADD g INT AS ((SELECT RAND())); ALTER TABLE t ADD g INT DEFAULT (@x); ALTER TABLE t ADD g INT DEFAULT ((SELECT 1))",
+		two + "ALTER TABLE t ADD g INT AS (a + 1); ALTER TABLE t DROP COLUMN a; ALTER TABLE t CHANGE a z INT; ALTER TABLE t DROP COLUMN a, ADD COLUMN a INT; ALTER TABLE t DROP COLUMN a, DROP COLUMN g",
+		two + "ALTER TABLE t ADD g INT AS (a + 1), ADD h INT AS (g + 1); ALTER TABLE t DROP COLUMN g, MODIFY h INT; ALTER TABLE t DROP COLUMN g, DROP COLUMN h, DROP COLUMN a",
+		two + "ALTER TABLE t ADD CHECK (a > 0), ALGORITHM = INSTANT; ALTER TABLE t ADD CHECK (a > 0), ALGORITHM = INPLACE; ALTER TABLE t ADD KEY (a), ALGORITHM = INSTANT",
+		two + "ALTER TABLE t ADD s TEXT, ADD KEY (s); CREATE TABLE u (a INT, s BLOB, KEY (a, s)); CREATE TEMPORARY TABLE u (a INT) TABLESPACE innodb_file_per_table",
+		two + "ALTER TABLE t ADD CONSTRAINT k CHECK (a > @x); ALTER TABLE t ADD CONSTRAINT k CHECK (a > (SELECT 1)); ALTER TABLE t ADD CONSTRAINT k CHECK (a > (SELECT RAND())); ALTER TABLE t ADD CONSTRAINT k CHECK (a > CURRENT_TIMESTAMP)",
+		two + "CREATE TABLE u (a VARCHAR(20), CHECK (a <> '(select one)')); ALTER TABLE t ADD CHECK (other.f(a) > 0); ALTER TABLE t ADD g INT AS (other.f(a))",
+		two + "CREATE TABLE u (a INT DEFAULT (?)); CREATE VIEW v AS\nSELECT a,\n? AS x FROM t WHERE a <> '" + strings.Repeat("x", 90) + "'",
+		two + "CREATE VIEW v AS SELECT a FROM t WHERE nosuch = 1; CREATE VIEW v AS SELECT nosuch FROM t; CREATE VIEW v AS SELECT x.a FROM t x JOIN t y ON x.id = y.nosuch; CREATE VIEW v AS SELECT a FROM t WHERE a IN (SELECT nosuch FROM t)",
 	} {
 		t.Run(script, func(t *testing.T) {
 			conn := testcontainer.OpenEmpty(t)
@@ -154,7 +175,7 @@ func TestScriptsMatchMySQL(t *testing.T) {
 				_, err := conn.ExecContext(ctx, stmt)
 				code, message := simulationEngineRefusal(t, stmt, err)
 				got, gotMessage := simulationCatalogRefusal(t, c, stmt)
-				if got != code {
+				if got != code || gotMessage != message {
 					t.Fatalf("%s: catalog answers %d %q, mysql %d %q", stmt, got, gotMessage, code, message)
 				}
 			}

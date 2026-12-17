@@ -57,7 +57,7 @@ func catalogRefusal(ctx context.Context, sql string, stmts []statement, snap *my
 		return nil
 	}
 	code, ok := catalogCodes[refusal.Code]
-	if strings.HasPrefix(refusal.Message, "parameter marker") {
+	if strings.HasPrefix(refusal.Message, "You have an error in your SQL syntax; check the manual") {
 		code, ok = review.UnsupportedForm, true
 	}
 	if !ok || uncertainName(refusal, stmts[last.Index].node, snap) || code != review.UnsupportedForm && namesPartial(stmts[last.Index].node, snap) {
@@ -215,6 +215,7 @@ var catalogCodes = map[int]review.FindingCode{
 	1845: review.UnsupportedForm,
 	1846: review.UnsupportedForm,
 	3011: review.UnsupportedForm,
+	3102: review.UnsupportedForm,
 	3104: review.UnsupportedForm,
 	3106: review.UnsupportedForm,
 	3107: review.UnsupportedForm,
@@ -240,11 +241,13 @@ var catalogCodes = map[int]review.FindingCode{
 	3762: review.UnsupportedForm,
 	3763: review.UnsupportedForm,
 	3767: review.UnsupportedForm,
+	3772: review.UnsupportedForm,
 	3776: review.UnsupportedForm,
 	3780: review.UnsupportedForm,
 	3812: review.UnsupportedForm,
 	3814: review.UnsupportedForm,
 	3815: review.UnsupportedForm,
+	3816: review.UnsupportedForm,
 	3818: review.UnsupportedForm,
 	3837: review.UnsupportedForm,
 	3855: review.UnsupportedForm,

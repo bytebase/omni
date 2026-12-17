@@ -76,12 +76,8 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 		// operand (a default, generated-column or CHECK expression, a view
 		// body), so refuse it here before processUtility stores the expression.
 		// Parse has already bounded the tree height, so the walk is safe.
-		if containsParamMarker(item) {
-			result.Error = &Error{
-				Code:     1064,
-				SQLState: "42000",
-				Message:  "parameter marker (?) is not allowed in a DDL statement",
-			}
+		if marker := findParamMarker(item); marker != nil {
+			result.Error = errSyntaxNear(sql[:item.GetLoc().End], item.GetLoc().Start, marker.Loc.Start)
 			results = append(results, result)
 			if !continueOnError {
 				break
@@ -229,8 +225,7 @@ func (c *Catalog) execSet(stmt *nodes.SetStmt) error {
 				}
 				coll := canonicalMySQLCollationName(collation)
 				if pendingNamesCharset != "" && !charsetMatchesCollation(pendingNamesCharset, coll) {
-					return &Error{Code: 1253, SQLState: "42000",
-						Message: fmt.Sprintf("COLLATION '%s' is not valid for CHARACTER SET '%s'", coll, pendingNamesCharset)}
+					return errCollationCharsetMismatch(coll, pendingNamesCharset)
 				}
 				pendingNamesCharset = ""
 				updates = append(updates, func() {

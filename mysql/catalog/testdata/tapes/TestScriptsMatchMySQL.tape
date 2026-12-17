@@ -294,6 +294,43 @@
 |   CONSTRAINT `f` FOREIGN KEY (`a`) REFERENCES `p` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
+== TestScriptsMatchMySQL/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_ALTER_TABLE_t_ADD_FOREIGN_KEY_g_(b)_REFERENCES_p;_ALTER_TABLE_t_ADD_CONSTRAINT_h_FOREIGN_KEY_g_(b)_REFERENCES_p;_CREATE_TABLE_u_(a_INT,_FOREIGN_KEY_g_(a)_REFERENCES_p) default#1
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT, CONSTRAINT f FOREIGN KEY (a) REFERENCES p (id))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY g (b) REFERENCES p
+< error
+| 1239 42000 Incorrect foreign key definition for 'foreign key without name': Key reference and table reference don't match
+> exec
+| ALTER TABLE t ADD CONSTRAINT h FOREIGN KEY g (b) REFERENCES p
+< error
+| 1239 42000 Incorrect foreign key definition for 'h': Key reference and table reference don't match
+> exec
+| CREATE TABLE u (a INT, FOREIGN KEY g (a) REFERENCES p)
+< error
+| 1239 42000 Incorrect foreign key definition for 'foreign key without name': Key reference and table reference don't match
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   KEY `f` (`a`),
+|   CONSTRAINT `f` FOREIGN KEY (`a`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
 == TestScriptsMatchMySQL/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_ALTER_TABLE_t_ALTER_INDEX_f_INVISIBLE;_CREATE_INDEX_f_ON_t_(a) default#1
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY)
@@ -634,6 +671,39 @@
 |   CONSTRAINT `f` FOREIGN KEY (`a`) REFERENCES `p` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
+== TestScriptsMatchMySQL/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_DROP_TABLE_p;_ALTER_TABLE_t_ALTER_CONSTRAINT_f_ENFORCED default#1
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT, CONSTRAINT f FOREIGN KEY (a) REFERENCES p (id))
+< ok 0 0
+> exec
+| DROP TABLE p
+< error
+| 3730 HY000 Cannot drop table 'p' referenced by a foreign key constraint 'f' on table 't'.
+> exec
+| ALTER TABLE t ALTER CONSTRAINT f ENFORCED
+< error
+| 3941 HY000 Altering constraint enforcement is not supported for the constraint 'f'. Enforcement state alter is not supported for the PRIMARY, UNIQUE and FOREIGN KEY type constraints.
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   KEY `f` (`a`),
+|   CONSTRAINT `f` FOREIGN KEY (`a`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
 == TestScriptsMatchMySQL/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TEMPORARY_TABLE_p_(id_TEXT);_CREATE_TABLE_t_(a_INT,_FOREIGN_KEY_(a)_REFERENCES_p_(id)) default#1
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY)
@@ -679,6 +749,33 @@
 |   `a` int DEFAULT NULL,
 |   KEY `f` (`a`)
 | ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT)_PARTITION_BY_LIST_(a)_(PARTITION_p0_VALUES_IN_(1));_ALTER_TABLE_t_ADD_PARTITION_PARTITIONS_2;_ALTER_TABLE_t_COALESCE_PARTITION_1 default#1
+> exec
+| CREATE TABLE t (a INT) PARTITION BY LIST (a) (PARTITION p0 VALUES IN (1))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD PARTITION PARTITIONS 2
+< error
+| 1492 HY000 For LIST partitions each partition must be defined
+> exec
+| ALTER TABLE t COALESCE PARTITION 1
+< error
+| 1509 HY000 COALESCE PARTITION can only be used on HASH/KEY partitions
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+| /*!50100 PARTITION BY LIST (`a`)
+| (PARTITION p0 VALUES IN (1) ENGINE = InnoDB) */
 
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id),_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_q_(id))_ENGINE_=_MyISAM default#1
 > exec
@@ -966,6 +1063,48 @@
 |   UNIQUE KEY `b` (`a`),
 |   KEY `x` (`x`),
 |   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`x`) REFERENCES `t` (`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_TINYINT,_b_INT,_c_BIGINT,_d_DECIMAL(10,2),_e_DATETIME(3),_f_BIT(9),_g_YEAR,_KEY_(a(1)),_KEY_(b(4)),_KEY_(c(8)),_KEY_(d(5)),_KEY_(e(7)),_KEY_(f(2)),_KEY_(g(1)));_ALTER_TABLE_t_ADD_KEY_(b(3));_ALTER_TABLE_t_ADD_KEY_(b(5));_ALTER_TABLE_t_ADD_h_ENUM('x'),_ADD_KEY_(h(1)) default#1
+> exec
+| CREATE TABLE t (a TINYINT, b INT, c BIGINT, d DECIMAL(10,2), e DATETIME(3), f BIT(9), g YEAR, KEY (a(1)), KEY (b(4)), KEY (c(8)), KEY (d(5)), KEY (e(7)), KEY (f(2)), KEY (g(1)))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD KEY (b(3))
+< error
+| 1089 HY000 Incorrect prefix key; the used key part isn't a string, the used length is longer than the key part, or the storage engine doesn't support unique prefix keys
+> exec
+| ALTER TABLE t ADD KEY (b(5))
+< error
+| 1089 HY000 Incorrect prefix key; the used key part isn't a string, the used length is longer than the key part, or the storage engine doesn't support unique prefix keys
+> exec
+| ALTER TABLE t ADD h ENUM('x'), ADD KEY (h(1))
+< error
+| 1089 HY000 Incorrect prefix key; the used key part isn't a string, the used length is longer than the key part, or the storage engine doesn't support unique prefix keys
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` tinyint DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   `c` bigint DEFAULT NULL,
+|   `d` decimal(10,2) DEFAULT NULL,
+|   `e` datetime(3) DEFAULT NULL,
+|   `f` bit(9) DEFAULT NULL,
+|   `g` year DEFAULT NULL,
+|   KEY `a` (`a`),
+|   KEY `b` (`b`),
+|   KEY `c` (`c`),
+|   KEY `d` (`d`),
+|   KEY `e` (`e`),
+|   KEY `f` (`f`),
+|   KEY `g` (`g`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT,_a_INT,_b_INT)_PARTITION_BY_HASH_(a)_PARTITIONS_2;_ALTER_TABLE_t_ADD_COLUMN_a_INT,_DROP_COLUMN_a default#1
@@ -1381,6 +1520,38 @@
 |   PRIMARY KEY (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_CHECK_(a_>_0),_ALGORITHM_=_INSTANT;_ALTER_TABLE_t_ADD_CHECK_(a_>_0),_ALGORITHM_=_INPLACE;_ALTER_TABLE_t_ADD_KEY_(a),_ALGORITHM_=_INSTANT default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD CHECK (a > 0), ALGORITHM = INSTANT
+< error
+| 1845 0A000 ALGORITHM=INSTANT is not supported for this operation. Try ALGORITHM=COPY.
+> exec
+| ALTER TABLE t ADD CHECK (a > 0), ALGORITHM = INPLACE
+< error
+| 1845 0A000 ALGORITHM=INPLACE is not supported for this operation. Try ALGORITHM=COPY.
+> exec
+| ALTER TABLE t ADD KEY (a), ALGORITHM = INSTANT
+< error
+| 1845 0A000 ALGORITHM=INSTANT is not supported for this operation. Try ALGORITHM=COPY/INPLACE.
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_CHECK_(a_>_0);_ALTER_TABLE_t_RENAME_COLUMN_a_TO_b,_RENAME_COLUMN_b_TO_a default#1
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
@@ -1460,6 +1631,78 @@
 |   `a` int DEFAULT NULL,
 |   `b` int DEFAULT NULL,
 |   `g` int GENERATED ALWAYS AS ((`a` + 1)) VIRTUAL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_CONSTRAINT_k_CHECK_(a_<_b);_ALTER_TABLE_t_RENAME_COLUMN_a_TO_z,_DROP_COLUMN_b;_ALTER_TABLE_t_DROP_COLUMN_a,_DROP_COLUMN_b;_ALTER_TABLE_t_RENAME_COLUMN_b_TO_y,_RENAME_COLUMN_a_TO_z default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD CONSTRAINT k CHECK (a < b)
+< ok 0 0
+> exec
+| ALTER TABLE t RENAME COLUMN a TO z, DROP COLUMN b
+< error
+| 3959 HY000 Check constraint 'k' uses column 'b', hence column cannot be dropped or renamed.
+> exec
+| ALTER TABLE t DROP COLUMN a, DROP COLUMN b
+< error
+| 3959 HY000 Check constraint 'k' uses column 'a', hence column cannot be dropped or renamed.
+> exec
+| ALTER TABLE t RENAME COLUMN b TO y, RENAME COLUMN a TO z
+< error
+| 3959 HY000 Check constraint 'k' uses column 'b', hence column cannot be dropped or renamed.
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   CONSTRAINT `k` CHECK ((`a` < `b`))
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_CONSTRAINT_k_CHECK_(a_>_@x);_ALTER_TABLE_t_ADD_CONSTRAINT_k_CHECK_(a_>_(SELECT_1));_ALTER_TABLE_t_ADD_CONSTRAINT_k_CHECK_(a_>_(SELECT_RAND()));_ALTER_TABLE_t_ADD_CONSTRAINT_k_CHECK_(a_>_CURRENT_TIMESTAMP) default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD CONSTRAINT k CHECK (a > @x)
+< error
+| 3816 HY000 An expression of a check constraint 'k' cannot refer to a user or system variable.
+> exec
+| ALTER TABLE t ADD CONSTRAINT k CHECK (a > (SELECT 1))
+< error
+| 3815 HY000 An expression of a check constraint 'k' contains disallowed function.
+> exec
+| ALTER TABLE t ADD CONSTRAINT k CHECK (a > (SELECT RAND()))
+< error
+| 3814 HY000 An expression of a check constraint 'k' contains disallowed function: rand.
+> exec
+| ALTER TABLE t ADD CONSTRAINT k CHECK (a > CURRENT_TIMESTAMP)
+< error
+| 3814 HY000 An expression of a check constraint 'k' contains disallowed function: now.
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
@@ -1569,6 +1812,228 @@
 |   UNIQUE KEY `u` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_c_BIT(65);_ALTER_TABLE_t_ADD_c_BIT(4294967296);_ALTER_TABLE_t_ADD_c_INT(256);_ALTER_TABLE_t_ADD_c_INT(4294967296) default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD c BIT(65)
+< error
+| 1439 42000 Display width out of range for column 'c' (max = 64)
+> exec
+| ALTER TABLE t ADD c BIT(4294967296)
+< error
+| 1439 42000 Display width out of range for column 'c' (max = 4294967295)
+> exec
+| ALTER TABLE t ADD c INT(256)
+< error
+| 1439 42000 Display width out of range for column 'c' (max = 255)
+> exec
+| ALTER TABLE t ADD c INT(4294967296)
+< error
+| 1439 42000 Display width out of range for column 'c' (max = 4294967295)
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_c_CHAR(5)_CHARACTER_SET_utf8_COLLATE_latin1_bin;_ALTER_TABLE_t_MODIFY_a_CHAR(5)_CHARACTER_SET_latin1_COLLATE_utf8mb4_bin;_CREATE_TABLE_u_(a_INT)_CHARSET_latin1_COLLATE_utf8mb4_bin;_CREATE_TABLE_u_(a_CHAR(5)_CHARACTER_SET_latin1_COLLATE_utf8mb4_bin) default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD c CHAR(5) CHARACTER SET utf8 COLLATE latin1_bin
+< error
+| 1253 42000 COLLATION 'latin1_bin' is not valid for CHARACTER SET 'utf8mb3'
+> exec
+| ALTER TABLE t MODIFY a CHAR(5) CHARACTER SET latin1 COLLATE utf8mb4_bin
+< error
+| 1253 42000 COLLATION 'utf8mb4_bin' is not valid for CHARACTER SET 'latin1'
+> exec
+| CREATE TABLE u (a INT) CHARSET latin1 COLLATE utf8mb4_bin
+< error
+| 1253 42000 COLLATION 'utf8mb4_bin' is not valid for CHARACTER SET 'latin1'
+> exec
+| CREATE TABLE u (a CHAR(5) CHARACTER SET latin1 COLLATE utf8mb4_bin)
+< error
+| 1253 42000 COLLATION 'utf8mb4_bin' is not valid for CHARACTER SET 'latin1'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_g_DOUBLE_AS_(RAND()_+_NOW());_ALTER_TABLE_t_ADD_g_DATETIME_AS_(CURRENT_TIMESTAMP);_ALTER_TABLE_t_ADD_g_TIME_AS_(CURRENT_TIME);_ALTER_TABLE_t_ADD_g_DATE_AS_(CURRENT_DATE());_ALTER_TABLE_t_ADD_g_INT_AS_(position_(a)) default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD g DOUBLE AS (RAND() + NOW())
+< error
+| 3763 HY000 Expression of generated column 'g' contains a disallowed function: rand.
+> exec
+| ALTER TABLE t ADD g DATETIME AS (CURRENT_TIMESTAMP)
+< error
+| 3763 HY000 Expression of generated column 'g' contains a disallowed function: now.
+> exec
+| ALTER TABLE t ADD g TIME AS (CURRENT_TIME)
+< error
+| 3763 HY000 Expression of generated column 'g' contains a disallowed function: curtime.
+> exec
+| ALTER TABLE t ADD g DATE AS (CURRENT_DATE())
+< error
+| 3763 HY000 Expression of generated column 'g' contains a disallowed function: curdate.
+> exec
+| ALTER TABLE t ADD g INT AS (position (a))
+< error
+| 3763 HY000 Expression of generated column 'g' contains a disallowed function: `position`.
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_g_INT_AS_(@x_+_RAND());_ALTER_TABLE_t_ADD_g_INT_AS_((SELECT_1));_ALTER_TABLE_t_ADD_g_INT_AS_(RAND()_+_(SELECT_1));_ALTER_TABLE_t_ADD_g_INT_AS_((SELECT_RAND()));_ALTER_TABLE_t_ADD_g_INT_DEFAULT_(@x);_ALTER_TABLE_t_ADD_g_INT_DEFAULT_((SELECT_1)) default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD g INT AS (@x + RAND())
+< error
+| 3772 HY000 Default value expression of column 'g' cannot refer user or system variables.
+> exec
+| ALTER TABLE t ADD g INT AS ((SELECT 1))
+< error
+| 3102 HY000 Expression of generated column 'g' contains a disallowed function.
+> exec
+| ALTER TABLE t ADD g INT AS (RAND() + (SELECT 1))
+< error
+| 3763 HY000 Expression of generated column 'g' contains a disallowed function: rand.
+> exec
+| ALTER TABLE t ADD g INT AS ((SELECT RAND()))
+< error
+| 3763 HY000 Expression of generated column 'g' contains a disallowed function: rand.
+> exec
+| ALTER TABLE t ADD g INT DEFAULT (@x)
+< error
+| 3772 HY000 Default value expression of column 'g' cannot refer user or system variables.
+> exec
+| ALTER TABLE t ADD g INT DEFAULT ((SELECT 1))
+< error
+| 3769 HY000 Default value expression of column 'g' contains a disallowed function.
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_g_INT_AS_(a_+_1),_ADD_h_INT_AS_(g_+_1);_ALTER_TABLE_t_DROP_COLUMN_g,_MODIFY_h_INT;_ALTER_TABLE_t_DROP_COLUMN_g,_DROP_COLUMN_h,_DROP_COLUMN_a default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD g INT AS (a + 1), ADD h INT AS (g + 1)
+< ok 0 0
+> exec
+| ALTER TABLE t DROP COLUMN g, MODIFY h INT
+< error
+| 3106 HY000 'Changing the STORED status' is not supported for generated columns.
+> exec
+| ALTER TABLE t DROP COLUMN g, DROP COLUMN h, DROP COLUMN a
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_g_INT_AS_(a_+_1);_ALTER_TABLE_t_DROP_COLUMN_a;_ALTER_TABLE_t_CHANGE_a_z_INT;_ALTER_TABLE_t_DROP_COLUMN_a,_ADD_COLUMN_a_INT;_ALTER_TABLE_t_DROP_COLUMN_a,_DROP_COLUMN_g default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD g INT AS (a + 1)
+< ok 0 0
+> exec
+| ALTER TABLE t DROP COLUMN a
+< error
+| 3108 HY000 Column 'a' has a generated column dependency.
+> exec
+| ALTER TABLE t CHANGE a z INT
+< error
+| 3108 HY000 Column 'a' has a generated column dependency.
+> exec
+| ALTER TABLE t DROP COLUMN a, ADD COLUMN a INT
+< error
+| 3108 HY000 Column 'a' has a generated column dependency.
+> exec
+| ALTER TABLE t DROP COLUMN a, DROP COLUMN g
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_s_SET('s')_BYTE,_ADD_KEY_(s(1)) default#1
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
@@ -1592,6 +2057,38 @@
 |   `s` set('s') CHARACTER SET binary COLLATE binary DEFAULT NULL,
 |   PRIMARY KEY (`id`),
 |   KEY `s` (`s`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_s_TEXT,_ADD_KEY_(s);_CREATE_TABLE_u_(a_INT,_s_BLOB,_KEY_(a,_s));_CREATE_TEMPORARY_TABLE_u_(a_INT)_TABLESPACE_innodb_file_per_table default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD s TEXT, ADD KEY (s)
+< error
+| 1170 42000 BLOB/TEXT column 's' used in key specification without a key length
+> exec
+| CREATE TABLE u (a INT, s BLOB, KEY (a, s))
+< error
+| 1170 42000 BLOB/TEXT column 's' used in key specification without a key length
+> exec
+| CREATE TEMPORARY TABLE u (a INT) TABLESPACE innodb_file_per_table
+< error
+| 1478 HY000 InnoDB: TABLESPACE=innodb_file_per_table option is disallowed for temporary tables with INNODB_STRICT_MODE=ON. This option is deprecated and will be removed in a future release
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_ts_TIMESTAMP_NULL;_CREATE_VIEW_v_AS_SELECT_CAST(ts_AT_TIME_ZONE_'UTC'_AS_DATETIME)_AS_d_FROM_t default#1
@@ -1671,6 +2168,38 @@
 |   `b` int DEFAULT NULL,
 |   PRIMARY KEY (`id`),
 |   UNIQUE KEY `z` (`z`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_CONVERT_TO_CHARACTER_SET_utf8mb4_COLLATE_latin1_bin;_ALTER_TABLE_t_CONVERT_TO_CHARACTER_SET_DEFAULT_COLLATE_latin1_bin;_ALTER_TABLE_t_DEFAULT_CHARACTER_SET_UTF8_COLLATE_LATIN1_bin default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t CONVERT TO CHARACTER SET utf8mb4 COLLATE latin1_bin
+< error
+| 1253 42000 COLLATION 'latin1_bin' is not valid for CHARACTER SET 'utf8mb4'
+> exec
+| ALTER TABLE t CONVERT TO CHARACTER SET DEFAULT COLLATE latin1_bin
+< error
+| 1253 42000 COLLATION 'latin1_bin' is not valid for CHARACTER SET 'utf8mb4'
+> exec
+| ALTER TABLE t DEFAULT CHARACTER SET UTF8 COLLATE LATIN1_bin
+< error
+| 1253 42000 COLLATION 'latin1_bin' is not valid for CHARACTER SET 'utf8mb3'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_DROP_COLUMN_id,_ADD_COLUMN_id_INT default#1
@@ -1865,6 +2394,38 @@
 |   UNIQUE KEY `a_2` (`a`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_PARTITION_BY_RANGE_(id);_ALTER_TABLE_t_PARTITION_BY_LIST_COLUMNS_(id);_CREATE_TABLE_u_(a_INT)_PARTITION_BY_LIST_(a) default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t PARTITION BY RANGE (id)
+< error
+| 1492 HY000 For RANGE partitions each partition must be defined
+> exec
+| ALTER TABLE t PARTITION BY LIST COLUMNS (id)
+< error
+| 1492 HY000 For LIST partitions each partition must be defined
+> exec
+| CREATE TABLE u (a INT) PARTITION BY LIST (a)
+< error
+| 1492 HY000 For LIST partitions each partition must be defined
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_RENAME_COLUMN_id_TO_i2_PARTITION_BY_HASH_(i2)_PARTITIONS_2 default#1
 > exec
 | CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
@@ -1889,6 +2450,67 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`i2`)
 | PARTITIONS 2 */
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_CREATE_TABLE_u_(a_INT_DEFAULT_(?));_CREATE_VIEW_v_AS_SELECT_a,_?_AS_x_FROM_t_WHERE_a_<>_'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| CREATE TABLE u (a INT DEFAULT (?))
+< error
+| 1064 42000 …near '?))' at line 1
+> exec
+| CREATE VIEW v AS
+| SELECT a,
+| ? AS x FROM t WHERE a <> 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+< error
+| 1064 42000 …near '? AS x FROM t WHERE a <> 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' at line 3
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_CREATE_TABLE_u_(a_VARCHAR(20),_CHECK_(a_<>_'(select_one)'));_ALTER_TABLE_t_ADD_CHECK_(other.f(a)_>_0);_ALTER_TABLE_t_ADD_g_INT_AS_(other.f(a)) default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| CREATE TABLE u (a VARCHAR(20), CHECK (a <> '(select one)'))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD CHECK (other.f(a) > 0)
+< error
+| 3814 HY000 An expression of a check constraint 't_chk_1' contains disallowed function: `other`.`f`.
+> exec
+| ALTER TABLE t ADD g INT AS (other.f(a))
+< error
+| 3763 HY000 Expression of generated column 'g' contains a disallowed function: `other`.`f`.
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_CREATE_VIEW_v_AS_SELECT_1_AS_x;_RENAME_TABLE_v_TO_nosuch.v default#1
 > exec
@@ -1996,6 +2618,42 @@
 | CREATE VIEW v AS SELECT ROW_NUMBER() OVER (ROWS BETWEEN CURRENT ROW AND 1 PRECEDING) AS n FROM t
 < error
 | 3586 HY000 Window '<unnamed window>': frame start or end is negative, NULL or of non-integral type
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_CREATE_VIEW_v_AS_SELECT_a_FROM_t_WHERE_nosuch_=_1;_CREATE_VIEW_v_AS_SELECT_nosuch_FROM_t;_CREATE_VIEW_v_AS_SELECT_x.a_FROM_t_x_JOIN_t_y_ON_x.id_=_y.nosuch;_CREATE_VIEW_v_AS_SELECT_a_FROM_t_WHERE_a_IN_(SELECT_nosuch_FROM_t) default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT)
+< ok 0 0
+> exec
+| CREATE VIEW v AS SELECT a FROM t WHERE nosuch = 1
+< error
+| 1054 42S22 Unknown column 'nosuch' in 'where clause'
+> exec
+| CREATE VIEW v AS SELECT nosuch FROM t
+< error
+| 1054 42S22 Unknown column 'nosuch' in 'field list'
+> exec
+| CREATE VIEW v AS SELECT x.a FROM t x JOIN t y ON x.id = y.nosuch
+< error
+| 1054 42S22 Unknown column 'y.nosuch' in 'on clause'
+> exec
+| CREATE VIEW v AS SELECT a FROM t WHERE a IN (SELECT nosuch FROM t)
+< error
+| 1054 42S22 Unknown column 'nosuch' in 'field list'
 > query
 | SHOW CREATE TABLE t
 < result

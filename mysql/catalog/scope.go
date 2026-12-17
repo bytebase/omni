@@ -22,6 +22,7 @@ type analyzerScope struct {
 	ctes          map[string]*CommonTableExprQ // CTEs visible in this scope (propagated to nested subqueries)
 	reachableCTEs map[*nodes.CommonTableExpr]bool
 	source        string // original SQL text for expression-derived column names
+	clause        string // the clause being analyzed, as MySQL's 1054 names it; "" is the field list
 
 	// firstByName maps each name an entry was registered under to the first
 	// such entry, for entries [0, indexed); see entryIndex.
@@ -110,6 +111,13 @@ func (s *analyzerScope) addWithDB(name, dbName string, rteIdx int, columns []*Co
 	s.dbNames = append(s.dbNames, dbName)
 }
 
+func (s *analyzerScope) noSuchColumn(name string) error {
+	if s.clause == "" {
+		return errNoSuchColumn(name, "field list")
+	}
+	return errNoSuchColumn(name, s.clause)
+}
+
 // resolveColumn finds an unqualified column name across all scope entries.
 // Returns the RTE index and 1-based attribute number.
 // Error 1052 for ambiguous, 1054 for unknown.
@@ -123,7 +131,7 @@ func (s *analyzerScope) resolveColumn(colName string) (int, int, error) {
 				Message:  fmt.Sprintf("Column '%s' in field list is ambiguous", colName),
 			}
 		}
-		return 0, 0, errNoSuchColumn(colName, "field list")
+		return 0, 0, s.noSuchColumn(colName)
 	}
 	return s.rteMap[entryIdx], pos, nil
 }
@@ -133,7 +141,7 @@ func (s *analyzerScope) resolveColumn(colName string) (int, int, error) {
 func (s *analyzerScope) resolveQualifiedColumn(tableName, colName string) (int, int, error) {
 	entryIdx, pos, err := s.base.ResolveQualifiedColumn(tableName, colName)
 	if err != nil {
-		return 0, 0, errNoSuchColumn(tableName+"."+colName, "field list")
+		return 0, 0, s.noSuchColumn(tableName + "." + colName)
 	}
 	return s.rteMap[entryIdx], pos, nil
 }
@@ -184,7 +192,7 @@ func (s *analyzerScope) resolveColumnOrOuterAlias(colName string) (int, int, int
 		}
 		firstErr = err
 	} else {
-		firstErr = errNoSuchColumn(colName, "field list")
+		firstErr = s.noSuchColumn(colName)
 	}
 	lower := strings.ToLower(colName)
 	for p, levelsUp := s.parent, 1; p != nil; p, levelsUp = p.parent, levelsUp+1 {
@@ -218,9 +226,9 @@ func (s *analyzerScope) resolveSchemaQualifiedColumnFull(schemaName, tableName, 
 			}
 		}
 		if schemaName != "" {
-			return 0, 0, 0, errNoSuchColumn(schemaName+"."+tableName+"."+colName, "field list")
+			return 0, 0, 0, s.noSuchColumn(schemaName + "." + tableName + "." + colName)
 		}
-		return 0, 0, 0, errNoSuchColumn(tableName+"."+colName, "field list")
+		return 0, 0, 0, s.noSuchColumn(tableName + "." + colName)
 	}
 	if schemaName != "" {
 		entries := s.base.AllEntries()
@@ -236,7 +244,7 @@ func (s *analyzerScope) resolveSchemaQualifiedColumnFull(schemaName, tableName, 
 					return s.rteMap[i], j + 1, 0, nil
 				}
 			}
-			return 0, 0, 0, errNoSuchColumn(schemaName+"."+tableName+"."+colName, "field list")
+			return 0, 0, 0, s.noSuchColumn(schemaName + "." + tableName + "." + colName)
 		}
 		if s.parent != nil {
 			rteIdx, attNum, parentLevels, parentErr := s.parent.resolveSchemaQualifiedColumnFull(schemaName, tableName, colName)
@@ -244,7 +252,7 @@ func (s *analyzerScope) resolveSchemaQualifiedColumnFull(schemaName, tableName, 
 				return rteIdx, attNum, parentLevels + 1, nil
 			}
 		}
-		return 0, 0, 0, errNoSuchColumn(schemaName+"."+tableName+"."+colName, "field list")
+		return 0, 0, 0, s.noSuchColumn(schemaName + "." + tableName + "." + colName)
 	}
 	rteIdx, attNum, err := s.resolveQualifiedColumn(tableName, colName)
 	if err == nil {

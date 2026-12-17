@@ -234,7 +234,7 @@ func checkDDLClauses(algorithm, lock string, limits []ddlLimit, serverCopy bool)
 		case algorithm == "INPLACE":
 			return errAlterNotSupported("ALGORITHM=INPLACE", "ALGORITHM=COPY")
 		case algorithm == "INSTANT":
-			return errAlterNotSupported("ALGORITHM=INSTANT", "ALGORITHM=COPY/INPLACE")
+			return errAlterNotSupported("ALGORITHM=INSTANT", "ALGORITHM=COPY")
 		case lock == "NONE":
 			return errAlterNotSupportedReason("LOCK=NONE", reasonCopyLock, "LOCK=SHARED")
 		}

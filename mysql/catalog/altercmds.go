@@ -632,7 +632,7 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 		for _, col := range tbl.Columns {
 			if beforeColumns[col] && col.Hidden != ColumnHiddenSystem && col.Generated != nil && generatedExprReferencesColumn(col.Generated.Expr, name) {
 				undoAlter(db, origKey, tbl, snapshot)
-				return errDependentByGeneratedColumn(name, col.Name, tbl.Name)
+				return errDependentByGeneratedColumn(name)
 			}
 		}
 	}
@@ -1088,7 +1088,7 @@ func (c *Catalog) alterDefinitions(commands []*nodes.AlterTableCmd) error {
 		if cmd.Type == nodes.ATPartitionBy && cmd.PartitionBy != nil {
 			pc := cmd.PartitionBy
 			if (pc.Type == nodes.PartitionRange || pc.Type == nodes.PartitionList) && len(pc.Partitions) == 0 {
-				return errPartitionsMustBeDefined()
+				return errPartitionsMustBeDefined(pc.Type == nodes.PartitionList)
 			}
 		}
 	}
@@ -1369,7 +1369,7 @@ func (c *Catalog) addSingleColumn(tbl *Table, colDef *nodes.ColumnDef, first boo
 
 	col := c.buildColumnFromDef(tbl, colDef)
 	if col.CharsetExplicit && col.CollationExplicit && !charsetMatchesCollation(col.Charset, col.Collation) {
-		return &Error{Code: 1253, SQLState: "42000", Message: "COLLATION is not valid for CHARACTER SET"}
+		return errCollationCharsetMismatch(col.Collation, col.Charset)
 	}
 	if colDef.TypeName != nil {
 		if err := validateEnumSetDuplicates(col.Name, col.DataType, col.Collation, col.Charset, colDef.TypeName.EnumValues, c.isStrictSQLMode()); err != nil {
@@ -1520,18 +1520,6 @@ func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd, keepsOld
 	}
 	if keepsOldPartitioning && partitionUsesColumn(tbl, cmd.Name) {
 		return errDependentByPartitionFunc(cmd.Name)
-	}
-
-	// Check if column is referenced by a generated column expression (functional
-	// index hidden columns are validated by validateDroppedOrRenamedFunctionalIndexDeps
-	// so DROP COLUMN + DROP INDEX is allowed and un-dropped dependencies answer 3837).
-	for _, col := range tbl.Columns {
-		if col.Hidden == ColumnHiddenSystem {
-			continue
-		}
-		if col.Generated != nil && generatedExprReferencesColumn(col.Generated.Expr, cmd.Name) {
-			return errDependentByGeneratedColumn(cmd.Name, col.Name, tbl.Name)
-		}
 	}
 
 	// Check if column is referenced by a foreign key constraint.
@@ -1700,7 +1688,7 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 
 	col := c.buildColumnFromDef(tbl, colDef)
 	if col.CharsetExplicit && col.CollationExplicit && !charsetMatchesCollation(col.Charset, col.Collation) {
-		return &Error{Code: 1253, SQLState: "42000", Message: "COLLATION is not valid for CHARACTER SET"}
+		return errCollationCharsetMismatch(col.Collation, col.Charset)
 	}
 	if colDef.TypeName != nil {
 		if err := validateEnumSetDuplicates(col.Name, col.DataType, col.Collation, col.Charset, colDef.TypeName.EnumValues, c.isStrictSQLMode()); err != nil {
@@ -1889,7 +1877,7 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 			return errDupColumn(name)
 		}
 		if len(con.RefColumns) == 0 || len(cols) != len(con.RefColumns) {
-			return errWrongFkDef(fkErrorDisplayName(con), "Key reference and table reference don't match")
+			return errWrongFkDef(con, "Key reference and table reference don't match")
 		}
 		if willBePartitioned {
 			return errForeignKeyOnPartitioned()
@@ -2365,10 +2353,7 @@ func checkConstraintColumnDeps(tbl *Table, commands []*nodes.AlterTableCmd) erro
 		}
 		return cols
 	}
-	for _, cmd := range commands {
-		if cmd == nil {
-			continue
-		}
+	judge := func(cmd *nodes.AlterTableCmd) error {
 		var column string
 		renames := false
 		switch cmd.Type {
@@ -2380,7 +2365,7 @@ func checkConstraintColumnDeps(tbl *Table, commands []*nodes.AlterTableCmd) erro
 			column, renames = cmd.Name, cmd.Column != nil && !strings.EqualFold(cmd.Name, cmd.Column.Name)
 		}
 		if column == "" || (cmd.Type != nodes.ATDropColumn && !renames) || tbl.GetColumn(column) == nil {
-			continue
+			return nil
 		}
 		for _, con := range tbl.Constraints {
 			if con.Type != ConCheck || droppedChecks[toLower(con.Name)] {
@@ -2395,6 +2380,18 @@ func checkConstraintColumnDeps(tbl *Table, commands []*nodes.AlterTableCmd) erro
 			}
 			return &Error{Code: 3959, SQLState: "HY000", Message: fmt.Sprintf(
 				"Check constraint '%s' uses column '%s', hence column cannot be dropped or renamed.", con.Name, column)}
+		}
+		return nil
+	}
+	// The columns the statement drops answer before those it renames.
+	for _, drops := range []bool{true, false} {
+		for _, cmd := range commands {
+			if cmd == nil || (cmd.Type == nodes.ATDropColumn) != drops {
+				continue
+			}
+			if err := judge(cmd); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -2508,7 +2505,7 @@ func alterCharsetCollationPair(commands []*nodes.AlterTableCmd) error {
 		}
 	}
 	if charset != "" && collation != "" && !strings.EqualFold(charset, "DEFAULT") && !charsetMatchesCollation(charset, collation) {
-		return &Error{Code: 1253, SQLState: "42000", Message: fmt.Sprintf("COLLATION '%s' is not valid for CHARACTER SET '%s'", collation, charset)}
+		return errCollationCharsetMismatch(collation, charset)
 	}
 	return nil
 }
@@ -2939,7 +2936,7 @@ func (c *Catalog) alterConvertCharset(tbl *Table, cmd *nodes.AlterTableCmd) erro
 		if cmd.NewName != "" {
 			collation = cmd.NewName
 			if !charsetMatchesCollation(charset, collation) {
-				return &Error{Code: 1253, SQLState: "42000", Message: "COLLATION is not valid for CHARACTER SET"}
+				return errCollationCharsetMismatch(collation, charset)
 			}
 		} else if tbl.Database != nil && tbl.Database.Collation != "" {
 			collation = tbl.Database.Collation
@@ -2954,7 +2951,7 @@ func (c *Catalog) alterConvertCharset(tbl *Table, cmd *nodes.AlterTableCmd) erro
 		collation = cmd.NewName
 		if collation != "" {
 			if !charsetMatchesCollation(charset, collation) {
-				return &Error{Code: 1253, SQLState: "42000", Message: "COLLATION is not valid for CHARACTER SET"}
+				return errCollationCharsetMismatch(collation, charset)
 			}
 		} else if defColl, ok := defaultCollationForCharset[toLower(charset)]; ok {
 			collation = defColl
@@ -3021,7 +3018,7 @@ func (c *Catalog) alterAddPartition(tbl *Table, cmd *nodes.AlterTableCmd, target
 	}
 	if isRangeOrListPartitioning(tbl.Partitioning) {
 		if len(cmd.PartitionDefs) == 0 {
-			return errPartitionsMustBeDefined()
+			return errPartitionsMustBeDefined(strings.HasPrefix(tbl.Partitioning.Type, "LIST"))
 		}
 		// MySQL checks that each RANGE/LIST partition definition provides
 		// VALUES LESS THAN / VALUES IN (1479) ahead of tablespace checks (3510).

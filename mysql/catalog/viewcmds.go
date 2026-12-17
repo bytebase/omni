@@ -153,21 +153,8 @@ func (c *Catalog) analyzeViewBodyFor(sel *nodes.SelectStmt, source string, viewD
 	return q, nil
 }
 
-// retagNoSuchColumn updates the clause context of an ErrNoSuchColumn error so
-// analyzeViewBody can tell alias-bearing clauses (GROUP BY, HAVING, ORDER BY)
-// apart from field-list / WHERE column lookups.
-func retagNoSuchColumn(err error, context string) error {
-	var ce *Error
-	if errors.As(err, &ce) && ce.Code == ErrNoSuchColumn && strings.HasSuffix(ce.Message, "in 'field list'") {
-		return &Error{
-			Code:     ce.Code,
-			SQLState: ce.SQLState,
-			Message:  strings.TrimSuffix(ce.Message, "in 'field list'") + "in '" + context + "'",
-		}
-	}
-	return err
-}
-
+// isAliasBearingColumnErr reports a column missing from a clause that may name
+// a select-list alias instead.
 func isAliasBearingColumnErr(ce *Error) bool {
 	return strings.HasSuffix(ce.Message, "in 'group statement'") ||
 		strings.HasSuffix(ce.Message, "in 'having clause'") ||
@@ -912,15 +899,19 @@ func exprNamesColumn(expr nodes.ExprNode) bool {
 // containsParamMarker reports whether the subtree holds a `?` parameter
 // marker, at any depth including nested subqueries.
 func containsParamMarker(n nodes.Node) bool {
-	found := false
+	return findParamMarker(n) != nil
+}
+
+// findParamMarker returns the first `?` parameter marker in the subtree, or nil.
+func findParamMarker(n nodes.Node) *nodes.ParamMarkerExpr {
+	var first *nodes.ParamMarkerExpr
 	nodes.Inspect(n, func(x nodes.Node) bool {
-		if found {
-			return false
+		if marker, ok := x.(*nodes.ParamMarkerExpr); ok && (first == nil || marker.Loc.Start < first.Loc.Start) {
+			first = marker
 		}
-		_, found = x.(*nodes.ParamMarkerExpr)
-		return !found
+		return true
 	})
-	return found
+	return first
 }
 
 // alterView applies ALTER VIEW; source is as for createView.

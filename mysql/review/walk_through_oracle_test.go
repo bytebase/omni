@@ -274,6 +274,9 @@ type mysqlEngine struct {
 	// reported is the statement of the finding Report returned last, which
 	// walktest passes to Codes next.
 	reported string
+	// answer is the server's error for the statement Exec ran last, as a
+	// replay's finding words it, or "".
+	answer string
 }
 
 func (e *mysqlEngine) Statements(change string) []string { return splitWalk(change) }
@@ -286,11 +289,13 @@ func (e *mysqlEngine) exec(stmt string) error {
 
 func (e *mysqlEngine) Exec(t testing.TB, stmt string) walktest.Outcome {
 	t.Helper()
+	e.answer = ""
 	if err := e.exec(stmt); err != nil {
 		var me *gomysql.MySQLError
 		if !errors.As(err, &me) {
 			t.Fatalf("%s: %v", stmt, err)
 		}
+		e.answer = fmt.Sprintf("MySQL refuses this statement: %s (error %d).", me.Message, me.Number)
 		return walktest.Outcome{Code: strconv.Itoa(int(me.Number)), Message: me.Message}
 	}
 	return walktest.Outcome{}
@@ -323,6 +328,11 @@ func (e *mysqlEngine) Report(t testing.TB, change string) *walktest.Finding {
 	e.reported = ""
 	if stmts := e.Statements(change); out != nil && out.Statement < len(stmts) {
 		e.reported = stmts[out.Statement]
+		// A replay's finding reads as the server's own error.
+		_, code, replayed := strings.Cut(out.Message, " (error ")
+		if replayed && out.Statement == len(stmts)-1 && strings.HasSuffix(e.answer, " (error "+code) && out.Message != e.answer {
+			t.Errorf("%s:\nreported %s\nserver   %s", e.reported, out.Message, e.answer)
+		}
 	}
 	return out
 }

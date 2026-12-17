@@ -368,10 +368,10 @@ func analyzeFuncCall(c *Catalog, fc *nodes.FuncCallExpr, scope *analyzerScope) (
 			}
 		}
 		if fc.Schema == "" && !fc.SpacedParen && isGeometryCollectionConstructor(lower) {
-			for _, arg := range args {
+			for i, arg := range args {
 				bt, isNull := analyzedExprBaseType(arg, scope)
 				if isNull || (bt != BaseTypeUnknown && !isGeometryBaseType(bt)) {
-					return nil, errIllegalValueForType("non geometric", fc.Name)
+					return nil, errIllegalValueForType("non geometric", nodeToSQL(fc.Args[i]))
 				}
 			}
 		}
