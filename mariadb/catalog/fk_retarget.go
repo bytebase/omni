@@ -14,9 +14,9 @@ import (
 // id TO pid, SHOW CREATE TABLE of the child references `q`, `o`.`q` or
 // (`pid`) (mariadb:11.8.8). A table that moves to another schema also keeps
 // referencing the parents it left behind, so its own references to tables of
-// oldDB name oldDB. Columns are renamed in a key of tbl only when existing
-// holds it (nil: every key), since a key the statement added names its
-// columns as they end. It returns what undoes the changes.
+// oldDB name oldDB. A key of tbl changes only when existing holds it (nil: every
+// key), since one the statement added names its columns as they end, and the
+// table, if that is tbl itself, as it was. It returns what undoes the changes.
 func (c *Catalog) retargetReferences(tbl *Table, oldDB *Database, oldName string, columns map[string]string, existing map[*Constraint]bool) (undo func()) {
 	// A change is saved by the table and the position of the constraint, not
 	// the constraint: a rollback may first put back a table's snapshot, whose
@@ -51,8 +51,10 @@ func (c *Catalog) retargetReferences(tbl *Table, oldDB *Database, oldName string
 				if toLower(refDB) != toLower(oldDB.Name) {
 					continue
 				}
-				if toLower(con.RefTable) != toLower(oldName) {
-					// A table that moved keeps the parents of oldDB it names.
+				added := child == tbl && existing != nil && !existing[con]
+				if toLower(con.RefTable) != toLower(oldName) || added {
+					// A table that moved keeps the parents of oldDB it names, as
+					// a key its own rename added keeps its old name.
 					if child == tbl && moved && con.RefDatabase == "" {
 						save(con)
 						con.RefDatabase = oldDB.Name
@@ -66,9 +68,6 @@ func (c *Catalog) retargetReferences(tbl *Table, oldDB *Database, oldName string
 					con.RefDatabase = ""
 				case moved:
 					con.RefDatabase = tbl.Database.Name
-				}
-				if child == tbl && existing != nil && !existing[con] {
-					continue
 				}
 				for i, col := range con.RefColumns {
 					if renamed, ok := columns[toLower(col)]; ok {

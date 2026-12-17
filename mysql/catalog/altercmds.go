@@ -574,6 +574,8 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 		undoAlter(db, origKey, tbl, snapshot)
 		return err
 	}
+	tbl.foreignKeysBefore = foreignKeyNames(tbl)
+	defer func() { tbl.foreignKeysBefore = nil }()
 	var droppedIndexes []*Index
 	beforeColumns := make(map[*Column]bool, len(tbl.Columns))
 	for _, col := range tbl.Columns {
@@ -651,7 +653,7 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 		undoAlter(db, origKey, tbl, snapshot)
 		return errTableMustHaveColumns()
 	}
-	if err := c.checkKeysOnFinalTable(tbl, stmt.Commands, beforeIndexes, beforeConstraints); err != nil {
+	if err := c.checkKeysOnFinalTable(tbl, stmt.Commands, beforeIndexes); err != nil {
 		undoAlter(db, origKey, tbl, snapshot)
 		return err
 	}
@@ -740,70 +742,9 @@ func collectDroppedOrRenamedColumns(tbl *Table, commands []*nodes.AlterTableCmd)
 	return out
 }
 
-// checkKeysOnFinalTable re-checks the keys a statement added once every command
-// has run. MySQL judges a key against the table the statement leaves, where a
-// column a later command adds carries the definition the check needs: a TEXT
-// part without a length is 1170, a prefix longer than the column 1089, and a
-// SPATIAL key's part must be NOT NULL (1252). A primary key also makes the
-// columns it names NOT NULL, which its own command could not do while a later
-// column was still missing (measured on mysql:8.0.46).
-func (c *Catalog) checkKeysOnFinalTable(tbl *Table, commands []*nodes.AlterTableCmd, beforeIndexes map[*Index]bool, before map[*Constraint]bool) error {
-	for _, cmd := range commands {
-		if cmd == nil {
-			continue
-		}
-		for _, con := range alterConstraints(cmd) {
-			if con == nil {
-				continue
-			}
-			switch con.Type {
-			case nodes.ConstrPrimaryKey:
-				cols := extractColumnNames(con)
-				if err := validatePrimaryKeyColumns(tbl, cols); err != nil {
-					return err
-				}
-				pkCols := buildIndexColumns(con)
-				if err := validateUniqueOrPrimaryNotSpatial(tbl, pkCols, resolveConstraintIndexType(con)); err != nil {
-					return err
-				}
-				if err := c.validateIndexColumns(tbl, pkCols, false, false, true); err != nil {
-					return err
-				}
-				if name := duplicateKeyColumnName(con); name != "" {
-					return errDupColumn(name)
-				}
-				for _, name := range cols {
-					if col := tbl.GetColumn(name); col != nil {
-						col.Nullable = false
-					}
-				}
-			case nodes.ConstrUnique:
-				uqCols := buildIndexColumns(con)
-				if err := validateUniqueOrPrimaryNotSpatial(tbl, uqCols, resolveConstraintIndexType(con)); err != nil {
-					return err
-				}
-				if err := c.validateIndexColumns(tbl, uqCols, false, false, true); err != nil {
-					return err
-				}
-			case nodes.ConstrIndex:
-				if err := c.validateIndexColumns(tbl, buildIndexColumns(con), false, isSpatialIndexType(resolveConstraintIndexType(con)), false); err != nil {
-					return err
-				}
-			case nodes.ConstrFulltextIndex:
-				if err := c.validateIndexColumns(tbl, buildIndexColumns(con), true, false, false); err != nil {
-					return err
-				}
-			case nodes.ConstrSpatialIndex:
-				if err := c.validateIndexColumns(tbl, buildIndexColumns(con), false, true, false); err != nil {
-					return err
-				}
-			case nodes.ConstrForeignKey:
-				if err := c.validateIndexColumns(tbl, buildIndexColumns(con), false, false, false); err != nil {
-					return err
-				}
-			}
-		}
-	}
+// checkKeysOnFinalTable re-checks the indexes a statement added, or every one
+// when it changed what an index may hold, once all its commands have run.
+func (c *Catalog) checkKeysOnFinalTable(tbl *Table, commands []*nodes.AlterTableCmd, beforeIndexes map[*Index]bool) error {
 	var addedIndexes []*Index
 	for _, idx := range tbl.Indexes {
 		if !beforeIndexes[idx] {
@@ -827,19 +768,6 @@ func (c *Catalog) checkKeysOnFinalTable(tbl *Table, commands []*nodes.AlterTable
 		}
 		if err := c.validateIndexColumns(tbl, idx.Columns, false, false, idx.Unique); err != nil {
 			return err
-		}
-	}
-	// A foreign key is judged on the table the statement leaves too: a local
-	// column a later command adds is what 3780 compares, and 1830 needs the
-	// NOT NULL that command writes (measured on mysql:8.0.46).
-	if c.foreignKeyChecks {
-		for _, con := range tbl.Constraints {
-			if before[con] || con.Type != ConForeignKey {
-				continue
-			}
-			if err := c.validateSingleFK(tbl.Database, tbl, con); err != nil {
-				return err
-			}
 		}
 	}
 	return nil
@@ -1183,7 +1111,7 @@ func (c *Catalog) execAlterCmd(db *Database, tbl *Table, cmd *nodes.AlterTableCm
 	}
 	switch cmd.Type {
 	case nodes.ATAddColumn:
-		return c.alterAddColumn(tbl, cmd, leaves, willBePartitioned)
+		return c.alterAddColumn(tbl, cmd)
 	case nodes.ATDropColumn:
 		return c.alterDropColumn(tbl, cmd, keepsOldPartitioning)
 	case nodes.ATModifyColumn:
@@ -1310,35 +1238,16 @@ func alterCmdRequiresTablespace(cmd *nodes.AlterTableCmd) bool {
 }
 
 // alterAddColumn adds a new column to the table.
-func (c *Catalog) alterAddColumn(tbl *Table, cmd *nodes.AlterTableCmd, leaves map[string]bool, willBePartitioned bool) error {
-	// The parenthesized form reads a table element list, so it carries the
-	// constraints written beside the columns:
-	// `ADD COLUMN (a1 INT, PRIMARY KEY (a1))` adds both. The columns come
-	// first, as the CREATE TABLE path builds them, and MySQL 8.0.46 makes a1
-	// the primary key for exactly that statement.
-	if len(cmd.Columns) > 0 || len(cmd.Constraints) > 0 {
-		for _, colDef := range cmd.Columns {
-			if err := c.addSingleColumn(tbl, colDef, false, ""); err != nil {
-				return err
-			}
+func (c *Catalog) alterAddColumn(tbl *Table, cmd *nodes.AlterTableCmd) error {
+	for _, colDef := range cmd.Columns {
+		if err := c.addSingleColumn(tbl, colDef, false, ""); err != nil {
+			return err
 		}
-		for _, con := range cmd.Constraints {
-			if err := c.alterAddConstraint(tbl, &nodes.AlterTableCmd{
-				Type:       nodes.ATAddConstraint,
-				Constraint: con,
-			}, leaves, true, willBePartitioned); err != nil {
-				return err
-			}
-		}
+	}
+	if cmd.Column == nil {
 		return nil
 	}
-
-	colDef := cmd.Column
-	if colDef == nil {
-		return nil
-	}
-
-	return c.addSingleColumn(tbl, colDef, cmd.First, cmd.After)
+	return c.addSingleColumn(tbl, cmd.Column, cmd.First, cmd.After)
 }
 
 // addSingleColumn adds one column definition to the table.
@@ -1710,6 +1619,7 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 		updateColumnRefsInIndexes(tbl, oldName, colDef.Name)
 	}
 	rebuildColIndex(tbl)
+	dropNeedlessPrefixes(tbl, col)
 	if err := c.addColumnKeys(tbl, col, colDef); err != nil {
 		return err
 	}
@@ -1726,6 +1636,23 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	}
 
 	return nil
+}
+
+// dropNeedlessPrefixes makes a key over col, a column a MODIFY or CHANGE defines
+// anew, cover all of it where the key's prefix is no shorter than the column, or
+// the column's type takes none (mysql:8.4.13).
+func dropNeedlessPrefixes(tbl *Table, col *Column) {
+	if isTextBlobType(col.DataType) {
+		return
+	}
+	limit, _ := fixedLengthStringColumnLimit(col)
+	for _, idx := range tbl.Indexes {
+		for _, part := range idx.Columns {
+			if strings.EqualFold(part.Name, col.Name) && part.Length >= limit {
+				part.Length = 0
+			}
+		}
+	}
 }
 
 // duplicateKeyColumnName names the second spelling of a column a key lists
@@ -1778,6 +1705,9 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 			return err
 		}
 		idxCols := buildIndexColumns(con)
+		if err := validateUniqueOrPrimaryNotSpatial(tbl, idxCols, resolveConstraintIndexType(con)); err != nil {
+			return err
+		}
 		if err := c.validateIndexColumnsOpts(tbl, idxCols, false, false, true, checkWidths); err != nil {
 			return err
 		}
@@ -1831,6 +1761,9 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 			}
 		}
 		if err := validateKeyColumnsExist(tbl, leaves, con); err != nil {
+			return err
+		}
+		if err := validateUniqueOrPrimaryNotSpatial(tbl, idxCols, resolveConstraintIndexType(con)); err != nil {
 			return err
 		}
 		if err := c.validateIndexColumnsOpts(tbl, idxCols, false, false, true, checkWidths); err != nil {
@@ -1892,7 +1825,7 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 		if conName == "" {
 			conName = fmt.Sprintf("%s_ibfk_%d", tbl.Name, nextFKGeneratedNumber(tbl, tbl.Name))
 		}
-		if foreignKeyConstraintNameExists(tbl.Database, nil, conName) {
+		if foreignKeyConstraintNameExists(tbl.Database, nil, conName) || containsFold(tbl.foreignKeysBefore, conName) {
 			return errFKDupName(conName)
 		}
 		refDBName := ""
