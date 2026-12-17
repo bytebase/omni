@@ -541,6 +541,44 @@
 |   CONSTRAINT `g` FOREIGN KEY (`b`) REFERENCES `nope` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
+== TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_ADD_b_INT,_DROP_a;_ALTER_TABLE_t_DROP_a,_ADD_b_INT;_ALTER_TABLE_t_DROP_a,_ADD_COLUMN_(b_INT,_c_INT);_ALTER_TABLE_t_ADD_b_INT;_ALTER_TABLE_t_DROP_a default#1
+> exec
+| USE test
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD b INT, DROP a
+< error
+| 1090 42000 can't drop only column a in table t
+> exec
+| ALTER TABLE t DROP a, ADD b INT
+< error
+| 1090 42000 can't drop only column a in table t
+> exec
+| ALTER TABLE t DROP a, ADD COLUMN (b INT, c INT)
+< error
+| 1090 42000 can't drop only column a in table t
+> exec
+| ALTER TABLE t ADD b INT
+< ok 0 0
+> exec
+| ALTER TABLE t DROP a
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT);_CREATE_SEQUENCE_s;_CREATE_VIEW_v_AS_SELECT_`nextval`(s);_CREATE_VIEW_w_AS_SELECT_`now`()_AS_n;_CREATE_VIEW_x_AS_SELECT_`nosuch`(a)_AS_n_FROM_t;_CREATE_TABLE_u_(a_INT)_PARTITION_BY_HASH_(`rand`())_PARTITIONS_2;_CREATE_TABLE_u_(a_INT)_PARTITION_BY_HASH_(`abs`(a))_PARTITIONS_2;_DROP_VIEW_w default#1
 > exec
 | USE test
