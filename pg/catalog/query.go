@@ -85,6 +85,9 @@ type Query struct {
 	IsRecursive    bool                // WITH RECURSIVE
 	GroupingSets   []*GroupingSetQ     // GROUPING SETS/ROLLUP/CUBE (nil for plain GROUP BY)
 	LockingClauses []*LockingClauseQ   // FOR UPDATE/SHARE clauses
+	IsReturn       bool                // a SQL routine's RETURN statement
+	DML            *DMLQ               // set for a statement that changes data
+	Notify         *nodes.NotifyStmt   // a rule action that is a NOTIFY
 }
 
 // TargetEntry represents a column in the SELECT list.
@@ -152,6 +155,9 @@ type ConstExpr struct {
 	Collation uint32 // collation OID
 	IsNull    bool
 	Value     string // textual representation
+	// RelOID is the relation, sequence or index a regclass names, 0 when the
+	// catalog holds none.
+	RelOID uint32
 }
 
 func (c *ConstExpr) exprType() uint32      { return c.TypeOID }
@@ -583,7 +589,8 @@ func (a *ArrayExprQ) exprCollation() uint32 {
 // pg: src/include/nodes/primnodes.h — RowExpr
 type RowExprQ struct {
 	Args       []AnalyzedExpr
-	ResultType uint32 // RECORDOID typically
+	ResultType uint32 // RECORDOID, or the composite type it is cast to
+	CastFormat byte   // of a cast one: 'e' when the query writes the cast, 'i' when not
 }
 
 func (r *RowExprQ) exprType() uint32      { return r.ResultType }
@@ -834,6 +841,18 @@ type RangeTableEntry struct {
 	// FuncExprs produces, in order; an ORDINALITY column follows them all.
 	// It is nil when UnknownColumns is set.
 	FuncColCounts []int
+	// drops is how many columns the relation had lost when the query was
+	// analyzed (Relation.droppedAttNums), whose column numbers are of then.
+	drops int
+	// qualifiedOnly marks a relation whose columns only a qualified name
+	// reaches: a rule's OLD and NEW, and RETURNING's.
+	qualifiedOnly bool
+	// returningRow marks the changed row before or after the change in a
+	// RETURNING list, which is no entry of PostgreSQL's range table.
+	returningRow bool
+	// hidden marks the relation a statement changes while its FROM or USING
+	// items, which do not see it, are analyzed.
+	hidden bool
 	// UnknownColumns marks an RTEFunction for a function the catalog does
 	// not know, analyzed under AnalyzeOptions.OpaqueUnknownFunctions with
 	// no column definition list. ColNames then holds only the columns the
@@ -1234,15 +1253,21 @@ func (c *Catalog) arrayTypeOf(typeOID uint32) uint32 {
 	return 0
 }
 
-// SubscriptingRefExpr represents an array subscript expression (arr[1]).
+// SubscriptingRefExpr is a container with the subscripts that follow it:
+// arr[1], matrix[1][2], arr[1:3].
 //
 // pg: src/include/nodes/primnodes.h — SubscriptingRef
 type SubscriptingRefExpr struct {
-	ContainerExpr  AnalyzedExpr   // the array expression
-	SubscriptExprs []AnalyzedExpr // subscript expressions
-	ResultType     uint32         // element type OID
-	IsSlice        bool           // true for arr[1:3]
-	LowerExprs     []AnalyzedExpr // lower bounds for slice (nil entries = open)
+	ContainerExpr AnalyzedExpr
+	Subscripts    []SubscriptQ
+	ResultType    uint32
+}
+
+// SubscriptQ is a subscript, its Upper, or a slice, whose open bounds are nil.
+// When one of a reference is a slice, all are.
+type SubscriptQ struct {
+	IsSlice      bool
+	Lower, Upper AnalyzedExpr
 }
 
 func (s *SubscriptingRefExpr) exprType() uint32  { return s.ResultType }
@@ -1490,7 +1515,7 @@ const (
 type LockingClauseQ struct {
 	Strength   LockClauseStrength
 	WaitPolicy LockWaitPolicy
-	Tables     []int // range table indexes of those after OF (empty = all tables)
+	RTIndex    int // the range table entry locked
 }
 
 // isPolymorphic returns true if the given OID is a polymorphic pseudo-type.

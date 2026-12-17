@@ -1,10 +1,19 @@
 package driver
 
 import (
+	"bytes"
 	"context"
+	"crypto/md5"
 	"database/sql"
+	sqldriver "database/sql/driver"
 	"errors"
+	"fmt"
+	"io"
+	"reflect"
+	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -388,4 +397,232 @@ func columnAndTypes(result *driver.Result) []string {
 		out = append(out, column.Name, column.TypeName)
 	}
 	return out
+}
+
+type captureStream struct {
+	startCalls int
+	rowsCalls  int
+	endCalls   int
+	batchSizes []int
+	rows       [][]driver.Value
+	ends       []driver.ResultEnd
+	startErr   error
+	rowsErrAt  int
+	rowsErr    error
+}
+
+func (s *captureStream) OnResultStart(driver.ResultHeader) error {
+	s.startCalls++
+	return s.startErr
+}
+
+func (s *captureStream) OnRows(rows [][]driver.Value) error {
+	s.rowsCalls++
+	s.batchSizes = append(s.batchSizes, len(rows))
+	for _, row := range rows {
+		s.rows = append(s.rows, slices.Clone(row))
+	}
+	if s.rowsErr != nil && s.rowsCalls == s.rowsErrAt {
+		return s.rowsErr
+	}
+	return nil
+}
+
+func (s *captureStream) OnResultEnd(end driver.ResultEnd) error {
+	s.endCalls++
+	s.ends = append(s.ends, end)
+	return nil
+}
+
+func TestQueryStreamOverBatchSize(t *testing.T) {
+	ctx := context.Background()
+	sess := openSession(t, &Driver{db: testcontainer.Open(t, "")})
+
+	const querySQL = `SELECT pos + 1 AS id, concat('val-', cast(pos + 1 AS string)) AS s, unhex(md5(cast(pos + 1 AS string))) AS b FROM (SELECT 1) one LATERAL VIEW posexplode(split(space(1199), ' ')) pe AS pos, x`
+	stream := &captureStream{}
+	require.NoError(t, driver.QueryStream(ctx, sess, querySQL, driver.QueryOptions{}, stream))
+	require.Equal(t, 1, stream.startCalls)
+	require.Equal(t, 1, stream.endCalls)
+	require.NoError(t, stream.ends[0].Err)
+	require.False(t, stream.ends[0].Truncated)
+
+	wantBatches := []int{driver.DefaultStreamBatchRows, driver.DefaultStreamBatchRows, 1200 - 2*driver.DefaultStreamBatchRows}
+	require.Equal(t, wantBatches, stream.batchSizes)
+	require.Len(t, stream.rows, 1200)
+	for i, row := range stream.rows {
+		id := i + 1
+		require.Equal(t, driver.Int32, row[0].Kind, "row %d id kind", i)
+		require.Equal(t, int64(id), row[0].Int64, "row %d id", i)
+		require.Equal(t, driver.String, row[1].Kind, "row %d label kind", i)
+		require.Equal(t, fmt.Sprintf("val-%d", id), row[1].String, "row %d label", i)
+		wantSum := md5.Sum([]byte(strconv.Itoa(id)))
+		require.Equal(t, driver.Bytes, row[2].Kind, "row %d digest kind", i)
+		require.True(t, bytes.Equal(row[2].Bytes, wantSum[:]), "row %d digest mismatch", i)
+	}
+
+	results, err := sess.Query(ctx, querySQL, driver.QueryOptions{})
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	require.NoError(t, results[0].Err)
+	require.True(t, reflect.DeepEqual(results[0].Rows, stream.rows), "Session.Query rows differ from QueryStream rows")
+}
+
+func TestQueryStreamCallbackAbort(t *testing.T) {
+	ctx := context.Background()
+	sess := openSession(t, &Driver{db: testcontainer.Open(t, "")})
+
+	sentinel := errors.New("stop after batch 1")
+	stream := &captureStream{rowsErrAt: 1, rowsErr: sentinel}
+	err := driver.QueryStream(ctx, sess, "SELECT pos + 1 AS id, concat('val-', cast(pos + 1 AS string)) AS s FROM (SELECT 1) one LATERAL VIEW posexplode(split(space(1199), ' ')) pe AS pos, x", driver.QueryOptions{}, stream)
+	require.ErrorIs(t, err, sentinel)
+	require.Equal(t, 1, stream.startCalls)
+	require.Equal(t, 1, stream.rowsCalls)
+	require.Equal(t, 0, stream.endCalls)
+	require.Equal(t, []int{driver.DefaultStreamBatchRows}, stream.batchSizes)
+}
+
+type fakeAbortConnector struct {
+	rowCount int
+	mu       sync.Mutex
+	lastRows *fakeAbortRows
+}
+
+func (c *fakeAbortConnector) Connect(context.Context) (sqldriver.Conn, error) {
+	return &fakeAbortConn{c: c}, nil
+}
+
+func (*fakeAbortConnector) Driver() sqldriver.Driver { return nil }
+
+type fakeAbortConn struct {
+	c *fakeAbortConnector
+}
+
+func (*fakeAbortConn) Prepare(string) (sqldriver.Stmt, error) { return nil, sqldriver.ErrSkip }
+func (*fakeAbortConn) Close() error                           { return nil }
+func (*fakeAbortConn) Begin() (sqldriver.Tx, error)           { return nil, sqldriver.ErrSkip }
+
+func (*fakeAbortConn) ExecContext(context.Context, string, []sqldriver.NamedValue) (sqldriver.Result, error) {
+	return sqldriver.RowsAffected(0), nil
+}
+
+func (f *fakeAbortConn) QueryContext(ctx context.Context, _ string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
+	r := &fakeAbortRows{ctx: ctx, total: f.c.rowCount}
+	f.c.mu.Lock()
+	f.c.lastRows = r
+	f.c.mu.Unlock()
+	return r, nil
+}
+
+type fakeAbortRows struct {
+	ctx         context.Context
+	total       int
+	idx         int
+	mu          sync.Mutex
+	closed      bool
+	closeCtxErr error
+}
+
+func (*fakeAbortRows) Columns() []string { return []string{"id", "note"} }
+
+func (*fakeAbortRows) ColumnTypeDatabaseTypeName(index int) string {
+	if index == 0 {
+		return "BIGINT"
+	}
+	return "STRING"
+}
+
+func (r *fakeAbortRows) Next(dest []sqldriver.Value) error {
+	if r.idx >= r.total {
+		return io.EOF
+	}
+	r.idx++
+	dest[0] = int64(r.idx)
+	dest[1] = "payload-value-" + strconv.Itoa(r.idx)
+	return nil
+}
+
+func (r *fakeAbortRows) Close() error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !r.closed {
+		r.closed = true
+		r.closeCtxErr = r.ctx.Err()
+	}
+	return nil
+}
+
+func TestQueryStreamCancelsStatementBeforeClose(t *testing.T) {
+	sentinel := errors.New("abort consumer")
+	cases := []struct {
+		name          string
+		opts          driver.QueryOptions
+		stream        func() *captureStream
+		wantErr       error
+		wantCtxCancel bool
+		wantTruncated bool
+	}{
+		{
+			name:          "OnResultStart error cancels before Close",
+			stream:        func() *captureStream { return &captureStream{startErr: sentinel} },
+			wantErr:       sentinel,
+			wantCtxCancel: true,
+		},
+		{
+			name:          "OnRows error cancels before Close",
+			stream:        func() *captureStream { return &captureStream{rowsErrAt: 1, rowsErr: sentinel} },
+			wantErr:       sentinel,
+			wantCtxCancel: true,
+		},
+		{
+			name:          "normal completion does not cancel before Close",
+			stream:        func() *captureStream { return &captureStream{} },
+			wantCtxCancel: false,
+		},
+		{
+			name:          "MaxResultBytes truncation does not cancel before Close",
+			opts:          driver.QueryOptions{MaxResultBytes: 120},
+			stream:        func() *captureStream { return &captureStream{} },
+			wantCtxCancel: false,
+			wantTruncated: true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			conn := &fakeAbortConnector{rowCount: 600}
+			sqlDB := sql.OpenDB(conn)
+			defer sqlDB.Close()
+
+			d := &Driver{db: sqlDB}
+			sess, err := d.Session(context.Background())
+			require.NoError(t, err)
+			defer sess.Close()
+
+			stream := tc.stream()
+			err = driver.QueryStream(context.Background(), sess, "SELECT 1", tc.opts, stream)
+			if tc.wantErr != nil {
+				require.ErrorIs(t, err, tc.wantErr)
+			} else {
+				require.NoError(t, err)
+			}
+			conn.mu.Lock()
+			r := conn.lastRows
+			conn.mu.Unlock()
+			require.NotNil(t, r, "expected QueryContext to be called")
+			r.mu.Lock()
+			closed := r.closed
+			closeCtxErr := r.closeCtxErr
+			r.mu.Unlock()
+			require.True(t, closed, "expected Rows.Close to be called")
+			if tc.wantCtxCancel {
+				require.ErrorIs(t, closeCtxErr, context.Canceled)
+			} else {
+				require.NoError(t, closeCtxErr)
+			}
+			if tc.wantTruncated {
+				require.Len(t, stream.ends, 1)
+				require.True(t, stream.ends[0].Truncated)
+			}
+		})
+	}
 }

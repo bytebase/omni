@@ -10,7 +10,6 @@ import (
 	catalogapi "github.com/databricks/databricks-sdk-go/service/catalog"
 
 	dbxanalysis "github.com/bytebase/omni/databricks/analysis"
-	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -279,7 +278,7 @@ func qualifyViewDDL(ddl, qualifiedName string) string {
 
 // showCreateTable asks the server for one object's own DDL.
 func (d *Driver) showCreateTable(ctx context.Context, qualifiedTblName string) (string, error) {
-	result, err := d.queryStatement(ctx, fmt.Sprintf("SHOW CREATE TABLE %s", qualifiedTblName), driver.QueryOptions{})
+	result, err := d.queryStatement(ctx, fmt.Sprintf("SHOW CREATE TABLE %s", qualifiedTblName))
 	if err != nil {
 		return "", err
 	}

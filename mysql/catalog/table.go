@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"strings"
 	"time"
 
 	nodes "github.com/bytebase/omni/mysql/ast"
@@ -44,6 +45,10 @@ type Table struct {
 	// DROP INDEX in the same ALTER to succeed (matching MySQL 8.0 behavior).
 	droppedByCleanup map[string]bool
 
+	// replacedColumns holds, during an ALTER TABLE, the columns it drops and
+	// adds under the same name: MySQL leaves the keys of the old one on the new.
+	replacedColumns map[string]bool
+
 	// ignoredGeneratedIndexes marks pre-existing implicitly generated FK
 	// backing indexes (HA_GENERATED_KEY) during an ALTER TABLE or CREATE INDEX
 	// that adds an index so name collision checks and automatic index naming
@@ -72,7 +77,10 @@ type PartitionInfo struct {
 	// partition_info::use_default_num_subpartitions.
 	UseDefaultSubpartitions    bool
 	UseDefaultNumSubpartitions bool
-	// keyColumns are the columns the partitioning and subpartitioning functions read,
+	// followsPrimaryKey is true of a KEY (), which reads the primary key
+	// whatever its columns become.
+	followsPrimaryKey bool
+	// keyColumns are the columns the partitioning and subpartitioning functions name,
 	// which every unique key must include (partition_key_coverage.go). Empty when the
 	// catalog cannot tell them, which skips the check.
 	keyColumns []string
@@ -329,6 +337,26 @@ func clonePartitionInfo(src *PartitionInfo) *PartitionInfo {
 		pi.Partitions[i] = &pd
 	}
 	return &pi
+}
+
+// rename gives the table a name, which the foreign key and CHECK names the
+// server made from the old one follow.
+func (tbl *Table) rename(name string) {
+	for _, con := range tbl.Constraints {
+		suffix := ""
+		switch con.Type {
+		case ConForeignKey:
+			suffix = "_ibfk_"
+		case ConCheck:
+			suffix = "_chk_"
+		default:
+			continue
+		}
+		if number, ok := strings.CutPrefix(con.Name, tbl.Name+suffix); ok {
+			con.Name = name + suffix + number
+		}
+	}
+	tbl.Name = name
 }
 
 func cloneTable(src *Table) Table {

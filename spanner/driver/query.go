@@ -29,6 +29,8 @@ type session struct {
 	driver *Driver
 }
 
+var _ driver.StreamSession = (*session)(nil)
+
 func (*session) Close() error { return nil }
 
 // statementKind is how the driver runs one statement.
@@ -129,66 +131,118 @@ func firstTokens(text string, count int) []string {
 // own Result; the error returned is nil, since the script ran as far as it
 // could. A statement's error is the client's, as the package doc describes.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
-	if opts.Explain {
-		return s.explainStatement(ctx, script, opts)
+	results, err := driver.CollectResults(ctx, s, script, opts)
+	if err != nil {
+		return nil, err
 	}
-
-	var results []*driver.Result
-	for _, statement := range statements(script) {
-		startTime := time.Now()
-		result, err := s.run(ctx, statement, opts)
-		stop := false
-		if err != nil {
-			result = &driver.Result{Err: err}
-			stop = true
-		}
-		// A query reports the text the rewrite left, which is the text Spanner
-		// ran.
-		if result.Statement == "" {
-			result.Statement = statement.Text
-		}
-		result.Latency = time.Since(startTime)
-		results = append(results, result)
-		if stop {
-			break
+	// Preserve the un-rewritten statement text on failed statements even if a
+	// query failed mid-stream after OnResultStart emitted its LIMIT-rewritten text.
+	if opts.Limit > 0 && !opts.Explain {
+		stmts := statements(script)
+		for i, res := range results {
+			if res.Err != nil && i < len(stmts) {
+				res.Statement = stmts[i].Text
+			}
 		}
 	}
 	return results, nil
 }
 
-// run runs one statement: a query reads it, a DDL statement applies it through
-// the admin API, and DML runs it in a read-write transaction.
-func (s *session) run(ctx context.Context, statement statement, opts driver.QueryOptions) (*driver.Result, error) {
-	switch statement.Kind {
-	case query:
-		text := statement.Text
-		if opts.Limit > 0 {
-			text = spanneranalysis.RewriteResultLimit(text, opts.Limit)
-		}
-		result, err := s.queryStatement(ctx, text, opts)
-		if result != nil {
-			result.Statement = text
-		}
-		return result, err
-	case ddl:
-		if err := s.driver.client.UpdateDatabaseDdl(ctx, s.driver.databasePath(""), []string{statement.Text}); err != nil {
-			return nil, err
-		}
-		return &driver.Result{AffectedRows: new(int64)}, nil
-	default:
-		rowCount, err := s.driver.client.Update(ctx, statement.Text)
+// QueryStream runs each statement of script in order and streams rows into
+// stream in DefaultStreamBatchRows batches without materializing Result.Rows.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
+	if opts.Explain {
+		return s.streamExplain(ctx, script, stream)
+	}
+
+	for stmtIdx, stmt := range statements(script) {
+		stop, err := s.streamStatement(ctx, stmtIdx, stmt, opts, stream)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		return &driver.Result{AffectedRows: &rowCount}, nil
+		if stop {
+			break
+		}
+	}
+	return nil
+}
+
+// streamStatement runs one statement: a query streams rows from a single-use
+// read-only transaction, DDL applies through the admin API, and DML runs in a
+// read-write transaction.
+func (s *session) streamStatement(
+	ctx context.Context,
+	stmtIdx int,
+	stmt statement,
+	opts driver.QueryOptions,
+	stream driver.ResultStream,
+) (bool, error) {
+	startTime := time.Now()
+	switch stmt.Kind {
+	case query:
+		return s.streamQuery(ctx, stmtIdx, stmt, opts, stream, startTime)
+	case ddl:
+		err := s.driver.client.UpdateDatabaseDdl(ctx, s.driver.databasePath(""), []string{stmt.Text})
+		if err != nil {
+			return emitStatementError(stmtIdx, stmt.Text, err, startTime, stream)
+		}
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      stmt.Text,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			AffectedRows: new(int64),
+			Latency:      time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return false, nil
+	default:
+		rowCount, err := s.driver.client.Update(ctx, stmt.Text)
+		if err != nil {
+			return emitStatementError(stmtIdx, stmt.Text, err, startTime, stream)
+		}
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      stmt.Text,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			AffectedRows: &rowCount,
+			Latency:      time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return false, nil
 	}
 }
 
-func (s *session) queryStatement(ctx context.Context, statement string, opts driver.QueryOptions) (*driver.Result, error) {
-	iter, err := s.driver.client.Read(ctx, statement)
-	if err != nil {
-		return nil, err
+func (s *session) streamQuery(
+	ctx context.Context,
+	stmtIdx int,
+	stmt statement,
+	opts driver.QueryOptions,
+	stream driver.ResultStream,
+	startTime time.Time,
+) (bool, error) {
+	text := stmt.Text
+	if opts.Limit > 0 {
+		text = spanneranalysis.RewriteResultLimit(text, opts.Limit)
 	}
+
+	stmtCtx, cancelStmt := context.WithCancel(ctx)
+	defer cancelStmt()
+
+	iter, err := s.driver.client.Read(stmtCtx, text)
+	if err != nil {
+		return emitStatementError(stmtIdx, stmt.Text, err, startTime, stream)
+	}
+	// Declared after defer cancelStmt so normal, Limit, and MaxResultBytes exits
+	// stop the iterator cleanly before canceling stmtCtx. Callback aborts call
+	// cancelStmt explicitly first so the gRPC stream terminates immediately.
 	defer iter.Stop()
 
 	cells, err := iter.Next()
@@ -196,30 +250,52 @@ func (s *session) queryStatement(ctx context.Context, statement string, opts dri
 		// An empty result still states its columns.
 		columns, columnErr := resultColumns(iter)
 		if columnErr != nil {
-			return nil, columnErr
+			return emitStatementError(stmtIdx, stmt.Text, columnErr, startTime, stream)
 		}
-		return &driver.Result{Columns: columns}, nil
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      text,
+			Columns:        columns,
+		}); cbErr != nil {
+			cancelStmt()
+			return false, cbErr
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return false, nil
 	}
 	if err != nil {
-		return nil, err
+		return emitStatementError(stmtIdx, stmt.Text, err, startTime, stream)
 	}
 
 	columns, err := resultColumns(iter)
 	if err != nil {
-		return nil, err
+		return emitStatementError(stmtIdx, stmt.Text, err, startTime, stream)
 	}
-	result := &driver.Result{Columns: columns}
-	totalBytes := driver.HeaderByteSize(columns)
+	if cbErr := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      text,
+		Columns:        columns,
+	}); cbErr != nil {
+		cancelStmt()
+		return false, cbErr
+	}
+
+	batcher := driver.NewRowBatcher(columns, opts.MaxResultBytes, stream)
+	rowCount := 0
 	for {
-		row := readRow(cells)
-		result.Rows = append(result.Rows, row)
-		totalBytes += driver.RowByteSize(row)
-		n := len(result.Rows)
-		if opts.MaxResultBytes > 0 && totalBytes > opts.MaxResultBytes {
-			result.Truncated = true
-			break
+		row := batcher.NextRow()
+		readRowInto(row, cells)
+		truncated, cbErr := batcher.Commit()
+		if cbErr != nil {
+			cancelStmt()
+			return false, cbErr
 		}
-		if opts.Limit > 0 && n >= opts.Limit {
+		rowCount++
+		if truncated || (opts.Limit > 0 && rowCount >= opts.Limit) {
 			break
 		}
 
@@ -228,55 +304,99 @@ func (s *session) queryStatement(ctx context.Context, statement string, opts dri
 			break
 		}
 		if err != nil {
-			return nil, err
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     err,
+				Latency: time.Since(startTime),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
 		}
 	}
-	return result, nil
+
+	if cbErr := batcher.Flush(); cbErr != nil {
+		cancelStmt()
+		return false, cbErr
+	}
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		Truncated: batcher.Truncated(),
+		Latency:   time.Since(startTime),
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return false, nil
 }
 
-// explainStatement returns the plan Spanner would run for each statement of
-// script, as a JSON document in the result's one row, which is what Bytebase
-// showed.
-func (s *session) explainStatement(ctx context.Context, script string, _ driver.QueryOptions) ([]*driver.Result, error) {
-	var results []*driver.Result
-	for _, statement := range statements(script) {
+// streamExplain emits the plan Spanner would run for each statement of script
+// as a JSON document in the result's single row.
+func (s *session) streamExplain(ctx context.Context, script string, stream driver.ResultStream) error {
+	for stmtIdx, stmt := range statements(script) {
 		startTime := time.Now()
-		result, err := func() (*driver.Result, error) {
-			// Spanner refuses DML in a single-use read-only transaction, so
-			// anything but a query is analysed in a read-write transaction that is
-			// rolled back.
-			plan, err := s.driver.client.AnalyzeQuery(ctx, statement.Text, statement.Kind != query)
-			if err != nil {
-				return nil, err
-			}
-			planJSON, err := convertQueryPlanToJSON(plan)
-			if err != nil {
-				return nil, fmt.Errorf("failed to convert query plan to JSON: %w", err)
-			}
-			return &driver.Result{
-				Columns: []driver.Column{{Name: "QUERY PLAN", TypeName: "JSON"}},
-				Rows: [][]driver.Value{
-					{{Kind: driver.String, String: planJSON}},
-				},
-				Plan: &driver.Plan{Format: "JSON"},
-			}, nil
-		}()
-		stop := false
+		// Spanner refuses DML in a single-use read-only transaction, so
+		// anything but a query is analysed in a read-write transaction that is
+		// rolled back.
+		plan, err := s.driver.client.AnalyzeQuery(ctx, stmt.Text, stmt.Kind != query)
 		if err != nil {
-			result = &driver.Result{Err: err}
-			stop = true
+			stop, cbErr := emitStatementError(stmtIdx, stmt.Text, err, startTime, stream)
+			if cbErr != nil {
+				return cbErr
+			}
+			if stop {
+				break
+			}
+			continue
 		}
-		result.Statement = statement.Text
-		result.Latency = time.Since(startTime)
-		results = append(results, result)
-		if stop {
-			// A statement that failed ends the script, as it does for a query:
-			// asking for the plan of a statement after the failure is asking the
-			// server what the script never ran.
-			break
+		planJSON, err := convertQueryPlanToJSON(plan)
+		if err != nil {
+			stop, cbErr := emitStatementError(stmtIdx, stmt.Text, fmt.Errorf("failed to convert query plan to JSON: %w", err), startTime, stream)
+			if cbErr != nil {
+				return cbErr
+			}
+			if stop {
+				break
+			}
+			continue
+		}
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      stmt.Text,
+			Columns:        []driver.Column{{Name: "QUERY PLAN", TypeName: "JSON"}},
+		}); cbErr != nil {
+			return cbErr
+		}
+		if cbErr := stream.OnRows([][]driver.Value{{{Kind: driver.String, String: planJSON}}}); cbErr != nil {
+			return cbErr
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Latency: time.Since(startTime),
+			Plan:    &driver.Plan{Format: "JSON"},
+		}); cbErr != nil {
+			return cbErr
 		}
 	}
-	return results, nil
+	return nil
+}
+
+func emitStatementError(
+	stmtIdx int,
+	statementText string,
+	stmtErr error,
+	startTime time.Time,
+	stream driver.ResultStream,
+) (bool, error) {
+	if cbErr := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      statementText,
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		Err:     stmtErr,
+		Latency: time.Since(startTime),
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return true, nil
 }
 
 // resultColumns names the columns a result declares. A Spanner STRUCT has no
@@ -308,12 +428,11 @@ func getColumnTypeName(columnType *sppb.Type) (string, error) {
 	return columnType.GetCode().String(), nil
 }
 
-func readRow(cells []Cell) []driver.Value {
-	row := make([]driver.Value, 0, len(cells))
-	for _, cell := range cells {
-		row = append(row, convertSpannerValue(cell.Type, cell.Value))
+func readRowInto(dst []driver.Value, cells []Cell) {
+	n := min(len(dst), len(cells))
+	for i := range n {
+		dst[i] = convertSpannerValue(cells[i].Type, cells[i].Value)
 	}
-	return row
 }
 
 // convertSpannerValue converts a value the client decoded into the contract's

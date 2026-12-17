@@ -37,7 +37,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 
 	tableName := stmt.Table.Name
 	key := toLower(tableName)
-	tbl := db.Tables[key]
+	tbl := db.openTable(tableName)
 	if tbl == nil {
 		// ANALYZE, CHECK, OPTIMIZE and REPAIR PARTITION do not open the table
 		// when it is the statement's only action: mysql:8.0.46 takes each on a
@@ -78,6 +78,11 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		return err
 	}
 	repartition := alterRepartition(stmt.Commands)
+	// redefines is true when the statement also gives the table columns the
+	// partitioning may read, which are judged once it has them.
+	redefines := slices.ContainsFunc(stmt.Commands, func(cmd *nodes.AlterTableCmd) bool {
+		return cmd != nil && (cmd.Type == nodes.ATRenameColumn || len(alterColumnDefs(cmd)) > 0)
+	})
 	if err := c.validateAlterTablespaceOptions(tbl, stmt.Commands, repartition); err != nil {
 		return err
 	}
@@ -98,8 +103,10 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		// cover it are judged after the commands, by validateAlteredUniqueKeys, since
 		// they are the keys the statement leaves: a statement that drops one of them
 		// leaves a table the clause covers.
-		if err := validatePartitionClauseShape(tbl, repartition); err != nil {
-			return err
+		if !redefines {
+			if err := validatePartitionClauseShape(tbl, repartition); err != nil {
+				return err
+			}
 		}
 		if err := c.validatePartitionTablespaces(tbl.Name, tbl.Temporary, alterTargetEngine(tbl, stmt.Commands), repartition.Partitions); err != nil {
 			return err
@@ -117,7 +124,10 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	// MySQL leaves the table as it found it, so hold a copy to put back when the
 	// option is what the statement fails on.
 	origEngine := tbl.Engine
-	rowOption := refusedRowOption(tbl, stmt.Commands)
+	rowOption := ""
+	if c.session.InnoDBStrictMode {
+		rowOption = refusedRowOption(tbl, stmt.Commands)
+	}
 	autoextendBytes, hasAutoextendOpt, autoextendErr := c.resolveAlterAutoextendSize(tbl, stmt.Commands)
 	var optionSnapshot Table
 	if rowOption != "" || autoextendErr != nil {
@@ -147,6 +157,9 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		existing[con] = true
 	}
 	retarget := func() {
+		if tbl.Temporary {
+			return
+		}
 		if renames := alterColumnRenames(stmt.Commands); len(renames) > 0 || tbl.Database != origDB || tbl.Name != origName {
 			c.retargetReferences(tbl, origDB, origName, renames, existing)
 		}
@@ -162,6 +175,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	// checks the table the statement leaves, after every other error (1060, 1061 and
 	// 1091 come first in ADD UNIQUE (b), ADD COLUMN a ...), and leaves the table as it
 	// was: snapshot it to undo the commands when the check fails.
+	primary := effectivePrimaryKey(tbl)
 	before := make(map[*Index]bool, len(tbl.Indexes))
 	for _, idx := range tbl.Indexes {
 		before[idx] = true
@@ -170,7 +184,20 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	if err := afterCommands(c.alterTableCommands(db, tbl, key, stmt)); err != nil {
 		return err
 	}
-	if err := validateAlteredUniqueKeys(tbl, before, repartition); err != nil {
+	if pi := tbl.Partitioning; pi != nil && pi.followsPrimaryKey && repartition == nil {
+		if effectivePrimaryKey(tbl) == nil && effectivePrimaryKey(&snapshot) != nil {
+			undoAlter(db, key, tbl, snapshot)
+			return errPartitionFieldNotFound()
+		}
+		pi.Columns = primaryKeyColumns(tbl)
+	}
+	if repartition != nil && redefines {
+		if err := validatePartitionClauseShape(tbl, repartition); err != nil {
+			undoAlter(db, key, tbl, snapshot)
+			return err
+		}
+	}
+	if err := validateAlteredUniqueKeys(tbl, before, primary, repartition); err != nil {
 		undoAlter(db, key, tbl, snapshot)
 		return err
 	}
@@ -474,21 +501,20 @@ func alterFinalColumns(tbl *Table, commands []*nodes.AlterTableCmd) map[string]b
 			continue
 		}
 		switch cmd.Type {
-		case nodes.ATAddColumn:
-			for _, colDef := range alterColumnDefs(cmd) {
-				if colDef != nil {
-					cols[toLower(colDef.Name)] = true
-				}
-			}
-		case nodes.ATDropColumn:
+		case nodes.ATDropColumn, nodes.ATRenameColumn, nodes.ATChangeColumn:
 			delete(cols, toLower(cmd.Name))
-		case nodes.ATRenameColumn:
-			delete(cols, toLower(cmd.Name))
+		}
+	}
+	for _, cmd := range commands {
+		if cmd == nil {
+			continue
+		}
+		if cmd.Type == nodes.ATRenameColumn {
 			cols[toLower(cmd.NewName)] = true
-		case nodes.ATChangeColumn:
-			if cmd.Column != nil {
-				delete(cols, toLower(cmd.Name))
-				cols[toLower(cmd.Column.Name)] = true
+		}
+		for _, colDef := range alterColumnDefs(cmd) {
+			if colDef != nil {
+				cols[toLower(colDef.Name)] = true
 			}
 		}
 	}
@@ -553,14 +579,26 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 	for _, col := range tbl.Columns {
 		beforeColumns[col] = true
 	}
-	for _, cmd := range stmt.Commands {
+	commands, err := alterOrder(tbl, stmt.Commands, keepsOldPartitioning)
+	if err != nil {
+		undoAlter(db, origKey, tbl, snapshot)
+		return err
+	}
+	for _, cmd := range commands {
 		if err := c.execAlterCmd(db, tbl, cmd, leaves, targetEngine, !deferKeyWidths, keepsOldPartitioning, willBePartitioned, preExprs, &droppedIndexes); err != nil {
 			undoAlter(db, origKey, tbl, snapshot)
 			return err
 		}
 	}
+	for _, idx := range tbl.Indexes {
+		for _, part := range idx.Columns {
+			if col := tbl.GetColumn(part.Name); idx.Primary && tbl.replacedColumns[toLower(part.Name)] && col != nil {
+				col.Nullable = false
+			}
+		}
+	}
 	dropChecksOfDroppedColumns(tbl, stmt.Commands, beforeConstraints)
-	if err := c.checkRedefinedForeignKeyColumns(tbl, db, origTableName, beforeColumns); err != nil {
+	if err := c.checkRedefinedForeignKeyColumns(tbl, db, origTableName, beforeColumns, alterColumnRenames(stmt.Commands), beforeConstraints); err != nil {
 		undoAlter(db, origKey, tbl, snapshot)
 		return err
 	}
@@ -590,6 +628,14 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 	if err := c.validateDroppedIndexesForFK(tbl, &snapshot, droppedIndexes); err != nil {
 		undoAlter(db, origKey, tbl, snapshot)
 		return err
+	}
+	for _, name := range droppedOrRenamed {
+		for _, col := range tbl.Columns {
+			if beforeColumns[col] && col.Hidden != ColumnHiddenSystem && col.Generated != nil && generatedExprReferencesColumn(col.Generated.Expr, name) {
+				undoAlter(db, origKey, tbl, snapshot)
+				return errDependentByGeneratedColumn(name)
+			}
+		}
 	}
 	if err := validateDroppedOrRenamedDefaultExprDeps(tbl, origTableName, droppedOrRenamed, preExprs); err != nil {
 		undoAlter(db, origKey, tbl, snapshot)
@@ -638,7 +684,7 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 		}
 	}
 	// Clear transient cleanup tracking after successful ALTER.
-	tbl.droppedByCleanup = nil
+	tbl.droppedByCleanup, tbl.replacedColumns = nil, nil
 	return nil
 }
 
@@ -917,6 +963,9 @@ func (c *Catalog) tableHasFKAfterAlter(db *Database, tbl *Table, commands []*nod
 			}
 		}
 	}
+	if tbl.Temporary {
+		return false
+	}
 	_, _, referenced := c.findReferencingFK(db.Name, tbl.Name)
 	return referenced
 }
@@ -940,7 +989,8 @@ func isHashOrKeyPartitioning(pi *PartitionInfo) bool {
 }
 
 func partitionUsesColumn(tbl *Table, colName string) bool {
-	return tbl.Partitioning != nil && containsFold(tbl.Partitioning.keyColumns, colName)
+	pi := tbl.Partitioning
+	return pi != nil && containsFold(pi.keyColumns, colName)
 }
 
 // alterExchangeSelf refuses an EXCHANGE PARTITION that names the table being
@@ -1039,7 +1089,7 @@ func (c *Catalog) alterDefinitions(commands []*nodes.AlterTableCmd) error {
 		if cmd.Type == nodes.ATPartitionBy && cmd.PartitionBy != nil {
 			pc := cmd.PartitionBy
 			if (pc.Type == nodes.PartitionRange || pc.Type == nodes.PartitionList) && len(pc.Partitions) == 0 {
-				return errPartitionsMustBeDefined()
+				return errPartitionsMustBeDefined(pc.Type == nodes.PartitionList)
 			}
 		}
 	}
@@ -1119,11 +1169,11 @@ func alterConstraints(cmd *nodes.AlterTableCmd) []*nodes.Constraint {
 // in the statement may have moved the table to another database, under another name,
 // so its entry there goes first.
 func undoAlter(db *Database, key string, tbl *Table, snapshot Table) {
-	if cur := tbl.Database; cur != nil && cur.Tables[toLower(tbl.Name)] == tbl {
-		delete(cur.Tables, toLower(tbl.Name))
+	if cur := tbl.Database; cur != nil && cur.tables(tbl.Temporary)[toLower(tbl.Name)] == tbl {
+		delete(cur.tables(tbl.Temporary), toLower(tbl.Name))
 	}
 	*tbl = snapshot
-	db.Tables[key] = tbl
+	db.tables(tbl.Temporary)[key] = tbl
 }
 
 func (c *Catalog) execAlterCmd(db *Database, tbl *Table, cmd *nodes.AlterTableCmd, leaves map[string]bool, targetEngine string, checkIndexWidths, keepsOldPartitioning, willBePartitioned bool, preExprs map[nodes.ExprNode]bool, droppedIndexes *[]*Index) error {
@@ -1320,7 +1370,7 @@ func (c *Catalog) addSingleColumn(tbl *Table, colDef *nodes.ColumnDef, first boo
 
 	col := c.buildColumnFromDef(tbl, colDef)
 	if col.CharsetExplicit && col.CollationExplicit && !charsetMatchesCollation(col.Charset, col.Collation) {
-		return &Error{Code: 1253, SQLState: "42000", Message: "COLLATION is not valid for CHARACTER SET"}
+		return errCollationCharsetMismatch(col.Collation, col.Charset)
 	}
 	if colDef.TypeName != nil {
 		if err := validateEnumSetDuplicates(col.Name, col.DataType, col.Collation, col.Charset, colDef.TypeName.EnumValues, c.isStrictSQLMode()); err != nil {
@@ -1330,15 +1380,21 @@ func (c *Catalog) addSingleColumn(tbl *Table, colDef *nodes.ColumnDef, first boo
 	if err := c.validateColumnLiteralDefault(col, columnDefEffectiveDefaultExpr(colDef)); err != nil {
 		return err
 	}
-	isSerial := colDef.TypeName != nil && strings.EqualFold(colDef.TypeName.Name, "serial")
 	if col.AutoIncrement && tableHasOtherAutoIncrementColumn(tbl, "") {
 		return errIncorrectAutoIncrementDefinition()
 	}
 	if err := insertColumn(tbl, col, first, after); err != nil {
 		return err
 	}
+	return c.addColumnKeys(tbl, col, colDef)
+}
+
+// addColumnKeys installs the keys and CHECK constraints that colDef, the
+// definition ADD, MODIFY or CHANGE gives col, declares beside the column. A
+// replaced column keeps the keys it had.
+func (c *Catalog) addColumnKeys(tbl *Table, col *Column, colDef *nodes.ColumnDef) error {
 	// SERIAL implies a unique key, as it does on the CREATE TABLE path.
-	if isSerial {
+	if colDef.TypeName != nil && strings.EqualFold(colDef.TypeName.Name, "serial") {
 		idxName := allocIndexName(tbl, col.Name)
 		tbl.Indexes = append(tbl.Indexes, &Index{
 			Name:    idxName,
@@ -1467,18 +1523,6 @@ func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd, keepsOld
 		return errDependentByPartitionFunc(cmd.Name)
 	}
 
-	// Check if column is referenced by a generated column expression (functional
-	// index hidden columns are validated by validateDroppedOrRenamedFunctionalIndexDeps
-	// so DROP COLUMN + DROP INDEX is allowed and un-dropped dependencies answer 3837).
-	for _, col := range tbl.Columns {
-		if col.Hidden == ColumnHiddenSystem {
-			continue
-		}
-		if col.Generated != nil && generatedExprReferencesColumn(col.Generated.Expr, cmd.Name) {
-			return errDependentByGeneratedColumn(cmd.Name, col.Name, tbl.Name)
-		}
-	}
-
 	// Check if column is referenced by a foreign key constraint.
 	for _, con := range tbl.Constraints {
 		if con.Type == ConForeignKey {
@@ -1521,6 +1565,9 @@ func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd, keepsOld
 // Associated constraints are also cleaned up.
 func cleanupIndexesForDroppedColumn(tbl *Table, colName string) {
 	colKey := toLower(colName)
+	if tbl.replacedColumns[colKey] {
+		return
+	}
 
 	// Clean up indexes.
 	newIndexes := make([]*Index, 0, len(tbl.Indexes))
@@ -1633,14 +1680,16 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	}
 	// A VIRTUAL column does not become a stored one by losing its expression
 	// either: MODIFY v VARCHAR(10) on a virtual v is 3106, where a STORED one
-	// becomes an ordinary column (mysql:8.0.46).
-	if oldCol.Generated != nil && !oldCol.Generated.Stored && colDef.Generated == nil {
+	// becomes an ordinary column; nor does an ordinary column become virtual
+	// (mysql:8.0.46).
+	if oldCol.Generated != nil && !oldCol.Generated.Stored && colDef.Generated == nil ||
+		oldCol.Generated == nil && colDef.Generated != nil && !colDef.Generated.Stored {
 		return errUnsupportedGeneratedStorageChange(colDef.Name, tbl.Name)
 	}
 
 	col := c.buildColumnFromDef(tbl, colDef)
 	if col.CharsetExplicit && col.CollationExplicit && !charsetMatchesCollation(col.Charset, col.Collation) {
-		return &Error{Code: 1253, SQLState: "42000", Message: "COLLATION is not valid for CHARACTER SET"}
+		return errCollationCharsetMismatch(col.Collation, col.Charset)
 	}
 	if colDef.TypeName != nil {
 		if err := validateEnumSetDuplicates(col.Name, col.DataType, col.Collation, col.Charset, colDef.TypeName.EnumValues, c.isStrictSQLMode()); err != nil {
@@ -1660,33 +1709,9 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	if newKey != oldKey {
 		updateColumnRefsInIndexes(tbl, oldName, colDef.Name)
 	}
-	for _, cc := range colDef.Constraints {
-		if cc != nil && cc.Type == nodes.ColConstrCheck {
-			if err := c.addColumnCheck(tbl, colDef.Name, cc); err != nil {
-				return err
-			}
-		}
-	}
-
-	// SERIAL implies a unique key here too: a replacement keeps the keys the
-	// old definition had and adds the new one's, so MODIFY of a SERIAL column
-	// leaves two unique keys. Measured on mysql:8.0.46.
-	if colDef.TypeName != nil && strings.EqualFold(colDef.TypeName.Name, "serial") {
-		idxName := allocIndexName(tbl, col.Name)
-		tbl.Indexes = append(tbl.Indexes, &Index{
-			Name:    idxName,
-			Table:   tbl,
-			Columns: []*IndexColumn{{Name: col.Name}},
-			Unique:  true,
-			Visible: true,
-		})
-		tbl.Constraints = append(tbl.Constraints, &Constraint{
-			Name:      idxName,
-			Type:      ConUniqueKey,
-			Table:     tbl,
-			Columns:   []string{col.Name},
-			IndexName: idxName,
-		})
+	rebuildColIndex(tbl)
+	if err := c.addColumnKeys(tbl, col, colDef); err != nil {
+		return err
 	}
 
 	// Handle repositioning.
@@ -1853,10 +1878,15 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 			return errDupColumn(name)
 		}
 		if len(con.RefColumns) == 0 || len(cols) != len(con.RefColumns) {
-			return errWrongFkDef(fkErrorDisplayName(con), "Key reference and table reference don't match")
+			return errWrongFkDef(con, "Key reference and table reference don't match")
 		}
 		if willBePartitioned {
 			return errForeignKeyOnPartitioned()
+		}
+		if !isInnoDBEngine(tbl.Engine) {
+			// Another engine keeps the index alone, as CREATE TABLE's does.
+			ensureFKBackingIndex(tbl, fkIndexName(con), cols, fkIdxCols)
+			return nil
 		}
 		conName := con.Name
 		if conName == "" {
@@ -2117,7 +2147,7 @@ func (c *Catalog) alterDropConstraint(tbl *Table, cmd *nodes.AlterTableCmd, drop
 	}
 
 	if !found {
-		if cmd.IfExists {
+		if cmd.IfExists || foreignOnly && !isInnoDBEngine(tbl.Engine) {
 			return nil
 		}
 		// The engine names the spelling it was given, so a name no
@@ -2132,25 +2162,9 @@ func (c *Catalog) alterDropConstraint(tbl *Table, cmd *nodes.AlterTableCmd, drop
 		return errCantDropKey(name)
 	}
 
-	// For FK constraints, MySQL keeps the backing index when dropping the FK,
-	// and it is no longer an FK-generated index unless another FK still needs it.
-	// For other constraints (e.g., PRIMARY KEY), also remove the corresponding index.
-	if isForeignKey {
-		for _, idx := range tbl.Indexes {
-			if idx != nil && idx.Generated {
-				needed := false
-				for _, con := range tbl.Constraints {
-					if con != nil && con.Type == ConForeignKey && fkIndexCoversColumns(idx, con.Columns) {
-						needed = true
-						break
-					}
-				}
-				if !needed {
-					idx.Generated = false
-				}
-			}
-		}
-	} else {
+	// Dropping a foreign key leaves its index, which one that covers it still
+	// replaces. Any other constraint goes with its index.
+	if !isForeignKey {
 		for i, idx := range tbl.Indexes {
 			if toLower(idx.Name) == key {
 				dropped := idx
@@ -2248,16 +2262,16 @@ func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTab
 	newKey := toLower(newName)
 	oldKey := toLower(tbl.Name)
 
-	if (newDB != oldDB || newKey != oldKey) && (newDB.Tables[newKey] != nil || newDB.Views[newKey] != nil) {
+	if (newDB != oldDB || newKey != oldKey) && (newDB.tables(tbl.Temporary)[newKey] != nil || !tbl.Temporary && newDB.Views[newKey] != nil) {
 		return errDupTable(newName)
 	}
 
 	oldDBName := oldDB.Name
 	oldTableName := tbl.Name
-	delete(oldDB.Tables, oldKey)
-	tbl.Name = newName
+	delete(oldDB.tables(tbl.Temporary), oldKey)
+	tbl.rename(newName)
 	tbl.Database = newDB
-	newDB.Tables[newKey] = tbl
+	newDB.tables(tbl.Temporary)[newKey] = tbl
 	stripTableQualifiersFromTableExprs(tbl, oldDBName, oldTableName, true, preExprs)
 	return nil
 }
@@ -2340,10 +2354,7 @@ func checkConstraintColumnDeps(tbl *Table, commands []*nodes.AlterTableCmd) erro
 		}
 		return cols
 	}
-	for _, cmd := range commands {
-		if cmd == nil {
-			continue
-		}
+	judge := func(cmd *nodes.AlterTableCmd) error {
 		var column string
 		renames := false
 		switch cmd.Type {
@@ -2355,7 +2366,7 @@ func checkConstraintColumnDeps(tbl *Table, commands []*nodes.AlterTableCmd) erro
 			column, renames = cmd.Name, cmd.Column != nil && !strings.EqualFold(cmd.Name, cmd.Column.Name)
 		}
 		if column == "" || (cmd.Type != nodes.ATDropColumn && !renames) || tbl.GetColumn(column) == nil {
-			continue
+			return nil
 		}
 		for _, con := range tbl.Constraints {
 			if con.Type != ConCheck || droppedChecks[toLower(con.Name)] {
@@ -2371,6 +2382,18 @@ func checkConstraintColumnDeps(tbl *Table, commands []*nodes.AlterTableCmd) erro
 			return &Error{Code: 3959, SQLState: "HY000", Message: fmt.Sprintf(
 				"Check constraint '%s' uses column '%s', hence column cannot be dropped or renamed.", con.Name, column)}
 		}
+		return nil
+	}
+	// The columns the statement drops answer before those it renames.
+	for _, drops := range []bool{true, false} {
+		for _, cmd := range commands {
+			if cmd == nil || (cmd.Type == nodes.ATDropColumn) != drops {
+				continue
+			}
+			if err := judge(cmd); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
@@ -2383,9 +2406,17 @@ func checkConstraintColumnDeps(tbl *Table, commands []*nodes.AlterTableCmd) erro
 // differ in character set, so each can be converted on its own
 // (mysql:8.0.46). before holds the table's columns
 // before the statement; a column that is not one of them was defined anew.
-// The table was oldName in oldDB, which its references and the ones to it
-// still name: they follow a rename once the statement ends.
-func (c *Catalog) checkRedefinedForeignKeyColumns(tbl *Table, oldDB *Database, oldName string, before map[*Column]bool) error {
+// The table was oldName in oldDB, and its columns had the names renames maps,
+// which its references and the ones to it still name: they follow a rename once
+// the statement ends. A foreign key not in existing is the statement's own and
+// names the columns as they end.
+func (c *Catalog) checkRedefinedForeignKeyColumns(tbl *Table, oldDB *Database, oldName string, before map[*Column]bool, renames map[string]string, existing map[*Constraint]bool) error {
+	referenced := func(con *Constraint, name string) *Column {
+		if to, ok := renames[toLower(name)]; ok && (con.Table != tbl || existing[con]) {
+			name = to
+		}
+		return tbl.GetColumn(name)
+	}
 	redefined := func(col *Column) bool { return col != nil && !before[col] }
 	for _, con := range tbl.Constraints {
 		if con.Type != ConForeignKey {
@@ -2407,6 +2438,9 @@ func (c *Catalog) checkRedefinedForeignKeyColumns(tbl *Table, oldDB *Database, o
 			var refCol *Column
 			if parent != nil && i < len(con.RefColumns) {
 				refCol = parent.GetColumn(con.RefColumns[i])
+				if parent == tbl {
+					refCol = referenced(con, con.RefColumns[i])
+				}
 			}
 			if col == nil || refCol == nil || (!redefined(col) && !(parent == tbl && redefined(refCol))) {
 				continue
@@ -2416,12 +2450,15 @@ func (c *Catalog) checkRedefinedForeignKeyColumns(tbl *Table, oldDB *Database, o
 			}
 		}
 	}
+	if tbl.Temporary {
+		return nil
+	}
 	for _, ref := range c.referencingForeignKeysOf(oldDB.Name, oldName) {
 		if ref.child == tbl {
 			continue
 		}
 		for i, name := range ref.con.RefColumns {
-			refCol := tbl.GetColumn(name)
+			refCol := referenced(ref.con, name)
 			if !redefined(refCol) || i >= len(ref.con.Columns) {
 				continue
 			}
@@ -2469,7 +2506,7 @@ func alterCharsetCollationPair(commands []*nodes.AlterTableCmd) error {
 		}
 	}
 	if charset != "" && collation != "" && !strings.EqualFold(charset, "DEFAULT") && !charsetMatchesCollation(charset, collation) {
-		return &Error{Code: 1253, SQLState: "42000", Message: fmt.Sprintf("COLLATION '%s' is not valid for CHARACTER SET '%s'", collation, charset)}
+		return errCollationCharsetMismatch(collation, charset)
 	}
 	return nil
 }
@@ -2621,7 +2658,6 @@ func (c *Catalog) alterIndexVisibility(tbl *Table, cmd *nodes.AlterTableCmd, vis
 				return &Error{Code: 3522, SQLState: "HY000", Message: "A primary key index cannot be invisible"}
 			}
 			idx.Visible = visible
-			idx.Generated = false
 			return nil
 		}
 	}
@@ -2901,7 +2937,7 @@ func (c *Catalog) alterConvertCharset(tbl *Table, cmd *nodes.AlterTableCmd) erro
 		if cmd.NewName != "" {
 			collation = cmd.NewName
 			if !charsetMatchesCollation(charset, collation) {
-				return &Error{Code: 1253, SQLState: "42000", Message: "COLLATION is not valid for CHARACTER SET"}
+				return errCollationCharsetMismatch(collation, charset)
 			}
 		} else if tbl.Database != nil && tbl.Database.Collation != "" {
 			collation = tbl.Database.Collation
@@ -2916,7 +2952,7 @@ func (c *Catalog) alterConvertCharset(tbl *Table, cmd *nodes.AlterTableCmd) erro
 		collation = cmd.NewName
 		if collation != "" {
 			if !charsetMatchesCollation(charset, collation) {
-				return &Error{Code: 1253, SQLState: "42000", Message: "COLLATION is not valid for CHARACTER SET"}
+				return errCollationCharsetMismatch(collation, charset)
 			}
 		} else if defColl, ok := defaultCollationForCharset[toLower(charset)]; ok {
 			collation = defColl
@@ -2983,7 +3019,7 @@ func (c *Catalog) alterAddPartition(tbl *Table, cmd *nodes.AlterTableCmd, target
 	}
 	if isRangeOrListPartitioning(tbl.Partitioning) {
 		if len(cmd.PartitionDefs) == 0 {
-			return errPartitionsMustBeDefined()
+			return errPartitionsMustBeDefined(strings.HasPrefix(tbl.Partitioning.Type, "LIST"))
 		}
 		// MySQL checks that each RANGE/LIST partition definition provides
 		// VALUES LESS THAN / VALUES IN (1479) ahead of tablespace checks (3510).

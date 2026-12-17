@@ -143,13 +143,13 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 	}
 
 	// Check for duplicate table or view with the same name.
-	if db.Tables[key] != nil {
+	if db.tables(stmt.Temporary)[key] != nil {
 		if stmt.IfNotExists {
 			return nil
 		}
 		return errDupTable(tableName)
 	}
-	if db.Views[key] != nil {
+	if !stmt.Temporary && db.Views[key] != nil {
 		if stmt.IfNotExists {
 			return nil
 		}
@@ -295,7 +295,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 		}
 	}
 	if tblCharsetExplicit && tblCollationExplicit && !charsetMatchesCollation(tbl.Charset, tbl.Collation) {
-		return &Error{Code: 1253, SQLState: "42000", Message: "COLLATION is not valid for CHARACTER SET"}
+		return errCollationCharsetMismatch(tbl.Collation, tbl.Charset)
 	}
 	// Track whether we have a primary key (to detect multiple PKs).
 	hasPK := false
@@ -537,7 +537,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 		}
 
 		if col.CharsetExplicit && col.CollationExplicit && !charsetMatchesCollation(col.Charset, col.Collation) {
-			return &Error{Code: 1253, SQLState: "42000", Message: "COLLATION is not valid for CHARACTER SET"}
+			return errCollationCharsetMismatch(col.Collation, col.Charset)
 		}
 		if declared {
 			if colDef.TypeName != nil {
@@ -790,7 +790,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 					return errDupColumn(name)
 				}
 				if len(con.RefColumns) == 0 || len(cols) != len(con.RefColumns) {
-					return errWrongFkDef(fkErrorDisplayName(con), "Key reference and table reference don't match")
+					return errWrongFkDef(con, "Key reference and table reference don't match")
 				}
 			}
 			conName := con.Name
@@ -798,7 +798,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 				unnamedFKCount++
 				conName = fmt.Sprintf("%s_ibfk_%d", tableName, unnamedFKCount)
 			}
-			if foreignKeyConstraintNameExists(db, tbl, conName) {
+			if isInnoDBEngine(tbl.Engine) && foreignKeyConstraintNameExists(db, tbl, conName) {
 				return errFKDupName(conName)
 			}
 			refDB := ""
@@ -1121,7 +1121,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 		c.registerMetadataTableTablespaces(tbl)
 	}
 
-	db.Tables[key] = tbl
+	db.tables(tbl.Temporary)[key] = tbl
 	return nil
 }
 
@@ -1197,9 +1197,8 @@ func rebuildColByNamePreservePositions(tbl *Table) {
 // buildPartitionInfo converts an AST PartitionClause to a catalog PartitionInfo.
 func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *PartitionInfo {
 	pi := &PartitionInfo{
-		Linear:     pc.Linear,
-		NumParts:   pc.NumParts,
-		keyColumns: partitionKeyColumns(tbl, pc),
+		Linear:   pc.Linear,
+		NumParts: pc.NumParts,
 	}
 	if pi.NumParts == 0 && len(pc.Partitions) == 0 && (pc.Type == nodes.PartitionHash || pc.Type == nodes.PartitionKey) {
 		pi.NumParts = 1
@@ -1212,6 +1211,7 @@ func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *P
 		pi.NumParts = 0
 	}
 
+	pi.keyColumns, pi.followsPrimaryKey = namedPartitionColumns(pc)
 	switch pc.Type {
 	case nodes.PartitionRange:
 		if len(pc.Columns) > 0 {
@@ -1657,7 +1657,7 @@ func validatePartitionClause(tbl *Table, pc *nodes.PartitionClause) error {
 // names in a partition/subpartition column list (1652).
 func validatePartitionClausePreFK(pc *nodes.PartitionClause) error {
 	if (pc.Type == nodes.PartitionRange || pc.Type == nodes.PartitionList) && len(pc.Partitions) == 0 {
-		return errPartitionsMustBeDefined()
+		return errPartitionsMustBeDefined(pc.Type == nodes.PartitionList)
 	}
 	// A top-level HASH or KEY partitioning takes no SUBPARTITION BY: MySQL mixes
 	// subpartitioning with RANGE and LIST only, and answers 1500 before it reads a
@@ -2452,16 +2452,6 @@ func fkIndexName(con *nodes.Constraint) string {
 	return con.IndexName
 }
 
-func fkErrorDisplayName(con *nodes.Constraint) string {
-	if con.Name != "" {
-		return con.Name
-	}
-	if con.IndexName != "" {
-		return con.IndexName
-	}
-	return "foreign key without name"
-}
-
 // ensureFKBackingIndex creates an implicit backing index for FK columns
 // if no existing index already covers them (MySQL 8.0 behavior).
 // MySQL uses the constraint name as the index name when provided;
@@ -2799,7 +2789,7 @@ func (c *Catalog) validateDroppedIndexesForFK(tbl, oldTbl *Table, dropped []*Ind
 			}
 		}
 	}
-	if tbl.Database == nil {
+	if tbl.Database == nil || tbl.Temporary {
 		return nil
 	}
 	dbKey := toLower(tbl.Database.Name)
@@ -2910,7 +2900,7 @@ func (c *Catalog) validateIndexColumnsOpts(tbl *Table, idxCols []*IndexColumn, f
 			return errJSONUsedAsKey(ic.Name)
 		}
 		if isTextBlobType(col.DataType) && ic.Length == 0 {
-			return &Error{Code: 1170, SQLState: "42000", Message: "BLOB/TEXT column used in key specification without a key length"}
+			return errBlobKeyWithoutLength(col.Name)
 		}
 		if ic.Length > 0 {
 			strict := c == nil || c.isStrictSQLMode()
@@ -3279,7 +3269,7 @@ func (c *Catalog) validateKeyPrefixLength(tbl *Table, col *Column, ic *IndexColu
 		ic.Length = prefixLen
 		if prefixLen == 0 {
 			if isTextBlobType(col.DataType) {
-				return &Error{Code: 1170, SQLState: "42000", Message: "BLOB/TEXT column used in key specification without a key length"}
+				return errBlobKeyWithoutLength(col.Name)
 			}
 			return nil
 		}
@@ -3305,9 +3295,22 @@ func (c *Catalog) validateKeyPrefixLength(tbl *Table, col *Column, ic *IndexColu
 			ic.Length = maxBytes / mb
 		}
 		return nil
+	case "enum", "set":
+		if strings.EqualFold(col.Charset, "binary") {
+			// MySQL drops a prefix of the one byte such a value takes; a longer
+			// one it refuses is let through.
+			ic.Length = 0
+			return nil
+		}
 	default:
-		return errIncorrectPrefixKey()
+		// The whole of a fixed-width column is no prefix: KEY (i(4)) on an
+		// INT is KEY (i).
+		if prefixLen == fixedWidthScalarColumnBytes(col) {
+			ic.Length = 0
+			return nil
+		}
 	}
+	return errIncorrectPrefixKey()
 }
 
 // isFulltextColumnType reports whether a column's type may be part of a
@@ -4172,7 +4175,7 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 	if err != nil {
 		return err
 	}
-	srcTbl := srcDB.GetTable(stmt.Like.Name)
+	srcTbl := srcDB.openTable(stmt.Like.Name)
 	if srcTbl == nil {
 		if srcDB.Views[toLower(stmt.Like.Name)] != nil {
 			return errWrongObject(srcDB.Name, stmt.Like.Name, "BASE TABLE")
@@ -4331,7 +4334,7 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 	}
 	stripTableQualifiersFromTableExprs(tbl, likeSrcDB, srcTbl.Name, true, nil)
 
-	db.Tables[key] = tbl
+	db.tables(tbl.Temporary)[key] = tbl
 	return nil
 }
 

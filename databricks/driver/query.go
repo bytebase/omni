@@ -7,15 +7,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/databricks/databricks-sdk-go"
 	dbsql "github.com/databricks/databricks-sdk-go/service/sql"
 
 	dbxanalysis "github.com/bytebase/omni/databricks/analysis"
 	"github.com/bytebase/omni/driver"
 )
 
-var (
-	_ driver.Session = (*session)(nil)
-)
+var _ driver.StreamSession = (*session)(nil)
 
 // session is the driver: the SQL Statement Execution API has no session state a
 // statement can set, so each statement carries its own catalog and schema.
@@ -38,39 +37,84 @@ func (*session) Close() error {
 // error, and the error returned is nil. An error returned means the script
 // could not be split.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	return driver.CollectResults(ctx, s, script, opts)
+}
+
+// QueryStream runs script as Query does and streams its rows into stream
+// without materializing Result.Rows: one chunk of a result is held at a time.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	commands, err := splitCommands(script)
 	if err != nil {
-		return nil, fmt.Errorf("failed to split statements: %w", err)
+		return fmt.Errorf("failed to split statements: %w", err)
 	}
-	if len(commands) == 0 {
-		return nil, nil
-	}
-
-	results := make([]*driver.Result, 0, len(commands))
-	for _, command := range commands {
+	for stmtIdx, command := range commands {
 		statement := dbxanalysis.TrimStatement(command.Text)
 		if opts.Explain {
 			explained, err := dbxanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			statement = explained
 		}
-
-		start := time.Now()
-		result, err := s.driver.queryStatement(ctx, statement, opts)
+		header := driver.ResultHeader{StatementIndex: stmtIdx, Statement: statement}
+		failed, err := s.streamStatement(ctx, header, opts, stream)
 		if err != nil {
-			results = append(results, &driver.Result{Statement: statement, Err: err, Latency: time.Since(start)})
+			return err
+		}
+		if failed {
 			break
 		}
-		if format, executed, ok := dbxanalysis.DescribeExplain(statement); ok {
-			result.Plan = &driver.Plan{Format: format, Executed: executed}
-		}
-		result.Statement = statement
-		result.Latency = time.Since(start)
-		results = append(results, result)
 	}
-	return results, nil
+	return nil
+}
+
+// streamStatement runs the statement header names. It reports whether the
+// statement failed, which ends the script; the error is the stream's own.
+func (s *session) streamStatement(ctx context.Context, header driver.ResultHeader, opts driver.QueryOptions, stream driver.ResultStream) (failed bool, streamErr error) {
+	startTime := time.Now()
+	fail := func(err error) (bool, error) {
+		return true, stream.OnResultEnd(driver.ResultEnd{Err: err, Latency: time.Since(startTime)})
+	}
+	answer, err := s.driver.query(ctx, header.Statement, opts)
+	if err != nil {
+		if cbErr := stream.OnResultStart(header); cbErr != nil {
+			return false, cbErr
+		}
+		return fail(err)
+	}
+	header.Columns = answer.columns
+	if err := stream.OnResultStart(header); err != nil {
+		return false, err
+	}
+
+	batcher := driver.NewRowBatcher(answer.columns, opts.MaxResultBytes, stream)
+	capped := false
+	for more := true; more && !capped; {
+		for _, cells := range answer.rows {
+			if err := answer.decode(cells, batcher.NextRow()); err != nil {
+				return fail(err)
+			}
+			if capped, err = batcher.Commit(); err != nil {
+				return false, err
+			}
+			if capped {
+				break
+			}
+		}
+		if !capped {
+			if more, err = answer.nextChunk(ctx); err != nil {
+				return fail(err)
+			}
+		}
+	}
+	if err := batcher.Flush(); err != nil {
+		return false, err
+	}
+	end := driver.ResultEnd{Truncated: answer.truncated || capped, Latency: time.Since(startTime)}
+	if format, executed, ok := dbxanalysis.DescribeExplain(header.Statement); ok {
+		end.Plan = &driver.Plan{Format: format, Executed: executed}
+	}
+	return false, stream.OnResultEnd(end)
 }
 
 func splitCommands(script string) ([]driver.Command, error) {
@@ -88,10 +132,51 @@ func splitCommands(script string) ([]driver.Command, error) {
 	return commands, nil
 }
 
-// queryStatement runs one statement through the warehouse and decodes its
-// answer. The SDK's ExecuteAndWait polls a long-running statement and returns
-// the completed response, or the text of a FAILED status.
-func (d *Driver) queryStatement(ctx context.Context, statement string, opts driver.QueryOptions) (*driver.Result, error) {
+// queryStatement runs one statement and returns its whole answer, for the
+// statements the driver itself asks.
+func (d *Driver) queryStatement(ctx context.Context, statement string) (*driver.Result, error) {
+	answer, err := d.execute(ctx, d.request(statement, driver.QueryOptions{}))
+	if err != nil {
+		return nil, err
+	}
+	result := &driver.Result{Statement: statement, Columns: answer.columns, Truncated: answer.truncated}
+	for more := true; more; {
+		for _, cells := range answer.rows {
+			row := make([]driver.Value, len(answer.columns))
+			if err := answer.decode(cells, row); err != nil {
+				return nil, err
+			}
+			result.Rows = append(result.Rows, row)
+		}
+		if more, err = answer.nextChunk(ctx); err != nil {
+			return nil, err
+		}
+	}
+	return result, nil
+}
+
+// statementAnswer is the answer of one statement that ran: its columns and one
+// chunk of its rows at a time.
+type statementAnswer struct {
+	client      *databricks.WorkspaceClient
+	statementID string
+	columns     []driver.Column
+	// truncated is whether the server cut the result short.
+	truncated bool
+	// rows is the chunk in hand, and next the index of the one after it, 0 at
+	// the result's end.
+	rows [][]string
+	next int
+
+	// external is whether the rows are in cloud storage, storage what reads
+	// them there, read how many were, and total how many the service states.
+	external    bool
+	storage     *storage
+	read, total int64
+}
+
+// request asks for statement's result with opts' schema and row limit.
+func (d *Driver) request(statement string, opts driver.QueryOptions) dbsql.ExecuteStatementRequest {
 	request := dbsql.ExecuteStatementRequest{
 		Statement:   statement,
 		WarehouseId: d.warehouseID,
@@ -103,105 +188,112 @@ func (d *Driver) queryStatement(ctx context.Context, statement string, opts driv
 	if opts.Limit > 0 {
 		request.RowLimit = int64(opts.Limit)
 	}
+	return request
+}
+
+// execute runs one statement through the warehouse. The SDK's ExecuteAndWait
+// polls a long-running statement and returns the completed response, or the
+// text of a FAILED status.
+//
+// A query states its columns even when it returned no rows; a command states
+// neither columns nor an affected count.
+func (d *Driver) execute(ctx context.Context, request dbsql.ExecuteStatementRequest) (*statementAnswer, error) {
 	response, err := d.client.StatementExecution.ExecuteAndWait(ctx, request)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute statement: %w", err)
 	}
-	statementID := response.StatementId
-	result, err := resultMetadata(response, statement, dbxanalysis.ClassifyStatement(statement))
-	if err != nil {
-		return nil, err
-	}
-	totalBytes := driver.HeaderByteSize(result.Columns)
-	var rows [][]string
-	if response.Result != nil {
-		rows = response.Result.DataArray
-	}
-	for {
-		capReached, err := appendResultRows(result, rows, opts.MaxResultBytes, &totalBytes)
-		if err != nil {
-			return nil, err
-		}
-		if response.Result == nil || response.Result.NextChunkIndex == 0 || capReached {
-			return result, nil
-		}
-		next := response.Result.NextChunkIndex
-		chunk, err := d.client.StatementExecution.GetStatementResultChunkNByStatementIdAndChunkIndex(ctx, statementID, next)
-		if err != nil {
-			return nil, fmt.Errorf("failed to fetch result chunk %d: %w", next, err)
-		}
-		if chunk == nil {
-			return nil, fmt.Errorf("no result chunk %d", next)
-		}
-		rows = chunk.DataArray
-		response.Result.NextChunkIndex = chunk.NextChunkIndex
-	}
-}
-
-// resultMetadata reads the statement's columns and the server's truncation, and
-// leaves its rows for appendResultRows so each result chunk is decoded once.
-func resultMetadata(response *dbsql.StatementResponse, statement string, returnsRows bool) (*driver.Result, error) {
 	if response == nil {
 		return nil, fmt.Errorf("no response")
 	}
 
-	result := &driver.Result{Statement: statement}
-	if response.Manifest != nil && response.Manifest.Schema != nil {
-		result.Columns = toColumns(response.Manifest.Schema.Columns)
-	}
-	if returnsRows && len(result.Columns) == 0 {
-		return nil, fmt.Errorf("missing column info")
+	answer := &statementAnswer{
+		client:      d.client,
+		statementID: response.StatementId,
+		external:    request.Disposition == dbsql.DispositionExternalLinks,
+		storage:     d.storage,
 	}
 	if response.Manifest != nil {
-		result.Truncated = response.Manifest.Truncated
-	}
-	return result, nil
-}
-
-// appendResultRows decodes one chunk's rows onto result. It reports whether
-// the local byte cap stopped it; the server's own truncation is separate.
-func appendResultRows(result *driver.Result, rows [][]string, maxResultBytes int64, totalBytes *int64) (bool, error) {
-	for _, rowData := range rows {
-		if len(rowData) != len(result.Columns) {
-			return false, fmt.Errorf("row has %d cells but the statement states %d columns", len(rowData), len(result.Columns))
-		}
-		row := make([]driver.Value, len(result.Columns))
-		for i, value := range rowData {
-			converted, err := toValue(result.Columns[i].TypeName, value)
-			if err != nil {
-				return false, fmt.Errorf("column %q: %w", result.Columns[i].Name, err)
-			}
-			row[i] = converted
-		}
-		result.Rows = append(result.Rows, row)
-		if maxResultBytes > 0 {
-			*totalBytes += driver.RowByteSize(row)
-			if *totalBytes > maxResultBytes {
-				result.Truncated = true
-				return true, nil
-			}
+		answer.truncated = response.Manifest.Truncated
+		answer.total = response.Manifest.TotalRowCount
+		if response.Manifest.Schema != nil {
+			answer.columns = toColumns(response.Manifest.Schema.Columns)
 		}
 	}
-	return false, nil
+	if len(answer.columns) == 0 && dbxanalysis.ClassifyStatement(request.Statement) {
+		return nil, fmt.Errorf("missing column info")
+	}
+	// An external result without links has no rows, which complete checks.
+	if response.Result != nil && (!answer.external || len(response.Result.ExternalLinks) > 0) {
+		if err := answer.take(ctx, 0, response.Result); err != nil {
+			return nil, err
+		}
+	}
+	return answer, nil
 }
 
-// resultFromResponse turns the statement execution API's answer into the
-// contract's result. A query is expected to state its columns even when it
-// returned no rows; a command states neither columns nor an affected count.
-func resultFromResponse(response *dbsql.StatementResponse, statement string, returnsRows bool, maxResultBytes int64) (*driver.Result, error) {
-	result, err := resultMetadata(response, statement, returnsRows)
+// nextChunk replaces the rows in hand with the chunk after them, and reports
+// false when there is none.
+func (a *statementAnswer) nextChunk(ctx context.Context) (bool, error) {
+	index := a.next
+	if index == 0 {
+		return false, a.complete()
+	}
+	// The chunk in hand is read: let it go before the next one arrives.
+	a.rows = nil
+	data, err := a.fetchChunk(ctx, index)
 	if err != nil {
-		return nil, err
+		return false, err
 	}
-	totalBytes := driver.HeaderByteSize(result.Columns)
-	var rows [][]string
-	if response.Result != nil {
-		rows = response.Result.DataArray
+	if err := a.take(ctx, index, data); err != nil {
+		return false, err
 	}
-	if _, err := appendResultRows(result, rows, maxResultBytes, &totalBytes); err != nil {
-		return nil, err
+	return true, nil
+}
+
+// fetchChunk asks the workspace for chunk index: its rows, or a new link to
+// them.
+func (a *statementAnswer) fetchChunk(ctx context.Context, index int) (*dbsql.ResultData, error) {
+	data, err := a.client.StatementExecution.GetStatementResultChunkNByStatementIdAndChunkIndex(ctx, a.statementID, index)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch result chunk %d: %w", index, err)
 	}
-	return result, nil
+	if data == nil {
+		return nil, fmt.Errorf("no result chunk %d", index)
+	}
+	return data, nil
+}
+
+// take puts the rows of chunk index in hand.
+func (a *statementAnswer) take(ctx context.Context, index int, data *dbsql.ResultData) error {
+	if a.external {
+		return a.readExternal(ctx, index, data)
+	}
+	a.rows, a.next = data.DataArray, data.NextChunkIndex
+	return nil
+}
+
+// complete fails an external result that ended before the rows the service
+// states, so a missing link cannot pass for the result's end.
+func (a *statementAnswer) complete() error {
+	if a.external && !a.truncated && a.read < a.total {
+		return fmt.Errorf("the result ended after %d of %d rows", a.read, a.total)
+	}
+	return nil
+}
+
+// decode converts one row's cells into row, which holds a value per column.
+func (a *statementAnswer) decode(cells []string, row []driver.Value) error {
+	if len(cells) != len(a.columns) {
+		return fmt.Errorf("row has %d cells but the statement states %d columns", len(cells), len(a.columns))
+	}
+	for i, cell := range cells {
+		value, err := toValue(a.columns[i].TypeName, cell)
+		if err != nil {
+			return fmt.Errorf("column %q: %w", a.columns[i].Name, err)
+		}
+		row[i] = value
+	}
+	return nil
 }
 
 // toColumns names the columns the statement returned. ColumnInfo.TypeName is

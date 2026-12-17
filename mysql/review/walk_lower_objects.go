@@ -36,44 +36,16 @@ func (b *builder) createIndex(v *ast.CreateIndexStmt) bool {
 	if b.tooLong(v.IndexName, rng) {
 		return true
 	}
-	if f, temp, kind := b.resolve(r); !temp && f == walk.Present && kind == relTable && b.indexAlgorithmFails(r, v.Algorithm, v.Lock, "add an index") {
-		return true
-	}
 	k, ok := b.key(spaceIndex, v.IndexName)
 	if !ok {
 		return false
 	}
-	if k == primaryIndex {
-		b.fail(rng, nil, review.ReservedName, reservedPrimary) // 1280
-		return true
-	}
 	ik := idxKey(r.db, r.name, k)
-	if !b.isFKGenerated(ik) {
+	if k != primaryIndex && !b.isFKGenerated(ik) {
 		b.need(ik, walk.Absent, nil, rng, "", alreadyExists("index", ident(v.IndexName), r.written)) // 1061
-	}
-	rel := relKey(r.db, r.name)
-	parts := indexStmtKeyParts(v.Columns)
-	partitioned := b.w.partitionState[rel] != nil && b.w.partitionState[rel].partitioned
-	spatial := v.Spatial || isSpatialIndexType(usingType(v.IndexType, v.Options))
-	if b.checkIndexParts(r, parts, v.Fulltext, spatial, false, partitioned, rng, func(colName string) (walk.Fact, string, bool) {
-		ck, ok := b.key(spaceColumn, colName)
-		if !ok {
-			return walk.Unknown, "", false
-		}
-		key := colKey(r.db, r.name, ck)
-		f, _ := b.l.Lookup(key)
-		return f, b.w.colTypes[key], false
-	}) {
-		return true
 	}
 	b.Set(ik, walk.Present, "")
 	b.onIndexAdded(r, ik, true)
-	im := indexMetaFromParts(v.Unique, false, v.Fulltext, spatial, parts)
-	b.Session(func() {
-		if b.w.tableIndexes[rel] != nil {
-			b.w.tableIndexes[rel][k] = im
-		}
-	})
 	return true
 }
 
@@ -82,28 +54,7 @@ func (b *builder) dropIndex(v *ast.DropIndexStmt) bool {
 	if !ok {
 		return lowered
 	}
-	rel := relKey(r.db, r.name)
-	b.fks = !b.w.ignoresFKs[rel]
-	if f, temp, kind := b.resolve(r); !temp && f == walk.Present && kind == relTable && b.indexAlgorithmFails(r, v.Algorithm, v.Lock, "drop an index") {
-		return true
-	}
-	if k, ok := b.key(spaceIndex, v.Name); ok {
-		if b.dropIndexNeededByFK(r, k, nil, nil, nil, nil, nil) {
-			b.fail(b.anchor(), nil, review.IndexBacksConstraint, "Index "+review.Code(ident(v.Name))+" in "+review.Code(r.written)+" is needed by a foreign key constraint.")
-			return true
-		}
-	}
-	if !b.dropIndexName(r, v.Name, b.anchor()) {
-		return false
-	}
-	if k, ok := b.key(spaceIndex, v.Name); ok {
-		b.Session(func() {
-			if b.w.tableIndexes[rel] != nil {
-				delete(b.w.tableIndexes[rel], k)
-			}
-		})
-	}
-	return true
+	return b.dropIndexName(r, v.Name, b.anchor())
 }
 
 func (b *builder) createView(v *ast.CreateViewStmt) bool {
@@ -128,7 +79,7 @@ func (b *builder) createView(v *ast.CreateViewStmt) bool {
 	} else {
 		b.needFree(k, r.rng, r.written, relView) // 1050
 	}
-	if b.viewQueryFails(v.Select, v.Columns, r.rng) {
+	if b.queryTablesFail(v.Select) {
 		return true
 	}
 	b.Set(k, walk.Present, relView)
@@ -145,7 +96,7 @@ func (b *builder) alterView(v *ast.AlterViewStmt) bool {
 		f, kind := b.l.Lookup(k)
 		b.needKind(k, []string{relView}, r.rng, notFound("view", r.written, ""), r.written, "view") // 1146, 1347
 		if f == walk.Present && kind == relView {
-			if b.viewQueryFails(v.Select, v.Columns, r.rng) {
+			if b.queryTablesFail(v.Select) {
 				return true
 			}
 		}
@@ -181,9 +132,6 @@ func (b *builder) dropView(v *ast.DropViewStmt) bool {
 	return true
 }
 
-// createTrigger follows CREATE TRIGGER [IF NOT EXISTS]. Trigger names are
-// unique in the database and compare without case on 8.0 but with case on
-// 5.7, so the name is claimed taken only by the spelling the walk has.
 // createTrigger follows CREATE TRIGGER. A trigger lives with its table: its database is the one
 // its name is qualified with, or the current one, and an unqualified table is looked up there, so
 // with shop current CREATE TRIGGER q.tr ... ON t reads q.t. A table in another database answers
@@ -211,30 +159,15 @@ func (b *builder) createTrigger(v *ast.CreateTriggerStmt) bool {
 		return true
 	}
 	tk := objKey(spaceTrigger, r.db, k)
-	f, spelling := b.l.Lookup(tk)
-	switch {
-	case f == walk.Present && spelling == v.Name:
-		if !v.IfNotExists {
-			b.need(tk, walk.Absent, nil, rng, "", alreadyExists("trigger", ident(v.Name), "")) // 1359
-		}
-	case f == walk.Present:
-		// A case variant, or a spelling the walk does not have: 8.0 and
-		// 8.4 refuse it (1359), and 5.7 keeps both under the one key
-		// (verified).
-		b.Set(tk, walk.Unknown, "")
-	case f == walk.Unknown:
-		b.Set(tk, walk.Present, "")
-	default:
-		b.Set(tk, walk.Present, v.Name)
+	if !v.IfNotExists {
+		b.need(tk, walk.Absent, nil, rng, "", alreadyExists("trigger", ident(v.Name), "")) // 1359
 	}
+	b.Set(tk, walk.Present, "")
 	rel := relKey(r.db, r.name)
 	b.Session(func() { b.w.triggered[rel] = true })
 	return true
 }
 
-// dropTrigger follows DROP TRIGGER, which drops the trigger of the
-// spelling on 5.7 and of any case variant on 8.0 and 8.4: the key is
-// Absent after it only when it held that one spelling.
 func (b *builder) dropTrigger(v *ast.DropTriggerStmt) bool {
 	k, db, st := b.dbObject(spaceTrigger, v.Name)
 	if st != refOK {
@@ -244,11 +177,7 @@ func (b *builder) dropTrigger(v *ast.DropTriggerStmt) bool {
 	if !v.IfExists {
 		b.need(tk, walk.Present, nil, b.anchor(), notFound("trigger", table(v.Name), ""), "") // 1360
 	}
-	if f, spelling := b.l.Lookup(tk); f == walk.Present && spelling == v.Name.Name || f == walk.Absent {
-		b.Set(tk, walk.Absent, "")
-	} else {
-		b.Set(tk, walk.Unknown, "")
-	}
+	b.Set(tk, walk.Absent, "")
 	return true
 }
 
@@ -374,11 +303,13 @@ func (b *builder) createEvent(v *ast.CreateEventStmt) bool {
 	if st != refOK {
 		return st == refFailed
 	}
-	if b.eventScheduleFails(v.Schedule) {
-		return true
-	}
 	if !v.IfNotExists {
 		b.need(ek, walk.Absent, nil, b.anchor(), "", alreadyExists("event", ident(v.Name), "")) // 1537
+	}
+	if v.Schedule != nil && v.Schedule.At != nil {
+		// One whose time has passed is dropped as soon as it is made.
+		b.Set(ek, walk.Unknown, "")
+		return true
 	}
 	b.Set(ek, walk.Present, "")
 	return true
@@ -389,19 +320,15 @@ func (b *builder) alterEvent(v *ast.AlterEventStmt) bool {
 	if st != refOK {
 		return st == refFailed
 	}
-	if b.eventScheduleFails(v.Schedule) {
-		return true
-	}
 	if v.RenameTo != "" {
 		nk, st := b.event(v.RenameSchema, v.RenameTo)
 		if st != refOK {
 			return st == refFailed
 		}
+		b.need(ek, walk.Present, nil, b.anchor(), notFound("event", ident(v.Name), ""), "") // 1539
 		if nk == ek {
-			b.fail(b.anchor(), nil, review.UnsupportedForm, "Event "+review.Code(ident(v.Name))+" cannot be renamed to the same name.") // 1551
 			return true
 		}
-		b.need(ek, walk.Present, nil, b.anchor(), notFound("event", ident(v.Name), ""), "")         // 1539
 		b.need(nk, walk.Absent, nil, b.anchor(), "", alreadyExists("event", ident(v.RenameTo), "")) // 1537
 		b.Set(ek, walk.Absent, "")
 		b.Set(nk, walk.Present, "")
@@ -525,29 +452,6 @@ func (b *builder) set(v *ast.SetStmt) bool {
 				b.w.defaultEngine = eng
 				b.w.defaultEngineUnknown = !known
 			})
-		case "default_tmp_storage_engine":
-			eng, known := setEngineValue(a.Value)
-			b.Session(func() {
-				b.w.defaultTmpEngine = eng
-				b.w.defaultTmpEngineUnknown = !known
-			})
-		case "sql_mode":
-			b.Session(func() { b.w.sqlModeSet = true })
-		case "sql_generate_invisible_primary_key":
-			b.Session(func() { b.w.gipkSet = true })
-		case "innodb_strict_mode":
-			strictOn := false
-			switch x := a.Value.(type) {
-			case *ast.IntLit:
-				strictOn = x.Value != 0
-			case *ast.BoolLit:
-				strictOn = x.Value
-			case *ast.StringLit:
-				strictOn = strings.EqualFold(strings.TrimSpace(x.Value), "ON")
-			case *ast.ColumnRef:
-				strictOn = strings.EqualFold(x.Column, "ON")
-			}
-			b.Session(func() { b.w.innodbStrictOff = !strictOn })
 		}
 	}
 	return true

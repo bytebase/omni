@@ -62278,7 +62278,7 @@
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
 | ALTER TABLE "audit"."scratch" OWNER TO postgres;
 | ALTER TABLE "public"."plain" OWNER TO postgres;
-| CREATE RULE "plain_log" AS ON INSERT TO "public"."plain" WHERE (new.b IS NOT NULL) DO ALSO INSERT INTO audit.scratch (note) VALUES (new.b);
+| CREATE RULE "plain_log" AS ON INSERT TO "public"."plain" WHERE new.b IS NOT NULL DO ALSO INSERT INTO audit.scratch (note) VALUES (new.b);
 | CREATE RULE "plain_nothing" AS ON DELETE TO "public"."plain" DO INSTEAD NOTHING;
 | ALTER TABLE "public"."z_source" OWNER TO postgres;
 | CREATE VIEW "public"."a_count" AS  SELECT count(*) AS n
@@ -63088,7 +63088,7 @@
 < ok 0 -
 > exec
 |
-| CREATE RULE "plain_log" AS ON INSERT TO "public"."plain" WHERE (new.b IS NOT NULL) DO ALSO INSERT INTO audit.scratch (note) VALUES (new.b);
+| CREATE RULE "plain_log" AS ON INSERT TO "public"."plain" WHERE new.b IS NOT NULL DO ALSO INSERT INTO audit.scratch (note) VALUES (new.b);
 < ok 0 -
 > exec
 |

@@ -31,7 +31,7 @@ type databricksCatalogMap = map[string]databricksSchemaMap
 // Unity Catalog exposes no role a sync reads, which is where Bytebase's TODO
 // left it.
 func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
-	result, err := d.queryStatement(ctx, "SELECT VERSION()", driver.QueryOptions{})
+	result, err := d.queryStatement(ctx, "SELECT VERSION()")
 	if err != nil {
 		return nil, wrapError("failed to read the instance version", err)
 	}

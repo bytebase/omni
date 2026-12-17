@@ -22,71 +22,43 @@ func TestWalkSimulation(t *testing.T) {
 	for _, suite := range []struct {
 		name     string
 		path     string
-		minPct   float64
+		version  string
 		minFound int
 	}{
-		// The 75 ddl refusals the walk misses: 51 rows the parser refuses
-		// (49 give COLLATE utf8mb4, an unknown collation, 1273 while
-		// parsing; 1504, 1064), which reach the review as a syntax finding.
-		// 16 are ALTER TABLE ... TABLESPACE t and IMPORT TABLESPACE, on
-		// tablespace state a schema doesn't show (3510, 1813). 6 are on
-		// another database or a server object (1049, 1050, 3730; 1128 a
-		// parser plugin, 3548 an SRID). 2 the walk doesn't judge: the row
-		// size (1118) and what an engine supports (1178).
-		{"ddl", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 97.6, 3081},
-		// The 46 refusals the walk misses: 9
-		// drop a function the sync can't rule out: unqualified, a loadable
-		// one of the name would go, and qualified, it is another database's
-		// (1305). 2 are 8.0-only: mysql:8.0.46 answers 1064 to DISABLE ON
-		// REPLICA, which 8.4 adds. 25 give a routine's parameter, return or
-		// variable type COLLATE utf8mb4, an unknown collation the parser
-		// refuses (1273), which reaches the review as a syntax finding. 5
-		// name in FOLLOWS or PRECEDES a trigger not of the statement's
-		// table, timing and event (3011), which the walk doesn't track. 3 set
-		// in a stored program a component's variable or another release's
-		// (1193), which the walk accepts on every server. 2 write a scope
-		// before a variable the program declares (1064), a syntax finding.
-		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), 87.6, 326},
-		// compat.tsv's queries in a view on one_table@column. The 13
-		// refusals the walk misses: 4 are syntax findings (1273, 1064), and
-		// 9 call a function a loadable one of the name or another database
-		// could hold (1305, 1584).
-		{"queries", filepath.Join("..", "catalog", "testdata", "queries", "simulate.tsv"), 94.4, 222},
-		// The ddl rows on mysql:8.4.13, with six 8.4-only refusals (6125,
-		// 1063) the walk doesn't model: it judges every server alike.
-		{"mysql84", filepath.Join("..", "catalog", "testdata", "mysql84", "simulate.tsv"), 97.4, 3082},
-		// The programs and queries rows on mysql:8.4.13.
-		{"mysql84_programs", filepath.Join("..", "catalog", "testdata", "mysql84", "programs", "simulate.tsv"), 88.1, 326},
-		{"mysql84_queries", filepath.Join("..", "catalog", "testdata", "mysql84", "queries", "simulate.tsv"), 94.4, 222},
+		// Most refusals it misses are a syntax finding instead: an unknown
+		// collation (1273), and text the parser refuses (1064, 1504). The
+		// rest are on what a schema doesn't show, a tablespace's state (1813,
+		// 3510), a server's plugin, engine or SRID (1128, 1178, 3548) and
+		// another database (1049, 1050, 3730), or come after a name the sync
+		// can't vouch for: an index a foreign key may have made (1283, 1687).
+		{"ddl", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), "", 3728},
+		// Also a function the sync can't rule out (1305) and another
+		// release's variable (1193).
+		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), "", 331},
+		// compat.tsv's queries in a view on one_table@column.
+		{"queries", filepath.Join("..", "catalog", "testdata", "queries", "simulate.tsv"), "", 256},
+		{"mysql84", filepath.Join("..", "catalog", "testdata", "mysql84", "simulate.tsv"), "8.4.13", 3735},
+		{"mysql84_programs", filepath.Join("..", "catalog", "testdata", "mysql84", "programs", "simulate.tsv"), "8.4.13", 331},
+		{"mysql84_queries", filepath.Join("..", "catalog", "testdata", "mysql84", "queries", "simulate.tsv"), "8.4.13", 256},
 	} {
 		t.Run(suite.name, func(t *testing.T) {
 			res := walktest.CheckSimulation(t, walktest.Simulation{
 				Path:     suite.path,
 				Fixtures: filepath.Join("..", "catalog", "testdata", "fixtures"),
-				Setup:    mysqlSimFixture,
-				Codes: func(message, stmt string) []string {
-					for _, c := range walkCodes {
-						if c.match(message, stmt) {
-							return c.codes
-						}
-					}
-					return nil
+				Setup: func(t testing.TB, fx simulate.Fixture) walktest.SimFixture {
+					return mysqlSimFixture(t, fx, suite.version)
 				},
-				Same: same,
+				Codes: walkErrors,
+				Same:  same,
 			})
-			pct := 0.0
-			if res.Refused > 0 {
-				pct = 100 * float64(res.Found) / float64(res.Refused)
-			}
-			if res.Found < suite.minFound || pct < suite.minPct {
-				t.Errorf("%s recall regressed: got %d/%d (%.1f%%), want at least %d (%.1f%%)",
-					suite.name, res.Found, res.Refused, pct, suite.minFound, suite.minPct)
+			if res.Found < suite.minFound {
+				t.Errorf("%s recall regressed: got %d/%d, want at least %d", suite.name, res.Found, res.Refused, suite.minFound)
 			}
 		})
 	}
 }
 
-func mysqlSimFixture(t testing.TB, fx simulate.Fixture) walktest.SimFixture {
+func mysqlSimFixture(t testing.TB, fx simulate.Fixture, version string) walktest.SimFixture {
 	t.Helper()
 	const simDB = "simulation"
 	c, err := mysqlcatalog.LoadSQL("CREATE DATABASE " + simDB + " DEFAULT CHARSET=utf8mb4;\nUSE " + simDB + ";\n" + fx.SQL)
@@ -97,6 +69,7 @@ func mysqlSimFixture(t testing.TB, fx simulate.Fixture) walktest.SimFixture {
 		Schema:              c.DatabaseMetadata(simDB),
 		LowerCaseTableNames: 0,
 		ForeignKeyChecks:    review.SwitchOn,
+		EngineVersion:       version,
 	}
 	objects := mysqlCatalogInventory(c, simDB)
 	return walktest.SimFixture{

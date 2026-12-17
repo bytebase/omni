@@ -30,6 +30,7 @@ const aggregateFunctionErrMarker = `unsupported column type "AggregateFunction(`
 
 var (
 	_ driver.Session        = (*session)(nil)
+	_ driver.StreamSession  = (*session)(nil)
 	_ driver.SessionChecker = (*session)(nil)
 )
 
@@ -73,22 +74,32 @@ func sessionSurvived(ctx context.Context, session driver.Session, results []*dri
 // Query runs each statement of script in order and returns one Result per
 // statement run. A statement that fails ends the script.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	return driver.CollectResults(ctx, s, script, opts)
+}
+
+// QueryStream runs each statement of script in order on the session's
+// connection and streams rows into stream without materializing Result.Rows.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	statements, err := chanalysis.Engine.Split(script)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	statements = filterEmptyStatements(statements)
 	if len(statements) == 0 {
-		return nil, nil
+		return nil
 	}
 
-	var results []*driver.Result
-	for _, single := range statements {
+	var explainFormat analysis.ExplainFormat
+	if opts.Explain {
+		explainFormat = driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
+	}
+
+	for stmtIdx, single := range statements {
 		statement := single.Text
 		if opts.Explain {
 			explained, err := chanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			statement = explained
 		} else if opts.Limit > 0 {
@@ -97,121 +108,231 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		startTime := time.Now()
 		withRows, err := chanalysis.StatementReadsRows(statement)
 		if err != nil {
-			results = append(results, &driver.Result{Statement: statement, Err: err, Latency: time.Since(startTime)})
+			if _, cbErr := emitStatementError(stmtIdx, statement, err, startTime, stream); cbErr != nil {
+				return cbErr
+			}
 			break
 		}
 
-		var result *driver.Result
-		var queryErr error
-		if withRows {
-			result, queryErr = s.runQuery(ctx, statement, opts.MaxResultBytes)
-		} else {
-			result, queryErr = s.runExec(ctx, statement)
+		stop, err := s.streamStatement(ctx, stmtIdx, statement, withRows, opts, explainFormat, stream, startTime)
+		if err != nil {
+			return err
 		}
-		stop := false
-		if queryErr != nil {
-			queryErr = translateAggregateFunctionError(queryErr)
-			result = &driver.Result{Err: queryErr}
-			stop = true
-		}
-		result.Statement = statement
-		result.Latency = time.Since(startTime)
-		if queryErr == nil {
-			result.Plan = describeExplain(statement)
-		}
-		results = append(results, result)
 		if stop {
 			break
 		}
 	}
-	if opts.Explain {
-		format := driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
-		for _, res := range results {
-			res.Plan = driver.ExplainPlan(res, format)
+	return nil
+}
+
+func (s *session) streamStatement(
+	ctx context.Context,
+	stmtIdx int,
+	statement string,
+	withRows bool,
+	opts driver.QueryOptions,
+	explainFormat analysis.ExplainFormat,
+	stream driver.ResultStream,
+	startTime time.Time,
+) (stop bool, streamErr error) {
+	if withRows {
+		stmtCtx, cancelStmt := context.WithCancel(ctx)
+		defer cancelStmt()
+		rows, err := s.conn.QueryContext(stmtCtx, statement)
+		if err != nil {
+			return emitStatementError(stmtIdx, statement, translateAggregateFunctionError(err), startTime, stream)
 		}
-	}
-	return results, nil
-}
+		defer rows.Close()
 
-func (s *session) runQuery(ctx context.Context, statement string, maxResultBytes int64) (*driver.Result, error) {
-	rows, err := s.conn.QueryContext(ctx, statement)
+		columns, columnTypes, err := readColumns(rows)
+		if err != nil {
+			_ = rows.Close()
+			return emitStatementError(stmtIdx, statement, translateAggregateFunctionError(err), startTime, stream)
+		}
+
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      statement,
+			Columns:        columns,
+		}); cbErr != nil {
+			cancelStmt()
+			_ = rows.Close()
+			return false, cbErr
+		}
+
+		truncated, stmtErr, cbErr := streamRows(rows, columns, columnTypes, opts.MaxResultBytes, stream)
+		if cbErr != nil {
+			cancelStmt()
+			_ = rows.Close()
+			return false, cbErr
+		}
+		if stmtErr != nil {
+			_ = rows.Close()
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     translateAggregateFunctionError(stmtErr),
+				Latency: time.Since(startTime),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
+		}
+		_ = rows.Close()
+		plan := describeExplain(statement)
+		if opts.Explain {
+			plan = driver.ExplainPlan(&driver.Result{Truncated: truncated, Plan: plan}, explainFormat)
+		}
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Truncated: truncated,
+			Latency:   time.Since(startTime),
+			Plan:      plan,
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return false, nil
+	}
+
+	// Exec statements report no affected row count, for the reason the package
+	// doc gives.
+	_, err := s.conn.ExecContext(ctx, statement)
+	if cbErr := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      statement,
+	}); cbErr != nil {
+		return false, cbErr
+	}
 	if err != nil {
-		return nil, err
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Err:     translateAggregateFunctionError(err),
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return true, nil
 	}
-	defer rows.Close()
-	result, err := readRows(rows, maxResultBytes)
-	if err != nil {
-		return nil, err
+	plan := describeExplain(statement)
+	if opts.Explain {
+		plan = driver.ExplainPlan(&driver.Result{Plan: plan}, explainFormat)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		Latency: time.Since(startTime),
+		Plan:    plan,
+	}); cbErr != nil {
+		return false, cbErr
 	}
-	return result, nil
+	return false, nil
 }
 
-// runExec runs a statement that returns no rows. Its Result states no affected
-// count, for the reason the package doc gives.
-func (s *session) runExec(ctx context.Context, statement string) (*driver.Result, error) {
-	if _, err := s.conn.ExecContext(ctx, statement); err != nil {
-		return nil, err
+func emitStatementError(stmtIdx int, statement string, stmtErr error, startTime time.Time, stream driver.ResultStream) (bool, error) {
+	if cbErr := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      statement,
+	}); cbErr != nil {
+		return false, cbErr
 	}
-	return &driver.Result{}, nil
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		Err:     stmtErr,
+		Latency: time.Since(startTime),
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return true, nil
 }
 
-// readRows reads one result set, stopping at maxResultBytes.
-func readRows(rows *sql.Rows, maxResultBytes int64) (result *driver.Result, err error) {
-	// The client panics decoding some values, such as a Map whose keys or
-	// values are Int128, UInt128, Int256 or UInt256.
+func readColumns(rows *sql.Rows) (columns []driver.Column, columnTypes []*sql.ColumnType, err error) {
 	defer func() {
 		if r := recover(); r != nil {
-			result, err = nil, fmt.Errorf("the ClickHouse client cannot decode this result: %v", r)
+			columns, columnTypes, err = nil, nil, fmt.Errorf("the ClickHouse client cannot decode this result: %v", r)
 		}
 	}()
 	columnNames, err := rows.Columns()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	columnTypes, err := rows.ColumnTypes()
+	columnTypes, err = rows.ColumnTypes()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	columns := make([]driver.Column, len(columnNames))
+	columns = make([]driver.Column, len(columnNames))
 	for i, columnType := range columnTypes {
 		columns[i] = driver.Column{
 			Name:     columnNames[i],
 			TypeName: strings.ToUpper(columnType.DatabaseTypeName()),
 		}
 	}
-	result = &driver.Result{Columns: columns}
-	if len(columns) == 0 {
-		return result, nil
-	}
-	totalBytes := driver.HeaderByteSize(columns)
-	for rows.Next() {
+	return columns, columnTypes, nil
+}
+
+// streamRows streams one result set into stream, stopping at maxResultBytes.
+func streamRows(
+	rows *sql.Rows,
+	columns []driver.Column,
+	columnTypes []*sql.ColumnType,
+	maxResultBytes int64,
+	stream driver.ResultStream,
+) (truncated bool, stmtErr error, streamErr error) {
+	batcher := driver.NewRowBatcher(columns, maxResultBytes, stream)
+	inCallback := false
+	// The client panics decoding some values, such as a Map whose keys or
+	// values are Int128, UInt128, Int256 or UInt256.
+	defer func() {
+		if !inCallback {
+			if r := recover(); r != nil {
+				truncated = batcher.Truncated()
+				stmtErr = fmt.Errorf("the ClickHouse client cannot decode this result: %v", r)
+				streamErr = nil
+			}
+		}
+	}()
+
+	if len(columns) > 0 {
 		dest := make([]any, len(columns))
+		var resetters []func()
 		for i, column := range columns {
-			dest[i] = makeValueByTypeName(column.TypeName, columnTypes[i])
+			d := makeValueByTypeName(column.TypeName, columnTypes[i])
+			dest[i] = d
+			switch p := d.(type) {
+			case *any:
+				resetters = append(resetters, func() { *p = nil })
+			case *int, *int8, *int16, *int32, *int64,
+				*uint, *uint8, *uint16, *uint32, *uint64,
+				*float32, *float64, *string, *bool, *time.Time, *time.Duration:
+			default:
+				rv := reflect.ValueOf(d).Elem()
+				resetters = append(resetters, func() { rv.SetZero() })
+			}
 		}
-		if err := rows.Scan(dest...); err != nil {
-			return nil, err
-		}
-		row := make([]driver.Value, len(columns))
-		for i, column := range columns {
-			row[i] = convertValue(column.TypeName, columnTypes[i], dest[i])
-		}
-		result.Rows = append(result.Rows, row)
-		if maxResultBytes > 0 {
-			totalBytes += driver.RowByteSize(row)
-			if totalBytes > maxResultBytes {
-				result.Truncated = true
+		for rows.Next() {
+			for _, reset := range resetters {
+				reset()
+			}
+			if err := rows.Scan(dest...); err != nil {
+				return batcher.Truncated(), err, nil
+			}
+			row := batcher.NextRow()
+			for i, column := range columns {
+				row[i] = convertValue(column.TypeName, columnTypes[i], dest[i])
+			}
+			inCallback = true
+			trunc, err := batcher.Commit()
+			inCallback = false
+			if err != nil {
+				return batcher.Truncated(), nil, err
+			}
+			if trunc {
 				break
 			}
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return batcher.Truncated(), err, nil
 	}
-	return result, nil
+	inCallback = true
+	err := batcher.Flush()
+	inCallback = false
+	if err != nil {
+		return batcher.Truncated(), nil, err
+	}
+	return batcher.Truncated(), nil, nil
 }
 
 // makeValueByTypeName prepares a scan destination. ClickHouse's tuple, array,

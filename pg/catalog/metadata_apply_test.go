@@ -1392,8 +1392,8 @@ func TestApplyDiffToMetadataRound8Fixes(t *testing.T) {
 
 	// 5 & 7: Column renames update view DependencyColumns and serial sequence OwnerColumn.
 	vItems := pub.Views[0]
-	require.Equal(t, "quantity", vItems.DependencyColumns[0].Column)
-	require.Equal(t, "item_id", vItems.DependencyColumns[1].Column)
+	require.Equal(t, "item_id", vItems.DependencyColumns[0].Column)
+	require.Equal(t, "quantity", vItems.DependencyColumns[1].Column)
 	var ownedSeq *metadatapb.SequenceMetadata
 	for _, s := range pub.Sequences {
 		if s.Name == "items_id_seq" {

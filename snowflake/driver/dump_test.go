@@ -5,10 +5,8 @@ import (
 	"testing"
 )
 
-// definition is the shape the dump's transforms expect GET_DDL to state. It is
-// written by hand from what the transforms read, not recorded from a database:
-// no GET_DDL answer has been recorded, and VERIFY.md says how one is taken
-// before this path is trusted.
+// definition is a GET_DDL answer written by hand to hold what the transforms
+// read. TestDump holds them to an answer recorded from an account.
 const definition = `create or replace database DEMO_DB;
 
 create or replace schema DEMO_DB.PUBLIC;

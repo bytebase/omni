@@ -35,10 +35,9 @@ type UserProc struct {
 	Body       string
 	LinkSymbol string
 	HasSqlBody bool // SQL-standard body (RETURN / BEGIN ATOMIC) without AS '...'
-	// sqlBody and bodyBindings are a SQL-standard body as parsed and bound,
-	// which procBody prints with the names of what it uses as they are now.
-	sqlBody      nodes.Node
-	bodyBindings *ruleBindings
+	// sqlBody is a SQL-standard body, which procBody prints with the names
+	// of what it uses as they are now; nil for any other.
+	sqlBody      *sqlBody
 	ArgNames     []string // all parameter names (IN+OUT+INOUT+TABLE)
 	ArgModes     []byte   // 'i','o','b','v','t' per parameter; nil if all IN
 	AllArgTypes  []uint32 // all parameter types (IN+OUT+INOUT); nil if no OUT params
@@ -572,7 +571,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	// exists, and records what it uses.
 	// pg: src/backend/commands/functioncmds.c — interpret_AS_clause
 	fnParams := sqlFnInputParams(name, stmt.Parameters, argOIDs)
-	var bodyBindings *ruleBindings
+	var parsedBody *sqlBody
 	if sqlStandardBody {
 		if !langIsSQL {
 			return errInvalidFunctionDefinition("inline SQL function body only valid for language SQL")
@@ -582,15 +581,16 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 				return errInvalidFunctionDefinition("SQL function with unquoted function body cannot have polymorphic arguments")
 			}
 		}
-		err = c.bindStrictly(func() error {
-			var err error
-			bodyBindings, err = c.bindSQLStandardBody(sqlBodyStmts(stmt.SqlBody), fnParams)
+		err = c.judgeBody(func() error {
+			stmts, err := c.analyzeSQLStandardBody(sqlBodyStmts(stmt.SqlBody), fnParams)
+			_, atomic := stmt.SqlBody.(*nodes.List)
+			parsedBody = &sqlBody{atomic: atomic, stmts: stmts, fn: fnParams}
 			return err
 		})
 		if err != nil {
 			return err
 		}
-		body = c.deparseSqlBody(stmt.SqlBody, bodyBindings)
+		body = c.deparseSQLBody(parsedBody)
 	}
 
 	// A SQL function may not return a pseudo-type but record, void or a
@@ -654,8 +654,15 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			return nil
 		}
 		if sqlStandardBody {
-			return c.bindStrictly(func() error {
-				return c.checkSQLFunctionResult(bodyBindings, sqlBodyStmts(stmt.SqlBody), nil, kind, retOID, outTypes)
+			return c.judgeBody(func() error {
+				if len(parsedBody.stmts) == 0 {
+					return c.checkSQLFunctionResult(nil, kind, retOID, outTypes)
+				}
+				last := parsedBody.stmts[len(parsedBody.stmts)-1]
+				if last.query == nil {
+					return nil
+				}
+				return c.checkSQLFunctionResult(last.query, kind, retOID, outTypes)
 			})
 		}
 		return c.checkSQLFunctionBody(body, fnParams, kind, retOID, outTypes)
@@ -745,10 +752,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			up.Body = body
 			up.LinkSymbol = linkSymbol
 			up.HasSqlBody = sqlStandardBody
-			up.sqlBody, up.bodyBindings = nil, nil
-			if sqlStandardBody {
-				up.sqlBody, up.bodyBindings = stmt.SqlBody, bodyBindings
-			}
+			up.sqlBody = parsedBody
 		}
 		existing.Volatile = volatile
 		existing.Parallel = parallel
@@ -758,7 +762,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		// Rebuild all normal dependencies (arg/return types, support, defaults, SQL body)
 		// so dropped helpers/tables from replaced defaults or bodies are detached.
 		c.removeDepsOf('f', existing.OID)
-		c.recordFunctionDependencies(existing.OID, argOIDs, retOID, supportOID, stmt.Parameters, bodyBindings)
+		c.recordFunctionDependencies(existing.OID, argOIDs, retOID, supportOID, stmt.Parameters, parsedBody)
 		return nil
 	}
 
@@ -836,7 +840,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		Body:            body,
 		LinkSymbol:      linkSymbol,
 		HasSqlBody:      sqlStandardBody,
-		bodyBindings:    bodyBindings,
+		sqlBody:         parsedBody,
 		ArgNames:        allArgNames,
 		ArgModes:        storedArgModes,
 		AllArgTypes:     storedAllArgTypes,
@@ -844,13 +848,10 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		ArgDefaults:     argDefaults,
 		NArgDefaults:    nArgDefaults,
 	}
-	if sqlStandardBody {
-		up.sqlBody = stmt.SqlBody
-	}
 	fnParams.procOID = procOID
 	c.userProcs[procOID] = up
 
-	c.recordFunctionDependencies(procOID, argOIDs, retOID, supportOID, stmt.Parameters, bodyBindings)
+	c.recordFunctionDependencies(procOID, argOIDs, retOID, supportOID, stmt.Parameters, parsedBody)
 
 	if err := validateBody(); err != nil {
 		c.removeFunction(procOID, name)
@@ -865,7 +866,7 @@ func (c *Catalog) recordFunctionDependencies(
 	retOID uint32,
 	supportOID uint32,
 	params *nodes.List,
-	body *ruleBindings,
+	body *sqlBody,
 ) {
 	// Record dependencies on arg/return/support types/routines.
 	for _, aoid := range argOIDs {
@@ -900,34 +901,8 @@ func (c *Catalog) recordFunctionDependencies(
 	// pg: src/backend/catalog/pg_proc.c — ProcedureCreate
 	//   if (languageObjectId == SQLlanguageId && prosqlbody)
 	//       recordDependencyOnExpr(&myself, prosqlbody, NIL, DEPENDENCY_NORMAL);
-	if body == nil {
-		return
-	}
-	for _, relOID := range body.relDeps {
-		c.recordDependency('f', procOID, 0, 'r', relOID, 0, DepNormal)
-	}
-	for _, cd := range body.colDeps {
-		c.recordDependency('f', procOID, 0, 'r', cd.relOID, int32(cd.attNum), DepNormal)
-	}
-	for _, conOID := range body.conDeps {
-		c.recordDependency('f', procOID, 0, 'c', conOID, 0, DepNormal)
-	}
-	for _, seqOID := range body.seqDeps {
-		c.recordDependency('f', procOID, 0, 's', seqOID, 0, DepNormal)
-	}
-	for _, typeOID := range body.typeDeps {
-		c.recordDependency('f', procOID, 0, 't', typeOID, 0, DepNormal)
-	}
-	for _, collOID := range body.collDeps {
-		c.recordDependency('f', procOID, 0, 'L', collOID, 0, DepNormal)
-	}
-	for _, funcOID := range body.funcDeps {
-		if funcOID != procOID {
-			c.recordDependency('f', procOID, 0, 'f', funcOID, 0, DepNormal)
-		}
-	}
-	for _, operOID := range body.operDeps {
-		c.recordDependency('f', procOID, 0, 'O', operOID, 0, DepNormal)
+	if body != nil {
+		c.recordStoredDeps('f', procOID, body.stmts)
 	}
 }
 
@@ -1137,7 +1112,7 @@ func (c *Catalog) CreateCast(stmt *nodes.CreateCastStmt) error {
 //
 // (pgddl helper — simplified version of PG's LookupFuncWithArgs)
 func (c *Catalog) resolveObjectWithArgs(owa *nodes.ObjectWithArgs) (uint32, error) {
-	_, funcName := qualifiedName(owa.Objname)
+	schemaName, funcName := qualifiedName(owa.Objname)
 	if funcName == "" {
 		return 0, errUndefinedFunction("", nil)
 	}
@@ -1157,23 +1132,15 @@ func (c *Catalog) resolveObjectWithArgs(owa *nodes.ObjectWithArgs) (uint32, erro
 		}
 	}
 
-	// Search procByName for matching function.
-	for _, p := range c.procByName[funcName] {
-		if int(p.NArgs) != len(argOIDs) {
-			continue
-		}
-		match := true
-		for i, a := range argOIDs {
-			if p.ArgTypes[i] != a {
-				match = false
-				break
-			}
-		}
-		if match {
+	procs, err := c.procsNamed(schemaName, funcName)
+	if err != nil {
+		return 0, err
+	}
+	for _, p := range procs {
+		if slices.Equal(p.ArgTypes, argOIDs) {
 			return p.OID, nil
 		}
 	}
-
 	return 0, errUndefinedFunction(funcName, argOIDs)
 }
 
@@ -1762,41 +1729,4 @@ func formatFuncSetArgs(args *nodes.List) string {
 		}
 	}
 	return strings.Join(parts, ", ")
-}
-
-func (c *Catalog) deparseSqlBody(sqlBody nodes.Node, b *ruleBindings) string {
-	if sqlBody == nil {
-		return ""
-	}
-	d := &ruleDeparser{cat: c, b: b}
-	switch n := sqlBody.(type) {
-	case *nodes.ReturnStmt:
-		return "RETURN " + d.deparseExpr(n.Returnval)
-	case *nodes.List:
-		stmts := n.Items
-		if len(n.Items) == 1 {
-			if inner, ok := n.Items[0].(*nodes.List); ok {
-				stmts = inner.Items
-			}
-		}
-		var b strings.Builder
-		b.WriteString("BEGIN ATOMIC\n")
-		for _, item := range stmts {
-			var stmtSQL string
-			if ret, ok := item.(*nodes.ReturnStmt); ok {
-				stmtSQL = "RETURN " + d.deparseExpr(ret.Returnval)
-			} else {
-				stmtSQL = d.deparseActionStmt(item)
-			}
-			if stmtSQL != "" {
-				b.WriteByte(' ')
-				b.WriteString(stmtSQL)
-				b.WriteString(";\n")
-			}
-		}
-		b.WriteString("END")
-		return b.String()
-	default:
-		return d.deparseActionStmt(sqlBody)
-	}
 }

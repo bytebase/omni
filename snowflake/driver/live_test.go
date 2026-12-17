@@ -2,26 +2,33 @@ package driver
 
 import (
 	"context"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/snowflakedb/gosnowflake/v2"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/bytebase/omni/driver"
+	"github.com/bytebase/omni/enginetest"
+	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/snowflake/internal/testcontainer"
 )
 
-// The live tests reach a real account and are the only tests in this package
-// that do. They skip with the variable's name when neither is set, because no CI
-// machine has a Snowflake account: SNOWFLAKE_DSN names a scratch account or
-// trial instance of its own, and SNOWFLAKE_COMPAT_DSN the account omni's
-// compatibility work asks for, which the recording in VERIFY.md may point both
-// at.
+// The recorded tests replay tapes of one scratch account, and record against it
+// again under OMNI_RECORD=1 with SNOWFLAKE_DSN set. The corpus they read is
+// testdata/corpus.sql.
 //
-// Nothing here has ever passed. It is the shape the day-of recording runs, and
-// VERIFY.md says what to do when one fails.
+// The TestLive* tests reach an account and skip with the variable's name when
+// none is set: TestLiveSyncInstance reads the account's users, whose names do not
+// belong in a tape, and TestLiveSyncDatabaseShare needs a second account that
+// shares a database in.
 
 // dsnVariables are the environment variables a live test accepts, in the order
 // it reads them.
@@ -67,7 +74,15 @@ func liveConfig(t *testing.T) driver.Config {
 	if config.Port != 0 {
 		cfg.Port = strconv.Itoa(config.Port)
 	}
-	cfg.Options = Options{Region: config.Region, Warehouse: config.Warehouse, Role: config.Role}
+	options := Options{Region: config.Region, Warehouse: config.Warehouse, Role: config.Role}
+	if config.PrivateKey != nil {
+		der, err := x509.MarshalPKCS8PrivateKey(config.PrivateKey)
+		if err != nil {
+			t.Fatalf("%s holds an unreadable private key: %v", variable, err)
+		}
+		options.PrivateKey = string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
+	}
+	cfg.Options = options
 	return cfg
 }
 
@@ -79,6 +94,17 @@ func openLive(t *testing.T) *Driver {
 		t.Fatalf("Open: %v", err)
 	}
 	t.Cleanup(func() { _ = d.Close() })
+	if err := d.Ping(context.Background()); err != nil {
+		t.Fatalf("Ping: %v", err)
+	}
+	return d
+}
+
+// openTape returns a driver on the database the tapes were recorded against,
+// whose connection answers from t's tape.
+func openTape(t *testing.T) *Driver {
+	t.Helper()
+	d := &Driver{db: testcontainer.Open(t), databaseName: testcontainer.Database}
 	if err := d.Ping(context.Background()); err != nil {
 		t.Fatalf("Ping: %v", err)
 	}
@@ -112,10 +138,10 @@ func TestLiveSyncInstance(t *testing.T) {
 	}
 }
 
-// TestLiveSyncDatabase reads the schema of the database the driver connects to:
+// TestSyncDatabase reads the schema of the database the driver connects to:
 // the queries a sync sends, and the metadata they produce.
-func TestLiveSyncDatabase(t *testing.T) {
-	d := openLive(t)
+func TestSyncDatabase(t *testing.T) {
+	d := openTape(t)
 
 	database, err := d.SyncDatabase(context.Background())
 	if err != nil {
@@ -135,6 +161,35 @@ func TestLiveSyncDatabase(t *testing.T) {
 	}
 	if !foundPublic {
 		t.Error("Schemas does not hold PUBLIC")
+	}
+	checkGolden(t, filepath.Join("testdata", "sync", database.Name+".json"), protojson.Format(database), func(body string) bool {
+		want := &metadatapb.DatabaseSchemaMetadata{}
+		if err := protojson.Unmarshal([]byte(body), want); err != nil {
+			t.Fatalf("read the golden: %v", err)
+		}
+		return proto.Equal(database, want)
+	})
+}
+
+// checkGolden writes got to path in a recording, and holds it to the committed
+// file in a replay. same compares the file's content with it.
+func checkGolden(t *testing.T, path, got string, same func(body string) bool) {
+	t.Helper()
+	if enginetest.Recording(t) && !enginetest.Verifying(t) {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(strings.TrimRight(got, "\n")+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	body, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s (record it): %v", path, err)
+	}
+	if !same(string(body)) {
+		t.Errorf("the answer differs from %s:\n%s", path, got)
 	}
 }
 
@@ -213,11 +268,11 @@ func inboundShareDatabases(t *testing.T, result *driver.Result) []string {
 	return shared
 }
 
-// TestLiveQuery runs statements through a session: a query that returns rows, a
+// TestQuery runs statements through a session: a query that returns rows, a
 // command that reports affected rows, the limit rewrite and the plan.
-func TestLiveQuery(t *testing.T) {
+func TestQuery(t *testing.T) {
 	ctx := context.Background()
-	d := openLive(t)
+	d := openTape(t)
 
 	session, err := d.Session(ctx)
 	if err != nil {
@@ -288,15 +343,18 @@ func TestLiveQuery(t *testing.T) {
 	}
 }
 
-// TestLiveExecute runs a script in one transaction and then one that fails, and
+// TestExecute runs a script in one transaction and then one that fails, and
 // checks the failure leaves nothing behind.
-func TestLiveExecute(t *testing.T) {
+func TestExecute(t *testing.T) {
 	ctx := context.Background()
-	d := openLive(t)
+	d := openTape(t)
 
+	// Execute sets no schema, and a login that names none has none, so a script
+	// qualifies its names.
+	//
 	// A table the database keeps, not a temporary one: a temporary table lives
 	// in the session that made it, and Execute's connection ends with the call.
-	if _, err := d.Execute(ctx, "CREATE TABLE omni_execute_probe (A INT)", driver.ExecuteOptions{}); err != nil {
+	if _, err := d.Execute(ctx, "CREATE TABLE PUBLIC.omni_execute_probe (A INT)", driver.ExecuteOptions{}); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
 	t.Cleanup(func() {
@@ -305,9 +363,9 @@ func TestLiveExecute(t *testing.T) {
 			return
 		}
 		defer func() { _ = cleanup.Close() }()
-		_, _ = cleanup.Query(context.Background(), "DROP TABLE IF EXISTS omni_execute_probe", driver.QueryOptions{})
+		_, _ = cleanup.Query(context.Background(), "DROP TABLE IF EXISTS PUBLIC.omni_execute_probe", driver.QueryOptions{})
 	})
-	affected, err := d.Execute(ctx, "INSERT INTO omni_execute_probe VALUES (1), (2)", driver.ExecuteOptions{})
+	affected, err := d.Execute(ctx, "INSERT INTO PUBLIC.omni_execute_probe VALUES (1), (2)", driver.ExecuteOptions{})
 	if err != nil {
 		t.Fatalf("Execute insert: %v", err)
 	}
@@ -316,7 +374,7 @@ func TestLiveExecute(t *testing.T) {
 	}
 
 	// A failing statement rolls the transaction back: neither row is inserted.
-	if _, err := d.Execute(ctx, "INSERT INTO omni_execute_probe VALUES (3); INSERT INTO omni_execute_probe VALUES ('not an int')", driver.ExecuteOptions{}); err == nil {
+	if _, err := d.Execute(ctx, "INSERT INTO PUBLIC.omni_execute_probe VALUES (3); INSERT INTO PUBLIC.omni_execute_probe VALUES ('not an int')", driver.ExecuteOptions{}); err == nil {
 		t.Error("Execute accepted a script whose second statement fails")
 	}
 	session, err := d.Session(ctx)
@@ -324,7 +382,7 @@ func TestLiveExecute(t *testing.T) {
 		t.Fatalf("Session: %v", err)
 	}
 	defer session.Close()
-	results, err := session.Query(ctx, "SELECT COUNT(*) AS C FROM omni_execute_probe", driver.QueryOptions{})
+	results, err := session.Query(ctx, "SELECT COUNT(*) AS C FROM PUBLIC.omni_execute_probe", driver.QueryOptions{})
 	if err != nil {
 		t.Fatalf("Query: %v", err)
 	}
@@ -333,11 +391,11 @@ func TestLiveExecute(t *testing.T) {
 	}
 }
 
-// TestLiveDump writes the database's own definition and checks the statements a
+// TestDump writes the database's own definition and checks the statements a
 // dump must not write: the CREATE DATABASE it opens with, and any CREATE OR
 // REPLACE that would replace an object the target holds.
-func TestLiveDump(t *testing.T) {
-	d := openLive(t)
+func TestDump(t *testing.T) {
+	d := openTape(t)
 
 	var out strings.Builder
 	if err := d.Dump(context.Background(), &out, nil); err != nil {
@@ -355,4 +413,7 @@ func TestLiveDump(t *testing.T) {
 	if strings.Contains(strings.ToLower(definition), "database "+strings.ToLower(d.databaseName)) {
 		t.Errorf("the dump still creates the database:\n%s", definition)
 	}
+	checkGolden(t, filepath.Join("testdata", "dump", d.databaseName+".sql"), definition, func(body string) bool {
+		return strings.TrimRight(body, "\n") == strings.TrimRight(definition, "\n")
+	})
 }

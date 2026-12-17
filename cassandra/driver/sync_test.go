@@ -33,7 +33,27 @@ func openDriver(t *testing.T) *Driver {
 		"DROP KEYSPACE IF EXISTS "+testKeyspace,
 		"CREATE KEYSPACE "+testKeyspace+" WITH replication = {'class':'SimpleStrategy','replication_factor':1}",
 	)
-	return &Driver{client: testcontainer.Open(t, testKeyspace), config: driver.Config{Database: testKeyspace}}
+	return &Driver{
+		client: &tapeClient{
+			Client:              testcontainer.Open(t, testKeyspace),
+			omitDefaultPageSize: true,
+		},
+		config: driver.Config{Database: testKeyspace},
+	}
+}
+
+// openPagedDriver returns a driver whose tapeClient forwards bounded CQL page
+// sizes directly to the server and tape without remapping defaultStreamPageSize.
+func openPagedDriver(t *testing.T) *Driver {
+	t.Helper()
+	testcontainer.Reset(t,
+		"DROP KEYSPACE IF EXISTS "+testKeyspace,
+		"CREATE KEYSPACE "+testKeyspace+" WITH replication = {'class':'SimpleStrategy','replication_factor':1}",
+	)
+	return &Driver{
+		client: &tapeClient{Client: testcontainer.Open(t, testKeyspace)},
+		config: driver.Config{Database: testKeyspace},
+	}
 }
 
 // executeCorpus runs the corpus through the driver, so the tape holds the
@@ -113,7 +133,7 @@ func TestSyncInstance(t *testing.T) {
 		"CREATE KEYSPACE omni_instance_a WITH replication = {'class':'SimpleStrategy','replication_factor':1}",
 		"CREATE KEYSPACE omni_instance_b WITH replication = {'class':'SimpleStrategy','replication_factor':1}",
 	)
-	d := &Driver{client: testcontainer.Open(t, "")}
+	d := &Driver{client: &tapeClient{Client: testcontainer.Open(t, "")}}
 	instance, err := d.SyncInstance(context.Background())
 	require.NoError(t, err)
 

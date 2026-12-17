@@ -62,6 +62,37 @@ func WithMaxRows(n int64) ExecuteOption {
 	}
 }
 
+// Stream parses and executes a MongoDB shell statement and passes each value of
+// its answer, as Result.Value describes them, to each. A find and an aggregate
+// hold one batch of their cursor at a time; an error from each closes the
+// cursor, ends the read and is returned as it is.
+func (c *Client) Stream(ctx context.Context, database, statement string, each func(value any) error, opts ...ExecuteOption) error {
+	cfg := &executeConfig{}
+	for _, opt := range opts {
+		opt(cfg)
+	}
+	op, err := parse(statement)
+	if err != nil {
+		return err
+	}
+	switch op.OpType {
+	case OpFind:
+		return streamFind(ctx, c.client, database, op, cfg.maxRows, each)
+	case OpAggregate:
+		return streamAggregate(ctx, c.client, database, op, each)
+	}
+	result, err := execute(ctx, c.client, database, op, statement, cfg.maxRows)
+	if err != nil {
+		return err
+	}
+	for _, value := range result.Value {
+		if err := each(value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Execute parses and executes a MongoDB shell statement.
 // Returns a Result containing the operation type and native Go values.
 // Use Result.Operation to determine the expected type of elements in Result.Value.

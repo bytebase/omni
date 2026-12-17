@@ -290,6 +290,8 @@ type session struct {
 	driver *Driver
 }
 
+var _ driver.StreamSession = (*session)(nil)
+
 func (*session) Close() error { return nil }
 
 // Query runs each request of script in order and returns one Result per
@@ -298,40 +300,64 @@ func (*session) Close() error { return nil }
 // Only text the REST console parser cannot read at all is an error for the
 // call, since then there is no request to send.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	return driver.CollectResults(ctx, s, script, opts)
+}
+
+// QueryStream runs script as Query does and delivers each answer to stream. An
+// answer is one row holding the document the server sent, so one answer is what
+// a script holds at a time.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	parseResult, err := esanalysis.ParseElasticsearchREST(script)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if len(parseResult.Errors) > 0 {
-		return nil, errors.New(parseResult.Errors[0].Message)
+		return errors.New(parseResult.Errors[0].Message)
 	}
-	if parseResult.Requests == nil {
-		return nil, nil
-	}
-
-	var results []*driver.Result
-	for _, request := range parseResult.Requests {
+	for i, request := range parseResult.Requests {
+		startTime := time.Now()
+		var result *driver.Result
+		var err error
 		if opts.Explain {
 			// The plan is what the search did, so the search runs with
 			// profiling on; anything that is not a search is refused rather
 			// than run.
-			profiled, err := profiledSearch(request)
-			if err != nil {
-				results = append(results, &driver.Result{Statement: requestText(request), Err: err})
-				break
+			var profiled *esanalysis.Request
+			if profiled, err = profiledSearch(request); err == nil {
+				request = profiled
 			}
-			request = profiled
 		}
-		result, err := s.run(ctx, request, opts)
+		if err == nil {
+			result, err = s.run(ctx, request, opts)
+		}
 		if err != nil {
-			result = &driver.Result{Statement: requestText(request), Err: err}
+			result = &driver.Result{Statement: requestText(request), Err: err, Latency: time.Since(startTime)}
 		}
-		results = append(results, result)
+		if err := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: i,
+			Statement:      result.Statement,
+			Columns:        result.Columns,
+		}); err != nil {
+			return err
+		}
+		if len(result.Rows) > 0 {
+			if err := stream.OnRows(result.Rows); err != nil {
+				return err
+			}
+		}
+		if err := stream.OnResultEnd(driver.ResultEnd{
+			Truncated: result.Truncated,
+			Err:       result.Err,
+			Latency:   result.Latency,
+			Plan:      result.Plan,
+		}); err != nil {
+			return err
+		}
 		if result.Err != nil {
 			break
 		}
 	}
-	return results, nil
+	return nil
 }
 
 // ResponseError is a request the server refused.
@@ -391,7 +417,7 @@ func (s *session) run(ctx context.Context, request *esanalysis.Request, opts dri
 		// most APIs return, and an array, which the _cat APIs with format=json
 		// return. Neither is a primitive type.
 		var document any
-		decoder := json.NewDecoder(strings.NewReader(string(respBytes)))
+		decoder := json.NewDecoder(bytes.NewReader(respBytes))
 		// Numbers keep their digits: a long past 2^53 read as a float64 would
 		// come back rounded.
 		decoder.UseNumber()

@@ -75,6 +75,9 @@ type Relation struct {
 	RowTypeOID    uint32
 	ArrayOID      uint32
 	AnalyzedQuery *Query // non-nil for views (analyzed form, for deparse)
+	// droppedAttNums are the numbers of the columns dropped so far, each as
+	// the columns were numbered then: the rest are renumbered after a drop.
+	droppedAttNums []int16
 
 	// Persistence (pg_class.relpersistence).
 	Persistence     byte   // 'p'=permanent, 'u'=unlogged, 't'=temp (default 'p')

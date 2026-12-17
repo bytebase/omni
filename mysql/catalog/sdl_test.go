@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -856,5 +857,15 @@ CREATE VIEW v3 AS SELECT ((SELECT max(a) FROM t) + 1) AS x, (1 IN ((SELECT max(a
 	}
 	if d := Diff(c, c); !d.IsEmpty() {
 		t.Errorf("self-diff of SDL with paren-subquery operands not empty")
+	}
+}
+
+// TestLoadSDLChecksTheTableATemporaryOneHides: both tables of a name need a
+// key on their AUTO_INCREMENT column.
+func TestLoadSDLChecksTheTableATemporaryOneHides(t *testing.T) {
+	_, err := LoadSDL("CREATE DATABASE d; USE d; CREATE TABLE t (a INT AUTO_INCREMENT); CREATE TEMPORARY TABLE t (b INT);")
+	var refusal *Error
+	if !errors.As(err, &refusal) || refusal.Code != 1075 {
+		t.Errorf("LoadSDL answers %v, want 1075", err)
 	}
 }

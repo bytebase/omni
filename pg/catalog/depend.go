@@ -1,7 +1,5 @@
 package catalog
 
-import "strings"
-
 // DepType classifies a dependency.
 type DepType byte
 
@@ -251,11 +249,15 @@ func (c *Catalog) walkExprRefsWithRel(expr AnalyzedExpr, relOID uint32, refs *[]
 			}
 		case *FuncCallExpr:
 			addRef('f', v.FuncOID, 0)
-			if seqOID := c.nextvalSequenceOID(v); seqOID != 0 {
-				addRef('s', seqOID, 0)
+		case *ConstExpr:
+			if v.RelOID != 0 {
+				addRef(c.relationRefType(v.RelOID), v.RelOID, 0)
 			}
 		case *AggExpr:
 			addRef('f', v.AggFuncOID, 0)
+			for _, item := range v.AggOrder {
+				addOperRef(item.UsingOp)
+			}
 		case *WindowFuncExpr:
 			addRef('f', v.FuncOID, 0)
 		case *OpExpr:
@@ -296,6 +298,9 @@ func (c *Catalog) relationRefType(oid uint32) byte {
 	if c.sequenceByOID[oid] != nil {
 		return 's'
 	}
+	if c.indexes[oid] != nil {
+		return 'i'
+	}
 	return 'r'
 }
 
@@ -330,36 +335,4 @@ func (c *Catalog) removeDepsOn(refType byte, refOID uint32) {
 		n++
 	}
 	c.deps = c.deps[:n]
-}
-
-func (c *Catalog) nextvalSequenceOID(fn *FuncCallExpr) uint32 {
-	if fn == nil || !strings.EqualFold(fn.FuncName, "nextval") || len(fn.Args) != 1 {
-		return 0
-	}
-	constArg := unwrapConstExpr(fn.Args[0])
-	if constArg == nil || constArg.Value == "" || constArg.TypeOID != REGCLASSOID {
-		return 0
-	}
-	schemaName, seqName, ok := regclassName(constArg.Value)
-	if !ok {
-		return 0
-	}
-	seq, err := c.findSequence(schemaName, seqName)
-	if err != nil {
-		return 0
-	}
-	return seq.OID
-}
-
-func unwrapConstExpr(expr AnalyzedExpr) *ConstExpr {
-	switch v := expr.(type) {
-	case *ConstExpr:
-		return v
-	case *RelabelExpr:
-		return unwrapConstExpr(v.Arg)
-	case *CoerceViaIOExpr:
-		return unwrapConstExpr(v.Arg)
-	default:
-		return nil
-	}
 }

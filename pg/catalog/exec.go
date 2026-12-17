@@ -56,6 +56,7 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 		continueOnError = opts.ContinueOnError
 	}
 
+	defer c.setSource(sql)()
 	results := make([]ExecResult, 0, len(list.Items))
 	for i, item := range list.Items {
 		// Drain any leftover warnings from previous operations.

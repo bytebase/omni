@@ -32,6 +32,12 @@ var (
 	clauseLimit        = &queryClause{name: "LIMIT", noAggs: true, noWindows: true, noSRFs: true, always: true}
 	clauseOffset       = &queryClause{name: "OFFSET", noAggs: true, noWindows: true, noSRFs: true, always: true}
 	clauseValues       = &queryClause{name: "VALUES", noAggs: true, noWindows: true, noSRFs: true}
+	clauseValuesSingle = &queryClause{name: "VALUES", noAggs: true, noWindows: true}
+	clauseUpdate       = &queryClause{name: "UPDATE", noAggs: true, noWindows: true, noSRFs: true}
+	clauseMergeWhen    = &queryClause{name: "MERGE WHEN conditions", noAggs: true, noWindows: true, noSRFs: true}
+	clauseReturning    = &queryClause{name: "RETURNING", noAggs: true, noWindows: true, noSRFs: true}
+	clauseCall         = &queryClause{name: "CALL arguments", noAggs: true, noWindows: true, noSRFs: true}
+	clauseIndex        = &queryClause{name: "index expressions", noAggs: true, noWindows: true, noSRFs: true}
 	clauseFromSubquery = &queryClause{name: "FROM clause of their own query level", noAggs: true}
 	clauseFromFunction = &queryClause{name: "functions in FROM", noAggs: true, noWindows: true}
 	clauseDefault      = &queryClause{name: "DEFAULT expressions", noAggs: true, noWindows: true, noSRFs: true, always: true}
@@ -513,18 +519,27 @@ func (ac *analyzeCtx) transformLocking(list *nodes.List) error {
 		if !ok || lc == nil {
 			continue
 		}
-		lcq := &LockingClauseQ{Strength: LockClauseStrength(lc.Strength), WaitPolicy: LockWaitPolicy(lc.WaitPolicy)}
+		// A row is locked once, by the strongest clause that names it.
+		lock := func(i int) {
+			strength, wait := LockClauseStrength(lc.Strength), LockWaitPolicy(lc.WaitPolicy)
+			for _, prev := range q.LockingClauses {
+				if prev.RTIndex == i {
+					prev.Strength, prev.WaitPolicy = max(prev.Strength, strength), max(prev.WaitPolicy, wait)
+					return
+				}
+			}
+			q.LockingClauses = append(q.LockingClauses, &LockingClauseQ{Strength: strength, WaitPolicy: wait, RTIndex: i})
+		}
 		if lc.LockedRels == nil || len(lc.LockedRels.Items) == 0 {
-			for _, rte := range q.RangeTable {
+			for i, rte := range q.RangeTable {
 				if rte.Kind == RTESubquery && ac.strict() {
 					if err := ac.catalog.checkPushedLocking(rte.Subquery); err != nil {
 						return err
 					}
 				}
-			}
-			// When FROM is empty, no row marks are generated.
-			if q.JoinTree != nil && len(q.JoinTree.FromList) > 0 {
-				q.LockingClauses = append(q.LockingClauses, lcq)
+				if !rte.qualifiedOnly && (rte.Kind == RTERelation || rte.Kind == RTESubquery) {
+					lock(i)
+				}
 			}
 			continue
 		}
@@ -566,9 +581,8 @@ func (ac *analyzeCtx) transformLocking(list *nodes.List) error {
 					return &Error{Code: CodeFeatureNotSupported, Message: "FOR UPDATE/SHARE cannot be applied to " + refused}
 				}
 			}
-			lcq.Tables = append(lcq.Tables, i)
+			lock(i)
 		}
-		q.LockingClauses = append(q.LockingClauses, lcq)
 	}
 	return nil
 }

@@ -25,6 +25,11 @@ func (d *Driver) Session(ctx context.Context) (driver.Session, error) {
 	return &session{conn: conn}, nil
 }
 
+var (
+	_ driver.Session       = (*session)(nil)
+	_ driver.StreamSession = (*session)(nil)
+)
+
 type session struct {
 	conn *sql.Conn
 }
@@ -37,9 +42,15 @@ func (s *session) Close() error {
 // Errors returned by Trino unwrap to *trinodb.ErrQueryFailed, whose Reason is
 // the server's *trinodb.ErrTrino.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	return driver.CollectResults(ctx, s, script, opts)
+}
+
+// QueryStream runs each statement of script in order on the session's
+// connection and streams rows into stream without materializing Result.Rows.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	segments := parser.Split(script)
 
-	var results []*driver.Result
+	stmtIdx := 0
 	for _, segment := range segments {
 		if segment.Empty() {
 			continue
@@ -50,33 +61,31 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 			// the statement, so it is quoted rather than parameterized. USE of
 			// a bare schema keeps the catalog an earlier statement chose.
 			if _, err := s.conn.ExecContext(ctx, fmt.Sprintf("USE \"%s\"", escaped)); err != nil {
-				return nil, fmt.Errorf("failed to set schema: %w", err)
+				return fmt.Errorf("failed to set schema: %w", err)
 			}
 		}
 		statement := trimStatement(segment.Text)
 		startTime := time.Now()
-		result, err := s.runStatement(ctx, statement, opts)
-		stop := false
+		stop, err := s.streamStatement(ctx, stmtIdx, statement, opts, stream, startTime)
 		if err != nil {
-			if result == nil {
-				result = &driver.Result{Statement: statement}
-			}
-			result.Err = err
-			stop = true
+			return err
 		}
-		result.Latency = time.Since(startTime)
-		if !stop {
-			result.Plan = describeExplain(result.Statement)
-		}
-		results = append(results, result)
 		if stop {
 			break
 		}
+		stmtIdx++
 	}
-	return results, nil
+	return nil
 }
 
-func (s *session) runStatement(ctx context.Context, statement string, opts driver.QueryOptions) (*driver.Result, error) {
+func (s *session) streamStatement(
+	ctx context.Context,
+	stmtIdx int,
+	statement string,
+	opts driver.QueryOptions,
+	stream driver.ResultStream,
+	startTime time.Time,
+) (stop bool, streamErr error) {
 	// Row-returning statements are told from the rest by their leading keyword,
 	// not by parsing, so a statement this rule misreads runs on the exec path,
 	// which discards the rows it returns.
@@ -84,7 +93,7 @@ func (s *session) runStatement(ctx context.Context, statement string, opts drive
 	if opts.Explain {
 		explained, err := trinoanalysis.Engine.Explain(statement, opts.ExplainFormat)
 		if err != nil {
-			return &driver.Result{Statement: statement}, err
+			return emitStatementError(stmtIdx, statement, err, startTime, stream)
 		}
 		statement = explained
 		returnsData = true
@@ -95,83 +104,163 @@ func (s *session) runStatement(ctx context.Context, statement string, opts drive
 	}
 
 	if returnsData {
-		rows, err := s.conn.QueryContext(ctx, statement)
+		stmtCtx, cancelStmt := context.WithCancel(ctx)
+		defer cancelStmt()
+		rows, err := s.conn.QueryContext(stmtCtx, statement)
 		if err != nil {
-			return &driver.Result{Statement: statement}, err
+			return emitStatementError(stmtIdx, statement, err, startTime, stream)
 		}
 		defer rows.Close()
 
-		result, err := readRows(rows, opts.MaxResultBytes)
+		columnNames, err := rows.Columns()
 		if err != nil {
-			return &driver.Result{Statement: statement}, err
+			_ = rows.Close()
+			return emitStatementError(stmtIdx, statement, err, startTime, stream)
 		}
-		if err := rows.Err(); err != nil {
-			return &driver.Result{Statement: statement}, err
+		columnTypes, err := rows.ColumnTypes()
+		if err != nil {
+			_ = rows.Close()
+			return emitStatementError(stmtIdx, statement, err, startTime, stream)
 		}
-		result.Statement = statement
-		return result, nil
+		columns := make([]driver.Column, len(columnNames))
+		for i, columnType := range columnTypes {
+			columns[i] = driver.Column{
+				Name:     columnNames[i],
+				TypeName: strings.ToUpper(columnType.DatabaseTypeName()),
+			}
+		}
+
+		if cbErr := stream.OnResultStart(driver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      statement,
+			Columns:        columns,
+		}); cbErr != nil {
+			cancelStmt()
+			_ = rows.Close()
+			return false, cbErr
+		}
+
+		truncated, stmtErr, cbErr := streamRows(rows, columns, columnTypes, opts.MaxResultBytes, stream)
+		if cbErr != nil {
+			cancelStmt()
+			_ = rows.Close()
+			return false, cbErr
+		}
+		if stmtErr != nil {
+			_ = rows.Close()
+			if cbErr := stream.OnResultEnd(driver.ResultEnd{
+				Err:     stmtErr,
+				Latency: time.Since(startTime),
+			}); cbErr != nil {
+				return false, cbErr
+			}
+			return true, nil
+		}
+		_ = rows.Close()
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Truncated: truncated,
+			Latency:   time.Since(startTime),
+			Plan:      describeExplain(statement),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return false, nil
 	}
 
 	execResult, err := s.conn.ExecContext(ctx, statement)
+	if cbErr := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      statement,
+	}); cbErr != nil {
+		return false, cbErr
+	}
 	if err != nil {
-		return &driver.Result{Statement: statement}, err
+		if cbErr := stream.OnResultEnd(driver.ResultEnd{
+			Err:     err,
+			Latency: time.Since(startTime),
+		}); cbErr != nil {
+			return false, cbErr
+		}
+		return true, nil
 	}
 	// The client reads a statement with no updateCount (DDL, SET) as 0.
 	affectedRows, err := execResult.RowsAffected()
 	if err != nil {
 		affectedRows = 0
 	}
-	return &driver.Result{Statement: statement, AffectedRows: &affectedRows}, nil
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		AffectedRows: &affectedRows,
+		Latency:      time.Since(startTime),
+		Plan:         describeExplain(statement),
+	}); cbErr != nil {
+		return false, cbErr
+	}
+	return false, nil
 }
 
-// readRows reads a result set into a Result, stopping at maxResultBytes when
-// that is positive.
-func readRows(rows *sql.Rows, maxResultBytes int64) (*driver.Result, error) {
-	columnNames, err := rows.Columns()
-	if err != nil {
-		return nil, err
+func emitStatementError(stmtIdx int, statement string, stmtErr error, startTime time.Time, stream driver.ResultStream) (bool, error) {
+	if cbErr := stream.OnResultStart(driver.ResultHeader{
+		StatementIndex: stmtIdx,
+		Statement:      statement,
+	}); cbErr != nil {
+		return false, cbErr
 	}
-	columnTypes, err := rows.ColumnTypes()
-	if err != nil {
-		return nil, err
+	if cbErr := stream.OnResultEnd(driver.ResultEnd{
+		Err:     stmtErr,
+		Latency: time.Since(startTime),
+	}); cbErr != nil {
+		return false, cbErr
 	}
-	columns := make([]driver.Column, len(columnNames))
-	for i, columnType := range columnTypes {
-		columns[i] = driver.Column{
-			Name:     columnNames[i],
-			TypeName: strings.ToUpper(columnType.DatabaseTypeName()),
-		}
-	}
-	result := &driver.Result{Columns: columns}
-	totalBytes := driver.HeaderByteSize(columns)
+	return true, nil
+}
 
+// streamRows streams a result set into stream, stopping at maxResultBytes when
+// that is positive.
+func streamRows(
+	rows *sql.Rows,
+	columns []driver.Column,
+	columnTypes []*sql.ColumnType,
+	maxResultBytes int64,
+	stream driver.ResultStream,
+) (truncated bool, stmtErr error, streamErr error) {
+	batcher := driver.NewRowBatcher(columns, maxResultBytes, stream)
 	if len(columns) > 0 {
+		dest := make([]any, len(columns))
+		for i, column := range columns {
+			dest[i] = makeValueByTypeName(column.TypeName)
+		}
 		for rows.Next() {
-			dest := make([]any, len(columns))
-			for i, column := range columns {
-				dest[i] = makeValueByTypeName(column.TypeName)
+			for _, d := range dest {
+				switch raw := d.(type) {
+				case *[]byte:
+					*raw = nil
+				case *trinodb.Variant:
+					*raw = trinodb.Variant{}
+				}
 			}
 			if err := rows.Scan(dest...); err != nil {
-				return nil, err
+				return batcher.Truncated(), err, nil
 			}
-			row := make([]driver.Value, len(columns))
+			row := batcher.NextRow()
 			for i, column := range columns {
 				row[i] = convertValue(column.TypeName, columnTypes[i], dest[i])
 			}
-			result.Rows = append(result.Rows, row)
-			if maxResultBytes > 0 {
-				totalBytes += driver.RowByteSize(row)
-				if totalBytes > maxResultBytes {
-					result.Truncated = true
-					break
-				}
+			trunc, err := batcher.Commit()
+			if err != nil {
+				return batcher.Truncated(), nil, err
+			}
+			if trunc {
+				break
 			}
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return batcher.Truncated(), err, nil
 	}
-	return result, nil
+	if err := batcher.Flush(); err != nil {
+		return batcher.Truncated(), nil, err
+	}
+	return batcher.Truncated(), nil, nil
 }
 
 // describeExplain reports the plan a statement answered with, when it is one:

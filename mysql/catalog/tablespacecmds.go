@@ -270,7 +270,13 @@ func (c *Catalog) validateInnoDBTablespace(tableName string, temporary bool, raw
 		return nil
 	}
 	switch {
-	case ts == "innodb_file_per_table" || ts == "innodb_system":
+	case ts == "innodb_file_per_table":
+		if temporary {
+			return &Error{Code: 1478, SQLState: "HY000",
+				Message: "InnoDB: TABLESPACE=innodb_file_per_table option is disallowed for temporary tables with INNODB_STRICT_MODE=ON. This option is deprecated and will be removed in a future release"}
+		}
+		return nil
+	case ts == "innodb_system":
 		if temporary {
 			return &Error{Code: 1478, SQLState: "HY000",
 				Message: fmt.Sprintf("InnoDB: Tablespace `%s` cannot contain TEMPORARY tables.", ts)}

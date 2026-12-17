@@ -2,6 +2,7 @@ package driver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -12,7 +13,6 @@ import (
 	"github.com/bytebase/omni/driver"
 	mongoanalysis "github.com/bytebase/omni/mongo/analysis"
 	"github.com/bytebase/omni/mongo/ast"
-	"github.com/bytebase/omni/mongo/internal/shell"
 	"github.com/bytebase/omni/mongo/parser"
 )
 
@@ -26,6 +26,8 @@ type session struct {
 	driver *Driver
 }
 
+var _ driver.StreamSession = (*session)(nil)
+
 func (*session) Close() error { return nil }
 
 // Query runs each statement of script in order and returns one Result per
@@ -36,33 +38,42 @@ func (*session) Close() error { return nil }
 // Only text the mongo parser cannot split at all is an error for the call,
 // since then there is no statement to run.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	return driver.CollectResults(ctx, s, script, opts)
+}
+
+// QueryStream runs script as Query does and streams its rows into stream
+// without materializing Result.Rows: a find and an aggregate hold one batch of
+// their cursor at a time.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	nodes, err := parser.Parse(script)
 	if err != nil {
-		return []*driver.Result{{Statement: trimStatement(script), Err: err}}, nil
+		return failStatement(stream, driver.ResultHeader{Statement: trimStatement(script)}, err)
 	}
-	var results []*driver.Result
-	for _, node := range nodes {
-		text := trimStatement(script[node.GetLoc().Start:parser.StatementEnd(script, node)])
-		startTime := time.Now()
-		var result *driver.Result
+	for stmtIdx, node := range nodes {
+		header := driver.ResultHeader{
+			StatementIndex: stmtIdx,
+			Statement:      trimStatement(script[node.GetLoc().Start:parser.StatementEnd(script, node)]),
+		}
+		limit, maxResultBytes := rowLimit(node, opts), opts.MaxResultBytes
 		if opts.Explain {
-			result, err = s.explain(ctx, text)
-		} else {
-			result, err = s.run(ctx, text, rowLimit(node, opts), opts.MaxResultBytes)
-			if err == nil {
-				result.Plan = describePlan(text)
+			explained, err := mongoanalysis.Engine.Explain(header.Statement, analysis.ExplainFormatJSON)
+			if err != nil {
+				return failStatement(stream, header, err)
 			}
+			// A plan of a statement the caller did not write answers the wrong
+			// question, so no row limit applies: limiting the query a plan
+			// covers would change the plan rather than the reading of it.
+			header.Statement, limit, maxResultBytes = explained, 0, 0
 		}
+		failed, err := s.streamStatement(ctx, header, limit, maxResultBytes, stream)
 		if err != nil {
-			result.Err = err
+			return err
 		}
-		result.Latency = time.Since(startTime)
-		results = append(results, result)
-		if err != nil {
+		if failed {
 			break
 		}
 	}
-	return results, nil
+	return nil
 }
 
 // rowLimit is the rows QueryOptions.Limit caps a statement to. A count gets
@@ -78,31 +89,60 @@ func rowLimit(node ast.Node, opts driver.QueryOptions) int {
 	return opts.Limit
 }
 
-// run runs one statement, capping its rows at limit when that is positive and
-// at maxResultBytes when that is.
-func (s *session) run(ctx context.Context, statement string, limit int, maxResultBytes int64) (*driver.Result, error) {
-	result, err := s.driver.client.Execute(ctx, s.driver.databaseName, statement, int64(limit))
-	if err != nil {
-		return &driver.Result{Statement: statement}, err
+// errStop ends a read the byte cap or a callback ended.
+var errStop = errors.New("stop reading")
+
+// streamStatement runs the statement header names, capping its rows at limit
+// when that is positive and at maxResultBytes when that is. Its result is one
+// TEXT column whose rows are the values as relaxed Extended JSON, which is what
+// the editor shows. It reports whether the statement failed, which ends the
+// script; the error is the stream's own.
+func (s *session) streamStatement(ctx context.Context, header driver.ResultHeader, limit int, maxResultBytes int64, stream driver.ResultStream) (failed bool, streamErr error) {
+	startTime := time.Now()
+	header.Columns = []driver.Column{{Name: "result", TypeName: "TEXT"}}
+	if err := stream.OnResultStart(header); err != nil {
+		return false, err
 	}
-	return convertResult(result, statement, maxResultBytes), nil
+	batcher := driver.NewRowBatcher(header.Columns, maxResultBytes, stream)
+	err := s.driver.client.Stream(ctx, s.driver.databaseName, header.Statement, int64(limit), func(value any) error {
+		text, err := marshalValueToExtJSON(value)
+		if err != nil {
+			// Bytebase logged this and showed the value's Go spelling; the
+			// driver contract has no logger, so the reading stays.
+			text = fmt.Sprintf("%v", value)
+		}
+		batcher.NextRow()[0] = driver.Value{Kind: driver.String, String: text}
+		truncated, err := batcher.Commit()
+		if err != nil {
+			streamErr = err
+		}
+		if err != nil || truncated {
+			return errStop
+		}
+		return nil
+	})
+	if streamErr != nil {
+		return false, streamErr
+	}
+	if err != nil && !errors.Is(err, errStop) {
+		return true, stream.OnResultEnd(driver.ResultEnd{Err: err, Latency: time.Since(startTime)})
+	}
+	if err := batcher.Flush(); err != nil {
+		return false, err
+	}
+	return false, stream.OnResultEnd(driver.ResultEnd{
+		Truncated: batcher.Truncated(),
+		Latency:   time.Since(startTime),
+		Plan:      describePlan(header.Statement),
+	})
 }
 
-// explain plans one statement and reports the result as a plan. A plan of a
-// statement the caller did not write answers the wrong question, so no row
-// limit applies: limiting the query a plan covers would change the plan rather
-// than the reading of it.
-func (s *session) explain(ctx context.Context, statement string) (*driver.Result, error) {
-	explained, err := mongoanalysis.Engine.Explain(statement, analysis.ExplainFormatJSON)
-	if err != nil {
-		return &driver.Result{Statement: statement}, err
+// failStatement reports a statement that failed before it ran.
+func failStatement(stream driver.ResultStream, header driver.ResultHeader, err error) error {
+	if cbErr := stream.OnResultStart(header); cbErr != nil {
+		return cbErr
 	}
-	result, err := s.run(ctx, explained, 0, 0)
-	if err != nil {
-		return result, err
-	}
-	result.Plan = describePlan(explained)
-	return result, nil
+	return stream.OnResultEnd(driver.ResultEnd{Err: err})
 }
 
 // describePlan reports the plan a statement hands back when it ran as a query,
@@ -113,36 +153,6 @@ func describePlan(statement string) *driver.Plan {
 		return nil
 	}
 	return &driver.Plan{Format: strings.ToUpper(format), Executed: executed}
-}
-
-// convertResult renders one mongosh execution as a result: one TEXT column
-// whose rows are the values as relaxed Extended JSON, which is what the editor
-// shows. maxResultBytes caps the rows read and sets Result.Truncated when that
-// is positive.
-func convertResult(res *shell.Result, statement string, maxResultBytes int64) *driver.Result {
-	result := &driver.Result{
-		Statement: statement,
-		Columns:   []driver.Column{{Name: "result", TypeName: "TEXT"}},
-	}
-	totalBytes := driver.HeaderByteSize(result.Columns)
-	for _, v := range res.Value {
-		str, err := marshalValueToExtJSON(v)
-		if err != nil {
-			// Bytebase logged this and showed the value's Go spelling; the
-			// driver contract has no logger, so the reading stays.
-			str = fmt.Sprintf("%v", v)
-		}
-		row := []driver.Value{{Kind: driver.String, String: str}}
-		result.Rows = append(result.Rows, row)
-		if maxResultBytes > 0 {
-			totalBytes += driver.RowByteSize(row)
-			if totalBytes > maxResultBytes {
-				result.Truncated = true
-				break
-			}
-		}
-	}
-	return result
 }
 
 // trimStatement trims a segment the way Bytebase's query path trimmed the

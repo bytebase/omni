@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"slices"
@@ -20,14 +21,6 @@ type sqlFnParams struct {
 	procOID uint32 // set once the function has its OID; it names the function in a deparse
 	names   []string
 	types   []uint32
-}
-
-// sqlFnParamRef is a reference bound to a parameter.
-type sqlFnParamRef struct {
-	num int
-	// qualify reports that a range table is in scope, where
-	// print_function_sqlbody qualifies a parameter with the function's name.
-	qualify bool
 }
 
 func (p *sqlFnParams) lookup(name string) int {
@@ -63,35 +56,11 @@ func (p *sqlFnParams) reference(name []nodes.Node) nodes.Node {
 	return &nodes.A_Indirection{Arg: param, Indirection: &nodes.List{Items: fields}}
 }
 
-// deparse prints a parameter reference as get_parameter does.
-//
-// pg: src/backend/utils/adt/ruleutils.c — get_parameter
-func (p *sqlFnParams) deparse(c *Catalog, ref sqlFnParamRef) string {
-	if ref.num < 1 || ref.num > len(p.names) || p.names[ref.num-1] == "" {
-		return fmt.Sprintf("$%d", ref.num)
-	}
-	name := quoteIdentifier(p.names[ref.num-1])
-	if !ref.qualify {
-		return name
-	}
-	fname := p.name
-	if c != nil {
-		if up := c.userProcs[p.procOID]; up != nil {
-			fname = up.Name
-		}
-	}
-	return quoteIdentifier(fname) + "." + name
-}
-
-func (b *ruleBindings) bindFnParam(n nodes.Node, num int, ctx *ruleEvalContext) {
-	qualify := b.fnQualify
-	for cur := ctx; cur != nil && !qualify; cur = cur.outer {
-		qualify = len(cur.scope) > 0 || cur.hasOpenSource
-	}
-	b.paramByNode[n] = sqlFnParamRef{num: num, qualify: qualify}
-	if t := b.fn.types[num-1]; t != 0 {
-		b.exprTypeByNode[n] = t
-	}
+// sqlBody is a routine's SQL-standard body.
+type sqlBody struct {
+	atomic bool // BEGIN ATOMIC, or a RETURN alone
+	stmts  []*storedQuery
+	fn     *sqlFnParams
 }
 
 // sqlFnInputParams returns the parameters a SQL function's body can name:
@@ -132,114 +101,127 @@ func sqlBodyStmts(sqlBody nodes.Node) []nodes.Node {
 	}
 }
 
-// bindSQLFunctionBody binds each statement of a SQL function's body as parse
-// analysis does at CREATE, which refuses a body naming what does not exist.
-// A utility statement is not analyzed, and nothing a statement would create
-// is there for the statements after it. fn is nil for a statement outside any
-// function. It returns the last statement as analyzed, nil for one the
-// bindings hold.
-//
-// pg: src/backend/executor/functions.c — fmgr_sql_validator
-// pg: src/backend/commands/functioncmds.c — interpret_AS_clause
-func (c *Catalog) bindSQLFunctionBody(stmts []nodes.Node, fn *sqlFnParams) (*ruleBindings, *Query, error) {
-	b := newRuleBindings(0, 0)
-	b.fn = fn
-	var last *Query
-	for _, s := range stmts {
-		if raw, ok := s.(*nodes.RawStmt); ok {
-			s = raw.Stmt
-		}
-		var err error
-		last = nil
-		switch v := s.(type) {
-		case *nodes.SelectStmt:
-			if v.IntoClause != nil {
-				// SELECT INTO is CREATE TABLE AS, a utility statement.
-				continue
-			}
-			if needsBindings(v) {
-				b.fnQualify = false
-				err = c.bindRuleStmt(b, v, &ruleEvalContext{})
-				break
-			}
-			opts := AnalyzeOptions{DisallowParams: fn == nil, fn: fn}
-			if fn != nil {
-				opts.ParamTypes = fn.types
-			}
-			last, err = c.analyzeSelectStmtWithOptions(v, opts)
-		case *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt:
-			b.fnQualify = true
-			err = c.bindRuleStmt(b, v, &ruleEvalContext{})
-		case *nodes.ReturnStmt:
-			b.fnQualify = false
-			err = c.bindRuleExpr(b, v.Returnval, &ruleEvalContext{})
-		case *nodes.CallStmt:
-			b.fnQualify = false
-			err = c.checkCall(b, v.Funccall, &ruleEvalContext{})
-		}
-		if err != nil {
-			return nil, nil, err
-		}
+// analyzeBodyStmt analyzes a statement of a SQL routine's body, or with a nil
+// fn one outside any routine.
+func (c *Catalog) analyzeBodyStmt(n nodes.Node, fn *sqlFnParams) (*Query, error) {
+	opts := AnalyzeOptions{DisallowParams: fn == nil, fn: fn, OpaqueUnknownFunctions: c.snapshot}
+	if fn != nil {
+		opts.ParamTypes = fn.types
 	}
-	return b, last, nil
+	return c.analyzeStmt(n, opts)
 }
 
-// bindSQLStandardBody binds a SQL-standard body (RETURN, or BEGIN ATOMIC's
-// statements) as interpret_AS_clause analyzes it at CREATE: each statement
-// in turn by transformStmt, which refuses SELECT INTO and analyzes the query
-// a CALL, EXPLAIN, DECLARE CURSOR or CREATE TABLE AS holds, and then any
-// utility statement is refused.
-//
-// pg: src/backend/commands/functioncmds.c — interpret_AS_clause
-func (c *Catalog) bindSQLStandardBody(stmts []nodes.Node, fn *sqlFnParams) (*ruleBindings, error) {
-	b := newRuleBindings(0, 0)
-	b.fn = fn
-	bindQuery := func(q nodes.Node) error {
-		switch q.(type) {
-		case *nodes.SelectStmt:
-			b.fnQualify = false
-		case *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt:
-			b.fnQualify = true
-		default:
-			return nil
-		}
-		return c.bindRuleStmt(b, q, &ruleEvalContext{})
+// refuseInto refuses SELECT INTO, which a body or a rule may not hold.
+func refuseInto(n nodes.Node) error {
+	if sel, ok := n.(*nodes.SelectStmt); ok && sel.IntoClause != nil {
+		return &Error{Code: CodeSyntaxError, Message: "SELECT ... INTO is not allowed here"}
 	}
+	return nil
+}
+
+// analyzeSQLFunctionBody analyzes each statement of a SQL function's string
+// body as CREATE FUNCTION does, which refuses a body naming what does not
+// exist. A utility statement is not analyzed, and nothing a statement would
+// create is there for the statements after it. It returns the last
+// statement, nil for a utility one.
+//
+// pg: src/backend/executor/functions.c — fmgr_sql_validator
+func (c *Catalog) analyzeSQLFunctionBody(stmts []nodes.Node, fn *sqlFnParams) (last *Query, err error) {
 	for _, s := range stmts {
-		if raw, ok := s.(*nodes.RawStmt); ok {
-			s = raw.Stmt
-		}
-		var err error
-		switch v := s.(type) {
-		case *nodes.SelectStmt, *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt:
-			err = bindQuery(v)
-		case *nodes.ReturnStmt:
-			b.fnQualify = false
-			err = c.bindRuleExpr(b, v.Returnval, &ruleEvalContext{})
-		default:
-			switch u := v.(type) {
-			case *nodes.CallStmt:
-				b.fnQualify = false
-				err = c.checkCall(b, u.Funccall, &ruleEvalContext{})
-			case *nodes.ExplainStmt:
-				err = bindQuery(u.Query)
-			case *nodes.DeclareCursorStmt:
-				err = bindQuery(u.Query)
-			case *nodes.CreateTableAsStmt:
-				err = bindQuery(u.Query)
+		last = nil
+		switch v := unwrapRawStmt(s).(type) {
+		case *nodes.SelectStmt:
+			if v.IntoClause == nil { // SELECT INTO is CREATE TABLE AS
+				last, err = c.analyzeBodyStmt(v, fn)
 			}
-			if err == nil {
-				err = &Error{
-					Code:    CodeFeatureNotSupported,
-					Message: fmt.Sprintf("%s is not yet supported in unquoted SQL function body", commandTag(v)),
-				}
-			}
+		case *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt, *nodes.ReturnStmt:
+			last, err = c.analyzeBodyStmt(v, fn)
+		case *nodes.CallStmt:
+			_, err = c.checkCall(v.Funccall, fn)
 		}
 		if err != nil {
 			return nil, err
 		}
 	}
-	return b, nil
+	return last, nil
+}
+
+// analyzeSQLStandardBody analyzes the statements of a SQL-standard body
+// (RETURN, or BEGIN ATOMIC's). It refuses a utility statement, after
+// analyzing the query a CALL, EXPLAIN, DECLARE CURSOR or CREATE TABLE AS
+// holds.
+//
+// pg: src/backend/commands/functioncmds.c — interpret_AS_clause
+func (c *Catalog) analyzeSQLStandardBody(stmts []nodes.Node, fn *sqlFnParams) ([]*storedQuery, error) {
+	var out []*storedQuery
+	for _, s := range stmts {
+		s = unwrapRawStmt(s)
+		if err := refuseInto(s); err != nil {
+			return nil, err
+		}
+		var held nodes.Node
+		switch v := s.(type) {
+		case *nodes.SelectStmt, *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt, *nodes.ReturnStmt:
+			stored, err := c.storeQuery(s, func() (*Query, error) { return c.analyzeBodyStmt(v, fn) })
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, stored)
+			continue
+		case *nodes.CallStmt:
+			if _, err := c.checkCall(v.Funccall, fn); err != nil {
+				return nil, err
+			}
+		case *nodes.ExplainStmt:
+			held = v.Query
+		case *nodes.DeclareCursorStmt:
+			held = v.Query
+		case *nodes.CreateTableAsStmt:
+			held = v.Query
+		}
+		if isDML(held) && !c.snapshot {
+			if _, err := c.analyzeBodyStmt(held, fn); err != nil {
+				return nil, err
+			}
+		}
+		return nil, &Error{
+			Code:    CodeFeatureNotSupported,
+			Message: fmt.Sprintf("%s is not yet supported in unquoted SQL function body", commandTag(s)),
+		}
+	}
+	return out, nil
+}
+
+// deparseSQLBody prints a SQL-standard body: BEGIN ATOMIC's statements, or a
+// RETURN alone.
+//
+// pg: src/backend/utils/adt/ruleutils.c — print_function_sqlbody
+func (c *Catalog) deparseSQLBody(body *sqlBody) string {
+	d := &deparseCtx{catalog: c, buf: &bytes.Buffer{}, hasParentNamespace: true, fn: body.fn}
+	if !body.atomic {
+		return c.deparseBodyStmt(d, body.stmts[0])
+	}
+	d.prettyIndent = true
+	d.buf.WriteString("BEGIN ATOMIC\n")
+	for _, s := range body.stmts {
+		d.indentLevel = 1
+		c.deparseBodyStmt(d, s)
+		d.buf.WriteString(";\n")
+	}
+	d.buf.WriteString("END")
+	return d.buf.String()
+}
+
+func (c *Catalog) deparseBodyStmt(d *deparseCtx, s *storedQuery) string {
+	if s.query != nil {
+		d.getQueryDef(s.query)
+	} else {
+		if d.prettyIndent {
+			d.buf.WriteByte(' ')
+		}
+		d.buf.WriteString(s.text)
+	}
+	return d.buf.String()
 }
 
 // checkSQLFunctionBody runs what fmgr_sql_validator checks of a string body
@@ -273,26 +255,26 @@ func (c *Catalog) checkSQLFunctionBody(body string, fn *sqlFnParams, kind byte, 
 	if list != nil {
 		stmts = list.Items
 	}
-	return c.bindStrictly(func() error {
-		b, last, err := c.bindSQLFunctionBody(stmts, fn)
+	return c.judgeBody(func() error {
+		last, err := c.analyzeSQLFunctionBody(stmts, fn)
 		if err != nil {
 			return err
 		}
-		return c.checkSQLFunctionResult(b, stmts, last, kind, retType, outTypes)
+		return c.checkSQLFunctionResult(last, kind, retType, outTypes)
 	})
 }
 
-// bindStrictly runs bind as a catalog built from SQL binds a body. A
-// snapshot's binder takes a name it does not hold as present, but a
-// session that turns check_function_bodies on asks that a body be checked
-// against what the catalog holds.
-func (c *Catalog) bindStrictly(bind func() error) error {
+// judgeBody runs check, which analyzes a body, as a catalog built from SQL
+// does. A snapshot keeps a body naming what it does not hold, but a session
+// that turns check_function_bodies on asks that a body be checked against
+// what the catalog holds.
+func (c *Catalog) judgeBody(check func() error) error {
 	if !c.snapshot || !c.checkFunctionBodies() {
-		return bind()
+		return check()
 	}
 	c.snapshot = false
 	defer func() { c.snapshot = true }()
-	return bind()
+	return check()
 }
 
 // checkFunctionBodies reports the session's check_function_bodies, which
@@ -311,11 +293,11 @@ func (c *Catalog) checkFunctionBodies() bool {
 
 // checkSQLFunctionResult checks that the last statement of a SQL function
 // returns what the function is declared to: one column coercible by
-// assignment to a scalar result, or the columns of a row result. query is
-// that statement as analyzed, or nil for one b holds.
+// assignment to a scalar result, or the columns of a row result. last is nil
+// for a utility statement.
 //
 // pg: src/backend/executor/functions.c — check_sql_fn_retval
-func (c *Catalog) checkSQLFunctionResult(b *ruleBindings, stmts []nodes.Node, query *Query, kind byte, retType uint32, outTypes []uint32) error {
+func (c *Catalog) checkSQLFunctionResult(last *Query, kind byte, retType uint32, outTypes []uint32) error {
 	if retType == VOIDOID || kind == 'p' || isPolymorphic(retType) {
 		return nil
 	}
@@ -325,54 +307,17 @@ func (c *Catalog) checkSQLFunctionResult(b *ruleBindings, stmts []nodes.Node, qu
 			Message: fmt.Sprintf("return type mismatch in function declared to return %s: %s", c.FormatType(retType, -1), detail),
 		}
 	}
-	var last nodes.Node
-	for _, s := range stmts {
-		if raw, ok := s.(*nodes.RawStmt); ok {
-			s = raw.Stmt
-		}
-		last = s
+	if last == nil || last.DML != nil && len(last.DML.ReturningList) == 0 {
+		return mismatch("Function's final statement must be SELECT or INSERT/UPDATE/DELETE/MERGE RETURNING.")
 	}
 	var cols []uint32
-	switch v := last.(type) {
-	case *nodes.SelectStmt:
-		if v.IntoClause != nil {
-			return mismatch("Function's final statement must be SELECT or INSERT/UPDATE/DELETE/MERGE RETURNING.")
-		}
-		if query != nil {
-			for _, te := range nonJunkTargetEntries(query.TargetList) {
-				cols = append(cols, te.Expr.exprType())
-			}
-			break
-		}
-		types, unknown := c.extractRuleQueryColTypes(b, v)
-		if unknown {
-			return nil
-		}
-		cols = types
-	case *nodes.ReturnStmt:
-		cols = []uint32{c.inferRuleExprType(b, v.Returnval, nil)}
-	case *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt:
-		returning := dmlReturningList(v)
-		if returning == nil || len(returning.Items) == 0 {
-			return mismatch("Function's final statement must be SELECT or INSERT/UPDATE/DELETE/MERGE RETURNING.")
-		}
-		for _, item := range returning.Items {
-			rt, ok := item.(*nodes.ResTarget)
-			if !ok {
-				return nil
-			}
-			if cr, ok := rt.Val.(*nodes.ColumnRef); ok && isStarColumnRef(cr) {
-				return nil
-			}
-			cols = append(cols, c.inferRuleExprType(b, rt.Val, nil))
-		}
-	default:
-		return mismatch("Function's final statement must be SELECT or INSERT/UPDATE/DELETE/MERGE RETURNING.")
+	for _, te := range last.output() {
+		cols = append(cols, te.Expr.exprType())
 	}
 	coercible := func(from, to uint32) bool {
 		switch {
 		case from == 0 || isPolymorphic(from) || isPolymorphic(to):
-			return true // a type the binder does not resolve
+			return true // a type the catalog does not resolve
 		case from == UNKNOWNOID:
 			from = TEXTOID // a result column's literal resolves to text
 		}
@@ -384,10 +329,10 @@ func (c *Catalog) checkSQLFunctionResult(b *ruleBindings, stmts []nodes.Node, qu
 	}
 	switch {
 	case typ.Type == 'c' || retType == RECORDOID:
-		if len(cols) == 1 && cols[0] == RECORDOID && retType != RECORDOID && query != nil {
-			ac := &analyzeCtx{catalog: c, query: query}
+		if len(cols) == 1 && cols[0] == RECORDOID && retType != RECORDOID {
+			ac := &analyzeCtx{catalog: c, query: last}
 			if rel := c.relationByOID[typ.RelID]; rel != nil {
-				_, err := ac.coerceRecordToComplex(nonJunkTargetEntry(query.TargetList, 1).Expr, retType, rel)
+				_, err := ac.coerceRecordToComplex(last.output()[0].Expr, retType, rel, 'i')
 				return err
 			}
 		}
@@ -433,42 +378,19 @@ func (c *Catalog) checkSQLFunctionResult(b *ruleBindings, stmts []nodes.Node, qu
 	return nil
 }
 
-func dmlReturningList(n nodes.Node) *nodes.List {
-	return returningExprs(dmlReturningClause(n))
-}
-
-// dmlReturningClause is the RETURNING clause of an INSERT, UPDATE, DELETE or
-// MERGE, nil for another statement or one without RETURNING.
-func dmlReturningClause(n nodes.Node) *nodes.ReturningClause {
-	switch v := n.(type) {
-	case *nodes.InsertStmt:
-		return v.ReturningClause
-	case *nodes.UpdateStmt:
-		return v.ReturningClause
-	case *nodes.DeleteStmt:
-		return v.ReturningClause
-	case *nodes.MergeStmt:
-		return v.ReturningClause
-	}
-	return nil
-}
-
-// returningExprs is a RETURNING clause's target list, nil for no clause.
-func returningExprs(rc *nodes.ReturningClause) *nodes.List {
-	if rc == nil {
-		return nil
-	}
-	return rc.Exprs
-}
-
 // checkCall resolves the procedure a CALL names among the routines on the
-// search path. It accepts a call whose argument types it cannot infer.
+// search path, and returns its OID, or 0 for one only the server can tell.
 //
 // pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (proc_call)
-func (c *Catalog) checkCall(b *ruleBindings, fc *nodes.FuncCall, ctx *ruleEvalContext) error {
+func (c *Catalog) checkCall(fc *nodes.FuncCall, fn *sqlFnParams) (uint32, error) {
 	if fc == nil {
-		return nil
+		return 0, nil
 	}
+	opts := AnalyzeOptions{DisallowParams: fn == nil, fn: fn}
+	if fn != nil {
+		opts.ParamTypes = fn.types
+	}
+	ac := &analyzeCtx{catalog: c, query: &Query{}, opts: opts}
 	var argTypes []uint32
 	var argNames []string
 	if fc.Args != nil {
@@ -477,14 +399,14 @@ func (c *Catalog) checkCall(b *ruleBindings, fc *nodes.FuncCall, ctx *ruleEvalCo
 			if na, ok := arg.(*nodes.NamedArgExpr); ok && na != nil {
 				name, arg = na.Name, na.Arg
 			}
-			if err := c.bindRuleExpr(b, arg, ctx); err != nil {
-				return err
+			expr, err := ac.transformClause(arg, clauseCall)
+			if err != nil && c.snapshot {
+				return 0, nil
 			}
-			t := c.inferRuleExprType(b, arg, ctx)
-			if t == 0 {
-				return nil
+			if err != nil {
+				return 0, err
 			}
-			argTypes = append(argTypes, t)
+			argTypes = append(argTypes, expr.exprType())
 			if name != "" && argNames == nil {
 				argNames = make([]string, i, len(fc.Args.Items))
 			}
@@ -494,41 +416,15 @@ func (c *Catalog) checkCall(b *ruleBindings, fc *nodes.FuncCall, ctx *ruleEvalCo
 		}
 	}
 	schemaName, name := qualifiedName(fc.Funcname)
-	var searchNS []uint32
-	if schemaName != "" {
-		ns := c.schemaByName[schemaName]
-		if ns == nil {
-			return errUndefinedSchema(schemaName)
-		}
-		searchNS = []uint32{ns.OID}
-	} else {
-		searchNS = c.routineSearchPathWithCatalog()
-	}
-	// Every routine visible on the search path is a candidate; one in a
-	// later schema with the signature of an earlier one is hidden.
-	// pg: src/backend/catalog/namespace.c — FuncnameGetCandidates
-	var candidates []*BuiltinProc
-	for _, nsOID := range searchNS {
-		for _, p := range c.procByName[name] {
-			pNS := uint32(PGCatalogNamespace)
-			if p.OID >= FirstNormalObjectId {
-				up := c.userProcs[p.OID]
-				if up == nil || up.Schema == nil {
-					continue
-				}
-				pNS = up.Schema.OID
-			}
-			if pNS != nsOID || slices.ContainsFunc(candidates, func(q *BuiltinProc) bool { return slices.Equal(q.ArgTypes, p.ArgTypes) }) {
-				continue
-			}
-			candidates = append(candidates, p)
-		}
+	candidates, err := c.procsNamed(schemaName, name)
+	if err != nil {
+		return 0, err
 	}
 	// CALL passes an argument for each OUT parameter too, which the call
 	// signature here leaves out; accept a call to such a procedure.
 	for _, p := range candidates {
 		if up := c.userProcs[p.OID]; up != nil && p.Kind == 'p' && slices.Contains(up.ArgModes, 'o') {
-			return nil
+			return 0, nil
 		}
 	}
 	undefined := &Error{
@@ -536,28 +432,23 @@ func (c *Catalog) checkCall(b *ruleBindings, fc *nodes.FuncCall, ctx *ruleEvalCo
 		Message: fmt.Sprintf("procedure %s(%s) does not exist", name, c.formatArgTypes(argTypes)),
 	}
 	if len(candidates) == 0 {
-		return undefined
+		return 0, undefined
 	}
 	best, _, err := c.resolveFuncOverload(candidates, argTypes, argNames, false, fc.FuncVariadic)
 	if err != nil {
 		var ce *Error
 		if errors.As(err, &ce) && ce.Code == CodeUndefinedFunction {
-			return undefined
+			return 0, undefined
 		}
-		// Ambiguity and the rest are left to PostgreSQL.
-		return nil
-	}
-	if best == nil {
-		return undefined
+		return 0, err
 	}
 	if best.Kind != 'p' {
-		return &Error{
+		return 0, &Error{
 			Code:    CodeWrongObjectType,
 			Message: fmt.Sprintf("%s(%s) is not a procedure", name, c.formatArgTypes(argTypes)),
 		}
 	}
-	b.addFuncDep(best.OID)
-	return nil
+	return best.OID, nil
 }
 
 func (c *Catalog) formatArgTypes(types []uint32) string {
@@ -575,38 +466,8 @@ func (c *Catalog) procBody(up *UserProc) string {
 	if up == nil {
 		return ""
 	}
-	if up.HasSqlBody && up.sqlBody != nil {
-		return c.deparseSqlBody(up.sqlBody, up.bodyBindings)
+	if up.sqlBody != nil {
+		return c.deparseSQLBody(up.sqlBody)
 	}
 	return up.Body
-}
-
-// needsBindings reports whether a query holds what only the bindings take:
-// a relation the catalog does not hold (systemRelationName), or a WITH item
-// that changes data.
-func needsBindings(n nodes.Node) bool {
-	found := false
-	nodes.Inspect(n, func(n nodes.Node) bool {
-		switch v := n.(type) {
-		case *nodes.RangeVar:
-			found = found || systemRelationName(v)
-		case *nodes.CommonTableExpr:
-			_, reads := v.Ctequery.(*nodes.SelectStmt)
-			found = found || !reads
-		}
-		return !found
-	})
-	return found
-}
-
-// systemRelationName reports whether rv may name a system catalog or an
-// information_schema view, which the catalog does not hold.
-func systemRelationName(rv *nodes.RangeVar) bool {
-	switch rv.Schemaname {
-	case "pg_catalog", "information_schema":
-		return true
-	case "":
-		return strings.HasPrefix(rv.Relname, "pg_")
-	}
-	return false
 }
