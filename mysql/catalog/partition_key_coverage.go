@@ -210,17 +210,21 @@ func alterRepartition(cmds []*nodes.AlterTableCmd) *nodes.PartitionClause {
 }
 
 // validateAlteredUniqueKeys checks the table an ALTER TABLE leaves. Against a new
-// partitioning every unique key is checked; against the one the table keeps, only the
-// unique keys the statement added (before holds the indexes it started with), so an
-// earlier statement the catalog accepted and the engine would not cannot fail this one.
-func validateAlteredUniqueKeys(tbl *Table, before map[*Index]bool, repartition *nodes.PartitionClause) error {
+// partitioning every unique key is checked, and so it is when a partitioning that
+// follows the primary key has another than primary, the one the table started with.
+// Against one the table keeps, only the unique keys the statement added are (before
+// holds the indexes it started with), so an earlier statement the catalog accepted and
+// the engine would not cannot fail this one.
+func validateAlteredUniqueKeys(tbl *Table, before map[*Index]bool, primary *Index, repartition *nodes.PartitionClause) error {
 	if repartition != nil {
 		return validateUniqueKeysCoverPartitionColumns(tbl, partitionKeyColumns(tbl, repartition))
 	}
 	if tbl.Partitioning == nil {
 		return nil
 	}
-	return checkUniqueKeysCoverPartitionColumns(tbl, withPrimaryKey(tbl, tbl.Partitioning.keyColumns, tbl.Partitioning.followsPrimaryKey), func(idx *Index) bool { return !before[idx] })
+	follows := tbl.Partitioning.followsPrimaryKey
+	moved := follows && effectivePrimaryKey(tbl) != primary
+	return checkUniqueKeysCoverPartitionColumns(tbl, withPrimaryKey(tbl, tbl.Partitioning.keyColumns, follows), func(idx *Index) bool { return moved || !before[idx] })
 }
 
 // validateNewIndexCoversPartitioning checks the index CREATE INDEX is about to add,

@@ -1,5 +1,50 @@
 -- pin: default mysql:8.0.46 sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b mysql-8.0.46
 
+== TestScriptsMatchMySQL/CREATE_DATABASE_test2;_CREATE_TEMPORARY_TABLE_test2.t_(b_INT);_DROP_DATABASE_test2;_CREATE_DATABASE_test2;_CREATE_TABLE_test2.t_(a_INT);_ALTER_TABLE_test2.t_ADD_COLUMN_a_INT;_DROP_TABLE_test2.t;_ALTER_TABLE_test2.t_ADD_COLUMN_a_INT;_DROP_DATABASE_test2;_CREATE_TABLE_t_(a_INT) default#1
+> exec
+| CREATE DATABASE test2
+< ok 1 0
+> exec
+| CREATE TEMPORARY TABLE test2.t (b INT)
+< ok 0 0
+> exec
+| DROP DATABASE test2
+< ok 0 0
+> exec
+| CREATE DATABASE test2
+< ok 1 0
+> exec
+| CREATE TABLE test2.t (a INT)
+< ok 0 0
+> exec
+| ALTER TABLE test2.t ADD COLUMN a INT
+< ok 0 0
+> exec
+| DROP TABLE test2.t
+< ok 0 0
+> exec
+| ALTER TABLE test2.t ADD COLUMN a INT
+< error
+| 1060 42S21 Duplicate column name 'a'
+> exec
+| DROP DATABASE test2
+< ok 1 0
+> exec
+| CREATE TABLE t (a INT)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
 == TestScriptsMatchMySQL/CREATE_TABLE_p_(a_INT_PRIMARY_KEY,_b_VARCHAR(10)_UNIQUE);_CREATE_TABLE_t_(x_INT,_FOREIGN_KEY_(x)_REFERENCES_p_(a));_ALTER_TABLE_p_CHANGE_a_b_BIGINT_NOT_NULL default#1
 > exec
 | CREATE TABLE p (a INT PRIMARY KEY, b VARCHAR(10) UNIQUE)
@@ -896,6 +941,75 @@
 |   PRIMARY KEY (`a`,`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT,_b_INT,_c_INT_NOT_NULL,_PRIMARY_KEY_(a,_b))_PARTITION_BY_KEY_()_PARTITIONS_2;_ALTER_TABLE_t_ADD_UNIQUE_u_(a,_b),_ADD_UNIQUE_w_(a,_b,_c);_ALTER_TABLE_t_DROP_PRIMARY_KEY,_DROP_KEY_u;_ALTER_TABLE_t_ADD_PRIMARY_KEY_(a);_ALTER_TABLE_t_REMOVE_PARTITIONING default#1
+> exec
+| CREATE TABLE t (a INT, b INT, c INT NOT NULL, PRIMARY KEY (a, b)) PARTITION BY KEY () PARTITIONS 2
+< ok 0 0
+> exec
+| ALTER TABLE t ADD UNIQUE u (a, b), ADD UNIQUE w (a, b, c)
+< ok 0 0
+> exec
+| ALTER TABLE t DROP PRIMARY KEY, DROP KEY u
+< ok 0 0
+> exec
+| ALTER TABLE t ADD PRIMARY KEY (a)
+< ok 0 0
+> exec
+| ALTER TABLE t REMOVE PARTITIONING
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int NOT NULL,
+|   `b` int NOT NULL,
+|   `c` int NOT NULL,
+|   PRIMARY KEY (`a`),
+|   UNIQUE KEY `w` (`a`,`b`,`c`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT,_b_INT,_c_INT_NOT_NULL,_PRIMARY_KEY_(a,_b))_PARTITION_BY_KEY_()_PARTITIONS_2;_ALTER_TABLE_t_ADD_UNIQUE_u_(a,_b);_ALTER_TABLE_t_DROP_PRIMARY_KEY,_ADD_PRIMARY_KEY_(c);_ALTER_TABLE_t_DROP_PRIMARY_KEY,_ADD_PRIMARY_KEY_(a);_ALTER_TABLE_t_DROP_PRIMARY_KEY;_ALTER_TABLE_t_REMOVE_PARTITIONING default#1
+> exec
+| CREATE TABLE t (a INT, b INT, c INT NOT NULL, PRIMARY KEY (a, b)) PARTITION BY KEY () PARTITIONS 2
+< ok 0 0
+> exec
+| ALTER TABLE t ADD UNIQUE u (a, b)
+< ok 0 0
+> exec
+| ALTER TABLE t DROP PRIMARY KEY, ADD PRIMARY KEY (c)
+< error
+| 1503 HY000 A UNIQUE INDEX must include all columns in the table's partitioning function (prefixed columns are not considered).
+> exec
+| ALTER TABLE t DROP PRIMARY KEY, ADD PRIMARY KEY (a)
+< ok 0 0
+> exec
+| ALTER TABLE t DROP PRIMARY KEY
+< ok 0 0
+> exec
+| ALTER TABLE t REMOVE PARTITIONING
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int NOT NULL,
+|   `b` int NOT NULL,
+|   `c` int NOT NULL,
+|   UNIQUE KEY `u` (`a`,`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT,_b_INT,_c_INT_NOT_NULL,_PRIMARY_KEY_(a,_b))_PARTITION_BY_KEY_()_PARTITIONS_2;_ALTER_TABLE_t_DROP_COLUMN_b;_ALTER_TABLE_t_ADD_UNIQUE_u_(a);_ALTER_TABLE_t_REMOVE_PARTITIONING default#1
 > exec
 | CREATE TABLE t (a INT, b INT, c INT NOT NULL, PRIMARY KEY (a, b)) PARTITION BY KEY () PARTITIONS 2
@@ -1037,6 +1151,38 @@
 |   `c` int NOT NULL,
 |   PRIMARY KEY (`a`,`z`),
 |   UNIQUE KEY `u` (`a`,`z`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT,_b_INT_NOT_NULL,_c_INT_NOT_NULL,_UNIQUE_u_(b),_UNIQUE_w_(b,_c))_PARTITION_BY_KEY_()_PARTITIONS_2;_ALTER_TABLE_t_ADD_PRIMARY_KEY_(b,_c);_ALTER_TABLE_t_ADD_PRIMARY_KEY_(b);_ALTER_TABLE_t_REMOVE_PARTITIONING default#1
+> exec
+| CREATE TABLE t (a INT, b INT NOT NULL, c INT NOT NULL, UNIQUE u (b), UNIQUE w (b, c)) PARTITION BY KEY () PARTITIONS 2
+< ok 0 0
+> exec
+| ALTER TABLE t ADD PRIMARY KEY (b, c)
+< error
+| 1503 HY000 A UNIQUE INDEX must include all columns in the table's partitioning function (prefixed columns are not considered).
+> exec
+| ALTER TABLE t ADD PRIMARY KEY (b)
+< ok 0 0
+> exec
+| ALTER TABLE t REMOVE PARTITIONING
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL,
+|   `b` int NOT NULL,
+|   `c` int NOT NULL,
+|   PRIMARY KEY (`b`),
+|   UNIQUE KEY `u` (`b`),
+|   UNIQUE KEY `w` (`b`,`c`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT_PRIMARY_KEY,_b_VARCHAR(10)_UNIQUE,_x_INT,_FOREIGN_KEY_(x)_REFERENCES_t_(a));_ALTER_TABLE_t_CHANGE_a_b_INT_NOT_NULL,_CHANGE_b_a_VARCHAR(10) default#1
@@ -1401,6 +1547,42 @@
 : bytes
 | CREATE TEMPORARY TABLE `t` (
 |   `x` int DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY);_CREATE_VIEW_v_AS_SELECT_1_AS_x;_CREATE_TEMPORARY_TABLE_t_(x_INT);_DROP_DATABASE_test;_CREATE_DATABASE_test;_USE_test;_ALTER_TABLE_t_ADD_COLUMN_y_INT default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE VIEW v AS SELECT 1 AS x
+< ok 0 0
+> exec
+| CREATE TEMPORARY TABLE t (x INT)
+< ok 0 0
+> exec
+| DROP DATABASE test
+< ok 2 0
+> exec
+| CREATE DATABASE test
+< ok 1 0
+> exec
+| USE test
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN y INT
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TEMPORARY TABLE `t` (
+|   `x` int DEFAULT NULL,
+|   `y` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY);_CREATE_VIEW_v_AS_SELECT_1_AS_x;_CREATE_TEMPORARY_TABLE_t_(x_INT);_DROP_TABLE_t default#1

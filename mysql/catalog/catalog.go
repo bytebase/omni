@@ -39,6 +39,10 @@ type userVarValue struct {
 
 // Catalog is the in-memory MySQL catalog.
 type Catalog struct {
+	// orphanedTemporary holds the session's temporary tables by the lowered name
+	// of their database, once that is dropped: they outlive it.
+	orphanedTemporary map[string]map[string]*Table
+
 	databases                        map[string]*Database      // lowered name -> Database
 	tablespaces                      map[string]bool           // exact general tablespace names
 	droppedTablespaces               map[string]bool           // tablespaces explicitly dropped in session

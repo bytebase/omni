@@ -175,6 +175,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	// checks the table the statement leaves, after every other error (1060, 1061 and
 	// 1091 come first in ADD UNIQUE (b), ADD COLUMN a ...), and leaves the table as it
 	// was: snapshot it to undo the commands when the check fails.
+	primary := effectivePrimaryKey(tbl)
 	before := make(map[*Index]bool, len(tbl.Indexes))
 	for _, idx := range tbl.Indexes {
 		before[idx] = true
@@ -196,7 +197,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 			return err
 		}
 	}
-	if err := validateAlteredUniqueKeys(tbl, before, repartition); err != nil {
+	if err := validateAlteredUniqueKeys(tbl, before, primary, repartition); err != nil {
 		undoAlter(db, key, tbl, snapshot)
 		return err
 	}
