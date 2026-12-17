@@ -496,6 +496,8 @@ func TestWalkThroughMySQLCatalog(t *testing.T) {
 		noFinding(t, change, shop)
 	}
 	oneFinding(t, "CREATE TEMPORARY TABLE T (b int);\nALTER TABLE t ADD COLUMN b int;", 1, twice, review.Target{Schema: walkSchema(), LowerCaseTableNames: 1})
+	// A table may have its database's name in any case.
+	oneFinding(t, "CREATE TABLE Shop (b int, b int);", 0, twice, shop)
 
 	// Nor does it judge a statement on a table it could not load whole.
 	partly := walkSchema()
