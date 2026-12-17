@@ -75,7 +75,7 @@ func (s *session) streamStatement(ctx context.Context, header driver.ResultHeade
 	fail := func(err error) (bool, error) {
 		return true, stream.OnResultEnd(driver.ResultEnd{Err: err, Latency: time.Since(startTime)})
 	}
-	answer, err := s.driver.execute(ctx, header.Statement, opts)
+	answer, err := s.driver.query(ctx, header.Statement, opts)
 	if err != nil {
 		if cbErr := stream.OnResultStart(header); cbErr != nil {
 			return false, cbErr
@@ -135,7 +135,7 @@ func splitCommands(script string) ([]driver.Command, error) {
 // queryStatement runs one statement and returns its whole answer, for the
 // statements the driver itself asks.
 func (d *Driver) queryStatement(ctx context.Context, statement string) (*driver.Result, error) {
-	answer, err := d.execute(ctx, statement, driver.QueryOptions{})
+	answer, err := d.execute(ctx, d.request(statement, driver.QueryOptions{}))
 	if err != nil {
 		return nil, err
 	}
@@ -167,15 +167,16 @@ type statementAnswer struct {
 	// the result's end.
 	rows [][]string
 	next int
+
+	// external is whether the rows are in cloud storage, storage what reads
+	// them there, read how many were, and total how many the service states.
+	external    bool
+	storage     *storage
+	read, total int64
 }
 
-// execute runs one statement through the warehouse. The SDK's ExecuteAndWait
-// polls a long-running statement and returns the completed response, or the
-// text of a FAILED status.
-//
-// A query states its columns even when it returned no rows; a command states
-// neither columns nor an affected count.
-func (d *Driver) execute(ctx context.Context, statement string, opts driver.QueryOptions) (*statementAnswer, error) {
+// request asks for statement's result with opts' schema and row limit.
+func (d *Driver) request(statement string, opts driver.QueryOptions) dbsql.ExecuteStatementRequest {
 	request := dbsql.ExecuteStatementRequest{
 		Statement:   statement,
 		WarehouseId: d.warehouseID,
@@ -187,6 +188,16 @@ func (d *Driver) execute(ctx context.Context, statement string, opts driver.Quer
 	if opts.Limit > 0 {
 		request.RowLimit = int64(opts.Limit)
 	}
+	return request
+}
+
+// execute runs one statement through the warehouse. The SDK's ExecuteAndWait
+// polls a long-running statement and returns the completed response, or the
+// text of a FAILED status.
+//
+// A query states its columns even when it returned no rows; a command states
+// neither columns nor an affected count.
+func (d *Driver) execute(ctx context.Context, request dbsql.ExecuteStatementRequest) (*statementAnswer, error) {
 	response, err := d.client.StatementExecution.ExecuteAndWait(ctx, request)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute statement: %w", err)
@@ -195,19 +206,27 @@ func (d *Driver) execute(ctx context.Context, statement string, opts driver.Quer
 		return nil, fmt.Errorf("no response")
 	}
 
-	answer := &statementAnswer{client: d.client, statementID: response.StatementId}
+	answer := &statementAnswer{
+		client:      d.client,
+		statementID: response.StatementId,
+		external:    request.Disposition == dbsql.DispositionExternalLinks,
+		storage:     d.storage,
+	}
 	if response.Manifest != nil {
 		answer.truncated = response.Manifest.Truncated
+		answer.total = response.Manifest.TotalRowCount
 		if response.Manifest.Schema != nil {
 			answer.columns = toColumns(response.Manifest.Schema.Columns)
 		}
 	}
-	if len(answer.columns) == 0 && dbxanalysis.ClassifyStatement(statement) {
+	if len(answer.columns) == 0 && dbxanalysis.ClassifyStatement(request.Statement) {
 		return nil, fmt.Errorf("missing column info")
 	}
-	if response.Result != nil {
-		answer.rows = response.Result.DataArray
-		answer.next = response.Result.NextChunkIndex
+	// An external result without links has no rows, which complete checks.
+	if response.Result != nil && (!answer.external || len(response.Result.ExternalLinks) > 0) {
+		if err := answer.take(ctx, 0, response.Result); err != nil {
+			return nil, err
+		}
 	}
 	return answer, nil
 }
@@ -217,19 +236,49 @@ func (d *Driver) execute(ctx context.Context, statement string, opts driver.Quer
 func (a *statementAnswer) nextChunk(ctx context.Context) (bool, error) {
 	index := a.next
 	if index == 0 {
-		return false, nil
+		return false, a.complete()
 	}
 	// The chunk in hand is read: let it go before the next one arrives.
 	a.rows = nil
-	chunk, err := a.client.StatementExecution.GetStatementResultChunkNByStatementIdAndChunkIndex(ctx, a.statementID, index)
+	data, err := a.fetchChunk(ctx, index)
 	if err != nil {
-		return false, fmt.Errorf("failed to fetch result chunk %d: %w", index, err)
+		return false, err
 	}
-	if chunk == nil {
-		return false, fmt.Errorf("no result chunk %d", index)
+	if err := a.take(ctx, index, data); err != nil {
+		return false, err
 	}
-	a.rows, a.next = chunk.DataArray, chunk.NextChunkIndex
 	return true, nil
+}
+
+// fetchChunk asks the workspace for chunk index: its rows, or a new link to
+// them.
+func (a *statementAnswer) fetchChunk(ctx context.Context, index int) (*dbsql.ResultData, error) {
+	data, err := a.client.StatementExecution.GetStatementResultChunkNByStatementIdAndChunkIndex(ctx, a.statementID, index)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch result chunk %d: %w", index, err)
+	}
+	if data == nil {
+		return nil, fmt.Errorf("no result chunk %d", index)
+	}
+	return data, nil
+}
+
+// take puts the rows of chunk index in hand.
+func (a *statementAnswer) take(ctx context.Context, index int, data *dbsql.ResultData) error {
+	if a.external {
+		return a.readExternal(ctx, index, data)
+	}
+	a.rows, a.next = data.DataArray, data.NextChunkIndex
+	return nil
+}
+
+// complete fails an external result that ended before the rows the service
+// states, so a missing link cannot pass for the result's end.
+func (a *statementAnswer) complete() error {
+	if a.external && !a.truncated && a.read < a.total {
+		return fmt.Errorf("the result ended after %d of %d rows", a.read, a.total)
+	}
+	return nil
 }
 
 // decode converts one row's cells into row, which holds a value per column.

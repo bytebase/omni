@@ -56,7 +56,9 @@
 // connections the SDK's HTTP client makes, so an SSH tunnel or a cloud
 // connector reaches the workspace unchanged. Both are installed on the SDK's
 // HTTP transport; nil leaves the SDK's own transport and its system-root
-// verification. Config.ApplicationName does nothing: the service carries no
+// verification. A result over 25 MiB is downloaded from the workspace's cloud
+// storage, so Dial is also asked to reach that storage's host, and TLS for its
+// settings. Config.ApplicationName does nothing: the service carries no
 // application name. Config.ReadOnly does nothing: a SQL warehouse has no
 // read-only session setting, and Bytebase ignored the flag. Config.EngineVersion
 // does nothing: SyncInstance asks SELECT VERSION(), and nothing version-
@@ -83,9 +85,21 @@
 // MAP and STRUCT. A JSON null arrives as the empty string, so an empty value in
 // any non-STRING column is NULL, exactly as Bytebase read it; an empty STRING is
 // the empty string. A result the service splits into chunks is read to the end,
-// or until MaxResultBytes stops it. Result.AffectedRows stays nil because the
-// API states a write's count as a num_affected_rows result column rather than
-// as a field; Execute sums those columns.
+// or until MaxResultBytes stops it, one chunk in memory at a time.
+//
+// A result is asked for INLINE, and the service fails a statement whose result
+// is over 25 MiB that way. A Session then runs the statement a second time with
+// the EXTERNAL_LINKS disposition, if databricks/analysis judges it read-only,
+// and downloads each chunk from the presigned URL the service states. The
+// judgment does not look into functions: a SELECT that calls one with an effect
+// outside the query, such as http_request, has it twice. The machine running
+// this driver must reach the workspace's storage; a workspace can restrict that
+// by network, and Databricks can turn the disposition off. Execute and Dump,
+// which discard or never have such a result, only ask INLINE.
+//
+// Result.AffectedRows stays nil because the API states a write's count as a
+// num_affected_rows result column rather than as a field; Execute sums those
+// columns.
 //
 // Execute splits the script and sends its statements in order; a failing
 // statement ends the script and leaves the statements before it committed.
@@ -136,6 +150,8 @@ type Driver struct {
 	client      *databricks.WorkspaceClient
 	warehouseID string
 	catalog     string
+	// storage reads the results the service leaves in cloud storage.
+	storage *storage
 }
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
@@ -162,6 +178,7 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 		client:      client,
 		warehouseID: warehouseID,
 		catalog:     cfg.Database,
+		storage:     newStorage(cfg),
 	}, nil
 }
 
@@ -208,9 +225,10 @@ func workspaceConfig(cfg driver.Config) (*databricks.Config, string, error) {
 	return workspaceConfig, warehouseID, nil
 }
 
-// httpTransport builds the SDK's HTTP transport from the caller's dialer and
-// TLS settings. A caller's TLS is bound to the workspace host it was asked for;
-// a redirect to another host is not expected on this API.
+// httpTransport builds the HTTP transport to one host, the workspace's or a
+// cloud storage's, from the caller's dialer and TLS settings. A caller's TLS is
+// bound to the host it was asked for; a redirect to another host is not
+// expected of either.
 func httpTransport(cfg driver.Config, host string) (*http.Transport, error) {
 	transport, ok := http.DefaultTransport.(*http.Transport)
 	if ok {
@@ -263,8 +281,12 @@ func (d *Driver) Ping(ctx context.Context) error {
 	return nil
 }
 
-// Close releases nothing: the SDK client keeps no connection of its own.
-func (*Driver) Close() error {
+// Close drops the idle connections to cloud storage. The SDK client keeps no
+// connection of its own.
+func (d *Driver) Close() error {
+	if d.storage != nil {
+		d.storage.close()
+	}
 	return nil
 }
 

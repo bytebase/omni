@@ -114,6 +114,10 @@ func (w *fakeWorkspace) RoundTrip(r *http.Request) (*http.Response, error) {
 			answer = map[string]string{"error_code": "NOT_FOUND", "message": "the result expired"}
 		}
 	}
+	return jsonResponse(r, status, answer)
+}
+
+func jsonResponse(r *http.Request, status int, answer any) (*http.Response, error) {
 	body, err := json.Marshal(answer)
 	if err != nil {
 		return nil, err
