@@ -60,7 +60,7 @@ func catalogRefusal(ctx context.Context, sql string, stmts []statement, snap *ma
 	if strings.HasPrefix(refusal.Message, "You have an error in your SQL syntax; check the manual") {
 		code, ok = review.UnsupportedForm, true
 	}
-	if !ok || uncertainName(refusal, stmts[last.Index].node, c, snap, t.OtherSpecs) || code != review.UnsupportedForm && namesPartial(stmts[last.Index].node, snap) {
+	if !ok || uncertainName(refusal, stmts[last.Index].node, c, snap, t.OtherSpecs) || uncheckedForeignKey(refusal, stmts[last.Index], c) || code != review.UnsupportedForm && namesPartial(stmts[last.Index].node, snap) {
 		return nil
 	}
 	if t.LowerCaseTableNames == 0 && namesInTwoCases(stmts[:last.Index+1], schema) {
@@ -129,6 +129,25 @@ func uncertainName(refusal *catalog.Error, n ast.Node, c *catalog.Catalog, snap 
 		}
 	}
 	return false
+}
+
+// uncheckedForeignKey reports whether a refusal of a change to a foreign key's
+// column rests on foreign_key_checks being on. mariadb:11.8.8 refuses it either
+// way, and mariadb:10.7.8 runs it with them off.
+func uncheckedForeignKey(refusal *catalog.Error, s statement, c *catalog.Catalog) bool {
+	switch refusal.Code {
+	case 1829, 1832, 1833:
+	case 1846:
+		if !strings.Contains(refusal.Message, "participating in a foreign key") {
+			return false
+		}
+	default:
+		return false
+	}
+	if on, named := fkOption(s.options); named {
+		return on != review.SwitchOn
+	}
+	return !c.ForeignKeyChecks()
 }
 
 // pluginEngines are the storage engines a plugin MariaDB ships or a third party

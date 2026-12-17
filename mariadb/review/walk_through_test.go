@@ -671,6 +671,10 @@ func TestWalkThroughMariaDBCatalog(t *testing.T) {
 	// A plugin may add an engine or a full-text parser.
 	noFinding(t, "CREATE TABLE x (b int) ENGINE = BLACKHOLE;", shop)
 	noFinding(t, parser, shop)
+	// An older release alters a foreign key's column with the checks off.
+	oneFinding(t, "ALTER TABLE t MODIFY id bigint;", 0, "MariaDB refuses this statement: Cannot change column 'id': used in a foreign key constraint 'fk1' (error 1832).", shop)
+	noFinding(t, "SET foreign_key_checks = 0;\nALTER TABLE t MODIFY id bigint;", shop)
+	noFinding(t, "SET STATEMENT foreign_key_checks = 0 FOR ALTER TABLE t MODIFY id bigint;", shop)
 	// @@system_versioning_alter_history may allow it.
 	noFinding(t, "ALTER TABLE vt ADD COLUMN b int, ADD COLUMN b int;", shop)
 
