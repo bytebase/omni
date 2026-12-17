@@ -2834,7 +2834,8 @@ func validateKeyParts(tbl *Table, idxCols []*IndexColumn, fulltext, spatial, who
 }
 
 // keyPartBytes is the size of a key part over a whole fixed-width column, 0
-// for a string, ENUM or SET column, which a length can shorten or never fits.
+// for a string column, which a length can shorten, and for an ENUM or SET of a
+// character set, which takes none.
 func keyPartBytes(col *Column) int {
 	switch strings.ToLower(col.DataType) {
 	case "bool", "boolean":
@@ -2845,6 +2846,21 @@ func keyPartBytes(col *Column) int {
 		return 16
 	case "inet4":
 		return 4
+	case "enum", "set":
+		if !strings.EqualFold(col.Charset, "binary") {
+			return 0
+		}
+		values := len(parseColumnEnumSetValues(col.ColumnType))
+		if strings.EqualFold(col.DataType, "enum") {
+			if values < 256 {
+				return 1
+			}
+			return 2
+		}
+		if n := (values + 7) / 8; n <= 4 {
+			return n
+		}
+		return 8
 	case "tinyint", "year", "smallint", "mediumint", "date", "int", "integer", "float", "bigint", "double", "real",
 		"decimal", "numeric", "datetime", "timestamp", "time":
 		n, _ := columnRecordBytes(nil, col)

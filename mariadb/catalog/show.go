@@ -215,7 +215,8 @@ func showColumnWithTable(col *Column, tbl *Table, checks map[string]*Constraint,
 			if col.Charset != "" {
 				b.WriteString(fmt.Sprintf(" CHARACTER SET %s", col.Charset))
 			}
-			if collation != "" {
+			// Character set binary has the one collation, which goes unsaid.
+			if collation != "" && !eqFoldStr(collation, "binary") {
 				b.WriteString(fmt.Sprintf(" COLLATE %s", collation))
 			}
 		}

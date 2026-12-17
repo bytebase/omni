@@ -4252,6 +4252,51 @@
 < error
 | 1146 42S02 Table 'test.t' doesn't exist
 
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_ADD_s_SET('s')_BYTE,_ADD_KEY_(s(1));_ALTER_TABLE_t_ADD_e_ENUM('x','y')_BYTE,_ADD_KEY_(e(1));_ALTER_TABLE_t_ADD_f_SET('1','2','3','4','5','6','7','8','9')_BYTE,_ADD_KEY_(f(1));_ALTER_TABLE_t_ADD_f_SET('1','2','3','4','5','6','7','8','9')_BYTE,_ADD_KEY_(f(2));_ALTER_TABLE_t_ADD_g_ENUM('x')_CHARACTER_SET_binary,_ADD_KEY_(g(1));_ALTER_TABLE_t_ADD_h_SET('s'),_ADD_KEY_(h(1)) default#1
+> exec
+| CREATE TABLE t (a INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD s SET('s') BYTE, ADD KEY (s(1))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD e ENUM('x','y') BYTE, ADD KEY (e(1))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD f SET('1','2','3','4','5','6','7','8','9') BYTE, ADD KEY (f(1))
+< error
+| 1089 HY000 Incorrect prefix key; the used key part isn't a string, the used length is longer than the key part, or the storage engine doesn't support unique prefix keys
+> exec
+| ALTER TABLE t ADD f SET('1','2','3','4','5','6','7','8','9') BYTE, ADD KEY (f(2))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD g ENUM('x') CHARACTER SET binary, ADD KEY (g(1))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD h SET('s'), ADD KEY (h(1))
+< error
+| 1089 HY000 Incorrect prefix key; the used key part isn't a string, the used length is longer than the key part, or the storage engine doesn't support unique prefix keys
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int(11) DEFAULT NULL,
+|   `s` set('s') CHARACTER SET binary DEFAULT NULL,
+|   `e` enum('x','y') CHARACTER SET binary DEFAULT NULL,
+|   `f` set('1','2','3','4','5','6','7','8','9') CHARACTER SET binary DEFAULT NULL,
+|   `g` enum('x') CHARACTER SET binary DEFAULT NULL,
+|   KEY `s` (`s`),
+|   KEY `e` (`e`),
+|   KEY `f` (`f`),
+|   KEY `g` (`g`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_DROP_PRIMARY_KEY default#1
 > exec
 | CREATE TABLE t (a INT)
