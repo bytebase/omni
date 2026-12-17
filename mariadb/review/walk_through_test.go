@@ -654,6 +654,10 @@ func TestWalkThroughMariaDBCatalog(t *testing.T) {
 	// It follows what the change made, and a SET STATEMENT.
 	oneFinding(t, "ALTER TABLE t ADD COLUMN d date;\nALTER TABLE t ADD FULLTEXT j (d);", 1, dates, shop)
 	oneFinding(t, "SET STATEMENT foreign_key_checks = 0 FOR CREATE TABLE x (b int, b int);", 0, twice, shop)
+	// One the script does not write out ends the replay, as DEFAULT does, which
+	// takes the global value.
+	noFinding(t, "SET GLOBAL sql_mode = 'IGNORE_BAD_TABLE_OPTIONS';\nSET SESSION sql_mode = DEFAULT;\nALTER TABLE t x = 1;", shop)
+	noFinding(t, "SET foreign_key_checks = DEFAULT;\nCREATE TABLE x (b int, b int);", shop)
 	// A session setting changes what MariaDB refuses.
 	noFinding(t, "SET sql_mode = '';\nCREATE TABLE x (b int) ENGINE = nosuch;", shop)
 	oneFinding(t, "SET GLOBAL sql_mode = '';\nCREATE TABLE x (b int) ENGINE = nosuch;", 1, "MariaDB refuses this statement: Unknown storage engine 'nosuch' (error 1286).", shop)
