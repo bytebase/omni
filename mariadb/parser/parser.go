@@ -147,6 +147,39 @@ func ParseInSession(sql string, session Session) (*nodes.List, error) {
 	return &nodes.List{Items: allStmts}, nil
 }
 
+// ParseExpr parses text holding one expression and nothing else.
+func ParseExpr(text string) (nodes.ExprNode, error) {
+	return parseFragment(text, (*Parser).parseExpr)
+}
+
+// ParseDataType parses text holding one data type and nothing else, such as
+// "varchar(255)" or "enum('a','b')".
+func ParseDataType(text string) (*nodes.DataType, error) {
+	return parseFragment(text, (*Parser).parseDataType)
+}
+
+// parseFragment parses text as the one node parse reads.
+func parseFragment[T nodes.Node](text string, parse func(*Parser) (T, error)) (T, error) {
+	var zero T
+	p := &Parser{lexer: NewLexer(text)}
+	p.advance()
+	node, err := parse(p)
+	if err == nil && p.cur.Type != tokEOF {
+		err = p.syntaxErrorAtCur()
+	}
+	// As in parseSingle, a lexing error is the more specific cause.
+	if lexErr := p.lexerError(); lexErr != nil {
+		return zero, p.enrichError(lexErr)
+	}
+	if err != nil {
+		return zero, p.enrichError(p.preferLookup(err))
+	}
+	if treeTooHigh(node, len(text)) {
+		return zero, p.enrichError(nestedTooDeeply(0))
+	}
+	return node, nil
+}
+
 // parseSingle parses a single SQL segment (without DELIMITER directives) into an AST list.
 // baseOffset is added to all token positions so Loc values are absolute within the original input.
 func parseSingle(sql string, baseOffset int, ansiQuotes bool) (*nodes.List, error) {
