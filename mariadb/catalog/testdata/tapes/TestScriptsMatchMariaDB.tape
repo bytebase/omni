@@ -4448,6 +4448,45 @@
 < error
 | 1146 42S02 Table 'test.t' doesn't exist
 
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_ADD_COLUMN_(b_INT,_KEY_(c)),_ADD_COLUMN_c_INT;_ALTER_TABLE_t_ADD_COLUMN_(d_TEXT,_KEY_(e(3))),_ADD_COLUMN_e_TEXT;_ALTER_TABLE_t_ADD_COLUMN_(f_INT,_KEY_(g)),_ADD_COLUMN_g_TEXT;_ALTER_TABLE_t_ADD_COLUMN_(h_INT,_UNIQUE_(zz)) default#1
+> exec
+| CREATE TABLE t (a INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN (b INT, KEY (c)), ADD COLUMN c INT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN (d TEXT, KEY (e(3))), ADD COLUMN e TEXT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN (f INT, KEY (g)), ADD COLUMN g TEXT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN (h INT, UNIQUE (zz))
+< error
+| 1072 42000 Key column 'zz' doesn't exist in table
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   `d` text DEFAULT NULL,
+|   `e` text DEFAULT NULL,
+|   `f` int(11) DEFAULT NULL,
+|   `g` text DEFAULT NULL,
+|   KEY `c` (`c`),
+|   KEY `e` (`e`(3)),
+|   KEY `g` (`g`(768))
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_ADD_s_SET('s')_BYTE,_ADD_KEY_(s(1));_ALTER_TABLE_t_ADD_e_ENUM('x','y')_BYTE,_ADD_KEY_(e(1));_ALTER_TABLE_t_ADD_f_SET('1','2','3','4','5','6','7','8','9')_BYTE,_ADD_KEY_(f(1));_ALTER_TABLE_t_ADD_f_SET('1','2','3','4','5','6','7','8','9')_BYTE,_ADD_KEY_(f(2));_ALTER_TABLE_t_ADD_g_ENUM('x')_CHARACTER_SET_binary,_ADD_KEY_(g(1));_ALTER_TABLE_t_ADD_h_SET('s'),_ADD_KEY_(h(1)) default#1
 > exec
 | CREATE TABLE t (a INT)
@@ -5211,6 +5250,31 @@
 | SHOW CREATE TABLE t
 < error
 | 1146 42S02 Table 'test.t' doesn't exist
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT,_CHECK_(a_>_0));_ALTER_TABLE_t_ADD_COLUMN_(b_INT,_CHECK_(b_>_0),_CONSTRAINT_CONSTRAINT_2_CHECK_(b_<_9)),_ADD_CHECK_(a_<_7) default#1
+> exec
+| CREATE TABLE t (a INT, CHECK (a > 0))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN (b INT, CHECK (b > 0), CONSTRAINT CONSTRAINT_2 CHECK (b < 9)), ADD CHECK (a < 7)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL,
+|   CONSTRAINT `CONSTRAINT_1` CHECK (`a` > 0),
+|   CONSTRAINT `CONSTRAINT_3` CHECK (`b` > 0),
+|   CONSTRAINT `CONSTRAINT_2` CHECK (`b` < 9),
+|   CONSTRAINT `CONSTRAINT_4` CHECK (`a` < 7)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT,_CONSTRAINT_c_CHECK_(a_>_0));_ALTER_TABLE_t_ADD_CONSTRAINT_c_CHECK_(a_>_1),_DROP_CONSTRAINT_c default#1
 > exec
@@ -12075,6 +12139,54 @@
 : bytes
 | CREATE TABLE `t` (
 |   `z` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_w_(id_INT_PRIMARY_KEY,_a_INT);_ALTER_TABLE_w_ADD_FOREIGN_KEY_(a)_REFERENCES_w_(id),_RENAME_TO_t default#1
+> exec
+| CREATE TABLE w (id INT PRIMARY KEY, a INT)
+< ok 0 0
+> exec
+| ALTER TABLE w ADD FOREIGN KEY (a) REFERENCES w (id), RENAME TO t
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int(11) NOT NULL,
+|   `a` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   KEY `a` (`a`),
+|   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`a`) REFERENCES `w` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_w_(id_INT_PRIMARY_KEY,_a_INT);_ALTER_TABLE_w_RENAME_TO_t,_ADD_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_w_(id) default#1
+> exec
+| CREATE TABLE w (id INT PRIMARY KEY, a INT)
+< ok 0 0
+> exec
+| ALTER TABLE w RENAME TO t, ADD CONSTRAINT f FOREIGN KEY (a) REFERENCES w (id)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int(11) NOT NULL,
+|   `a` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   KEY `f` (`a`),
+|   CONSTRAINT `f` FOREIGN KEY (`a`) REFERENCES `w` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 
 == TestScriptsMatchMariaDB/CREATE_TABLE_x_(a_INT)_PARTITION_BY_RANGE_(a)_(PARTITION_p0_VALUES_LESS_THAN_(10),_PARTITION_p0_VALUES_LESS_THAN_(20));_CREATE_TABLE_x_(a_INT)_PARTITION_BY_RANGE_(a)_(PARTITION_p0_VALUES_LESS_THAN_(10),_PARTITION_p1_VALUES_LESS_THAN_(5));_CREATE_TABLE_x_(a_VARCHAR(10))_PARTITION_BY_HASH_(a);_CREATE_TABLE_x_(a_TEXT)_PARTITION_BY_KEY_(a);_CREATE_TABLE_x_(a_INT)_PARTITION_BY_LIST_(a)_(PARTITION_p0_VALUES_IN_(1,_1));_CREATE_TABLE_x_(a_INT)_PARTITION_BY_LIST_(a)_(PARTITION_p0_VALUES_IN_(1),_PARTITION_p1_VALUES_IN_(1));_CREATE_TABLE_x_(a_VARCHAR(10))_PARTITION_BY_RANGE_(a)_(PARTITION_p0_VALUES_LESS_THAN_(10));_CREATE_TABLE_x_(a_DATE)_PARTITION_BY_HASH_(a);_CREATE_TABLE_x_(a_DATE)_PARTITION_BY_RANGE_(a)_(PARTITION_p0_VALUES_LESS_THAN_(10));_CREATE_TABLE_x_(a_DECIMAL(5,2))_PARTITION_BY_HASH_(a);_CREATE_TABLE_x_(a_VARCHAR(10))_PARTITION_BY_LIST_(a)_(PARTITION_p0_VALUES_IN_(1));_CREATE_TABLE_x_(a_BLOB)_PARTITION_BY_KEY_(a);_CREATE_TABLE_x_(a_VARCHAR(10))_PARTITION_BY_KEY_(a);_CREATE_TABLE_x_(a_INT)_PARTITION_BY_RANGE_(a)_(PARTITION_p0_VALUES_LESS_THAN_(10),_PARTITION_P0_VALUES_LESS_THAN_(20));_CREATE_TABLE_x_(a_INT)_PARTITION_BY_RANGE_(a)_(PARTITION_p0_VALUES_LESS_THAN_(10),_PARTITION_p1_VALUES_LESS_THAN_(10));_CREATE_TABLE_x_(a_INT)_PARTITION_BY_RANGE_(a)_(PARTITION_p0_VALUES_LESS_THAN_(-5),_PARTITION_p1_VALUES_LESS_THAN_(-10));_CREATE_TABLE_x_(a_INT)_PARTITION_BY_RANGE_COLUMNS_(a)_(PARTITION_p0_VALUES_LESS_THAN_(10),_PARTITION_p1_VALUES_LESS_THAN_(5));_CREATE_TABLE_x_(a_INT)_PARTITION_BY_LIST_COLUMNS_(a)_(PARTITION_p0_VALUES_IN_(1),_PARTITION_p1_VALUES_IN_(1));_CREATE_TABLE_x_(a_INT)_PARTITION_BY_RANGE_(a+1)_(PARTITION_p0_VALUES_LESS_THAN_(10),_PARTITION_p1_VALUES_LESS_THAN_(5));_CREATE_TABLE_x_(a_INT)_PARTITION_BY_HASH_(a)_(PARTITION_p0,_PARTITION_p0);_CREATE_TABLE_x_(a_INT)_PARTITION_BY_HASH_(a)_PARTITIONS_2_(PARTITION_p0,_PARTITION_p1) default#1

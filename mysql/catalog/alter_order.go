@@ -13,7 +13,9 @@ import (
 // So RENAME COLUMN a TO b, RENAME COLUMN b TO a swaps two columns, and ADD KEY
 // k (b), DROP KEY k replaces a key (mysql:8.0.46). A key or constraint comes
 // last, since it is over the columns the statement leaves: ADD KEY k (a(3)),
-// MODIFY a VARCHAR(20) runs over an INT a.
+// MODIFY a VARCHAR(20) runs over an INT a. Only the table's own new name comes
+// after, since a foreign key to the table names it as it was. The keys written
+// in ADD COLUMN (a INT, KEY (b)) are keys like any other.
 //
 // The others move only when one brings a name that another takes away. Such a
 // name's column or index is first given a stand-in name on tbl, which the
@@ -74,15 +76,25 @@ func alterOrder(tbl *Table, commands []*nodes.AlterTableCmd, partitioned bool) (
 			}
 		}
 	}
-	var drops, renames, rest, keys []*nodes.AlterTableCmd
+	var drops, renames, rest, keys, tableRenames []*nodes.AlterTableCmd
 	for _, cmd := range commands {
 		if cmd == nil {
 			continue
+		}
+		if cmd.Type == nodes.ATAddColumn && len(cmd.Constraints) > 0 {
+			for _, con := range cmd.Constraints {
+				keys = append(keys, &nodes.AlterTableCmd{Loc: cmd.Loc, Type: nodes.ATAddConstraint, Constraint: con})
+			}
+			columns := *cmd
+			columns.Constraints = nil
+			cmd = &columns
 		}
 		from, to, ok := takes(cmd)
 		switch {
 		case cmd.Constraint != nil:
 			keys = append(keys, cmd)
+		case cmd.Type == nodes.ATRenameTable:
+			tableRenames = append(tableRenames, cmd)
 		case !ok || to == from.key || !brought[from]:
 			rest = append(rest, cmd)
 		case to == "":
@@ -106,7 +118,7 @@ func alterOrder(tbl *Table, commands []*nodes.AlterTableCmd, partitioned bool) (
 			renames = append(renames, &moved)
 		}
 	}
-	return slices.Concat(drops, renames, rest, keys), nil
+	return slices.Concat(drops, renames, rest, keys, tableRenames), nil
 }
 
 // setName renames a column or index of tbl with everything in the table that

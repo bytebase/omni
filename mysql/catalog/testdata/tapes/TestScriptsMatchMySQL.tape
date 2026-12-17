@@ -818,6 +818,43 @@
 |   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`a`) REFERENCES `p` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_ADD_COLUMN_(b_INT,_KEY_(c)),_ADD_COLUMN_c_INT;_ALTER_TABLE_t_ADD_COLUMN_(d_TEXT,_KEY_(e(3))),_ADD_COLUMN_e_TEXT;_ALTER_TABLE_t_ADD_COLUMN_(f_INT,_KEY_(g)),_ADD_COLUMN_g_TEXT;_ALTER_TABLE_t_ADD_COLUMN_(f_INT,_UNIQUE_(zz)) default#1
+> exec
+| CREATE TABLE t (a INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN (b INT, KEY (c)), ADD COLUMN c INT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN (d TEXT, KEY (e(3))), ADD COLUMN e TEXT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN (f INT, KEY (g)), ADD COLUMN g TEXT
+< error
+| 1170 42000 BLOB/TEXT column 'g' used in key specification without a key length
+> exec
+| ALTER TABLE t ADD COLUMN (f INT, UNIQUE (zz))
+< error
+| 1072 42000 Key column 'zz' doesn't exist in table
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   `c` int DEFAULT NULL,
+|   `d` text,
+|   `e` text,
+|   KEY `c` (`c`),
+|   KEY `e` (`e`(3))
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(a_INT)_ENGINE_=_INNOBASE;_ALTER_TABLE_t_ENGINE_=_Innobase,_ADD_b_INT;_CREATE_TABLE_u_(a_INT)_ENGINE_=_innobas default#1
 > exec
 | CREATE TABLE t (a INT) ENGINE = INNOBASE
@@ -1830,6 +1867,41 @@
 | CREATE TABLE `t` (
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(a)_REFERENCES_t_(id),_RENAME_TO_u;_ALTER_TABLE_u_RENAME_TO_v,_ADD_FOREIGN_KEY_(a)_REFERENCES_u_(id);_ALTER_TABLE_v_ADD_FOREIGN_KEY_(a)_REFERENCES_t_(id),_RENAME_TO_t;_ALTER_TABLE_v_RENAME_TO_t default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, a INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES t (id), RENAME TO u
+< ok 0 0
+> exec
+| ALTER TABLE u RENAME TO v, ADD FOREIGN KEY (a) REFERENCES u (id)
+< ok 0 0
+> exec
+| ALTER TABLE v ADD FOREIGN KEY (a) REFERENCES t (id), RENAME TO t
+< error
+| 1824 HY000 Failed to open the referenced table 't'
+> exec
+| ALTER TABLE v RENAME TO t
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   KEY `a` (`a`),
+|   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`a`) REFERENCES `t` (`id`),
+|   CONSTRAINT `t_ibfk_2` FOREIGN KEY (`a`) REFERENCES `t` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 
 == TestScriptsMatchMySQL/CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT,_b_INT);_ALTER_TABLE_t_ADD_CHECK_(a_>_0),_ALGORITHM_=_INSTANT;_ALTER_TABLE_t_ADD_CHECK_(a_>_0),_ALGORITHM_=_INPLACE;_ALTER_TABLE_t_ADD_KEY_(a),_ALGORITHM_=_INSTANT default#1

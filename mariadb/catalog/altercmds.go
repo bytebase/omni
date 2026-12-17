@@ -1389,17 +1389,18 @@ func alterDroppedIndexNames(cmds []*nodes.AlterTableCmd) map[string]bool {
 func alterDeclaredCheckNames(cmds []*nodes.AlterTableCmd) map[string]bool {
 	var declared map[string]bool
 	for _, cmd := range cmds {
-		if cmd == nil || cmd.Type != nodes.ATAddConstraint || cmd.Constraint == nil {
+		if cmd == nil {
 			continue
 		}
-		con := cmd.Constraint
-		if con.Type != nodes.ConstrCheck || con.Name == "" {
-			continue
+		for _, con := range append([]*nodes.Constraint{cmd.Constraint}, cmd.Constraints...) {
+			if con == nil || con.Type != nodes.ConstrCheck || con.Name == "" {
+				continue
+			}
+			if declared == nil {
+				declared = map[string]bool{}
+			}
+			declared[toLower(con.Name)] = true
 		}
-		if declared == nil {
-			declared = map[string]bool{}
-		}
-		declared[toLower(con.Name)] = true
 	}
 	return declared
 }

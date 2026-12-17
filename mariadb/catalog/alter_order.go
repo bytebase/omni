@@ -14,6 +14,9 @@ import (
 // ADD KEY k (b), DROP KEY k replaces a key (mariadb:11.8.8). A key or constraint
 // comes last, since it names the columns the statement leaves: ADD KEY k (c),
 // ADD COLUMN c INT runs. So does the default of a column the statement adds.
+// Only the table's own new name comes after, since a foreign key to the table
+// names it as it was. The keys written in ADD COLUMN (a INT, KEY (b)) are keys
+// like any other.
 //
 // The others move only when one brings a name that another takes away. Such a
 // name's column or index is first given a stand-in name on tbl, which the
@@ -66,12 +69,22 @@ func alterOrder(tbl *Table, commands []*nodes.AlterTableCmd, actx *alterExecCtx)
 			}
 		}
 	}
-	var drops, renames, rest, defaults, keys []*nodes.AlterTableCmd
+	var drops, renames, rest, defaults, keys, tableRenames []*nodes.AlterTableCmd
 	for _, cmd := range commands {
+		if cmd.Type == nodes.ATAddColumn && len(cmd.Constraints) > 0 {
+			for _, con := range cmd.Constraints {
+				keys = append(keys, &nodes.AlterTableCmd{Loc: cmd.Loc, Type: nodes.ATAddConstraint, Constraint: con})
+			}
+			columns := *cmd
+			columns.Constraints = nil
+			cmd = &columns
+		}
 		from, to, ok := takes(cmd)
 		switch {
 		case cmd.Constraint != nil:
 			keys = append(keys, cmd)
+		case cmd.Type == nodes.ATRenameTable:
+			tableRenames = append(tableRenames, cmd)
 		case cmd.Type == nodes.ATAlterColumnDefault && added[toLower(cmd.Name)]:
 			defaults = append(defaults, cmd)
 		case !ok || to == from.key || !brought[from]:
@@ -95,7 +108,7 @@ func alterOrder(tbl *Table, commands []*nodes.AlterTableCmd, actx *alterExecCtx)
 			renames = append(renames, &moved)
 		}
 	}
-	return slices.Concat(drops, renames, rest, defaults, keys)
+	return slices.Concat(drops, renames, rest, defaults, keys, tableRenames)
 }
 
 // setName renames a column or index of tbl with everything in the table that
