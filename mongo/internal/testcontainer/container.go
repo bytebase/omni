@@ -238,6 +238,21 @@ func (c *Client) Execute(ctx context.Context, database, statement string, maxRow
 	return result, nil
 }
 
+// Stream passes each value of Execute's answer to each: a tape holds a
+// statement's whole answer.
+func (c *Client) Stream(ctx context.Context, database, statement string, maxRows int64, each func(value any) error) error {
+	result, err := c.Execute(ctx, database, statement, maxRows)
+	if err != nil {
+		return err
+	}
+	for _, value := range result.Value {
+		if err := each(value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // do sends one call and returns its answer as canonical Extended JSON.
 func (c *Client) do(ctx context.Context, r request) (json.RawMessage, error) {
 	text, err := r.text()

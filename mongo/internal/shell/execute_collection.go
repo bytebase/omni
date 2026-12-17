@@ -31,6 +31,19 @@ func computeEffectiveLimit(opLimit, maxRows *int64) *int64 {
 
 // executeFind executes a find operation.
 func executeFind(ctx context.Context, client *mongo.Client, database string, op *operation, maxRows *int64) (*Result, error) {
+	var values []any
+	err := streamFind(ctx, client, database, op, maxRows, func(value any) error {
+		values = append(values, value)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Result{Operation: OpFind, Value: values}, nil
+}
+
+// streamFind runs the operation and passes each document to each.
+func streamFind(ctx context.Context, client *mongo.Client, database string, op *operation, maxRows *int64, each func(value any) error) error {
 	collection := client.Database(database).Collection(op.Collection)
 
 	filter := op.Filter
@@ -75,27 +88,11 @@ func executeFind(ctx context.Context, client *mongo.Client, database string, op 
 
 	cursor, err := collection.Find(ctx, filter, opts)
 	if err != nil {
-		return nil, fmt.Errorf("find failed: %w", err)
+		return fmt.Errorf("find failed: %w", err)
 	}
 	defer func() { _ = cursor.Close(ctx) }()
 
-	var values []any
-	for cursor.Next(ctx) {
-		var doc bson.D
-		if err := cursor.Decode(&doc); err != nil {
-			return nil, fmt.Errorf("decode failed: %w", err)
-		}
-		values = append(values, doc)
-	}
-
-	if err := cursor.Err(); err != nil {
-		return nil, fmt.Errorf("cursor error: %w", err)
-	}
-
-	return &Result{
-		Operation: OpFind,
-		Value:     values,
-	}, nil
+	return eachDocument(ctx, cursor, each)
 }
 
 // executeFindOne executes a findOne operation.
@@ -154,6 +151,19 @@ func executeFindOne(ctx context.Context, client *mongo.Client, database string, 
 
 // executeAggregate executes an aggregation pipeline.
 func executeAggregate(ctx context.Context, client *mongo.Client, database string, op *operation) (*Result, error) {
+	var values []any
+	err := streamAggregate(ctx, client, database, op, func(value any) error {
+		values = append(values, value)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Result{Operation: OpAggregate, Value: values}, nil
+}
+
+// streamAggregate runs the operation and passes each document to each.
+func streamAggregate(ctx context.Context, client *mongo.Client, database string, op *operation, each func(value any) error) error {
 	collection := client.Database(database).Collection(op.Collection)
 
 	pipeline := op.Pipeline
@@ -175,27 +185,11 @@ func executeAggregate(ctx context.Context, client *mongo.Client, database string
 
 	cursor, err := collection.Aggregate(ctx, pipeline, opts)
 	if err != nil {
-		return nil, fmt.Errorf("aggregate failed: %w", err)
+		return fmt.Errorf("aggregate failed: %w", err)
 	}
 	defer func() { _ = cursor.Close(ctx) }()
 
-	var values []any
-	for cursor.Next(ctx) {
-		var doc bson.D
-		if err := cursor.Decode(&doc); err != nil {
-			return nil, fmt.Errorf("decode failed: %w", err)
-		}
-		values = append(values, doc)
-	}
-
-	if err := cursor.Err(); err != nil {
-		return nil, fmt.Errorf("cursor error: %w", err)
-	}
-
-	return &Result{
-		Operation: OpAggregate,
-		Value:     values,
-	}, nil
+	return eachDocument(ctx, cursor, each)
 }
 
 // executeGetIndexes executes a db.collection.getIndexes() command.
@@ -319,4 +313,21 @@ func executeDistinct(ctx context.Context, client *mongo.Client, database string,
 		Operation: OpDistinct,
 		Value:     values,
 	}, nil
+}
+
+// eachDocument passes every document of a cursor to each, until one fails.
+func eachDocument(ctx context.Context, cursor *mongo.Cursor, each func(value any) error) error {
+	for cursor.Next(ctx) {
+		var doc bson.D
+		if err := cursor.Decode(&doc); err != nil {
+			return fmt.Errorf("decode failed: %w", err)
+		}
+		if err := each(doc); err != nil {
+			return err
+		}
+	}
+	if err := cursor.Err(); err != nil {
+		return fmt.Errorf("cursor error: %w", err)
+	}
+	return nil
 }
