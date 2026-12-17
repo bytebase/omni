@@ -196,7 +196,7 @@ func analyzeFuncCall(c *Catalog, fc *nodes.FuncCallExpr, scope *analyzerScope) (
 	// remaining value arguments for column validity, then fall back to the
 	// unsupported-expression path so the sequence name is not misread as an
 	// unknown column (1054) or represented as a plain column argument in the IR.
-	if fc.Schema == "" && !fc.SpacedParen && len(fc.Args) >= 1 &&
+	if fc.Schema == "" && !fc.SpacedParen && !fc.NameQuoted && len(fc.Args) >= 1 &&
 		(lower == "nextval" || lower == "lastval" || lower == "setval") {
 		for _, arg := range fc.Args[1:] {
 			if _, err := analyzeExpr(c, arg, scope); err != nil {

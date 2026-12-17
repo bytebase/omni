@@ -247,7 +247,7 @@ func (c *Catalog) validateViewPostAnalysis(sel *nodes.SelectStmt, defaultDB *Dat
 				err = funcErr
 				return false
 			}
-			if x.Schema == "" && !x.SpacedParen && len(x.Args) >= 1 {
+			if x.Schema == "" && !x.SpacedParen && !x.NameQuoted && len(x.Args) >= 1 {
 				switch strings.ToUpper(x.Name) {
 				case "NEXTVAL", "LASTVAL", "SETVAL":
 					if cr, ok := x.Args[0].(*nodes.ColumnRef); ok && !cr.Star && cr.Schema == "" {

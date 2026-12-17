@@ -60,7 +60,7 @@ func catalogRefusal(ctx context.Context, sql string, stmts []statement, snap *ma
 	if strings.HasPrefix(refusal.Message, "You have an error in your SQL syntax; check the manual") {
 		code, ok = review.UnsupportedForm, true
 	}
-	if !ok || uncertainName(refusal, stmts[last.Index].node, c, snap, t.OtherSpecs) || uncheckedForeignKey(refusal, stmts[last.Index], c) || code != review.UnsupportedForm && namesPartial(stmts[last.Index].node, snap) {
+	if !ok || uncertainName(refusal, stmts[last.Index].node, c, snap) || uncheckedForeignKey(refusal, stmts[last.Index], c) || code != review.UnsupportedForm && namesPartial(stmts[last.Index].node, snap) {
 		return nil
 	}
 	if t.LowerCaseTableNames == 0 && namesInTwoCases(stmts[:last.Index+1], schema) {
@@ -95,14 +95,40 @@ func changesSchema(s statement) bool {
 	return true
 }
 
+// losesSettings reports whether a statement sets one of the variables the
+// catalog judges by, or runs under one, to a value that is not written out,
+// such as @OLD_SQL_MODE.
+func losesSettings(s statement) bool {
+	assignments := s.options
+	if set, ok := s.node.(*ast.SetStmt); ok {
+		assignments = set.Assignments
+	}
+	return slices.ContainsFunc(assignments, func(a *ast.Assignment) bool {
+		if a.Column == nil {
+			return false
+		}
+		name := strings.TrimPrefix(strings.ToLower(a.Column.Column), "@@")
+		name = name[strings.LastIndexByte(name, '.')+1:]
+		if name != "sql_mode" && name != "innodb_strict_mode" && name != "foreign_key_checks" {
+			return false
+		}
+		switch x := a.Value.(type) {
+		case *ast.StringLit, *ast.BoolLit, *ast.DefaultExpr, *ast.ColumnRef:
+			return false
+		case *ast.IntLit:
+			return name == "sql_mode" && x.Value != 0 // a number names modes by their bits
+		}
+		return true
+	})
+}
+
 // uncertainName reports whether a refusal rests on a name the sync does not
 // settle: an index a foreign key may have made, which an index of its name
 // replaces (1061); a foreign key's parent the catalog does not hold, which
 // MariaDB answers as it does one that does not match (1005); an engine or
-// full-text parser a plugin may add to the server (1286, 1128); a function of a
-// database the sync does not list (1630); and a relation a statement drops
-// (1051), not one a view's select list names.
-func uncertainName(refusal *catalog.Error, n ast.Node, c *catalog.Catalog, snap *mariadbSnapshot, otherSpecs bool) bool {
+// full-text parser a plugin may add to the server (1286, 1128); and a relation a
+// statement drops (1051), not one a view's select list names.
+func uncertainName(refusal *catalog.Error, n ast.Node, c *catalog.Catalog, snap *mariadbSnapshot) bool {
 	switch refusal.Code {
 	case 1061:
 		message := strings.ToLower(refusal.Message)
@@ -119,8 +145,6 @@ func uncertainName(refusal *catalog.Error, n ast.Node, c *catalog.Catalog, snap 
 		_, create := n.(*ast.CreateViewStmt)
 		_, alter := n.(*ast.AlterViewStmt)
 		return !create && !alter
-	case 1630:
-		return otherSpecs || !strings.Contains(strings.ToLower(refusal.Message), "function "+strings.ToLower(snap.db)+".")
 	case 1286:
 		for engine := range pluginEngines {
 			if strings.Contains(strings.ToLower(refusal.Message), "'"+engine+"'") {
@@ -298,7 +322,6 @@ var catalogCodes = map[int]review.FindingCode{
 	1542: review.UnsupportedForm,
 	1543: review.UnsupportedForm,
 	1551: review.UnsupportedForm,
-	1630: review.UnsupportedForm,
 	1659: review.UnsupportedForm,
 	1701: review.UnsupportedForm,
 	1732: review.UnsupportedForm,

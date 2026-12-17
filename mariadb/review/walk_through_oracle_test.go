@@ -207,6 +207,11 @@ var walkCases = []walkCase{
 	// keys do above; a plain ADD of the name after it fails.
 	{name: "add column if not exists", change: "ALTER TABLE t ADD COLUMN IF NOT EXISTS a int;\nALTER TABLE t ADD IF NOT EXISTS z int, ADD IF NOT EXISTS z int;\nALTER TABLE t ADD z int;\nALTER TABLE t ADD IF NOT EXISTS y int, ADD y int;\nALTER TABLE t ADD y int, ADD IF NOT EXISTS y int;\nALTER TABLE t ADD IF NOT EXISTS (a int, w int);\nALTER TABLE t ADD w int;\nCREATE TABLE x LIKE r;\nALTER TABLE x ADD IF NOT EXISTS id int;\nALTER TABLE x ADD id int;", complete: true},
 	{name: "sequence functions", setup: "CREATE FUNCTION `nextval`(i int) RETURNS int DETERMINISTIC RETURN i;\nCREATE FUNCTION `setval`(i int, j int) RETURNS int DETERMINISTIC RETURN i;\n", change: "CREATE VIEW v1 AS SELECT `nextval`(a) FROM t;\nCREATE VIEW v2 AS SELECT `setval`(a, 1) FROM t;\nCREATE VIEW v3 AS SELECT nextval(a) FROM t;\nCREATE VIEW v4 AS SELECT nextval(t) FROM t;\nCREATE VIEW v5 AS SELECT nextval(sq) FROM t;", complete: true},
+	{name: "quoted functions", setup: "CREATE FUNCTION `polygon`(i int) RETURNS int DETERMINISTIC RETURN i;\nCREATE FUNCTION `now`() RETURNS int DETERMINISTIC RETURN 1;\n", change: "CREATE VIEW v1 AS SELECT `polygon`(1);\nCREATE VIEW v2 AS SELECT polygon(1);\nCREATE TABLE x (a double AS (`rand`()) STORED);\nCREATE TABLE y (a int, CHECK (a > `rand`()));\nCREATE VIEW v3 AS SELECT `now`();", complete: true},
+	{name: "settings from variables", change: "SET @m = 'IGNORE_BAD_TABLE_OPTIONS';\nSET sql_mode = @m;\nALTER TABLE t x = 1;"},
+	{name: "settings of one statement", change: "SET @m = 'IGNORE_BAD_TABLE_OPTIONS';\nSET STATEMENT sql_mode = @m FOR ALTER TABLE t x = 1;"},
+	{name: "settings by number", change: "SET sql_mode = 0;\nALTER TABLE t x = 1;\nSET sql_mode = 1073741824;\nALTER TABLE t x = 1;"},
+	{name: "settings written out", change: "SET @OLD = @@sql_mode, sql_mode = 'IGNORE_BAD_TABLE_OPTIONS';\nALTER TABLE t x = 1;\nSET SESSION sql_mode = 'STRICT_TRANS_TABLES';\nALTER TABLE t y = 1;\nSET sql_mode = DEFAULT;\nALTER TABLE t y = 1;", complete: true},
 }
 
 // walkSystem are the databases the server starts with, which no change of

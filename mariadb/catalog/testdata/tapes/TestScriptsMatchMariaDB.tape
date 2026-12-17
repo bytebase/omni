@@ -4400,6 +4400,44 @@
 < error
 | 1146 42S02 Table 'test.t' doesn't exist
 
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_DOUBLE,_b_INT);_ALTER_TABLE_t_ADD_c_DOUBLE_AS_(`rand`())_STORED;_ALTER_TABLE_t_ADD_CHECK_(a_>_`rand`());_ALTER_TABLE_t_ADD_CHECK_(b_>_`uuid_short`());_ALTER_TABLE_t_ADD_c_DOUBLE_AS_(`version`())_STORED;_ALTER_TABLE_t_ADD_c_DOUBLE_AS_(`connection_id`())_STORED default#1
+> exec
+| CREATE TABLE t (a DOUBLE, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD c DOUBLE AS (`rand`()) STORED
+< error
+| 1901 HY000 Function or expression 'rand()' cannot be used in the GENERATED ALWAYS AS clause of `c`
+> exec
+| ALTER TABLE t ADD CHECK (a > `rand`())
+< error
+| 1901 HY000 Function or expression 'rand()' cannot be used in the CHECK clause of `CONSTRAINT_1`
+> exec
+| ALTER TABLE t ADD CHECK (b > `uuid_short`())
+< error
+| 1901 HY000 Function or expression 'uuid_short()' cannot be used in the CHECK clause of `CONSTRAINT_1`
+> exec
+| ALTER TABLE t ADD c DOUBLE AS (`version`()) STORED
+< error
+| 1901 HY000 Function or expression 'version()' cannot be used in the GENERATED ALWAYS AS clause of `c`
+> exec
+| ALTER TABLE t ADD c DOUBLE AS (`connection_id`()) STORED
+< error
+| 1901 HY000 Function or expression 'connection_id()' cannot be used in the GENERATED ALWAYS AS clause of `c`
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` double DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_GEOMETRY_DEFAULT_'x') default#1
 > exec
 | CREATE TABLE t (a GEOMETRY DEFAULT 'x')
@@ -4831,6 +4869,34 @@
 | CREATE TRIGGER IF NOT EXISTS r BEFORE INSERT ON t FOR EACH ROW FOLLOWS q SET @x = 1
 < error
 | 4031 HY000 Referenced trigger 'q' for the given action time and event type does not exist
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT);_CREATE_VIEW_v1_AS_SELECT_`linestring`(1);_CREATE_VIEW_v1_AS_SELECT_`linestring`(point(0,_0),_point(1,_1))_AS_x;_CREATE_VIEW_v2_AS_SELECT_`now`()_AS_x default#1
+> exec
+| CREATE TABLE t (a INT)
+< ok 0 0
+> exec
+| CREATE VIEW v1 AS SELECT `linestring`(1)
+< error
+| 4079 HY000 Illegal parameter data type int for operation 'linestring'
+> exec
+| CREATE VIEW v1 AS SELECT `linestring`(point(0, 0), point(1, 1)) AS x
+< ok 0 0
+> exec
+| CREATE VIEW v2 AS SELECT `now`() AS x
+< error
+| 1630 42000 FUNCTION test.now does not exist. Check the 'Function Name Parsing and Resolution' section in the Reference Manual
 > query
 | SHOW CREATE TABLE t
 < result

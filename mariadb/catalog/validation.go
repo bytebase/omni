@@ -364,7 +364,7 @@ func sequenceArgColumnRefs(expr nodes.ExprNode) map[*nodes.ColumnRef]bool {
 	}
 	nodes.Inspect(expr, func(n nodes.Node) bool {
 		fc, ok := n.(*nodes.FuncCallExpr)
-		if !ok || fc.Schema != "" || len(fc.Args) == 0 {
+		if !ok || fc.Schema != "" || fc.NameQuoted || len(fc.Args) == 0 {
 			return true
 		}
 		switch strings.ToUpper(fc.Name) {
@@ -869,10 +869,10 @@ func checkAutoIncrementInCheckExpr(tbl *Table, expr nodes.ExprNode) error {
 // CURRENT_DATE is 'curdate()', and LOCALTIMESTAMP() and SYSDATE() keep their
 // own names.
 func nondeterministicFuncName(fn *nodes.FuncCallExpr) string {
-	if fn.Schema != "" || fn.NameQuoted {
+	lower := strings.ToLower(fn.Name)
+	if fn.Schema != "" || !isMariaDBBuiltinFunction(lower, fn.NameQuoted) {
 		return ""
 	}
-	lower := strings.ToLower(fn.Name)
 	switch lower {
 	case "now", "current_timestamp":
 		return "current_timestamp"

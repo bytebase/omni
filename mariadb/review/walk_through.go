@@ -49,11 +49,12 @@ func walkThrough(ctx context.Context, sql string, stmts []statement, t review.Ta
 	// The walk ends at a statement whose effect it cannot follow, such as a
 	// CALL, which the catalog does not follow either. The catalog also ends
 	// where a trigger or stored function may have made a temporary table, which
-	// could hide any other. What either refuses of that statement it refuses
-	// before it runs.
-	end := 0
+	// could hide any other, and where a setting is no longer known. What either
+	// refuses of that statement it refuses before it runs.
+	end, settingsLost := 0, false
 	v, err := walk.Run(ctx, len(stmts), snap, func(i int, l *walk.Ledger) *walk.Step {
-		if !w.temporaryLost {
+		settingsLost = settingsLost || losesSettings(stmts[i])
+		if !w.temporaryLost && !settingsLost {
 			end = i + 1
 		}
 		return w.lower(i, l)

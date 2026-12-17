@@ -66,6 +66,7 @@ uncompress uncompressed_length unhex unix_timestamp updatexml upper uuid uuid_sh
 uuid_v4 uuid_v7 vec_distance vec_distance_cosine vec_distance_euclidean vec_fromtext
 vec_totext version week weekday weekofyear within wsrep_last_seen_gtid
 wsrep_last_written_gtid wsrep_sync_wait_upto_gtid x y yearweek
+geometrycollection linestring multilinestring multipoint multipolygon polygon
 `) {
 		m[name] = true
 	}
@@ -83,11 +84,11 @@ var mariadbGrammarBuiltinFunctions = func() map[string]bool {
 adddate ascii avg binary bit_and bit_or bit_xor cast char character charset column_add
 column_create column_delete column_get convert count cume_dist curdate current_date
 current_role current_time current_timestamp current_user curtime date date_add date_sub
-day default dense_rank extract first_value geomcollection geometrycollection get_format
+day default dense_rank extract first_value geomcollection get_format
 group_concat hour if insert interval json_arrayagg json_objectagg lag last_value lastval
-lead left linestring localtime localtimestamp match max median mid min minute month
-multilinestring multipoint multipolygon nextval now nth_value ntile percent_rank
-percentile_cont percentile_disc point polygon position rank repeat replace right row
+lead left localtime localtimestamp match max median mid min minute month
+nextval now nth_value ntile percent_rank
+percentile_cont percentile_disc point position rank repeat replace right row
 row_number rownum second session_user setval std stddev stddev_pop stddev_samp subdate
 substr substring sum sysdate system_user time timestamp timestampadd timestampdiff trim
 trim_both trim_from trim_leading trim_oracle trim_trailing truncate user utc_date utc_time
