@@ -19,6 +19,7 @@ import (
 	"github.com/bytebase/omni/review"
 	"github.com/bytebase/omni/review/walk"
 	"github.com/bytebase/omni/review/walk/walktest"
+	"github.com/bytebase/omni/tidb/driver"
 	"github.com/bytebase/omni/tidb/internal/testcontainer"
 	"github.com/bytebase/omni/tidb/parser"
 )
@@ -337,6 +338,9 @@ type tidbEngine struct {
 	// reported is the statement of the finding Report returned last, which
 	// walktest passes to Codes next.
 	reported string
+	// answer is the server's error for the statement Exec ran last, as a
+	// replay's finding words it, or "".
+	answer string
 }
 
 // RejectsPartially marks TiDB as a server that may change the database in
@@ -349,11 +353,13 @@ func (e *tidbEngine) Statements(change string) []string { return splitWalk(chang
 
 func (e *tidbEngine) Exec(t testing.TB, stmt string) walktest.Outcome {
 	t.Helper()
+	e.answer = ""
 	if _, err := e.session.ExecContext(context.Background(), stmt); err != nil {
 		var me *gomysql.MySQLError
 		if !errors.As(err, &me) {
 			t.Fatalf("%s: %v", stmt, err)
 		}
+		e.answer = fmt.Sprintf("TiDB refuses this statement: %s (error %d).", me.Message, me.Number)
 		return walktest.Outcome{Code: strconv.Itoa(int(me.Number)), Message: me.Message}
 	}
 	return walktest.Outcome{}
@@ -386,6 +392,11 @@ func (e *tidbEngine) Report(t testing.TB, change string) *walktest.Finding {
 	e.reported = ""
 	if stmts := e.Statements(change); out != nil && out.Statement < len(stmts) {
 		e.reported = stmts[out.Statement]
+		// A replay's finding reads as the server's own error.
+		_, code, replayed := strings.Cut(out.Message, " (error ")
+		if replayed && out.Statement == len(stmts)-1 && strings.HasSuffix(e.answer, " (error "+code) && out.Message != e.answer {
+			t.Errorf("%s:\nreported %s\nserver   %s", e.reported, out.Message, e.answer)
+		}
 	}
 	return out
 }
@@ -403,77 +414,14 @@ func (e *tidbEngine) Violation(t testing.TB, change string) *walk.Violation {
 	return v
 }
 
-// walkCodes maps a finding's message to the TiDB errors it stands for.
-// 8200 is TiDB's "Unsupported operate same column" and its kin. Where one
-// text stands for several statements' errors, the statement it is on
-// (leads) tells them apart: DROP TABLE and TRUNCATE refuse a view as a
-// missing table.
+// walkCodes maps a finding of the walk's to the TiDB errors it stands for.
+// Where one text stands for several statements' errors, the statement it is on
+// (leads) tells them apart: DROP TABLE and TRUNCATE refuse a view as a missing
+// table.
 var walkCodes = []struct {
 	match func(m, stmt string) bool
 	codes []string
 }{
-	// The shape and foreign key checks (walk_table_shape.go, walk_fk.go,
-	// walk_columns.go), first: their texts begin as others' do.
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.HasSuffix(m, " so a foreign key can't set it to `NULL`.")
-	}, []string{"1830"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Referenced column ") }, []string{"3734"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "No index of ") && strings.HasSuffix(m, " starts with the columns a foreign key references there.")
-	}, []string{"1822"}},
-	{func(m, stmt string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.Contains(m, " is referenced by foreign key ") && leads(stmt, "TRUNCATE")
-	}, []string{"1701"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.Contains(m, " is referenced by foreign key ")
-	}, []string{"3730"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " is in foreign key ") && strings.HasSuffix(m, ", and can't be dropped.")
-	}, []string{"1828", "8200"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " is referenced by foreign key ") && strings.HasSuffix(m, ", and can't be dropped.")
-	}, []string{"1829", "8200"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Index ") && strings.HasSuffix(m, ", and no other index does.")
-	}, []string{"1553"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Check constraint ") && strings.HasSuffix(m, ", which can't be dropped or renamed.")
-	}, []string{"3959"}},
-	{func(m, _ string) bool {
-		return (strings.HasPrefix(m, "Foreign key ") || strings.HasPrefix(m, "A foreign key ")) && strings.HasSuffix(m, ", types that don't match.")
-	}, []string{"3780"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB can't drop column ") && strings.Contains(m, ", which is in the primary key of ")
-	}, []string{"8200", "3855"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB can't drop column ") || strings.HasPrefix(m, "TiDB can't change primary key column ") ||
-			strings.HasPrefix(m, "TiDB can't change column ") && strings.Contains(m, ", which rewrites its data, in partitioned table ")
-	}, []string{"8200"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "TiDB can't move `AUTO_ID_CACHE` ") }, []string{"1105"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB can't drop the primary key of ") || strings.HasPrefix(m, "TiDB can't set `SHARD_ROW_ID_BITS` on ")
-	}, []string{"8200"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "TTL column ") }, []string{"8148"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, " can't be invisible.") }, []string{"3522"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB can't change whether generated column ") || strings.HasPrefix(m, "TiDB can't change the expression of generated column ")
-	}, []string{"3106"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " is read by generated column ")
-	}, []string{"3108"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Every unique key of ") }, []string{"1503", "8264"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "TiDB can't add an index or a constraint with ") }, []string{"1846"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Collation ") && strings.Contains(m, " isn't one of character set ")
-	}, []string{"1253"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Generated column ") && strings.HasSuffix(m, ", whose value isn't deterministic.")
-	}, []string{"3102", "3106"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "An expression index can't call ")
-	}, []string{"3758"}},
-	{func(m, _ string) bool { return strings.Contains(m, " reads a JSON document or a string, and column ") }, []string{"3146"}},
-	{func(m, _ string) bool { return m == "`APPROX_PERCENTILE` takes 2 arguments." }, []string{"1105"}},
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "Temporary table ") && strings.HasSuffix(m, " already exists.")
 	}, []string{"1050"}},
@@ -482,17 +430,15 @@ var walkCodes = []struct {
 		return strings.HasPrefix(m, "Referenced table ") || strings.HasSuffix(m, ", not a table a foreign key can reference.")
 	}, []string{"1824", "3734", "3780"}},
 	{func(m, _ string) bool {
-		return saysTwice(m, "foreign key", "declares", "adds") || strings.HasPrefix(m, "Foreign key ") && strings.Contains(m, " already exists in ")
+		return strings.HasPrefix(m, "Foreign key ") && strings.Contains(m, " already exists in ")
 	}, []string{"1826"}},
+	{func(m, _ string) bool { return strings.HasPrefix(m, "Foreign key ") }, []string{"1091"}},
 	{func(m, _ string) bool { return strings.HasPrefix(m, "TiDB doesn't accept `RENAME TABLE` of view ") }, []string{"1450"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Foreign key ") || saysTwice(m, "foreign key", "drops")
-	}, []string{"1091"}},
 	{func(m, _ string) bool {
 		return (strings.HasPrefix(m, "Table ") || strings.HasPrefix(m, "View ") || strings.HasPrefix(m, "Sequence ")) && strings.HasSuffix(m, " already exists.") ||
 			strings.HasPrefix(m, "The name ") && strings.HasSuffix(m, " is already taken.")
 	}, []string{"1050"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, " already has a primary key.") }, []string{"1068", "8200"}},
+	{func(m, _ string) bool { return strings.HasSuffix(m, " already has a primary key.") }, []string{"1068"}},
 	{func(m, _ string) bool { return strings.HasSuffix(m, " has no primary key.") }, []string{"1091"}},
 	{func(m, stmt string) bool {
 		return strings.HasSuffix(m, ", not a table.") && leads(stmt, "DROP TABLE", "DROP TABLES", "TRUNCATE")
@@ -501,7 +447,6 @@ var walkCodes = []struct {
 		return (strings.HasPrefix(m, "Table ") || strings.HasPrefix(m, "`")) && strings.HasSuffix(m, " doesn't exist.")
 	}, []string{"1146", "1051"}},
 	{func(m, _ string) bool { return strings.HasPrefix(m, "View ") }, []string{"1051"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, " has conflicting options.") }, []string{"4136"}},
 	{func(m, _ string) bool { return strings.HasPrefix(m, "Sequence ") }, []string{"4139", "1146"}},
 	{func(m, _ string) bool { return saysWrongKind(m) }, []string{"1347"}},
 	{func(m, _ string) bool {
@@ -510,194 +455,32 @@ var walkCodes = []struct {
 	{func(m, _ string) bool { return strings.HasPrefix(m, "Database ") }, []string{"1049", "1008", "1025"}},
 	{func(m, _ string) bool { return strings.HasPrefix(m, "No database is selected for ") }, []string{"1046"}},
 	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " is read by the partitioning of ")
-	}, []string{"3855"}},
+		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " already exists in ")
+	}, []string{"1060"}},
+	{func(m, _ string) bool { return strings.HasPrefix(m, "Column ") }, []string{"1054", "1091"}},
 	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Column ") && strings.Contains(m, " already exists in ") || saysTwice(m, "column", "declares", "adds", "drops")
-	}, []string{"1060", "1091", "8200"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Column ") }, []string{"1054", "1091", "1072", "1488"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Index ") && strings.Contains(m, " already exists in ") || saysTwice(m, "index", "declares", "adds")
-	}, []string{"1061", "8200"}},
-	{func(m, _ string) bool { return m == reservedPrimary }, []string{"1280"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Index ") || saysTwice(m, "index", "drops") || m == "This statement drops the primary key twice."
-	}, []string{"1091", "1176", "8200", "8109", "1505"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't accept `RENAME TO` with other changes ")
-	}, []string{"8200"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't support `HISTORY` partitions.") ||
-			strings.HasPrefix(m, "TiDB doesn't support `CURRENT` partitions.")
-	}, []string{"4113", "1480", "1505"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB can't exchange a partition of ")
-	}, []string{"1732", "1505"}},
-	{func(m, _ string) bool {
-		return saysTwice(m, "partition", "declares") || saysTwice(m, "subpartition", "declares")
-	}, []string{"1517", "1479", "1505"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.HasSuffix(m, " is not partitioned.")
-	}, []string{"1505", "1105"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "TiDB can't cache ") }, []string{"8242"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "`COALESCE PARTITION` works only on ") }, []string{"1509"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "`REORGANIZE PARTITION` of ") || strings.HasPrefix(m, "TiDB can't change the character set of ")
-	}, []string{"8200"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Each partition of ") }, []string{"1492"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Partition ") && strings.Contains(m, " needs `VALUES ")
-	}, []string{"1479"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Partition ") && strings.Contains(m, " can't use `VALUES ")
-	}, []string{"1480"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Partition ") && strings.Contains(m, " can't have more than one ")
-	}, []string{"1657"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Partition ") && strings.Contains(m, " already exists in ")
-	}, []string{"1517"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Partition ") && strings.Contains(m, " can't use `VALUES` with ")
-	}, []string{"1480"}},
-	{func(m, stmt string) bool {
-		return strings.HasPrefix(m, "Partition ") && strings.Contains(m, " doesn't exist in ") && strings.Contains(strings.ToUpper(stmt), "DROP PARTITION")
-	}, []string{"1507"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Partition ") && strings.Contains(m, " doesn't exist in ")
-	}, []string{"1735"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "Partition column ") }, []string{"1659"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "This statement removes every partition of ") }, []string{"1508"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "`DROP PARTITION` works only on ") }, []string{"1512"}},
-	{func(m, _ string) bool { return m == "`COALESCE PARTITION` must remove at least one partition." }, []string{"1515"}},
-	{func(m, _ string) bool { return m == "`MAXVALUE` can only bound the last partition." }, []string{"1481"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Each partition's `VALUES LESS THAN` bound must be greater ")
-	}, []string{"1493"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "The partitions' `VALUES IN` name ") }, []string{"1495"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't support a foreign key on partitioned table ")
-	}, []string{"1506"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Table ") && strings.HasSuffix(m, " column to rebase.")
-	}, []string{"8216"}},
-	{func(m, _ string) bool { return m == "A view's query can't read a variable." }, []string{"1351", "1350"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "A view's query can't hold a parameter marker ") }, []string{"1149"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, "()` needs at least one argument.") }, []string{"1582"}},
-	{func(m, _ string) bool { return m == "`USER()` takes no argument." }, []string{"1582"}},
-	{func(m, _ string) bool { return m == "A `ROWS` window frame counts whole rows, not a fraction." }, []string{"3586"}},
-	{func(m, _ string) bool { return strings.HasSuffix(m, " takes a constant, not a column, as its count.") }, []string{"1210"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Window ") && strings.Contains(m, " isn't defined in the query's ")
-	}, []string{"3579", "1210"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Window ") && strings.HasSuffix(m, " is defined twice.")
-	}, []string{"3591"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "A window frame can't start at ") }, []string{"3584"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "A window frame can't end ")
-	}, []string{"3585"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "A `ROWS` window frame can't take an `INTERVAL` bound.")
-	}, []string{"3596", "3585"}},
-	{func(m, _ string) bool { return saysTwice(m, "view column", "names") }, []string{"1060"}},
-	{func(m, _ string) bool { return m == "TiDB doesn't support `MATCH ... AGAINST`." }, []string{"1105"}},
-	{func(m, _ string) bool {
-		return m == "TiDB doesn't support a `GROUPS` window frame." ||
-			m == "TiDB doesn't support `CAST(... AS ... ARRAY)` outside an index."
-	}, []string{"1235"}},
-	{func(m, _ string) bool {
-		return strings.HasSuffix(m, " literal.") && strings.Contains(m, "` isn't a valid ")
-	}, []string{"1292"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Function ") && strings.HasSuffix(m, " has no stored functions.")
-	}, []string{"1305"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "A select item can't be a row of ") }, []string{"1241"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't support `CREATE TABLE ... SELECT`.") ||
-			strings.HasPrefix(m, "TiDB doesn't support `CONVERT TO CHARSET DEFAULT`.") ||
-			strings.HasPrefix(m, "TiDB doesn't support partition option ") ||
-			strings.HasPrefix(m, "TiDB doesn't support column indexes on view ") ||
-			strings.HasPrefix(m, "`FOREIGN KEY` can't reference a functional expression.")
-	}, []string{"1105"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't support table option `UNION`.")
-	}, []string{"8232"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't support table option `INSERT_METHOD`.")
-	}, []string{"8233"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't recognize storage engine ")
-	}, []string{"1286"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't recognize `AFFINITY` value ")
-	}, []string{"8266"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB requires `ATTRIBUTES` entries ")
-	}, []string{"8237"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't support adding column ") && strings.HasSuffix(m, " with `AUTO_RANDOM`.")
-	}, []string{"8216"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't support a `STORED` generated column ")
-	}, []string{"3106"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't support a sequence default ")
-	}, []string{"8230"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't support ") ||
-			strings.HasPrefix(m, "TiDB requires `FIRST` and `LAST` partitions ")
-	}, []string{"8200"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't recognize character set ")
-	}, []string{"1115"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "TiDB doesn't allow ") && strings.HasSuffix(m, " in a column `DEFAULT` expression.")
-	}, []string{"3770"}},
-	{func(m, _ string) bool {
-		return strings.HasSuffix(m, " has an invalid default value for its type.")
-	}, []string{"1067"}},
-	{func(m, _ string) bool {
-		return strings.HasSuffix(m, " has an invalid `ON UPDATE` clause for its type.")
-	}, []string{"1294"}},
-	{func(m, _ string) bool {
-		return strings.Contains(m, " declares duplicate ENUM value ") || strings.Contains(m, " declares duplicate SET value ")
-	}, []string{"1291"}},
-	{func(m, _ string) bool {
-		return m == "`CREATE TABLE` must define at least one column."
-	}, []string{"1113"}},
-	{func(m, _ string) bool {
-		return m == "`CREATE VIEW` expands `*` with no table to read from."
-	}, []string{"1051"}},
-	{func(m, _ string) bool {
-		return m == "`FOREIGN KEY` must name the referenced columns." || m == "`FOREIGN KEY` must reference as many columns as it holds."
-	}, []string{"1239"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "An expression index can't be a lone column") }, []string{"3762"}},
-	{func(m, _ string) bool { return m == "A primary key can't hold an expression." }, []string{"3756"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Generated column ") && strings.Contains(m, " can't read `AUTO_INCREMENT` column ")
-	}, []string{"3109"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Generated column ") && strings.HasSuffix(m, ", which is defined after it.")
-	}, []string{"3107"}},
-	{func(m, _ string) bool { return strings.HasPrefix(m, "TiDB doesn't recognize collation ") }, []string{"1273"}},
-	{func(m, _ string) bool {
-		return strings.HasPrefix(m, "Partition bound expression can't reference column ")
-	}, []string{"1054", "1480", "1505"}},
+		return strings.HasPrefix(m, "Index ") && strings.Contains(m, " already exists in ")
+	}, []string{"1061"}},
+	{func(m, _ string) bool { return strings.HasPrefix(m, "Index ") }, []string{"1091", "1176", "8109"}},
 	{func(m, _ string) bool {
 		return strings.HasPrefix(m, "The name ") && strings.HasSuffix(m, "'s 64-character limit.")
 	}, []string{"1059"}},
 }
 
-// saysTwice reports whether a message says the statement names kind
-// twice, by one of verbs.
-func saysTwice(m, kind string, verbs ...string) bool {
-	for _, v := range verbs {
-		if strings.HasPrefix(m, "This statement "+v+" "+kind+" ") && strings.HasSuffix(m, " twice.") {
-			return true
+// catalogError matches a finding of the catalog's.
+var catalogError = regexp.MustCompile(`(?s)^TiDB refuses this statement: .* \(error (\d+)\)\.$`)
+
+// walkErrors returns the TiDB errors a finding on stmt stands for.
+func walkErrors(message, stmt string) []string {
+	if m := catalogError.FindStringSubmatch(message); m != nil {
+		return m[1:]
+	}
+	for _, c := range walkCodes {
+		if c.match(message, stmt) {
+			return c.codes
 		}
 	}
-	return false
+	return nil
 }
 
 // saysWrongKind reports whether a message says a relation is of another
@@ -723,14 +506,7 @@ func leads(stmt string, phrases ...string) bool {
 	return false
 }
 
-func (e *tidbEngine) Codes(message string) []string {
-	for _, c := range walkCodes {
-		if c.match(message, e.reported) {
-			return c.codes
-		}
-	}
-	return nil
-}
+func (e *tidbEngine) Codes(message string) []string { return walkErrors(message, e.reported) }
 
 // tidbInventory lists every object a change may make in a user database,
 // one to a line: its space, database, table, name, and kind, separated by
@@ -875,136 +651,14 @@ func (e *tidbEngine) Same(claimed, stored walk.Key) bool {
 	})
 }
 
-// walkSync reads shop as Bytebase's TiDB sync does, query for query, in
-// the parts WalkThrough reads: indexes from TIDB_INDEXES; columns; views
-// from VIEWS; foreign keys from REFERENTIAL_CONSTRAINTS joined to
-// KEY_COLUMN_USAGE; check constraints from CHECK_CONSTRAINTS joined to
-// TABLE_CONSTRAINTS; sequences from SEQUENCES; and from TABLES the BASE
-// TABLE rows as tables and the VIEW rows VIEWS lists as views, passing
-// over the others, a sequence's included. A sync that lists less than the
-// server holds then shows in the oracle as a false finding.
-//
-// bytebase: backend/plugin/db/tidb/sync.go — SyncDBSchema,
-// getForeignKeyList, getCheckConstraintList, getSequenceList
+// walkSync reads shop as Bytebase's sync does.
 func walkSync(t *testing.T, db *sql.DB) *metadata.DatabaseSchemaMetadata {
 	t.Helper()
-	ctx := context.Background()
-	conn, err := db.Conn(ctx)
+	schema, err := driver.OpenDB(db, "shop").SyncDatabase(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
-	query := func(q string, scan func(*sql.Rows) error) {
-		t.Helper()
-		rows, err := conn.QueryContext(ctx, q, "shop")
-		if err != nil {
-			t.Fatalf("%s: %v", q, err)
-		}
-		defer rows.Close()
-		for rows.Next() {
-			if err := scan(rows); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if err := rows.Err(); err != nil {
-			t.Fatal(err)
-		}
-	}
-	indexes := make(map[string]map[string]*metadata.IndexMetadata)
-	query("SELECT TABLE_NAME, KEY_NAME, NON_UNIQUE FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ?", func(r *sql.Rows) error {
-		var table, key string
-		var nonUnique bool
-		if err := r.Scan(&table, &key, &nonUnique); err != nil {
-			return err
-		}
-		if indexes[table] == nil {
-			indexes[table] = make(map[string]*metadata.IndexMetadata)
-		}
-		if indexes[table][key] == nil {
-			indexes[table][key] = &metadata.IndexMetadata{Name: key, Unique: !nonUnique, Primary: key == "PRIMARY"}
-		}
-		return nil
-	})
-	columns := make(map[string][]*metadata.ColumnMetadata)
-	query("SELECT TABLE_NAME, IFNULL(COLUMN_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION", func(r *sql.Rows) error {
-		var table, column string
-		if err := r.Scan(&table, &column); err != nil {
-			return err
-		}
-		columns[table] = append(columns[table], &metadata.ColumnMetadata{Name: column})
-		return nil
-	})
-	views := make(map[string]bool)
-	query("SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ?", func(r *sql.Rows) error {
-		var name string
-		if err := r.Scan(&name); err != nil {
-			return err
-		}
-		views[name] = true
-		return nil
-	})
-	foreignKeys := make(map[string][]*metadata.ForeignKeyMetadata)
-	query(`SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, fks.REFERENCED_TABLE_NAME
-		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
-			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
-			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA
-				AND fks.TABLE_NAME = kcu.TABLE_NAME
-				AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
-		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
-		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION`, func(r *sql.Rows) error {
-		var table, name, ref string
-		if err := r.Scan(&table, &name, &ref); err != nil {
-			return err
-		}
-		// One row per column: a key of several columns is one foreign key.
-		if fks := foreignKeys[table]; len(fks) == 0 || fks[len(fks)-1].Name != name {
-			foreignKeys[table] = append(fks, &metadata.ForeignKeyMetadata{Name: name, ReferencedTable: ref})
-		}
-		return nil
-	})
-	checks := make(map[string][]*metadata.CheckConstraintMetadata)
-	query(`SELECT tc.TABLE_NAME, cc.CONSTRAINT_NAME
-		FROM information_schema.CHECK_CONSTRAINTS cc
-			JOIN information_schema.TABLE_CONSTRAINTS tc
-				ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
-				AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
-		WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ? AND cc.CONSTRAINT_SCHEMA = tc.TABLE_SCHEMA`, func(r *sql.Rows) error {
-		var table, name string
-		if err := r.Scan(&table, &name); err != nil {
-			return err
-		}
-		checks[table] = append(checks[table], &metadata.CheckConstraintMetadata{Name: name})
-		return nil
-	})
-	s := &metadata.SchemaMetadata{}
-	query("SELECT SEQUENCE_NAME FROM information_schema.SEQUENCES WHERE SEQUENCE_SCHEMA = ? ORDER BY SEQUENCE_NAME", func(r *sql.Rows) error {
-		var name string
-		if err := r.Scan(&name); err != nil {
-			return err
-		}
-		s.Sequences = append(s.Sequences, &metadata.SequenceMetadata{Name: name})
-		return nil
-	})
-	query("SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TIDB_PK_TYPE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME", func(r *sql.Rows) error {
-		var name, kind, engine, pkType string
-		if err := r.Scan(&name, &kind, &engine, &pkType); err != nil {
-			return err
-		}
-		switch kind {
-		case "BASE TABLE":
-			table := &metadata.TableMetadata{Name: name, Columns: columns[name], ForeignKeys: foreignKeys[name], CheckConstraints: checks[name], Engine: engine, PrimaryKeyType: pkType}
-			for _, key := range slices.Sorted(maps.Keys(indexes[name])) {
-				table.Indexes = append(table.Indexes, indexes[name][key])
-			}
-			s.Tables = append(s.Tables, table)
-		case "VIEW":
-			if views[name] {
-				s.Views = append(s.Views, &metadata.ViewMetadata{Name: name})
-			}
-		}
-		return nil
-	})
-	return &metadata.DatabaseSchemaMetadata{Name: "shop", Schemas: []*metadata.SchemaMetadata{s}}
+	return schema
 }
 
 // The sweep's size and seed. They are fixed because the sweep's tape holds

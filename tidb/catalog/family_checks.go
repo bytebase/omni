@@ -23,41 +23,6 @@ func columnInAnyIndex(tbl *Table, name string) bool {
 	return false
 }
 
-// checkMultiCmdGenerated holds the commands of an ALTER TABLE to the
-// generated-column rules TiDB judges on the table the statement began with,
-// before any command runs: an ADD COLUMN of a STORED generated column is 3106
-// ahead of a key the statement adds over it (ADD COLUMN g ... STORED, ADD
-// INDEX idx_g (g)), and a DROP COLUMN of a column a generated column reads is
-// 3108 even when the statement drops that generated column too (DROP COLUMN
-// full_name, DROP COLUMN name_len, DROP COLUMN first_name).
-func checkMultiCmdGenerated(tbl *Table, cmds []*nodes.AlterTableCmd) error {
-	for _, cmd := range cmds {
-		if cmd == nil || cmd.Type != nodes.ATAddColumn {
-			continue
-		}
-		defs := cmd.Columns
-		if cmd.Column != nil {
-			defs = append([]*nodes.ColumnDef{cmd.Column}, defs...)
-		}
-		for _, def := range defs {
-			if def != nil && def.Generated != nil && def.Generated.Stored {
-				return errAlterStoredGeneratedColumn()
-			}
-		}
-	}
-	for _, cmd := range cmds {
-		if cmd == nil || cmd.Type != nodes.ATDropColumn || tbl.GetColumn(cmd.Name) == nil {
-			continue
-		}
-		for _, gc := range tbl.Columns {
-			if gc.Generated != nil && !strings.EqualFold(gc.Name, cmd.Name) && generatedExprReferencesColumn(gc.Generated.Expr, cmd.Name) {
-				return errDependentByGeneratedColumn(cmd.Name, gc.Name, tbl.Name)
-			}
-		}
-	}
-	return nil
-}
-
 // validateCheckConstraint holds a CHECK a statement adds to what v8.5.5 takes:
 // a name no CHECK of the schema holds (3822: CHECK constraint names are the
 // schema's, so CREATE TABLE chk3 (..., CONSTRAINT chk_age CHECK (a > 0)) beside
@@ -117,28 +82,6 @@ func errDupCheckName(name string) error {
 	return &Error{Code: 3822, SQLState: "HY000", Message: fmt.Sprintf("Duplicate check constraint name '%s'.", name)}
 }
 
-// checkFunctionalKeyColumns refuses an expression key part that names a
-// column the table does not have: 1054 in 'expression'.
-func checkFunctionalKeyColumns(tbl *Table, parts []*nodes.IndexColumn) error {
-	for _, ic := range parts {
-		if ic == nil || !ic.Functional {
-			continue
-		}
-		var missing string
-		nodes.Inspect(ic.Expr, func(n nodes.Node) bool {
-			if ref, ok := n.(*nodes.ColumnRef); ok && missing == "" && ref.Column != "" && tbl.GetColumn(ref.Column) == nil {
-				missing = ref.Column
-			}
-			return missing == ""
-		})
-		if missing != "" {
-			return &Error{Code: ErrNoSuchColumn, SQLState: sqlState(ErrNoSuchColumn),
-				Message: fmt.Sprintf("Unknown column '%s' in 'expression'", missing)}
-		}
-	}
-	return nil
-}
-
 // checkGeneratedColumnOrder refuses a CREATE TABLE's generated column that
 // reads a generated column defined after it (3107) or an AUTO_INCREMENT
 // column (3109), as v8.5.5 does (gc3, gc4). It reads the column references of
@@ -196,6 +139,10 @@ func (c *Catalog) checkColumnLength(colDef *nodes.ColumnDef, charset string) err
 			Message: fmt.Sprintf("Column length too big for column '%s' (max = %d); use BLOB or TEXT instead", colDef.Name, max)}
 	}
 	switch strings.ToLower(dt.Name) {
+	case "bit":
+		if dt.Length > 64 {
+			return &Error{Code: 1439, SQLState: "42000", Message: fmt.Sprintf("Display width out of range for column '%s' (max = 64)", colDef.Name)}
+		}
 	case "char", "character":
 		if dt.Length > 255 {
 			return tooLong(255)

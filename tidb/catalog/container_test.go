@@ -104,7 +104,7 @@ func resetServer(ctx context.Context, db *sql.DB) error {
 	}
 	// TestSimulation's features@check fixture turns the global CHECK switch
 	// on; every test starts from the server's default, off.
-	return resetExec(ctr, "SET GLOBAL tidb_enable_check_constraint = OFF", "CREATE DATABASE IF NOT EXISTS test")
+	return resetExec(ctr, "SET GLOBAL tidb_enable_check_constraint = OFF", "SET GLOBAL foreign_key_checks = ON", "CREATE DATABASE IF NOT EXISTS test")
 }
 
 func resetExec(ctr *mysqlContainer, stmts ...string) error {

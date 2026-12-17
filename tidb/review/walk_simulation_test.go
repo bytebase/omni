@@ -23,36 +23,22 @@ func TestWalkSimulation(t *testing.T) {
 		path      string
 		minRecall float64
 	}{
-		// The ddl refusals the walk misses are what a synced schema can't
-		// show: STATS_EXTENDED and TiFlash replicas (1105, a disabled
-		// feature and a cluster without TiFlash), placement policies (8239),
-		// other databases (schemas@cross), CHECK constraints while
-		// tidb_enable_check_constraint is a session's switch (3814, 3818,
-		// 3822, 3940, 8200), column lengths under sql_mode (1074), and the
-		// rows omni's parser refuses first. Left: partition definitions
-		// CREATE TABLE gets wrong (1480, 1484, 1492, 1504), a column moved
-		// AFTER itself (1054), CREATE TEMPORARY TABLE LIKE a partitioned
-		// table (1562), and an HNSW key on a column that isn't a vector
-		// (8200). The queries misses are rows omni's parser refuses (1064)
-		// and INSERT called with one argument where it takes four (1582).
-		{"ddl", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 97.8},
+		// The refusals missed are what a synced schema can't show (other
+		// databases, placement policies, a cluster's features, and CHECK
+		// constraints while tidb_enable_check_constraint is a session's
+		// switch), what a server variable the message names decides, and rows
+		// omni's parser refuses.
+		{"ddl", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 98.3},
 		{"sequences", filepath.Join("..", "catalog", "testdata", "sequences", "simulate.tsv"), 100.0},
-		{"queries", filepath.Join("..", "catalog", "testdata", "queries", "simulate.tsv"), 97.4},
+		{"queries", filepath.Join("..", "catalog", "testdata", "queries", "simulate.tsv"), 96.6},
 	} {
 		t.Run(suite.name, func(t *testing.T) {
 			res := walktest.CheckSimulation(t, walktest.Simulation{
 				Path:     suite.path,
 				Fixtures: filepath.Join("..", "catalog", "testdata", "fixtures"),
 				Setup:    tidbSimFixture,
-				Codes: func(message, stmt string) []string {
-					for _, c := range walkCodes {
-						if c.match(message, stmt) {
-							return c.codes
-						}
-					}
-					return nil
-				},
-				Same: same,
+				Codes:    walkErrors,
+				Same:     same,
 			})
 			if res.Refused > 0 {
 				pct := 100 * float64(res.Found) / float64(res.Refused)

@@ -325,14 +325,17 @@ type AlterTableCmd struct {
 	OldColumnSchema string // CHANGE: the schema written before the old name
 	OldColumnTable  string // CHANGE: the table written before the old name
 	Loc
-	Type           AlterTableCmdType
-	Name           string       // column/constraint/index name
-	NewName        string       // for RENAME operations
-	Column         *ColumnDef   // for ADD/MODIFY/CHANGE COLUMN
-	Columns        []*ColumnDef // for ADD (col1, col2, ...) multi-column form
-	Constraint     *Constraint  // for ADD CONSTRAINT
-	Option         *TableOption // for table options
-	DefaultExpr    ExprNode     // for ALTER COLUMN SET DEFAULT expr
+	Type       AlterTableCmdType
+	Name       string       // column/constraint/index name
+	NewName    string       // for RENAME operations
+	Column     *ColumnDef   // for ADD/MODIFY/CHANGE COLUMN
+	Columns    []*ColumnDef // for ADD (col1, col2, ...) multi-column form
+	Constraint *Constraint  // for ADD CONSTRAINT
+	Option     *TableOption // for table options
+	// SameAction marks a table option written after another with no comma
+	// between them: TiDB reads the run as one action.
+	SameAction     bool
+	DefaultExpr    ExprNode // for ALTER COLUMN SET DEFAULT expr
 	IfExists       bool
 	First          bool            // FIRST positioning
 	After          string          // AFTER column positioning

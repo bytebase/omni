@@ -59,7 +59,7 @@ func TestFindingCodes(t *testing.T) {
 		// The message says the view is no table that exists.
 		{review.WalkThrough, "DROP TABLE v;", review.Change{}, walkTarget, codes(review.WrongObjectKind)},
 		{review.WalkThrough, "DROP SEQUENCE v;", review.Change{}, walkTarget, codes(review.WrongObjectKind)},
-		{review.WalkThrough, "ALTER TABLE t ADD COLUMN b int, ADD COLUMN b int;", review.Change{}, walkTarget, codes(review.DuplicateName)},
+		{review.WalkThrough, "CREATE TABLE x (a int, KEY k (a), KEY k (a));", review.Change{}, walkTarget, codes(review.DuplicateName)},
 		{review.WalkThrough, "CREATE TABLE x (a int, a int);", review.Change{}, walkTarget, codes(review.DuplicateName)},
 		{review.WalkThrough, "DROP DATABASE shop;\nDROP SEQUENCE IF EXISTS sq;", review.Change{}, walkTarget, codes(review.NoCurrentSchema)},
 		{review.WalkThrough, "CREATE TABLE " + strings.Repeat("x", 65) + " (a int);", review.Change{}, walkTarget, codes(review.NameTooLong)},

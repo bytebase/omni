@@ -40,33 +40,11 @@ func (b *builder) createIndex(v *ast.CreateIndexStmt) bool {
 		return true
 	}
 	rng := b.anchor()
-	// TiDB v8.5.5 refuses CREATE FULLTEXT INDEX and CREATE SPATIAL INDEX (8200)
-	// once the relation exists, including on views and sequences.
-	if v.Fulltext {
-		b.fail(rng, nil, review.UnsupportedForm, engineName+" doesn't support FULLTEXT indexes.")
-		return true
-	}
-	if v.Spatial {
-		b.fail(rng, nil, review.UnsupportedForm, engineName+" doesn't support SPATIAL indexes.")
-		return true
-	}
-	if kind == relView {
-		// Functional expression indexes succeed on views, while a column key
-		// part fails with 1105 ("Unknown charset ").
-		for _, ic := range v.Columns {
-			if ic != nil && !ic.Functional {
-				if _, ok := ic.Expr.(*ast.ColumnRef); ok {
-					b.fail(rng, []walk.Key{relKey(r.db, r.name)}, review.UnsupportedForm, engineName+" doesn't support column indexes on view "+review.Code(r.written)+".")
-					return true
-				}
-			}
-		}
+	if kind == relView || kind == relSequence {
+		// CREATE INDEX of an expression succeeds on either (verified).
 		return false
 	}
-	if kind == relSequence {
-		return false
-	}
-	if b.tooLong(v.IndexName, rng) || b.indexFuncFails(v.Columns, rng) {
+	if b.tooLong(v.IndexName, rng) {
 		return true
 	}
 	k, ok := b.key(spaceIndex, v.IndexName)
@@ -74,27 +52,16 @@ func (b *builder) createIndex(v *ast.CreateIndexStmt) bool {
 		return false
 	}
 	if k == primaryIndex {
-		b.fail(rng, nil, review.ReservedName, reservedPrimary) // 1280
-		return true
+		return true // 1280, the catalog's
 	}
 	ik := idxKey(r.db, r.name, k)
 	if v.IfNotExists {
-		if existing, _ := b.l.Lookup(ik); existing == walk.Absent {
-			if !v.Vector {
-				b.checkIndexColumnsExist(r, v.Columns, nil, rng)
-			}
-		}
 		b.Next()
 		b.Optional()
 	} else {
 		b.need(ik, walk.Absent, nil, rng, "", alreadyExists("index", ident(v.IndexName), r.written)) // 1061
-		if !v.Vector {
-			b.checkIndexColumnsExist(r, v.Columns, nil, rng)
-		}
 	}
 	b.Set(ik, walk.Present, "")
-	b.Set(indexSetKey(r.db, r.name), walk.Unknown, "")
-	b.Set(columnSetKey(r.db, r.name), walk.Unknown, "")
 	return true
 }
 
@@ -112,11 +79,6 @@ func (b *builder) dropIndex(v *ast.DropIndexStmt) bool {
 	if !ok {
 		return lowered
 	}
-	if b.dropIndexFKFails(r, v.Name, b.anchor()) {
-		return true
-	}
-	b.Set(indexSetKey(r.db, r.name), walk.Unknown, "")
-	b.Set(columnSetKey(r.db, r.name), walk.Unknown, "")
 	return b.dropIndexName(r, v.Name, b.anchor(), v.IfExists)
 }
 
@@ -133,19 +95,6 @@ func (b *builder) createView(v *ast.CreateViewStmt) bool {
 	}
 	if v.Name.Schema != "" {
 		b.databaseNeeds(r.db, v.Name.Schema, r.rng) // 1049
-	}
-	// TiDB v8.5.5 resolves a view body's stars before checking whether the
-	// view name collides (1051 ahead of 1050).
-	currentDB := ""
-	if !b.w.lost && !b.w.noDatabase && !strings.HasPrefix(b.w.current, nonASCII) {
-		currentDB = b.w.current
-	}
-	if viewBodyHasNoTableStar(v.Select, b.w.sql, currentDB) {
-		b.fail(b.anchor(), nil, review.UnsupportedForm, review.Code("CREATE VIEW")+" expands "+review.Code("*")+" with no table to read from.")
-		return true
-	}
-	if b.viewBodyFails(v) {
-		return true
 	}
 	k := relKey(r.db, r.name)
 	if v.OrReplace {
@@ -212,12 +161,6 @@ func (b *builder) createSequence(v *ast.CreateSequenceStmt) bool {
 		b.needFree(k, r.rng, r.written, relSequence) // 1050
 		prior = walk.Absent
 	}
-	if prior == walk.Absent && b.checkSequenceOptionsValid(r.written, v.Options, b.anchor()) {
-		return true
-	}
-	if prior != walk.Present {
-		b.Set(sequenceBoundsKey(r.db, r.name), walk.Unknown, "")
-	}
 	switch prior {
 	case walk.Present:
 		// A note: nothing is created (verified).
@@ -247,11 +190,6 @@ func (b *builder) alterSequence(v *ast.AlterSequenceStmt) bool {
 	}
 	k := relKey(r.db, r.name)
 	b.needKind(k, []string{relSequence}, r.rng, notFound("sequence", r.written, ""), r.written, "sequence") // 1146, 1347
-	if f, kind := b.l.Lookup(k); f == walk.Present && kind == relSequence {
-		if !b.checkSequenceOptionsValid(r.written, v.Options, b.anchor()) {
-			b.sequenceBoundsFail(r, v.Options)
-		}
-	}
 	return true
 }
 
@@ -283,7 +221,6 @@ func (b *builder) dropSequence(v *ast.DropSequenceStmt) bool {
 		case f == walk.Present && kind == "":
 			b.Set(k, walk.Unknown, "")
 		}
-		b.Set(sequenceBoundsKey(r.db, r.name), walk.Unknown, "")
 	}
 	return true
 }

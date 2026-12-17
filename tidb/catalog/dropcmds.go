@@ -98,30 +98,13 @@ func (c *Catalog) dropTable(stmt *nodes.DropTableStmt) error {
 // checkFKReferences returns an error if any table in any database has a
 // foreign key constraint that references the given table.
 func (c *Catalog) checkFKReferences(dbName, tableName string) error {
-	dbKey := toLower(dbName)
-	tblKey := toLower(tableName)
-	for _, db := range c.databases {
-		for _, tbl := range db.Tables {
-			// Skip the table itself, and the others the statement drops.
-			if toLower(db.Name) == dbKey && toLower(tbl.Name) == tblKey {
-				continue
-			}
-			if c.droppingTables[toLower(db.Name)+"."+toLower(tbl.Name)] {
-				continue
-			}
-			for _, con := range tbl.Constraints {
-				if con.Type != ConForeignKey {
-					continue
-				}
-				refDB := con.RefDatabase
-				if refDB == "" {
-					refDB = db.Name
-				}
-				if toLower(refDB) == dbKey && toLower(con.RefTable) == tblKey {
-					return errFKCannotDropParent(tableName, con.Name, tbl.Name)
-				}
-			}
+	for _, ref := range c.referencingForeignKeysOf(dbName, tableName) {
+		db, child := toLower(ref.child.Database.Name), toLower(ref.child.Name)
+		// Skip the table itself, and the others the statement drops.
+		if db == toLower(dbName) && child == toLower(tableName) || c.droppingTables[db+"."+child] {
+			continue
 		}
+		return errFKCannotDropParent(tableName, ref.con.Name, ref.child.Name)
 	}
 	return nil
 }

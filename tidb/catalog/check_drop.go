@@ -108,11 +108,11 @@ func errCantDropColWithCheck(constraint, column string) error {
 		"Check constraint '%s' uses column '%s', hence column cannot be dropped or renamed.", constraint, column)}
 }
 
-// errMultiSchemaDropCheck is 8200: TiDB runs DROP CHECK as a job of its own,
-// so a multi-command ALTER that holds one is refused once the check is found.
-func errMultiSchemaDropCheck() error {
+// errMultiSchemaChange is 8200 for an action TiDB runs as a job of its own
+// beside another in an ALTER TABLE.
+func errMultiSchemaChange(job string) error {
 	return &Error{Code: ErrUnsupportedDDL, SQLState: sqlState(ErrUnsupportedDDL),
-		Message: "Unsupported multi schema change for drop check constraint"}
+		Message: "Unsupported multi schema change for " + job}
 }
 
 // isDropOfCheck reports whether cmd is DROP CHECK or DROP CONSTRAINT naming a

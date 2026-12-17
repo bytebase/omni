@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"slices"
 )
 
@@ -126,5 +127,12 @@ func (c *Catalog) referencingForeignKeysOf(dbName, name string) []fkRef {
 			}
 		}
 	}
+	// In the order TiDB lists them, whose first an error names.
+	slices.SortFunc(refs, func(a, b fkRef) int {
+		return cmp.Or(
+			cmp.Compare(toLower(a.child.Database.Name), toLower(b.child.Database.Name)),
+			cmp.Compare(toLower(a.child.Name), toLower(b.child.Name)),
+			cmp.Compare(toLower(a.con.Name), toLower(b.con.Name)))
+	})
 	return refs
 }

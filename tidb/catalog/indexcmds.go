@@ -41,8 +41,12 @@ func validateKeyColumnLengths(tbl *Table, cols []*IndexColumn) error {
 		}
 		// A prefix longer than the column's own character length is 1089
 		// (ER_WRONG_SUB_KEY): KEY (c(768)) over VARCHAR(200) is rejected.
-		if n := columnCharLength(col); n > 0 && ic.Length > n {
+		// Nor does a type that is no string take one, but for JSON and ENUM,
+		// whose keys fail otherwise.
+		if n := columnCharLength(col); n > 0 && ic.Length > n || n == 0 && isNumericOrTemporalType(col.DataType) {
 			return errWrongSubKey(ic.Name)
+		} else if n == ic.Length {
+			ic.Length = 0 // the whole column is no prefix
 		}
 	}
 	return nil
@@ -138,8 +142,13 @@ func (c *Catalog) createIndex(stmt *nodes.CreateIndexStmt) error {
 				return &Error{Code: ErrUnsupportedDDL, SQLState: sqlState(ErrUnsupportedDDL),
 					Message: "FULLTEXT and SPATIAL index is not supported"}
 			}
-			return &Error{Code: ErrUnknownError, SQLState: sqlState(ErrUnknownError),
-				Message: "Unknown charset "}
+			for _, part := range stmt.Columns {
+				if !part.Functional {
+					return &Error{Code: ErrUnknownError, SQLState: sqlState(ErrUnknownError),
+						Message: "Unknown charset "}
+				}
+			}
+			return nil
 		}
 		return errNoSuchTable(db.Name, tableName)
 	}
@@ -191,7 +200,7 @@ func (c *Catalog) createIndex(stmt *nodes.CreateIndexStmt) error {
 	// BLOB/TEXT, non-deterministic function). A VECTOR index is exempt: its key
 	// part is a functional part over a column ((v)), which TiDB requires.
 	if !stmt.Vector {
-		if err := validateFunctionalIndexColumns(stmt.Columns); err != nil {
+		if err := validateFunctionalIndexColumns(tbl, stmt.IndexName, stmt.Columns); err != nil {
 			return err
 		}
 	}

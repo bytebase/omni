@@ -190,15 +190,6 @@ func TestReviewRoundTwo(t *testing.T) {
 		wtExec(t, c, "CREATE TABLE t (a INT, b INT)")
 		wtExec(t, c, "ALTER TABLE t RENAME COLUMN a TO x, ADD COLUMN y INT")
 	})
-	t.Run("SET GLOBAL foreign_key_checks keeps the session's", func(t *testing.T) {
-		c := wtSetup(t)
-		wtExec(t, c, famFKSetup)
-		wtExec(t, c, "SET @@GLOBAL.foreign_key_checks = 0")
-		results, _ := c.Exec("DROP TABLE p", nil)
-		if results[0].Error == nil {
-			t.Fatal("DROP TABLE p ran with the session's checks on")
-		}
-	})
 	for _, set := range []string{"SET sql_mode = @@sql_mode", "SET sql_mode = CONCAT(@@sql_mode, ',NO_AUTO_VALUE_ON_ZERO')", "SET sql_mode = DEFAULT", "SET sql_mode = TRADITIONAL"} {
 		t.Run(set, func(t *testing.T) {
 			c := wtSetup(t)

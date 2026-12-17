@@ -542,7 +542,7 @@ func errUnknownTable(db, name string) error {
 
 func errFKCannotDropParent(table, fkName, refTable string) error {
 	return &Error{Code: ErrFKCannotDropParent, SQLState: sqlState(ErrFKCannotDropParent),
-		Message: fmt.Sprintf("Cannot drop table '%s' referenced by a foreign key constraint '%s' on table '%s'", table, fkName, refTable)}
+		Message: fmt.Sprintf("Cannot drop table '%s' referenced by a foreign key constraint '%s' on table '%s'.", table, fkName, refTable)}
 }
 
 func errWrongNameForIndex(name string) error {
@@ -629,11 +629,6 @@ func errDupTrigger(name string) error {
 		Message: fmt.Sprintf("Trigger already exists")}
 }
 
-func errUnsupportedGeneratedStorageChange(col, table string) error {
-	return &Error{Code: ErrUnsupportedGeneratedStorageChange, SQLState: sqlState(ErrUnsupportedGeneratedStorageChange),
-		Message: fmt.Sprintf("'Changing the STORED status' is not supported for generated columns.")}
-}
-
 // errStoredRoutineUnsupported is TiDB v8.5.5's rejection of a stored-routine
 // statement it parses but will not run. CREATE PROCEDURE and DROP PROCEDURE
 // (including DROP PROCEDURE IF EXISTS of a routine that does not exist) all
@@ -644,9 +639,18 @@ func errStoredRoutineUnsupported() error {
 		Message: "Unsupported type *resolve.NodeW"}
 }
 
-func errDependentByGeneratedColumn(column, genColumn, table string) error {
+func errDependentByGeneratedColumn(column string) error {
 	return &Error{Code: ErrDependentByGenCol, SQLState: sqlState(ErrDependentByGenCol),
-		Message: fmt.Sprintf("Column '%s' has a generated column dependency and cannot be dropped or renamed. A generated column '%s' refers to this column in table '%s'.", column, genColumn, table)}
+		Message: fmt.Sprintf("Column '%s' has a generated column dependency.", column)}
+}
+
+func errDependentByExpressionIndex(column string) error {
+	return &Error{Code: 3837, SQLState: "HY000",
+		Message: fmt.Sprintf("Column '%s' has an expression index dependency and cannot be dropped or renamed", column)}
+}
+
+func errDupForeignKey(name string) error {
+	return &Error{Code: 1826, SQLState: "HY000", Message: fmt.Sprintf("Duplicate foreign key constraint name '%s'", name)}
 }
 
 func errWrongArguments(fn string) error {

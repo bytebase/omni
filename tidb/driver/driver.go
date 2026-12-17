@@ -86,6 +86,12 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 	}, nil
 }
 
+// OpenDB wraps an existing *sql.DB (such as a testcontainer tape connection)
+// as a Driver scoped to database. The caller retains ownership of db.
+func OpenDB(db *sql.DB, database string) *Driver {
+	return &Driver{db: db, databaseName: database}
+}
+
 func connConfig(cfg driver.Config) (*gomysql.Config, error) {
 	if cfg.User == "" {
 		return nil, errors.New("user must be set")

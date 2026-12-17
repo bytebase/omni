@@ -8,6 +8,7 @@ Status: decided and built: §6 records the decisions (2026-10-26 and 2026-10-27)
 - **Deltas only where the engine differs.** Each copy changes only what §2 or §3 lists, and every delta names its verified fact in a comment.
 - **The compile delta is small:** MariaDB's DROP-form classifier has no `dropCheck`, and TiDB's `AlterTableCmd` has no `NewTable`.
 - **MariaDB's walk judges names alone.** What MariaDB refuses of a statement's form, `mariadb/review/walk_catalog.go` finds by replaying the change in `mariadb/catalog`, so a rule of that kind has one home, the catalog, whose `TestScriptsMatchMariaDB` holds its codes and texts to `mariadb:11.8.8`. An older release refuses the same statements and words some of them differently.
+- **TiDB's walk judges names alone too.** `tidb/review/walk_catalog.go` replays the change in `tidb/catalog`, whose `TestScriptsMatchTiDB` holds its codes and texts to `pingcap/tidb:v8.5.5`. An older release takes some of what it refuses, such as a foreign key with no index to reference, which v5.0 does not check.
 - **Bytebase is not changed** (decided 2026-10-26). The walk runs on what `review.Target` carries today. `ForeignKeyChecks` and `OtherSpecs` stay unset until Bytebase fills them, and the walk behaves as it does on MySQL in that case.
 
 ## 2. MariaDB (11.8)
@@ -200,15 +201,15 @@ Codex found the first false finding of the old rule on #512: `CREATE TABLE x (id
   - a swap of two columns fails with 1060;
   - `RENAME INDEX k1 TO k2, DROP INDEX k2` fails with 1061;
   - `AFTER` a column the statement adds fails with 1054, and so does `MODIFY` of one;
-  - an index on a column the statement adds or drops fails with 1072 or 8200 (not claimed: index columns are not modeled).
+  - an index on a column the statement adds or drops fails with 1072 or 8200.
 - **The effects apply drops and renames first,** as on MySQL. Since two subcommands on one name fail, the order matters only for the indexes a dropped column may take with it.
-- **Two subcommands on one column or index fail** with 8200 ("Unsupported operate same column"). MySQL's repeated-subcommand text checks hold, with 8200 among their codes. Two exceptions:
-  - `DROP COLUMN IF EXISTS` of a missing column is a note, and the statement goes on without it. Two of them are two notes, and `ADD COLUMN q, DROP COLUMN IF EXISTS q` adds q. The text check leaves IF EXISTS out, and the drop takes effect only on a column that may exist.
+- **Two subcommands on one column or index fail** with 8200 ("Unsupported operate same column"). The catalog claims it. Two exceptions:
+  - `DROP COLUMN IF EXISTS` of a missing column is a note, and the statement goes on without it. Two of them are two notes, and `ADD COLUMN q, DROP COLUMN IF EXISTS q` adds q. The drop takes effect only on a column that may exist.
   - `DROP FOREIGN KEY f, DROP FOREIGN KEY f` fails (1091) after it drops f. The walk claims the failure, and the oracle judges it by its code (N1).
-- **Two `ADD FOREIGN KEY` of one name in one ALTER** make TiDB retry the job's rollback without end. The text check claims it, and the oracle cannot run it.
-- **`RENAME TO` with any other subcommand fails** (8200), from the text alone. `ALGORITHM` and `LOCK` do not count: TiDB sets them aside first. Nor does a `RENAME TO` of the table's own name in any case, which TiDB drops (the sweep found `COMMENT 'x', RENAME TO a` on a succeeding, and `ADD COLUMN zz, RENAME TO U` on u succeeds).
+- **Two `ADD FOREIGN KEY` of one name in one ALTER** make TiDB retry the job's rollback without end. The catalog claims it (1826), and the oracle cannot run it.
+- **`RENAME TO` with any other subcommand fails** (8200), which the catalog claims. `ALGORITHM` and `LOCK` do not count: TiDB sets them aside first. Nor does a `RENAME TO` of the table's own name in any case, which TiDB drops (the sweep found `COMMENT 'x', RENAME TO a` on a succeeding, and `ADD COLUMN zz, RENAME TO U` on u succeeds).
 - **Length:** TiDB checks no length in `CHANGE` or `RENAME COLUMN`, and a 65-character name succeeds there. The walk claims 1059 only for the names TiDB checks: `ADD COLUMN`, `ADD INDEX`, `ADD CONSTRAINT`, and `RENAME TO`.
-- **ALTER, CREATE INDEX, DROP INDEX, or RENAME of a local temporary table fails** (8200). The walk ends there, as on MySQL.
+- **ALTER, CREATE INDEX, DROP INDEX, or RENAME of a local temporary table fails** (8200). The catalog claims it, and the walk ends there.
 - **`ALTER TABLE t RENAME TO db.t`** is a syntax error in omni's TiDB parser (gap). A quoted `` `db.t` `` is one name.
 
 ### 3.4 Foreign keys

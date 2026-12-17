@@ -569,13 +569,19 @@ func (db walkThroughDatabase) mapErrorNumber(number int, message string) (code.C
 	case errNoSuchColumn:
 		return code.ColumnNotExists, fmt.Sprintf("Column `%s` does not exist", unqualifiedName(name))
 	case errKeyColumnDoesNotExist:
-		return code.ColumnNotExists, fmt.Sprintf("Column `%s` does not exist", strings.TrimPrefix(message, "column does not exist: "))
+		// TiDB quotes the column only for a primary or foreign key.
+		column, unquoted := strings.CutPrefix(message, "column does not exist: ")
+		if !unquoted {
+			column = name
+		}
+		return code.ColumnNotExists, fmt.Sprintf("Column `%s` does not exist", column)
 	case errInvalidDefault:
 		return code.InvalidColumnDefault, fmt.Sprintf("Invalid default value for column `%s`", unqualifiedName(name))
 	case errBlobCantHaveDefault:
 		return code.InvalidColumnDefault, fmt.Sprintf("BLOB, TEXT or JSON column `%s` can't have a default value", unqualifiedName(name))
 	case errDupKeyName, errDupIndex, errDupEntry:
-		return code.IndexExists, fmt.Sprintf("Index `%s` already exists", unqualifiedName(name))
+		// TiDB does not quote a foreign key's index.
+		return code.IndexExists, fmt.Sprintf("Index `%s` already exists", strings.TrimPrefix(unqualifiedName(name), "duplicate key name "))
 	case errMultiplePriKey:
 		return code.PrimaryKeyExists, "Multiple primary key defined"
 	case errCantDropKey:

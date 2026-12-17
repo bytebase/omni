@@ -53,6 +53,9 @@ func (c *Catalog) createDatabase(stmt *nodes.CreateDatabaseStmt) error {
 	db.PlacementPolicy = resolvePolicyRef(placementPolicy)
 	db.TiFlashReplica = tiFlashReplica
 	db.TiFlashLocationLabels = tiFlashLocationLabels
+	if tables := c.orphanedTemporary[key]; tables != nil {
+		db.TempTables = tables
+	}
 	c.databases[key] = db
 	return nil
 }
@@ -66,6 +69,7 @@ func (c *Catalog) dropDatabase(stmt *nodes.DropDatabaseStmt) error {
 		}
 		return errUnknownDatabase(name)
 	}
+	c.orphanedTemporary[key] = c.databases[key].TempTables
 	delete(c.databases, key)
 	if toLower(c.currentDB) == key {
 		c.currentDB = ""

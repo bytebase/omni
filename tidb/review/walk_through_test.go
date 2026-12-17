@@ -9,42 +9,27 @@ import (
 	"github.com/bytebase/omni/review"
 	"github.com/bytebase/omni/review/walk"
 	"github.com/bytebase/omni/review/walk/walktest"
+	"github.com/bytebase/omni/tidb/catalog"
 )
 
 // walkSchema is the synced shop database the unit tests walk on.
 func walkSchema() *metadata.DatabaseSchemaMetadata {
-	cols := func(names ...string) []*metadata.ColumnMetadata {
-		var out []*metadata.ColumnMetadata
-		for _, n := range names {
-			out = append(out, &metadata.ColumnMetadata{Name: n})
-		}
-		return out
+	return schemaOf(`
+CREATE TABLE r (id int PRIMARY KEY);
+CREATE TABLE t (id int, a int, b int, PRIMARY KEY (id) NONCLUSTERED, KEY i (a), CONSTRAINT fk1 FOREIGN KEY (b) REFERENCES r (id));
+CREATE TABLE nokey (a int);
+CREATE TABLE pt (id int, a int, b int, KEY i (a)) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10));
+CREATE VIEW v AS SELECT id FROM r;
+CREATE SEQUENCE sq;`)
+}
+
+// schemaOf is the schema of a shop database that ddl makes.
+func schemaOf(ddl string) *metadata.DatabaseSchemaMetadata {
+	c, err := catalog.LoadSQL("CREATE DATABASE shop;\nUSE shop;\n" + ddl)
+	if err != nil {
+		panic(err)
 	}
-	return &metadata.DatabaseSchemaMetadata{
-		Name: "shop",
-		Schemas: []*metadata.SchemaMetadata{{
-			Tables: []*metadata.TableMetadata{
-				{
-					Name:        "t",
-					Columns:     cols("id", "a", "b"),
-					Indexes:     []*metadata.IndexMetadata{{Name: "PRIMARY", Primary: true, Unique: true}, {Name: "i"}},
-					ForeignKeys: []*metadata.ForeignKeyMetadata{{Name: "fk1", ReferencedTable: "r"}},
-				},
-				{Name: "r", Columns: cols("id"), Indexes: []*metadata.IndexMetadata{{Name: "PRIMARY", Primary: true, Unique: true}}},
-				{Name: "nokey", Columns: cols("a")},
-				{
-					Name:    "pt",
-					Columns: cols("id", "a", "b"),
-					Indexes: []*metadata.IndexMetadata{{Name: "i"}},
-					Partitions: []*metadata.TablePartitionMetadata{
-						{Name: "p0", Type: metadata.TablePartitionMetadata_RANGE, Expression: "`a`", Value: "10"},
-					},
-				},
-			},
-			Views:     []*metadata.ViewMetadata{{Name: "v"}},
-			Sequences: []*metadata.SequenceMetadata{{Name: "sq"}},
-		}},
-	}
+	return c.DatabaseMetadata("shop")
 }
 
 func walkFindings(t *testing.T, sql string, targets ...review.Target) []review.Finding {
@@ -110,18 +95,18 @@ func TestWalkThroughTiDBAlterTable(t *testing.T) {
 	oneFinding(t, "ALTER TABLE t DROP PRIMARY KEY, ADD PRIMARY KEY (a);", 0, "`t` already has a primary key.", shop)
 	noFinding(t, "ALTER TABLE t DROP INDEX i, ADD INDEX j (b);\nALTER TABLE t DROP INDEX j;\nALTER TABLE t ADD INDEX i (a);", shop)
 	// Repeated subcommands (8200).
-	oneFinding(t, "ALTER TABLE t ADD COLUMN c int, ADD COLUMN c int;", 0, "This statement adds column `c` twice.", shop)
-	oneFinding(t, "ALTER TABLE t DROP INDEX i, DROP INDEX I;", 0, "This statement drops index `I` twice.", shop)
-	oneFinding(t, "ALTER TABLE t DROP PRIMARY KEY, DROP INDEX `PRIMARY`;", 0, "This statement drops index `` `PRIMARY` `` twice.", shop)
-	oneFinding(t, "ALTER TABLE nokey ADD PRIMARY KEY (a), ADD PRIMARY KEY (a);", 0, "`nokey` already has a primary key.", shop)
+	oneFinding(t, "ALTER TABLE t ADD COLUMN c int, ADD COLUMN c int;", 0, "TiDB refuses this statement: Unsupported operate same column 'c' (error 8200).", shop)
+	oneFinding(t, "ALTER TABLE t DROP INDEX i, DROP INDEX I;", 0, "TiDB refuses this statement: Unsupported operate same index 'i' (error 8200).", shop)
+	oneFinding(t, "ALTER TABLE t DROP PRIMARY KEY, DROP INDEX `PRIMARY`;", 0, "TiDB refuses this statement: Unsupported operate same index 'primary' (error 8200).", shop)
+	oneFinding(t, "ALTER TABLE nokey ADD PRIMARY KEY (a), ADD PRIMARY KEY (a);", 0, "TiDB refuses this statement: Unsupported operate same index 'primary' (error 8200).", shop)
 	// TiDB drops fk1 and then fails (1091): the oracle judges it by its
 	// code (walktest.PartialRejecter).
-	oneFinding(t, "ALTER TABLE t DROP FOREIGN KEY fk1, DROP FOREIGN KEY fk1;", 0, "This statement drops foreign key `fk1` twice.", shop)
+	oneFinding(t, "ALTER TABLE t DROP FOREIGN KEY fk1, DROP FOREIGN KEY fk1;", 0, "TiDB refuses this statement: Can't DROP 'fk1'; check that column/key exists (error 1091).", shop)
 	// TiDB loops on this one's rollback, so the oracle cannot run it.
-	oneFinding(t, "ALTER TABLE t ADD CONSTRAINT f2 FOREIGN KEY (a) REFERENCES r (id), ADD CONSTRAINT F2 FOREIGN KEY (b) REFERENCES r (id);", 0, "This statement adds foreign key `F2` twice.", shop)
+	oneFinding(t, "ALTER TABLE t ADD CONSTRAINT f2 FOREIGN KEY (a) REFERENCES r (id), ADD CONSTRAINT F2 FOREIGN KEY (b) REFERENCES r (id);", 0, "TiDB refuses this statement: Duplicate foreign key constraint name 'F2' (error 1826).", shop)
 	// RENAME TO beside another subcommand (8200), but ALGORITHM and LOCK.
-	oneFinding(t, "ALTER TABLE t COMMENT 'x', RENAME TO t2;", 0, "TiDB doesn't accept `RENAME TO` with other changes to `t`.", shop)
-	oneFinding(t, "ALTER TABLE t RENAME TO t2, RENAME TO t3;", 0, "TiDB doesn't accept `RENAME TO` with other changes to `t`.", shop)
+	oneFinding(t, "ALTER TABLE t COMMENT 'x', RENAME TO t2;", 0, "TiDB refuses this statement: Unsupported multi schema change for rename table (error 8200).", shop)
+	oneFinding(t, "ALTER TABLE t RENAME TO t2, RENAME TO t3;", 0, "TiDB refuses this statement: Unsupported multi schema change for rename table (error 8200).", shop)
 	noFinding(t, "ALTER TABLE t COMMENT 'x', RENAME TO t;\nALTER TABLE t ADD COLUMN zz int, RENAME TO T;", shop)
 	noFinding(t, "ALTER TABLE t ALGORITHM = INSTANT, LOCK = NONE, RENAME TO t2;\nCREATE TABLE t (a int);\nALTER TABLE t2 ADD COLUMN zz int;", shop)
 	// DROP COLUMN IF EXISTS of a missing column is a note, and the
@@ -133,8 +118,7 @@ func TestWalkThroughTiDBAlterTable(t *testing.T) {
 	long := strings.Repeat("c", 65)
 	noFinding(t, "ALTER TABLE t CHANGE a "+long+" int;\nALTER TABLE t RENAME COLUMN b TO "+long+"2;", shop)
 	oneFinding(t, "ALTER TABLE t ADD COLUMN "+long+" int;", 0, "The name `"+long+"` is longer than TiDB's 64-character limit.", shop)
-	// A local temporary table ends the walk (8200).
-	noFinding(t, "CREATE TEMPORARY TABLE tt (a int);\nALTER TABLE tt ADD COLUMN b int;\nCREATE TABLE t (a int);", shop)
+	oneFinding(t, "CREATE TEMPORARY TABLE tt (a int);\nALTER TABLE tt ADD COLUMN b int;", 1, "TiDB refuses this statement: TiDB doesn't support ALTER TABLE for local temporary table (error 8200).", shop)
 }
 
 // TestWalkThroughTiDBForeignKeys pins spec §3.4: names are the table's,
@@ -146,7 +130,7 @@ func TestWalkThroughTiDBForeignKeys(t *testing.T) {
 	oneFinding(t, "ALTER TABLE t ADD CONSTRAINT FK1 FOREIGN KEY (a) REFERENCES r (id);", 0, "Foreign key `FK1` already exists in `t`.", on)
 	oneFinding(t, "ALTER TABLE nokey DROP FOREIGN KEY fk1;", 0, "Foreign key `fk1` doesn't exist in `nokey`.", on)
 	oneFinding(t, "ALTER TABLE t DROP FOREIGN KEY fk1, ADD CONSTRAINT fk1 FOREIGN KEY (b) REFERENCES r (id);", 0, "Foreign key `fk1` already exists in `t`.", on)
-	oneFinding(t, "CREATE TABLE x (a int, CONSTRAINT f FOREIGN KEY (a) REFERENCES r (id), CONSTRAINT F FOREIGN KEY (a) REFERENCES r (id));", 0, "This statement declares foreign key `F` twice.", on)
+	oneFinding(t, "CREATE TABLE x (a int, CONSTRAINT f FOREIGN KEY (a) REFERENCES r (id), CONSTRAINT F FOREIGN KEY (a) REFERENCES r (id));", 0, "TiDB refuses this statement: Duplicate foreign key constraint name 'F' (error 1826).", on)
 	noFinding(t, "CREATE TABLE g (id int, b int, FOREIGN KEY (b) REFERENCES r (id));\nRENAME TABLE g TO h;\nALTER TABLE h DROP FOREIGN KEY fk_1;", on)
 	oneFinding(t, "CREATE TABLE g (id int, b int, FOREIGN KEY (b) REFERENCES r (id));\nRENAME TABLE g TO h;\nALTER TABLE h DROP FOREIGN KEY g_ibfk_1;", 2, "Foreign key `g_ibfk_1` doesn't exist in `h`.", on)
 	oneFinding(t, "RENAME TABLE t TO u;\nALTER TABLE u DROP FOREIGN KEY fk1;\nALTER TABLE u DROP FOREIGN KEY fk1;", 2, "Foreign key `fk1` doesn't exist in `u`.", on)
@@ -245,9 +229,9 @@ func TestWalkThroughTiDBObjects(t *testing.T) {
 	oneFinding(t, "DROP TABLE t, sq;", 0, "`sq` is a sequence, not a table.", shop)
 	oneFinding(t, "DROP VIEW v, nosuch;", 0, "View `nosuch` doesn't exist.", shop)
 	oneFinding(t, "DROP SEQUENCE sq, nosuch;", 0, "Sequence `nosuch` doesn't exist.", shop)
-	// The hidden row id is Unknown; the primary key's absence is trusted.
-	noFinding(t, "ALTER TABLE nokey ADD COLUMN x int AFTER _tidb_rowid;\nALTER TABLE nokey DROP COLUMN _tidb_rowid;", shop)
-	noFinding(t, "CREATE TABLE g (a int);\nALTER TABLE g DROP COLUMN _tidb_rowid;", shop)
+	// No ALTER TABLE sees the hidden row id, and the primary key's absence is
+	// trusted.
+	oneFinding(t, "ALTER TABLE nokey ADD COLUMN x int AFTER _tidb_rowid;", 0, "TiDB refuses this statement: Unknown column '_tidb_rowid' in 'nokey' (error 1054).", shop)
 	oneFinding(t, "ALTER TABLE nokey DROP PRIMARY KEY;", 0, "`nokey` has no primary key.", shop)
 	oneFinding(t, "CREATE TABLE g (a int);\nALTER TABLE g DROP PRIMARY KEY;", 1, "`g` has no primary key.", shop)
 	// TiDB checks no length in DROP TABLE.
@@ -280,7 +264,11 @@ func TestWalkThroughTiDBNamesOutsideASCII(t *testing.T) {
 	oneFinding(t, "INSERT INTO nokey VALUES ('é');\nDROP TEMPORARY TABLE nosuch;", 1, "Temporary table `nosuch` doesn't exist.", shop)
 	kelvin := walkSchema()
 	tables := kelvin.Schemas[0].Tables
-	tables[2].Columns = append(tables[2].Columns, &metadata.ColumnMetadata{Name: "\u212a"})
+	for _, table := range tables {
+		if table.Name == "nokey" {
+			table.Columns = append(table.Columns, &metadata.ColumnMetadata{Name: "\u212a", Type: "int"})
+		}
+	}
 	kelvin.Schemas[0].Tables = append(tables, &metadata.TableMetadata{Name: "t\u212a"})
 	target := review.Target{Schema: kelvin}
 	noFinding(t, "ALTER TABLE nokey DROP COLUMN k;\nALTER TABLE nokey DROP COLUMN zz;\nDROP TABLE tk;\nDROP TABLE nosuch;", target)
@@ -366,7 +354,7 @@ func TestWalkThroughTiDBFulltextIgnored(t *testing.T) {
 	shop := review.Target{Schema: walkSchema()}
 	noFinding(t, "ALTER TABLE t ADD FULLTEXT i (a);", shop)
 	noFinding(t, "ALTER TABLE t ADD CONSTRAINT i FULLTEXT (a);", shop)
-	noFinding(t, "CREATE TABLE x (a text, FULLTEXT ft (a));\nALTER TABLE x ADD INDEX ft (a);", shop)
+	noFinding(t, "CREATE TABLE x (a varchar(9), FULLTEXT ft (a));\nALTER TABLE x ADD INDEX ft (a);", shop)
 	oneFinding(t, "CREATE TABLE x (a text, FULLTEXT ft (a));\nALTER TABLE x DROP INDEX ft;", 1, "Index `ft` doesn't exist in `x`.", shop)
 	// Missing table still fails on ALTER TABLE ... ADD FULLTEXT.
 	oneFinding(t, "ALTER TABLE nosuch ADD FULLTEXT ft (a);", 0, "Table `nosuch` doesn't exist.", shop)
@@ -525,4 +513,64 @@ func TestWalkThroughTiDBCompactView(t *testing.T) {
 	}
 	oneFinding(t, "ALTER TABLE nosuch COMPACT;", 0, "Table `nosuch` doesn't exist.", shop)
 	oneFinding(t, "ALTER TABLE v ADD COLUMN c int;", 0, "`v` is a view, not a table.", shop)
+}
+
+func TestWalkThroughTiDBAlterSequence(t *testing.T) {
+	shop := review.Target{Schema: walkSchema()}
+	noFinding(t, "ALTER SEQUENCE sq RESTART WITH 5;\nALTER SEQUENCE sq NOMINVALUE NOMAXVALUE NOCACHE NOCYCLE;", shop)
+	oneFinding(t, "ALTER SEQUENCE sq INCREMENT 2;\nCREATE SEQUENCE sq;", 1, "Sequence `sq` already exists.", shop)
+	// Missing sequence (even with IF EXISTS on TiDB v8.5.5) and wrong object kind.
+	oneFinding(t, "ALTER SEQUENCE IF EXISTS nosuch INCREMENT 1;", 0, "Sequence `nosuch` doesn't exist.", shop)
+	oneFinding(t, "ALTER SEQUENCE t INCREMENT 1;", 0, "`t` is a table, not a sequence.", shop)
+	oneFinding(t, "CREATE TEMPORARY TABLE tmp (a int);\nALTER SEQUENCE tmp INCREMENT 1;", 1, "Sequence `tmp` doesn't exist.", shop)
+	oneFinding(t, "ALTER SEQUENCE sq CACHE 0;", 0, "TiDB refuses this statement: Sequence 'shop.sq' values are conflicting (error 4136).", shop)
+	noFinding(t, "CREATE SEQUENCE IF NOT EXISTS sq CACHE 0;", review.Target{Schema: walkSchema(), OtherSpecs: true})
+}
+
+// TestWalkThroughTiDBCatalog pins what the replay on the catalog reports, and
+// where it keeps quiet.
+func TestWalkThroughTiDBCatalog(t *testing.T) {
+	const twice = "TiDB refuses this statement: Duplicate column name 'b' (error 1060)."
+	shop := review.Target{Schema: walkSchema()}
+	oneFinding(t, "CREATE TABLE x (b int, b int);", 0, twice, shop)
+	// The first statement that fails is the finding, whichever part judges it.
+	oneFinding(t, "CREATE TABLE x (b int, b int);\nDROP TABLE nosuch;", 0, twice, shop)
+	oneFinding(t, "DROP TABLE nosuch;\nCREATE TABLE x (b int, b int);", 0, "Table `nosuch` doesn't exist.", shop)
+	// It follows what the change made.
+	oneFinding(t, "ALTER TABLE t ADD COLUMN s text;\nALTER TABLE t ADD INDEX s (s);", 1, "TiDB refuses this statement: BLOB/TEXT column 's' used in key specification without a key length (error 1170).", shop)
+	// Nor does it say an object of another database is missing, or a policy.
+	noFinding(t, "ALTER TABLE q.x ADD COLUMN b int;", shop)
+	noFinding(t, "ALTER TABLE t PLACEMENT POLICY = p;", shop)
+	// A server variable decides these.
+	noFinding(t, "CREATE VIEW w AS SELECT a FROM t GROUP BY a DESC;", shop)
+	checked := review.Target{Schema: schemaOf("SET tidb_enable_check_constraint = 1; CREATE TABLE c (a int, b int, CONSTRAINT k CHECK (a > b));")}
+	oneFinding(t, "ALTER TABLE c DROP COLUMN a;", 0, "TiDB refuses this statement: Check constraint 'k' uses column 'a', hence column cannot be dropped or renamed. (error 3959).", checked)
+	noFinding(t, "ALTER TABLE c DROP CHECK k;\nALTER TABLE c DROP COLUMN a;", checked)
+	// A setting the script does not write out ends the replay.
+	noFinding(t, "SET sql_mode = @old;\nCREATE TABLE x (b int, b int);", shop)
+	noFinding(t, "SET foreign_key_checks = @old;\nCREATE TABLE x (b int, b int);", shop)
+	oneFinding(t, "SET sql_mode = '';\nCREATE TABLE x (b int, b int);", 1, twice, shop)
+
+	// Another spec may have changed any table first.
+	other := review.Target{Schema: walkSchema(), OtherSpecs: true}
+	noFinding(t, "ALTER TABLE t ADD INDEX j (nosuch);", other)
+	oneFinding(t, "CREATE TABLE x (b int, b int);", 0, twice, other)
+	noFinding(t, "CREATE TABLE IF NOT EXISTS x (a int);\nALTER TABLE x ADD INDEX j (b);", other)
+
+	// TiDB may take a name outside ASCII for the one written.
+	accented := review.Target{Schema: schemaOf("CREATE TABLE u (`\u212a` int);")}
+	noFinding(t, "ALTER TABLE u ADD INDEX j (k);", accented)
+	oneFinding(t, "CREATE TABLE x (b int, b int);", 0, twice, accented)
+
+	// Nor does it judge a statement on a table it could not load whole, or on
+	// one a foreign key ties to it.
+	partly := walkSchema()
+	for _, table := range partly.Schemas[0].Tables {
+		if table.Name == "t" {
+			table.Columns[1].Type = "some type"
+		}
+	}
+	noFinding(t, "ALTER TABLE t ADD INDEX k (nosuch);", review.Target{Schema: partly})
+	noFinding(t, "ALTER TABLE r ADD INDEX k (nosuch);", review.Target{Schema: partly})
+	oneFinding(t, "CREATE TABLE x (b int, b int);", 0, twice, review.Target{Schema: partly})
 }

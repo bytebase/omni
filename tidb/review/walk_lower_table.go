@@ -1,8 +1,6 @@
 package review
 
 import (
-	"strings"
-
 	"github.com/bytebase/omni/review"
 	"github.com/bytebase/omni/review/walk"
 	"github.com/bytebase/omni/tidb/ast"
@@ -36,33 +34,13 @@ func (b *builder) alterTable(v *ast.AlterTableStmt) bool {
 			if !alterNoFacts(c) {
 				return false
 			}
-			if partitionChange(c.Type) {
-				b.Set(partitioningKey(r.db, r.name), walk.Unknown, "")
-				b.Forget(partitionScope(r.db, r.name))
-			}
 		}
-		// Whatever the table is, what the walk knows of its character set
-		// and AUTO_RANDOM column no longer holds.
-		b.Set(tableCharsetKey(r.db, r.name), walk.Unknown, "")
-		b.Set(autoRandomKey(r.db, r.name), walk.Unknown, "")
-		b.Set(idCacheKey(r.db, r.name), walk.Unknown, "")
-		b.Set(clusteredKey(r.db, r.name), walk.Unknown, "")
 		return true
 	}
 	// TiDB runs ALTER TABLE <view> COMPACT [TIFLASH REPLICA] without 1347
 	// (measured on v8.5.5); only a missing relation fails (1146).
 	if len(v.Commands) == 1 && v.Commands[0].Type == ast.ATCompact {
 		b.need(relKey(r.db, r.name), walk.Present, nil, r.rng, notFound("table", r.written, ""), "")
-		// COMPACT PARTITION is 1105 on a view as on a table that is not
-		// partitioned (verified on v8.5.5).
-		if c := v.Commands[0]; len(c.PartitionNames) > 0 && f == walk.Present {
-			switch {
-			case kind == relView:
-				b.needKind(relKey(r.db, r.name), []string{relTable}, r.rng, notFound("table", r.written, ""), r.written, "table")
-			case kind == relTable:
-				b.partitionFails(r, c, b.partitioning(r), nil, rangeOf(c.Loc))
-			}
-		}
 		return true
 	}
 	// A view or a sequence fails with 1347, whatever the subcommands
@@ -73,14 +51,6 @@ func (b *builder) alterTable(v *ast.AlterTableStmt) bool {
 	}
 	b.Order = walk.Lookups
 	b.fks = true
-	if b.alterTextFails(v, r) || b.alterTextShapeFails(v) || b.charsetChangeFails(v, r) || b.autoRandomFails(v, r) || b.alterShapeFails(v, r) || b.checkUsesFails(v, r) {
-		return true
-	}
-	parted := b.partitioning(r)
-	var parts *partitionList
-	if len(v.Commands) == 1 {
-		parts = b.partListOf(r)
-	}
 	var rename *ast.AlterTableCmd
 	for _, early := range []bool{true, false} {
 		for _, c := range v.Commands {
@@ -93,19 +63,11 @@ func (b *builder) alterTable(v *ast.AlterTableStmt) bool {
 			}
 			b.Next()
 			b.early = early
-			if b.partitionFails(r, c, parted, parts, rangeOf(c.Loc)) {
-				return true
-			}
 			if !b.alterCmd(r, c) {
 				return false
 			}
-			b.partitionEffects(r, c)
 		}
 	}
-	b.Next()
-	b.charsetEffects(v, r)
-	b.autoRandomEffects(v, r)
-	b.shapeEffects(v, r)
 	if rename != nil {
 		b.Next()
 		return b.alterRename(r, rename)
@@ -163,9 +125,6 @@ func (b *builder) alterCmd(r tableRef, c *ast.AlterTableCmd) bool {
 		}
 		for _, col := range cols {
 			colRng := rangeOf(col.Loc)
-			if b.checkAddColumnUnsupportedConstraints(col, colRng) {
-				return true
-			}
 			if c.IfNotExists {
 				// ADD COLUMN IF NOT EXISTS of a column the table already has
 				// is a note and adds nothing (1060, verified on v8.5.5), so
@@ -222,12 +181,6 @@ func (b *builder) alterCmd(r tableRef, c *ast.AlterTableCmd) bool {
 			return false
 		}
 		b.after(r, c.After, rng)
-		modMissing := false
-		if k, ok := b.key(spaceColumn, c.Column.Name); ok {
-			f, _ := b.l.Lookup(colKey(r.db, r.name, k))
-			modMissing = f == walk.Absent
-		}
-		b.checkAlterColumnDef(r, c.Column, rng, false, modMissing)
 		b.alterColumnKeys(r, c.Column, rng)
 	case ast.ATChangeColumn:
 		if c.Column == nil {
@@ -242,20 +195,11 @@ func (b *builder) alterCmd(r tableRef, c *ast.AlterTableCmd) bool {
 			return false
 		}
 		b.after(r, c.After, rng)
-		chgMissing := false
-		if k, ok := b.key(spaceColumn, c.Name); ok {
-			f, _ := b.l.Lookup(colKey(r.db, r.name, k))
-			chgMissing = f == walk.Absent
-		}
-		b.checkAlterColumnDef(r, c.Column, rng, false, chgMissing)
 		b.alterColumnKeys(r, c.Column, rng)
 	case ast.ATRenameColumn:
 		return b.renameColumn(r, c.Name, c.NewName, rng)
 	case ast.ATAlterColumnDefault:
-		if !b.columnNeeds(r, c.Name, rng) {
-			return false
-		}
-		b.columnRefDefault(c, rng)
+		return b.columnNeeds(r, c.Name, rng)
 	case ast.ATAddConstraint, ast.ATAddIndex:
 		if c.Constraint == nil {
 			return false
@@ -307,43 +251,7 @@ func (b *builder) alterCmd(r tableRef, c *ast.AlterTableCmd) bool {
 		if !ok {
 			return false
 		}
-		if k == primaryIndex && b.intHandle(r) {
-			b.fail(rng, nil, review.ObjectNotFound, "Index "+review.Code("PRIMARY")+" of "+review.Code(r.written)+" is its integer row handle, which TiDB keeps no index for.")
-			return true
-		}
 		b.need(idxKey(r.db, r.name, k), walk.Present, nil, rng, notFound("index", ident(c.Name), r.written), "")
-	case ast.ATTableOption:
-		if b.checkTableOption(c.Option, rng, true) {
-			return true
-		}
-		// TTL names a column of the table (1054, verified on v8.5.5).
-		if col := ttlColumn(c.Option); col != "" {
-			return b.columnNeeds(r, col, rng)
-		}
-	case ast.ATConvertCharset:
-		if strings.EqualFold(c.Name, "DEFAULT") {
-			b.fail(rng, nil, review.UnsupportedForm, engineName+" doesn't support "+review.Code("CONVERT TO CHARSET DEFAULT")+".")
-		} else if c.Name != "" && !tidbSupportedCharsets[strings.ToLower(c.Name)] {
-			b.fail(rng, nil, review.UnsupportedForm, engineName+" doesn't recognize character set "+review.Code(c.Name)+".")
-		}
-	case ast.ATAttributes, ast.ATPartitionAttributes:
-		b.checkAttributesSpec(c.Attributes, rng)
-	case ast.ATPartitionOptions:
-		for _, opt := range c.PartitionOptions {
-			if opt != nil && !strings.EqualFold(opt.Name, "placement policy") {
-				b.fail(rng, nil, review.UnsupportedForm, engineName+" doesn't support partition option "+review.Code(strings.ToUpper(opt.Name))+" in "+review.Code("ALTER TABLE")+".")
-				break
-			}
-		}
-	case ast.ATPartitionBy:
-		if b.checkPartitionBy(r, c.PartitionBy, rng) {
-			return true
-		}
-		if b.partitionClauseFails(c.PartitionBy, func(col string) (columnType, bool) { return b.typeOf(r.db, r.name, col) }, rng) {
-			return true
-		}
-	case ast.ATAddPartition, ast.ATReorganizePartition:
-		b.checkPartitionDefs(c.PartitionDefs, rng)
 	case ast.ATAnalyzePartition:
 		for _, idxName := range c.AnalyzeIndexes {
 			if k, ok := b.key(spaceIndex, idxName); ok {
@@ -357,168 +265,15 @@ func (b *builder) alterCmd(r tableRef, c *ast.AlterTableCmd) bool {
 			case refFailed:
 				return true
 			case refOK:
-				if ex.db == r.db && ex.name == r.name {
-					b.fail(ex.rng, nil, review.UnsupportedForm, engineName+" can't exchange a partition of "+review.Code(r.written)+" with itself.")
-					return true
-				}
 				if f, temp, _ := b.resolve(ex); !temp && f != walk.Unknown {
 					b.tableNeeds(ex)
 				}
-				return b.exchangeFails(r, c, ex, rng)
 			}
 		}
-	case ast.ATAddLastPartition, ast.ATDropFirstPartition:
-		if name := firstExprColumnRef(c.PartitionBound); name != "" {
-			b.fail(rng, nil, review.UnsupportedForm, "Partition bound expression can't reference column "+review.Code(ident(name))+".")
-		}
 	default:
-		if clause := unsupportedAlterActionClause(c.Type); clause != "" {
-			b.fail(rng, nil, review.UnsupportedForm, engineName+" doesn't support "+review.Code(clause)+" in "+review.Code("ALTER TABLE")+".")
-			return true
-		}
 		return alterNoFacts(c)
 	}
 	return true
-}
-
-// alterTextFails fails an ALTER TABLE its text alone refutes: a column
-// added or dropped twice, an index added or dropped twice, two primary
-// keys, all with 8200 on TiDB ("Unsupported operate same column", verified),
-// an index named PRIMARY (1280), a name longer than 64 characters (1059),
-// or RENAME TO beside another subcommand (8200, verified).
-func (b *builder) alterTextFails(v *ast.AlterTableStmt, r tableRef) bool {
-	seen := make(map[[2]string]bool)
-	twice := func(kind, space, name string, rng review.Range, message string) bool {
-		k, ok := b.key(space, name)
-		if !ok {
-			return false
-		}
-		if seen[[2]string{kind, k}] {
-			b.fail(rng, nil, review.DuplicateName, message)
-			return true
-		}
-		seen[[2]string{kind, k}] = true
-		return false
-	}
-	// RENAME TO takes no other subcommand but ALGORITHM and LOCK, which
-	// TiDB sets aside first (verified: COMMENT, ENGINE, FORCE, ADD COLUMN,
-	// RENAME INDEX, and a second RENAME TO fail with 8200). A RENAME TO of
-	// the table's own name, in any case, changes nothing and takes any
-	// (verified).
-	renames, others := false, 0
-	for _, c := range v.Commands {
-		switch c.Type {
-		case ast.ATRenameTable:
-			if k, ok := b.key(spaceRelation, c.NewName); !ok || k == r.name {
-				continue
-			}
-			if renames {
-				others++
-			}
-			renames = true
-		case ast.ATAlgorithm, ast.ATLock:
-		default:
-			others++
-		}
-	}
-	if renames && others > 0 {
-		b.fail(b.anchor(), nil, review.UnsupportedForm, engineName+" doesn't accept "+review.Code("RENAME TO")+" with other changes to "+review.Code(r.written)+".")
-		return true
-	}
-	primaries := 0
-	for _, c := range v.Commands {
-		rng := rangeOf(c.Loc)
-		switch c.Type {
-		case ast.ATAddColumn:
-			cols := c.Columns
-			if c.Column != nil {
-				cols = append([]*ast.ColumnDef{c.Column}, cols...)
-			}
-			for _, col := range cols {
-				if b.tooLong(col.Name, rangeOf(col.Loc)) ||
-					twice("add column", spaceColumn, col.Name, rangeOf(col.Loc), statesTwice("adds", "column", ident(col.Name))) {
-					return true
-				}
-				for _, cc := range col.Constraints {
-					if cc.Type == ast.ColConstrPrimaryKey {
-						primaries++
-					}
-				}
-			}
-		case ast.ATDropColumn:
-			// DROP COLUMN IF EXISTS twice of a missing column is two notes
-			// (verified).
-			if !c.IfExists && twice("drop column", spaceColumn, c.Name, rng, statesTwice("drops", "column", ident(c.Name))) {
-				return true
-			}
-		case ast.ATDropIndex:
-			if twice("drop index", spaceIndex, c.Name, rng, statesTwice("drops", "index", ident(c.Name))) {
-				return true
-			}
-		case ast.ATDropConstraint:
-			switch dropKindOf(b.w.sql, c) {
-			case dropPrimaryKey:
-				if twice("drop index", spaceIndex, "PRIMARY", rng, "This statement drops the primary key twice.") {
-					return true
-				}
-			case dropForeignKey:
-				if b.fks && twice("drop foreign key", spaceTableForeignKey, c.Name, rng, statesTwice("drops", "foreign key", ident(c.Name))) {
-					return true
-				}
-			}
-		case ast.ATChangeColumn, ast.ATRenameColumn, ast.ATModifyColumn:
-			// A column a CHANGE or RENAME names is one more the statement
-			// adds (1060, verified).
-			to := c.NewName
-			if c.Column != nil {
-				to = c.Column.Name
-				for _, cc := range c.Column.Constraints {
-					if cc.Type == ast.ColConstrPrimaryKey {
-						primaries++
-					}
-				}
-			}
-			from, ok1 := b.key(spaceColumn, c.Name)
-			dest, ok2 := b.key(spaceColumn, to)
-			if c.Type != ast.ATModifyColumn && ok1 && ok2 && from != dest &&
-				twice("add column", spaceColumn, to, rng, statesTwice("adds", "column", ident(to))) {
-				return true
-			}
-		case ast.ATAddConstraint, ast.ATAddIndex:
-			con := c.Constraint
-			if con == nil {
-				continue
-			}
-			// A CHECK constraint's name may be long (namesTooLong), and TiDB
-			// ignores FULLTEXT keys in ALTER TABLE (measured on v8.5.5).
-			if con.Type != ast.ConstrCheck && con.Type != ast.ConstrFulltextIndex && b.tooLong(keyName(con), rng) {
-				return true
-			}
-			switch con.Type {
-			case ast.ConstrPrimaryKey:
-				primaries++
-			case ast.ConstrForeignKey:
-				// 1826 in CREATE TABLE (verified).
-				if b.fks && twice("add foreign key", spaceTableForeignKey, keyName(con), rng, statesTwice("adds", "foreign key", ident(keyName(con)))) {
-					return true
-				}
-			case ast.ConstrCheck, ast.ConstrFulltextIndex:
-			default:
-				if k, ok := b.key(spaceIndex, con.Name); ok && k == primaryIndex {
-					b.fail(rng, nil, review.ReservedName, reservedPrimary)
-					return true
-				}
-				if twice("add index", spaceIndex, con.Name, rng, statesTwice("adds", "index", ident(con.Name))) {
-					return true
-				}
-			}
-		}
-	}
-	if primaries > 1 {
-		b.fail(b.anchor(), nil, review.NameTaken, hasPrimaryKey(r.written))
-		return true
-	}
-	return false
 }
 
 // addColumn follows ADD COLUMN: the column must be new (1060), and a
@@ -529,10 +284,11 @@ func (b *builder) addColumn(r tableRef, col *ast.ColumnDef, after string, rng re
 		return false
 	}
 	ck := colKey(r.db, r.name, k)
-	f, _ := b.l.Lookup(ck)
+	if b.tooLong(col.Name, rng) {
+		return true
+	}
 	b.need(ck, walk.Absent, nil, rng, "", alreadyExists("column", ident(col.Name), r.written)) // 1060
 	b.after(r, after, rng)
-	b.checkAlterColumnDef(r, col, rng, true, f == walk.Present)
 	b.Set(ck, walk.Present, "")
 	b.alterColumnKeys(r, col, rng)
 	return true
@@ -588,18 +344,18 @@ func (b *builder) alterColumnKeys(r tableRef, col *ast.ColumnDef, rng review.Ran
 // addConstraint follows ADD of a key, index, or foreign key.
 func (b *builder) addConstraint(r tableRef, c *ast.Constraint) {
 	rng := rangeOf(c.Loc)
+	// A CHECK constraint's name may be long (namesTooLong).
+	if c.Type != ast.ConstrCheck && c.Type != ast.ConstrFulltextIndex && b.tooLong(keyName(c), rng) {
+		return
+	}
 	switch c.Type {
 	case ast.ConstrPrimaryKey:
 		b.need(idxKey(r.db, r.name, primaryIndex), walk.Absent, nil, rng, "", hasPrimaryKey(r.written)) // 1068
-		b.checkIndexColumnsExist(r, c.IndexColumns, c.Columns, rng)
 	case ast.ConstrCheck, ast.ConstrFulltextIndex:
 		// TiDB parses FULLTEXT keys in ALTER TABLE as a no-op and adds no
 		// index (measured on v8.5.5).
 		return
 	case ast.ConstrForeignKey:
-		if b.checkConstraintForeignKeyShape(c, rng) {
-			return
-		}
 		if !b.fks {
 			break
 		}
@@ -610,7 +366,7 @@ func (b *builder) addConstraint(r tableRef, c *ast.Constraint) {
 		}
 		b.foreignKeyTarget(r, c)
 	default:
-		if k, ok := b.key(spaceIndex, c.Name); ok {
+		if k, ok := b.key(spaceIndex, c.Name); ok && k != primaryIndex {
 			// IF NOT EXISTS makes a duplicate index name a note (1061,
 			// verified on v8.5.5) rather than an error, and the index stays
 			// the one that was there.
@@ -622,7 +378,6 @@ func (b *builder) addConstraint(r tableRef, c *ast.Constraint) {
 				b.need(idxKey(r.db, r.name, k), walk.Absent, nil, rng, "", alreadyExists("index", ident(c.Name), r.written)) // 1061
 			}
 		}
-		b.checkIndexColumnsExist(r, c.IndexColumns, c.Columns, rng)
 	}
 	b.constraint(r, c)
 }
@@ -637,13 +392,6 @@ func (b *builder) dropIndexName(r tableRef, name string, rng review.Range, ifExi
 		return false
 	}
 	ik := idxKey(r.db, r.name, k)
-	// TiDB keeps the primary key a table is clustered by (8200, "Unsupported
-	// drop primary key when the table is using clustered index",
-	// CheckIsDropPrimaryKey in v8.5.5's ddl).
-	if k == primaryIndex && !ifExists && b.clustered(r) {
-		b.fail(rng, nil, review.UnsupportedForm, engineName+" can't drop the primary key of "+review.Code(r.written)+", which clusters the table.")
-		return true
-	}
 	switch {
 	case ifExists:
 	case k == primaryIndex:
@@ -778,10 +526,6 @@ func (b *builder) renameTable(v *ast.RenameTableStmt) bool {
 // characters is a note (verified).
 func (b *builder) dropTable(v *ast.DropTableStmt) bool {
 	b.Order = walk.Lookups
-	// dropped lists the base tables the statement drops, while the walk
-	// knows what each name is; known is false once it doesn't.
-	var dropped []tableRef
-	known := !v.Temporary
 	for _, t := range v.Tables {
 		b.Next()
 		r, st := b.ref(t)
@@ -807,20 +551,12 @@ func (b *builder) dropTable(v *ast.DropTableStmt) bool {
 			b.Set(tk, walk.Absent, "")
 			continue
 		case walk.Unknown:
-			known = false
 			b.Set(tk, walk.Unknown, "")
 			b.Set(k, walk.Unknown, "")
 			b.Forget(path)
 			continue
 		}
 		f, kind := b.l.Lookup(k)
-		switch {
-		case f == walk.Present && kind == relTable:
-			dropped = append(dropped, r)
-		case f == walk.Absent && v.IfExists:
-		default:
-			known = false
-		}
 		if !v.IfExists {
 			// A view is no table to DROP TABLE (1051).
 			b.needKind(k, []string{relTable}, r.rng, notFound("table", r.written, ""), r.written, "table")
@@ -838,22 +574,6 @@ func (b *builder) dropTable(v *ast.DropTableStmt) bool {
 			b.Clear(path)
 		}
 	}
-	if known {
-		// A table a foreign key of a table the statement keeps references
-		// fails (3730).
-		for _, r := range dropped {
-			if b.referencedFail(r, func(child string) bool {
-				for _, d := range dropped {
-					if d.db == b.w.snap.db && d.name == child {
-						return false
-					}
-				}
-				return true
-			}) {
-				return true
-			}
-		}
-	}
 	return true
 }
 
@@ -868,11 +588,8 @@ func (b *builder) truncate(v *ast.TruncateStmt) bool {
 		case refUnknown:
 			continue
 		}
-		if f, temp, kind := b.resolve(r); !temp && f != walk.Unknown {
-			b.needKind(relKey(r.db, r.name), []string{relTable}, r.rng, notFound("table", r.written, ""), r.written, "table")
-			if f == walk.Present && kind == relTable && b.referencedFail(r, func(string) bool { return true }) {
-				return true
-			}
+		if f, temp, _ := b.resolve(r); !temp && f != walk.Unknown {
+			b.tableNeeds(r)
 		}
 	}
 	return true

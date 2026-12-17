@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	nodes "github.com/bytebase/omni/tidb/ast"
@@ -35,30 +36,31 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 
 	tableName := stmt.Table.Name
 	key := toLower(tableName)
+	// COMPACT alone does nothing to a temporary table, a view or a sequence
+	// (v8.5.5), which any other ALTER TABLE but ANALYZE PARTITION refuses.
+	if db.TempTables[key] != nil || db.Views[key] != nil || db.Sequences[key] != nil {
+		if len(stmt.Commands) == 1 && stmt.Commands[0] != nil && stmt.Commands[0].Type == nodes.ATCompact {
+			if names := stmt.Commands[0].PartitionNames; len(names) > 0 {
+				return errCompactNonPartitionedTable(tableName, names)
+			}
+			return nil
+		}
+	}
 	if db.TempTables[key] != nil {
 		return errLocalTemporaryDDL("ALTER TABLE")
 	}
 	tbl := db.Tables[key]
 	if tbl == nil {
 		if db.Views[key] != nil {
-			// TiDB v8.5.5 runs ALTER TABLE <view> COMPACT [TIFLASH REPLICA]
-			// without error, answers 1505 for ANALYZE PARTITION ... INDEX and
-			// 1105 for ANALYZE PARTITION without INDEX, and answers 1347
-			// ("is not BASE TABLE") for every other ALTER TABLE on a view.
-			if len(stmt.Commands) == 1 && stmt.Commands[0] != nil {
-				switch stmt.Commands[0].Type {
-				case nodes.ATCompact:
-					if len(stmt.Commands[0].PartitionNames) > 0 {
-						return errCompactNonPartitionedTable(tableName, stmt.Commands[0].PartitionNames)
-					}
-					return nil
-				case nodes.ATAnalyzePartition:
-					if stmt.Commands[0].AnalyzeIndexFlag {
-						return errPartitionMgmtOnNonPartitioned()
-					}
-					return &Error{Code: ErrUnknownError, SQLState: sqlState(ErrUnknownError),
-						Message: fmt.Sprintf("analyze view %s is not supported now", tableName)}
+			// TiDB v8.5.5 answers 1505 for ANALYZE PARTITION ... INDEX, 1105 for
+			// ANALYZE PARTITION without INDEX, and 1347 ("is not BASE TABLE") for
+			// every other ALTER TABLE on a view.
+			if len(stmt.Commands) == 1 && stmt.Commands[0] != nil && stmt.Commands[0].Type == nodes.ATAnalyzePartition {
+				if stmt.Commands[0].AnalyzeIndexFlag {
+					return errPartitionMgmtOnNonPartitioned()
 				}
+				return &Error{Code: ErrUnknownError, SQLState: sqlState(ErrUnknownError),
+					Message: fmt.Sprintf("analyze view %s is not supported now", tableName)}
 			}
 			return errWrongObjectKind(db.Name, tableName, "BASE TABLE")
 		}
@@ -86,40 +88,6 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		c.alterExisting[con] = true
 	}
 	defer func() { c.pendingRetargets, c.alterExisting = nil, nil }()
-	if len(stmt.Commands) == 1 && !addNeedsRollback(stmt.Commands[0]) {
-		// Single command carrying one table element: no rollback needed.
-		if err := c.execAlterCmd(db, tbl, stmt.Commands[0]); err != nil {
-			return err
-		}
-		dropChecksOfMissingColumns(tbl)
-		c.runPendingRetargets()
-		return nil
-	}
-
-	// TiDB resolves every subcommand of a multi-command ALTER against the
-	// pre-ALTER schema, so a reference to a column added earlier in the same
-	// statement is rejected. Check that before applying any subcommand (omni
-	// would otherwise apply them left-to-right and accept the DDL).
-	if err := checkMultiCmdGenerated(tbl, stmt.Commands); err != nil {
-		return err
-	}
-	// A key the statement drops is judged against the foreign keys the table
-	// began with, one the statement also drops included (v8.5.5: DROP FOREIGN
-	// KEY fk_customer, DROP INDEX idx_customer is 1553).
-	if c.foreignKeyChecks {
-		for _, cmd := range stmt.Commands {
-			if cmd == nil || cmd.Type != nodes.ATDropIndex {
-				continue
-			}
-			for _, idx := range tbl.Indexes {
-				if toLower(idx.Name) == toLower(cmd.Name) {
-					if err := c.checkDropIndexNeededByFK(tbl, idx); err != nil {
-						return err
-					}
-				}
-			}
-		}
-	}
 	// ALGORITHM = INSTANT adds no key or constraint: v8.5.5 answers 1846 for
 	// ADD INDEX and for ADD CONSTRAINT ... CHECK under it.
 	if alterAlgorithmIs(stmt.Commands, "INSTANT") {
@@ -129,92 +97,40 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 			}
 		}
 	}
-	// RENAME TO runs alone (v8.5.5: ALTER TABLE entries RENAME TO
-	// simulation_other.entries, ADD COLUMN note INT is 8200).
-	for _, cmd := range stmt.Commands {
-		if cmd != nil && cmd.Type == nodes.ATRenameTable {
-			return &Error{Code: ErrUnsupportedDDL, SQLState: sqlState(ErrUnsupportedDDL), Message: "Unsupported multi schema change for rename table"}
-		}
-	}
-	if err := checkMultiCmdColumnRefs(tbl, stmt.Commands); err != nil {
-		return err
-	}
-
-	// Multi-command ALTER: MySQL treats this as atomic.
-	// Snapshot the table so we can rollback on any sub-command failure.
-	snapshot := cloneTable(tbl)
-	origKey := key
-
-	for i := 0; i < len(stmt.Commands); {
-		cmd := stmt.Commands[i]
-		// Combine contiguous charset/collation ATTableOption commands in the
-		// same option run, matching TiDB's GetCharsetAndCollateInTableOption:
-		// `CHARSET=gbk COLLATE=gbk_bin` must resolve and validate as a pair
-		// rather than validating an intermediate default collation first.
-		if isCharsetOrCollateOptionCmd(cmd) {
-			end := i + 1
-			for end < len(stmt.Commands) && stmt.Commands[end] != nil && stmt.Commands[end].Type == nodes.ATTableOption {
-				end++
-			}
-			if err := c.execAlterTableOptionRun(tbl, stmt.Commands[i:end]); err != nil {
-				undoAlter(db, origKey, tbl, snapshot)
-				return err
-			}
-			i = end
-			continue
-		}
-		if len(stmt.Commands) > 1 && c.checkConstraints && isDropOfCheck(tbl, cmd) {
-			undoAlter(db, origKey, tbl, snapshot)
-			return errMultiSchemaDropCheck()
-		}
-		// An added column is judged against the table the statement began
-		// with: v8.5.5 answers 1060 for DROP COLUMN c, ADD COLUMN c BIGINT,
-		// once the commands before it held (a DROP COLUMN a CHECK reads is
-		// 3959 first).
-		if cmd.Type == nodes.ATAddColumn && !cmd.IfNotExists {
-			defs := cmd.Columns
-			if cmd.Column != nil {
-				defs = append([]*nodes.ColumnDef{cmd.Column}, defs...)
-			}
-			for _, def := range defs {
-				if def != nil && snapshot.GetColumn(def.Name) != nil && tbl.GetColumn(def.Name) == nil {
-					undoAlter(db, origKey, tbl, snapshot)
-					return errDupColumn(def.Name)
-				}
-			}
-		}
-		// So is a column's new name: RENAME COLUMN b TO a, CHANGE b a INT
-		// and DROP COLUMN a, RENAME COLUMN b TO a are 1060 when the table
-		// began with an a (v8.5.5).
-		if to := renamedColumnTo(cmd); to != "" && !strings.EqualFold(to, cmd.Name) && snapshot.GetColumn(to) != nil {
-			undoAlter(db, origKey, tbl, snapshot)
-			return errDupColumn(to)
-		}
-		if err := c.execAlterCmd(db, tbl, cmd); err != nil {
-			undoAlter(db, origKey, tbl, snapshot)
+	actions := alterActions(stmt.Commands)
+	if len(actions) > 1 {
+		if actions, err = c.checkActions(db, tbl, actions); err != nil {
 			return err
 		}
-		i++
+	}
+	// The columns a statement of several actions drops go last, since the table
+	// may keep only those it adds, and so do the foreign keys it adds, which are
+	// already judged and hold no other action back.
+	c.foreignKeysJudged = len(actions) > 1
+	defer func() { c.foreignKeysJudged = false }()
+	last := func(action []*nodes.AlterTableCmd) int {
+		con := action[0].Constraint
+		switch {
+		case con != nil && con.Type == nodes.ConstrForeignKey:
+			return 2
+		case action[0].Type == nodes.ATDropColumn:
+			return 1
+		}
+		return 0
+	}
+	slices.SortStableFunc(actions, func(a, b []*nodes.AlterTableCmd) int { return last(a) - last(b) })
+	snapshot := cloneTable(tbl)
+	for _, action := range actions {
+		if err := c.execAlterAction(db, tbl, action); err != nil {
+			undoAlter(db, key, tbl, snapshot)
+			return err
+		}
 	}
 	dropChecksOfMissingColumns(tbl)
-	// Clear transient cleanup tracking after successful multi-command ALTER.
+	// Clear transient cleanup tracking after a successful ALTER.
 	tbl.droppedByCleanup = nil
 	c.runPendingRetargets()
 	return nil
-}
-
-// renamedColumnTo returns the name a RENAME COLUMN or CHANGE gives a column,
-// or "" for any other command.
-func renamedColumnTo(cmd *nodes.AlterTableCmd) string {
-	switch cmd.Type {
-	case nodes.ATRenameColumn:
-		return cmd.NewName
-	case nodes.ATChangeColumn:
-		if cmd.Column != nil {
-			return cmd.Column.Name
-		}
-	}
-	return ""
 }
 
 // runPendingRetargets applies the foreign key retargeting an ALTER TABLE's
@@ -299,40 +215,6 @@ func singleCacheCommand(cmds []*nodes.AlterTableCmd) bool {
 		return false
 	}
 	return cmds[0].Type == nodes.ATCache || cmds[0].Type == nodes.ATNoCache
-}
-
-// checkMultiCmdColumnRefs enforces TiDB v8.5.5's rule that every column a
-// subcommand of a multi-command ALTER references — an ADD/MODIFY/CHANGE COLUMN's
-// AFTER target, an ADD INDEX/KEY/CONSTRAINT's key columns — must exist in the
-// PRE-ALTER table. TiDB resolves all subcommands against the original schema, so
-// a reference to a column added earlier in the same statement (ADD y AFTER x,
-// ADD INDEX (c) after ADD COLUMN c) is rejected (1054 / 1072) rather than
-// resolved left-to-right as MySQL does.
-func checkMultiCmdColumnRefs(tbl *Table, cmds []*nodes.AlterTableCmd) error {
-	orig := make(map[string]bool, len(tbl.Columns))
-	for _, col := range tbl.Columns {
-		orig[toLower(col.Name)] = true
-	}
-	for _, cmd := range cmds {
-		switch cmd.Type {
-		case nodes.ATAddColumn, nodes.ATModifyColumn, nodes.ATChangeColumn:
-			if cmd.After != "" && !orig[toLower(cmd.After)] {
-				return errNoSuchColumn(cmd.After, tbl.Name)
-			}
-		case nodes.ATAddIndex, nodes.ATAddConstraint:
-			// A FULLTEXT key adds nothing on v8.5.5 and names no column it
-			// is held to: ADD COLUMN e VARCHAR(10), ADD FULLTEXT INDEX ft (e)
-			// runs.
-			if cmd.Constraint != nil && cmd.Constraint.Type != nodes.ConstrFulltextIndex {
-				for _, name := range extractColumnNames(cmd.Constraint) {
-					if name != "" && !orig[toLower(name)] {
-						return errKeyColumnDoesNotExist(name)
-					}
-				}
-			}
-		}
-	}
-	return nil
 }
 
 // undoAlter puts tbl back as snapshot holds it, under key in db. A RENAME TO
@@ -652,6 +534,9 @@ func (c *Catalog) addSingleColumn(tbl *Table, colDef *nodes.ColumnDef, first boo
 	if err := c.checkColumnLength(colDef, col.Charset); err != nil {
 		return err
 	}
+	if after != "" && tbl.GetColumn(after) == nil {
+		return errNoSuchColumn(after, tbl.Name)
+	}
 	if err := insertColumn(tbl, col, first, after); err != nil {
 		return err
 	}
@@ -730,11 +615,8 @@ func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd) error {
 		return errCantRemoveAllFields(cmd.Name, tbl.Name)
 	}
 
-	// Check if column is referenced by a generated column expression.
-	for _, col := range tbl.Columns {
-		if col.Generated != nil && generatedExprReferencesColumn(col.Generated.Expr, cmd.Name) {
-			return errDependentByGeneratedColumn(cmd.Name, col.Name, tbl.Name)
-		}
+	if err := checkColumnReaders(tbl, tbl.GetColumn(cmd.Name)); err != nil {
+		return err
 	}
 
 	// Check if column is referenced by a foreign key constraint.
@@ -777,6 +659,12 @@ func (c *Catalog) alterDropColumn(tbl *Table, cmd *nodes.AlterTableCmd) error {
 	}
 	if err := checkDropColumnWithCheck(tbl, cmd.Name); err != nil {
 		return err
+	}
+	if partitionReadsColumn(tbl, cmd.Name) {
+		return errPartitionColumnDependency(tbl.GetColumn(cmd.Name).Name)
+	}
+	if eqFoldStr(tbl.TTLColumn, cmd.Name) {
+		return &Error{Code: 8149, SQLState: "HY000", Message: fmt.Sprintf("Cannot drop column '%s': needed in TTL config", cmd.Name)}
 	}
 
 	// Remove column from indexes; if index becomes empty, remove it entirely.
@@ -935,6 +823,9 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	if !exists {
 		return errNoSuchColumn(oldName, tbl.Name)
 	}
+	if err := checkModifyColumnKeys(tbl.Columns[idx], colDef); err != nil {
+		return err
+	}
 
 	// Check if new name conflicts with existing column (unless same).
 	newKey := toLower(colDef.Name)
@@ -944,33 +835,15 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 		}
 	}
 
-	// Check for VIRTUAL<->STORED storage type change (MySQL 8.0 error 3106).
 	oldCol := tbl.Columns[idx]
-	if oldCol.Generated != nil && colDef.Generated != nil {
-		if oldCol.Generated.Stored != colDef.Generated.Stored {
-			return errUnsupportedGeneratedStorageChange(colDef.Name, tbl.Name)
-		}
-	}
-	// A VIRTUAL column made a plain one is 3106 'Changing the STORED status',
-	// and one a key reads redefined as generated again 3106 'modifying an
-	// indexed column' (v8.5.5, features@generated: MODIFY full_name
-	// VARCHAR(101) and MODIFY full_name ... AS (...) VIRTUAL under idx_full).
-	if oldCol.Generated != nil && !oldCol.Generated.Stored {
-		switch {
-		case colDef.Generated == nil:
-			return errUnsupportedGeneratedStorageChange(colDef.Name, tbl.Name)
-		case columnInAnyIndex(tbl, oldCol.Name):
-			return &Error{Code: ErrUnsupportedGeneratedStorageChange, SQLState: sqlState(ErrUnsupportedGeneratedStorageChange),
-				Message: "'modifying an indexed column' is not supported for generated columns."}
-		}
+	if err := checkModifyGenerated(tbl, oldCol, colDef); err != nil {
+		return err
 	}
 	// A column a generated column reads keeps its name (v8.5.5: CHANGE
 	// first_name given_name ... under full_name is 3108).
 	if newKey != oldKey {
-		for _, gc := range tbl.Columns {
-			if gc.Generated != nil && gc != oldCol && generatedExprReferencesColumn(gc.Generated.Expr, oldCol.Name) {
-				return errDependentByGeneratedColumn(oldCol.Name, gc.Name, tbl.Name)
-			}
+		if err := checkColumnReaders(tbl, oldCol); err != nil {
+			return err
 		}
 	}
 
@@ -989,10 +862,8 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 			return err
 		}
 	}
-	if c.foreignKeyChecks {
-		if err := c.checkModifyColumnFKCompatibility(tbl, oldName, col); err != nil {
-			return err
-		}
+	if err := c.checkModifyColumnFKCompatibility(tbl, oldName, col); err != nil {
+		return err
 	}
 	if err := checkModifyPrimaryKeyColumnType(tbl, oldCol, col); err != nil {
 		return err
@@ -1010,7 +881,20 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 		})
 	}
 
+	if columnInPrimaryKey(tbl, col.Name) {
+		col.Nullable = false
+	}
+	dropNeedlessPrefixes(tbl, col)
+	if eqFoldStr(tbl.TTLColumn, col.Name) {
+		if err := checkTTLColumn(tbl, col.Name); err != nil {
+			return err
+		}
+	}
+
 	// Handle repositioning.
+	if cmd.After != "" && strings.EqualFold(cmd.After, colDef.Name) {
+		return errNoSuchColumn(cmd.After, tbl.Name)
+	}
 	if cmd.First || cmd.After != "" {
 		tbl.Columns = append(tbl.Columns[:idx], tbl.Columns[idx+1:]...)
 		rebuildColIndex(tbl)
@@ -1066,6 +950,9 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd) error
 		// v8.5.5 words 1072 for a key added by ALTER as its secondary-index
 		// path does, even for a PRIMARY KEY.
 		if err := validateIndexColumnsExist(tbl, idxCols); err != nil {
+			return err
+		}
+		if err := validateKeyColumnLengths(tbl, idxCols); err != nil {
 			return err
 		}
 		if err := checkNonVectorHNSW(resolveConstraintIndexType(con)); err != nil {
@@ -1131,6 +1018,9 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd) error
 		if err := validateIndexColumnsExist(tbl, idxCols); err != nil {
 			return err
 		}
+		if err := validateKeyColumnLengths(tbl, idxCols); err != nil {
+			return err
+		}
 		if err := checkNonVectorHNSW(resolveConstraintIndexType(con)); err != nil {
 			return err
 		}
@@ -1190,7 +1080,10 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd) error
 		}
 		// A name another foreign key of the table holds is 1826 (v8.5.5).
 		if findForeignKey(tbl, conName) != nil {
-			return &Error{Code: 1826, SQLState: "HY000", Message: fmt.Sprintf("Duplicate foreign key constraint name '%s'", conName)}
+			return errDupForeignKey(conName)
+		}
+		if err := checkForeignKeyColumns(tbl, cols); err != nil {
+			return err
 		}
 		refDBName := ""
 		refTable := ""
@@ -1213,9 +1106,8 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd) error
 		if !hasIndexCoveringColumns(tbl, cols) && indexNameExists(tbl, conName) {
 			return errDupKeyName(conName)
 		}
-		// Validate FK before adding (unless foreign_key_checks=0).
 		db := tbl.Database
-		if c.foreignKeyChecks {
+		if !c.foreignKeysJudged {
 			if err := c.validateSingleFK(db, tbl, fkCon); err != nil {
 				return err
 			}
@@ -1260,13 +1152,10 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd) error
 		if err := validateIndexColumnsExist(tbl, idxCols); err != nil {
 			return err
 		}
-		// An expression key part is held to what CREATE TABLE holds it to
-		// (validateFunctionalIndexColumns), and names columns the table has
-		// (v8.5.5: ADD INDEX idx_bad ((nope + 1)) is 1054 'expression').
-		if err := validateFunctionalIndexColumns(con.IndexColumns); err != nil {
+		if err := validateKeyColumnLengths(tbl, idxCols); err != nil {
 			return err
 		}
-		if err := checkFunctionalKeyColumns(tbl, con.IndexColumns); err != nil {
+		if err := validateFunctionalIndexColumns(tbl, con.Name, con.IndexColumns); err != nil {
 			return err
 		}
 		if err := checkNonVectorHNSW(resolveConstraintIndexType(con)); err != nil {
@@ -1465,11 +1354,17 @@ func (c *Catalog) alterRenameColumn(tbl *Table, cmd *nodes.AlterTableCmd) error 
 	if err := checkRenameColumnWithCheck(tbl, tbl.Columns[idx].Name); err != nil {
 		return err
 	}
+	if eqFoldStr(cmd.NewName, cmd.Name) {
+		return nil // which changes not even its case
+	}
 
 	newKey := toLower(cmd.NewName)
 	if newKey != oldKey {
 		if _, dup := tbl.colByName[newKey]; dup {
 			return errDupColumn(cmd.NewName)
+		}
+		if err := checkColumnReaders(tbl, tbl.Columns[idx]); err != nil {
+			return err
 		}
 		// A column the partitioning reads keeps its name (v8.5.5: RENAME
 		// COLUMN created TO created_at over RANGE (YEAR(created)) is 3855).
@@ -1499,12 +1394,14 @@ func (c *Catalog) alterRenameIndex(tbl *Table, cmd *nodes.AlterTableCmd) error {
 	oldKey := toLower(cmd.Name)
 	newKey := toLower(cmd.NewName)
 
-	if newKey != oldKey && indexNameExists(tbl, cmd.NewName) {
+	// A primary key that is the row handle is no index to TiDB.
+	handle := func(idx *Index) bool { return idx.Primary && isRowHandle(tbl, idx) && primaryKeyClustered(tbl, idx) }
+	if taken := findIndexByName(tbl, cmd.NewName); newKey != oldKey && taken != nil && !handle(taken) {
 		return errDupKeyName(cmd.NewName)
 	}
 
 	for _, idx := range tbl.Indexes {
-		if toLower(idx.Name) == oldKey {
+		if toLower(idx.Name) == oldKey && !handle(idx) {
 			idx.Name = cmd.NewName
 			// Also update any constraint that references this index.
 			for _, con := range tbl.Constraints {
@@ -1729,12 +1626,16 @@ func (c *Catalog) alterColumnDefault(tbl *Table, cmd *nodes.AlterTableCmd) error
 func (c *Catalog) alterIndexVisibility(tbl *Table, cmd *nodes.AlterTableCmd, visible bool) error {
 	key := toLower(cmd.Name)
 	for _, idx := range tbl.Indexes {
-		// The primary key is no key ALTER INDEX names (v8.5.5: ALTER INDEX
-		// `PRIMARY` INVISIBLE is 1176).
-		if toLower(idx.Name) == key && !idx.Primary {
-			idx.Visible = visible
-			return nil
+		// A primary key that is the row handle is no key TiDB keeps, and no
+		// other may be invisible (3522).
+		if toLower(idx.Name) != key || idx.Primary && isRowHandle(tbl, idx) && primaryKeyClustered(tbl, idx) {
+			continue
 		}
+		if idx.Primary && !visible {
+			return errPrimaryKeyInvisible()
+		}
+		idx.Visible = visible
+		return nil
 	}
 	return errKeyDoesNotExist(cmd.Name, tbl.Name)
 }
@@ -2441,38 +2342,17 @@ func (c *Catalog) checkModifyColumnFKCompatibility(tbl *Table, oldName string, n
 			}
 		}
 	}
-	if tbl.Database == nil {
-		return nil
-	}
-	dbKey := toLower(tbl.Database.Name)
-	tblKey := toLower(tbl.Name)
-	for _, otherDB := range c.databases {
-		for _, child := range otherDB.Tables {
-			for _, con := range child.Constraints {
-				if con.Type != ConForeignKey {
-					continue
-				}
-				refDB := con.RefDatabase
-				if refDB == "" {
-					refDB = otherDB.Name
-				}
-				if toLower(refDB) != dbKey || toLower(con.RefTable) != tblKey {
-					continue
-				}
-				for i, refColName := range con.RefColumns {
-					if toLower(refColName) != oldKey || i >= len(con.Columns) {
-						continue
-					}
-					var childCol *Column
-					if child == tbl && toLower(con.Columns[i]) == oldKey {
-						childCol = newCol
-					} else {
-						childCol = child.GetColumn(con.Columns[i])
-					}
-					if childCol != nil && !fkTypesCompatible(childCol, newCol) {
-						return errFKIncompatibleColumns(childCol.Name, newCol.Name, con.Name)
-					}
-				}
+	for _, ref := range c.referencingForeignKeys(tbl) {
+		for i, name := range ref.con.RefColumns {
+			if toLower(name) != oldKey || i >= len(ref.con.Columns) {
+				continue
+			}
+			childCol := ref.child.GetColumn(ref.con.Columns[i])
+			if ref.child == tbl && toLower(ref.con.Columns[i]) == oldKey {
+				childCol = newCol
+			}
+			if childCol != nil && !fkTypesCompatible(childCol, newCol) {
+				return errFKIncompatibleColumns(childCol.Name, name, ref.con.Name)
 			}
 		}
 	}
@@ -2524,40 +2404,6 @@ func generatedExprReferencesColumn(expr, colName string) bool {
 			if i <= len(expr) && strings.ToLower(strings.ReplaceAll(expr[start:min(i, len(expr))], "``", "`")) == target {
 				return true
 			}
-		}
-	}
-	return false
-}
-
-// addNeedsRollback reports whether an ADD action can fail after it has begun
-// changing the table, so that it needs the rollback a multi-command ALTER
-// gets rather than the single-command fast path. Two shapes can:
-//
-//   - `ADD [COLUMN] ( ... )` carries a table element list, so an element that
-//     fails part-way through would leave the earlier ones installed;
-//   - a column with constraints has them applied after the column itself is
-//     inserted, and those can fail -- a second primary key, a duplicate
-//     CHECK name, a CHECK naming another column.
-//
-// TiDB v8.5.5 leaves the table untouched for all of them:
-// `ADD (b INT, KEY i (b))` against a table that already has i,
-// `ADD b INT PRIMARY KEY` against a table that already has one, and
-// `ADD b INT CONSTRAINT ck CHECK (b > 0)` against a table that already has ck
-// (read on 2026-11-04). Any column constraint counts, rather than the three
-// that fail today, so a validation added later cannot reopen this.
-func addNeedsRollback(cmd *nodes.AlterTableCmd) bool {
-	if cmd == nil || cmd.Type != nodes.ATAddColumn {
-		return false
-	}
-	if len(cmd.Columns)+len(cmd.Constraints) > 1 {
-		return true
-	}
-	if cmd.Column != nil && len(cmd.Column.Constraints) > 0 {
-		return true
-	}
-	for _, col := range cmd.Columns {
-		if col != nil && len(col.Constraints) > 0 {
-			return true
 		}
 	}
 	return false

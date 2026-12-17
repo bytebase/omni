@@ -42,7 +42,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 	if stmt.Like == nil && stmt.Select == nil && len(stmt.Columns) == 0 {
 		return errTableMustHaveColumns()
 	}
-	if (stmt.Temporary || stmt.Global) && stmt.Partitions != nil {
+	if stmt.Global && stmt.Partitions != nil {
 		return errPartitionNoTemporary()
 	}
 	// Resolve database.
@@ -71,6 +71,9 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			return nil
 		}
 		return errDupTableQualified(db.Name, tableName)
+	}
+	if stmt.Temporary && stmt.Partitions != nil {
+		return errPartitionNoTemporary()
 	}
 
 	// CREATE TABLE ... AS SELECT (CTAS) — not supported yet, skip silently
@@ -435,6 +438,9 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 		if err := checkDefaultExprFunction(col.Name, columnDefaultExpr(colDef)); err != nil {
 			return err
 		}
+		if err := checkNumericDefault(col, columnDefaultExpr(colDef)); err != nil {
+			return err
+		}
 		if err := checkEnumSetDuplicates(col.Name, colDef.TypeName); err != nil {
 			return err
 		}
@@ -564,7 +570,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 					c.Nullable = false
 				}
 			}
-			if err := validateFunctionalIndexColumns(con.IndexColumns); err != nil {
+			if err := validateFunctionalIndexColumns(tbl, con.Name, con.IndexColumns); err != nil {
 				return err
 			}
 			idxCols := buildIndexColumns(con)
@@ -606,8 +612,10 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			idxName := con.Name
 			if idxName == "" {
 				idxName = autoIndexName(tbl, cols)
+			} else if indexNameExists(tbl, idxName) {
+				return errDupKeyName(idxName)
 			}
-			if err := validateFunctionalIndexColumns(con.IndexColumns); err != nil {
+			if err := validateFunctionalIndexColumns(tbl, con.Name, con.IndexColumns); err != nil {
 				return err
 			}
 			idxCols := buildIndexColumns(con)
@@ -659,8 +667,14 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			if len(con.RefColumns) == 0 {
 				return errFKKeyRefMismatch(conName)
 			}
-			if findForeignKey(tbl, conName) != nil {
+			if tbl.Temporary {
 				return errCannotAddForeign()
+			}
+			if findForeignKey(tbl, conName) != nil {
+				return errDupForeignKey(conName)
+			}
+			if err := checkForeignKeyColumns(tbl, cols); err != nil {
+				return err
 			}
 			refDB := ""
 			refTable := ""
@@ -709,8 +723,10 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			idxName := con.Name
 			if idxName == "" {
 				idxName = autoIndexName(tbl, cols)
+			} else if indexNameExists(tbl, idxName) {
+				return errDupKeyName(idxName)
 			}
-			if err := validateFunctionalIndexColumns(con.IndexColumns); err != nil {
+			if err := validateFunctionalIndexColumns(tbl, con.Name, con.IndexColumns); err != nil {
 				return err
 			}
 			idxCols := buildIndexColumns(con)
@@ -823,8 +839,8 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 		}
 	}
 
-	// Validate foreign key constraints (unless foreign_key_checks=0).
-	if c.foreignKeyChecks {
+	// A table's definition (DefineTable) may come before those it references.
+	if declared || c.foreignKeyChecks {
 		if err := c.validateForeignKeys(db, tbl); err != nil {
 			return err
 		}
@@ -1130,6 +1146,9 @@ func (c *Catalog) validateSingleFK(db *Database, tbl *Table, con *Constraint) er
 	}
 
 	if refTbl == nil {
+		if !c.foreignKeyChecks {
+			return nil
+		}
 		return errFKNoRefTable(con.RefTable)
 	}
 
@@ -1334,7 +1353,7 @@ func ensureFKBackingIndex(tbl *Table, conName string, cols []string, idxCols []*
 	// 1061 from addIndexForForeignKey in CREATE TABLE and from createIndex in
 	// ALTER TABLE (pkg/ddl/create_table.go, executor.go).
 	if indexNameExists(tbl, idxName) {
-		return errDupKeyName(idxName)
+		return &Error{Code: ErrDupKeyName, SQLState: sqlState(ErrDupKeyName), Message: "duplicate key name " + idxName}
 	}
 	tbl.Indexes = append(tbl.Indexes, &Index{
 		Name:    idxName,
