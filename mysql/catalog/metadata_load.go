@@ -1114,14 +1114,11 @@ func parseTypeName(typ string) (*nodes.DataType, error) {
 	if strings.TrimSpace(typ) == "" {
 		return nil, errors.New("empty type")
 	}
-	stmt, err := parseFirstStatement[*nodes.CreateTableStmt]("CREATE TABLE `probe` (`c` " + typ + ")")
+	dt, err := mysqlparser.ParseDataType(typ)
 	if err != nil {
 		return nil, fmt.Errorf("type %q: %w", typ, err)
 	}
-	if len(stmt.Columns) == 0 || stmt.Columns[0].TypeName == nil {
-		return nil, fmt.Errorf("type %q: no type parsed", typ)
-	}
-	return stmt.Columns[0].TypeName, nil
+	return dt, nil
 }
 
 // syncedComment is a table's or column's comment as sync records it: escaped
@@ -1155,22 +1152,11 @@ func parseExpr(expr string) (nodes.ExprNode, error) {
 	if strings.TrimSpace(expr) == "" {
 		return nil, errors.New("empty expression")
 	}
-	sel, err := parseFirstStatement[*nodes.SelectStmt]("SELECT (" + expr + ") AS `probe`")
+	e, err := mysqlparser.ParseExpr(expr)
 	if err != nil {
 		return nil, fmt.Errorf("expression %q: %w", expr, err)
 	}
-	if len(sel.TargetList) == 0 {
-		return nil, fmt.Errorf("expression %q: no target parsed", expr)
-	}
-	target, ok := sel.TargetList[0].(*nodes.ResTarget)
-	if !ok {
-		return nil, fmt.Errorf("expression %q: parsed as %T", expr, sel.TargetList[0])
-	}
-	// The probe's parentheses are not part of the expression.
-	if p, ok := target.Val.(*nodes.ParenExpr); ok {
-		return p.Expr, nil
-	}
-	return target.Val, nil
+	return e, nil
 }
 
 // parseRoutine parses a function's or procedure's SHOW CREATE text.
