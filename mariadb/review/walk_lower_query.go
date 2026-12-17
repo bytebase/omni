@@ -58,14 +58,15 @@ func (b *builder) functionNeeds(x *ast.FuncCallExpr) {
 }
 
 // sequenceCallTarget returns the sequence a call of NEXTVAL, LASTVAL, or SETVAL
-// names, nil for any other call.
+// names, nil for any other call, which a quoted name makes: that of a stored
+// function.
 func sequenceCallTarget(x *ast.FuncCallExpr) *ast.TableRef {
 	switch strings.ToUpper(x.Name) {
 	case "NEXTVAL", "LASTVAL", "SETVAL":
 	default:
 		return nil
 	}
-	if x.Schema != "" || len(x.Args) == 0 {
+	if x.Schema != "" || x.NameQuoted || len(x.Args) == 0 {
 		return nil
 	}
 	ref, ok := x.Args[0].(*ast.ColumnRef)

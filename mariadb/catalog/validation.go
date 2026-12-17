@@ -401,7 +401,7 @@ func unwrapParenColumnRef(expr nodes.ExprNode) (*nodes.ColumnRef, bool) {
 // `ALTER TABLE a ADD e INT CHECK (c > 0), RENAME COLUMN c TO z` answers 1054
 // for c while `ADD e INT CHECK (z > 0), RENAME COLUMN c TO z` runs (recorded in
 // TestSimulationCausesOracle).
-func validateAlteredColumnExprColumns(tbl *Table, targetDB, targetTable string, cmds []*nodes.AlterTableCmd, skippedColumns map[*nodes.ColumnDef]bool, skippedKeys map[*nodes.Constraint]bool, checkNames map[*nodes.Constraint]string) error {
+func validateAlteredColumnExprColumns(tbl *Table, targetDB, targetTable string, cmds []*nodes.AlterTableCmd, skippedKeys map[*nodes.Constraint]bool, checkNames map[*nodes.Constraint]string) error {
 	for _, cmd := range cmds {
 		if cmd == nil {
 			continue
@@ -417,9 +417,7 @@ func validateAlteredColumnExprColumns(tbl *Table, targetDB, targetTable string, 
 			}
 		case nodes.ATAddColumn, nodes.ATModifyColumn, nodes.ATChangeColumn:
 			for _, colDef := range append([]*nodes.ColumnDef{cmd.Column}, cmd.Columns...) {
-				// A column IF NOT EXISTS finds is a note whose definition is never
-				// read.
-				if colDef == nil || skippedColumns[colDef] {
+				if colDef == nil {
 					continue
 				}
 				if err := validateColumnExprColumns(tbl, targetDB, targetTable, nil, colDef); err != nil {

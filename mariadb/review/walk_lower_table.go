@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/mariadb/ast"
+	"github.com/bytebase/omni/mariadb/catalog"
 	"github.com/bytebase/omni/review"
 	"github.com/bytebase/omni/review/walk"
 )
@@ -239,12 +240,15 @@ func (b *builder) alterCmd(r tableRef, c *ast.AlterTableCmd) bool {
 		if c.Column != nil {
 			cols = append([]*ast.ColumnDef{c.Column}, cols...)
 		}
+		var keys []*ast.Constraint
 		for _, col := range cols {
 			k, ok := b.key(spaceColumn, col.Name)
 			// IF NOT EXISTS makes a column the table already has (or an earlier
-			// subcommand of this ALTER added) a note and skips its definition
-			// without validating defaults, generated expressions, or references.
+			// subcommand of this ALTER added) a note, and reads its keys apart.
 			if c.IfNotExists {
+				var inline []*ast.Constraint
+				col, inline = catalog.SplitInlineKeys(col)
+				keys = append(keys, inline...)
 				if !ok {
 					return false
 				}
@@ -269,7 +273,7 @@ func (b *builder) alterCmd(r tableRef, c *ast.AlterTableCmd) bool {
 		}
 		// The parenthesized form reads a table element list, so an index or a
 		// constraint written beside the columns is part of the same action.
-		for _, con := range c.Constraints {
+		for _, con := range append(keys, c.Constraints...) {
 			b.addConstraint(r, con)
 		}
 	case ast.ATDropColumn:

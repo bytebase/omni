@@ -718,9 +718,9 @@ func errAlreadySystemVersioned(table string) error {
 		Message: fmt.Sprintf("Table `%s` is already system-versioned", table)}
 }
 
-func errAlterColumnOnSystemVersioned(table string) error {
+func errAlterColumnOnSystemVersioned(db, table string) error {
 	return &Error{Code: ErrAlterOnSystemVersioned, SQLState: sqlState(ErrAlterOnSystemVersioned),
-		Message: fmt.Sprintf("Not allowed for system-versioned `%s`. Change @@system_versioning_alter_history to proceed with ALTER.", table)}
+		Message: fmt.Sprintf("Not allowed for system-versioned `%s`.`%s`. Change @@system_versioning_alter_history to proceed with ALTER.", db, table)}
 }
 
 func errNoVersionedColumn(table string) error {

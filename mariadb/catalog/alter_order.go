@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strconv"
 
 	nodes "github.com/bytebase/omni/mariadb/ast"
@@ -10,9 +11,11 @@ import (
 // by one, does what MariaDB does with them together: what drops or renames a
 // column, index or CHECK names it as the table has it, and what adds one comes
 // after. So RENAME COLUMN a TO b, RENAME COLUMN b TO a swaps two columns, and
-// ADD KEY k (b), DROP KEY k replaces a key (mariadb:11.8.8).
+// ADD KEY k (b), DROP KEY k replaces a key (mariadb:11.8.8). A key or constraint
+// comes last, since it names the columns the statement leaves: ADD KEY k (c),
+// ADD COLUMN c INT runs. So does the default of a column the statement adds.
 //
-// Commands move only when one brings a name that another takes away. Such a
+// The others move only when one brings a name that another takes away. Such a
 // name's column or index is first given a stand-in name on tbl, which the
 // command that renames it then names.
 func alterOrder(tbl *Table, commands []*nodes.AlterTableCmd, actx *alterExecCtx) []*nodes.AlterTableCmd {
@@ -49,13 +52,9 @@ func alterOrder(tbl *Table, commands []*nodes.AlterTableCmd, actx *alterExecCtx)
 		if from, to, ok := takes(cmd); ok && to != from.key {
 			brought[name{from.column, to}] = true
 		}
-		if cmd.Type == nodes.ATAddColumn {
-			for _, def := range append([]*nodes.ColumnDef{cmd.Column}, cmd.Columns...) {
-				if def != nil && !actx.skippedColumns[def] {
-					brought[name{true, toLower(def.Name)}] = true
-					added[toLower(def.Name)] = true
-				}
-			}
+		for _, def := range columnsAdded(cmd) {
+			brought[name{true, toLower(def.Name)}] = true
+			added[toLower(def.Name)] = true
 		}
 		for _, con := range append([]*nodes.Constraint{cmd.Constraint}, cmd.Constraints...) {
 			switch {
@@ -67,10 +66,14 @@ func alterOrder(tbl *Table, commands []*nodes.AlterTableCmd, actx *alterExecCtx)
 			}
 		}
 	}
-	var drops, renames, rest []*nodes.AlterTableCmd
+	var drops, renames, rest, defaults, keys []*nodes.AlterTableCmd
 	for _, cmd := range commands {
 		from, to, ok := takes(cmd)
 		switch {
+		case cmd.Constraint != nil:
+			keys = append(keys, cmd)
+		case cmd.Type == nodes.ATAlterColumnDefault && added[toLower(cmd.Name)]:
+			defaults = append(defaults, cmd)
 		case !ok || to == from.key || !brought[from]:
 			rest = append(rest, cmd)
 		case to == "":
@@ -92,7 +95,7 @@ func alterOrder(tbl *Table, commands []*nodes.AlterTableCmd, actx *alterExecCtx)
 			renames = append(renames, &moved)
 		}
 	}
-	return append(append(drops, renames...), rest...)
+	return slices.Concat(drops, renames, rest, defaults, keys)
 }
 
 // setName renames a column or index of tbl with everything in the table that

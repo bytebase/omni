@@ -1919,6 +1919,82 @@
 |   `b` int(11) DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 
+== TestScriptsMatchMariaDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT,_FOREIGN_KEY_(a)_REFERENCES_p_(id));_ALTER_TABLE_t_DROP_FOREIGN_KEY_t_ibfk_1,_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(id),_DROP_FOREIGN_KEY_t_ibfk_2;_ALTER_TABLE_t_DROP_FOREIGN_KEY_t_ibfk_3,_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id),_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(id);_ALTER_TABLE_t_DROP_FOREIGN_KEY_t_ibfk_4,_DROP_FOREIGN_KEY_t_ibfk_5,_ADD_COLUMN_c_INT_REFERENCES_p_(id) default#1
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT, b INT, FOREIGN KEY (a) REFERENCES p (id))
+< ok 0 0
+> exec
+| ALTER TABLE t DROP FOREIGN KEY t_ibfk_1, ADD FOREIGN KEY (a) REFERENCES p (id)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (b) REFERENCES p (id), DROP FOREIGN KEY t_ibfk_2
+< ok 0 0
+> exec
+| ALTER TABLE t DROP FOREIGN KEY t_ibfk_3, ADD FOREIGN KEY (a) REFERENCES p (id), ADD FOREIGN KEY (b) REFERENCES p (id)
+< ok 0 0
+> exec
+| ALTER TABLE t DROP FOREIGN KEY t_ibfk_4, DROP FOREIGN KEY t_ibfk_5, ADD COLUMN c INT REFERENCES p (id)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   KEY `a` (`a`),
+|   KEY `b` (`b`),
+|   KEY `c` (`c`),
+|   CONSTRAINT `t_ibfk_6` FOREIGN KEY (`c`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT,_KEY_k_(a),_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id));_ALTER_TABLE_t_DROP_FOREIGN_KEY_f,_ADD_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_p_(id);_ALTER_TABLE_t_DROP_CONSTRAINT_f,_ADD_CONSTRAINT_F_FOREIGN_KEY_(b)_REFERENCES_p_(id);_ALTER_TABLE_t_DROP_FOREIGN_KEY_f,_ADD_COLUMN_c_INT_CONSTRAINT_f_REFERENCES_p_(id);_ALTER_TABLE_t_DROP_FOREIGN_KEY_f,_ADD_CONSTRAINT_g_FOREIGN_KEY_(a)_REFERENCES_p_(id) default#1
+> exec
+| CREATE TABLE p (id INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT, b INT, KEY k (a), CONSTRAINT f FOREIGN KEY (a) REFERENCES p (id))
+< ok 0 0
+> exec
+| ALTER TABLE t DROP FOREIGN KEY f, ADD CONSTRAINT f FOREIGN KEY (a) REFERENCES p (id)
+< error
+| 1005 HY000 Can't create table `test`.`t` (errno: 121 "Duplicate key on write or update")
+> exec
+| ALTER TABLE t DROP CONSTRAINT f, ADD CONSTRAINT F FOREIGN KEY (b) REFERENCES p (id)
+< error
+| 1005 HY000 Can't create table `test`.`t` (errno: 121 "Duplicate key on write or update")
+> exec
+| ALTER TABLE t DROP FOREIGN KEY f, ADD COLUMN c INT CONSTRAINT f REFERENCES p (id)
+< error
+| 1005 HY000 Can't create table `test`.`t` (errno: 121 "Duplicate key on write or update")
+> exec
+| ALTER TABLE t DROP FOREIGN KEY f, ADD CONSTRAINT g FOREIGN KEY (a) REFERENCES p (id)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL,
+|   KEY `k` (`a`),
+|   CONSTRAINT `g` FOREIGN KEY (`a`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
 == TestScriptsMatchMariaDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(id_INT_PRIMARY_KEY,_a_INT) default#1
 > exec
 | CREATE TABLE p (id INT PRIMARY KEY)
@@ -3387,6 +3463,88 @@
 < error
 | 1146 42S02 Table 'test.t' doesn't exist
 
+== TestScriptsMatchMariaDB/CREATE_TABLE_r_(a_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_INDEX_i_(c),_ADD_COLUMN_c_INT;_ALTER_TABLE_t_ADD_CHECK_(d_>_0),_ADD_COLUMN_d_INT;_ALTER_TABLE_t_ADD_FOREIGN_KEY_(e)_REFERENCES_r_(a),_ADD_COLUMN_e_INT;_ALTER_TABLE_t_ADD_PRIMARY_KEY_(f),_ADD_COLUMN_f_INT;_ALTER_TABLE_t_ADD_UNIQUE_(g),_ADD_COLUMN_g_INT_UNIQUE;_ALTER_TABLE_t_ADD_INDEX_j_(z),_RENAME_COLUMN_b_TO_z;_ALTER_TABLE_t_ADD_INDEX_l_(z),_RENAME_COLUMN_z_TO_y;_ALTER_TABLE_t_ADD_INDEX_l_(z),_CHANGE_z_y_INT;_ALTER_TABLE_t_ADD_INDEX_l_(z),_DROP_COLUMN_z;_ALTER_TABLE_t_ADD_INDEX_l_(z,_a),_DROP_COLUMN_a;_ALTER_TABLE_t_ADD_INDEX_l_(z(3)),_MODIFY_z_VARCHAR(20);_ALTER_TABLE_t_ADD_INDEX_a_(z),_ADD_INDEX_(a),_ADD_COLUMN_h_INT;_ALTER_TABLE_t_ADD_INDEX_nope_(zz),_ADD_COLUMN_a_INT default#1
+> exec
+| CREATE TABLE r (a INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD INDEX i (c), ADD COLUMN c INT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD CHECK (d > 0), ADD COLUMN d INT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (e) REFERENCES r (a), ADD COLUMN e INT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD PRIMARY KEY (f), ADD COLUMN f INT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD UNIQUE (g), ADD COLUMN g INT UNIQUE
+< ok 0 0
+> exec
+| ALTER TABLE t ADD INDEX j (z), RENAME COLUMN b TO z
+< ok 0 0
+> exec
+| ALTER TABLE t ADD INDEX l (z), RENAME COLUMN z TO y
+< error
+| 1072 42000 Key column 'z' doesn't exist in table
+> exec
+| ALTER TABLE t ADD INDEX l (z), CHANGE z y INT
+< error
+| 1072 42000 Key column 'z' doesn't exist in table
+> exec
+| ALTER TABLE t ADD INDEX l (z), DROP COLUMN z
+< error
+| 1072 42000 Key column 'z' doesn't exist in table
+> exec
+| ALTER TABLE t ADD INDEX l (z, a), DROP COLUMN a
+< error
+| 1072 42000 Key column 'a' doesn't exist in table
+> exec
+| ALTER TABLE t ADD INDEX l (z(3)), MODIFY z VARCHAR(20)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD INDEX a (z), ADD INDEX (a), ADD COLUMN h INT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD INDEX nope (zz), ADD COLUMN a INT
+< error
+| 1060 42S21 Duplicate column name 'a'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int(11) DEFAULT NULL,
+|   `z` varchar(20) DEFAULT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   `d` int(11) DEFAULT NULL,
+|   `e` int(11) DEFAULT NULL,
+|   `f` int(11) NOT NULL,
+|   `g` int(11) DEFAULT NULL,
+|   `h` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`f`),
+|   UNIQUE KEY `g` (`g`),
+|   UNIQUE KEY `g_2` (`g`),
+|   KEY `i` (`c`),
+|   KEY `e` (`e`),
+|   KEY `j` (`z`),
+|   KEY `l` (`z`(3)),
+|   KEY `a` (`z`),
+|   KEY `a_2` (`a`),
+|   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`e`) REFERENCES `r` (`a`),
+|   CONSTRAINT `CONSTRAINT_1` CHECK (`d` > 0)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
 == TestScriptsMatchMariaDB/CREATE_TABLE_r_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT,_CONSTRAINT_f_FOREIGN_KEY_(a)_REFERENCES_r_(id),_CONSTRAINT_F_FOREIGN_KEY_(a)_REFERENCES_r_(id)) default#1
 > exec
 | CREATE TABLE r (id INT PRIMARY KEY)
@@ -4344,6 +4502,41 @@
 : bytes
 | CREATE TABLE `t` (
 |   `a` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_MODIFY_IF_EXISTS_b_BIGINT,_ADD_COLUMN_IF_NOT_EXISTS_b_INT_AS_(zz_+_1);_ALTER_TABLE_t_CHANGE_IF_EXISTS_d_e_BIGINT,_ADD_COLUMN_IF_NOT_EXISTS_e_INT;_ALTER_TABLE_t_CHANGE_IF_EXISTS_d_e_BIGINT,_ADD_COLUMN_IF_NOT_EXISTS_d_INT;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT,_MODIFY_IF_EXISTS_b_BIGINT;_ALTER_TABLE_t_MODIFY_IF_EXISTS_y_BIGINT,_ADD_COLUMN_IF_NOT_EXISTS_y_INT_UNIQUE default#1
+> exec
+| CREATE TABLE t (a INT)
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY IF EXISTS b BIGINT, ADD COLUMN IF NOT EXISTS b INT AS (zz + 1)
+< ok 0 0
+> exec
+| ALTER TABLE t CHANGE IF EXISTS d e BIGINT, ADD COLUMN IF NOT EXISTS e INT
+< ok 0 0
+> exec
+| ALTER TABLE t CHANGE IF EXISTS d e BIGINT, ADD COLUMN IF NOT EXISTS d INT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT, MODIFY IF EXISTS b BIGINT
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY IF EXISTS y BIGINT, ADD COLUMN IF NOT EXISTS y INT UNIQUE
+< error
+| 1072 42000 Key column 'y' doesn't exist in table
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int(11) DEFAULT NULL,
+|   `d` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT);_ALTER_TABLE_t_MODIFY_a_INT_NULL_PRIMARY_KEY default#1
@@ -5449,6 +5642,32 @@
 |  PARTITION BY RANGE  COLUMNS(`z`)
 | (PARTITION `p0` VALUES LESS THAN (10) ENGINE = InnoDB)
 
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT,_b_INT)_WITH_SYSTEM_VERSIONING;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_BIGINT;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT_WITHOUT_SYSTEM_VERSIONING default#1
+> exec
+| CREATE TABLE t (a INT, b INT) WITH SYSTEM VERSIONING
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b BIGINT
+< error
+| 4119 HY000 Not allowed for system-versioned `test`.`t`. Change @@system_versioning_alter_history to proceed with ALTER.
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT WITHOUT SYSTEM VERSIONING
+< error
+| 4119 HY000 Not allowed for system-versioned `test`.`t`. Change @@system_versioning_alter_history to proceed with ALTER.
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
+
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT,_b_INT,_CONSTRAINT_c_CHECK_(a_>_0));_ALTER_TABLE_t_DROP_CONSTRAINT_c,_ADD_CONSTRAINT_c_UNIQUE_(b) default#1
 > exec
 | CREATE TABLE t (a INT, b INT, CONSTRAINT c CHECK (a > 0))
@@ -5493,6 +5712,38 @@
 |   `b` int(11) DEFAULT NULL,
 |   UNIQUE KEY `d` (`a`),
 |   CONSTRAINT `c` CHECK (`a` > 0)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT,_b_INT,_PRIMARY_KEY_(a));_ALTER_TABLE_t_ADD_PRIMARY_KEY_IF_NOT_EXISTS_(a),_ALGORITHM=INSTANT;_ALTER_TABLE_t_DROP_PRIMARY_KEY,_ADD_PRIMARY_KEY_IF_NOT_EXISTS_(a),_ALGORITHM=INSTANT;_ALTER_TABLE_t_DROP_PRIMARY_KEY,_ADD_PRIMARY_KEY_(a,_b),_ALGORITHM=INSTANT;_ALTER_TABLE_t_DROP_PRIMARY_KEY,_ADD_PRIMARY_KEY_IF_NOT_EXISTS_(b) default#1
+> exec
+| CREATE TABLE t (a INT, b INT, PRIMARY KEY (a))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD PRIMARY KEY IF NOT EXISTS (a), ALGORITHM=INSTANT
+< ok 0 0
+> exec
+| ALTER TABLE t DROP PRIMARY KEY, ADD PRIMARY KEY IF NOT EXISTS (a), ALGORITHM=INSTANT
+< error
+| 1846 0A000 ALGORITHM=INSTANT is not supported. Reason: Dropping a primary key is not allowed without also adding a new primary key. Try ALGORITHM=COPY
+> exec
+| ALTER TABLE t DROP PRIMARY KEY, ADD PRIMARY KEY (a, b), ALGORITHM=INSTANT
+< error
+| 1845 0A000 ALGORITHM=INSTANT is not supported for this operation. Try ALGORITHM=INPLACE
+> exec
+| ALTER TABLE t DROP PRIMARY KEY, ADD PRIMARY KEY IF NOT EXISTS (b)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int(11) NOT NULL,
+|   `b` int(11) DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(a_INT,_b_INT,_PRIMARY_KEY_(a,_b))_PARTITION_BY_KEY_(b)_PARTITIONS_2;_ALTER_TABLE_t_RENAME_COLUMN_b_TO_b default#1
@@ -6162,6 +6413,62 @@
 |   `b` varchar(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_s_SERIAL,_ADD_COLUMN_IF_NOT_EXISTS_p_INT_NULL_PRIMARY_KEY;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_p_TEXT_PRIMARY_KEY;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_p_INT_PRIMARY_KEY,_ADD_COLUMN_q_INT_PRIMARY_KEY;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_p_INT_PRIMARY_KEY,_ADD_PRIMARY_KEY_(b);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_p_INT_PRIMARY_KEY,_ADD_PRIMARY_KEY_IF_NOT_EXISTS_(b);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_p_INT_UNIQUE,_ADD_UNIQUE_p_(b);_ALTER_TABLE_t_ADD_UNIQUE_p_(b),_ADD_COLUMN_IF_NOT_EXISTS_p_INT_UNIQUE;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_j_JSON_UNIQUE,_ADD_COLUMN_IF_NOT_EXISTS_k_TEXT_PRIMARY_KEY;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_k_TEXT_UNIQUE default#1
+> exec
+| CREATE TABLE t (b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS s SERIAL, ADD COLUMN IF NOT EXISTS p INT NULL PRIMARY KEY
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS p TEXT PRIMARY KEY
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS p INT PRIMARY KEY, ADD COLUMN q INT PRIMARY KEY
+< error
+| 1068 42000 Multiple primary key defined
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS p INT PRIMARY KEY, ADD PRIMARY KEY (b)
+< error
+| 1068 42000 Multiple primary key defined
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS p INT PRIMARY KEY, ADD PRIMARY KEY IF NOT EXISTS (b)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS p INT UNIQUE, ADD UNIQUE p (b)
+< error
+| 1061 42000 Duplicate key name 'p'
+> exec
+| ALTER TABLE t ADD UNIQUE p (b), ADD COLUMN IF NOT EXISTS p INT UNIQUE
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS j JSON UNIQUE, ADD COLUMN IF NOT EXISTS k TEXT PRIMARY KEY
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS k TEXT UNIQUE
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `s` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+|   `p` int(11) NOT NULL,
+|   `j` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`j`)),
+|   `k` text NOT NULL,
+|   PRIMARY KEY (`p`),
+|   UNIQUE KEY `s` (`s`),
+|   UNIQUE KEY `p` (`b`),
+|   UNIQUE KEY `j` (`j`) USING HASH,
+|   UNIQUE KEY `k` (`k`) USING HASH
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT);_ALTER_TABLE_t_ALTER_b_SET_DEFAULT_(NOW(7)) default#1
 > exec
 | CREATE TABLE t (b INT)
@@ -6181,6 +6488,335 @@
 : bytes
 | CREATE TABLE `t` (
 |   `b` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_ADD_COLUMN_a_INT,_ALTER_a_SET_DEFAULT_1 default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN a INT, ALTER a SET DEFAULT 1
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL,
+|   `a` int(11) DEFAULT 1
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_ADD_COLUMN_a_INT,_MODIFY_a_BIGINT default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN a INT, MODIFY a BIGINT
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL,
+|   `a` bigint(20) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_ALTER_IF_EXISTS_a_SET_DEFAULT_1,_ADD_COLUMN_a_INT default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ALTER IF EXISTS a SET DEFAULT 1, ADD COLUMN a INT
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL,
+|   `a` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_ALTER_a_DROP_DEFAULT,_ADD_COLUMN_a_INT_NOT_NULL_DEFAULT_3 default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ALTER a DROP DEFAULT, ADD COLUMN a INT NOT NULL DEFAULT 3
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL,
+|   `a` int(11) NOT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_ALTER_a_SET_DEFAULT_1,_ADD_COLUMN_a_INT default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ALTER a SET DEFAULT 1, ADD COLUMN a INT
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL,
+|   `a` int(11) DEFAULT 1
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_ALTER_a_SET_DEFAULT_1,_RENAME_COLUMN_b_TO_a default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ALTER a SET DEFAULT 1, RENAME COLUMN b TO a
+< error
+| 1054 42S22 Unknown column 'a' in 't'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_ALTER_b_SET_DEFAULT_1,_DROP_COLUMN_b,_ADD_COLUMN_b_INT default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ALTER b SET DEFAULT 1, DROP COLUMN b, ADD COLUMN b INT
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `z` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT 1
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_ALTER_b_SET_DEFAULT_1,_DROP_COLUMN_b,_ADD_COLUMN_c_INT default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ALTER b SET DEFAULT 1, DROP COLUMN b, ADD COLUMN c INT
+< error
+| 1054 42S22 Unknown column 'b' in 't'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_ALTER_b_SET_DEFAULT_1,_MODIFY_b_INT default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ALTER b SET DEFAULT 1, MODIFY b INT
+< error
+| 1054 42S22 Unknown column 'b' in 't'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_CHANGE_b_a_INT,_ALTER_a_SET_DEFAULT_1 default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t CHANGE b a INT, ALTER a SET DEFAULT 1
+< error
+| 1054 42S22 Unknown column 'a' in 't'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_CHANGE_b_a_INT,_ALTER_b_SET_DEFAULT_1 default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t CHANGE b a INT, ALTER b SET DEFAULT 1
+< error
+| 1054 42S22 Unknown column 'b' in 't'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_MODIFY_a_BIGINT,_ADD_COLUMN_a_INT default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY a BIGINT, ADD COLUMN a INT
+< error
+| 1054 42S22 Unknown column 'a' in 't'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_MODIFY_b_INT,_ALTER_b_SET_DEFAULT_1 default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY b INT, ALTER b SET DEFAULT 1
+< error
+| 1054 42S22 Unknown column 'b' in 't'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_RENAME_COLUMN_b_TO_a,_ALTER_a_SET_DEFAULT_1 default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t RENAME COLUMN b TO a, ALTER a SET DEFAULT 1
+< error
+| 1054 42S22 Unknown column 'a' in 't'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(b_INT,_z_INT);_ALTER_TABLE_t_RENAME_COLUMN_b_TO_a,_ALTER_b_SET_DEFAULT_1 default#1
+> exec
+| CREATE TABLE t (b INT, z INT)
+< ok 0 0
+> exec
+| ALTER TABLE t RENAME COLUMN b TO a, ALTER b SET DEFAULT 1
+< error
+| 1054 42S22 Unknown column 'b' in 't'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int(11) DEFAULT NULL,
+|   `z` int(11) DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(id_INT);_CREATE_TEMPORARY_TABLE_t_(x_INT);_CREATE_OR_REPLACE_TABLE_t_(y_INT);_DROP_TABLE_t default#1
@@ -6320,6 +6956,25 @@
 |   `id` int(11) DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(id_INT,_FOREIGN_KEY_(id)_REFERENCES_t_(id)) default#1
+> exec
+| CREATE TABLE t (id INT, FOREIGN KEY (id) REFERENCES t (id))
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int(11) DEFAULT NULL,
+|   KEY `id` (`id`),
+|   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`id`) REFERENCES `t` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(id_INT,_a_INT,_b_INT)_PARTITION_BY_HASH_(a)_PARTITIONS_2;_ALTER_TABLE_t_ADD_COLUMN_a_INT,_DROP_COLUMN_a default#1
 > exec
 | CREATE TABLE t (id INT, a INT, b INT) PARTITION BY HASH (a) PARTITIONS 2
@@ -6367,6 +7022,58 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 |  PARTITION BY HASH (`b`)
 | PARTITIONS 2
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(id_INT,_b_INT);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(id)_REFERENCES_t_(b);_ALTER_TABLE_t_ADD_COLUMN_c_INT_REFERENCES_t_(c) default#1
+> exec
+| CREATE TABLE t (id INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (id) REFERENCES t (b)
+< error
+| 1005 HY000 Can't create table `test`.`t` (errno: 150 "Foreign key constraint is incorrectly formed")
+> exec
+| ALTER TABLE t ADD COLUMN c INT REFERENCES t (c)
+< error
+| 1005 HY000 Can't create table `test`.`t` (errno: 150 "Foreign key constraint is incorrectly formed")
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_t_(id_INT,_b_INT);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(id)_REFERENCES_t_(id);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(b)_REFERENCES_t_(b),_ADD_INDEX_(b) default#1
+> exec
+| CREATE TABLE t (id INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (id) REFERENCES t (id)
+< error
+| 1005 HY000 Can't create table `test`.`t` (errno: 150 "Foreign key constraint is incorrectly formed")
+> exec
+| ALTER TABLE t ADD FOREIGN KEY (b) REFERENCES t (b), ADD INDEX (b)
+< error
+| 1005 HY000 Can't create table `test`.`t` (errno: 150 "Foreign key constraint is incorrectly formed")
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `id` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 
 == TestScriptsMatchMariaDB/CREATE_TABLE_t_(id_INT_PRIMARY_KEY);_CREATE_VIEW_v_AS_SELECT_1_AS_x;_CREATE_TEMPORARY_TABLE_t_(x_INT);_ALTER_TABLE_t_ADD_COLUMN_y_INT,_ADD_KEY_(x) default#1
 > exec
@@ -11486,6 +12193,238 @@
 | SHOW CREATE TABLE t
 < error
 | 1146 42S02 Table 'test.t' doesn't exist
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_x_(a_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT_UNIQUE;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT_UNIQUE;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_(b_INT_PRIMARY_KEY,_d_INT_UNIQUE);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT_PRIMARY_KEY,_ALGORITHM=INSTANT;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_REFERENCES_x_(a);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_REFERENCES_x_(a);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_CONSTRAINT_fk_REFERENCES_x_(a);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_CONSTRAINT_fk_REFERENCES_x_(a);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT,_DROP_COLUMN_b,_ADD_INDEX_i_(b);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_(a_INT,_INDEX_ia_(a));_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_PRIMARY_KEY,_ADD_COLUMN_IF_NOT_EXISTS_b_INT_PRIMARY_KEY;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_e_INT,_ADD_COLUMN_IF_NOT_EXISTS_e_INT_UNIQUE;_ALTER_TABLE_t_MODIFY_IF_EXISTS_zz_VARCHAR(99999) default#1
+> exec
+| CREATE TABLE x (a INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT UNIQUE
+< ok 0 0
+> exec ^
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS (b INT PRIMARY KEY, d INT UNIQUE)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT PRIMARY KEY, ALGORITHM=INSTANT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS a INT REFERENCES x (a)
+< ok 0 0
+> exec ^
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS a INT CONSTRAINT fk REFERENCES x (a)
+< ok 0 0
+> exec ^
+< error
+| 1005 HY000 Can't create table `test`.`t` (errno: 121 "Duplicate key on write or update")
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT, DROP COLUMN b, ADD INDEX i (b)
+< error
+| 1072 42000 Key column 'b' doesn't exist in table
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS (a INT, INDEX ia (a))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS a INT PRIMARY KEY, ADD COLUMN IF NOT EXISTS b INT PRIMARY KEY
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS e INT, ADD COLUMN IF NOT EXISTS e INT UNIQUE
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY IF EXISTS zz VARCHAR(99999)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int(11) DEFAULT NULL,
+|   `b` int(11) NOT NULL,
+|   `d` int(11) DEFAULT NULL,
+|   `e` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`b`),
+|   UNIQUE KEY `b` (`b`),
+|   UNIQUE KEY `d` (`d`),
+|   UNIQUE KEY `e` (`e`),
+|   KEY `ia` (`a`),
+|   CONSTRAINT `fk` FOREIGN KEY (`a`) REFERENCES `x` (`a`),
+|   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`a`) REFERENCES `x` (`a`),
+|   CONSTRAINT `t_ibfk_2` FOREIGN KEY (`a`) REFERENCES `x` (`a`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_x_(a_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT_AUTO_INCREMENT_UNIQUE,_b_INT,_c_INT,_KEY_kb_(b),_CONSTRAINT_ck_CHECK_(b_>_0));_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_AUTO_INCREMENT_UNIQUE,_LOCK=NONE;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_(a_INT_AUTO_INCREMENT_UNIQUE),_LOCK=NONE;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_(a_INT_AUTO_INCREMENT_UNIQUE,_d_INT),_LOCK=NONE;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT_AS_(c)_STORED,_ALGORITHM=INSTANT;_ALTER_TABLE_t_ADD_CONSTRAINT_IF_NOT_EXISTS_ck_CHECK_(b_>_1),_ALGORITHM=INSTANT;_ALTER_TABLE_t_ADD_INDEX_IF_NOT_EXISTS_kb_(b),_ALGORITHM=INSTANT;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT_AS_(zz);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT_DEFAULT_'x';_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_VARCHAR(99999);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT_REFERENCES_nope_(a);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT_CHECK_(zz_>_0);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT_AFTER_zz;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT_WITHOUT_SYSTEM_VERSIONING;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_TIMESTAMP(6)_GENERATED_ALWAYS_AS_ROW_START default#1
+> exec
+| CREATE TABLE x (a INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT AUTO_INCREMENT UNIQUE, b INT, c INT, KEY kb (b), CONSTRAINT ck CHECK (b > 0))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS a INT AUTO_INCREMENT UNIQUE, LOCK=NONE
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS (a INT AUTO_INCREMENT UNIQUE), LOCK=NONE
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS (a INT AUTO_INCREMENT UNIQUE, d INT), LOCK=NONE
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT AS (c) STORED, ALGORITHM=INSTANT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD CONSTRAINT IF NOT EXISTS ck CHECK (b > 1), ALGORITHM=INSTANT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD INDEX IF NOT EXISTS kb (b), ALGORITHM=INSTANT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT AS (zz)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT DEFAULT 'x'
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b VARCHAR(99999)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT REFERENCES nope (a)
+< error
+| 1005 HY000 Can't create table `test`.`t` (errno: 150 "Foreign key constraint is incorrectly formed")
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT CHECK (zz > 0)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT AFTER zz
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT WITHOUT SYSTEM VERSIONING
+< error
+| 4124 HY000 Table `t` is not system-versioned
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b TIMESTAMP(6) GENERATED ALWAYS AS ROW START
+< error
+| 4124 HY000 Table `t` is not system-versioned
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int(11) NOT NULL AUTO_INCREMENT,
+|   `b` int(11) DEFAULT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   `d` int(11) DEFAULT NULL,
+|   UNIQUE KEY `a` (`a`),
+|   KEY `kb` (`b`),
+|   CONSTRAINT `ck` CHECK (`b` > 0)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_x_(a_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT_PRIMARY_KEY,_b_INT)_PARTITION_BY_HASH_(a)_PARTITIONS_2;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT_REFERENCES_x_(a);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_b_INT_UNIQUE;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_c_INT_REFERENCES_x_(a) default#1
+> exec
+| CREATE TABLE x (a INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT PRIMARY KEY, b INT) PARTITION BY HASH (a) PARTITIONS 2
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT REFERENCES x (a)
+< error
+| 1506 HY000 Partitioned tables do not support FOREIGN KEY
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS b INT UNIQUE
+< error
+| 1503 HY000 A UNIQUE INDEX must include all columns in the table's partitioning function
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS c INT REFERENCES x (a)
+< error
+| 1506 HY000 Partitioned tables do not support FOREIGN KEY
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int(11) NOT NULL,
+|   `b` int(11) DEFAULT NULL,
+|   PRIMARY KEY (`a`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+|  PARTITION BY HASH (`a`)
+| PARTITIONS 2
+
+== TestScriptsMatchMariaDB/CREATE_TABLE_x_(a_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT_PRIMARY_KEY,_b_INT,_KEY_c_(b),_KEY_s_(b));_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_d_INT_KEY,_ADD_COLUMN_IF_NOT_EXISTS_c_INT_UNIQUE;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_s_SERIAL;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_(e_INT_PRIMARY_KEY,_PRIMARY_KEY_(b));_ALTER_TABLE_t_DROP_PRIMARY_KEY,_ADD_COLUMN_IF_NOT_EXISTS_f_INT_PRIMARY_KEY;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_g_INT_UNIQUE_FIRST,_ADD_COLUMN_IF_NOT_EXISTS_g2_INT_UNIQUE_AFTER_a;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_h_INT_REFERENCES_x_(a),_ADD_COLUMN_IF_NOT_EXISTS_i_INT_CONSTRAINT_ci_REFERENCES_x_(a) default#1
+> exec
+| CREATE TABLE x (a INT PRIMARY KEY)
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT PRIMARY KEY, b INT, KEY c (b), KEY s (b))
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS d INT KEY, ADD COLUMN IF NOT EXISTS c INT UNIQUE
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS s SERIAL
+< error
+| 1075 42000 Incorrect table definition; there can be only one auto column and it must be defined as a key
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS (e INT PRIMARY KEY, PRIMARY KEY (b))
+< error
+| 1068 42000 Multiple primary key defined
+> exec
+| ALTER TABLE t DROP PRIMARY KEY, ADD COLUMN IF NOT EXISTS f INT PRIMARY KEY
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS g INT UNIQUE FIRST, ADD COLUMN IF NOT EXISTS g2 INT UNIQUE AFTER a
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS h INT REFERENCES x (a), ADD COLUMN IF NOT EXISTS i INT CONSTRAINT ci REFERENCES x (a)
+< ok 0 0
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `g` int(11) DEFAULT NULL,
+|   `a` int(11) NOT NULL,
+|   `g2` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL,
+|   `d` int(11) NOT NULL,
+|   `c` int(11) DEFAULT NULL,
+|   `f` int(11) NOT NULL,
+|   `h` int(11) DEFAULT NULL,
+|   `i` int(11) DEFAULT NULL,
+|   UNIQUE KEY `g` (`g`),
+|   UNIQUE KEY `g2` (`g2`),
+|   KEY `c` (`b`),
+|   KEY `s` (`b`),
+|   KEY `h` (`h`),
+|   KEY `ci` (`i`),
+|   CONSTRAINT `ci` FOREIGN KEY (`i`) REFERENCES `x` (`a`),
+|   CONSTRAINT `t_ibfk_1` FOREIGN KEY (`h`) REFERENCES `x` (`a`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 
 == TestScriptsMatchMariaDB/CREATE_TABLE_x_(a_VARCHAR(10)_CHARACTER_SET_latin1_COLLATE_utf8mb4_bin);_CREATE_TABLE_x_(a_VARCHAR(10)_CHARACTER_SET_utf8_COLLATE_utf8mb3_bin)_CHARSET_utf8mb4_COLLATE_utf8mb4_bin_ENGINE_heap;_ALTER_TABLE_nosuch_ENGINE_=_nope;_CREATE_TABLE_x_(a_int)_CHARSET_nope;_CREATE_TABLE_x_(a_int)_ENGINE_=_nope;_CREATE_TABLE_x_(a_int)_ENGINE_=_MyISAM;_CREATE_TABLE_x_(a_int)_ENGINE_=_Aria;_CREATE_TABLE_x_(a_int)_ENGINE_=_MEMORY;_CREATE_TABLE_x_(a_int)_ENGINE_=_MRG_MyISAM;_CREATE_TABLE_x_(a_int)_ENGINE_=_INNOBASE;_CREATE_TABLE_x_(a_int)_ENGINE_=_HEAP;_CREATE_TABLE_x_(a_int)_ENGINE_=_MERGE;_CREATE_TABLE_x_(a_int)_ENGINE_=_MARIA default#1
 > exec

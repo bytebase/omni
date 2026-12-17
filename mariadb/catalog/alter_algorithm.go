@@ -68,17 +68,14 @@ func algoLevel(name string) (int, bool) {
 // alterAlgorithmLimits classifies the operations of an ALTER TABLE over old,
 // the table before it.
 func alterAlgorithmLimits(old *Table, commands []*nodes.AlterTableCmd, foreignKeyChecks bool) []algoLimit {
-	addsPrimary := false
-	for _, cmd := range commands {
-		if cmd != nil && (cmd.Type == nodes.ATAddConstraint || cmd.Type == nodes.ATAddIndex) && cmd.Constraint != nil && cmd.Constraint.Type == nodes.ConstrPrimaryKey {
-			addsPrimary = true
-		}
-	}
 	// An IF [NOT] EXISTS clause that finds what it looks for is a note, and
 	// runs no operation: over a table holding key k, ADD INDEX IF NOT EXISTS k
 	// (c), ADD COLUMN d INT, ALGORITHM = INSTANT runs (mariadb:11.8.8).
-	skippedColumns, skippedKeys := computeSkippedAlterAdditions(old, commands)
-	kept := keptIndexes(old, commands)
+	skippedKeys := alterSkippedKeys(old, commands)
+	addsPrimary := slices.ContainsFunc(commands, func(cmd *nodes.AlterTableCmd) bool {
+		return cmd != nil && cmd.Constraint != nil && cmd.Constraint.Type == nodes.ConstrPrimaryKey && !skippedKeys[cmd.Constraint]
+	})
+	kept := keptIndexes(old, commands, skippedKeys)
 	var limits []algoLimit
 	for _, cmd := range commands {
 		if cmd == nil {
@@ -118,11 +115,11 @@ func alterAlgorithmLimits(old *Table, commands []*nodes.AlterTableCmd, foreignKe
 				limits = append(limits, algoLimit{algoNocopy, "DROP INDEX"})
 			}
 		case nodes.ATAddColumn:
-			for _, def := range append([]*nodes.ColumnDef{cmd.Column}, cmd.Columns...) {
-				if def != nil && !skippedColumns[def] && def.Generated != nil && def.Generated.Stored {
+			for _, def := range columnsAdded(cmd) {
+				if def.Generated != nil && def.Generated.Stored {
 					limits = append(limits, algoLimit{algoCopy, ""})
 				}
-				if def != nil && !skippedColumns[def] && columnDefAutoIncrement(def) {
+				if columnDefAutoIncrement(def) {
 					limits = append(limits, algoLimit{algoInplace, ""})
 				}
 			}
@@ -162,6 +159,17 @@ func alterAlgorithmLimits(old *Table, commands []*nodes.AlterTableCmd, foreignKe
 	return limits
 }
 
+// columnsAdded returns the columns an ADD COLUMN adds, and none for another
+// command.
+func columnsAdded(cmd *nodes.AlterTableCmd) []*nodes.ColumnDef {
+	if cmd == nil || cmd.Type != nodes.ATAddColumn {
+		return nil
+	}
+	return slices.DeleteFunc(append([]*nodes.ColumnDef{cmd.Column}, cmd.Columns...), func(def *nodes.ColumnDef) bool {
+		return def == nil
+	})
+}
+
 // fixedTypes are the types a change between two of which copies the table.
 // FLOAT and DOUBLE are left out, since FLOAT(p) is DOUBLE for p over 24.
 var fixedTypes = map[string]bool{
@@ -180,7 +188,7 @@ type indexesKept struct {
 	added   map[*nodes.Constraint]bool
 }
 
-func keptIndexes(old *Table, commands []*nodes.AlterTableCmd) indexesKept {
+func keptIndexes(old *Table, commands []*nodes.AlterTableCmd, skippedKeys map[*nodes.Constraint]bool) indexesKept {
 	kept := indexesKept{map[string]bool{}, map[*nodes.Constraint]bool{}}
 	for _, drop := range commands {
 		if drop == nil || drop.Type != nodes.ATDropIndex && drop.Type != nodes.ATDropConstraint {
@@ -191,7 +199,7 @@ func keptIndexes(old *Table, commands []*nodes.AlterTableCmd) indexesKept {
 				continue
 			}
 			for _, add := range commands {
-				if add == nil || add.Constraint == nil || kept.added[add.Constraint] || kept.dropped[toLower(drop.Name)] {
+				if add == nil || add.Constraint == nil || skippedKeys[add.Constraint] || kept.added[add.Constraint] || kept.dropped[toLower(drop.Name)] {
 					continue
 				}
 				con := add.Constraint
@@ -217,10 +225,8 @@ func lockRefusal(commands []*nodes.AlterTableCmd, algorithm string) error {
 		case cmd == nil:
 		case cmd.Type == nodes.ATLock:
 			none = strings.EqualFold(cmd.Name, "NONE")
-		case cmd.Type == nodes.ATAddColumn:
-			for _, def := range append([]*nodes.ColumnDef{cmd.Column}, cmd.Columns...) {
-				adds = adds || def != nil && columnDefAutoIncrement(def)
-			}
+		default:
+			adds = adds || slices.ContainsFunc(columnsAdded(cmd), columnDefAutoIncrement)
 		}
 	}
 	if !none || !adds {
