@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -33,6 +34,8 @@ type Session struct {
 	mu sync.Mutex
 }
 
+var _ driver.StreamSession = (*Session)(nil)
+
 // Close discards the session's connection, so what its commands set never
 // reaches another session.
 func (s *Session) Close() error {
@@ -48,61 +51,85 @@ func (s *Session) Close() error {
 // cluster, its rows every node's answers in node address order, and a command
 // that fails on any node ends the script on its Result.
 func (s *Session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	c := &resultCollector{}
+	// A command that could not be sent is the call's error, and the results of
+	// the commands before it, which ran, stand beside it.
+	err := s.QueryStream(ctx, script, opts, c)
+	return c.results, err
+}
+
+// QueryStream runs script as Query does and streams its rows into stream. The
+// client reads a command's whole reply before it answers, so one command's reply
+// is what a script holds at a time.
+func (s *Session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	if opts.Explain {
-		return nil, errors.New("Redis does not support EXPLAIN")
+		return errors.New("Redis does not support EXPLAIN")
 	}
 	commands, err := splitCommands(script)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	results := make([]*driver.Result, 0, len(commands))
-	for _, command := range commands {
-		var result *driver.Result
-		if opts.AllNodes {
-			result, err = s.queryAllNodes(ctx, command, opts.MaxResultBytes)
-		} else {
-			result, err = s.queryNode(ctx, command, opts.MaxResultBytes)
-		}
+	for i, command := range commands {
+		startTime := time.Now()
+		replies, err := s.send(ctx, command, opts.AllNodes)
 		if err != nil {
-			// The commands before this one ran, so their results stand beside the
-			// error that kept the rest from being sent.
-			return results, err
+			return err
 		}
-		results = append(results, result)
-		if result.Err != nil {
-			break
+		header := driver.ResultHeader{StatementIndex: i, Statement: command.text, Columns: replyColumns()}
+		if err := stream.OnResultStart(header); err != nil {
+			return err
+		}
+		if err := replyError(replies); err != nil {
+			return stream.OnResultEnd(driver.ResultEnd{Err: err, Latency: time.Since(startTime)})
+		}
+		truncated, err := streamReplies(replies, opts.MaxResultBytes, stream)
+		if err != nil {
+			return err
+		}
+		if err := stream.OnResultEnd(driver.ResultEnd{Truncated: truncated, Latency: time.Since(startTime)}); err != nil {
+			return err
 		}
 	}
-	return results, nil
+	return nil
 }
 
-// queryNode runs command on the session's connection.
-func (s *Session) queryNode(ctx context.Context, command command, maxResultBytes int64) (*driver.Result, error) {
-	startTime := time.Now()
-	cmds, err := s.driver.client.Do(ctx, s.session, [][]any{command.args})
-	if err != nil {
-		return nil, err
-	}
-	result := newResult(command.text)
-	result.Latency = time.Since(startTime)
-	if len(cmds) == 0 {
-		return result, nil
-	}
-	if cmds[0].Err() != nil && cmds[0].Err() != redis.Nil {
-		result.Err = cmds[0].Err()
-		return result, nil
-	}
-	appendReplyRows(result, cmds[0], maxResultBytes, driver.HeaderByteSize(result.Columns))
-	return result, nil
+// resultCollector materializes a stream's results. A result that failed keeps
+// its columns, which every Redis result has.
+type resultCollector struct {
+	results []*driver.Result
 }
 
-// queryAllNodes runs command on every node of the cluster, reading every node's
-// answer before the next command is sent.
-func (s *Session) queryAllNodes(ctx context.Context, command command, maxResultBytes int64) (*driver.Result, error) {
-	startTime := time.Now()
+func (c *resultCollector) last() *driver.Result { return c.results[len(c.results)-1] }
+
+func (c *resultCollector) OnResultStart(header driver.ResultHeader) error {
+	c.results = append(c.results, &driver.Result{Statement: header.Statement, Columns: header.Columns})
+	return nil
+}
+
+func (c *resultCollector) OnRows(rows [][]driver.Value) error {
+	result := c.last()
+	for _, row := range rows {
+		result.Rows = append(result.Rows, slices.Clone(row))
+	}
+	return nil
+}
+
+func (c *resultCollector) OnResultEnd(end driver.ResultEnd) error {
+	result := c.last()
+	result.Truncated, result.Err, result.Latency = end.Truncated, end.Err, end.Latency
+	return nil
+}
+
+// send runs command on the session's connection, or on every node of the
+// cluster, and returns its reply from each node asked. An error means the
+// command could not be sent.
+func (s *Session) send(ctx context.Context, command command, allNodes bool) ([]*redis.Cmd, error) {
+	if !allNodes {
+		return s.driver.client.Do(ctx, s.session, [][]any{command.args})
+	}
 	shards, err := s.driver.client.DoEachShard(ctx, [][]any{command.args})
 	if err != nil {
 		// A client of one server says so itself, without the wrap a failure of
@@ -113,66 +140,53 @@ func (s *Session) queryAllNodes(ctx context.Context, command command, maxResultB
 		}
 		return nil, fmt.Errorf("failed to query for each shard: %w", err)
 	}
-	result := newResult(command.text)
-	size := driver.HeaderByteSize(result.Columns)
+	var replies []*redis.Cmd
 	for _, shard := range shards {
-		if len(shard) == 0 {
-			continue
-		}
-		if shard[0].Err() != nil && shard[0].Err() != redis.Nil {
-			result.Err = shard[0].Err()
-			break
-		}
-		size = appendReplyRows(result, shard[0], maxResultBytes, size)
+		replies = append(replies, shard...)
 	}
-	result.Latency = time.Since(startTime)
-	return result, nil
+	return replies, nil
 }
 
-// newResult is the empty result of one command: the two columns Bytebase showed
-// a Redis command's answer in.
-func newResult(statement string) *driver.Result {
-	return &driver.Result{
-		Statement: statement,
-		Columns: []driver.Column{
-			{Name: "#", TypeName: "INT"},
-			{Name: "Value", TypeName: "TEXT"},
-		},
+// replyError is the first refusal among a command's replies. A missing key is an
+// answer.
+func replyError(replies []*redis.Cmd) error {
+	for _, reply := range replies {
+		if err := reply.Err(); err != nil && err != redis.Nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// replyColumns are the two columns Bytebase showed a Redis command's answer in.
+func replyColumns() []driver.Column {
+	return []driver.Column{
+		{Name: "#", TypeName: "INT"},
+		{Name: "Value", TypeName: "TEXT"},
 	}
 }
 
-// appendReplyRows appends the rows one command's answer holds: an array becomes
-// one row per element, a missing key one row holding NULL, and any other answer
-// one row. It stops at maxBytes, which is positive when the caller capped the
-// result, and marks the result truncated. It takes the result's byte count so far
-// and returns the updated one, because an all-nodes result collects rows from
-// every node.
-func appendReplyRows(result *driver.Result, cmd *redis.Cmd, maxBytes int64, totalBytes int64) int64 {
-	if result.Truncated {
-		return totalBytes
-	}
-	add := func(row []driver.Value) {
-		result.Rows = append(result.Rows, row)
-		totalBytes += driver.RowByteSize(row)
-		if maxBytes > 0 && totalBytes > maxBytes {
-			result.Truncated = true
+// streamReplies delivers the rows a command's replies hold: an array becomes one
+// row per element, a missing key one row holding NULL, and any other answer one
+// row. The rows of every node count toward maxResultBytes.
+func streamReplies(replies []*redis.Cmd, maxResultBytes int64, stream driver.ResultStream) (truncated bool, err error) {
+	batcher := driver.NewRowBatcher(replyColumns(), maxResultBytes, stream)
+	for _, reply := range replies {
+		values, ok := reply.Val().([]any)
+		if reply.Err() == redis.Nil {
+			values = []any{nil}
+		} else if !ok {
+			values = []any{reply.Val()}
 		}
-	}
-	if cmd.Err() == redis.Nil {
-		add([]driver.Value{{Kind: driver.Int32, Int64: 1}, {Kind: driver.Null}})
-		return totalBytes
-	}
-	if list, ok := cmd.Val().([]any); ok {
-		for i, value := range list {
-			if result.Truncated {
-				return totalBytes
+		for i, value := range values {
+			copy(batcher.NextRow(), replyRow(i+1, value))
+			truncated, err := batcher.Commit()
+			if err != nil || truncated {
+				return truncated, err
 			}
-			add(replyRow(i+1, value))
 		}
-		return totalBytes
 	}
-	add(replyRow(1, cmd.Val()))
-	return totalBytes
+	return false, batcher.Flush()
 }
 
 // replyRow is one row of an answer: the element's position and its value as a

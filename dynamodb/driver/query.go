@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -25,6 +26,8 @@ type session struct {
 	driver *Driver
 }
 
+var _ driver.StreamSession = (*session)(nil)
+
 func (*session) Close() error { return nil }
 
 // Query runs each statement of script and returns one Result per statement
@@ -42,34 +45,41 @@ func (*session) Close() error { return nil }
 // page once it has the rows, and stops adding them once their encoded size
 // passes the byte cap.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	return driver.CollectResults(ctx, s, script, opts)
+}
+
+// QueryStream runs script as Query does and streams its rows into stream
+// without materializing Result.Rows. A result's columns are the attributes of
+// every item it holds, so the items of one statement are read before its first
+// row is delivered, and each is let go once its row is.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	if opts.Explain {
-		return nil, errors.New("DynamoDB does not support EXPLAIN")
+		return errors.New("DynamoDB does not support EXPLAIN")
 	}
-
-	singleSQLs := splitStatements(script)
-	if len(singleSQLs) == 0 {
-		return nil, nil
-	}
-
-	var results []*driver.Result
-	for _, singleSQL := range singleSQLs {
+	for stmtIdx, statement := range splitStatements(script) {
 		startTime := time.Now()
-		result, err := s.driver.querySinglePartiQL(ctx, singleSQL.Text, opts)
-		stop := false
+		header := driver.ResultHeader{StatementIndex: stmtIdx, Statement: statement.Text}
+		read, err := s.driver.readItems(ctx, statement.Text, opts)
 		if err != nil {
-			result = &driver.Result{
-				Err: err,
+			if cbErr := stream.OnResultStart(header); cbErr != nil {
+				return cbErr
 			}
-			stop = true
+			return stream.OnResultEnd(driver.ResultEnd{Err: err, Latency: time.Since(startTime)})
 		}
-		result.Latency = time.Since(startTime)
-		result.Statement = singleSQL.Text
-		results = append(results, result)
-		if stop {
-			break
+		var columnOf []int
+		header.Columns, columnOf = read.columns()
+		if err := stream.OnResultStart(header); err != nil {
+			return err
+		}
+		truncated, err := read.streamRows(header.Columns, columnOf, opts.MaxResultBytes, stream)
+		if err != nil {
+			return err
+		}
+		if err := stream.OnResultEnd(driver.ResultEnd{Truncated: truncated, Latency: time.Since(startTime)}); err != nil {
+			return err
 		}
 	}
-	return results, nil
+	return nil
 }
 
 // splitStatements hands a script to parser.Split, so statement boundaries are
@@ -86,13 +96,25 @@ func splitStatements(script string) []parser.Segment {
 	return statements
 }
 
-type dynamodbQueryResultMeta struct {
-	columnType string
-	value      *driver.Value
+// itemSet is the items one statement answered, each holding the attributes it
+// named and no others.
+type itemSet struct {
+	// attributes numbers the attribute names in the order the items named them,
+	// and types is each one's type, which is the type of the last item that set
+	// it.
+	attributes map[string]int
+	types      []string
+	items      [][]attribute
 }
 
-func (d *Driver) querySinglePartiQL(ctx context.Context, statement string, opts driver.QueryOptions) (*driver.Result, error) {
-	result := &driver.Result{}
+// attribute is one attribute an item named.
+type attribute struct {
+	number int
+	value  driver.Value
+}
+
+// readItems reads the items statement answers, page by page.
+func (d *Driver) readItems(ctx context.Context, statement string, opts driver.QueryOptions) (*itemSet, error) {
 	request := StatementRequest{
 		Statement: statement,
 	}
@@ -100,158 +122,126 @@ func (d *Driver) querySinglePartiQL(ctx context.Context, statement string, opts 
 		request.Limit = int32(opts.Limit)
 	}
 
-	// DynamoDB's items are schemaless, so the answer's columns are the union of
-	// the attributes its items named, and the type of a column is the type of
-	// the last item that set it.
-	rowMap := make(map[string][]*driver.Value)
-	columnTypeMap := make(map[string]string)
-	totalRowCount := 0
+	read := &itemSet{attributes: map[string]int{}}
 	// What the caller may receive is measured while the answer is read, so a
 	// read the byte cap stops does not ask for the pages after it: the cells an
 	// item carried are added as it arrives, and no page is asked for once the
-	// cap is passed. The exact cut of the rows is made below, where the columns
-	// and their framing are known, and that is where Result.Truncated is set:
-	// this measure is a lower bound of the same size, so it passes the cap only
-	// where the rows do.
+	// cap is passed. The exact cut of the rows is streamRows', where the columns
+	// and their framing are known: this measure is a lower bound of the same
+	// size, so it passes the cap only where the rows do.
 	ingestedBytes := int64(0)
-read:
 	for {
 		answer, err := d.client.ExecuteStatement(ctx, request)
 		if err != nil {
 			return nil, err
 		}
 		for _, item := range answer.Items {
-			totalRowCount++
-			meta := convertAttributeValueMapToRow(item)
-			allKeySet := make(map[string]bool)
-			for key := range rowMap {
-				allKeySet[key] = true
-			}
-			curKeySet := make(map[string]*dynamodbQueryResultMeta, len(meta))
-			for key, value := range meta {
-				curKeySet[key] = value
-				allKeySet[key] = true
-			}
-			for key := range allKeySet {
-				_, inRowMap := rowMap[key]
-				_, inCurKeySet := curKeySet[key]
-				// 1. The key appears in the rowMap and in the current row, so
-				// the value is appended to the column.
-				if inRowMap && inCurKeySet {
-					rowMap[key] = append(rowMap[key], curKeySet[key].value)
-					columnTypeMap[key] = curKeySet[key].columnType
-				}
-				// 2. The key appears in the rowMap but not in the current row,
-				// so a nil is appended.
-				if inRowMap && !inCurKeySet {
-					rowMap[key] = append(rowMap[key], nil)
-				}
-				// 3. The key appears in the current row but not in the rowMap,
-				// so it is a new column and the earlier rows are backfilled with
-				// nils.
-				if !inRowMap && inCurKeySet {
-					for range totalRowCount - 1 {
-						rowMap[key] = append(rowMap[key], nil)
-					}
-					rowMap[key] = append(rowMap[key], curKeySet[key].value)
-					columnTypeMap[key] = curKeySet[key].columnType
-				}
-			}
-			for _, value := range curKeySet {
-				ingestedBytes += value.value.ByteSize()
-			}
+			ingestedBytes += read.add(item)
 			if opts.MaxResultBytes > 0 && ingestedBytes > opts.MaxResultBytes {
-				break read
+				return read, nil
 			}
 		}
 		if answer.NextToken == "" {
-			break
+			return read, nil
 		}
-		if opts.Limit > 0 && totalRowCount >= opts.Limit {
-			// The rows the caller asked for are read: the rest of the answer is
-			// not, whatever the endpoint's next page holds.
-			break
+		if opts.Limit > 0 {
+			if len(read.items) >= opts.Limit {
+				// The rows the caller asked for are read: the rest of the answer
+				// is not, whatever the endpoint's next page holds.
+				return read, nil
+			}
+			request.Limit = int32(opts.Limit - len(read.items))
 		}
 		request.NextToken = answer.NextToken
-		if opts.Limit > 0 {
-			request.Limit = int32(opts.Limit - totalRowCount)
-		}
 	}
-	sortedColumnNames := make([]string, 0, len(rowMap))
-	for key := range rowMap {
-		sortedColumnNames = append(sortedColumnNames, key)
-	}
-	slices.Sort(sortedColumnNames)
-	for _, name := range sortedColumnNames {
-		result.Columns = append(result.Columns, driver.Column{
-			Name:     name,
-			TypeName: columnTypeMap[name],
-		})
-	}
-	// Flatten the row map to rows.
-	totalBytes := driver.HeaderByteSize(result.Columns)
-	if len(rowMap) > 0 {
-		for i := range totalRowCount {
-			row := make([]driver.Value, 0, len(sortedColumnNames))
-			for _, columnName := range sortedColumnNames {
-				value := rowMap[columnName][i]
-				if value == nil {
-					row = append(row, driver.Value{Kind: driver.Null})
-					continue
-				}
-				row = append(row, *value)
-			}
-			result.Rows = append(result.Rows, row)
-			if opts.MaxResultBytes > 0 {
-				totalBytes += driver.RowByteSize(row)
-				if totalBytes > opts.MaxResultBytes {
-					result.Truncated = true
-					break
-				}
-			}
-		}
-	}
-	return result, nil
 }
 
-func convertAttributeValueMapToRow(items map[string]types.AttributeValue) map[string]*dynamodbQueryResultMeta {
-	result := make(map[string]*dynamodbQueryResultMeta, len(items))
-	for item, attributeValue := range items {
-		var columnType string
-		switch attributeValue.(type) {
-		case *types.AttributeValueMemberB:
-			columnType = "Binary"
-		case *types.AttributeValueMemberBOOL:
-			columnType = "Boolean"
-		case *types.AttributeValueMemberBS:
-			columnType = "BinarySet"
-		case *types.AttributeValueMemberL:
-			columnType = "List"
-		case *types.AttributeValueMemberM:
-			columnType = "Map"
-		case *types.AttributeValueMemberN:
-			columnType = "Number"
-		case *types.AttributeValueMemberNS:
-			columnType = "NumberSet"
-		case *types.AttributeValueMemberNULL:
-			columnType = "Null"
-		case *types.AttributeValueMemberS:
-			columnType = "String"
-		case *types.AttributeValueMemberSS:
-			columnType = "StringSet"
-		default:
-			columnType = "Unknown"
+// add appends item and returns the bytes its values take.
+func (r *itemSet) add(item map[string]types.AttributeValue) int64 {
+	var size int64
+	attributes := make([]attribute, 0, len(item))
+	for name, attributeValue := range item {
+		number, ok := r.attributes[name]
+		if !ok {
+			number = len(r.types)
+			r.attributes[name] = number
+			r.types = append(r.types, "")
 		}
+		r.types[number] = attributeType(attributeValue)
 		value, err := convertAttributeValueToValue(attributeValue)
 		if err != nil {
 			value = driver.Value{Kind: driver.String, String: err.Error()}
 		}
-		result[item] = &dynamodbQueryResultMeta{
-			columnType: columnType,
-			value:      &value,
+		size += value.ByteSize()
+		attributes = append(attributes, attribute{number: number, value: value})
+	}
+	r.items = append(r.items, attributes)
+	return size
+}
+
+// columns returns a column per attribute, sorted by name, and the column each
+// attribute's number has. An answer whose items named no attribute has none.
+func (r *itemSet) columns() ([]driver.Column, []int) {
+	var columns []driver.Column
+	columnOf := make([]int, len(r.types))
+	for _, name := range slices.Sorted(maps.Keys(r.attributes)) {
+		number := r.attributes[name]
+		columnOf[number] = len(columns)
+		columns = append(columns, driver.Column{Name: name, TypeName: r.types[number]})
+	}
+	return columns, columnOf
+}
+
+// streamRows delivers one row per item and lets go of each item as it does. An
+// attribute an item did not name is NULL in its row.
+func (r *itemSet) streamRows(columns []driver.Column, columnOf []int, maxResultBytes int64, stream driver.ResultStream) (truncated bool, err error) {
+	if len(columns) == 0 {
+		return false, nil
+	}
+	batcher := driver.NewRowBatcher(columns, maxResultBytes, stream)
+	for i, item := range r.items {
+		row := batcher.NextRow()
+		for j := range row {
+			row[j] = driver.Value{Kind: driver.Null}
+		}
+		for _, attribute := range item {
+			row[columnOf[attribute.number]] = attribute.value
+		}
+		r.items[i] = nil
+		truncated, err := batcher.Commit()
+		if err != nil || truncated {
+			return truncated, err
 		}
 	}
-	return result
+	return false, batcher.Flush()
+}
+
+// attributeType names the type of an attribute's value, as a column states it.
+func attributeType(attributeValue types.AttributeValue) string {
+	switch attributeValue.(type) {
+	case *types.AttributeValueMemberB:
+		return "Binary"
+	case *types.AttributeValueMemberBOOL:
+		return "Boolean"
+	case *types.AttributeValueMemberBS:
+		return "BinarySet"
+	case *types.AttributeValueMemberL:
+		return "List"
+	case *types.AttributeValueMemberM:
+		return "Map"
+	case *types.AttributeValueMemberN:
+		return "Number"
+	case *types.AttributeValueMemberNS:
+		return "NumberSet"
+	case *types.AttributeValueMemberNULL:
+		return "Null"
+	case *types.AttributeValueMemberS:
+		return "String"
+	case *types.AttributeValueMemberSS:
+		return "StringSet"
+	default:
+		return "Unknown"
+	}
 }
 
 func convertAttributeValueToValue(attributeValue types.AttributeValue) (driver.Value, error) {

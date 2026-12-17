@@ -29,6 +29,9 @@ type client interface {
 	ListIndexes(ctx context.Context, database, collection string) ([]bson.M, error)
 	RunCommand(ctx context.Context, database string, command bson.D) (bson.M, error)
 	Execute(ctx context.Context, database, statement string, maxRows int64) (*shell.Result, error)
+	// Stream runs statement as Execute does and passes each value of its answer
+	// to each, whose error ends the read and is returned as it is.
+	Stream(ctx context.Context, database, statement string, maxRows int64, each func(value any) error) error
 }
 
 // liveClient is the client the driver opens against a server.
@@ -93,11 +96,19 @@ func (c liveClient) RunCommand(ctx context.Context, database string, command bso
 }
 
 func (c liveClient) Execute(ctx context.Context, database, statement string, maxRows int64) (*shell.Result, error) {
-	var opts []shell.ExecuteOption
-	if maxRows > 0 {
-		opts = append(opts, shell.WithMaxRows(maxRows))
+	return shell.NewClient(c.client).Execute(ctx, database, statement, rowCap(maxRows)...)
+}
+
+func (c liveClient) Stream(ctx context.Context, database, statement string, maxRows int64, each func(value any) error) error {
+	return shell.NewClient(c.client).Stream(ctx, database, statement, each, rowCap(maxRows)...)
+}
+
+// rowCap is the shell's option for maxRows, which is no cap at 0.
+func rowCap(maxRows int64) []shell.ExecuteOption {
+	if maxRows <= 0 {
+		return nil
 	}
-	return shell.NewClient(c.client).Execute(ctx, database, statement, opts...)
+	return []shell.ExecuteOption{shell.WithMaxRows(maxRows)}
 }
 
 // readCursor decodes every document a cursor holds, ordered by name.
