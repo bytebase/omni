@@ -487,6 +487,18 @@ func TestWalkThroughMySQLCatalog(t *testing.T) {
 	*tables = append(*tables, &metadata.TableMetadata{Name: "T", Columns: []*metadata.ColumnMetadata{{Name: "s", Type: "text"}}})
 	noFinding(t, "ALTER TABLE t ADD INDEX j (id, a), ADD COLUMN b text, ADD INDEX k (b);", review.Target{Schema: cased})
 
+	// Nor two names of the change's own, where the server does.
+	for _, change := range []string{
+		"CREATE TEMPORARY TABLE T (b int);\nALTER TABLE t ADD COLUMN b int;",
+		"CREATE TABLE x (c int);\nCREATE TEMPORARY TABLE X (b int);\nALTER TABLE x ADD COLUMN b int;",
+		"CREATE DATABASE IF NOT EXISTS Shop;\nCREATE TABLE IF NOT EXISTS Shop.t (z int);\nALTER TABLE Shop.t ADD COLUMN a int;",
+	} {
+		noFinding(t, change, shop)
+	}
+	oneFinding(t, "CREATE TEMPORARY TABLE T (b int);\nALTER TABLE t ADD COLUMN b int;", 1, twice, review.Target{Schema: walkSchema(), LowerCaseTableNames: 1})
+	// A table may have its database's name in any case.
+	oneFinding(t, "CREATE TABLE Shop (b int, b int);", 0, twice, shop)
+
 	// Nor does it judge a statement on a table it could not load whole.
 	partly := walkSchema()
 	for _, table := range partly.Schemas[0].Tables {
