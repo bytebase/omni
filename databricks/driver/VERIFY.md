@@ -6,7 +6,7 @@ recorded in order, the tape harness at the SDK's HTTP seam, and the parity
 harness that holds this package to Bytebase's driver.
 
 The recordings and the parity run are real. The live tests passed on the
-workspace, the six tapes replay with no credentials, two consecutive recordings
+workspace, the tapes replay with no credentials, two consecutive recordings
 wrote byte-identical tapes, and the parity harness agreed with Bytebase's driver
 on the sync, the instance, queries and Execute. One difference is deliberate:
 the workspace states a materialized view's own `SHOW CREATE TABLE`, and
@@ -26,7 +26,7 @@ grammar corpus to judge.
 | `Session.Query` (types, NULL, limit, explain, `MaxResultBytes`) | verified on the pinned workspace |
 | `Execute` (statement by statement, no transaction control) | verified on the pinned workspace |
 | `Dump` (`SHOW CREATE TABLE` for every object) | verified on the pinned workspace |
-| tapes (`testdata/tapes`) | six, recorded from the pinned workspace; replay without credentials |
+| tapes (`testdata/tapes`) | eight, recorded from the pinned workspace (`TestQueryStreamOverBatchSize` and `TestQueryStreamCallbackAbort` on 2026-12-17); replay without credentials |
 | sync goldens (`testdata/sync`) | `workspace.json`, compared with `proto.Equal` |
 | `driver` row in `databricks/testdata/pins.tsv` | workspace host, SQL release, warehouse ID and catalog |
 | live tests (`live_test.go`) | run against the workspace; skip without `DATABRICKS_DSN` |

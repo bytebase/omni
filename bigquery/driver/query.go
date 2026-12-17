@@ -30,35 +30,80 @@ type session struct {
 	driver *Driver
 }
 
+var _ driver.StreamSession = (*session)(nil)
+
 func (*session) Close() error { return nil }
 
 // Query runs each statement of script in order and returns one Result per
 // statement run. A statement that fails ends the script with its error on its own
 // Result; the error returned is nil, since the script ran as far as it could.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
-	if opts.Explain {
-		return s.dryRun(ctx, script)
+	results, err := driver.CollectResults(ctx, s, script, opts)
+	if err != nil {
+		return nil, err
 	}
+	// A failed statement reports the text the caller wrote, and a query that
+	// failed while its rows were read had already stated the text BigQuery ran.
+	if n := len(results); n > 0 && results[n-1].Err != nil {
+		results[n-1].Statement = statements(script)[n-1]
+	}
+	return results, nil
+}
 
-	var results []*driver.Result
-	for _, statement := range statements(script) {
-		startTime := time.Now()
-		result, err := s.run(ctx, statement, opts)
+// QueryStream runs script as Query does and streams its rows into stream
+// without materializing Result.Rows: the client reads a result page by page. A
+// query reports the text the rewrite left, which is the text BigQuery ran.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
+	for stmtIdx, statement := range statements(script) {
+		out := &resultWriter{
+			stream:    stream,
+			header:    driver.ResultHeader{StatementIndex: stmtIdx, Statement: statement},
+			startTime: time.Now(),
+		}
+		var err error
+		if opts.Explain {
+			err = s.dryRunStatement(ctx, statement, out)
+		} else {
+			err = s.run(ctx, statement, opts, out)
+		}
 		if err != nil {
-			result = &driver.Result{Err: err}
+			return err
 		}
-		// A query reports the text the rewrite left, which is the text BigQuery
-		// ran.
-		if result.Statement == "" {
-			result.Statement = statement
-		}
-		result.Latency = time.Since(startTime)
-		results = append(results, result)
-		if result.Err != nil {
+		if out.failed {
 			break
 		}
 	}
-	return results, nil
+	return nil
+}
+
+// resultWriter reports one statement's result to a stream.
+type resultWriter struct {
+	stream    driver.ResultStream
+	header    driver.ResultHeader
+	startTime time.Time
+	started   bool
+	// failed is whether the statement ended with an error, which ends the
+	// script.
+	failed bool
+}
+
+// start states the result's columns.
+func (w *resultWriter) start(columns []driver.Column) error {
+	w.started = true
+	w.header.Columns = columns
+	return w.stream.OnResultStart(w.header)
+}
+
+// end finishes the result, starting one that stated no columns.
+func (w *resultWriter) end(end driver.ResultEnd) error {
+	if !w.started {
+		if err := w.start(nil); err != nil {
+			return err
+		}
+	}
+	w.failed = end.Err != nil
+	end.Latency = time.Since(w.startTime)
+	return w.stream.OnResultEnd(end)
 }
 
 // statements splits script at its top-level semicolons, keeping a procedural
@@ -109,85 +154,79 @@ func limitStatement(statement string, limit int) string {
 }
 
 // run runs one statement: a query reads it, and anything else runs as a job whose
-// statistics report the rows it affected.
-func (s *session) run(ctx context.Context, statement string, opts driver.QueryOptions) (*driver.Result, error) {
+// statistics report the rows it affected. The error returned is a callback's; the
+// statement's own is on its result.
+func (s *session) run(ctx context.Context, statement string, opts driver.QueryOptions, out *resultWriter) error {
+	// A callback that fails leaves the pages after it unread.
+	stmtCtx, cancelStmt := context.WithCancel(ctx)
+	defer cancelStmt()
+
 	node := statementNode(statement)
 	if !returnsRows(node) {
-		return s.command(ctx, statement, opts, mayReturnRows(node))
+		return s.command(stmtCtx, statement, opts, mayReturnRows(node), out)
 	}
 	text := statement
 	if opts.Limit > 0 {
 		text = limitStatement(text, opts.Limit)
 	}
-	result, err := s.queryStatement(ctx, text, opts)
+	it, err := s.driver.client.Read(stmtCtx, s.driver.databaseName, text)
 	if err != nil {
-		return nil, err
+		return out.end(driver.ResultEnd{Err: err})
 	}
-	result.Statement = text
-	return result, nil
+	return s.streamRows(stmtCtx, it, text, opts, out)
 }
 
-// queryStatement reads one statement's rows.
-func (s *session) queryStatement(ctx context.Context, statement string, opts driver.QueryOptions) (*driver.Result, error) {
-	it, err := s.driver.client.Read(ctx, s.driver.databaseName, statement)
-	if err != nil {
-		return nil, err
-	}
-	return s.readRows(ctx, it, opts)
-}
-
-// readRows decodes the rows the iterator returns, up to opts.Limit rows and
+// streamRows decodes the rows the iterator returns, up to opts.Limit rows and
 // opts.MaxResultBytes bytes, and carries the plan of the job that returned them.
 // A query the analysis read was rewritten to cap its own rows; a statement it
 // could not classify runs as it was written, so the cap is applied here too.
-func (s *session) readRows(ctx context.Context, it rowIterator, opts driver.QueryOptions) (*driver.Result, error) {
-	result := &driver.Result{}
-	var totalBytes int64
-	for {
-		values, err := it.Next()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			return nil, err
-		}
-		schema := it.Schema()
-		// The schema arrives with the first row the client decodes, not with the
-		// iterator.
-		if result.Columns == nil && len(schema) > 0 {
-			result.Columns = columnsOf(schema)
-			totalBytes = driver.HeaderByteSize(result.Columns)
-		}
-		row := make([]driver.Value, 0, len(values))
-		for i, value := range values {
-			var fieldType bigquery.FieldType
-			if i < len(schema) {
-				fieldType = schema[i].Type
-			}
-			row = append(row, convertValue(value, fieldType))
-		}
-		result.Rows = append(result.Rows, row)
-		if opts.Limit > 0 && len(result.Rows) >= opts.Limit {
-			break
-		}
-		if opts.MaxResultBytes > 0 {
-			totalBytes += driver.RowByteSize(row)
-			if totalBytes > opts.MaxResultBytes {
-				result.Truncated = true
-				break
-			}
-		}
+func (s *session) streamRows(ctx context.Context, it rowIterator, text string, opts driver.QueryOptions, out *resultWriter) error {
+	// The schema arrives with the first row the client decodes, not with the
+	// iterator, and a query that returned no rows still states its own.
+	values, err := it.Next()
+	if err != nil && !errors.Is(err, io.EOF) {
+		return out.end(driver.ResultEnd{Err: err})
 	}
-	// A query that returned no rows has no row to learn the schema from, and its
-	// columns are still the ones the statement declares.
-	if result.Columns == nil && len(it.Schema()) > 0 {
-		result.Columns = columnsOf(it.Schema())
+	schema := it.Schema()
+	var columns []driver.Column
+	if len(schema) > 0 {
+		columns = columnsOf(schema)
+	}
+	out.header.Statement = text
+	if err := out.start(columns); err != nil {
+		return err
 	}
 
+	batcher := driver.NewRowBatcher(columns, opts.MaxResultBytes, out.stream)
+	truncated := false
+	for rowCount := 1; err == nil; rowCount++ {
+		row := batcher.NextRow()
+		for i := range min(len(row), len(values)) {
+			row[i] = convertValue(values[i], schema[i].Type)
+		}
+		capped, cbErr := batcher.Commit()
+		if cbErr != nil {
+			return cbErr
+		}
+		if opts.Limit > 0 && rowCount >= opts.Limit {
+			// The caller has every row it asked for, whatever their size.
+			break
+		}
+		if capped {
+			truncated = true
+			break
+		}
+		values, err = it.Next()
+	}
+	if err != nil && !errors.Is(err, io.EOF) {
+		return out.end(driver.ResultEnd{Err: err})
+	}
+	if err := batcher.Flush(); err != nil {
+		return err
+	}
 	// The job that returned these rows reports the stages it ran as it goes;
 	// BigQuery has no EXPLAIN to ask for them instead.
-	result.Plan = queryPlan(ctx, it.SourceJob())
-	return result, nil
+	return out.end(driver.ResultEnd{Truncated: truncated, Plan: queryPlan(ctx, it.SourceJob())})
 }
 
 // columnsOf maps a result schema onto the contract's columns.
@@ -211,33 +250,45 @@ func columnsOf(schema bigquery.Schema) []driver.Column {
 // does one omni's parser does not read. When the job answered a result set, its
 // rows are read rather than dropped; one that answered none reports the rows it
 // affected, and reading the job's result is what tells the two apart.
-func (s *session) command(ctx context.Context, statement string, opts driver.QueryOptions, mayReturnRows bool) (*driver.Result, error) {
+func (s *session) command(ctx context.Context, statement string, opts driver.QueryOptions, mayReturnRows bool, out *resultWriter) error {
+	it, affected, err := s.runJob(ctx, statement, mayReturnRows)
+	if err != nil {
+		return out.end(driver.ResultEnd{Err: err})
+	}
+	if it != nil {
+		return s.streamRows(ctx, it, statement, opts, out)
+	}
+	return out.end(driver.ResultEnd{AffectedRows: &affected})
+}
+
+// runJob runs statement as a job and waits for it. It returns the rows the job
+// answered, or a nil iterator and the rows it affected when it answered none.
+func (s *session) runJob(ctx context.Context, statement string, mayReturnRows bool) (rowIterator, int64, error) {
 	job, err := s.driver.client.Run(ctx, s.driver.databaseName, statement)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	status, err := job.Wait(ctx)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if status == nil {
-		return nil, errors.New("the job's status carries no query statistics")
+		return nil, 0, errors.New("the job's status carries no query statistics")
 	}
 	if status.Err != nil {
-		return nil, status.Err
+		return nil, 0, status.Err
 	}
 	if status.Stats == nil {
-		return nil, errors.New("the job's status carries no query statistics")
+		return nil, 0, errors.New("the job's status carries no query statistics")
 	}
 	it, err := job.Read(ctx)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if jobReturnsRows(status.Stats.StatementType, len(it.Schema()) > 0, mayReturnRows) {
-		return s.readRows(ctx, it, opts)
+		return it, 0, nil
 	}
-	affected := status.Stats.NumDMLAffectedRows
-	return &driver.Result{AffectedRows: &affected}, nil
+	return nil, status.Stats.NumDMLAffectedRows, nil
 }
 
 // selectStatementType is the statement type BigQuery states for a query that
@@ -282,49 +333,31 @@ func jobReturnsRows(statementType string, hasResultSchema bool, mayReturnRows bo
 	return mayReturnRows && hasResultSchema
 }
 
-// dryRun answers what a statement would do without running it, which is what
-// BigQuery offers in place of EXPLAIN: whether the statement is valid, and how
-// many bytes it would process. Each statement's answer is one row of a STRING
-// column named "Validation Result", the shape Bytebase's driver returned.
+// dryRunStatement answers what a statement would do without running it, which
+// is what BigQuery offers in place of EXPLAIN: whether the statement is valid,
+// and how many bytes it would process. The answer is one row of a STRING column
+// named "Validation Result", the shape Bytebase's driver returned.
 //
 // A statement the service refuses ends the call with its error on its own
 // Result, which is what a query's failure does.
-func (s *session) dryRun(ctx context.Context, script string) ([]*driver.Result, error) {
-	var results []*driver.Result
-	for _, statement := range statements(script) {
-		startTime := time.Now()
-		result, err := s.dryRunStatement(ctx, statement)
-		if err != nil {
-			result = &driver.Result{Err: err}
-		}
-		result.Statement = statement
-		result.Latency = time.Since(startTime)
-		results = append(results, result)
-		if result.Err != nil {
-			break
-		}
-	}
-	return results, nil
-}
-
-// dryRunStatement asks the service to validate one statement.
-func (s *session) dryRunStatement(ctx context.Context, statement string) (*driver.Result, error) {
+func (s *session) dryRunStatement(ctx context.Context, statement string, out *resultWriter) error {
 	status, err := s.driver.client.DryRun(ctx, s.driver.databaseName, statement)
+	if err == nil && status == nil {
+		err = errors.New("failed to read the dry run's job status")
+	}
+	if err == nil {
+		err = status.Err
+	}
 	if err != nil {
-		return nil, err
+		return out.end(driver.ResultEnd{Err: err})
 	}
-	if status == nil {
-		return nil, errors.New("failed to read the dry run's job status")
-	}
-	if status.Err != nil {
-		return nil, status.Err
-	}
-	result := &driver.Result{}
 	if status.Stats == nil {
-		return result, nil
+		return out.end(driver.ResultEnd{})
 	}
-	result.Columns = []driver.Column{{Name: "Validation Result", TypeName: "STRING"}}
-	result.Rows = [][]driver.Value{{{
+	if err := out.start([]driver.Column{{Name: "Validation Result", TypeName: "STRING"}}); err != nil {
+		return err
+	}
+	if err := out.stream.OnRows([][]driver.Value{{{
 		Kind: driver.String,
 		String: fmt.Sprintf(
 			"Query successfully validated. Assuming the tables are not modified, "+
@@ -332,8 +365,10 @@ func (s *session) dryRunStatement(ctx context.Context, statement string) (*drive
 			status.Stats.TotalBytesProcessed,
 			float64(status.Stats.TotalBytesProcessed)/(1024*1024),
 		),
-	}}}
-	return result, nil
+	}}}); err != nil {
+		return err
+	}
+	return out.end(driver.ResultEnd{})
 }
 
 // convertValue converts one cell of a result row. A cell whose declared type has

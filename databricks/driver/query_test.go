@@ -4,8 +4,6 @@ import (
 	"math"
 	"testing"
 
-	dbsql "github.com/databricks/databricks-sdk-go/service/sql"
-
 	"github.com/bytebase/omni/driver"
 )
 
@@ -72,122 +70,6 @@ func TestToValue(t *testing.T) {
 			}
 		})
 	}
-}
-
-func queryResponse(columns []dbsql.ColumnInfo, rows [][]string, truncated bool) *dbsql.StatementResponse {
-	return &dbsql.StatementResponse{
-		Manifest: &dbsql.ResultManifest{
-			Schema:    &dbsql.ResultSchema{Columns: columns},
-			Truncated: truncated,
-		},
-		Result: &dbsql.ResultData{DataArray: rows},
-	}
-}
-
-func TestResultFromResponse(t *testing.T) {
-	t.Run("a query's columns and rows", func(t *testing.T) {
-		result, err := resultFromResponse(queryResponse(
-			[]dbsql.ColumnInfo{
-				{Name: "id", TypeName: dbsql.ColumnInfoTypeNameInt},
-				{Name: "name", TypeName: dbsql.ColumnInfoTypeNameString},
-			},
-			[][]string{{"1", "alpha"}, {"", ""}},
-			false,
-		), "SELECT id, name FROM t", true, 0)
-		if err != nil {
-			t.Fatalf("resultFromResponse: %v", err)
-		}
-		if len(result.Columns) != 2 || result.Columns[0].Name != "id" || result.Columns[0].TypeName != "INT" {
-			t.Errorf("Columns = %+v", result.Columns)
-		}
-		if len(result.Rows) != 2 {
-			t.Fatalf("Rows = %d, want 2", len(result.Rows))
-		}
-		if result.Rows[0][0].Kind != driver.Int32 || result.Rows[0][0].Int64 != 1 {
-			t.Errorf("row 0 cell 0 = %+v, want int32 1", result.Rows[0][0])
-		}
-		if result.Rows[0][1].Kind != driver.String || result.Rows[0][1].String != "alpha" {
-			t.Errorf("row 0 cell 1 = %+v, want alpha", result.Rows[0][1])
-		}
-		if result.Rows[1][0].Kind != driver.Null {
-			t.Errorf("row 1 cell 0 = %+v, want NULL", result.Rows[1][0])
-		}
-		if result.Rows[1][1].Kind != driver.String || result.Rows[1][1].String != "" {
-			t.Errorf("row 1 cell 1 = %+v, want the empty string", result.Rows[1][1])
-		}
-	})
-
-	t.Run("a query that returned no rows still states its columns", func(t *testing.T) {
-		result, err := resultFromResponse(queryResponse(
-			[]dbsql.ColumnInfo{{Name: "id", TypeName: dbsql.ColumnInfoTypeNameLong}},
-			nil,
-			false,
-		), "SELECT id FROM t", true, 0)
-		if err != nil {
-			t.Fatalf("resultFromResponse: %v", err)
-		}
-		if len(result.Columns) != 1 || len(result.Rows) != 0 {
-			t.Errorf("result = %+v, want one column and no rows", result)
-		}
-	})
-
-	t.Run("a query without columns is an error", func(t *testing.T) {
-		if _, err := resultFromResponse(&dbsql.StatementResponse{}, "SELECT 1", true, 0); err == nil {
-			t.Fatal("resultFromResponse accepted a query with no columns")
-		}
-	})
-
-	t.Run("a command states no columns, rows or count", func(t *testing.T) {
-		result, err := resultFromResponse(&dbsql.StatementResponse{}, "CREATE TABLE t (a int)", false, 0)
-		if err != nil {
-			t.Fatalf("resultFromResponse: %v", err)
-		}
-		if len(result.Columns) != 0 || len(result.Rows) != 0 || result.AffectedRows != nil {
-			t.Errorf("result = %+v, want no rows and no count", result)
-		}
-	})
-
-	t.Run("a row that does not match the columns is an error", func(t *testing.T) {
-		_, err := resultFromResponse(queryResponse(
-			[]dbsql.ColumnInfo{{Name: "id", TypeName: dbsql.ColumnInfoTypeNameInt}},
-			[][]string{{"1", "extra"}},
-			false,
-		), "SELECT id FROM t", true, 0)
-		if err == nil {
-			t.Fatal("resultFromResponse accepted a row with a different width")
-		}
-	})
-
-	t.Run("MaxResultBytes stops after the row that crosses it", func(t *testing.T) {
-		result, err := resultFromResponse(queryResponse(
-			[]dbsql.ColumnInfo{{Name: "id", TypeName: dbsql.ColumnInfoTypeNameInt}},
-			[][]string{{"1"}, {"2"}},
-			false,
-		), "SELECT id FROM t", true, 1)
-		if err != nil {
-			t.Fatalf("resultFromResponse: %v", err)
-		}
-		if !result.Truncated {
-			t.Error("Truncated = false, want true")
-		}
-		if len(result.Rows) != 1 {
-			t.Errorf("Rows = %d, want the first row only", len(result.Rows))
-		}
-	})
-
-	t.Run("the server's truncation is kept", func(t *testing.T) {
-		result, err := resultFromResponse(queryResponse(
-			[]dbsql.ColumnInfo{{Name: "id", TypeName: dbsql.ColumnInfoTypeNameInt}},
-			[][]string{{"1"}},
-			true,
-		), "SELECT id FROM t", true, 0)
-		if err != nil {
-			t.Fatalf("resultFromResponse: %v", err)
-		}
-		if !result.Truncated {
-			t.Error("Truncated = false, want the server's truncation")
-		}
-	})
 }
 
 func TestSplitCommands(t *testing.T) {

@@ -1,4 +1,4 @@
--- pin: driver aws:redshift:1.0.539507 sha256:afc4041fe6e35ce273970308e430eb8245ea9c4bbf597c497bb8eb8bb00810d2 2026-11-17
+-- pin: driver aws:redshift:1.0.635772 sha256:d52b22abd5f58830a760f22ee7720abe0274e99ad3797535a919aa4e75e1d9bc 2026-12-17
 
 == TestSyncDatabase driver#1
 > query

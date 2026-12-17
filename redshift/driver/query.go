@@ -33,6 +33,8 @@ type session struct {
 	conn   *sql.Conn
 }
 
+var _ driver.StreamSession = (*session)(nil)
+
 func (s *session) Close() error {
 	return s.conn.Close()
 }
@@ -42,6 +44,12 @@ func (s *session) Close() error {
 // this call does not follow the session into the next. Errors are the client's
 // and the server's: pgx's *pgconn.PgError for a statement Redshift refused.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	return driver.CollectResults(ctx, s, script, opts)
+}
+
+// QueryStream runs script as Query does and streams its rows into stream
+// without materializing Result.Rows.
+func (s *session) QueryStream(ctx context.Context, script string, opts driver.QueryOptions, stream driver.ResultStream) error {
 	var statements []string
 	for _, segment := range parser.Split(script) {
 		if !segment.Empty() {
@@ -49,7 +57,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		}
 	}
 	if len(statements) == 0 {
-		return nil, nil
+		return nil
 	}
 
 	type preparedStmt struct {
@@ -64,7 +72,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		if opts.Explain {
 			explained, err := redshiftanalysis.Engine.Explain(statement, opts.ExplainFormat)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			statement = explained
 		} else if opts.Limit > 0 {
@@ -73,38 +81,27 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 
 		returnsData, err := returnsRows(statement, opts.MaskingEnabled)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		prepared = append(prepared, preparedStmt{text: statement, returnsData: returnsData})
 	}
 
-	var results []*driver.Result
-	for _, stmt := range prepared {
+	for stmtIdx, stmt := range prepared {
 		if opts.Schema != "" {
 			if _, err := s.conn.ExecContext(ctx, fmt.Sprintf("set search_path to %s;", quoteIdent(opts.Schema))); err != nil {
-				return nil, err
+				return err
 			}
 		}
-
-		startTime := time.Now()
-		res, err := s.runStatement(ctx, stmt.text, stmt.returnsData, opts)
-		stop := false
+		header := driver.ResultHeader{StatementIndex: stmtIdx, Statement: stmt.text}
+		failed, err := s.streamStatement(ctx, header, stmt.returnsData, opts, stream)
 		if err != nil {
-			res = &driver.Result{Err: err}
-			stop = true
+			return err
 		}
-		res.Statement = stmt.text
-		res.Latency = time.Since(startTime)
-		if stop {
-			results = append(results, res)
+		if failed {
 			break
 		}
-		if opts.Explain {
-			res.Plan = &driver.Plan{Format: "TEXT"}
-		}
-		results = append(results, res)
 	}
-	return results, nil
+	return nil
 }
 
 // classifyQuery reports whether statement returns rows, which is how the
@@ -139,22 +136,21 @@ func returnsRows(statement string, maskingEnabled bool) (bool, error) {
 	return returnsData, nil
 }
 
-// runStatement runs one statement as a query when it returns rows and as a
-// command otherwise.
-func (s *session) runStatement(ctx context.Context, statement string, returnsData bool, opts driver.QueryOptions) (*driver.Result, error) {
+// streamStatement runs the statement header names, as a query when it returns
+// rows and as a command otherwise. It reports whether the statement failed,
+// which ends the script; the error is the stream's own.
+func (s *session) streamStatement(ctx context.Context, header driver.ResultHeader, returnsData bool, opts driver.QueryOptions, stream driver.ResultStream) (failed bool, streamErr error) {
+	startTime := time.Now()
 	if returnsData {
-		location := pgSessionLocation(s.conn)
-		rows, err := s.conn.QueryContext(ctx, statement)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		return readRows(rows, location, opts.MaxResultBytes)
+		return s.streamQuery(ctx, header, opts, stream, startTime)
 	}
 
-	sqlResult, err := s.conn.ExecContext(ctx, statement)
+	sqlResult, err := s.conn.ExecContext(ctx, header.Statement)
+	if cbErr := stream.OnResultStart(header); cbErr != nil {
+		return false, cbErr
+	}
 	if err != nil {
-		return nil, err
+		return true, endFailed(stream, err, startTime)
 	}
 	affectedRows, err := sqlResult.RowsAffected()
 	if err != nil {
@@ -162,19 +158,85 @@ func (s *session) runStatement(ctx context.Context, statement string, returnsDat
 		// it from DDL here.
 		affectedRows = 0
 	}
-	return &driver.Result{AffectedRows: &affectedRows}, nil
+	return false, stream.OnResultEnd(driver.ResultEnd{
+		AffectedRows: &affectedRows,
+		Latency:      time.Since(startTime),
+		Plan:         explainPlan(opts),
+	})
 }
 
-// readRows decodes rows into a Result, stopping at maxResultBytes when that is
-// positive and setting Result.Truncated.
-func readRows(rows *sql.Rows, location *time.Location, maxResultBytes int64) (*driver.Result, error) {
+// streamQuery runs a statement that returns rows. A callback that fails cancels
+// the statement before the cursor closes, so the rows left are not read off the
+// connection.
+func (s *session) streamQuery(ctx context.Context, header driver.ResultHeader, opts driver.QueryOptions, stream driver.ResultStream, startTime time.Time) (failed bool, streamErr error) {
+	location := pgSessionLocation(s.conn)
+	stmtCtx, cancelStmt := context.WithCancel(ctx)
+	defer cancelStmt()
+	rows, err := s.conn.QueryContext(stmtCtx, header.Statement)
+	if err != nil {
+		return startFailed(stream, header, err, startTime)
+	}
+	defer rows.Close()
+	defer func() {
+		if streamErr != nil {
+			cancelStmt()
+		}
+	}()
+
+	columns, metas, err := readColumns(rows)
+	if err != nil {
+		return startFailed(stream, header, err, startTime)
+	}
+	header.Columns = columns
+	if err := stream.OnResultStart(header); err != nil {
+		return false, err
+	}
+	truncated, err, cbErr := streamRows(rows, columns, metas, location, opts.MaxResultBytes, stream)
+	if cbErr != nil {
+		return false, cbErr
+	}
+	if err != nil {
+		return true, endFailed(stream, err, startTime)
+	}
+	return false, stream.OnResultEnd(driver.ResultEnd{
+		Truncated: truncated,
+		Latency:   time.Since(startTime),
+		Plan:      explainPlan(opts),
+	})
+}
+
+// explainPlan is the plan a statement answered with when the caller asked for
+// one: Redshift states its plans as text alone.
+func explainPlan(opts driver.QueryOptions) *driver.Plan {
+	if !opts.Explain {
+		return nil
+	}
+	return &driver.Plan{Format: "TEXT"}
+}
+
+// startFailed reports a statement that failed before it stated its columns.
+func startFailed(stream driver.ResultStream, header driver.ResultHeader, err error, startTime time.Time) (failed bool, streamErr error) {
+	if cbErr := stream.OnResultStart(header); cbErr != nil {
+		return false, cbErr
+	}
+	return true, endFailed(stream, err, startTime)
+}
+
+// endFailed ends the result in progress with the statement's error.
+func endFailed(stream driver.ResultStream, err error, startTime time.Time) error {
+	return stream.OnResultEnd(driver.ResultEnd{Err: err, Latency: time.Since(startTime)})
+}
+
+// readColumns reads a result set's columns and what the conversions need of
+// each.
+func readColumns(rows *sql.Rows) ([]driver.Column, []columnMeta, error) {
 	columnNames, err := rows.Columns()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	columnTypes, err := rows.ColumnTypes()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	columns := make([]driver.Column, len(columnNames))
 	metas := make([]columnMeta, len(columnTypes))
@@ -185,36 +247,36 @@ func readRows(rows *sql.Rows, location *time.Location, maxResultBytes int64) (*d
 			TypeName: strings.ToUpper(metas[i].databaseTypeName),
 		}
 	}
-	res := &driver.Result{Columns: columns}
-	totalBytes := driver.HeaderByteSize(columns)
+	return columns, metas, nil
+}
 
+// streamRows decodes rows into stream, stopping at maxResultBytes when that is
+// positive. stmtErr is the statement's error and streamErr a callback's.
+func streamRows(rows *sql.Rows, columns []driver.Column, metas []columnMeta, location *time.Location, maxResultBytes int64, stream driver.ResultStream) (truncated bool, stmtErr, streamErr error) {
+	batcher := driver.NewRowBatcher(columns, maxResultBytes, stream)
 	if len(columns) > 0 {
-		for rows.Next() {
-			dest := make([]any, len(columns))
-			for i, col := range columns {
-				dest[i] = makeValueByTypeName(col.TypeName)
-			}
+		dest := make([]any, len(columns))
+		for i, col := range columns {
+			dest[i] = makeValueByTypeName(col.TypeName)
+		}
+		for !truncated && rows.Next() {
 			if err := rows.Scan(dest...); err != nil {
-				return nil, err
+				return false, err, nil
 			}
-			row := make([]driver.Value, len(columns))
+			row := batcher.NextRow()
 			for i, col := range columns {
 				row[i] = convertValue(col.TypeName, metas[i], dest[i], location)
 			}
-			res.Rows = append(res.Rows, row)
-			if maxResultBytes > 0 {
-				totalBytes += driver.RowByteSize(row)
-				if totalBytes > maxResultBytes {
-					res.Truncated = true
-					break
-				}
+			var err error
+			if truncated, err = batcher.Commit(); err != nil {
+				return false, nil, err
 			}
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return false, err, nil
 	}
-	return res, nil
+	return truncated, nil, batcher.Flush()
 }
 
 // makeValueByTypeName returns the scan destination for a column of typeName, as
