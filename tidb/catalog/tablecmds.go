@@ -1218,18 +1218,17 @@ func hasIndexOnColumns(tbl *Table, cols []string) bool {
 	return false
 }
 
-// fkTypesCompatible checks whether two columns have compatible types for FK relationships.
-// MySQL requires that FK and referenced columns have the same storage type.
+// fkTypesCompatible reports whether a new foreign key may pair two columns:
+// those of one type, signed alike.
 func fkTypesCompatible(col, refCol *Column) bool {
-	// Compare base data types.
-	if col.DataType != refCol.DataType {
-		return false
-	}
+	unsigned := func(c *Column) bool { return strings.Contains(strings.ToLower(c.ColumnType), "unsigned") }
+	return fkTypesMatch(col, refCol) && unsigned(col) == unsigned(refCol)
+}
 
-	// For integer types, check signedness (unsigned must match).
-	colUnsigned := strings.Contains(strings.ToLower(col.ColumnType), "unsigned")
-	refUnsigned := strings.Contains(strings.ToLower(refCol.ColumnType), "unsigned")
-	if colUnsigned != refUnsigned {
+// fkTypesMatch reports whether a foreign key may keep pairing two columns once
+// one is redefined, for which TiDB does not compare signs (v8.5.5).
+func fkTypesMatch(col, refCol *Column) bool {
+	if col.DataType != refCol.DataType {
 		return false
 	}
 

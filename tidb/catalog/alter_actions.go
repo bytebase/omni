@@ -56,9 +56,6 @@ func (c *Catalog) checkActions(db *Database, tbl *Table, actions [][]*nodes.Alte
 	var info multiSchemaInfo
 	foreignKeyID := tbl.maxForeignKeyID
 	for _, action := range actions {
-		if c.actionSkips(tbl, action[0]) {
-			continue
-		}
 		if con := action[0].Constraint; con != nil && con.Type == nodes.ConstrForeignKey && fkName(con) == "" {
 			// TiDB names the statement's unnamed foreign keys first.
 			foreignKeyID++
@@ -76,6 +73,9 @@ func (c *Catalog) checkActions(db *Database, tbl *Table, actions [][]*nodes.Alte
 		c.pendingRetargets = nil
 		if err != nil {
 			return nil, err
+		}
+		if c.actionSkips(tbl, action[0]) {
+			continue
 		}
 		for _, cmd := range action {
 			if job := c.jobOfItsOwn(tbl, cmd); job != "" {

@@ -119,14 +119,14 @@ func losesSettings(s statement) bool {
 func uncertain(refusal *catalog.Error, sql string, stmts []statement) bool {
 	switch refusal.Code {
 	case 1051:
-		_, view := stmts[len(stmts)-1].node.(*ast.CreateViewStmt)
+		_, view := executed(stmts[len(stmts)-1].node).(*ast.CreateViewStmt)
 		return !view
 	case 3959:
 	default:
 		return strings.Contains(refusal.Message, "tidb_enable_")
 	}
 	return slices.ContainsFunc(stmts, func(s statement) bool {
-		alter, ok := s.node.(*ast.AlterTableStmt)
+		alter, ok := executed(s.node).(*ast.AlterTableStmt)
 		return ok && slices.ContainsFunc(alter.Commands, func(c *ast.AlterTableCmd) bool {
 			if c.Type != ast.ATDropConstraint {
 				return false
@@ -153,7 +153,7 @@ func namesPartial(n ast.Node, snap *tidbSnapshot) bool {
 // createsIfMissing reports whether a statement may leave a table or sequence it
 // did not make: CREATE ... IF NOT EXISTS.
 func createsIfMissing(n ast.Node) bool {
-	switch x := n.(type) {
+	switch x := executed(n).(type) {
 	case *ast.CreateTableStmt:
 		return x.IfNotExists
 	case *ast.CreateSequenceStmt:

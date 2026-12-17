@@ -546,6 +546,7 @@ func TestWalkThroughTiDBCatalog(t *testing.T) {
 	checked := review.Target{Schema: schemaOf("SET tidb_enable_check_constraint = 1; CREATE TABLE c (a int, b int, CONSTRAINT k CHECK (a > b));")}
 	oneFinding(t, "ALTER TABLE c DROP COLUMN a;", 0, "TiDB refuses this statement: Check constraint 'k' uses column 'a', hence column cannot be dropped or renamed. (error 3959).", checked)
 	noFinding(t, "ALTER TABLE c DROP CHECK k;\nALTER TABLE c DROP COLUMN a;", checked)
+	noFinding(t, "EXPLAIN ANALYZE ALTER TABLE c DROP CHECK k;\nALTER TABLE c DROP COLUMN a;", checked)
 	// A setting the script does not write out ends the replay.
 	noFinding(t, "SET sql_mode = @old;\nCREATE TABLE x (b int, b int);", shop)
 	noFinding(t, "TRACE SET sql_mode = CONCAT('', '');\nCREATE TABLE x (b int, b int);", shop)

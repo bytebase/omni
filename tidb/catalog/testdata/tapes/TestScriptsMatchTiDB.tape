@@ -140,6 +140,56 @@
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
+== TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT,_KEY_(id));_CREATE_TABLE_t_(c_INT,_FOREIGN_KEY_(c)_REFERENCES_p_(id));_ALTER_TABLE_t_MODIFY_c_INT_UNSIGNED;_ALTER_TABLE_t_MODIFY_c_SMALLINT;_ALTER_TABLE_p_MODIFY_id_INT_UNSIGNED;_ALTER_TABLE_p_MODIFY_id_INT;_ALTER_TABLE_p_MODIFY_id_BIGINT;_CREATE_TABLE_u_(c_INT_UNSIGNED,_FOREIGN_KEY_(c)_REFERENCES_p_(id)) default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| CREATE TABLE p (id INT, KEY (id))
+< ok 0 0
+> exec
+| CREATE TABLE t (c INT, FOREIGN KEY (c) REFERENCES p (id))
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY c INT UNSIGNED
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY c SMALLINT
+< error
+| 3780 HY000 Referencing column 'c' and referenced column 'id' in foreign key constraint 'fk_1' are incompatible.
+> exec
+| ALTER TABLE p MODIFY id INT UNSIGNED
+< ok 0 0
+> exec
+| ALTER TABLE p MODIFY id INT
+< ok 0 0
+> exec
+| ALTER TABLE p MODIFY id BIGINT
+< error
+| 3780 HY000 Referencing column 'c' and referenced column 'id' in foreign key constraint 'fk_1' are incompatible.
+> exec
+| CREATE TABLE u (c INT UNSIGNED, FOREIGN KEY (c) REFERENCES p (id))
+< error
+| 3780 HY000 Referencing column 'c' and referenced column 'id' in foreign key constraint 'fk_1' are incompatible.
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `c` int unsigned DEFAULT NULL,
+|   KEY `fk_1` (`c`),
+|   CONSTRAINT `fk_1` FOREIGN KEY (`c`) REFERENCES `p` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
 == TestScriptsMatchTiDB/CREATE_TABLE_p_(id_INT_PRIMARY_KEY);_CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id),_ADD_FOREIGN_KEY_(a)_REFERENCES_p_(id);_ALTER_TABLE_t_DROP_INDEX_fk_1;_ALTER_TABLE_t_ADD_INDEX_k_(b),_ADD_FOREIGN_KEY_(b)_REFERENCES_p_(id) default#1
 > query
 | SELECT DATABASE()
@@ -1258,6 +1308,84 @@
 |   `d` int DEFAULT NULL,
 |   PRIMARY KEY (`a`) /*T![clustered_index] NONCLUSTERED */,
 |   UNIQUE KEY `u` (`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_UNIQUE,_ADD_COLUMN_c_INT;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_AUTO_INCREMENT,_ADD_COLUMN_c_INT;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_AS_(b)_STORED,_ADD_COLUMN_c_INT;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_DEFAULT_'x',_ADD_COLUMN_c_INT;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_AFTER_zz,_ADD_COLUMN_d_INT;_ALTER_TABLE_t_DROP_COLUMN_IF_EXISTS_zz,_ADD_COLUMN_e_INT;_ALTER_TABLE_t_MODIFY_COLUMN_IF_EXISTS_zz_INT_DEFAULT_'x',_ADD_COLUMN_f_INT;_ALTER_TABLE_t_CHANGE_COLUMN_IF_EXISTS_zz_a_INT,_ADD_COLUMN_g_INT;_ALTER_TABLE_t_DROP_INDEX_IF_EXISTS_zz,_ADD_COLUMN_h_INT;_ALTER_TABLE_t_ADD_INDEX_IF_NOT_EXISTS_k_(a),_ADD_COLUMN_i_INT;_ALTER_TABLE_t_ADD_INDEX_IF_NOT_EXISTS_k_(zz),_ADD_COLUMN_j_INT;_ALTER_TABLE_t_RENAME_INDEX_k_TO_k,_ADD_COLUMN_l_INT;_ALTER_TABLE_t_RENAME_INDEX_zz_TO_zz,_ADD_COLUMN_m_INT default#1
+> query
+| SELECT DATABASE()
+< result
+< column "DATABASE()" "VARCHAR" "string"
+< row
+: bytes
+| test
+> exec
+| CREATE TABLE t (a INT, b INT)
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS a INT UNIQUE, ADD COLUMN c INT
+< error
+| 8200 HY000 unsupported add column 'a' constraint UNIQUE KEY when altering 'test.t'
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS a INT AUTO_INCREMENT, ADD COLUMN c INT
+< error
+| 8200 HY000 unsupported add column 'a' constraint AUTO_INCREMENT when altering 'test.t'
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS a INT AS (b) STORED, ADD COLUMN c INT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS a INT DEFAULT 'x', ADD COLUMN c INT
+< error
+| 1060 42S21 Duplicate column name 'c'
+> exec
+| ALTER TABLE t ADD COLUMN IF NOT EXISTS a INT AFTER zz, ADD COLUMN d INT
+< ok 0 0
+> exec
+| ALTER TABLE t DROP COLUMN IF EXISTS zz, ADD COLUMN e INT
+< ok 0 0
+> exec
+| ALTER TABLE t MODIFY COLUMN IF EXISTS zz INT DEFAULT 'x', ADD COLUMN f INT
+< ok 0 0
+> exec
+| ALTER TABLE t CHANGE COLUMN IF EXISTS zz a INT, ADD COLUMN g INT
+< ok 0 0
+> exec
+| ALTER TABLE t DROP INDEX IF EXISTS zz, ADD COLUMN h INT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD INDEX IF NOT EXISTS k (a), ADD COLUMN i INT
+< ok 0 0
+> exec
+| ALTER TABLE t ADD INDEX IF NOT EXISTS k (zz), ADD COLUMN j INT
+< ok 0 0
+> exec
+| ALTER TABLE t RENAME INDEX k TO k, ADD COLUMN l INT
+< ok 0 0
+> exec
+| ALTER TABLE t RENAME INDEX zz TO zz, ADD COLUMN m INT
+< error
+| 1176 42000 Key 'zz' doesn't exist in table 't'
+> query
+| SHOW CREATE TABLE t
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   `c` int DEFAULT NULL,
+|   `d` int DEFAULT NULL,
+|   `e` int DEFAULT NULL,
+|   `f` int DEFAULT NULL,
+|   `g` int DEFAULT NULL,
+|   `h` int DEFAULT NULL,
+|   `i` int DEFAULT NULL,
+|   `j` int DEFAULT NULL,
+|   `l` int DEFAULT NULL,
+|   KEY `k` (`a`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
 == TestScriptsMatchTiDB/CREATE_TABLE_t_(a_INT,_b_INT);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_UNIQUE;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_PRIMARY_KEY;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_VARCHAR(99999);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_AFTER_zz;_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_AS_(zz);_ALTER_TABLE_t_ADD_COLUMN_IF_NOT_EXISTS_a_INT_DEFAULT_'x' default#1

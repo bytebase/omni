@@ -2338,7 +2338,7 @@ func (c *Catalog) checkModifyColumnFKCompatibility(tbl *Table, oldName string, n
 			} else {
 				refCol = refTbl.GetColumn(con.RefColumns[i])
 			}
-			if refCol != nil && !fkTypesCompatible(newCol, refCol) {
+			if refCol != nil && !fkTypesMatch(newCol, refCol) {
 				return errFKIncompatibleColumns(newCol.Name, refCol.Name, con.Name)
 			}
 		}
@@ -2352,7 +2352,7 @@ func (c *Catalog) checkModifyColumnFKCompatibility(tbl *Table, oldName string, n
 			if ref.child == tbl && toLower(ref.con.Columns[i]) == oldKey {
 				childCol = newCol
 			}
-			if childCol != nil && !fkTypesCompatible(childCol, newCol) {
+			if childCol != nil && !fkTypesMatch(childCol, newCol) {
 				return errFKIncompatibleColumns(childCol.Name, name, ref.con.Name)
 			}
 		}
