@@ -11,6 +11,7 @@ import (
 	"github.com/bytebase/omni/enginetest/tape"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/oceanbase/ast"
+	"github.com/bytebase/omni/oceanbase/driver"
 	"github.com/bytebase/omni/review"
 
 	"github.com/bytebase/omni/oceanbase/internal/testcontainer"
@@ -87,97 +88,24 @@ func read(t testing.TB, db *sql.DB, query string, args ...any) [][]string {
 	return out
 }
 
-// oceanBaseSync reads shop into the metadata Bytebase's sync produces from
-// OceanBase, the parts the rules read (walk-through spec §2): base tables
-// with their columns, indexes and key parts, foreign keys, and triggers;
-// views; external tables; materialized views from oceanbase.DBA_MVIEWS,
-// none when unread, as for a user who may not read it; routines; and events
-// by name, each once. OceanBase reports version 5.7.25, for which the sync
-// reads no CHECK constraint, index expression, or partition.
-//
-// bytebase: backend/plugin/db/mysql/sync.go — SyncDBSchema, since
-// bytebase/bytebase#21685 and bytebase/bytebase#21687
+// oceanBaseSync is shop as the driver syncs it, with no materialized views when
+// unread, as for a user who may not read oceanbase.DBA_MVIEWS.
 func oceanBaseSync(t testing.TB, db *sql.DB, unread bool) *metadata.DatabaseSchemaMetadata {
 	t.Helper()
-	s := &metadata.SchemaMetadata{}
-	tables := make(map[string]*metadata.TableMetadata)
-	externals := make(map[string]*metadata.ExternalTableMetadata)
-	for _, r := range read(t, db, "SELECT TABLE_NAME, TABLE_TYPE, COALESCE(ENGINE, '') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME") {
-		switch name := r[0]; r[1] {
-		case "VIEW":
-			s.Views = append(s.Views, &metadata.ViewMetadata{Name: name})
-		case "EXTERNAL TABLE":
-			externals[name] = &metadata.ExternalTableMetadata{Name: name}
-			s.ExternalTables = append(s.ExternalTables, externals[name])
-		default:
-			tables[name] = &metadata.TableMetadata{Name: name, Engine: r[2]}
-			s.Tables = append(s.Tables, tables[name])
+	schema, err := driver.OpenDB(db, "shop").SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unread {
+		for _, s := range schema.GetSchemas() {
+			// What stores an unread view stays listed as a table.
+			for _, view := range s.MaterializedViews {
+				s.Tables = append(s.Tables, &metadata.TableMetadata{Name: mvContainer + view.GetName()})
+			}
+			s.MaterializedViews = nil
 		}
 	}
-	for _, r := range read(t, db, "SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION") {
-		c := &metadata.ColumnMetadata{Name: r[1]}
-		if x, ok := tables[r[0]]; ok {
-			x.Columns = append(x.Columns, c)
-		} else if x, ok := externals[r[0]]; ok {
-			x.Columns = append(x.Columns, c)
-		}
-	}
-	// A key part is its column and its length, -1 when it is not a prefix.
-	indexes := make(map[[2]string]*metadata.IndexMetadata)
-	for _, r := range read(t, db, "SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, ''), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX") {
-		x, ok := tables[r[0]]
-		if !ok {
-			continue
-		}
-		i, ok := indexes[[2]string{r[0], r[1]}]
-		if !ok {
-			i = &metadata.IndexMetadata{Name: r[1], Primary: r[1] == "PRIMARY", Unique: r[2] == "0"}
-			indexes[[2]string{r[0], r[1]}] = i
-			x.Indexes = append(x.Indexes, i)
-		}
-		var length int64
-		if _, err := fmt.Sscan(r[4], &length); err != nil {
-			t.Fatalf("the length of a key part of %s.%s is %q", r[0], r[1], r[4])
-		}
-		i.Expressions = append(i.Expressions, r[3])
-		i.KeyLength = append(i.KeyLength, length)
-	}
-	// A foreign key names the table it references without its database.
-	foreignKeys := make(map[[2]string]*metadata.ForeignKeyMetadata)
-	for _, r := range read(t, db, "SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME") {
-		if x, ok := tables[r[0]]; ok {
-			fk := &metadata.ForeignKeyMetadata{Name: r[1], ReferencedTable: r[2]}
-			foreignKeys[[2]string{r[0], r[1]}] = fk
-			x.ForeignKeys = append(x.ForeignKeys, fk)
-		}
-	}
-	for _, r := range read(t, db, "SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION") {
-		if fk, ok := foreignKeys[[2]string{r[0], r[1]}]; ok {
-			fk.Columns = append(fk.Columns, r[2])
-			fk.ReferencedColumns = append(fk.ReferencedColumns, r[3])
-		}
-	}
-	for _, r := range read(t, db, "SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME") {
-		if x, ok := tables[r[0]]; ok {
-			x.Triggers = append(x.Triggers, &metadata.TriggerMetadata{Name: r[1]})
-		}
-	}
-	for _, r := range read(t, db, "SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME") {
-		if r[0] == "PROCEDURE" {
-			s.Procedures = append(s.Procedures, &metadata.ProcedureMetadata{Name: r[1]})
-		} else {
-			s.Functions = append(s.Functions, &metadata.FunctionMetadata{Name: r[1]})
-		}
-	}
-	for _, r := range read(t, db, "SELECT DISTINCT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME") {
-		s.Events = append(s.Events, &metadata.EventMetadata{Name: r[0]})
-	}
-	if !unread {
-		for _, r := range read(t, db, "SELECT MVIEW_NAME FROM oceanbase.DBA_MVIEWS WHERE OWNER = 'shop' ORDER BY MVIEW_NAME") {
-			s.MaterializedViews = append(s.MaterializedViews, &metadata.MaterializedViewMetadata{Name: r[0], SkipDump: true})
-		}
-	}
-	return &metadata.DatabaseSchemaMetadata{Name: "shop", Schemas: []*metadata.SchemaMetadata{s}}
+	return schema
 }
 
 // lowerCaseTableNames reads the server's lower_case_table_names.

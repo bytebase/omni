@@ -118,10 +118,9 @@ func reviewDialect(ctx context.Context, sql string, opts review.Options, targets
 		}
 	}
 	work := targetWork{
-		backup:  backup,
-		online:  on[review.OnlineMigration] && opts.Change.OnlineMigration,
-		walks:   on[review.WalkThrough],
-		dialect: d,
+		backup: backup,
+		online: on[review.OnlineMigration] && opts.Change.OnlineMigration,
+		walks:  on[review.WalkThrough],
 	}
 	if on[review.DisallowDropConstraint] {
 		work.drops = checkDisallowDropConstraint(sql, stmts, r)

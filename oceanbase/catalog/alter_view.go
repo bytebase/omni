@@ -50,7 +50,7 @@ func baseTypeFromColumnType(colType string) string {
 // the target relation is a view. Resolver-stage errors (table options, column
 // definition semantics, key part types, check expressions, partition clauses,
 // column groups, unknown charset/collation) are returned ahead of RootService's
-// 1347 ('<db>.<view>' is not BASE TABLE). A statement consisting solely of
+// 1347 ('<db>.<view>' is not BASE_TABLE). A statement consisting solely of
 // COMMENT table options succeeds as a no-op on the view, matching 4.3.5.6.
 func (c *Catalog) alterViewAsTable(db *Database, v *View, stmt *nodes.AlterTableStmt) error {
 	vt := c.viewAsTable(db, v)
@@ -67,7 +67,7 @@ func (c *Catalog) alterViewAsTable(db *Database, v *View, stmt *nodes.AlterTable
 		case "STORAGE_FORMAT_VERSION", "TABLEGROUP", "DYNAMIC_PARTITION_POLICY":
 			continue
 		case "TABLE_ID":
-			return &Error{Code: 1064, SQLState: "42000", Message: "TABLE_ID cannot be altered"}
+			return &Error{Code: 1064, SQLState: "42000", Message: "Parse error"}
 		case "CHARSET", "CHARACTER SET", "DEFAULT CHARSET", "DEFAULT CHARACTER SET":
 			if err := checkCharsetName(normalizeCharsetName(cmd.Option.Value)); err != nil {
 				return err
@@ -131,7 +131,7 @@ func (c *Catalog) checkAlterViewCmd(vt *Table, cmd *nodes.AlterTableCmd, addedCo
 	switch cmd.Type {
 	case nodes.ATAddColumn:
 		if alterCarriesColumnID(cmd) {
-			return &Error{Code: 1064, SQLState: "42000", Message: "a column id cannot be altered"}
+			return &Error{Code: 1064, SQLState: "42000", Message: "Parse error"}
 		}
 		if cmd.LobStorage != nil {
 			return &Error{Code: 1210, SQLState: "HY000", Message: "Invalid argument"}
@@ -228,13 +228,13 @@ func (c *Catalog) checkAlterViewCmd(vt *Table, cmd *nodes.AlterTableCmd, addedCo
 			return errNotSupportedDefault()
 		}
 	case nodes.ATAlterIndexStorageCachePolicy:
-		return errNotSupported("storage cache policy")
+		return errNotSupported("storage cache policy is not supported in shared storage mode")
 	case nodes.ATAddPartition, nodes.ATDropPartition, nodes.ATTruncatePartition,
 		nodes.ATDropSubpartition, nodes.ATTruncateSubpartition, nodes.ATAlterPartitionStorageCachePolicy,
 		nodes.ATAddSubpartition, nodes.ATCoalescePartition, nodes.ATReorganizePartition, nodes.ATExchangePartition:
 		return errNotPartitioned()
 	case nodes.ATRefresh:
-		return &Error{Code: 1210, SQLState: "HY000", Message: "Incorrect arguments to REFRESH"}
+		return &Error{Code: 1210, SQLState: "HY000", Message: "Invalid argument"}
 	case nodes.ATAddColumnGroup, nodes.ATDropColumnGroup:
 		return errColumnGroupNotSupported()
 	}

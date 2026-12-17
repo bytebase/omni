@@ -1,6 +1,11 @@
 package catalog
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+
+	nodes "github.com/bytebase/omni/oceanbase/ast"
+)
 
 type Error struct {
 	Code     int
@@ -182,7 +187,7 @@ func errInvalidDefault(name string) error {
 
 func errIncorrectAutoIncrementDefinition() error {
 	return &Error{Code: ErrIncorrectTableDefinition, SQLState: sqlState(ErrIncorrectTableDefinition),
-		Message: "Incorrect table definition; there can be only one auto column and it must be defined as a key"}
+		Message: "Incorrect table definition; there can be only one auto column"}
 }
 
 func errInvalidOnUpdate(name string) error {
@@ -295,6 +300,12 @@ func errNoSuchFunction(name string) error {
 		Message: fmt.Sprintf("FUNCTION %s does not exist", name)}
 }
 
+// errNoSuchCall is errNoSuchFunction for a call. OceanBase names it as written;
+// the tree holds it in upper case, and most are written in lower.
+func errNoSuchCall(call *nodes.FuncCallExpr) error {
+	return errNoSuchFunction(strings.ToLower(call.Name))
+}
+
 func errNoSuchProcedure(db, name string) error {
 	return &Error{Code: ErrNoSuchProcedure, SQLState: sqlState(ErrNoSuchProcedure),
 		Message: fmt.Sprintf("PROCEDURE %s.%s does not exist", db, name)}
@@ -344,9 +355,11 @@ func errUnsupportedGeneratedStorageChange(col, table string) error {
 		Message: fmt.Sprintf("'Changing the STORED status' is not supported for generated columns.")}
 }
 
-func errDependentByGeneratedColumn(column, genColumn, table string) error {
-	return &Error{Code: ErrDependentByGenCol, SQLState: sqlState(ErrDependentByGenCol),
-		Message: fmt.Sprintf("Column '%s' has a generated column dependency and cannot be dropped or renamed. A generated column '%s' refers to this column in table '%s'.", column, genColumn, table)}
+func errDependentByGeneratedColumn(column string, functionalKey bool) error {
+	if functionalKey {
+		return &Error{Code: 3837, SQLState: "HY000", Message: fmt.Sprintf("Column '%s' has a functional index dependency and cannot be dropped or renamed.", column)}
+	}
+	return &Error{Code: ErrDependentByGenCol, SQLState: sqlState(ErrDependentByGenCol), Message: fmt.Sprintf("Column '%s' has a generated column dependency", column)}
 }
 
 func errCannotDropColumnFunctionalIndex(column string) error {
@@ -381,7 +394,7 @@ func errNotPartitioned() error {
 
 // errNotBaseTable is 1347: a table operation targeting a view.
 func errNotBaseTable(db, name string) error {
-	return &Error{Code: 1347, SQLState: "HY000", Message: fmt.Sprintf("'%s.%s' is not BASE TABLE", db, name)}
+	return &Error{Code: 1347, SQLState: "HY000", Message: fmt.Sprintf("'%s.%s' is not BASE_TABLE", db, name)}
 }
 
 // errColumnUsedInFK is OceanBase's 5320: dropping or changing the type of a

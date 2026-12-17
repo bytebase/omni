@@ -303,7 +303,7 @@ func analyzeColumnRef(ref *nodes.ColumnRef, scope *analyzerScope) (AnalyzedExpr,
 			return nil, errOuterAlias
 		}
 		if scope.uncertainBeforeLevel(maskLevels) {
-			return nil, scope.unsure(errNoSuchColumn(ref.Column, "field list"))
+			return nil, scope.unsure(scope.noSuchColumn(ref.Column))
 		}
 		return &LambdaParamExprQ{Name: ref.Column}, nil
 	}
@@ -492,10 +492,8 @@ func exprContainsColumnRef(expr nodes.ExprNode) bool {
 	return found
 }
 
-// BuiltinRequiresArgs reports whether a builtin function of the lower-cased
+// builtinRequiresArgs reports whether a builtin function of the lower-cased
 // name fails a call with no argument (1582).
-func BuiltinRequiresArgs(lower string) bool { return builtinRequiresArgs(lower) }
-
 func builtinRequiresArgs(lower string) bool {
 	switch lower {
 	case "coalesce", "charset", "collation", "dump",

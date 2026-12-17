@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -49,6 +50,11 @@ CREATE MATERIALIZED VIEW mv AS SELECT id FROM r;
 // oceanBaseSystem lists the databases a MySQL-mode tenant starts with.
 const oceanBaseSystem = "'mysql', 'information_schema', 'performance_schema', 'sys', 'oceanbase', 'SYS', 'LBACSYS', 'ORAAUDITOR', '__public', '__recyclebin', 'test'"
 
+// formTables are the tables the cases on a statement's form start from.
+const formTables = `CREATE TABLE f (id INT PRIMARY KEY, a INT, name VARCHAR(64), ts DATETIME, geo POINT NOT NULL SRID 0, vec VECTOR(3), parent_id INT, KEY idx_a (a), UNIQUE u (name), CONSTRAINT ck CHECK (a > 0), CONSTRAINT fk_parent FOREIGN KEY (parent_id) REFERENCES r (id));
+CREATE TABLE pt (a INT) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (20));
+CREATE TABLE b (s INT, e INT, n INT, CONSTRAINT chk_dates CHECK (s <= e), CONSTRAINT chk_n CHECK (n > 0 AND n < 10));`
+
 // oceanBaseWalkCases are the cases of what OceanBase does its own way.
 var oceanBaseWalkCases = []walkCase{
 	// The index options change nothing the walk follows, and a qualified name is held to
@@ -91,100 +97,251 @@ var oceanBaseWalkCases = []walkCase{
 	// an assignment after one to DEFAULT does not take its value.
 	{name: "SET foreign_key_checks", change: "SET GLOBAL foreign_key_checks = 1, foreign_key_checks = 0;\nCREATE TABLE y (a int, FOREIGN KEY (a) REFERENCES nosuch (id));\nSET GLOBAL foreign_key_checks = 0;\nSET sql_mode = DEFAULT, foreign_key_checks = 1;\nCREATE TABLE z (a int, FOREIGN KEY (a) REFERENCES nosuch (id));\nSET GLOBAL foreign_key_checks = 1;\nSET sql_mode = DEFAULT, foreign_key_checks = 0;\nCREATE TABLE w (a int, FOREIGN KEY (a) REFERENCES nosuch (id));\nSET foreign_key_checks = 0, sql_mode = DEFAULT;\nCREATE TABLE w2 (a int, FOREIGN KEY (a) REFERENCES nosuch (id));\nSET foreign_key_checks = 1;\nCREATE TABLE w3 (a int, FOREIGN KEY (a) REFERENCES nosuch (id));"},
 	{name: "trigger names", change: "CREATE TRIGGER tr BEFORE UPDATE ON trg FOR EACH ROW SET NEW.a = 2;\nCREATE TRIGGER tv BEFORE INSERT ON v FOR EACH ROW SET NEW.id = 1;\nCREATE TRIGGER IF NOT EXISTS tr BEFORE INSERT ON nokey FOR EACH ROW SET NEW.a = 1;\nCREATE TRIGGER TR BEFORE INSERT ON nokey FOR EACH ROW SET NEW.a = 1;"},
+	// What OceanBase refuses of a statement whatever its names.
+	{name: "table options", setup: formTables, change: `ALTER TABLE f FORMAT(ENCODING = 'utf8');
+ALTER TABLE f TABLE_ID 1;
+ALTER TABLE f ORGANIZATION INDEX;
+ALTER TABLE f MERGE_ENGINE PARTIAL_UPDATE;
+ALTER TABLE f AUTO_REFRESH IMMEDIATE;
+ALTER TABLE f STORAGE_CACHE_POLICY(GLOBAL = 's');
+ALTER TABLE f TABLE_MODE 'bad';
+ALTER TABLE f TABLE_MODE 'queuing';
+ALTER TABLE f DUPLICATE_SCOPE 'bad';
+ALTER TABLE f DUPLICATE_SCOPE 'cluster';
+ALTER TABLE f BLOCK_SIZE 1;
+ALTER TABLE f BLOCK_SIZE 16384;
+ALTER TABLE f TABLET_SIZE 1;
+ALTER TABLE f TABLET_SIZE 2097152;
+ALTER TABLE f COMPRESSION 'bad';
+ALTER TABLE f COMPRESSION 'zstd_1.3.8';
+ALTER TABLE f KV_ATTRIBUTES 'not-json';
+ALTER TABLE f CHARSET nosuch;
+ALTER TABLE f CHARSET utf8mb4;
+ALTER TABLE f COLLATE nosuch;
+ALTER TABLE f COLLATE utf8mb4_general_ci;
+ALTER TABLE f DYNAMIC_PARTITION_POLICY(TIME_ZONE = 'bad');
+ALTER TABLE f ADD COLUMN GROUP(ALL COLUMNS) DELAYED;
+ALTER TABLE f ADD COLUMN GROUP(EACH COLUMN) DELAYED;
+ALTER TABLE f TTL(nosuch + INTERVAL 1 DAY);
+ALTER TABLE f TTL(a + INTERVAL 1 DAY);
+ALTER TABLE f TTL(ts + INTERVAL 1 DAY);`, complete: true},
+	{name: "index options", setup: formTables, change: `ALTER TABLE f ADD KEY(a) WITH(k = 1);
+ALTER TABLE f ADD KEY(a) DATA_TABLE_ID 1;
+ALTER TABLE f ADD KEY(a) BLOCK_SIZE 1;
+ALTER TABLE f ADD KEY(a, a);
+ALTER TABLE f ADD KEY(nosuch);
+CREATE INDEX k_missing ON f(nosuch);
+ALTER TABLE f ADD KEY((a));
+ALTER TABLE f ADD KEY(a(1));
+ALTER TABLE f ADD KEY(name(10));
+ALTER TABLE f ADD FULLTEXT(a);
+ALTER TABLE f ADD FULLTEXT(name);
+CREATE SPATIAL INDEX k_sp ON f(a);
+CREATE SPATIAL INDEX k_sp ON f(geo);
+CREATE VECTOR INDEX k_vec ON f(a);
+CREATE VECTOR INDEX k_vec ON f(vec) WITH (distance=l2, type=hnsw, lib=vsag);
+ALTER TABLE f RENAME INDEX idx_a TO idx_a;`, complete: true},
+	{name: "table definitions", setup: formTables, change: `CREATE TABLE empty_t (PRIMARY KEY (a));
+CREATE TABLE ctas AS SELECT nosuch;
+CREATE TABLE ctas AS SELECT nosuch alias_c;
+CREATE TABLE ctas AS SELECT 1 AS c;
+CREATE VIEW v_bad AS SELECT nosuch;
+CREATE VIEW v_ok AS SELECT TIMESTAMPDIFF(DAY, '2020-01-01', '2020-01-02') AS d;
+ALTER VIEW v AS SELECT nosuch;
+DROP TABLE f, f;
+RENAME TABLE f TO f, f TO f;
+ALTER TABLE f ADD COLUMN g INT AS (nosuch);
+ALTER TABLE f ADD COLUMN (x INT, y INT AS (x + 1));
+ALTER TABLE f ADD COLUMN x TINYINT DEFAULT 'bad';
+ALTER TABLE f ADD COLUMN x TINYINT DEFAULT '12';
+CREATE TABLE p_inline (a INT);
+ALTER TABLE p_inline ADD COLUMN id INT UNIQUE;
+CREATE TABLE c_inline (id INT);
+ALTER TABLE c_inline ADD FOREIGN KEY (id) REFERENCES p_inline (id);
+ALTER TABLE f ADD COLUMN x INT ON UPDATE CURRENT_TIMESTAMP;
+ALTER TABLE f ADD COLUMN x INT SRID 4326;
+ALTER TABLE f ALTER a SET DEFAULT (a);
+ALTER TABLE f ALTER a SET DEFAULT 'bad';
+ALTER TABLE f ADD CHECK (a);
+ALTER TABLE f ADD CHECK (a > 0);
+ALTER TABLE f ALTER CONSTRAINT fk_parent NOT ENFORCED;
+ALTER TABLE f DROP COLUMN parent_id;
+ALTER TABLE f MODIFY COLUMN parent_id TINYINT;
+ALTER TABLE f MODIFY COLUMN parent_id INT NOT NULL;
+ALTER TABLE f DROP FOREIGN KEY fk_parent, DROP COLUMN parent_id;
+ALTER TABLE f ADD FOREIGN KEY (a) REFERENCES f (name);
+ALTER TABLE f ADD FOREIGN KEY (a) REFERENCES f (id);
+ALTER TABLE f PARTITION BY HASH(a);
+ALTER TABLE f PARTITION BY HASH(id);
+ALTER TABLE f PARTITION BY KEY()(PARTITION p1 (SUBPARTITION s1));
+ALTER TABLE f PARTITION BY KEY()(PARTITION p1, PARTITION p1);
+ALTER TABLE f ALTER PARTITION p0 STORAGE_CACHE_POLICY = 's';
+ALTER TABLE f DROP PARTITION p0;
+CREATE TABLE np (id INT PRIMARY KEY);
+ALTER TABLE np DROP PARTITION p0;
+CREATE TABLE pp (id INT PRIMARY KEY) PARTITION BY HASH(id) PARTITIONS 2;
+ALTER TABLE f EXCHANGE PARTITION p0 WITH TABLE f WITHOUT VALIDATION;
+ALTER TABLE f TRUNCATE PARTITION p0;`, complete: true},
+	{name: "triggers and events", setup: formTables, change: `CREATE TRIGGER otherdb.tr_bad BEFORE INSERT ON f FOR EACH ROW SET NEW.a = 1;
+CREATE TRIGGER tr_ord BEFORE INSERT ON f FOR EACH ROW FOLLOWS nosuch SET NEW.a = 1;
+CREATE TRIGGER tr_ord BEFORE INSERT ON f FOR EACH ROW FOLLOWS tr_existing SET NEW.a = 1;
+CREATE TRIGGER tr_old BEFORE INSERT ON f FOR EACH ROW SET @x = OLD.a;
+CREATE TRIGGER tr_new BEFORE DELETE ON f FOR EACH ROW SET @x = NEW.a;
+CREATE TRIGGER tr_after AFTER INSERT ON f FOR EACH ROW SET NEW.a = 1;
+CREATE TRIGGER tr_alias BEFORE INSERT ON f FOR EACH ROW BEGIN DECLARE x INT; SELECT old.id INTO x FROM r AS old LIMIT 1; END;
+CREATE TRIGGER tr_implicit_alias BEFORE INSERT ON f FOR EACH ROW BEGIN DECLARE x INT; SELECT old.id INTO x FROM r old LIMIT 1; END;
+CREATE EVENT ev_bad ON SCHEDULE AT a DO COMMIT;
+CREATE EVENT ev_ok ON SCHEDULE AT '2030-01-01 00:00:00' DO COMMIT;
+ALTER EVENT ev_ok RENAME TO ev_ok;`, complete: true},
+	{name: "actions ALTER TABLE does not take", setup: formTables, change: `ALTER TABLE f MODIFY a INT BEFORE a;
+ALTER TABLE f MODIFY a INT AFTER a;
+ALTER TABLE f CHANGE a b INT BEFORE a;
+ALTER TABLE f CHANGE a b INT AFTER a;
+ALTER TABLE f CHANGE a b INT BEFORE b;
+ALTER TABLE f REFRESH;
+ALTER TABLE f ALTER INDEX i STORAGE_CACHE_POLICY(GLOBAL = 's');
+ALTER TABLE f ADD COLUMN c INT ID 1;
+ALTER TABLE f ADD (c JSON) JSON(c) STORE AS (CHUNK 1);
+ALTER TABLE f ADD COLUMN c 'int';
+CREATE VIEW v2 TABLE_ID = 1 AS SELECT 1;
+CREATE VIEW v2 AS SELECT nosuch() AS a;
+CREATE VIEW v2 AS SELECT REVERSE() AS a;
+CREATE FUNCTION fv() RETURNS INT DETERMINISTIC RETURN 1;
+CREATE VIEW v2 AS SELECT fv() AS a, nosuch() AS b;
+CREATE FUNCTION fv(x INT) RETURNS INT DETERMINISTIC RETURN 1;
+CREATE VIEW v2 AS SELECT fv(REVERSE()) AS a;
+CREATE VIEW v2 AS SELECT fv() AS a, REVERSE('x') AS b;`, complete: true},
+	{name: "stored programs", setup: formTables, change: `CREATE PROCEDURE p9() a: BEGIN SET @x = 1; END b;
+CREATE PROCEDURE p9() BEGIN LEAVE foo; END;
+CREATE PROCEDURE p9() BEGIN RETURN 1; END;
+CREATE PROCEDURE p9() BEGIN SET nosuch = 1; END;
+CREATE PROCEDURE p9() BEGIN DECLARE a INT; DECLARE a INT; END;
+CREATE FUNCTION f() RETURNS INT BEGIN SET @x = 1; END;
+CREATE TRIGGER tr2 BEFORE INSERT ON f FOR EACH ROW BEGIN LEAVE foo; END;
+CREATE TRIGGER tr2 BEFORE INSERT ON f FOR EACH ROW FOLLOWS nosuch BEGIN LEAVE foo; END;
+CREATE PROCEDURE p9() BEGIN a: LOOP LEAVE a; END LOOP a; a: LOOP LEAVE a; END LOOP a; END;
+CREATE PROCEDURE p9() BEGIN SET ob_query_timeout = 1000000; END;
+CREATE PROCEDURE p9(s VARCHAR(9)) BEGIN SET @x = LEFT(s, s); LEAVE foo; END;
+CREATE EVENT e2 ON SCHEDULE EVERY 1 DAY DO SET nosuch = 1;`, complete: true},
+	{name: "partition names", setup: formTables, change: `ALTER TABLE pt DROP PARTITION p0 zzz;
+ALTER TABLE pt TRUNCATE PARTITION p0 zzz;
+ALTER TABLE pt TRUNCATE PARTITION p0, P1;
+ALTER TABLE spt TRUNCATE PARTITION s0;
+ALTER TABLE pt ADD COLUMN b VARCHAR(1) CHARSET nosuch;
+CREATE TABLE x (b TEXT CHARACTER SET nosuch);
+ALTER TABLE pt ADD COLUMN b VARCHAR(1) CHARSET gbk, ADD COLUMN c CHAR(1) CHARACTER SET binary;`, complete: true},
+	{name: "queries", setup: formTables, change: `CREATE VIEW w AS SELECT a FROM f JOIN f;
+CREATE VIEW w AS SELECT 1 FROM f x, r x;
+CREATE VIEW w AS SELECT a FROM f JOIN f t2;
+CREATE VIEW w AS SELECT 1 FROM f, r WHERE id > 0;
+CREATE VIEW w AS SELECT a FROM nosuch;
+CREATE VIEW w AS SELECT a FROM f JOIN nosuch x ON 1;
+CREATE VIEW w AS SELECT RANK() OVER w1 FROM f;
+CREATE VIEW w AS SELECT RANK() OVER (w1 ORDER BY a) FROM f WINDOW w2 AS ();
+CREATE VIEW w AS SELECT @v;
+CREATE VIEW w AS SELECT RANK() OVER (ROWS ? PRECEDING) FROM f;
+CREATE VIEW w AS SELECT a FROM f WHERE a > @@autocommit;
+CREATE VIEW w AS VALUES ROW();
+CREATE VIEW w AS VALUES ROW(DEFAULT);
+CREATE VIEW w AS VALUES ROW(a);
+CREATE VIEW w AS SELECT EXISTS(SELECT a);
+CREATE VIEW w AS SELECT a FROM (SELECT a) d;
+CREATE VIEW w AS SELECT a FROM DUAL;
+CREATE VIEW w AS SELECT DEFAULT(a);
+CREATE VIEW w AS SELECT *;
+CREATE VIEW w AS SELECT x.*;
+CREATE TABLE x AS SELECT a FROM nosuch;
+ALTER VIEW v AS SELECT a FROM f, f;
+CREATE VIEW w AS SELECT f.a FROM f JOIN f t2;
+CREATE VIEW w AS SELECT a FROM f NATURAL JOIN f t2;
+CREATE VIEW w AS SELECT a FROM f JOIN f t2 USING (id);
+CREATE VIEW w AS SELECT a FROM f JOIN r;
+CREATE VIEW w AS WITH nosuch AS (SELECT 1 AS a) SELECT a FROM nosuch;
+CREATE TABLE nosuch (a int);
+CREATE VIEW w AS SELECT RANK() OVER w1 FROM f WINDOW w1 AS (ORDER BY a);
+CREATE VIEW w AS SELECT RANK() OVER () FROM f;
+CREATE TABLE x AS SELECT @v AS a;
+CREATE VIEW w AS SELECT (SELECT a) FROM f;
+CREATE VIEW w AS SELECT 1 AS a, (SELECT a);
+CREATE VIEW w AS SELECT d.a FROM f, LATERAL (SELECT a) d;
+CREATE VIEW w AS SELECT b FROM (SELECT a AS b FROM f) d;
+CREATE VIEW w AS SELECT 1 FROM DUAL;
+CREATE VIEW w AS SELECT COUNT(*);
+CREATE VIEW w AS VALUES ROW(1), ROW(2);`, complete: true},
+	{name: "CHECK constraints", setup: formTables, change: `ALTER TABLE f DROP CHECK nosuch;
+ALTER TABLE f DROP CHECK ck;
+ALTER TABLE f DROP CHECK CK;
+ALTER TABLE f ALTER CHECK nosuch ENFORCED;
+CREATE TABLE x (a int);
+ALTER TABLE x DROP CHECK c;
+RENAME TABLE f TO t2;
+ALTER TABLE t2 DROP CHECK nosuch;
+ALTER TABLE f DROP CONSTRAINT (fk1);
+ALTER TABLE f DROP CONSTRAINT nosuch;
+ALTER TABLE f ALTER CONSTRAINT nosuch NOT ENFORCED;
+ALTER TABLE f DROP CONSTRAINT (i);
+ALTER TABLE f DROP CONSTRAINT i;
+ALTER TABLE f ALTER CONSTRAINT i ENFORCED;
+ALTER TABLE f ALTER CHECK ck NOT ENFORCED;
+ALTER TABLE f DROP CONSTRAINT ck;
+ALTER TABLE f DROP CONSTRAINT fk1;
+ALTER TABLE f DROP CONSTRAINT (ck);
+ALTER TABLE f DROP CONSTRAINT (u);
+ALTER TABLE f DROP CONSTRAINT u;
+CREATE INDEX i2 ON f (a);
+ALTER TABLE f DROP CONSTRAINT i2;
+ALTER TABLE f ADD CONSTRAINT c2 CHECK (a > 0);
+ALTER TABLE f DROP CHECK c2;
+ALTER TABLE f ADD CHECK (a > 0);
+ALTER TABLE f DROP CHECK t_OBCHECK_1;
+ALTER TABLE f ADD COLUMN b int CHECK (b > 0);
+ALTER TABLE f MODIFY COLUMN a int CONSTRAINT c3 CHECK (a > 0);
+ALTER TABLE f DROP CHECK c3;
+CREATE TABLE x (a int CHECK (a > 0));
+ALTER TABLE x DROP CHECK x_OBCHECK_1;
+CREATE TABLE x (a int, CONSTRAINT c4 CHECK (a > 0));
+ALTER TABLE x DROP CHECK c4;
+CREATE TABLE x LIKE f;
+ALTER TABLE x DROP CHECK nosuch;
+ALTER TABLE f DROP COLUMN a;
+ALTER TABLE t2 DROP CHECK ck;`, complete: true},
+	{name: "columns a CHECK constraint reads", setup: formTables, change: `ALTER TABLE b DROP COLUMN s;
+ALTER TABLE b DROP COLUMN n, DROP COLUMN e;
+ALTER TABLE b DROP COLUMN s, DROP COLUMN e;
+ALTER TABLE b RENAME COLUMN n TO m;
+INSERT INTO b VALUES (1, 2, 3);
+ALTER TABLE b DROP COLUMN n;
+ALTER TABLE b CHANGE COLUMN n m INT;
+ALTER TABLE b DROP CHECK chk_dates, DROP COLUMN s;
+ALTER TABLE b DROP COLUMN s, DROP CONSTRAINT chk_dates;
+ALTER TABLE b DROP CHECK chk_dates;
+ALTER TABLE b ADD COLUMN x INT;`, complete: true},
 }
 
-// oceanBaseCodes lists the error codes OceanBase gives for a finding
-// beside MySQL's (spec §4.8), for the statement it is on: two primary
-// keys in one statement are told from a primary key the table has by the
-// statement's text.
-func oceanBaseCodes(m, stmt string) []string {
-	var codes []string
-	for _, c := range []struct {
-		match bool
-		codes []string
-	}{
-		{strings.HasPrefix(m, "Referenced table ") || strings.HasSuffix(m, ", not a table a foreign key can reference."), []string{"1146", "1215"}},
-		{saysTwice(m, "foreign key", "declares", "adds"), []string{"1215", "1235"}},
-		{saysTwice(m, "index", "drops") || m == "This statement drops the primary key twice.", []string{"1072", "1235"}},
-		{strings.HasSuffix(m, " already has a primary key.") && strings.Count(strings.ToUpper(stmt), "PRIMARY KEY") > 1, []string{"1062", "1235"}},
-		{strings.HasSuffix(m, ", not a table.") && !leads(stmt, "DROP TABLE", "DROP TABLES", "TRUNCATE") || strings.HasSuffix(m, ", not a table a foreign key can reference."), []string{"1235"}},
-		{strings.HasPrefix(m, "Table ") && strings.HasSuffix(m, " is not partitioned."), []string{"1505"}},
-		{strings.HasPrefix(m, "Table ") && strings.HasSuffix(m, " has no subpartitions."), []string{"5875"}},
-		{strings.HasPrefix(m, "Partition ") && strings.Contains(m, " doesn't exist in "), []string{"1507"}},
-		{strings.HasPrefix(m, "Partition ") && strings.Contains(m, " already exists in "), []string{"1517"}},
-		{strings.HasPrefix(m, "Column ") && strings.Contains(m, " is read by the partitioning of "), []string{"3855"}},
-		{strings.HasSuffix(m, "()` needs at least one argument."), []string{"1582"}},
-		{strings.HasPrefix(m, "Database ") && strings.HasSuffix(m, " doesn't exist."), []string{"1210"}},
-		{strings.HasPrefix(m, "No database is selected for "), []string{"1210"}},
-		{strings.HasPrefix(m, "Trigger ") && strings.HasSuffix(m, " already exists."), []string{"5734", "5735"}},
-		{strings.HasPrefix(m, "Trigger ") && strings.Contains(m, " are in different databases."), []string{"1049", "1435"}},
-		{strings.HasPrefix(m, "Trigger ") && strings.HasSuffix(m, " doesn't exist."), []string{"3011"}},
-		{strings.HasPrefix(m, "The name ") && strings.HasSuffix(m, "-character limit."), []string{"1406"}},
-		{strings.HasPrefix(m, "Column ") && strings.HasSuffix(m, " doesn't exist.") || strings.HasPrefix(m, "Column ") && strings.Contains(m, " doesn't exist in "), []string{"1054", "1072", "1149", "1215", "1505", "3820", "5031", "5875", "10502"}},
-		{saysTwice(m, "table", "drops"), []string{"1066", "1051"}},
-		{strings.HasSuffix(m, " cannot be created LIKE itself."), []string{"1066"}},
-		{strings.Contains(m, " is read by a CHECK constraint on "), []string{"3959"}},
-		{saysTwice(m, "column", "names"), []string{"1060"}},
-		{saysTwice(m, "partition", "declares", "adds", "drops") || saysTwice(m, "subpartition", "adds"), []string{"1517", "1505", "5875"}},
-		{saysTwice(m, "column group", "declares"), []string{"1060"}},
-		{strings.HasPrefix(m, "Column ") && strings.Contains(m, " is used in a foreign key constraint on "), []string{"5320"}},
-		{strings.HasSuffix(m, " must have at least one column."), []string{"4028"}},
-		{strings.HasPrefix(m, "Invalid default value for column "), []string{"1067"}},
-		{strings.Contains(m, " refuses external table option "), []string{"4016"}},
-		{strings.Contains(m, " refuses altering `TABLE_ID`."), []string{"1064"}},
-		{strings.Contains(m, " refuses `ORGANIZATION`") || strings.Contains(m, " refuses altering `MERGE_ENGINE`") || strings.Contains(m, " refuses `AUTO_REFRESH`") || strings.Contains(m, " has no storage cache policy ") || strings.Contains(m, " refuses `TABLE_MODE`") || strings.Contains(m, " refuses `WITH` index parameters ") || strings.Contains(m, " refuses `DATA_TABLE_ID`") || strings.Contains(m, " refuses `INDEX_TABLE_ID`") || strings.Contains(m, " refuses `VIRTUAL_COLUMN_ID`") || strings.Contains(m, " refuses `DELAYED` on ") || strings.Contains(m, " refuses named column groups.") || strings.Contains(m, " refuses this collection element type ") || strings.Contains(m, " refuses a column-level CHECK constraint on a generated column ") || strings.Contains(m, " refuses column references in a default value expression.") || strings.Contains(m, " requires the auto-partitioning key to be a prefix "), []string{"1235", "4179", "1064"}},
-		{strings.Contains(m, " refuses `DUPLICATE_SCOPE`") || strings.Contains(m, " refuses `DUPLICATE_READ_CONSISTENCY`") || strings.Contains(m, " refuses `SEMISTRUCT_ENCODING_TYPE`") || strings.Contains(m, " refuses LOB storage parameters ") || strings.Contains(m, " refuses `COMPRESSION`") || strings.Contains(m, " refuses invalid `DYNAMIC_PARTITION_POLICY`") || strings.Contains(m, " refuses `DYNAMIC_PARTITION_POLICY` option "), []string{"1210", "1235"}},
-		{strings.Contains(m, " refuses `TIME_ZONE` value "), []string{"1298"}},
-		{strings.Contains(m, " has no storage cache policy for a partition."), []string{"1235", "1505"}},
-		{strings.Contains(m, " refuses `AUTO_INCREMENT_MODE`") || strings.Contains(m, " requires valid JSON for `KV_ATTRIBUTES`"), []string{"1149"}},
-		{strings.Contains(m, " requires `BLOCK_SIZE` between "), []string{"5258"}},
-		{strings.Contains(m, " requires `TABLET_SIZE` to be a multiple "), []string{"4147"}},
-		{strings.Contains(m, " has no character set "), []string{"1115"}},
-		{strings.Contains(m, " has no collation "), []string{"1273"}},
-		{strings.HasPrefix(m, "Collation ") && strings.Contains(m, " is not valid for character set "), []string{"1253"}},
-		{strings.Contains(m, " requires a DATETIME or TIMESTAMP column for TTL"), []string{"10503"}},
-		{strings.Contains(m, " refuses a prefix key on non-string column "), []string{"1089"}},
-		{strings.Contains(m, " refuses a FULLTEXT index on non-string column "), []string{"1283"}},
-		{strings.Contains(m, " refuses a SPATIAL index on non-spatial column "), []string{"1687"}},
-		{strings.Contains(m, " refuses a VECTOR index on non-vector column "), []string{"7601"}},
-		{strings.Contains(m, " refuses a functional index on bare column "), []string{"3762"}},
-		{strings.Contains(m, " refuses a PRIMARY KEY on virtual generated column "), []string{"3106"}},
-		{strings.Contains(m, " refuses `ON UPDATE CURRENT_TIMESTAMP`"), []string{"1294"}},
-		{strings.Contains(m, " refuses a temporal default on column "), []string{"1067"}},
-		{strings.Contains(m, " refuses `SRID` on non-spatial column "), []string{"1221"}},
-		{strings.Contains(m, " requires a boolean expression for "), []string{"3812"}},
-		{strings.Contains(m, " refuses altering enforcement on foreign key "), []string{"3941"}},
-		{strings.Contains(m, " refuses subpartitions without SUBPARTITION BY."), []string{"1500"}},
-		{strings.Contains(m, " requires the primary key of "), []string{"1503"}},
-		{strings.Contains(m, " refuses exchanging a partition of "), []string{"1066", "1505"}},
-		{strings.Contains(m, " requires an index on referenced columns of "), []string{"1215", "1822"}},
-		{strings.Contains(m, " has no OLD row in an INSERT trigger.") || strings.Contains(m, " has no NEW row in a DELETE trigger."), []string{"1363"}},
-		{strings.Contains(m, " refuses updating NEW row in an AFTER trigger."), []string{"1362"}},
-		{strings.Contains(m, " refuses column reference ") && strings.HasSuffix(m, " in an event schedule."), []string{"1525"}},
-		{strings.HasPrefix(m, "Event ") && strings.HasSuffix(m, " cannot be renamed to itself."), []string{"1551"}},
-		{strings.HasPrefix(m, "Check constraint ") && strings.Contains(m, " doesn't exist"), []string{"3821"}},
-		{strings.HasPrefix(m, "Constraint ") && strings.Contains(m, " doesn't exist"), []string{"3940"}},
-		{strings.HasPrefix(m, "Window ") && strings.HasSuffix(m, " is not defined."), []string{"5929"}},
-		{strings.HasPrefix(m, "A view's query cannot use variable "), []string{"1351"}},
-		{m == "A view's query cannot use a parameter marker.", []string{"1064", "1351"}},
-		{strings.HasSuffix(m, " is in more than one table of this query."), []string{"1052"}},
-		{strings.HasSuffix(m, " twice in one FROM clause."), []string{"1066"}},
-		{strings.HasPrefix(m, "Each row of a VALUES query must have "), []string{"3942"}},
-		{m == "A VALUES query cannot use `DEFAULT`.", []string{"3943"}},
-		{m == "This query reads `*` but names no table.", []string{"1096"}},
-		{strings.HasPrefix(m, "Sequence "), sequenceCodes(m, stmt)},
-		{strings.Contains(m, " no matching label "), []string{"1308"}},
-		{strings.Contains(m, " RETURN is only allowed in a FUNCTION."), []string{"1313"}},
-		{strings.Contains(m, " No RETURN found in FUNCTION "), []string{"1320"}},
-		{strings.Contains(m, " Undeclared variable "), []string{"1327"}},
-		{strings.Contains(m, " Duplicate variable "), []string{"1331"}},
-	} {
-		if c.match {
-			codes = append(codes, c.codes...)
+// catalogError matches a finding of the catalog's.
+var catalogError = regexp.MustCompile(`(?s)^OceanBase refuses this statement: .* \(error (\d+)\)\.$`)
+
+// walkErrors returns the OceanBase errors a finding on stmt stands for.
+func walkErrors(message, stmt string) []string {
+	if m := catalogError.FindStringSubmatch(message); m != nil {
+		if leads(stmt, "CREATE SEQUENCE", "ALTER SEQUENCE") {
+			// OceanBase looks for the database and the sequence before it
+			// judges some options, which the review cannot.
+			return append(m[1:], "1049", "4297", "4298")
+		}
+		return m[1:]
+	}
+	for _, c := range walkCodes {
+		if c.match(message, stmt) {
+			return c.codes
 		}
 	}
-	return codes
+	return nil
 }
+
+// madeUpDigits matches the digits OceanBase ends a generated constraint's name
+// with.
+var madeUpDigits = regexp.MustCompile(`(_OB(?:FK|CHECK)_)\d{16}`)
 
 // refusal reads the server's error number from an error, 0 when the error
 // is not the server's answer.
@@ -353,17 +510,22 @@ type oceanBaseEngine struct {
 	// reported is the statement of the finding Report returned last, which
 	// walktest passes to Codes next.
 	reported string
+	// answer is the server's error for the statement Exec ran last, as a
+	// replay's finding words it, or "".
+	answer string
 }
 
 func (e *oceanBaseEngine) Statements(change string) []string { return splitWalk(change) }
 
 func (e *oceanBaseEngine) Exec(t testing.TB, stmt string) walktest.Outcome {
 	t.Helper()
+	e.answer = ""
 	if _, err := e.session.ExecContext(context.Background(), stmt); err != nil {
 		var me *gomysql.MySQLError
 		if !errors.As(err, &me) {
 			t.Fatalf("%s: %v", stmt, err)
 		}
+		e.answer = fmt.Sprintf("OceanBase refuses this statement: %s (error %d).", me.Message, me.Number)
 		return walktest.Outcome{Code: strconv.Itoa(int(me.Number)), Message: me.Message}
 	}
 	return walktest.Outcome{}
@@ -396,6 +558,13 @@ func (e *oceanBaseEngine) Report(t testing.TB, change string) *walktest.Finding 
 	e.reported = ""
 	if stmts := e.Statements(change); out != nil && out.Statement < len(stmts) {
 		e.reported = stmts[out.Statement]
+		// A replay's finding reads as the server's own error, but for the 16
+		// digits of a generated name and the place of a syntax error.
+		_, code, replayed := strings.Cut(out.Message, " (error ")
+		want := madeUpDigits.ReplaceAllString(e.answer, "$1")
+		if replayed && code != "1064)." && out.Statement == len(stmts)-1 && strings.HasSuffix(want, " (error "+code) && madeUpDigits.ReplaceAllString(out.Message, "$1") != want {
+			t.Errorf("%s:\nreported %s\nserver   %s", e.reported, out.Message, e.answer)
+		}
 	}
 	return out
 }
@@ -406,25 +575,14 @@ func (e *oceanBaseEngine) Violation(t testing.TB, change string) *walk.Violation
 	if syntax != nil {
 		t.Fatalf("syntax: %s", syntax.Message)
 	}
-	v, err := walkThrough(context.Background(), change, stmts, e.target, dialect{oceanBase: true})
+	v, err := walkThrough(context.Background(), change, stmts, e.target)
 	if err != nil || v == nil {
 		t.Fatalf("no violation for a change Review reports on (%v):\n%s", err, change)
 	}
 	return v
 }
 
-// Codes lists MySQL's codes for a message and the ones OceanBase gives
-// beside them.
-func (e *oceanBaseEngine) Codes(message string) []string {
-	var codes []string
-	for _, c := range walkCodes {
-		if c.match(message, e.reported) {
-			codes = c.codes
-			break
-		}
-	}
-	return append(slices.Clone(codes), oceanBaseCodes(message, e.reported)...)
-}
+func (e *oceanBaseEngine) Codes(message string) []string { return walkErrors(message, e.reported) }
 
 // Inventory lists the server's objects with oceanBaseInventory. OceanBase
 // lists a session's temporary tables, so it needs no name from the change.
@@ -588,54 +746,4 @@ func TestWalkThroughSweepOceanBase(t *testing.T) {
 		})
 	}
 	t.Logf("seed %d: found %d of the %d statements the server rejects", oceanBaseSweepSeed, found, rejected)
-}
-
-// sequenceRefusals are the codes of OceanBase 4.3.5.6's sequence refusals, by
-// their text, as oceanbase/catalog's sequences/simulate.tsv recorded them. The
-// builder's, 4311 and from 4317 on, refuse a statement only once its database
-// is found (1049) and, for CREATE SEQUENCE, its name is free (4297) or, for
-// ALTER SEQUENCE, the sequence exists (4298).
-var sequenceRefusals = map[string]string{
-	"duplicate MAXVALUE/NOMAXVALUE specifications":          "4301",
-	"duplicate MINVALUE/NOMINVALUE specifications":          "4302",
-	"duplicate CYCLE/NOCYCLE specifications":                "4303",
-	"duplicate CACHE/NOCACHE specifications":                "4304",
-	"duplicate ORDER/NOORDER specifications":                "4305",
-	"conflicting MAXVALUE/NOMAXVALUE specifications":        "4306",
-	"conflicting MINVALUE/NOMINVALUE specifications":        "4307",
-	"conflicting CYCLE/NOCYCLE specifications":              "4308",
-	"conflicting CACHE/NOCACHE specifications":              "4309",
-	"conflicting ORDER/NOORDER specifications":              "4310",
-	"duplicate INCREMENT BY specifications":                 "4312",
-	"duplicate START WITH specifications":                   "4313",
-	"no options specified for ALTER SEQUENCE":               "4314",
-	"duplicate RESTART specified":                           "4382",
-	"cannot alter starting sequence number":                 "4311",
-	"only ALTER SEQUENCE takes RESTART":                     "1149",
-	"Invalid numeric":                                       "5114",
-	"INCREMENT must be a nonzero integer":                   "4318",
-	"MINVALUE must be less than MAXVALUE":                   "4320",
-	"INCREMENT must be less than MAXVALUE minus MINVALUE":   "4321",
-	"START WITH cannot be less than MINVALUE":               "4322",
-	"START WITH cannot be more than MAXVALUE":               "4324",
-	"the number of values to CACHE must be greater than 1":  "4326",
-	"number to CACHE must be less than one cycle":           "4328",
-	"descending sequences that CYCLE must specify MINVALUE": "4329",
-	"ascending sequences that CYCLE must specify MAXVALUE":  "4330",
-}
-
-func sequenceCodes(m, stmt string) []string {
-	_, text, _ := strings.Cut(m, ": ")
-	text = strings.TrimSuffix(text, ".")
-	code := sequenceRefusals[text]
-	if strings.HasPrefix(text, "sequence parameter ") && strings.HasSuffix(text, " must be an integer") {
-		code = "4317"
-	}
-	if code == "" {
-		return nil
-	}
-	if code == "4311" || code >= "4317" && code <= "4330" {
-		return []string{code, "1049", "4297", "4298"}
-	}
-	return []string{code}
 }

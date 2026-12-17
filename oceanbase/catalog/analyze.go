@@ -58,6 +58,7 @@ func (c *Catalog) analyzeSelectStmtWithCTEs(stmt *nodes.SelectStmt, parentScope 
 	// Analyze VALUES ROW(...) expressions before marking namesUncertain so
 	// unknown column references inside ROW(...) still report 1054.
 	if stmt.ValuesSource != nil {
+		scope.clause = "from clause"
 		for _, row := range stmt.ValuesSource.Rows {
 			for _, item := range row {
 				if item == nil {
@@ -86,6 +87,7 @@ func (c *Catalog) analyzeSelectStmtWithCTEs(stmt *nodes.SelectStmt, parentScope 
 
 	// Step 3: Analyze WHERE clause.
 	if stmt.Where != nil {
+		scope.clause = "where clause"
 		analyzed, err := analyzeExpr(c, stmt.Where, scope)
 		if err != nil {
 			return nil, err
@@ -105,6 +107,7 @@ func (c *Catalog) analyzeSelectStmtWithCTEs(stmt *nodes.SelectStmt, parentScope 
 
 	// Step 4: GROUP BY
 	if len(stmt.GroupBy) > 0 {
+		scope.clause = "group statement"
 		if err := c.analyzeGroupBy(stmt.GroupBy, q, scope); err != nil {
 			return nil, err
 		}
@@ -112,6 +115,7 @@ func (c *Catalog) analyzeSelectStmtWithCTEs(stmt *nodes.SelectStmt, parentScope 
 
 	// Step 5: HAVING
 	if stmt.Having != nil {
+		scope.clause = "having clause"
 		analyzed, err := analyzeExpr(c, stmt.Having, scope)
 		if err != nil {
 			return nil, err
@@ -123,6 +127,7 @@ func (c *Catalog) analyzeSelectStmtWithCTEs(stmt *nodes.SelectStmt, parentScope 
 	q.HasAggs = detectAggregates(q)
 
 	// Step 6.5: WINDOW clause
+	scope.clause = ""
 	for _, wd := range stmt.WindowClause {
 		analyzedWin, err := analyzeWindowDef(c, wd, scope, true)
 		if err != nil {
@@ -133,6 +138,7 @@ func (c *Catalog) analyzeSelectStmtWithCTEs(stmt *nodes.SelectStmt, parentScope 
 
 	// Step 7: ORDER BY
 	if len(stmt.OrderBy) > 0 {
+		scope.clause = "order clause"
 		if err := c.analyzeOrderBy(stmt.OrderBy, q, scope); err != nil {
 			return nil, err
 		}
@@ -416,7 +422,9 @@ func analyzeJoinClause(c *Catalog, jc *nodes.JoinClause, q *Query, scope *analyz
 
 	switch cond := jc.Condition.(type) {
 	case *nodes.OnCondition:
+		scope.clause = "on clause"
 		quals, err = analyzeExpr(c, cond.Expr, scope)
+		scope.clause = ""
 		if err != nil {
 			return nil, nil, err
 		}

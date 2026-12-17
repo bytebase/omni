@@ -4,11 +4,12 @@ Status: approved 2026-10-28, with O3 resolved and every other decision of §8 as
 
 ## 1. Shape
 
-- **Same package, same lowering.** OceanBase is served by `mysql/review` (`ReviewOceanBase`). The walker gains an `oceanBase` flag from the dialect, and every delta below is gated on it, so MySQL's behavior and oracle are unchanged. Each delta names its verified fact in a comment.
+- **Its own package.** `oceanbase/review` holds OceanBase's walk, and each delta below names its verified fact in a comment.
+- **The walk judges names alone.** What OceanBase refuses of a statement's form, `oceanbase/review/walk_catalog.go` finds by replaying the change in `oceanbase/catalog`, so a rule of that kind has one home, the catalog, whose `TestScriptsMatchOceanBase` holds its codes and texts to the pinned server. The replay ends where the walk does, and at a refusal it does not report, but for a sequence's: the sync lists no sequence.
 - **Bytebase is not changed by this work.** Its sync gained OceanBase's external tables and materialized views in bytebase/bytebase#21685 and its events in bytebase/bytebase#21687 (both 2026-10-28), which §2 and §3 rely on. Its rule review already maps `OCEANBASE` to `ReviewOceanBase` and asks every engine for WALK_THROUGH, so the pin bump turns the walk on. It sets `OtherSpecs` (bytebase/bytebase#21693) and leaves `ForeignKeyChecks` unset, and the walk handles both as it does on MySQL.
 - **The metadata is current** (decided 2026-10-28): every synced schema is taken as the output of Bytebase's current sync code, run against the schema as it is now. The walk does not account for an older sync or a failed one.
 - **The version.** Bytebase names no supported OceanBase version. It detects OceanBase by the instance's engine (`OCEANBASE`, registered on the MySQL driver) and reads `SELECT VERSION()`, which 4.3.5 answers `5.7.25-OceanBase_CE-v4.3.5.6`. The oracle pins the 4.3.5 LTS line; `OB_IMAGE` in `scripts/oceanbase-oracle.sh` runs another.
-- **Claims that rest on a restriction are left out.** OceanBase refuses many combinations as "not supported" (1235, 4179): several foreign key changes in one `ALTER TABLE`, a dropped and an added index in one, two primary key changes in one. Later versions lift such restrictions, and one image cannot show which, so the walk claims none of them (§8 O5).
+- **Claims that rest on a restriction are left out.** OceanBase refuses many combinations as "not supported" (1235, 4179): several foreign key changes in one `ALTER TABLE`, a dropped and an added index in one, two primary key changes in one. Later versions lift such restrictions, and one image cannot show which, so neither the walk nor the replay claims them (§8 O5): the replay ends at such an `ALTER TABLE`.
 
 ## 2. What Bytebase syncs from OceanBase
 
@@ -46,7 +47,7 @@ OceanBase judges every subcommand against the table as it was, with exceptions, 
 - `ADD a, DROP a` and `DROP a, ADD a` fail with 1060 where a exists; `RENAME a TO b, DROP b` and `DROP b, RENAME a TO b` fail with 1060; a swap of two indexes fails (1061).
 - But a rename frees its old name (`RENAME a TO c, ADD a` succeeds), a swap of two columns succeeds, an `AFTER` sees a column the statement adds or renames to, and `MODIFY a`, `ALTER COLUMN a SET DEFAULT`, or `AFTER a` beside `DROP a` succeed, and a is dropped.
 
-MySQL's lowering (drops and renames first, a check on a key another part changes left out) still holds: each check it keeps is on a key no other part touches, which OceanBase also checks against the table as it was, and for every combination OceanBase accepts, its effects are the walk's (Appendix). Two of MySQL's text claims are false here and are left out:
+The walk lowers renames and the drops of keys first, then the rest, then the drops of columns, and leaves out a check on a key another part changes. The catalog orders the clauses the same way (`alter_order.go`), with the keys a statement adds after the columns they may name, and claims what they refuse of each other. Two of MySQL's text claims are false here:
 
 - `DROP FOREIGN KEY f, DROP FOREIGN KEY f` succeeds and drops f;
 - `` ADD INDEX `PRIMARY` `` succeeds (§4.3).

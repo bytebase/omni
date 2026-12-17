@@ -2346,7 +2346,7 @@ func (c *Catalog) validateViewFuncExists(fc *nodes.FuncCallExpr, targetDB *Datab
 		}
 		db := c.GetDatabase(fc.Schema)
 		if db == nil || db.Functions[lower] == nil {
-			return errNoSuchFunction(fc.Name)
+			return errNoSuchCall(fc)
 		}
 		return nil
 	}
@@ -2360,7 +2360,7 @@ func (c *Catalog) validateViewFuncExists(fc *nodes.FuncCallExpr, targetDB *Datab
 	if curDB != nil && curDB.Functions[lower] != nil {
 		return nil
 	}
-	return errNoSuchFunction(fc.Name)
+	return errNoSuchCall(fc)
 }
 
 func hasVectorSortExpr(orderBy []*nodes.OrderByItem) bool {

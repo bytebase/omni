@@ -3,7 +3,6 @@ package review
 import (
 	"context"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -30,16 +29,12 @@ func TestWalkSimulation(t *testing.T) {
 		// tablespaces and tablegroups (3510, 5151), column groups (4185),
 		// other databases (1049, 1146, 1360, 1305), events, which
 		// OceanBase lists for dropped databases too (1537), and rows omni's
-		// parser refuses first. Nor do the rows settle when OceanBase takes
-		// STORAGE_FORMAT_VERSION (4179), DYNAMIC_PARTITION_POLICY,
-		// repartitioning or REORGANIZE PARTITION of a partitioned table, or
-		// a vector ORDER BY ... APPROX (1235).
-		{"ddl", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 4660},
+		// parser refuses first.
+		{"ddl", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 5255},
 		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), 343},
-		// Nor a function of another database (1305), ORDER BY ... APPROX
-		// (1235, 1054), a window frame that starts FOLLOWING (1149), or a
-		// view of a DML statement, which omni's parser refuses first (1064).
-		{"queries", filepath.Join("..", "catalog", "testdata", "queries", "simulate.tsv"), 4121},
+		// Nor a function of another database (1305), or a view of a DML
+		// statement, which omni's parser refuses first (1064).
+		{"queries", filepath.Join("..", "catalog", "testdata", "queries", "simulate.tsv"), 4326},
 		// A sequence is not synced, so the walk finds only what OceanBase
 		// refuses of the statement itself, never a sequence that exists or not
 		// (4297, 4298), a database that does not (1049), or what ALTER SEQUENCE
@@ -52,17 +47,8 @@ func TestWalkSimulation(t *testing.T) {
 				Path:     suite.path,
 				Fixtures: filepath.Join("..", "catalog", "testdata", "fixtures"),
 				Setup:    oceanBaseSimFixture,
-				Codes: func(message, stmt string) []string {
-					var codes []string
-					for _, c := range walkCodes {
-						if c.match(message, stmt) {
-							codes = c.codes
-							break
-						}
-					}
-					return append(slices.Clone(codes), oceanBaseCodes(message, stmt)...)
-				},
-				Same: same,
+				Codes:    walkErrors,
+				Same:     same,
 			})
 			if res.Found < suite.minFound {
 				t.Errorf("%s WALK_THROUGH recall regression: found %d/%d refusals, want >= %d", suite.name, res.Found, res.Refused, suite.minFound)
@@ -118,7 +104,7 @@ func oceanBaseSimFixture(t testing.TB, fx simulate.Fixture) walktest.SimFixture 
 			if syntax != nil {
 				t.Fatalf("syntax: %s", syntax.Message)
 			}
-			v, err := walkThrough(context.Background(), stmt, stmts, target, dialect{oceanBase: true})
+			v, err := walkThrough(context.Background(), stmt, stmts, target)
 			if err != nil || v == nil {
 				t.Fatalf("no violation for a statement ReviewOceanBase reports on (%v):\n%s", err, stmt)
 			}
@@ -156,11 +142,6 @@ func oceanBaseCatalogInventory(c *obcatalog.Catalog, dbName string) []walktest.O
 			})
 		}
 		for _, con := range tbl.Constraints {
-			if con.Type == obcatalog.ConCheck {
-				objects = append(objects, walktest.Object{
-					Key: walk.Key{Space: spaceTableCheck, Parent: walk.Path(db.Name, tbl.Name), Name: con.Name},
-				})
-			}
 			if con.Type == obcatalog.ConForeignKey {
 				objects = append(objects,
 					walktest.Object{Key: walk.Key{Space: spaceForeignKey, Parent: walk.Path(db.Name), Name: con.Name}},
