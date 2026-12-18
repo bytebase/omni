@@ -175,6 +175,15 @@ func TestWalkThroughMariaDBCreateTable(t *testing.T) {
 	oneFinding(t, "CREATE TABLE x LIKE v;", 0, "`v` is a view, not a table.", shop)
 }
 
+// TestWalkThroughMariaDBWith checks that a WITH clause names tables for its own
+// query alone.
+func TestWalkThroughMariaDBWith(t *testing.T) {
+	shop := review.Target{Schema: walkSchema()}
+	noFinding(t, "CREATE VIEW w AS WITH x AS (SELECT 1 AS a), y AS (SELECT a FROM x) SELECT a FROM y UNION ALL SELECT a FROM t WHERE a IN (SELECT a FROM x);", shop)
+	oneFinding(t, "CREATE VIEW w AS SELECT d.a FROM (WITH x AS (SELECT 1 AS a) SELECT a FROM x) d, x;", 0, "Table `x` doesn't exist.", shop)
+	oneFinding(t, "CREATE VIEW w AS SELECT NEXTVAL(x) AS a FROM (WITH x AS (SELECT 1 AS a) SELECT a FROM x) d;", 0, "Table `x` doesn't exist.", shop)
+}
+
 func TestWalkThroughMariaDBSequences(t *testing.T) {
 	shop := review.Target{Schema: walkSchema()}
 	oneFinding(t, "CREATE SEQUENCE t;", 0, "The name `t` is already taken.", shop)

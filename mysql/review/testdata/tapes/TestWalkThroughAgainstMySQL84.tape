@@ -16213,6 +16213,1767 @@
 < error
 | 1050 42S01 Table 't' already exists
 
+== TestWalkThroughAgainstMySQL84/WITH_names mysql84#1
+> exec
+| CREATE DATABASE shop
+< ok 1 0
+> exec
+| USE shop
+< ok 0 0
+> exec
+| CREATE TABLE r (id int PRIMARY KEY);
+< ok 0 0
+> exec
+| CREATE TABLE t (id int PRIMARY KEY, a int, b int, KEY i (a), CONSTRAINT fk1 FOREIGN KEY (b) REFERENCES r (id));
+< ok 0 0
+> exec
+| CREATE TABLE child (id int PRIMARY KEY, b int, FOREIGN KEY (b) REFERENCES r (id));
+< ok 0 0
+> exec
+| CREATE TABLE nokey (a int);
+< ok 0 0
+> exec
+| CREATE TABLE trg (a int);
+< ok 0 0
+> exec
+| CREATE TRIGGER tr BEFORE INSERT ON trg FOR EACH ROW SET NEW.a = 1;
+< ok 0 0
+> exec
+| CREATE VIEW v AS SELECT id FROM r;
+< ok 0 0
+> exec
+| CREATE PROCEDURE p() SELECT 1;
+< ok 0 0
+> exec
+| CREATE FUNCTION f() RETURNS int DETERMINISTIC RETURN 1;
+< ok 0 0
+> exec
+| CREATE EVENT e ON SCHEDULE EVERY 1 DAY DO SELECT 1;
+< ok 0 0
+
+== TestWalkThroughAgainstMySQL84/WITH_names mysql84#2
+> exec
+| SET SESSION group_concat_max_len = 16777216
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
+> query
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 8.4.13
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				INDEX_NAME,
+| 				COLUMN_NAME,
+| 				COLLATION,
+| 				IFNULL(SUB_PART, -1),
+| 				EXPRESSION,
+| 				SEQ_IN_INDEX,
+| 				INDEX_TYPE,
+| 				NON_UNIQUE,
+| 				CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END,
+| 				INDEX_COMMENT
+| 			FROM information_schema.STATISTICS
+| 			WHERE TABLE_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR"
+< column "COLLATION" "VARCHAR"
+< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
+< column "EXPRESSION" "TEXT"
+< column "SEQ_IN_INDEX" "UNSIGNED INT" "uint32"
+< column "INDEX_TYPE" "VARCHAR" "string"
+< column "NON_UNIQUE" "INT" "int32"
+< column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "INT" "int32"
+< column "INDEX_COMMENT" "VARCHAR" "string"
+< row
+: bytes
+| child
+: bytes
+| b
+: bytes
+| b
+: bytes
+| A
+: int64 -1
+: null
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| child
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+< row
+: bytes
+| r
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| fk1
+: bytes
+| b
+: bytes
+| A
+: int64 -1
+: null
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| i
+: bytes
+| a
+: bytes
+| A
+: int64 -1
+: null
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA,
+| 			SRS_ID
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "UNSIGNED INT" "uint32"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
+< column "EXTRA" "VARCHAR" "string"
+< column "SRS_ID" "UNSIGNED INT"
+< row
+: bytes
+| child
+: bytes
+| id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| child
+: bytes
+| b
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| nokey
+: bytes
+| a
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| r
+: bytes
+| id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| t
+: bytes
+| id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| t
+: bytes
+| a
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| t
+: bytes
+| b
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| trg
+: bytes
+| a
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| v
+: bytes
+| id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+> query
+|
+| 			SELECT
+| 				tc.TABLE_NAME,
+| 				cc.CONSTRAINT_NAME,
+| 				cc.CHECK_CLAUSE,
+| 				tc.ENFORCED
+| 			FROM information_schema.CHECK_CONSTRAINTS cc
+| 				JOIN information_schema.TABLE_CONSTRAINTS tc
+| 					ON cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+| 					AND cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+| 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
+| 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
+| 		
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< column "ENFORCED" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT"
+< row
+: bytes
+| v
+: bytes
+| select `shop`.`r`.`id` AS `id` from `shop`.`r`
+> query
+| SHOW CREATE VIEW `shop`.`v`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| v
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `shop`.`v` AS select `shop`.`r`.`id` AS `id` from `shop`.`r`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| shop
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "ENUM" "string"
+< column "ACTION_TIMING" "ENUM" "string"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "SET" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| tr
+: bytes
+| trg
+: bytes
+| INSERT
+: bytes
+| BEFORE
+: bytes
+| SET NEW.a = 1
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 	SELECT
+| 		EVENT_NAME,
+| 		TIME_ZONE,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.EVENTS
+| 	WHERE EVENT_SCHEMA = ?
+| 	ORDER BY EVENT_NAME ASC;
+| 	
+: string
+| shop
+< result
+< column "EVENT_NAME" "VARCHAR" "string"
+< column "TIME_ZONE" "VARCHAR" "string"
+< column "SQL_MODE" "SET" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| e
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE EVENT `shop`.`e`
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| e
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `e` ON SCHEDULE EVERY 1 DAY STARTS '2026-01-01 00:00:00' ON COMPLETION NOT PRESERVE ENABLE DO SELECT 1
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "DELETE_RULE" "ENUM" "string"
+< column "UPDATE_RULE" "ENUM" "string"
+< column "MATCH_OPTION" "ENUM" "string"
+< row
+: bytes
+| child
+: bytes
+| child_ibfk_1
+: bytes
+| r
+: bytes
+| NO ACTION
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| t
+: bytes
+| fk1
+: bytes
+| r
+: bytes
+| NO ACTION
+: bytes
+| NO ACTION
+: bytes
+| NONE
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| shop
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< row
+: bytes
+| shop
+: bytes
+| child
+: bytes
+| child_ibfk_1
+: bytes
+| b
+: bytes
+| shop
+: bytes
+| id
+< row
+: bytes
+| shop
+: bytes
+| t
+: bytes
+| fk1
+: bytes
+| b
+: bytes
+| shop
+: bytes
+| id
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "VARCHAR"
+< column "SUBPARTITION_EXPRESSION" "VARCHAR"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			ROUTINE_NAME,
+| 			ROUTINE_TYPE,
+| 			SQL_MODE,
+| 			CHARACTER_SET_CLIENT,
+| 			COLLATION_CONNECTION,
+| 			DATABASE_COLLATION,
+| 			IFNULL(ROUTINE_COMMENT, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES
+| 		WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 	
+: string
+| shop
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "SQL_MODE" "SET" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< column "DATABASE_COLLATION" "VARCHAR" "string"
+< column "IFNULL(ROUTINE_COMMENT, '')" "TEXT" "string"
+< row
+: bytes
+| f
+: bytes
+| FUNCTION
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+|
+< row
+: bytes
+| p
+: bytes
+| PROCEDURE
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+|
+> query
+| SHOW CREATE FUNCTION `shop`.`f`
+< result
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| f
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` FUNCTION `f`() RETURNS int
+|     DETERMINISTIC
+| RETURN 1
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE PROCEDURE `shop`.`p`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| p
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` PROCEDURE `p`()
+| SELECT 1
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| shop
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| child
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| nokey
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| r
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 32768
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| trg
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| v
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+> query
+|
+| 		SELECT t.NAME
+| 		FROM information_schema.INNODB_TABLES t
+| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
+| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+: string
+| shop
+< result
+< column "NAME" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| shop
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> query
+| SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
+| SELECT CONCAT_WS('\t', 'database', SCHEMA_NAME, '', '', '') AS line, SCHEMA_NAME AS db FROM information_schema.SCHEMATA
+| UNION ALL SELECT CONCAT_WS('\t', 'relation', TABLE_SCHEMA, '', TABLE_NAME, TABLE_TYPE), TABLE_SCHEMA FROM information_schema.TABLES
+| UNION ALL SELECT CONCAT_WS('\t', 'column', TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, ''), TABLE_SCHEMA FROM information_schema.COLUMNS
+| UNION ALL SELECT DISTINCT CONCAT_WS('\t', 'index', TABLE_SCHEMA, TABLE_NAME, INDEX_NAME, ''), TABLE_SCHEMA FROM information_schema.STATISTICS
+| UNION ALL SELECT CONCAT_WS('\t', 'foreign key', CONSTRAINT_SCHEMA, TABLE_NAME, CONSTRAINT_NAME, ''), CONSTRAINT_SCHEMA FROM information_schema.REFERENTIAL_CONSTRAINTS
+| UNION ALL SELECT CONCAT_WS('\t', 'trigger', TRIGGER_SCHEMA, '', TRIGGER_NAME, ''), TRIGGER_SCHEMA FROM information_schema.TRIGGERS
+| UNION ALL SELECT CONCAT_WS('\t', LOWER(ROUTINE_TYPE), ROUTINE_SCHEMA, '', ROUTINE_NAME, ''), ROUTINE_SCHEMA FROM information_schema.ROUTINES
+| UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
+| ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 29
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+> query ^
+< result
+< column "COUNT(*)" "BIGINT" "int64"
+< column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
+< row
+: int64 31
+: bytes
+| column	shop	child	b	
+| column	shop	child	id	
+| column	shop	nokey	a	
+| column	shop	r	id	
+| column	shop	t	a	
+| column	shop	t	b	
+| column	shop	t	id	
+| column	shop	trg	a	
+| column	shop	v	id	
+| column	shop	w	a	
+| database	shop			
+| database	test			
+| event	shop		e	
+| foreign key	shop	child	child_ibfk_1	
+| foreign key	shop	t	fk1	
+| function	shop		f	
+| index	shop	child	PRIMARY	
+| index	shop	child	b	
+| index	shop	r	PRIMARY	
+| index	shop	t	PRIMARY	
+| index	shop	t	fk1	
+| index	shop	t	i	
+| procedure	shop		p	
+| relation	shop		child	BASE TABLE
+| relation	shop		nokey	BASE TABLE
+| relation	shop		r	BASE TABLE
+| relation	shop		t	BASE TABLE
+| relation	shop		trg	BASE TABLE
+| relation	shop		v	VIEW
+| relation	shop		w	VIEW
+| trigger	shop		tr	
+
+== TestWalkThroughAgainstMySQL84/WITH_names mysql84#3
+> exec
+| USE shop
+< ok 0 0
+> exec
+| SET foreign_key_checks = 1
+< ok 0 0
+> exec
+| CREATE OR REPLACE VIEW w AS WITH x AS (SELECT 1 AS a) SELECT a FROM x UNION ALL SELECT a FROM x;
+< ok 0 0
+> exec
+| CREATE OR REPLACE VIEW w AS SELECT d.a FROM (WITH x AS (SELECT 1 AS a) SELECT a FROM x) d, x;
+< error
+| 1146 42S02 Table 'shop.x' doesn't exist
+> exec
+| CREATE OR REPLACE VIEW w AS WITH x AS (SELECT 1 AS a) SELECT d.a FROM (SELECT a FROM x) d;
+< ok 0 0
+> exec
+| CREATE OR REPLACE VIEW w AS WITH x AS (SELECT 1 AS a) SELECT 1 AS a FROM t WHERE a IN (SELECT a FROM t WHERE a IN (SELECT a FROM x));
+< ok 0 0
+> exec
+| CREATE OR REPLACE VIEW w AS SELECT a FROM t WHERE a IN (WITH x AS (SELECT 1 AS a) SELECT a FROM x) AND a IN (SELECT a FROM x);
+< error
+| 1146 42S02 Table 'shop.x' doesn't exist
+> exec
+| CREATE OR REPLACE VIEW w AS WITH y AS (SELECT 1 AS a), x AS (SELECT a FROM y) SELECT a FROM x;
+< ok 0 0
+> exec
+| CREATE OR REPLACE VIEW w AS WITH x AS (WITH y AS (SELECT 1 AS a) SELECT a FROM y) SELECT a FROM y;
+< error
+| 1146 42S02 Table 'shop.y' doesn't exist
+> exec
+| CREATE OR REPLACE VIEW w AS WITH x AS (WITH y AS (SELECT 1 AS a) SELECT a FROM y) SELECT a FROM x;
+< ok 0 0
+> exec
+| CREATE OR REPLACE VIEW w AS SELECT (WITH x AS (SELECT 1 AS a) SELECT a FROM x) AS a FROM t ORDER BY (SELECT a FROM x);
+< error
+| 1146 42S02 Table 'shop.x' doesn't exist
+> exec
+| CREATE OR REPLACE VIEW w AS (SELECT d.a FROM (WITH x AS (SELECT 1 AS a) SELECT a FROM x) d) UNION SELECT a FROM x;
+< error
+| 1146 42S02 Table 'shop.x' doesn't exist
+> exec
+| CREATE OR REPLACE VIEW w AS (WITH x AS (SELECT 1 AS a) SELECT a FROM x) UNION ALL SELECT a FROM x;
+< ok 0 0
+> exec
+| CREATE OR REPLACE VIEW w AS (WITH x AS (SELECT 1 AS a) SELECT a FROM x) ORDER BY (SELECT a FROM x LIMIT 1);
+< ok 0 0
+> exec
+| CREATE OR REPLACE VIEW w AS SELECT 1 AS a UNION (WITH x AS (SELECT 1 AS a) SELECT a FROM x) UNION SELECT a FROM x;
+< ok 0 0
+> exec
+| CREATE OR REPLACE VIEW w AS ((WITH x AS (SELECT 1 AS a) SELECT a FROM x) UNION SELECT 2) UNION SELECT a FROM x;
+< ok 0 0
+> exec
+| CREATE OR REPLACE VIEW w AS SELECT d.a FROM ((WITH x AS (SELECT 1 AS a) SELECT a FROM x) UNION SELECT a FROM x) d;
+< ok 0 0
+> exec
+| CREATE OR REPLACE VIEW w AS SELECT d.a FROM ((WITH x AS (SELECT 1 AS a) SELECT a FROM x) UNION SELECT 2) d, x;
+< error
+| 1146 42S02 Table 'shop.x' doesn't exist
+> exec
+| CREATE OR REPLACE VIEW w AS WITH z AS ((WITH x AS (SELECT 1 AS a) SELECT a FROM x) UNION SELECT 1) SELECT a FROM z, x;
+< error
+| 1146 42S02 Table 'shop.x' doesn't exist
+
 == TestWalkThroughAgainstMySQL84/a_foreign_key's_name_and_its_index's mysql84#1
 > exec
 | CREATE DATABASE shop

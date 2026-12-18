@@ -1,6 +1,7 @@
 package review
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/bytebase/omni/mariadb/ast"
@@ -9,20 +10,24 @@ import (
 )
 
 // queryNeeds checks that each relation a view's query reads exists, and that
-// one a sequence function names is a sequence (1146, 4089).
-func (b *builder) queryNeeds(sel *ast.SelectStmt) {
+// one a sequence function names is a sequence (1146, 4089). ctes are the names,
+// folded, of the WITH clauses around the query. One of them, or of the query's
+// own, may be what a name reads, and is left alone.
+func (b *builder) queryNeeds(sel *ast.SelectStmt, ctes []string) {
 	if sel == nil {
 		return
 	}
-	ctes := make(map[string]bool)
-	ast.Inspect(sel, func(n ast.Node) bool {
-		if c, ok := n.(*ast.CommonTableExpr); ok {
-			ctes[strings.ToLower(c.Name)] = true
-		}
-		return true
-	})
+	ctes = slices.Clone(ctes)
+	for _, c := range sel.CTEs {
+		ctes = append(ctes, strings.ToLower(c.Name))
+	}
 	ast.Inspect(sel, func(n ast.Node) bool {
 		switch x := n.(type) {
+		case *ast.SelectStmt:
+			if x != sel {
+				b.queryNeeds(x, ctes)
+				return false
+			}
 		case *ast.NextValueForExpr:
 			b.sequenceNeeds(x.Sequence, ctes)
 			return false
@@ -79,8 +84,8 @@ func sequenceCallTarget(x *ast.FuncCallExpr) *ast.TableRef {
 // sequenceNeeds checks that a sequence function's relation exists (1146)
 // and is a sequence (4089). A temporary table of the name shadows it, and
 // a common table expression's name is left alone.
-func (b *builder) sequenceNeeds(tr *ast.TableRef, ctes map[string]bool) {
-	if tr == nil || tr.Schema == "" && ctes[strings.ToLower(tr.Name)] {
+func (b *builder) sequenceNeeds(tr *ast.TableRef, ctes []string) {
+	if tr == nil || tr.Schema == "" && slices.Contains(ctes, strings.ToLower(tr.Name)) {
 		return
 	}
 	r, st := b.ref(tr)
@@ -96,8 +101,8 @@ func (b *builder) sequenceNeeds(tr *ast.TableRef, ctes map[string]bool) {
 // sourceNeeds checks that a relation a query reads exists (1146): a
 // table, a view, or a sequence. DUAL and a common table expression's name
 // are none, and a temporary table of the name may shadow it.
-func (b *builder) sourceNeeds(tr *ast.TableRef, ctes map[string]bool) {
-	if tr.Schema == "" && ctes[strings.ToLower(tr.Name)] || b.isDual(tr) {
+func (b *builder) sourceNeeds(tr *ast.TableRef, ctes []string) {
+	if tr.Schema == "" && slices.Contains(ctes, strings.ToLower(tr.Name)) || b.isDual(tr) {
 		return
 	}
 	r, st := b.ref(tr)
