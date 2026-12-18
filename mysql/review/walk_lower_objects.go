@@ -79,7 +79,7 @@ func (b *builder) createView(v *ast.CreateViewStmt) bool {
 	} else {
 		b.needFree(k, r.rng, r.written, relView) // 1050
 	}
-	if b.queryTablesFail(v.Select) {
+	if b.queryTablesFail(v.Select, nil) {
 		return true
 	}
 	b.Set(k, walk.Present, relView)
@@ -96,7 +96,7 @@ func (b *builder) alterView(v *ast.AlterViewStmt) bool {
 		f, kind := b.l.Lookup(k)
 		b.needKind(k, []string{relView}, r.rng, notFound("view", r.written, ""), r.written, "view") // 1146, 1347
 		if f == walk.Present && kind == relView {
-			if b.queryTablesFail(v.Select) {
+			if b.queryTablesFail(v.Select, nil) {
 				return true
 			}
 		}

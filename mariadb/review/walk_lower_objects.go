@@ -110,7 +110,7 @@ func (b *builder) createView(v *ast.CreateViewStmt) bool {
 		case walk.Unknown:
 			return false
 		case walk.Present:
-			b.queryNeeds(v.Select)
+			b.queryNeeds(v.Select, nil)
 			return true
 		}
 	}
@@ -121,7 +121,7 @@ func (b *builder) createView(v *ast.CreateViewStmt) bool {
 	} else {
 		b.needFree(k, r.rng, r.written, relView) // 1050
 	}
-	b.queryNeeds(v.Select)
+	b.queryNeeds(v.Select, nil)
 	b.Set(k, walk.Present, relView)
 	return true
 }
@@ -134,7 +134,7 @@ func (b *builder) alterView(v *ast.AlterViewStmt) bool {
 	case refOK:
 		k := relKey(r.db, r.name)
 		b.needKind(k, []string{relView}, r.rng, notFound("view", r.written, ""), r.written, "view") // 1146, 1347
-		b.queryNeeds(v.Select)
+		b.queryNeeds(v.Select, nil)
 	}
 	return true
 }

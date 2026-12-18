@@ -153,6 +153,11 @@ func TestWalkThroughMySQLSession(t *testing.T) {
 	// A trigger may create a temporary table of any name.
 	noFinding(t, "INSERT INTO t VALUES (1, 1);\nINSERT INTO nosuch VALUES (1);", shop)
 	oneFinding(t, "INSERT INTO nokey VALUES (1);\nINSERT INTO nosuch VALUES (1);", 1, "`nosuch` doesn't exist.", shop)
+	// A WITH clause names tables for its own query, and for the branches after
+	// its own in a set operation.
+	noFinding(t, "CREATE VIEW w AS WITH x AS (SELECT 1 AS a), y AS (SELECT a FROM x) SELECT a FROM y UNION ALL SELECT a FROM t WHERE a IN (SELECT a FROM x);", shop)
+	noFinding(t, "CREATE VIEW w AS (WITH x AS (SELECT 1 AS a) SELECT a FROM x) UNION ALL SELECT a FROM x;", shop)
+	oneFinding(t, "CREATE VIEW w AS SELECT d.a FROM (WITH x AS (SELECT 1 AS a) SELECT a FROM x) d, x;", 0, "Table `x` doesn't exist.", shop)
 	// A foreign key's target is checked only while the checks are on.
 	noFinding(t, "CREATE TABLE x (a int, FOREIGN KEY (a) REFERENCES nosuch (id));", shop)
 	oneFinding(t, "SET foreign_key_checks = 1;\nCREATE TABLE x (a int, FOREIGN KEY (a) REFERENCES nosuch (id));", 1, "Referenced table `nosuch` doesn't exist.", shop)
