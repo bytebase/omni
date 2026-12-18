@@ -123,6 +123,85 @@ func TestSyncDatabaseDefaultDatabase(t *testing.T) {
 	}
 }
 
+// TestSyncDatabaseSkippingIndexes holds each table to its own data skipping
+// indexes, in name order and before its primary key, in a database of several
+// tables. Two tables share an index name, one table has no index, and one has
+// no primary key.
+func TestSyncDatabaseSkippingIndexes(t *testing.T) {
+	d := openTestDriver(t)
+	execCorpus(t, d.db, `CREATE TABLE a_many (
+  id UInt64,
+  url String,
+  body String,
+  INDEX z_url url TYPE bloom_filter GRANULARITY 4,
+  INDEX shared (id, lower(body)) TYPE minmax GRANULARITY 1,
+  INDEX b_body body TYPE set(100) GRANULARITY 2
+) ENGINE = MergeTree ORDER BY id;
+CREATE TABLE b_none (id UInt64) ENGINE = MergeTree ORDER BY id;
+CREATE TABLE c_one (id UInt64, INDEX shared id TYPE minmax GRANULARITY 3) ENGINE = MergeTree ORDER BY (id, id % 8);
+CREATE TABLE d_no_key (id UInt64, INDEX only_index id TYPE minmax GRANULARITY 1) ENGINE = MergeTree ORDER BY tuple();
+CREATE VIEW e_view AS SELECT id FROM a_many;`)
+
+	metadata, err := d.SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string][]*metadatapb.IndexMetadata{}
+	for _, table := range metadata.Schemas[0].Tables {
+		got[table.Name] = table.Indexes
+	}
+	want := map[string][]*metadatapb.IndexMetadata{
+		"a_many": {
+			{Name: "b_body", Type: "set", Expressions: []string{"body"}, Granularity: 2},
+			{Name: "shared", Type: "minmax", Expressions: []string{"id", "lower(body)"}, Granularity: 1},
+			{Name: "z_url", Type: "bloom_filter", Expressions: []string{"url"}, Granularity: 4},
+			{Primary: true, Expressions: []string{"id"}},
+		},
+		"b_none": {
+			{Primary: true, Expressions: []string{"id"}},
+		},
+		"c_one": {
+			{Name: "shared", Type: "minmax", Expressions: []string{"id"}, Granularity: 3},
+			{Primary: true, Expressions: []string{"id", "id % 8"}},
+		},
+		"d_no_key": {
+			{Name: "only_index", Type: "minmax", Expressions: []string{"id"}, Granularity: 1},
+		},
+	}
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("indexes differ (-want +got):\n%s", diff)
+	}
+}
+
+// TestSyncDatabaseSkippingIndexesDenied holds the sync of a login that may not
+// read system.data_skipping_indices: a database of views alone syncs, and one
+// with a table fails with the server's ACCESS_DENIED.
+func TestSyncDatabaseSkippingIndexesDenied(t *testing.T) {
+	ctx := context.Background()
+	d := openTestDriver(t)
+	execCorpus(t, d.db, `CREATE VIEW v AS SELECT 1 AS id;
+CREATE USER omni_no_indexes IDENTIFIED WITH no_password;
+GRANT SELECT, SHOW, CREATE TABLE ON `+dumpIdentifier(d.databaseName)+`.* TO omni_no_indexes;
+GRANT TABLE ENGINE ON MergeTree TO omni_no_indexes;
+GRANT SELECT ON information_schema.* TO omni_no_indexes;
+GRANT SELECT ON system.tables TO omni_no_indexes;
+GRANT SELECT ON system.columns TO omni_no_indexes;`)
+	impersonate(t, d, "omni_no_indexes")
+
+	metadata, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatalf("a database of views alone: %v", err)
+	}
+	if schema := metadata.Schemas[0]; len(schema.Views) != 1 || len(schema.Tables) != 0 {
+		t.Errorf("schema = %+v, want one view", schema)
+	}
+
+	execCorpus(t, d.db, "CREATE TABLE t (id UInt64) ENGINE = MergeTree ORDER BY id;")
+	if _, err := d.SyncDatabase(ctx); !isAccessDenied(err) || !strings.Contains(err.Error(), "system.data_skipping_indices") {
+		t.Errorf("a database with a table: %v, want ACCESS_DENIED on system.data_skipping_indices", err)
+	}
+}
+
 func TestSyncInstance(t *testing.T) {
 	corpus, err := os.ReadFile(filepath.Join("testdata", "corpus.sql"))
 	if err != nil {

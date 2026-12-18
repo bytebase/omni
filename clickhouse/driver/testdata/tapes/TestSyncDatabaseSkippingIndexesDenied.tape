@@ -1,0 +1,287 @@
+-- pin: default clickhouse/clickhouse-server:26.8.38.9 sha256:5d30ac138948b43fd928842be7da1dcd2de712d32ba6c42368ff5009ba2072ff 26.8.38.9
+
+== TestSyncDatabaseSkippingIndexesDenied default#1
+> exec
+| CREATE VIEW v AS SELECT 1 AS id;
+< ok 0 -
+> exec
+|
+| CREATE USER omni_no_indexes IDENTIFIED WITH no_password;
+< ok 0 -
+> exec
+|
+| GRANT SELECT, SHOW, CREATE TABLE ON `omni_testsyncdatabaseskippingindexesdenied`.* TO omni_no_indexes;
+< ok 0 -
+> exec
+|
+| GRANT TABLE ENGINE ON MergeTree TO omni_no_indexes;
+< ok 0 -
+> exec
+|
+| GRANT SELECT ON information_schema.* TO omni_no_indexes;
+< ok 0 -
+> exec
+|
+| GRANT SELECT ON system.tables TO omni_no_indexes;
+< ok 0 -
+> exec
+|
+| GRANT SELECT ON system.columns TO omni_no_indexes;
+< ok 0 -
+> exec
+| EXECUTE AS omni_no_indexes
+< ok 0 -
+> query
+| SELECT currentUser()
+< result
+< column "currentUser()" "String" "string"
+< row
+: string
+| omni_no_indexes
+> query
+|
+| 		SELECT
+| 			table_name,
+| 			column_name,
+| 			ordinal_position,
+| 			column_default,
+| 			is_nullable,
+| 			column_type,
+| 			ifNull(character_set_name, ''),
+| 			ifNull(collation_name, ''),
+| 			column_comment
+| 		FROM information_schema.columns
+| 		WHERE table_schema = $1
+| 		ORDER BY table_name, ordinal_position
+: string
+| omni_testsyncdatabaseskippingindexesdenied
+< result
+< column "table_name" "String" "string"
+< column "column_name" "String" "string"
+< column "ordinal_position" "UInt64" "uint64"
+< column "column_default" "String" "string"
+< column "is_nullable" "String" "string"
+< column "column_type" "String" "string"
+< column "ifNull(character_set_name, '')" "String" "string"
+< column "ifNull(collation_name, '')" "String" "string"
+< column "column_comment" "String" "string"
+< row
+: string
+| v
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt8
+: string
+|
+: string
+|
+: string
+|
+> query
+|
+| 		SELECT table, name, default_kind, default_expression
+| 		FROM system.columns
+| 		WHERE database = $1 AND default_kind IN ('ALIAS', 'MATERIALIZED')
+| 		ORDER BY table, name
+: string
+| omni_testsyncdatabaseskippingindexesdenied
+< result
+< column "table" "String" "string"
+< column "name" "String" "string"
+< column "default_kind" "String" "string"
+< column "default_expression" "String" "string"
+> query
+|
+| 		SELECT
+| 			name,
+| 			engine,
+| 			ifNull(total_rows, 0),
+| 			ifNull(total_bytes, 0),
+| 			create_table_query,
+| 			comment,
+| 			sorting_key,
+| 			primary_key
+| 		FROM system.tables
+| 		WHERE database = $1
+| 		ORDER BY name
+: string
+| omni_testsyncdatabaseskippingindexesdenied
+< result
+< column "name" "String" "string"
+< column "engine" "String" "string"
+< column "ifNull(total_rows, 0)" "UInt64" "uint64"
+< column "ifNull(total_bytes, 0)" "UInt64" "uint64"
+< column "create_table_query" "String" "string"
+< column "comment" "String" "string"
+< column "sorting_key" "String" "string"
+< column "primary_key" "String" "string"
+< row
+: string
+| v
+: string
+| View
+: uint64 0
+: uint64 0
+: string
+| CREATE VIEW omni_testsyncdatabaseskippingindexesdenied.v (`id` UInt8) AS SELECT 1 AS id
+: string
+|
+: string
+|
+: string
+|
+> exec
+| CREATE TABLE t (id UInt64) ENGINE = MergeTree ORDER BY id;
+< ok 0 -
+> query
+|
+| 		SELECT
+| 			table_name,
+| 			column_name,
+| 			ordinal_position,
+| 			column_default,
+| 			is_nullable,
+| 			column_type,
+| 			ifNull(character_set_name, ''),
+| 			ifNull(collation_name, ''),
+| 			column_comment
+| 		FROM information_schema.columns
+| 		WHERE table_schema = $1
+| 		ORDER BY table_name, ordinal_position
+: string
+| omni_testsyncdatabaseskippingindexesdenied
+< result
+< column "table_name" "String" "string"
+< column "column_name" "String" "string"
+< column "ordinal_position" "UInt64" "uint64"
+< column "column_default" "String" "string"
+< column "is_nullable" "String" "string"
+< column "column_type" "String" "string"
+< column "ifNull(character_set_name, '')" "String" "string"
+< column "ifNull(collation_name, '')" "String" "string"
+< column "column_comment" "String" "string"
+< row
+: string
+| t
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| v
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt8
+: string
+|
+: string
+|
+: string
+|
+> query
+|
+| 		SELECT table, name, default_kind, default_expression
+| 		FROM system.columns
+| 		WHERE database = $1 AND default_kind IN ('ALIAS', 'MATERIALIZED')
+| 		ORDER BY table, name
+: string
+| omni_testsyncdatabaseskippingindexesdenied
+< result
+< column "table" "String" "string"
+< column "name" "String" "string"
+< column "default_kind" "String" "string"
+< column "default_expression" "String" "string"
+> query
+|
+| 		SELECT
+| 			name,
+| 			engine,
+| 			ifNull(total_rows, 0),
+| 			ifNull(total_bytes, 0),
+| 			create_table_query,
+| 			comment,
+| 			sorting_key,
+| 			primary_key
+| 		FROM system.tables
+| 		WHERE database = $1
+| 		ORDER BY name
+: string
+| omni_testsyncdatabaseskippingindexesdenied
+< result
+< column "name" "String" "string"
+< column "engine" "String" "string"
+< column "ifNull(total_rows, 0)" "UInt64" "uint64"
+< column "ifNull(total_bytes, 0)" "UInt64" "uint64"
+< column "create_table_query" "String" "string"
+< column "comment" "String" "string"
+< column "sorting_key" "String" "string"
+< column "primary_key" "String" "string"
+< row
+: string
+| t
+: string
+| MergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testsyncdatabaseskippingindexesdenied.t (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
+: string
+| id
+: string
+| id
+< row
+: string
+| v
+: string
+| View
+: uint64 0
+: uint64 0
+: string
+| CREATE VIEW omni_testsyncdatabaseskippingindexesdenied.v (`id` UInt8) AS SELECT 1 AS id
+: string
+|
+: string
+|
+: string
+|
+> query
+|
+| 		SELECT
+| 			table,
+| 			name,
+| 			type,
+| 			expr,
+| 			granularity
+| 		FROM system.data_skipping_indices
+| 		WHERE database = $1
+| 		ORDER BY table, name
+: string
+| omni_testsyncdatabaseskippingindexesdenied
+< error
+| {"code":497,"name":"DB::Exception","message":"omni_no_indexes: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.data_skipping_indices"}

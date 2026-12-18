@@ -6261,63 +6261,25 @@
 > query
 |
 | 		SELECT
+| 			table,
 | 			name,
 | 			type,
 | 			expr,
 | 			granularity
 | 		FROM system.data_skipping_indices
-| 		WHERE database = $1 AND table = $2
-| 		ORDER BY name
+| 		WHERE database = $1
+| 		ORDER BY table, name
 : string
 | omni_testclickhouse21definitions
-: string
-| a_names
 < result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| a_totals_mv
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| agg
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| buffered
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| events
-< result
+< column "table" "String" "string"
 < column "name" "String" "string"
 < column "type" "String" "string"
 < column "expr" "String" "string"
 < column "granularity" "UInt64" "uint64"
 < row
+: string
+| events
 : string
 | name_bloom
 : string
@@ -6325,27 +6287,9 @@
 : string
 | name
 : uint64 4
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| logs
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
+< row
 : string
 | measures
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-< row
 : string
 | id_minmax
 : string
@@ -6355,72 +6299,14 @@
 : uint64 1
 < row
 : string
+| measures
+: string
 | label_set
 : string
 | set
 : string
 | label
 : uint64 2
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| merged
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| names_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| odd-name space
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| scratch
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| signs
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| totals
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
 > query
 |
 | 		SELECT
@@ -7712,155 +7598,25 @@
 > query
 |
 | 		SELECT
+| 			table,
 | 			name,
 | 			type,
 | 			expr,
 | 			granularity
 | 		FROM system.data_skipping_indices
-| 		WHERE database = $1 AND table = $2
-| 		ORDER BY name
+| 		WHERE database = $1
+| 		ORDER BY table, name
 : string
 | omni_testclickhouse21definitions
-: string
-| .events
 < result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| .innerXid.events
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| a_after
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| a_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| a_mv_dict_table
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| a_top
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| dict_table
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| line
-| break
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| mv_base
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| mv_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| nl
-| mv
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| odd-name
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| src
-< result
+< column "table" "String" "string"
 < column "name" "String" "string"
 < column "type" "String" "string"
 < column "expr" "String" "string"
 < column "granularity" "UInt64" "uint64"
 < row
+: string
+| src
 : string
 | name_bloom
 : string
@@ -7868,43 +7624,3 @@
 : string
 | name
 : uint64 4
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| target
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| view_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| view_dict_table
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testclickhouse21definitions
-: string
-| z_src_mv
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
