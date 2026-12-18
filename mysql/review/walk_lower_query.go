@@ -19,7 +19,14 @@ func (b *builder) queryTablesFail(sel *ast.SelectStmt, ctes []string) bool {
 	if sel == nil {
 		return false
 	}
-	ctes = withNames(sel, slices.Clone(ctes))
+	branches := make(map[*ast.SelectStmt]bool)
+	addBranches(branches, sel)
+	ctes = slices.Clone(ctes)
+	for s := range branches {
+		for _, c := range s.CTEs {
+			ctes = append(ctes, strings.ToLower(c.Name))
+		}
+	}
 	failed := false
 	ast.Inspect(sel, func(n ast.Node) bool {
 		if failed {
@@ -27,7 +34,7 @@ func (b *builder) queryTablesFail(sel *ast.SelectStmt, ctes []string) bool {
 		}
 		switch x := n.(type) {
 		case *ast.SelectStmt:
-			if x != sel {
+			if !branches[x] {
 				failed = b.queryTablesFail(x, ctes)
 				return false
 			}
@@ -66,19 +73,17 @@ func (b *builder) queryTablesFail(sel *ast.SelectStmt, ctes []string) bool {
 	return failed
 }
 
-// withNames appends the names, folded, that a query's WITH clause defines, and
-// those of its set operation's branches: MySQL lets a later branch read a name
-// that a parenthesized one before it defines.
-func withNames(sel *ast.SelectStmt, names []string) []string {
+// addBranches adds a query and the branches of its set operation to a set. They
+// share the names their WITH clauses define: MySQL lets a later branch read a
+// name that a parenthesized one before it defines.
+func addBranches(set map[*ast.SelectStmt]bool, sel *ast.SelectStmt) {
 	if sel == nil {
-		return names
+		return
 	}
-	for _, c := range sel.CTEs {
-		names = append(names, strings.ToLower(c.Name))
-	}
-	names = withNames(sel.ParenSource, names)
-	names = withNames(sel.Left, names)
-	return withNames(sel.Right, names)
+	set[sel] = true
+	addBranches(set, sel.ParenSource)
+	addBranches(set, sel.Left)
+	addBranches(set, sel.Right)
 }
 
 // isDual reports whether a table reference is the keyword DUAL, which reads
