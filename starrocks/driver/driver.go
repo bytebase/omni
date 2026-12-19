@@ -15,6 +15,7 @@ package driver
 import (
 	"context"
 	"database/sql"
+	sqldriver "database/sql/driver"
 	"errors"
 	"fmt"
 	"net"
@@ -61,11 +62,11 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 	if err != nil {
 		return nil, err
 	}
-	connector, err := gomysql.NewConnector(mc)
+	client, err := gomysql.NewConnector(mc)
 	if err != nil {
 		return nil, err
 	}
-	db := sql.OpenDB(connector)
+	db := sql.OpenDB(connector{Connector: client, timeout: mc.Timeout})
 	db.SetConnMaxLifetime(2 * time.Hour)
 	db.SetMaxOpenConns(50)
 	db.SetMaxIdleConns(15)
@@ -76,6 +77,23 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 		appName:       sanitizeCommentToken(cfg.ApplicationName),
 		killOnCancel:  true,
 	}, nil
+}
+
+// connector bounds a whole connection attempt by the connect timeout, which the
+// client applies to the dial alone: a host that accepts the connection and
+// never greets would otherwise hold Connect until its context ends.
+type connector struct {
+	sqldriver.Connector
+	timeout time.Duration
+}
+
+func (c connector) Connect(ctx context.Context) (sqldriver.Conn, error) {
+	if c.timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, c.timeout)
+		defer cancel()
+	}
+	return c.Connector.Connect(ctx)
 }
 
 func connConfig(cfg driver.Config) (*gomysql.Config, error) {
@@ -137,6 +155,9 @@ func connConfig(cfg driver.Config) (*gomysql.Config, error) {
 		return nil, errors.New("connection parameter \"allowAllFiles\" is not allowed for security reasons")
 	}
 
+	if _, ok := cfg.Params["timeout"]; !ok {
+		mc.Timeout = cfg.ConnectTimeout
+	}
 	mc.User = cfg.User
 	mc.Passwd = cfg.Password
 	mc.DBName = cfg.Database

@@ -50,6 +50,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"time"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
@@ -100,6 +101,14 @@ type Config struct {
 	// client cannot hold a dialer says so in its package doc and names what a
 	// caller must do instead (hive: forward a local port).
 	Dial func(ctx context.Context, network, address string) (net.Conn, error)
+
+	// ConnectTimeout bounds opening one connection, the dial and the handshake,
+	// and never a query on it. An engine whose client tries several addresses
+	// gives each its own (pg). Zero sets no bound, and a Params entry for the
+	// client's own connect timeout wins. Only the MySQL and PostgreSQL families
+	// apply it (mysql, mariadb, tidb, oceanbase, doris, starrocks, pg,
+	// cockroachdb, redshift); the others keep their client's own.
+	ConnectTimeout time.Duration
 
 	// Params are connection parameters in the engine's own vocabulary and
 	// syntax, applied after the settings above so a caller can override
