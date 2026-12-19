@@ -554,33 +554,25 @@
 > query
 |
 | 		SELECT
+| 			table,
 | 			name,
 | 			type,
 | 			expr,
 | 			granularity
 | 		FROM system.data_skipping_indices
-| 		WHERE database = $1 AND table = $2
-| 		ORDER BY name
+| 		WHERE database = $1
+| 		ORDER BY table, name
 : string
 | omni_testsyncdatabase
-: string
-| events
 < result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testsyncdatabase
-: string
-| skipped
-< result
+< column "table" "String" "string"
 < column "name" "String" "string"
 < column "type" "String" "string"
 < column "expr" "String" "string"
 < column "granularity" "UInt64" "uint64"
 < row
+: string
+| skipped
 : string
 | url_bloom
 : string

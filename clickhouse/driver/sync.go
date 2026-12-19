@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -235,6 +236,16 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err := tableRows.Close(); err != nil {
 		return nil, err
 	}
+	// tableName -> data skipping indexes. Only a table has them, so a database
+	// of views alone is not asked for any, and syncs for a login that may not
+	// read system.data_skipping_indices.
+	var indexMap map[string][]*metadatapb.IndexMetadata
+	if slices.ContainsFunc(tableList, func(row tableRow) bool { return row.engine != "View" }) {
+		indexMap, err = d.getDataSkippingIndices(ctx, databaseName)
+		if err != nil {
+			return nil, err
+		}
+	}
 	for _, row := range tableList {
 		// For a view, the engine is "View".
 		if row.engine == "View" {
@@ -259,12 +270,8 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			CreateOptions: row.definition,
 			Comment:       row.comment,
 			SkipDump:      storageTable.MatchString(row.name),
+			Indexes:       indexMap[row.name],
 		}
-		indexes, err := d.getDataSkippingIndices(ctx, databaseName, row.name)
-		if err != nil {
-			return nil, err
-		}
-		table.Indexes = indexes
 		if row.primaryKey != "" {
 			primaryKeys := splitKeyExpressions(row.primaryKey)
 			// ClickHouse keeps primary keys in system.tables rather than in an
@@ -373,27 +380,31 @@ func (d *Driver) syncDatabaseName(ctx context.Context) (string, error) {
 	return name, nil
 }
 
-func (d *Driver) getDataSkippingIndices(ctx context.Context, database, table string) ([]*metadatapb.IndexMetadata, error) {
+// getDataSkippingIndices reads the data skipping indexes of every table of the
+// database, by table name and in name order within a table.
+func (d *Driver) getDataSkippingIndices(ctx context.Context, database string) (map[string][]*metadatapb.IndexMetadata, error) {
 	query := `
 		SELECT
+			table,
 			name,
 			type,
 			expr,
 			granularity
 		FROM system.data_skipping_indices
-		WHERE database = $1 AND table = $2
-		ORDER BY name`
-	rows, err := d.db.QueryContext(ctx, query, database, table)
+		WHERE database = $1
+		ORDER BY table, name`
+	rows, err := d.db.QueryContext(ctx, query, database)
 	if err != nil {
 		return nil, formatErrorWithQuery(err, query)
 	}
 	defer rows.Close()
 
-	var indices []*metadatapb.IndexMetadata
+	indexMap := make(map[string][]*metadatapb.IndexMetadata)
 	for rows.Next() {
-		var expr string
+		var table, expr string
 		index := &metadatapb.IndexMetadata{}
 		if err := rows.Scan(
+			&table,
 			&index.Name,
 			&index.Type,
 			&expr,
@@ -402,12 +413,12 @@ func (d *Driver) getDataSkippingIndices(ctx context.Context, database, table str
 			return nil, err
 		}
 		index.Expressions = splitKeyExpressions(expr)
-		indices = append(indices, index)
+		indexMap[table] = append(indexMap[table], index)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	return indices, nil
+	return indexMap, nil
 }
 
 func (d *Driver) getVersion(ctx context.Context) (string, error) {

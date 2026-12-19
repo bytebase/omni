@@ -1021,43 +1021,25 @@
 > query
 |
 | 		SELECT
+| 			table,
 | 			name,
 | 			type,
 | 			expr,
 | 			granularity
 | 		FROM system.data_skipping_indices
-| 		WHERE database = $1 AND table = $2
-| 		ORDER BY name
+| 		WHERE database = $1
+| 		ORDER BY table, name
 : string
 | omni_testdeparseroundtrip
-: string
-| a_names
 < result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| a_totals_mv
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| events
-< result
+< column "table" "String" "string"
 < column "name" "String" "string"
 < column "type" "String" "string"
 < column "expr" "String" "string"
 < column "granularity" "UInt64" "uint64"
 < row
+: string
+| events
 : string
 | name_bloom
 : string
@@ -1065,17 +1047,9 @@
 : string
 | name
 : uint64 4
-> query ^
-: string
-| omni_testdeparseroundtrip
+< row
 : string
 | measures
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-< row
 : string
 | label_set
 : string
@@ -1083,56 +1057,6 @@
 : string
 | label
 : uint64 2
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| names_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| odd-name space
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| scratch
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| signs
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| totals
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
 > query
 |
 | 		SELECT
@@ -2160,43 +2084,25 @@
 > query
 |
 | 		SELECT
+| 			table,
 | 			name,
 | 			type,
 | 			expr,
 | 			granularity
 | 		FROM system.data_skipping_indices
-| 		WHERE database = $1 AND table = $2
-| 		ORDER BY name
+| 		WHERE database = $1
+| 		ORDER BY table, name
 : string
 | omni_testdeparseroundtrip
-: string
-| a_names
 < result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| a_totals_mv
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| events
-< result
+< column "table" "String" "string"
 < column "name" "String" "string"
 < column "type" "String" "string"
 < column "expr" "String" "string"
 < column "granularity" "UInt64" "uint64"
 < row
+: string
+| events
 : string
 | name_bloom
 : string
@@ -2204,17 +2110,9 @@
 : string
 | name
 : uint64 4
-> query ^
-: string
-| omni_testdeparseroundtrip
+< row
 : string
 | measures
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-< row
 : string
 | label_set
 : string
@@ -2222,53 +2120,3 @@
 : string
 | label
 : uint64 2
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| names_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| odd-name space
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| scratch
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| signs
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| totals
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"

@@ -1314,175 +1314,25 @@
 > query
 |
 | 		SELECT
+| 			table,
 | 			name,
 | 			type,
 | 			expr,
 | 			granularity
 | 		FROM system.data_skipping_indices
-| 		WHERE database = $1 AND table = $2
-| 		ORDER BY name
+| 		WHERE database = $1
+| 		ORDER BY table, name
 : string
 | omni_testdumprestores
-: string
-| .events
 < result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| .innerXid.events
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| a_after
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| a_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| a_mv_dict_table
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| a_query_dict_table
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| a_top
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| dict_table
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| line
-| break
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| mv_base
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| mv_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| nl
-| mv
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| odd-name
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| query_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| src
-< result
+< column "table" "String" "string"
 < column "name" "String" "string"
 < column "type" "String" "string"
 < column "expr" "String" "string"
 < column "granularity" "UInt64" "uint64"
 < row
+: string
+| src
 : string
 | name_bloom
 : string
@@ -1490,46 +1340,6 @@
 : string
 | name
 : uint64 4
-> query ^
-: string
-| omni_testdumprestores
-: string
-| target
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| view_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| view_dict_table
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| z_src_mv
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
 > exec
 | SET format_display_secrets_in_show_and_select = 1
 < ok 0 -
@@ -4226,175 +4036,25 @@
 > query
 |
 | 		SELECT
+| 			table,
 | 			name,
 | 			type,
 | 			expr,
 | 			granularity
 | 		FROM system.data_skipping_indices
-| 		WHERE database = $1 AND table = $2
-| 		ORDER BY name
+| 		WHERE database = $1
+| 		ORDER BY table, name
 : string
 | omni_testdumprestores
-: string
-| .events
 < result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| .innerXid.events
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| a_after
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| a_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| a_mv_dict_table
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| a_query_dict_table
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| a_top
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| dict_table
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| line
-| break
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| mv_base
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| mv_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| nl
-| mv
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| odd-name
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| query_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| src
-< result
+< column "table" "String" "string"
 < column "name" "String" "string"
 < column "type" "String" "string"
 < column "expr" "String" "string"
 < column "granularity" "UInt64" "uint64"
 < row
+: string
+| src
 : string
 | name_bloom
 : string
@@ -4402,46 +4062,6 @@
 : string
 | name
 : uint64 4
-> query ^
-: string
-| omni_testdumprestores
-: string
-| target
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| view_dict
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| view_dict_table
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdumprestores
-: string
-| z_src_mv
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
 > exec
 | SET format_display_secrets_in_show_and_select = 1
 < ok 0 -
