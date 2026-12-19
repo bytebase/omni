@@ -174,6 +174,56 @@ func readGolden(t *testing.T, path string) *metadatapb.DatabaseSchemaMetadata {
 	return m
 }
 
+// TestSyncViewDependencies syncs views of two schemas, two of them of one
+// name, a view that reads nothing and a materialized view. One query reads
+// them all, so each must get its own columns, by schema, table and column.
+func TestSyncViewDependencies(t *testing.T) {
+	d := openDriver(t, testcontainer.Default)
+	mustExec(t, d.db, `
+CREATE SCHEMA app;
+CREATE SCHEMA sales;
+CREATE TABLE app.t (b INT, a INT PRIMARY KEY);
+CREATE TABLE app.s (id INT PRIMARY KEY);
+CREATE TABLE sales.t (id INT PRIMARY KEY);
+CREATE VIEW app.v AS SELECT t.b, t.a, s.id, st.id AS sales_id FROM sales.t st, app.t t, app.s s;
+CREATE VIEW sales.v AS SELECT id FROM sales.t;
+CREATE VIEW app.on_view AS SELECT sales_id FROM app.v;
+CREATE VIEW app.constant AS SELECT 1 AS one;
+CREATE MATERIALIZED VIEW app.mv AS SELECT a FROM app.t;
+CREATE VIEW app.row_count AS SELECT count(*) AS n FROM app.t;`)
+	m, err := d.SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string][]string{}
+	add := func(view string, columns []*metadatapb.DependencyColumn) {
+		got[view] = []string{}
+		for _, c := range columns {
+			got[view] = append(got[view], c.Schema+"."+c.Table+"."+c.Column)
+		}
+	}
+	for _, schema := range m.Schemas {
+		for _, view := range schema.Views {
+			add(schema.Name+"."+view.Name, view.DependencyColumns)
+		}
+		for _, view := range schema.MaterializedViews {
+			add(schema.Name+"."+view.Name, view.DependencyColumns)
+		}
+	}
+	want := map[string][]string{
+		"app.v":        {"app.s.id", "app.t.a", "app.t.b", "sales.t.id"},
+		"sales.v":      {"sales.t.id"},
+		"app.on_view":  {"app.v.sales_id"},
+		"app.constant": {},
+		"app.mv":       {"app.t.a"},
+		// A view that reads no column depends on the table as a whole.
+		"app.row_count": {"app.t."},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("dependency columns differ (-want +got):\n%s", diff)
+	}
+}
+
 // TestSyncInstance reads each pinned server's version, databases and roles,
 // and holds them to testdata/sync/instance.json, with the release a catalog
 // simulates for the version (catalog.ParseVersion), which Bytebase passes to
