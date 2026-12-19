@@ -234,6 +234,9 @@ func connConfig(cfg driver.Config, opts Options) (*pgx.ConnConfig, error) {
 	if cfg.Dial != nil {
 		connConfig.DialFunc = cfg.Dial
 	}
+	if _, ok := cfg.Params["connect_timeout"]; !ok && cfg.ConnectTimeout > 0 {
+		connConfig.ConnectTimeout = cfg.ConnectTimeout
+	}
 	if _, ok := cfg.Params["default_query_exec_mode"]; !ok {
 		connConfig.DefaultQueryExecMode = pgx.QueryExecModeExec
 	}
