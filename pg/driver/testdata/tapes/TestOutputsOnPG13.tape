@@ -8625,189 +8625,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| app
-: string
-| customer_names
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| app
-: string
-| customer
-: string
-| id
-< row
-: string
-| app
-: string
-| customer
-: string
-| name
-> query ^
-: string
-| app
-: string
-| happy_customer
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| app
-: string
-| customer
-: string
-| id
-< row
-: string
-| app
-: string
-| customer
-: string
-| mood
-< row
-: string
-| app
-: string
-| customer
-: string
-| name
-< row
-: string
-| app
-: string
-| orders
-: string
-| customer_id
-< row
-: string
-| app
-: string
-| orders
-: string
-| total
-> query ^
-: string
-| app
-: string
-| open_tickets
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| app
-: string
-| ticket
-: string
-| id
-< row
-: string
-| app
-: string
-| ticket
-: string
-| note
-> query ^
-: string
-| app
-: string
-| owner's view
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| app
-: string
-| customer
-: string
-| id
-> query ^
-: string
-| app
-: string
-| view_on_view
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| app
-: string
-| happy_customer
-: string
-| name
-> query ^
-: string
-| public
-: string
-| a_count
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| public
-: string
-| z_source
-: string
-|
-> query ^
-: string
-| r13
-: string
-| top_docs
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| r13
-: string
-| docs
-: string
-| id
-< row
-: string
-| r13
-: string
-| docs
-: string
-| n
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -8927,36 +8744,94 @@
 | ["fillfactor=70","toast.autovacuum_enabled=false"]
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| app
-: string
-| order_totals
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
 < result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
 < column "source_schema" "NAME"
 < column "source_table" "NAME"
 < column "column_name" "NAME"
 < row
+: string
+| app
+: string
+| customer_names
+: string
+| app
+: string
+| customer
+: string
+| id
+< row
+: string
+| app
+: string
+| customer_names
+: string
+| app
+: string
+| customer
+: string
+| name
+< row
+: string
+| app
+: string
+| happy_customer
+: string
+| app
+: string
+| customer
+: string
+| id
+< row
+: string
+| app
+: string
+| happy_customer
+: string
+| app
+: string
+| customer
+: string
+| mood
+< row
+: string
+| app
+: string
+| happy_customer
+: string
+| app
+: string
+| customer
+: string
+| name
+< row
+: string
+| app
+: string
+| happy_customer
 : string
 | app
 : string
@@ -8967,9 +8842,112 @@
 : string
 | app
 : string
+| happy_customer
+: string
+| app
+: string
 | orders
 : string
 | total
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| app
+: string
+| ticket
+: string
+| note
+< row
+: string
+| app
+: string
+| order_totals
+: string
+| app
+: string
+| orders
+: string
+| customer_id
+< row
+: string
+| app
+: string
+| order_totals
+: string
+| app
+: string
+| orders
+: string
+| total
+< row
+: string
+| app
+: string
+| owner's view
+: string
+| app
+: string
+| customer
+: string
+| id
+< row
+: string
+| app
+: string
+| view_on_view
+: string
+| app
+: string
+| happy_customer
+: string
+| name
+< row
+: string
+| public
+: string
+| a_count
+: string
+| public
+: string
+| z_source
+: string
+|
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| id
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| n
 > query
 |
 | select
@@ -33061,189 +33039,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| app
-: string
-| customer_names
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| app
-: string
-| customer
-: string
-| id
-< row
-: string
-| app
-: string
-| customer
-: string
-| name
-> query ^
-: string
-| app
-: string
-| happy_customer
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| app
-: string
-| customer
-: string
-| id
-< row
-: string
-| app
-: string
-| customer
-: string
-| mood
-< row
-: string
-| app
-: string
-| customer
-: string
-| name
-< row
-: string
-| app
-: string
-| orders
-: string
-| customer_id
-< row
-: string
-| app
-: string
-| orders
-: string
-| total
-> query ^
-: string
-| app
-: string
-| open_tickets
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| app
-: string
-| ticket
-: string
-| id
-< row
-: string
-| app
-: string
-| ticket
-: string
-| note
-> query ^
-: string
-| app
-: string
-| owner's view
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| app
-: string
-| customer
-: string
-| id
-> query ^
-: string
-| app
-: string
-| view_on_view
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| app
-: string
-| happy_customer
-: string
-| name
-> query ^
-: string
-| public
-: string
-| a_count
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| public
-: string
-| z_source
-: string
-|
-> query ^
-: string
-| r13
-: string
-| top_docs
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| r13
-: string
-| docs
-: string
-| id
-< row
-: string
-| r13
-: string
-| docs
-: string
-| n
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -33363,36 +33158,94 @@
 | ["fillfactor=70","toast.autovacuum_enabled=false"]
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| app
-: string
-| order_totals
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
 < result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
 < column "source_schema" "NAME"
 < column "source_table" "NAME"
 < column "column_name" "NAME"
 < row
+: string
+| app
+: string
+| customer_names
+: string
+| app
+: string
+| customer
+: string
+| id
+< row
+: string
+| app
+: string
+| customer_names
+: string
+| app
+: string
+| customer
+: string
+| name
+< row
+: string
+| app
+: string
+| happy_customer
+: string
+| app
+: string
+| customer
+: string
+| id
+< row
+: string
+| app
+: string
+| happy_customer
+: string
+| app
+: string
+| customer
+: string
+| mood
+< row
+: string
+| app
+: string
+| happy_customer
+: string
+| app
+: string
+| customer
+: string
+| name
+< row
+: string
+| app
+: string
+| happy_customer
 : string
 | app
 : string
@@ -33403,9 +33256,112 @@
 : string
 | app
 : string
+| happy_customer
+: string
+| app
+: string
 | orders
 : string
 | total
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| app
+: string
+| ticket
+: string
+| note
+< row
+: string
+| app
+: string
+| order_totals
+: string
+| app
+: string
+| orders
+: string
+| customer_id
+< row
+: string
+| app
+: string
+| order_totals
+: string
+| app
+: string
+| orders
+: string
+| total
+< row
+: string
+| app
+: string
+| owner's view
+: string
+| app
+: string
+| customer
+: string
+| id
+< row
+: string
+| app
+: string
+| view_on_view
+: string
+| app
+: string
+| happy_customer
+: string
+| name
+< row
+: string
+| public
+: string
+| a_count
+: string
+| public
+: string
+| z_source
+: string
+|
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| id
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| n
 > query
 |
 | select
@@ -52789,58 +52745,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| mig
-: string
-| v
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| mig
-: string
-| t
-: string
-| id
-< row
-: string
-| mig
-: string
-| t
-: string
-| n
-< row
-: string
-| mig
-: string
-| t
-: string
-| v
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -52925,32 +52829,31 @@
 | []
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| mig
-: string
-| mv
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
 < result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
 < column "source_schema" "NAME"
 < column "source_table" "NAME"
 < column "column_name" "NAME"
@@ -52958,10 +52861,51 @@
 : string
 | mig
 : string
+| mv
+: string
+| mig
+: string
 | t
 : string
 | id
 < row
+: string
+| mig
+: string
+| mv
+: string
+| mig
+: string
+| t
+: string
+| v
+< row
+: string
+| mig
+: string
+| v
+: string
+| mig
+: string
+| t
+: string
+| id
+< row
+: string
+| mig
+: string
+| v
+: string
+| mig
+: string
+| t
+: string
+| n
+< row
+: string
+| mig
+: string
+| v
 : string
 | mig
 : string
@@ -55692,51 +55636,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| mig
-: string
-| v
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| mig
-: string
-| t
-: string
-| id
-< row
-: string
-| mig
-: string
-| t
-: string
-| v
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -55820,32 +55719,31 @@
 | []
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| mig
-: string
-| mv
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
 < result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
 < column "source_schema" "NAME"
 < column "source_table" "NAME"
 < column "column_name" "NAME"
@@ -55853,9 +55751,35 @@
 : string
 | mig
 : string
+| mv
+: string
+| mig
+: string
 | t
 : string
 | id
+< row
+: string
+| mig
+: string
+| v
+: string
+| mig
+: string
+| t
+: string
+| id
+< row
+: string
+| mig
+: string
+| v
+: string
+| mig
+: string
+| t
+: string
+| v
 > query
 |
 | select
@@ -59319,51 +59243,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| mig
-: string
-| v
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| mig
-: string
-| t
-: string
-| id
-< row
-: string
-| mig
-: string
-| t
-: string
-| v
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -59447,32 +59326,31 @@
 | []
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| mig
-: string
-| mv
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
 < result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
 < column "source_schema" "NAME"
 < column "source_table" "NAME"
 < column "column_name" "NAME"
@@ -59480,9 +59358,35 @@
 : string
 | mig
 : string
+| mv
+: string
+| mig
+: string
 | t
 : string
 | id
+< row
+: string
+| mig
+: string
+| v
+: string
+| mig
+: string
+| t
+: string
+| id
+< row
+: string
+| mig
+: string
+| v
+: string
+| mig
+: string
+| t
+: string
+| v
 > query
 |
 | select
@@ -62315,58 +62219,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| mig
-: string
-| v
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| mig
-: string
-| t
-: string
-| id
-< row
-: string
-| mig
-: string
-| t
-: string
-| n
-< row
-: string
-| mig
-: string
-| t
-: string
-| v
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -62451,32 +62303,31 @@
 | []
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| mig
-: string
-| mv
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
 < result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
 < column "source_schema" "NAME"
 < column "source_table" "NAME"
 < column "column_name" "NAME"
@@ -62484,10 +62335,51 @@
 : string
 | mig
 : string
+| mv
+: string
+| mig
+: string
 | t
 : string
 | id
 < row
+: string
+| mig
+: string
+| mv
+: string
+| mig
+: string
+| t
+: string
+| v
+< row
+: string
+| mig
+: string
+| v
+: string
+| mig
+: string
+| t
+: string
+| id
+< row
+: string
+| mig
+: string
+| v
+: string
+| mig
+: string
+| t
+: string
+| n
+< row
+: string
+| mig
+: string
+| v
 : string
 | mig
 : string
@@ -64900,51 +64792,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| r13
-: string
-| top_docs
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| r13
-: string
-| docs
-: string
-| id
-< row
-: string
-| r13
-: string
-| docs
-: string
-| n
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -65014,6 +64861,58 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+> query
+|
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
+< result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| id
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| n
 > query
 |
 | select
@@ -66645,51 +66544,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| r13
-: string
-| top_docs
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| r13
-: string
-| docs
-: string
-| id
-< row
-: string
-| r13
-: string
-| docs
-: string
-| n
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -66759,6 +66613,58 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+> query
+|
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
+< result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| id
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| n
 > query
 |
 | select
@@ -68431,51 +68337,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| r13
-: string
-| top_docs
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| r13
-: string
-| docs
-: string
-| id
-< row
-: string
-| r13
-: string
-| docs
-: string
-| n
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -68545,6 +68406,58 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+> query
+|
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
+< result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| id
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| n
 > query
 |
 | select
@@ -70199,51 +70112,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| r13
-: string
-| top_docs
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| r13
-: string
-| docs
-: string
-| id
-< row
-: string
-| r13
-: string
-| docs
-: string
-| n
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -70313,6 +70181,58 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+> query
+|
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
+< result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| id
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| n
 > query
 |
 | select
@@ -71976,51 +71896,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| r13
-: string
-| top_docs
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| r13
-: string
-| docs
-: string
-| id
-< row
-: string
-| r13
-: string
-| docs
-: string
-| n
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -72090,6 +71965,58 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+> query
+|
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
+< result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| id
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| n
 > query
 |
 | select
@@ -73757,51 +73684,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| r13
-: string
-| top_docs
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| r13
-: string
-| docs
-: string
-| id
-< row
-: string
-| r13
-: string
-| docs
-: string
-| n
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -73871,6 +73753,58 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+> query
+|
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
+< result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| id
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| n
 > query
 |
 | select
@@ -75547,51 +75481,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| r13
-: string
-| top_docs
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| r13
-: string
-| docs
-: string
-| id
-< row
-: string
-| r13
-: string
-| docs
-: string
-| n
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -75661,6 +75550,58 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+> query
+|
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
+< result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| id
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| n
 > query
 |
 | select
@@ -77378,51 +77319,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| r13
-: string
-| top_docs
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| r13
-: string
-| docs
-: string
-| id
-< row
-: string
-| r13
-: string
-| docs
-: string
-| n
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -77492,6 +77388,58 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+> query
+|
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
+< result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| id
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| n
 > query
 |
 | select
@@ -79191,51 +79139,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| r13
-: string
-| top_docs
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| r13
-: string
-| docs
-: string
-| id
-< row
-: string
-| r13
-: string
-| docs
-: string
-| n
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -79305,6 +79208,58 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+> query
+|
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
+< result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| id
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| n
 > query
 |
 | select
@@ -81013,51 +80968,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 			source_table.relname as source_table,
-| 			COALESCE(pg_attribute.attname, '') as column_name
-| 		FROM pg_depend
-| 			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-| 			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-| 			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-| 			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-| 				AND pg_depend.refobjsubid = pg_attribute.attnum
-| 				AND pg_attribute.attnum > 0
-| 			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 		WHERE
-| 			dependency_ns.nspname = $1
-| 			AND dependency_view.relname = $2
-| 			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-| 			AND source_table.oid <> dependency_view.oid
-| 			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 			AND pg_rewrite.ev_type = '1'
-| 		ORDER BY 1,2,3;
-| 	
-: string
-| r13
-: string
-| top_docs
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| r13
-: string
-| docs
-: string
-| id
-< row
-: string
-| r13
-: string
-| docs
-: string
-| n
-> query
-|
 | 		WITH rule_data AS (
 | 			SELECT
 | 				n.nspname AS schema_name,
@@ -81127,6 +81037,58 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+> query
+|
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	COALESCE(pg_attribute.attname, '') as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 		AND pg_attribute.attnum > 0
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+| 	AND source_table.oid <> dependency_view.oid
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND dependency_ns.nspname NOT LIKE 'pg_temp%'
+| 	AND dependency_ns.nspname NOT LIKE 'pg_toast%'
+| ORDER BY 1,2,3,4,5;
+< result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| id
+< row
+: string
+| r13
+: string
+| top_docs
+: string
+| r13
+: string
+| docs
+: string
+| n
 > query
 |
 | select

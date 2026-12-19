@@ -454,58 +454,6 @@
 : null
 > query
 |
-| 		SELECT source_ns.nspname as source_schema,
-| 	  		source_table.relname as source_table,
-| 	  		pg_attribute.attname as column_name
-| 	  	FROM pg_depend 
-| 	  		JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid 
-| 	  		JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid 
-| 	  		JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid 
-| 	  		JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid 
-| 	  		    AND pg_depend.refobjsubid = pg_attribute.attnum 
-| 	  		JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-| 	  		JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-| 	  	WHERE 
-| 	  		dependency_ns.nspname = $1
-| 	  		AND dependency_view.relname = $2
-| 	  		AND pg_attribute.attnum > 0
-| 	  		-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-| 	  		AND pg_rewrite.ev_type = '1'
-| 	  	ORDER BY 1,2,3;
-| 	
-: string
-| app's
-: string
-| owner's_view
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| app's
-: string
-| t
-: string
-| id
-> query ^
-: string
-| app's
-: string
-| pg_indexes
-< result
-< column "source_schema" "NAME"
-< column "source_table" "NAME"
-< column "column_name" "NAME"
-< row
-: string
-| app's
-: string
-| t
-: string
-| id
-> query
-|
 | SELECT m.schemaname, m.matviewname, m.definition, obj_description(c.oid, 'pg_class')
 | FROM pg_catalog.pg_matviews m
 | LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
@@ -517,6 +465,54 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+> query
+|
+| SELECT dependency_ns.nspname as view_schema,
+| 	dependency_view.relname as view_name,
+| 	source_ns.nspname as source_schema,
+| 	source_table.relname as source_table,
+| 	pg_attribute.attname as column_name
+| FROM pg_depend
+| 	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+| 	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+| 	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+| 	JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+| 		AND pg_depend.refobjsubid = pg_attribute.attnum
+| 	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| WHERE pg_attribute.attnum > 0
+| 	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	AND pg_rewrite.ev_type = '1'
+| 	AND dependency_ns.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ORDER BY 1,2,3,4,5;
+< result
+< column "view_schema" "NAME"
+< column "view_name" "NAME"
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| app's
+: string
+| owner's_view
+: string
+| app's
+: string
+| t
+: string
+| id
+< row
+: string
+| app's
+: string
+| pg_indexes
+: string
+| app's
+: string
+| t
+: string
+| id
 > query
 |
 | select n.nspname as function_schema,

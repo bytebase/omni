@@ -185,6 +185,14 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get materialized views from database %q: %w", d.databaseName, err)
 	}
+	// A database with no view sends no query.
+	var viewDependencies map[tableKey][]*metadatapb.DependencyColumn
+	if len(viewMap) > 0 || len(materializedViewMap) > 0 {
+		viewDependencies, err = getAllViewDependencies(txn)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get view dependencies from database %q: %w", d.databaseName, err)
+		}
+	}
 	functionMap, err := getFunctions(txn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get functions from database %q: %w", d.databaseName, err)
@@ -229,6 +237,12 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			if isAtLeastPG10 {
 				table.Partitions = warpTablePartitions(tablePartitionMap, schemaName, table.Name)
 			}
+		}
+		for _, view := range viewMap[schemaName] {
+			view.DependencyColumns = viewDependencies[tableKey{Schema: schemaName, Table: view.Name}]
+		}
+		for _, matview := range materializedViewMap[schemaName] {
+			matview.DependencyColumns = viewDependencies[tableKey{Schema: schemaName, Table: matview.Name}]
 		}
 		databaseMetadata.Schemas = append(databaseMetadata.Schemas, &metadatapb.SchemaMetadata{
 			Name:              schemaName,
@@ -977,16 +991,6 @@ func getMaterializedViews(txn *sql.Tx, indexMap map[tableKey][]*metadatapb.Index
 		return nil, err
 	}
 
-	for schemaName, list := range matviewMap {
-		for _, matview := range list {
-			dependencies, err := getViewDependencies(txn, schemaName, matview.Name)
-			if err != nil {
-				return nil, fmt.Errorf("failed to get materialized view %q dependencies: %w", matview.Name, err)
-			}
-			matview.DependencyColumns = dependencies
-		}
-	}
-
 	return matviewMap, nil
 }
 
@@ -1033,60 +1037,54 @@ func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata) 
 		return nil, err
 	}
 
-	for schemaName, list := range viewMap {
-		for _, view := range list {
-			dependencies, err := getViewDependencies(txn, schemaName, view.Name)
-			if err != nil {
-				return nil, fmt.Errorf("failed to get view %q dependencies: %w", view.Name, err)
-			}
-			view.DependencyColumns = dependencies
-		}
-	}
-
 	return viewMap, nil
 }
 
-// getViewDependencies gets the dependencies of a view.
-func getViewDependencies(txn *sql.Tx, schemaName, viewName string) ([]*metadatapb.DependencyColumn, error) {
-	var result []*metadatapb.DependencyColumn
+// listViewDependencyQuery reads the columns every view and materialized view
+// depends on.
+var listViewDependencyQuery = `
+SELECT dependency_ns.nspname as view_schema,
+	dependency_view.relname as view_name,
+	source_ns.nspname as source_schema,
+	source_table.relname as source_table,
+	pg_attribute.attname as column_name
+FROM pg_depend
+	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+	JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+		AND pg_depend.refobjsubid = pg_attribute.attnum
+	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+WHERE pg_attribute.attnum > 0
+	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+	AND pg_rewrite.ev_type = '1'` + fmt.Sprintf(`
+	AND dependency_ns.nspname NOT IN (%s)
+ORDER BY 1,2,3,4,5;`, crrawanalysis.SystemSchemaWhereClause)
 
-	query := `
-		SELECT source_ns.nspname as source_schema,
-	  		source_table.relname as source_table,
-	  		pg_attribute.attname as column_name
-	  	FROM pg_depend 
-	  		JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid 
-	  		JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid 
-	  		JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid 
-	  		JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid 
-	  		    AND pg_depend.refobjsubid = pg_attribute.attnum 
-	  		JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-	  		JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-	  	WHERE 
-	  		dependency_ns.nspname = $1
-	  		AND dependency_view.relname = $2
-	  		AND pg_attribute.attnum > 0
-	  		-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-	  		AND pg_rewrite.ev_type = '1'
-	  	ORDER BY 1,2,3;
-	`
-
-	rows, err := txn.Query(query, schemaName, viewName)
+// getAllViewDependencies gets the dependencies of every view and materialized
+// view of a database in a single query.
+func getAllViewDependencies(txn *sql.Tx) (map[tableKey][]*metadatapb.DependencyColumn, error) {
+	dependenciesMap := make(map[tableKey][]*metadatapb.DependencyColumn)
+	rows, err := txn.Query(listViewDependencyQuery)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
+
 	for rows.Next() {
+		var schemaName, viewName string
 		dependencyColumn := &metadatapb.DependencyColumn{}
-		if err := rows.Scan(&dependencyColumn.Schema, &dependencyColumn.Table, &dependencyColumn.Column); err != nil {
+		if err := rows.Scan(&schemaName, &viewName, &dependencyColumn.Schema, &dependencyColumn.Table, &dependencyColumn.Column); err != nil {
 			return nil, err
 		}
-		result = append(result, dependencyColumn)
+		key := tableKey{Schema: schemaName, Table: viewName}
+		dependenciesMap[key] = append(dependenciesMap[key], dependencyColumn)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	return result, nil
+	return dependenciesMap, nil
 }
 
 // getExtensions gets all extensions of a database.

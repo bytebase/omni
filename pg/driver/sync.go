@@ -5,8 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"maps"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -163,6 +161,14 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get materialized views from database %q: %w", d.databaseName, err)
 	}
+	// A database with no view sends no query.
+	var viewDependencies map[tableKey][]*metadatapb.DependencyColumn
+	if len(viewMap) > 0 || len(materializedViewMap) > 0 {
+		viewDependencies, err = getAllViewDependencies(txn)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get view dependencies from database %q: %w", d.databaseName, err)
+		}
+	}
 	functionDependencyTables, err := getFunctionDependencyTables(txn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get function dependency tables from database %q: %w", d.databaseName, err)
@@ -235,11 +241,15 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			key := tableKey{Schema: schemaName, Table: table.Name}
 			table.Rules = ruleMap[key]
 		}
-		// Add rules to views
+		// Add rules and dependencies to views
 		views := viewMap[schemaName]
 		for _, view := range views {
 			key := tableKey{Schema: schemaName, Table: view.Name}
 			view.Rules = ruleMap[key]
+			view.DependencyColumns = viewDependencies[key]
+		}
+		for _, matview := range materializedViewMap[schemaName] {
+			matview.DependencyColumns = viewDependencies[tableKey{Schema: schemaName, Table: matview.Name}]
 		}
 		databaseMetadata.Schemas = append(databaseMetadata.Schemas, &metadatapb.SchemaMetadata{
 			Name:              schemaName,
@@ -1467,19 +1477,6 @@ func getMaterializedViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.Colu
 		return nil, nil, err
 	}
 
-	// In schema order, so that the server is asked the same questions in the
-	// same order every run.
-	for _, schemaName := range slices.Sorted(maps.Keys(matviewMap)) {
-		list := matviewMap[schemaName]
-		for _, matview := range list {
-			dependencies, err := getViewDependencies(txn, schemaName, matview.Name)
-			if err != nil {
-				return nil, nil, fmt.Errorf("failed to get materialized view %q dependencies: %w", matview.Name, err)
-			}
-			matview.DependencyColumns = dependencies
-		}
-	}
-
 	return matviewMap, materializedViewOidMap, nil
 }
 
@@ -1542,68 +1539,60 @@ func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, 
 		return nil, nil, err
 	}
 
-	// In schema order, so that the server is asked the same questions in the
-	// same order every run.
-	for _, schemaName := range slices.Sorted(maps.Keys(viewMap)) {
-		list := viewMap[schemaName]
-		for _, view := range list {
-			dependencies, err := getViewDependencies(txn, schemaName, view.Name)
-			if err != nil {
-				return nil, nil, fmt.Errorf("failed to get view %q dependencies: %w", view.Name, err)
-			}
-			view.DependencyColumns = dependencies
-		}
-	}
-
 	return viewMap, viewOidMap, nil
 }
 
-// getViewDependencies gets the dependencies of a view.
-func getViewDependencies(txn *sql.Tx, schemaName, viewName string) ([]*metadatapb.DependencyColumn, error) {
-	var result []*metadatapb.DependencyColumn
+// listViewDependencyQuery reads what every view and materialized view depends
+// on: a column it reads, or a relation as a whole where it reads no column of
+// it (SELECT count(*) FROM t), which has an empty column name. The view's own
+// rule depends on the view, which is left out.
+var listViewDependencyQuery = `
+SELECT dependency_ns.nspname as view_schema,
+	dependency_view.relname as view_name,
+	source_ns.nspname as source_schema,
+	source_table.relname as source_table,
+	COALESCE(pg_attribute.attname, '') as column_name
+FROM pg_depend
+	JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
+	JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
+	JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
+	LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
+		AND pg_depend.refobjsubid = pg_attribute.attnum
+		AND pg_attribute.attnum > 0
+	JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+	JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+WHERE (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
+	AND source_table.oid <> dependency_view.oid
+	-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+	AND pg_rewrite.ev_type = '1'` + fmt.Sprintf(`
+	AND dependency_ns.nspname NOT IN (%s)
+	AND dependency_ns.nspname NOT LIKE 'pg_temp%%'
+	AND dependency_ns.nspname NOT LIKE 'pg_toast%%'
+ORDER BY 1,2,3,4,5;`, pganalysis.SystemSchemaWhereClause)
 
-	// A view depends on a column it reads, and on a relation as a whole where
-	// it reads no column of it (SELECT count(*) FROM t); the latter has an
-	// empty Column. The view's own rule depends on the view, which is left out.
-	const query = `
-		SELECT source_ns.nspname as source_schema,
-			source_table.relname as source_table,
-			COALESCE(pg_attribute.attname, '') as column_name
-		FROM pg_depend
-			JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid
-			JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid
-			JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid
-			LEFT JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid
-				AND pg_depend.refobjsubid = pg_attribute.attnum
-				AND pg_attribute.attnum > 0
-			JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
-			JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
-		WHERE
-			dependency_ns.nspname = $1
-			AND dependency_view.relname = $2
-			AND (pg_depend.refobjsubid = 0 OR pg_attribute.attnum IS NOT NULL)
-			AND source_table.oid <> dependency_view.oid
-			-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
-			AND pg_rewrite.ev_type = '1'
-		ORDER BY 1,2,3;
-	`
-
-	rows, err := txn.Query(query, schemaName, viewName)
+// getAllViewDependencies gets the dependencies of every view and materialized
+// view of a database in a single query.
+func getAllViewDependencies(txn *sql.Tx) (map[tableKey][]*metadatapb.DependencyColumn, error) {
+	dependenciesMap := make(map[tableKey][]*metadatapb.DependencyColumn)
+	rows, err := txn.Query(listViewDependencyQuery)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
+
 	for rows.Next() {
+		var schemaName, viewName string
 		dependencyColumn := &metadatapb.DependencyColumn{}
-		if err := rows.Scan(&dependencyColumn.Schema, &dependencyColumn.Table, &dependencyColumn.Column); err != nil {
+		if err := rows.Scan(&schemaName, &viewName, &dependencyColumn.Schema, &dependencyColumn.Table, &dependencyColumn.Column); err != nil {
 			return nil, err
 		}
-		result = append(result, dependencyColumn)
+		key := tableKey{Schema: schemaName, Table: viewName}
+		dependenciesMap[key] = append(dependenciesMap[key], dependencyColumn)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	return result, nil
+	return dependenciesMap, nil
 }
 
 // getRules gets all rules for tables and views in a database.
