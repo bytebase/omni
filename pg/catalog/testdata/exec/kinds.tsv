@@ -1,0 +1,29 @@
+# The representatives of each kind family, which the kind mutation swaps a
+# marker's object for. A parent has children, so a template's [ONLY] matters.
+# An object may represent two families (a composite type is a relation and a
+# type); its marker is then swapped for the representatives of both.
+# columns: family, object, label, parent, releases
+relation	rel.t_plain	table		12+
+relation	rel.t_partitioned	partitioned table	parent	12+
+relation	rel.t_partition	partition		12+
+relation	rel.t_inh_parent	inheritance parent	parent	12+
+relation	rel.t_inh_child	inheritance child		12+
+relation	rel.t_typed	typed table		12+
+relation	rel.v_plain	view		12+
+relation	rel.mv_plain	materialized view		12+
+relation	rel.seq_plain	sequence		12+
+relation	rel.i_plain	index		12+
+relation	rel.pi_plain	partitioned index		12+
+relation	rel.ft_plain	foreign table		12+
+relation	ty.ty_comp	composite type		12+
+type	ty.ty_comp	composite type		12+
+type	ty.e_plain	enum		12+
+type	ty.d_int	domain		12+
+type	ty.r_plain	range		12+
+type	ty.r_plain_multirange	multirange		14+
+type	ty.b_plain	base type		12+
+type	ty.t_rowtype	a table's row type		12+
+routine	fn.f_plain	function		12+
+routine	fn.p_plain	procedure		12+
+routine	fn.agg_plain	aggregate		12+
+routine	fn.w_plain	window function		12+

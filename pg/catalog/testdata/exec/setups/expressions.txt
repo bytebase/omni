@@ -1,0 +1,56 @@
+# expressions: what each setup changed from the baseline before its cases ran, on each release. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: ALTER TABLE rel.t_plain ADD COLUMN g integer GENERATED ALWAYS AS (a) STORED
+-- 17 18
+changes: 5 rows
++ pg_attrdef  default value for rel.t_plain.g
+      adbin refs = type integer
+      adbin_text = a
+      adnum = 3
+      adrelid = table rel.t_plain
++ pg_attribute  table rel.t_plain column g
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = s
+      atthasdef = true
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = g
+      attndims = 0
+      attnotnull = false
+      attnum = 3
+      attoptions = ∅
+      attrelid = table rel.t_plain
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
+~ pg_class  table rel.t_plain
+      relnatts: 2 → 3
+      rewritten
++ pg_depend  default value for rel.t_plain.g → table column rel.t_plain.a (n)
+      deptype = n
+      object = default value for rel.t_plain.g
+      referenced = table column rel.t_plain.a
++ pg_depend  default value for rel.t_plain.g → table column rel.t_plain.g (i)
+      deptype = i
+      object = default value for rel.t_plain.g
+      referenced = table column rel.t_plain.g
+
+== setup
+   setup: SET search_path = fn, public
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = rel, public
+-- 12 13 14 15 16 17 18
+changes: none

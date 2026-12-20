@@ -1,0 +1,3901 @@
+# comment: what each release did with each case. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== atidx.reset_options
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.i_plain ALTER COLUMN a RESET (n_distinct)
+result: ok
+changes: 1 rows
+~ pg_attribute  index rel.i_plain column a
+      attoptions: {n_distinct=100} → ∅
+
+== atidx.reset_options.not_index
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.t_plain ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not an index
+changes: none
+
+== atidx.reset_options.unset
+-- 12
+   ALTER INDEX rel.i_plain ALTER COLUMN a RESET (n_distinct)
+result: ok
+changes: none
+-- 13 14
+   ALTER INDEX rel.i_plain ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "i_plain" is not a table, materialized view, or foreign table
+changes: none
+-- 15 16 17 18
+   ALTER INDEX rel.i_plain ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action ALTER COLUMN ... RESET cannot be performed on relation "i_plain"
+detail: This operation is not supported for indexes.
+changes: none
+
+== atidx.reset_options/clauses_on
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX IF EXISTS rel.i_plain ALTER COLUMN a RESET (n_distinct)
+result: ok
+changes: 1 rows
+~ pg_attribute  index rel.i_plain column a
+      attoptions: {n_distinct=100} → ∅
+
+== atidx.reset_options/kind:rel.i_plain=rel.ft_plain
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.ft_plain ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ft_plain" is not an index
+changes: none
+
+== atidx.reset_options/kind:rel.i_plain=rel.mv_plain
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.mv_plain ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "mv_plain" is not an index
+changes: none
+
+== atidx.reset_options/kind:rel.i_plain=rel.pi_plain
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.pi_plain ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "pi_plain" is not a table, materialized view, index, or foreign table
+changes: none
+
+== atidx.reset_options/kind:rel.i_plain=rel.seq_plain
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.seq_plain ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "seq_plain" is not an index
+changes: none
+
+== atidx.reset_options/kind:rel.i_plain=rel.t_inh_child
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.t_inh_child ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_child" is not an index
+changes: none
+
+== atidx.reset_options/kind:rel.i_plain=rel.t_inh_parent
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.t_inh_parent ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_parent" is not an index
+changes: none
+
+== atidx.reset_options/kind:rel.i_plain=rel.t_partition
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.t_partition ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partition" is not an index
+changes: none
+
+== atidx.reset_options/kind:rel.i_plain=rel.t_partitioned
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.t_partitioned ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partitioned" is not an index
+changes: none
+
+== atidx.reset_options/kind:rel.i_plain=rel.t_plain
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.t_plain ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not an index
+changes: none
+
+== atidx.reset_options/kind:rel.i_plain=rel.t_typed
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.t_typed ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_typed" is not an index
+changes: none
+
+== atidx.reset_options/kind:rel.i_plain=rel.v_plain
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.v_plain ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "v_plain" is not an index
+changes: none
+
+== atidx.reset_options/kind:rel.i_plain=ty.ty_comp
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX ty.ty_comp ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is not an index
+changes: none
+
+== atidx.reset_options/missing:rel.i_plain
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.missing ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== atidx.reset_options/missing:rel.i_plain+if_exists
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX IF EXISTS rel.missing ALTER COLUMN a RESET (n_distinct)
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== atidx.reset_options/missing:rel.i_plain.a
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.i_plain ALTER COLUMN missing RESET (n_distinct)
+result: ERROR 42703
+site: ATExecSetOptions (tablecmds.c)
+message: column "missing" of relation "i_plain" does not exist
+changes: none
+
+== atidx.reset_options/missing:rel.i_plain.a+if_exists
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX IF EXISTS rel.i_plain ALTER COLUMN missing RESET (n_distinct)
+result: ERROR 42703
+site: ATExecSetOptions (tablecmds.c)
+message: column "missing" of relation "i_plain" does not exist
+changes: none
+
+== atidx.reset_options/missing_schema:rel.i_plain
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX no_such_schema.i_plain ALTER COLUMN a RESET (n_distinct)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== atidx.reset_options/missing_schema:rel.i_plain+if_exists
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX IF EXISTS no_such_schema.i_plain ALTER COLUMN a RESET (n_distinct)
+result: ok
+notice: 00000 relation "i_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== atidx.reset_options/nameres:rel.i_plain=catalog_pg_class
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   setup: SET search_path = nameres
+   ALTER INDEX pg_class ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== atidx.reset_options/nameres:rel.i_plain=cross_database
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   setup: SET search_path = rel
+   ALTER INDEX ddl_other_db.rel.i_plain ALTER COLUMN a RESET (n_distinct)
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.i_plain"
+changes: none
+
+== atidx.reset_options/nameres:rel.i_plain=found
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   setup: SET search_path = rel
+   ALTER INDEX i_plain ALTER COLUMN a RESET (n_distinct)
+result: ok
+changes: 1 rows
+~ pg_attribute  index rel.i_plain column a
+      attoptions: {n_distinct=100} → ∅
+
+== atidx.reset_options/nameres:rel.i_plain=not_found
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   setup: SET search_path = public
+   ALTER INDEX i_plain ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "i_plain" does not exist
+changes: none
+
+== atidx.reset_options/system:rel.i_plain.a=ctid
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX rel.i_plain ALTER COLUMN ctid RESET (n_distinct)
+result: ERROR 42703
+site: ATExecSetOptions (tablecmds.c)
+message: column "ctid" of relation "i_plain" does not exist
+changes: none
+
+== atidx.reset_options/system:rel.i_plain=pg_catalog.pg_class
+-- 12
+   setup: ALTER INDEX rel.i_plain ALTER COLUMN a SET (n_distinct = 100)
+   ALTER INDEX pg_catalog.pg_class ALTER COLUMN a RESET (n_distinct)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== cmt.access_method
+-- 12 13 14 15 16 17 18
+   COMMENT ON ACCESS METHOD am_op_plain IS 'an access method'
+result: ok
+changes: 1 rows
++ pg_description  access method am_op_plain
+      description = an access method
+      object = access method am_op_plain
+
+== cmt.access_method.table
+-- 12 13 14 15 16 17 18
+   COMMENT ON ACCESS METHOD tam_heap2 IS 'a table access method'
+result: ok
+changes: 1 rows
++ pg_description  access method tam_heap2
+      description = a table access method
+      object = access method tam_heap2
+
+== cmt.access_method/missing:am_op_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON ACCESS METHOD missing IS 'an access method'
+result: ERROR 42704
+site: get_am_type_oid (amcmds.c)
+message: access method "missing" does not exist
+changes: none
+
+== cmt.aggregate
+-- 12 13 14 15 16 17 18
+   COMMENT ON AGGREGATE fn.agg_plain(integer) IS 'an aggregate'
+result: ok
+changes: 1 rows
++ pg_description  aggregate fn.agg_plain(integer)
+      description = an aggregate
+      object = aggregate fn.agg_plain(integer)
+
+== cmt.aggregate.missing
+-- 12 13 14 15 16 17 18
+   COMMENT ON AGGREGATE fn.no_such_aggregate(integer) IS 'an aggregate'
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: aggregate fn.no_such_aggregate(integer) does not exist
+changes: none
+
+== cmt.aggregate.not_aggregate
+-- 12 13 14 15 16 17 18
+   COMMENT ON AGGREGATE fn.f_plain(integer) IS 'an aggregate'
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: function fn.f_plain(integer) is not an aggregate
+changes: none
+
+== cmt.aggregate.procedure
+-- 12 13 14 15 16 17 18
+   COMMENT ON AGGREGATE fn.p_plain(integer) IS 'an aggregate'
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: function fn.p_plain(integer) is not an aggregate
+changes: none
+
+== cmt.aggregate.star_missing
+-- 12 13 14 15 16 17 18
+   COMMENT ON AGGREGATE fn.agg_plain(*) IS 'an aggregate'
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: aggregate fn.agg_plain(*) does not exist
+changes: none
+
+== cmt.cast
+-- 12 13 14 15 16 17 18
+   COMMENT ON CAST (pub.b_pm_cast AS bigint) IS 'a cast'
+result: ok
+changes: 1 rows
++ pg_description  cast (pub.b_pm_cast AS bigint)
+      description = a cast
+      object = cast (pub.b_pm_cast AS bigint)
+
+== cmt.cast.missing
+-- 12
+   COMMENT ON CAST (pub.b_pm_cast AS integer) IS 'a cast'
+result: ERROR 42704
+site: get_cast_oid (functioncmds.c)
+message: cast from type pub.b_pm_cast to type integer does not exist
+changes: none
+-- 13 14 15 16 17 18
+   COMMENT ON CAST (pub.b_pm_cast AS integer) IS 'a cast'
+result: ERROR 42704
+site: get_cast_oid (lsyscache.c)
+message: cast from type pub.b_pm_cast to type integer does not exist
+changes: none
+
+== cmt.cast.missing_type
+-- 12 13 14 15 16 17 18
+   COMMENT ON CAST (no_such_type AS bigint) IS 'a cast'
+result: ERROR 42704
+site: LookupTypeNameOid (parse_type.c)
+message: type "no_such_type" does not exist
+changes: none
+
+== cmt.collation
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLLATION ts.coll_plain IS 'a collation'
+result: ok
+changes: 1 rows
++ pg_description  collation ts.coll_plain
+      description = a collation
+      object = collation ts.coll_plain
+
+== cmt.collation.too_many_dots
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLLATION ddl_other_db.ts.x.coll_plain IS 'a collation'
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): ddl_other_db.ts.x.coll_plain
+changes: none
+
+== cmt.collation/missing:ts.coll_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLLATION ts.missing IS 'a collation'
+result: ERROR 42704
+site: get_collation_oid (namespace.c)
+message: collation "ts.missing" for encoding "UTF8" does not exist
+changes: none
+
+== cmt.collation/missing_schema:ts.coll_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLLATION no_such_schema.coll_plain IS 'a collation'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.collation/nameres:ts.coll_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   COMMENT ON COLLATION ddl_other_db.ts.coll_plain IS 'a collation'
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.coll_plain
+changes: none
+
+== cmt.collation/nameres:ts.coll_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   COMMENT ON COLLATION coll_plain IS 'a collation'
+result: ok
+changes: 1 rows
++ pg_description  collation ts.coll_plain
+      description = a collation
+      object = collation ts.coll_plain
+
+== cmt.collation/nameres:ts.coll_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON COLLATION coll_plain IS 'a collation'
+result: ERROR 42704
+site: get_collation_oid (namespace.c)
+message: collation "coll_plain" for encoding "UTF8" does not exist
+changes: none
+
+== cmt.column
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column.index
+-- 12 13 14
+   COMMENT ON COLUMN rel.i_plain.a IS 'a column'
+result: ERROR 42809
+site: CommentObject (comment.c)
+message: "i_plain" is not a table, view, materialized view, composite type, or foreign table
+changes: none
+-- 15 16 17 18
+   COMMENT ON COLUMN rel.i_plain.a IS 'a column'
+result: ERROR 42809
+site: CommentObject (comment.c)
+message: cannot set comment on relation "i_plain"
+detail: This operation is not supported for indexes.
+changes: none
+
+== cmt.column.sequence
+-- 12 13 14
+   COMMENT ON COLUMN rel.seq_plain.last_value IS 'a column'
+result: ERROR 42809
+site: CommentObject (comment.c)
+message: "seq_plain" is not a table, view, materialized view, composite type, or foreign table
+changes: none
+-- 15 16 17 18
+   COMMENT ON COLUMN rel.seq_plain.last_value IS 'a column'
+result: ERROR 42809
+site: CommentObject (comment.c)
+message: cannot set comment on relation "seq_plain"
+detail: This operation is not supported for sequences.
+changes: none
+
+== cmt.column.unqualified
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN a IS 'a column'
+result: ERROR 42601
+site: get_object_address_attribute (objectaddress.c)
+message: column name must be qualified
+changes: none
+
+== cmt.column/dependent:rel.t_plain.a:check
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain ADD CONSTRAINT dep_check CHECK (a IS NOT NULL)
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/dependent:rel.t_plain.a:foreign_key
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain ADD CONSTRAINT dep_foreign_key FOREIGN KEY (a) REFERENCES rel.t_fk_target (a)
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/dependent:rel.t_plain.a:generated
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain ADD COLUMN dep_generated text GENERATED ALWAYS AS (a::text) STORED
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/dependent:rel.t_plain.a:index
+-- 12 13 14 15 16 17 18
+   setup: CREATE INDEX dep_index ON rel.t_plain (a)
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/dependent:rel.t_plain.a:owned_sequence
+-- 12 13 14 15 16 17 18
+   setup: CREATE SEQUENCE rel.dep_sequence OWNED BY rel.t_plain.a
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/dependent:rel.t_plain.a:policy
+-- 12 13 14 15 16 17 18
+   setup: CREATE POLICY dep_policy ON rel.t_plain USING (a IS NOT NULL)
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/dependent:rel.t_plain.a:statistics
+-- 12 13 14 15 16 17 18
+   setup: CREATE STATISTICS rel.dep_statistics ON a, b FROM rel.t_plain
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/dependent:rel.t_plain.a:trigger_when
+-- 12 13 14 15 16 17 18
+   setup: CREATE TRIGGER dep_trigger BEFORE UPDATE ON rel.t_plain FOR EACH ROW WHEN (NEW.a IS NOT NULL) EXECUTE FUNCTION fn.f_trigger()
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/dependent:rel.t_plain.a:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW rel.dep_view AS SELECT a FROM rel.t_plain
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/dependent:rel.t_plain:child
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE rel.dep_child () INHERITS (rel.t_plain)
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/dependent:rel.t_plain:foreign_key
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain ADD CONSTRAINT dep_key UNIQUE (a); CREATE TABLE rel.dep_referencing (a integer REFERENCES rel.t_plain (a))
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/dependent:rel.t_plain:publication
+-- 12 13 14 15 16 17 18
+   setup: CREATE PUBLICATION dep_publication FOR TABLE rel.t_plain
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/dependent:rel.t_plain:trigger
+-- 12 13 14 15 16 17 18
+   setup: CREATE TRIGGER dep_trigger BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/dependent:rel.t_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW rel.dep_view AS SELECT * FROM rel.t_plain
+   COMMENT ON COLUMN rel.t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/kind:rel.t_plain=rel.ft_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN rel.ft_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  foreign table column rel.ft_plain.a
+      description = a column
+      object = foreign table column rel.ft_plain.a
+
+== cmt.column/kind:rel.t_plain=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN rel.mv_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  materialized view column rel.mv_plain.a
+      description = a column
+      object = materialized view column rel.mv_plain.a
+
+== cmt.column/kind:rel.t_plain=rel.pi_plain
+-- 12 13 14
+   COMMENT ON COLUMN rel.pi_plain.a IS 'a column'
+result: ERROR 42809
+site: CommentObject (comment.c)
+message: "pi_plain" is not a table, view, materialized view, composite type, or foreign table
+changes: none
+-- 15 16 17 18
+   COMMENT ON COLUMN rel.pi_plain.a IS 'a column'
+result: ERROR 42809
+site: CommentObject (comment.c)
+message: cannot set comment on relation "pi_plain"
+detail: This operation is not supported for partitioned indexes.
+changes: none
+
+== cmt.column/kind:rel.t_plain=rel.seq_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN rel.seq_plain.a IS 'a column'
+result: ERROR 42703
+site: get_object_address_attribute (objectaddress.c)
+message: column "a" of relation "rel.seq_plain" does not exist
+changes: none
+
+== cmt.column/kind:rel.t_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN rel.t_inh_child.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_inh_child.a
+      description = a column
+      object = table column rel.t_inh_child.a
+
+== cmt.column/kind:rel.t_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN rel.t_inh_parent.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_inh_parent.a
+      description = a column
+      object = table column rel.t_inh_parent.a
+
+== cmt.column/kind:rel.t_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN rel.t_partition.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_partition.a
+      description = a column
+      object = table column rel.t_partition.a
+
+== cmt.column/kind:rel.t_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN rel.t_partitioned.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_partitioned.a
+      description = a column
+      object = table column rel.t_partitioned.a
+
+== cmt.column/kind:rel.t_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN rel.t_typed.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_typed.a
+      description = a column
+      object = table column rel.t_typed.a
+
+== cmt.column/kind:rel.t_plain=rel.v_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN rel.v_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  view column rel.v_plain.a
+      description = a column
+      object = view column rel.v_plain.a
+
+== cmt.column/kind:rel.t_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN ty.ty_comp.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  composite type column ty.ty_comp.a
+      description = a column
+      object = composite type column ty.ty_comp.a
+
+== cmt.column/missing:rel.t_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN rel.missing.a IS 'a column'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== cmt.column/missing:rel.t_plain.a
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN rel.t_plain.missing IS 'a column'
+result: ERROR 42703
+site: get_object_address_attribute (objectaddress.c)
+message: column "missing" of relation "rel.t_plain" does not exist
+changes: none
+
+== cmt.column/missing_schema:rel.t_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN no_such_schema.t_plain.a IS 'a column'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.column/nameres:rel.t_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   COMMENT ON COLUMN pg_class.a IS 'a column'
+result: ERROR 42703
+site: get_object_address_attribute (objectaddress.c)
+message: column "a" of relation "pg_class" does not exist
+changes: none
+
+== cmt.column/nameres:rel.t_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON COLUMN ddl_other_db.rel.t_plain.a IS 'a column'
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.t_plain"
+changes: none
+
+== cmt.column/nameres:rel.t_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON COLUMN t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.a
+      description = a column
+      object = table column rel.t_plain.a
+
+== cmt.column/nameres:rel.t_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON COLUMN t_plain.a IS 'a column'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "t_plain" does not exist
+changes: none
+
+== cmt.column/nameres:rel.t_plain=shadowed
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = shadow, rel
+   COMMENT ON COLUMN t_plain.a IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column shadow.t_plain.a
+      description = a column
+      object = table column shadow.t_plain.a
+
+== cmt.column/system:rel.t_plain.a=ctid
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN rel.t_plain.ctid IS 'a column'
+result: ok
+changes: 1 rows
++ pg_description  table column rel.t_plain.ctid
+      description = a column
+      object = table column rel.t_plain.ctid
+
+== cmt.column/system:rel.t_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   COMMENT ON COLUMN pg_catalog.pg_class.a IS 'a column'
+result: ERROR 42703
+site: get_object_address_attribute (objectaddress.c)
+message: column "a" of relation "pg_catalog.pg_class" does not exist
+changes: none
+
+== cmt.constraint
+-- 12 13 14 15 16 17 18
+   COMMENT ON CONSTRAINT ck_a ON rel.t_check IS 'a constraint'
+result: ok
+changes: 1 rows
++ pg_description  table constraint ck_a on rel.t_check
+      description = a constraint
+      object = table constraint ck_a on rel.t_check
+
+== cmt.constraint.not_null
+-- 12 13 14 15 16 17
+   setup: CREATE TABLE rel.t_cmt_not_null (a integer CONSTRAINT nn_cmt_a NOT NULL)
+   COMMENT ON CONSTRAINT nn_cmt_a ON rel.t_cmt_not_null IS 'a not-null constraint'
+result: ERROR 42704
+site: get_relation_constraint_oid (pg_constraint.c)
+message: constraint "nn_cmt_a" for table "t_cmt_not_null" does not exist
+changes: none
+-- 18
+   setup: CREATE TABLE rel.t_cmt_not_null (a integer CONSTRAINT nn_cmt_a NOT NULL)
+   COMMENT ON CONSTRAINT nn_cmt_a ON rel.t_cmt_not_null IS 'a not-null constraint'
+result: ok
+changes: 1 rows
++ pg_description  table constraint nn_cmt_a on rel.t_cmt_not_null
+      description = a not-null constraint
+      object = table constraint nn_cmt_a on rel.t_cmt_not_null
+
+== cmt.constraint.on_composite
+-- 12 13 14 15
+   COMMENT ON CONSTRAINT ck_a ON ty.ty_comp IS 'a constraint'
+result: ERROR 42809
+site: table_openrv_extended (table.c)
+message: "ty_comp" is a composite type
+changes: none
+-- 16
+   COMMENT ON CONSTRAINT ck_a ON ty.ty_comp IS 'a constraint'
+result: ERROR 42809
+site: validate_relation_kind (table.c)
+message: cannot open relation "ty_comp"
+detail: This operation is not supported for composite types.
+changes: none
+-- 17 18
+   COMMENT ON CONSTRAINT ck_a ON ty.ty_comp IS 'a constraint'
+result: ERROR 42809
+site: validate_relation_kind#2 (table.c)
+message: cannot open relation "ty_comp"
+detail: This operation is not supported for composite types.
+changes: none
+
+== cmt.constraint.on_index
+-- 12 13 14 15
+   COMMENT ON CONSTRAINT ck_a ON rel.i_plain IS 'a constraint'
+result: ERROR 42809
+site: table_openrv_extended (table.c)
+message: "i_plain" is an index
+changes: none
+-- 16
+   COMMENT ON CONSTRAINT ck_a ON rel.i_plain IS 'a constraint'
+result: ERROR 42809
+site: validate_relation_kind (table.c)
+message: cannot open relation "i_plain"
+detail: This operation is not supported for indexes.
+changes: none
+-- 17 18
+   COMMENT ON CONSTRAINT ck_a ON rel.i_plain IS 'a constraint'
+result: ERROR 42809
+site: validate_relation_kind#2 (table.c)
+message: cannot open relation "i_plain"
+detail: This operation is not supported for indexes.
+changes: none
+
+== cmt.constraint/dependent:rel.t_check:child
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE rel.dep_child () INHERITS (rel.t_check)
+   COMMENT ON CONSTRAINT ck_a ON rel.t_check IS 'a constraint'
+result: ok
+changes: 1 rows
++ pg_description  table constraint ck_a on rel.t_check
+      description = a constraint
+      object = table constraint ck_a on rel.t_check
+
+== cmt.constraint/dependent:rel.t_check:foreign_key
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_check ADD CONSTRAINT dep_key UNIQUE (a); CREATE TABLE rel.dep_referencing (a integer REFERENCES rel.t_check (a))
+   COMMENT ON CONSTRAINT ck_a ON rel.t_check IS 'a constraint'
+result: ok
+changes: 1 rows
++ pg_description  table constraint ck_a on rel.t_check
+      description = a constraint
+      object = table constraint ck_a on rel.t_check
+
+== cmt.constraint/dependent:rel.t_check:publication
+-- 12 13 14 15 16 17 18
+   setup: CREATE PUBLICATION dep_publication FOR TABLE rel.t_check
+   COMMENT ON CONSTRAINT ck_a ON rel.t_check IS 'a constraint'
+result: ok
+changes: 1 rows
++ pg_description  table constraint ck_a on rel.t_check
+      description = a constraint
+      object = table constraint ck_a on rel.t_check
+
+== cmt.constraint/dependent:rel.t_check:trigger
+-- 12 13 14 15 16 17 18
+   setup: CREATE TRIGGER dep_trigger BEFORE INSERT ON rel.t_check FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()
+   COMMENT ON CONSTRAINT ck_a ON rel.t_check IS 'a constraint'
+result: ok
+changes: 1 rows
++ pg_description  table constraint ck_a on rel.t_check
+      description = a constraint
+      object = table constraint ck_a on rel.t_check
+
+== cmt.constraint/dependent:rel.t_check:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW rel.dep_view AS SELECT * FROM rel.t_check
+   COMMENT ON CONSTRAINT ck_a ON rel.t_check IS 'a constraint'
+result: ok
+changes: 1 rows
++ pg_description  table constraint ck_a on rel.t_check
+      description = a constraint
+      object = table constraint ck_a on rel.t_check
+
+== cmt.constraint/missing:rel.t_check
+-- 12 13 14 15 16 17 18
+   COMMENT ON CONSTRAINT ck_a ON rel.missing IS 'a constraint'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== cmt.constraint/missing:rel.t_check.ck_a
+-- 12 13 14 15 16 17 18
+   COMMENT ON CONSTRAINT missing ON rel.t_check IS 'a constraint'
+result: ERROR 42704
+site: get_relation_constraint_oid (pg_constraint.c)
+message: constraint "missing" for table "t_check" does not exist
+changes: none
+
+== cmt.constraint/missing_schema:rel.t_check
+-- 12 13 14 15 16 17 18
+   COMMENT ON CONSTRAINT ck_a ON no_such_schema.t_check IS 'a constraint'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.constraint/nameres:rel.t_check=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON CONSTRAINT ck_a ON ddl_other_db.rel.t_check IS 'a constraint'
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.t_check"
+changes: none
+
+== cmt.constraint/nameres:rel.t_check=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON CONSTRAINT ck_a ON t_check IS 'a constraint'
+result: ok
+changes: 1 rows
++ pg_description  table constraint ck_a on rel.t_check
+      description = a constraint
+      object = table constraint ck_a on rel.t_check
+
+== cmt.constraint/nameres:rel.t_check=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON CONSTRAINT ck_a ON t_check IS 'a constraint'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "t_check" does not exist
+changes: none
+
+== cmt.conversion
+-- 12 13 14 15 16 17 18
+   COMMENT ON CONVERSION ts.conv_plain IS 'a conversion'
+result: ok
+changes: 1 rows
++ pg_description  conversion ts.conv_plain
+      description = a conversion
+      object = conversion ts.conv_plain
+
+== cmt.conversion/missing:ts.conv_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON CONVERSION ts.missing IS 'a conversion'
+result: ERROR 42704
+site: get_conversion_oid (namespace.c)
+message: conversion "ts.missing" does not exist
+changes: none
+
+== cmt.conversion/missing_schema:ts.conv_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON CONVERSION no_such_schema.conv_plain IS 'a conversion'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.conversion/nameres:ts.conv_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   COMMENT ON CONVERSION ddl_other_db.ts.conv_plain IS 'a conversion'
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.conv_plain
+changes: none
+
+== cmt.conversion/nameres:ts.conv_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   COMMENT ON CONVERSION conv_plain IS 'a conversion'
+result: ok
+changes: 1 rows
++ pg_description  conversion ts.conv_plain
+      description = a conversion
+      object = conversion ts.conv_plain
+
+== cmt.conversion/nameres:ts.conv_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON CONVERSION conv_plain IS 'a conversion'
+result: ERROR 42704
+site: get_conversion_oid (namespace.c)
+message: conversion "conv_plain" does not exist
+changes: none
+
+== cmt.database.missing
+-- 12 13 14 15 16 17 18
+   COMMENT ON DATABASE no_such_database IS 'a database'
+result: ok
+warning: 3D000 database "no_such_database" does not exist
+  site: CommentObject (comment.c)
+changes: none
+
+== cmt.domain
+-- 12 13 14 15 16 17 18
+   COMMENT ON DOMAIN ty.d_int IS 'a domain'
+result: ok
+changes: 1 rows
++ pg_description  type ty.d_int
+      description = a domain
+      object = type ty.d_int
+
+== cmt.domain/dependent:ty.d_int:column
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE ty.dep_table (c ty.d_int)
+   COMMENT ON DOMAIN ty.d_int IS 'a domain'
+result: ok
+changes: 1 rows
++ pg_description  type ty.d_int
+      description = a domain
+      object = type ty.d_int
+
+== cmt.domain/dependent:ty.d_int:domain
+-- 12 13 14 15 16 17 18
+   setup: CREATE DOMAIN ty.dep_domain AS ty.d_int
+   COMMENT ON DOMAIN ty.d_int IS 'a domain'
+result: ok
+changes: 1 rows
++ pg_description  type ty.d_int
+      description = a domain
+      object = type ty.d_int
+
+== cmt.domain/dependent:ty.d_int:function_argument
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION ty.dep_function(x ty.d_int) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+   COMMENT ON DOMAIN ty.d_int IS 'a domain'
+result: ok
+changes: 1 rows
++ pg_description  type ty.d_int
+      description = a domain
+      object = type ty.d_int
+
+== cmt.domain/kind:ty.d_int=ty.b_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON DOMAIN ty.b_plain IS 'a domain'
+result: ERROR 42809
+site: get_object_address_type (objectaddress.c)
+message: "ty.b_plain" is not a domain
+changes: none
+
+== cmt.domain/kind:ty.d_int=ty.e_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON DOMAIN ty.e_plain IS 'a domain'
+result: ERROR 42809
+site: get_object_address_type (objectaddress.c)
+message: "ty.e_plain" is not a domain
+changes: none
+
+== cmt.domain/kind:ty.d_int=ty.r_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON DOMAIN ty.r_plain IS 'a domain'
+result: ERROR 42809
+site: get_object_address_type (objectaddress.c)
+message: "ty.r_plain" is not a domain
+changes: none
+
+== cmt.domain/kind:ty.d_int=ty.r_plain_multirange
+-- 14 15 16 17 18
+   COMMENT ON DOMAIN ty.r_plain_multirange IS 'a domain'
+result: ERROR 42809
+site: get_object_address_type (objectaddress.c)
+message: "ty.r_plain_multirange" is not a domain
+changes: none
+
+== cmt.domain/kind:ty.d_int=ty.t_rowtype
+-- 12 13 14 15 16 17 18
+   COMMENT ON DOMAIN ty.t_rowtype IS 'a domain'
+result: ERROR 42809
+site: get_object_address_type (objectaddress.c)
+message: "ty.t_rowtype" is not a domain
+changes: none
+
+== cmt.domain/kind:ty.d_int=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   COMMENT ON DOMAIN ty.ty_comp IS 'a domain'
+result: ERROR 42809
+site: get_object_address_type (objectaddress.c)
+message: "ty.ty_comp" is not a domain
+changes: none
+
+== cmt.domain/missing:ty.d_int
+-- 12 13 14 15 16 17 18
+   COMMENT ON DOMAIN ty.missing IS 'a domain'
+result: ERROR 42704
+site: get_object_address_type (objectaddress.c)
+message: type "ty.missing" does not exist
+changes: none
+
+== cmt.domain/missing_schema:ty.d_int
+-- 12 13 14 15 16 17 18
+   COMMENT ON DOMAIN no_such_schema.d_int IS 'a domain'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.domain/nameres:ty.d_int=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   COMMENT ON DOMAIN ddl_other_db.ty.d_int IS 'a domain'
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ty.d_int
+changes: none
+
+== cmt.domain/nameres:ty.d_int=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   COMMENT ON DOMAIN d_int IS 'a domain'
+result: ok
+changes: 1 rows
++ pg_description  type ty.d_int
+      description = a domain
+      object = type ty.d_int
+
+== cmt.domain/nameres:ty.d_int=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON DOMAIN d_int IS 'a domain'
+result: ERROR 42704
+site: get_object_address_type (objectaddress.c)
+message: type "d_int" does not exist
+changes: none
+
+== cmt.domain/system:ty.d_int=pg_catalog.int4
+-- 12 13 14 15 16 17 18
+   COMMENT ON DOMAIN pg_catalog.int4 IS 'a domain'
+result: ERROR 42809
+site: get_object_address_type (objectaddress.c)
+message: "pg_catalog.int4" is not a domain
+changes: none
+
+== cmt.domain_constraint
+-- 12 13 14 15 16 17 18
+   COMMENT ON CONSTRAINT ck_dm ON DOMAIN ty.d_dm_checked IS 'a domain constraint'
+result: ok
+changes: 1 rows
++ pg_description  domain constraint ck_dm on ty.d_dm_checked
+      description = a domain constraint
+      object = domain constraint ck_dm on ty.d_dm_checked
+
+== cmt.domain_constraint.not_domain
+-- 12 13 14 15 16 17 18
+   COMMENT ON CONSTRAINT ck_dm ON DOMAIN ty.e_plain IS 'a domain constraint'
+result: ERROR 42809
+site: get_object_address_type (objectaddress.c)
+message: "ty.e_plain" is not a domain
+changes: none
+
+== cmt.domain_constraint.not_null
+-- 12 13 14 15 16
+   COMMENT ON CONSTRAINT nn_dm ON DOMAIN ty.d_dm_not_null IS 'a not-null domain constraint'
+result: ERROR 42704
+site: get_domain_constraint_oid (pg_constraint.c)
+message: constraint "nn_dm" for domain ty.d_dm_not_null does not exist
+changes: none
+-- 17 18
+   COMMENT ON CONSTRAINT nn_dm ON DOMAIN ty.d_dm_not_null IS 'a not-null domain constraint'
+result: ok
+changes: 1 rows
++ pg_description  domain constraint nn_dm on ty.d_dm_not_null
+      description = a not-null domain constraint
+      object = domain constraint nn_dm on ty.d_dm_not_null
+
+== cmt.domain_constraint/dependent:ty.d_dm_checked:column
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE ty.dep_table (c ty.d_dm_checked)
+   COMMENT ON CONSTRAINT ck_dm ON DOMAIN ty.d_dm_checked IS 'a domain constraint'
+result: ok
+changes: 1 rows
++ pg_description  domain constraint ck_dm on ty.d_dm_checked
+      description = a domain constraint
+      object = domain constraint ck_dm on ty.d_dm_checked
+
+== cmt.domain_constraint/dependent:ty.d_dm_checked:domain
+-- 12 13 14 15 16 17 18
+   setup: CREATE DOMAIN ty.dep_domain AS ty.d_dm_checked
+   COMMENT ON CONSTRAINT ck_dm ON DOMAIN ty.d_dm_checked IS 'a domain constraint'
+result: ok
+changes: 1 rows
++ pg_description  domain constraint ck_dm on ty.d_dm_checked
+      description = a domain constraint
+      object = domain constraint ck_dm on ty.d_dm_checked
+
+== cmt.domain_constraint/dependent:ty.d_dm_checked:function_argument
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION ty.dep_function(x ty.d_dm_checked) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+   COMMENT ON CONSTRAINT ck_dm ON DOMAIN ty.d_dm_checked IS 'a domain constraint'
+result: ok
+changes: 1 rows
++ pg_description  domain constraint ck_dm on ty.d_dm_checked
+      description = a domain constraint
+      object = domain constraint ck_dm on ty.d_dm_checked
+
+== cmt.domain_constraint/missing:ty.d_dm_checked
+-- 12 13 14 15 16 17 18
+   COMMENT ON CONSTRAINT ck_dm ON DOMAIN ty.missing IS 'a domain constraint'
+result: ERROR 42704
+site: get_object_address_type (objectaddress.c)
+message: type "ty.missing" does not exist
+changes: none
+
+== cmt.domain_constraint/missing:ty.d_dm_checked.ck_dm
+-- 12 13 14 15 16 17 18
+   COMMENT ON CONSTRAINT missing ON DOMAIN ty.d_dm_checked IS 'a domain constraint'
+result: ERROR 42704
+site: get_domain_constraint_oid (pg_constraint.c)
+message: constraint "missing" for domain ty.d_dm_checked does not exist
+changes: none
+
+== cmt.domain_constraint/missing_schema:ty.d_dm_checked
+-- 12 13 14 15 16 17 18
+   COMMENT ON CONSTRAINT ck_dm ON DOMAIN no_such_schema.d_dm_checked IS 'a domain constraint'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.domain_constraint/nameres:ty.d_dm_checked=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   COMMENT ON CONSTRAINT ck_dm ON DOMAIN ddl_other_db.ty.d_dm_checked IS 'a domain constraint'
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ty.d_dm_checked
+changes: none
+
+== cmt.domain_constraint/nameres:ty.d_dm_checked=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   COMMENT ON CONSTRAINT ck_dm ON DOMAIN d_dm_checked IS 'a domain constraint'
+result: ok
+changes: 1 rows
++ pg_description  domain constraint ck_dm on ty.d_dm_checked
+      description = a domain constraint
+      object = domain constraint ck_dm on ty.d_dm_checked
+
+== cmt.domain_constraint/nameres:ty.d_dm_checked=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON CONSTRAINT ck_dm ON DOMAIN d_dm_checked IS 'a domain constraint'
+result: ERROR 42704
+site: get_object_address_type (objectaddress.c)
+message: type "d_dm_checked" does not exist
+changes: none
+
+== cmt.domain_constraint/nameres:ty.d_dm_checked=shadowed
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = shadow, ty
+   COMMENT ON CONSTRAINT ck_dm ON DOMAIN d_dm_checked IS 'a domain constraint'
+result: ERROR 42704
+site: get_domain_constraint_oid (pg_constraint.c)
+message: constraint "ck_dm" for domain d_dm_checked does not exist
+changes: none
+
+== cmt.event_trigger
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_cmt_event() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN END $$; CREATE EVENT TRIGGER evt_cmt_plain ON ddl_command_start EXECUTE FUNCTION fn.f_cmt_event()
+   COMMENT ON EVENT TRIGGER evt_cmt_plain IS 'an event trigger'
+result: ok
+changes: 1 rows
++ pg_description  event trigger evt_cmt_plain
+      description = an event trigger
+      object = event trigger evt_cmt_plain
+
+== cmt.event_trigger.missing
+-- 12 13 14 15 16 17 18
+   COMMENT ON EVENT TRIGGER no_such_event_trigger IS 'an event trigger'
+result: ERROR 42704
+site: get_event_trigger_oid (event_trigger.c)
+message: event trigger "no_such_event_trigger" does not exist
+changes: none
+
+== cmt.extension
+-- 12 13 14 15 16 17 18
+   COMMENT ON EXTENSION tablefunc IS 'an extension'
+result: ok
+changes: 1 rows
+~ pg_description  extension tablefunc
+      description: functions that manipulate whole tables, including crosstab → an extension
+
+== cmt.extension/missing:tablefunc
+-- 12 13 14 15 16 17 18
+   COMMENT ON EXTENSION missing IS 'an extension'
+result: ERROR 42704
+site: get_extension_oid (extension.c)
+message: extension "missing" does not exist
+changes: none
+
+== cmt.fdw
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN DATA WRAPPER fdw_fd_plain IS 'a foreign-data wrapper'
+result: ok
+changes: 1 rows
++ pg_description  foreign-data wrapper fdw_fd_plain
+      description = a foreign-data wrapper
+      object = foreign-data wrapper fdw_fd_plain
+
+== cmt.fdw/missing:fdw_fd_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN DATA WRAPPER missing IS 'a foreign-data wrapper'
+result: ERROR 42704
+site: get_foreign_data_wrapper_oid (foreign.c)
+message: foreign-data wrapper "missing" does not exist
+changes: none
+
+== cmt.foreign_table
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE rel.ft_plain IS 'a foreign table'
+result: ok
+changes: 1 rows
++ pg_description  foreign table rel.ft_plain
+      description = a foreign table
+      object = foreign table rel.ft_plain
+
+== cmt.foreign_table/kind:rel.ft_plain=rel.i_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE rel.i_plain IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "i_plain" is not a foreign table
+changes: none
+
+== cmt.foreign_table/kind:rel.ft_plain=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE rel.mv_plain IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "mv_plain" is not a foreign table
+changes: none
+
+== cmt.foreign_table/kind:rel.ft_plain=rel.pi_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE rel.pi_plain IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pi_plain" is not a foreign table
+changes: none
+
+== cmt.foreign_table/kind:rel.ft_plain=rel.seq_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE rel.seq_plain IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "seq_plain" is not a foreign table
+changes: none
+
+== cmt.foreign_table/kind:rel.ft_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE rel.t_inh_child IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_inh_child" is not a foreign table
+changes: none
+
+== cmt.foreign_table/kind:rel.ft_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE rel.t_inh_parent IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_inh_parent" is not a foreign table
+changes: none
+
+== cmt.foreign_table/kind:rel.ft_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE rel.t_partition IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_partition" is not a foreign table
+changes: none
+
+== cmt.foreign_table/kind:rel.ft_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE rel.t_partitioned IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_partitioned" is not a foreign table
+changes: none
+
+== cmt.foreign_table/kind:rel.ft_plain=rel.t_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE rel.t_plain IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_plain" is not a foreign table
+changes: none
+
+== cmt.foreign_table/kind:rel.ft_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE rel.t_typed IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_typed" is not a foreign table
+changes: none
+
+== cmt.foreign_table/kind:rel.ft_plain=rel.v_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE rel.v_plain IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "v_plain" is not a foreign table
+changes: none
+
+== cmt.foreign_table/kind:rel.ft_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE ty.ty_comp IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "ty_comp" is not a foreign table
+changes: none
+
+== cmt.foreign_table/missing:rel.ft_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE rel.missing IS 'a foreign table'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== cmt.foreign_table/missing_schema:rel.ft_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE no_such_schema.ft_plain IS 'a foreign table'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.foreign_table/nameres:rel.ft_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   COMMENT ON FOREIGN TABLE pg_class IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pg_class" is not a foreign table
+changes: none
+
+== cmt.foreign_table/nameres:rel.ft_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON FOREIGN TABLE ddl_other_db.rel.ft_plain IS 'a foreign table'
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.ft_plain"
+changes: none
+
+== cmt.foreign_table/nameres:rel.ft_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON FOREIGN TABLE ft_plain IS 'a foreign table'
+result: ok
+changes: 1 rows
++ pg_description  foreign table rel.ft_plain
+      description = a foreign table
+      object = foreign table rel.ft_plain
+
+== cmt.foreign_table/nameres:rel.ft_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON FOREIGN TABLE ft_plain IS 'a foreign table'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "ft_plain" does not exist
+changes: none
+
+== cmt.foreign_table/system:rel.ft_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   COMMENT ON FOREIGN TABLE pg_catalog.pg_class IS 'a foreign table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pg_class" is not a foreign table
+changes: none
+
+== cmt.function
+-- 12 13 14 15 16 17 18
+   COMMENT ON FUNCTION fn.f_plain(integer) IS 'a function'
+result: ok
+changes: 1 rows
++ pg_description  function fn.f_plain(integer)
+      description = a function
+      object = function fn.f_plain(integer)
+
+== cmt.function.missing_argument_type
+-- 12 13 14 15 16 17 18
+   COMMENT ON FUNCTION fn.f_plain(no_such_type) IS 'a function'
+result: ERROR 42704
+site: LookupTypeNameOid (parse_type.c)
+message: type "no_such_type" does not exist
+changes: none
+
+== cmt.function.no_args
+-- 12 13 14 15 16 17 18
+   COMMENT ON FUNCTION fn.f_plain IS 'a function'
+result: ok
+changes: 1 rows
++ pg_description  function fn.f_plain(integer)
+      description = a function
+      object = function fn.f_plain(integer)
+
+== cmt.function.no_args_missing
+-- 12 13 14 15 16 17 18
+   COMMENT ON FUNCTION fn.no_such_function IS 'a function'
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a function named "fn.no_such_function"
+changes: none
+
+== cmt.function.no_args_not_unique
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_cmt_overload(integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'; CREATE FUNCTION fn.f_cmt_overload(text) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+   COMMENT ON FUNCTION fn.f_cmt_overload IS 'a function'
+result: ERROR 42725
+site: LookupFuncWithArgs (parse_func.c)
+message: function name "fn.f_cmt_overload" is not unique
+hint: Specify the argument list to select the function unambiguously.
+changes: none
+
+== cmt.function.too_many_arguments
+-- 12 13 14 15 16 17 18
+   COMMENT ON FUNCTION fn.f_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) IS 'a function'
+result: ERROR 54023
+site: LookupFuncWithArgs (parse_func.c)
+message: functions cannot have more than 100 arguments
+changes: none
+
+== cmt.function.type_reference
+-- 12 13 14 15 16 17 18
+   COMMENT ON FUNCTION fn.f_plain(rel.t_plain.a%TYPE) IS 'a function'
+result: ok
+notice: 00000 type reference rel.t_plain.a%TYPE converted to integer
+  site: LookupTypeNameExtended (parse_type.c)
+changes: 1 rows
++ pg_description  function fn.f_plain(integer)
+      description = a function
+      object = function fn.f_plain(integer)
+
+== cmt.function.type_reference_missing_column
+-- 12 13 14 15 16 17 18
+   COMMENT ON FUNCTION fn.f_plain(rel.t_plain.no_such_column%TYPE) IS 'a function'
+result: ERROR 42703
+site: LookupTypeNameExtended (parse_type.c)
+message: column "no_such_column" of relation "t_plain" does not exist
+changes: none
+
+== cmt.function.type_reference_too_many
+-- 12 13 14 15 16 17 18
+   COMMENT ON FUNCTION fn.f_plain(ddl_other_db.rel.x.t_plain.a%TYPE) IS 'a function'
+result: ERROR 42601
+site: LookupTypeNameExtended (parse_type.c)
+message: improper %TYPE reference (too many dotted names): ddl_other_db.rel.x.t_plain.a
+changes: none
+
+== cmt.function/dependent:fn.f_plain:default
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE fn.dep_table (c text DEFAULT fn.f_plain(NULL::integer)::text)
+   COMMENT ON FUNCTION fn.f_plain(integer) IS 'a function'
+result: ok
+changes: 1 rows
++ pg_description  function fn.f_plain(integer)
+      description = a function
+      object = function fn.f_plain(integer)
+
+== cmt.function/dependent:fn.f_plain:policy
+-- 12 13 14 15 16 17 18
+   setup: CREATE POLICY dep_policy ON rel.t_plain USING (fn.f_plain(NULL::integer) IS NOT NULL)
+   COMMENT ON FUNCTION fn.f_plain(integer) IS 'a function'
+result: ok
+changes: 1 rows
++ pg_description  function fn.f_plain(integer)
+      description = a function
+      object = function fn.f_plain(integer)
+
+== cmt.function/dependent:fn.f_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW fn.dep_view AS SELECT fn.f_plain(NULL::integer) AS c
+   COMMENT ON FUNCTION fn.f_plain(integer) IS 'a function'
+result: ok
+changes: 1 rows
++ pg_description  function fn.f_plain(integer)
+      description = a function
+      object = function fn.f_plain(integer)
+
+== cmt.function/kind:fn.f_plain=fn.agg_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON FUNCTION fn.agg_plain(integer) IS 'a function'
+result: ok
+changes: 1 rows
++ pg_description  aggregate fn.agg_plain(integer)
+      description = a function
+      object = aggregate fn.agg_plain(integer)
+
+== cmt.function/kind:fn.f_plain=fn.p_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON FUNCTION fn.p_plain(integer) IS 'a function'
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.p_plain(integer) is not a function
+changes: none
+
+== cmt.function/kind:fn.f_plain=fn.w_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON FUNCTION fn.w_plain() IS 'a function'
+result: ok
+changes: 1 rows
++ pg_description  function fn.w_plain()
+      description = a function
+      object = function fn.w_plain()
+
+== cmt.function/missing:fn.f_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON FUNCTION fn.missing(integer) IS 'a function'
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: function fn.missing(integer) does not exist
+changes: none
+
+== cmt.function/system:fn.f_plain=pg_catalog.now()
+-- 12 13 14 15 16 17 18
+   COMMENT ON FUNCTION pg_catalog.now() IS 'a function'
+result: ok
+changes: 1 rows
+~ pg_description  function pg_catalog.now()
+      description: current transaction time → a function
+
+== cmt.index
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX rel.i_plain IS 'an index'
+result: ok
+changes: 1 rows
++ pg_description  index rel.i_plain
+      description = an index
+      object = index rel.i_plain
+
+== cmt.index/kind:rel.i_plain=rel.ft_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX rel.ft_plain IS 'an index'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "ft_plain" is not an index
+changes: none
+
+== cmt.index/kind:rel.i_plain=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX rel.mv_plain IS 'an index'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "mv_plain" is not an index
+changes: none
+
+== cmt.index/kind:rel.i_plain=rel.pi_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX rel.pi_plain IS 'an index'
+result: ok
+changes: 1 rows
++ pg_description  index rel.pi_plain
+      description = an index
+      object = index rel.pi_plain
+
+== cmt.index/kind:rel.i_plain=rel.seq_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX rel.seq_plain IS 'an index'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "seq_plain" is not an index
+changes: none
+
+== cmt.index/kind:rel.i_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX rel.t_inh_child IS 'an index'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_inh_child" is not an index
+changes: none
+
+== cmt.index/kind:rel.i_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX rel.t_inh_parent IS 'an index'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_inh_parent" is not an index
+changes: none
+
+== cmt.index/kind:rel.i_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX rel.t_partition IS 'an index'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_partition" is not an index
+changes: none
+
+== cmt.index/kind:rel.i_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX rel.t_partitioned IS 'an index'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_partitioned" is not an index
+changes: none
+
+== cmt.index/kind:rel.i_plain=rel.t_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX rel.t_plain IS 'an index'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_plain" is not an index
+changes: none
+
+== cmt.index/kind:rel.i_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX rel.t_typed IS 'an index'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_typed" is not an index
+changes: none
+
+== cmt.index/kind:rel.i_plain=rel.v_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX rel.v_plain IS 'an index'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "v_plain" is not an index
+changes: none
+
+== cmt.index/kind:rel.i_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX ty.ty_comp IS 'an index'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "ty_comp" is not an index
+changes: none
+
+== cmt.index/missing:rel.i_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX rel.missing IS 'an index'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== cmt.index/missing_schema:rel.i_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX no_such_schema.i_plain IS 'an index'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.index/nameres:rel.i_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   COMMENT ON INDEX pg_class IS 'an index'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pg_class" is not an index
+changes: none
+
+== cmt.index/nameres:rel.i_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON INDEX ddl_other_db.rel.i_plain IS 'an index'
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.i_plain"
+changes: none
+
+== cmt.index/nameres:rel.i_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON INDEX i_plain IS 'an index'
+result: ok
+changes: 1 rows
++ pg_description  index rel.i_plain
+      description = an index
+      object = index rel.i_plain
+
+== cmt.index/nameres:rel.i_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON INDEX i_plain IS 'an index'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "i_plain" does not exist
+changes: none
+
+== cmt.index/system:rel.i_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   COMMENT ON INDEX pg_catalog.pg_class IS 'an index'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pg_class" is not an index
+changes: none
+
+== cmt.language
+-- 12 13 14 15 16 17 18
+   COMMENT ON LANGUAGE lang_pm_plain IS 'a language'
+result: ok
+changes: 1 rows
++ pg_description  language lang_pm_plain
+      description = a language
+      object = language lang_pm_plain
+
+== cmt.language.procedural
+-- 12 13 14 15 16 17 18
+   COMMENT ON PROCEDURAL LANGUAGE lang_pm_plain IS 'a language'
+result: ok
+changes: 1 rows
++ pg_description  language lang_pm_plain
+      description = a language
+      object = language lang_pm_plain
+
+== cmt.language/missing:lang_pm_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON LANGUAGE missing IS 'a language'
+result: ERROR 42704
+site: get_language_oid (proclang.c)
+message: language "missing" does not exist
+changes: none
+
+== cmt.large_object
+-- 12 13 14 15 16 17 18
+   setup: SELECT pg_catalog.lo_create(850001)
+   COMMENT ON LARGE OBJECT 850001 IS 'a large object'
+result: ok
+changes: 1 rows
++ pg_description  large object 850001
+      description = a large object
+      object = large object 850001
+
+== cmt.large_object.missing
+-- 12 13 14 15 16 17 18
+   COMMENT ON LARGE OBJECT 850002 IS 'a large object'
+result: ERROR 42704
+site: get_object_address (objectaddress.c)
+message: large object 850002 does not exist
+changes: none
+
+== cmt.matview
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW rel.mv_plain IS 'a materialized view'
+result: ok
+changes: 1 rows
++ pg_description  materialized view rel.mv_plain
+      description = a materialized view
+      object = materialized view rel.mv_plain
+
+== cmt.matview/kind:rel.mv_plain=rel.ft_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW rel.ft_plain IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "ft_plain" is not a materialized view
+changes: none
+
+== cmt.matview/kind:rel.mv_plain=rel.i_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW rel.i_plain IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "i_plain" is not a materialized view
+changes: none
+
+== cmt.matview/kind:rel.mv_plain=rel.pi_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW rel.pi_plain IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pi_plain" is not a materialized view
+changes: none
+
+== cmt.matview/kind:rel.mv_plain=rel.seq_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW rel.seq_plain IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "seq_plain" is not a materialized view
+changes: none
+
+== cmt.matview/kind:rel.mv_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW rel.t_inh_child IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_inh_child" is not a materialized view
+changes: none
+
+== cmt.matview/kind:rel.mv_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW rel.t_inh_parent IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_inh_parent" is not a materialized view
+changes: none
+
+== cmt.matview/kind:rel.mv_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW rel.t_partition IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_partition" is not a materialized view
+changes: none
+
+== cmt.matview/kind:rel.mv_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW rel.t_partitioned IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_partitioned" is not a materialized view
+changes: none
+
+== cmt.matview/kind:rel.mv_plain=rel.t_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW rel.t_plain IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_plain" is not a materialized view
+changes: none
+
+== cmt.matview/kind:rel.mv_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW rel.t_typed IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_typed" is not a materialized view
+changes: none
+
+== cmt.matview/kind:rel.mv_plain=rel.v_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW rel.v_plain IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "v_plain" is not a materialized view
+changes: none
+
+== cmt.matview/kind:rel.mv_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW ty.ty_comp IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "ty_comp" is not a materialized view
+changes: none
+
+== cmt.matview/missing:rel.mv_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW rel.missing IS 'a materialized view'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== cmt.matview/missing_schema:rel.mv_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW no_such_schema.mv_plain IS 'a materialized view'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.matview/nameres:rel.mv_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   COMMENT ON MATERIALIZED VIEW pg_class IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pg_class" is not a materialized view
+changes: none
+
+== cmt.matview/nameres:rel.mv_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON MATERIALIZED VIEW ddl_other_db.rel.mv_plain IS 'a materialized view'
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.mv_plain"
+changes: none
+
+== cmt.matview/nameres:rel.mv_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON MATERIALIZED VIEW mv_plain IS 'a materialized view'
+result: ok
+changes: 1 rows
++ pg_description  materialized view rel.mv_plain
+      description = a materialized view
+      object = materialized view rel.mv_plain
+
+== cmt.matview/nameres:rel.mv_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON MATERIALIZED VIEW mv_plain IS 'a materialized view'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "mv_plain" does not exist
+changes: none
+
+== cmt.matview/system:rel.mv_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   COMMENT ON MATERIALIZED VIEW pg_catalog.pg_class IS 'a materialized view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pg_class" is not a materialized view
+changes: none
+
+== cmt.opclass
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR CLASS op.opc_plain USING btree IS 'an operator class'
+result: ok
+changes: 1 rows
++ pg_description  operator class op.opc_plain USING btree
+      description = an operator class
+      object = operator class op.opc_plain USING btree
+
+== cmt.opclass.cross_database
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR CLASS ddl_other_db.op.opc_plain USING btree IS 'an operator class'
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.op.opc_plain
+changes: none
+
+== cmt.opclass.missing
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR CLASS op.no_such_opclass USING btree IS 'an operator class'
+result: ERROR 42704
+site: OpClassCacheLookup (opclasscmds.c)
+message: operator class "op.no_such_opclass" does not exist for access method "btree"
+changes: none
+
+== cmt.opclass.missing_access_method
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR CLASS op.opc_plain USING no_such_am IS 'an operator class'
+result: ERROR 42704
+site: get_am_type_oid (amcmds.c)
+message: access method "no_such_am" does not exist
+changes: none
+
+== cmt.opclass.missing_schema
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR CLASS no_such_schema.opc_plain USING btree IS 'an operator class'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.opclass.table_access_method
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR CLASS op.opc_plain USING heap IS 'an operator class'
+result: ERROR 55000
+site: get_am_type_oid (amcmds.c)
+message: access method "heap" is not of type INDEX
+changes: none
+
+== cmt.operator
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR op.=#= (integer, integer) IS 'an operator'
+result: ok
+changes: 1 rows
++ pg_description  operator op.=#=(integer,integer)
+      description = an operator
+      object = operator op.=#=(integer,integer)
+
+== cmt.operator.cross_database
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR ddl_other_db.op.=#= (integer, integer) IS 'an operator'
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.op.=#=
+changes: none
+
+== cmt.operator.missing
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR op.=#= (integer, text) IS 'an operator'
+result: ERROR 42883
+site: LookupOperName (parse_oper.c)
+message: operator does not exist: integer op.=#= text
+changes: none
+
+== cmt.operator.missing_schema
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR no_such_schema.=#= (integer, integer) IS 'an operator'
+result: ERROR 42883
+site: LookupOperName (parse_oper.c)
+message: operator does not exist: integer no_such_schema.=#= integer
+changes: none
+
+== cmt.operator.missing_type
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR op.=#= (integer, no_such_type) IS 'an operator'
+result: ERROR 42704
+site: LookupTypeNameOid (parse_type.c)
+message: type "no_such_type" does not exist
+changes: none
+
+== cmt.operator.postfix
+-- 12 13
+   COMMENT ON OPERATOR op.=#= (integer, NONE) IS 'an operator'
+result: ERROR 42883
+site: LookupOperName (parse_oper.c)
+message: operator does not exist: integer op.=#=
+changes: none
+-- 14 15 16 17 18
+   COMMENT ON OPERATOR op.=#= (integer, NONE) IS 'an operator'
+result: ERROR 42601
+site: LookupOperName (parse_oper.c)
+message: postfix operators are not supported
+changes: none
+
+== cmt.operator.prefix
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR op.~## (NONE, integer) IS 'an operator'
+result: ok
+changes: 1 rows
++ pg_description  operator op.~##(NONE,integer)
+      description = an operator
+      object = operator op.~##(NONE,integer)
+
+== cmt.opfamily
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR FAMILY op.opf_plain USING btree IS 'an operator family'
+result: ok
+changes: 1 rows
++ pg_description  operator family op.opf_plain USING btree
+      description = an operator family
+      object = operator family op.opf_plain USING btree
+
+== cmt.opfamily.missing
+-- 12 13 14 15 16 17 18
+   COMMENT ON OPERATOR FAMILY op.no_such_opfamily USING btree IS 'an operator family'
+result: ERROR 42704
+site: OpFamilyCacheLookup (opclasscmds.c)
+message: operator family "op.no_such_opfamily" does not exist for access method "btree"
+changes: none
+
+== cmt.policy
+-- 12 13 14 15 16 17 18
+   COMMENT ON POLICY pol_cmt_plain ON cmt.t_cmt_plain IS 'a policy'
+result: ok
+changes: 1 rows
++ pg_description  policy pol_cmt_plain on cmt.t_cmt_plain
+      description = a policy
+      object = policy pol_cmt_plain on cmt.t_cmt_plain
+
+== cmt.policy/dependent:cmt.t_cmt_plain:child
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE cmt.dep_child () INHERITS (cmt.t_cmt_plain)
+   COMMENT ON POLICY pol_cmt_plain ON cmt.t_cmt_plain IS 'a policy'
+result: ok
+changes: 1 rows
++ pg_description  policy pol_cmt_plain on cmt.t_cmt_plain
+      description = a policy
+      object = policy pol_cmt_plain on cmt.t_cmt_plain
+
+== cmt.policy/dependent:cmt.t_cmt_plain:foreign_key
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE cmt.t_cmt_plain ADD CONSTRAINT dep_key UNIQUE (a); CREATE TABLE cmt.dep_referencing (a integer REFERENCES cmt.t_cmt_plain (a))
+   COMMENT ON POLICY pol_cmt_plain ON cmt.t_cmt_plain IS 'a policy'
+result: ok
+changes: 1 rows
++ pg_description  policy pol_cmt_plain on cmt.t_cmt_plain
+      description = a policy
+      object = policy pol_cmt_plain on cmt.t_cmt_plain
+
+== cmt.policy/dependent:cmt.t_cmt_plain:publication
+-- 12 13 14 15 16 17 18
+   setup: CREATE PUBLICATION dep_publication FOR TABLE cmt.t_cmt_plain
+   COMMENT ON POLICY pol_cmt_plain ON cmt.t_cmt_plain IS 'a policy'
+result: ok
+changes: 1 rows
++ pg_description  policy pol_cmt_plain on cmt.t_cmt_plain
+      description = a policy
+      object = policy pol_cmt_plain on cmt.t_cmt_plain
+
+== cmt.policy/dependent:cmt.t_cmt_plain:trigger
+-- 12 13 14 15 16 17 18
+   setup: CREATE TRIGGER dep_trigger BEFORE INSERT ON cmt.t_cmt_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()
+   COMMENT ON POLICY pol_cmt_plain ON cmt.t_cmt_plain IS 'a policy'
+result: ok
+changes: 1 rows
++ pg_description  policy pol_cmt_plain on cmt.t_cmt_plain
+      description = a policy
+      object = policy pol_cmt_plain on cmt.t_cmt_plain
+
+== cmt.policy/dependent:cmt.t_cmt_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW cmt.dep_view AS SELECT * FROM cmt.t_cmt_plain
+   COMMENT ON POLICY pol_cmt_plain ON cmt.t_cmt_plain IS 'a policy'
+result: ok
+changes: 1 rows
++ pg_description  policy pol_cmt_plain on cmt.t_cmt_plain
+      description = a policy
+      object = policy pol_cmt_plain on cmt.t_cmt_plain
+
+== cmt.policy/missing:cmt.t_cmt_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON POLICY pol_cmt_plain ON cmt.missing IS 'a policy'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "cmt.missing" does not exist
+changes: none
+
+== cmt.policy/missing:cmt.t_cmt_plain.pol_cmt_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON POLICY missing ON cmt.t_cmt_plain IS 'a policy'
+result: ERROR 42704
+site: get_relation_policy_oid (policy.c)
+message: policy "missing" for table "t_cmt_plain" does not exist
+changes: none
+
+== cmt.policy/missing_schema:cmt.t_cmt_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON POLICY pol_cmt_plain ON no_such_schema.t_cmt_plain IS 'a policy'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.policy/nameres:cmt.t_cmt_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = cmt
+   COMMENT ON POLICY pol_cmt_plain ON ddl_other_db.cmt.t_cmt_plain IS 'a policy'
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.cmt.t_cmt_plain"
+changes: none
+
+== cmt.policy/nameres:cmt.t_cmt_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = cmt
+   COMMENT ON POLICY pol_cmt_plain ON t_cmt_plain IS 'a policy'
+result: ok
+changes: 1 rows
++ pg_description  policy pol_cmt_plain on cmt.t_cmt_plain
+      description = a policy
+      object = policy pol_cmt_plain on cmt.t_cmt_plain
+
+== cmt.policy/nameres:cmt.t_cmt_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON POLICY pol_cmt_plain ON t_cmt_plain IS 'a policy'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "t_cmt_plain" does not exist
+changes: none
+
+== cmt.procedure
+-- 12 13 14 15 16 17 18
+   COMMENT ON PROCEDURE fn.p_plain(integer) IS 'a procedure'
+result: ok
+changes: 1 rows
++ pg_description  procedure fn.p_plain(integer)
+      description = a procedure
+      object = procedure fn.p_plain(integer)
+
+== cmt.procedure.no_args_missing
+-- 12 13 14 15 16 17 18
+   COMMENT ON PROCEDURE fn.no_such_procedure IS 'a procedure'
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a procedure named "fn.no_such_procedure"
+changes: none
+
+== cmt.procedure.no_args_not_unique
+-- 12 13 14 15 16 17 18
+   setup: CREATE PROCEDURE fn.p_cmt_overload(integer) LANGUAGE sql AS 'SELECT 1'; CREATE PROCEDURE fn.p_cmt_overload(text) LANGUAGE sql AS 'SELECT 1'
+   COMMENT ON PROCEDURE fn.p_cmt_overload IS 'a procedure'
+result: ERROR 42725
+site: LookupFuncWithArgs (parse_func.c)
+message: procedure name "fn.p_cmt_overload" is not unique
+hint: Specify the argument list to select the procedure unambiguously.
+changes: none
+
+== cmt.procedure.out_arguments_not_unique
+-- 14 15 16 17 18
+   setup: CREATE PROCEDURE fn.p_cmt_out(a integer, OUT b integer) LANGUAGE sql AS 'SELECT 1'; CREATE PROCEDURE fn.p_cmt_out(a integer, b integer) LANGUAGE sql AS 'SELECT 1'
+   COMMENT ON PROCEDURE fn.p_cmt_out(integer, integer) IS 'a procedure'
+result: ERROR 42725
+site: LookupFuncWithArgs (parse_func.c)
+message: procedure name "fn.p_cmt_out" is not unique
+changes: none
+
+== cmt.procedure.too_many_arguments
+-- 12 13 14 15 16 17 18
+   COMMENT ON PROCEDURE fn.p_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) IS 'a procedure'
+result: ERROR 54023
+site: LookupFuncWithArgs (parse_func.c)
+message: procedures cannot have more than 100 arguments
+changes: none
+
+== cmt.procedure/kind:fn.p_plain=fn.agg_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON PROCEDURE fn.agg_plain(integer) IS 'a procedure'
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.agg_plain(integer) is not a procedure
+changes: none
+
+== cmt.procedure/kind:fn.p_plain=fn.f_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON PROCEDURE fn.f_plain(integer) IS 'a procedure'
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.f_plain(integer) is not a procedure
+changes: none
+
+== cmt.procedure/kind:fn.p_plain=fn.w_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON PROCEDURE fn.w_plain() IS 'a procedure'
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.w_plain() is not a procedure
+changes: none
+
+== cmt.procedure/missing:fn.p_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON PROCEDURE fn.missing(integer) IS 'a procedure'
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: procedure fn.missing(integer) does not exist
+changes: none
+
+== cmt.procedure/system:fn.p_plain=pg_catalog.now()
+-- 12 13 14 15 16 17 18
+   COMMENT ON PROCEDURE pg_catalog.now() IS 'a procedure'
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: pg_catalog.now() is not a procedure
+changes: none
+
+== cmt.publication
+-- 12 13 14 15 16 17 18
+   COMMENT ON PUBLICATION pub_pm_plain IS 'a publication'
+result: ok
+changes: 1 rows
++ pg_description  publication pub_pm_plain
+      description = a publication
+      object = publication pub_pm_plain
+
+== cmt.publication/missing:pub_pm_plain
+-- 12 13 14 15
+   COMMENT ON PUBLICATION missing IS 'a publication'
+result: ERROR 42704
+site: get_publication_oid (pg_publication.c)
+message: publication "missing" does not exist
+changes: none
+-- 16 17 18
+   COMMENT ON PUBLICATION missing IS 'a publication'
+result: ERROR 42704
+site: get_publication_oid (lsyscache.c)
+message: publication "missing" does not exist
+changes: none
+
+== cmt.role.missing
+-- 12 13 14 15 16 17 18
+   COMMENT ON ROLE no_such_role IS 'a role'
+result: ERROR 42704
+site: get_role_oid (acl.c)
+message: role "no_such_role" does not exist
+changes: none
+
+== cmt.routine
+-- 12 13 14 15 16 17 18
+   COMMENT ON ROUTINE fn.f_plain(integer) IS 'a routine'
+result: ok
+changes: 1 rows
++ pg_description  function fn.f_plain(integer)
+      description = a routine
+      object = function fn.f_plain(integer)
+
+== cmt.routine.no_args_not_unique
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_cmt_overload(integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'; CREATE PROCEDURE fn.f_cmt_overload(text) LANGUAGE sql AS 'SELECT 1'
+   COMMENT ON ROUTINE fn.f_cmt_overload IS 'a routine'
+result: ERROR 42725
+site: LookupFuncWithArgs (parse_func.c)
+message: routine name "fn.f_cmt_overload" is not unique
+hint: Specify the argument list to select the routine unambiguously.
+changes: none
+
+== cmt.routine/dependent:fn.f_plain:default
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE fn.dep_table (c text DEFAULT fn.f_plain(NULL::integer)::text)
+   COMMENT ON ROUTINE fn.f_plain(integer) IS 'a routine'
+result: ok
+changes: 1 rows
++ pg_description  function fn.f_plain(integer)
+      description = a routine
+      object = function fn.f_plain(integer)
+
+== cmt.routine/dependent:fn.f_plain:policy
+-- 12 13 14 15 16 17 18
+   setup: CREATE POLICY dep_policy ON rel.t_plain USING (fn.f_plain(NULL::integer) IS NOT NULL)
+   COMMENT ON ROUTINE fn.f_plain(integer) IS 'a routine'
+result: ok
+changes: 1 rows
++ pg_description  function fn.f_plain(integer)
+      description = a routine
+      object = function fn.f_plain(integer)
+
+== cmt.routine/dependent:fn.f_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW fn.dep_view AS SELECT fn.f_plain(NULL::integer) AS c
+   COMMENT ON ROUTINE fn.f_plain(integer) IS 'a routine'
+result: ok
+changes: 1 rows
++ pg_description  function fn.f_plain(integer)
+      description = a routine
+      object = function fn.f_plain(integer)
+
+== cmt.routine/kind:fn.f_plain=fn.agg_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON ROUTINE fn.agg_plain(integer) IS 'a routine'
+result: ok
+changes: 1 rows
++ pg_description  aggregate fn.agg_plain(integer)
+      description = a routine
+      object = aggregate fn.agg_plain(integer)
+
+== cmt.routine/kind:fn.f_plain=fn.p_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON ROUTINE fn.p_plain(integer) IS 'a routine'
+result: ok
+changes: 1 rows
++ pg_description  procedure fn.p_plain(integer)
+      description = a routine
+      object = procedure fn.p_plain(integer)
+
+== cmt.routine/kind:fn.f_plain=fn.w_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON ROUTINE fn.w_plain() IS 'a routine'
+result: ok
+changes: 1 rows
++ pg_description  function fn.w_plain()
+      description = a routine
+      object = function fn.w_plain()
+
+== cmt.routine/missing:fn.f_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON ROUTINE fn.missing(integer) IS 'a routine'
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: function fn.missing(integer) does not exist
+changes: none
+
+== cmt.routine/system:fn.f_plain=pg_catalog.now()
+-- 12 13 14 15 16 17 18
+   COMMENT ON ROUTINE pg_catalog.now() IS 'a routine'
+result: ok
+changes: 1 rows
+~ pg_description  function pg_catalog.now()
+      description: current transaction time → a routine
+
+== cmt.rule
+-- 12 13 14 15 16 17 18
+   COMMENT ON RULE r_cmt_plain ON cmt.t_cmt_plain IS 'a rule'
+result: ok
+changes: 1 rows
++ pg_description  rule r_cmt_plain on cmt.t_cmt_plain
+      description = a rule
+      object = rule r_cmt_plain on cmt.t_cmt_plain
+
+== cmt.rule.view_return
+-- 12 13 14 15 16 17 18
+   COMMENT ON RULE "_RETURN" ON rel.v_plain IS 'the rule of a view'
+result: ok
+changes: 1 rows
++ pg_description  rule "_RETURN" on rel.v_plain
+      description = the rule of a view
+      object = rule "_RETURN" on rel.v_plain
+
+== cmt.rule/dependent:cmt.t_cmt_plain:child
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE cmt.dep_child () INHERITS (cmt.t_cmt_plain)
+   COMMENT ON RULE r_cmt_plain ON cmt.t_cmt_plain IS 'a rule'
+result: ok
+changes: 1 rows
++ pg_description  rule r_cmt_plain on cmt.t_cmt_plain
+      description = a rule
+      object = rule r_cmt_plain on cmt.t_cmt_plain
+
+== cmt.rule/dependent:cmt.t_cmt_plain:foreign_key
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE cmt.t_cmt_plain ADD CONSTRAINT dep_key UNIQUE (a); CREATE TABLE cmt.dep_referencing (a integer REFERENCES cmt.t_cmt_plain (a))
+   COMMENT ON RULE r_cmt_plain ON cmt.t_cmt_plain IS 'a rule'
+result: ok
+changes: 1 rows
++ pg_description  rule r_cmt_plain on cmt.t_cmt_plain
+      description = a rule
+      object = rule r_cmt_plain on cmt.t_cmt_plain
+
+== cmt.rule/dependent:cmt.t_cmt_plain:publication
+-- 12 13 14 15 16 17 18
+   setup: CREATE PUBLICATION dep_publication FOR TABLE cmt.t_cmt_plain
+   COMMENT ON RULE r_cmt_plain ON cmt.t_cmt_plain IS 'a rule'
+result: ok
+changes: 1 rows
++ pg_description  rule r_cmt_plain on cmt.t_cmt_plain
+      description = a rule
+      object = rule r_cmt_plain on cmt.t_cmt_plain
+
+== cmt.rule/dependent:cmt.t_cmt_plain:trigger
+-- 12 13 14 15 16 17 18
+   setup: CREATE TRIGGER dep_trigger BEFORE INSERT ON cmt.t_cmt_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()
+   COMMENT ON RULE r_cmt_plain ON cmt.t_cmt_plain IS 'a rule'
+result: ok
+changes: 1 rows
++ pg_description  rule r_cmt_plain on cmt.t_cmt_plain
+      description = a rule
+      object = rule r_cmt_plain on cmt.t_cmt_plain
+
+== cmt.rule/dependent:cmt.t_cmt_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW cmt.dep_view AS SELECT * FROM cmt.t_cmt_plain
+   COMMENT ON RULE r_cmt_plain ON cmt.t_cmt_plain IS 'a rule'
+result: ok
+changes: 1 rows
++ pg_description  rule r_cmt_plain on cmt.t_cmt_plain
+      description = a rule
+      object = rule r_cmt_plain on cmt.t_cmt_plain
+
+== cmt.rule/missing:cmt.t_cmt_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON RULE r_cmt_plain ON cmt.missing IS 'a rule'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "cmt.missing" does not exist
+changes: none
+
+== cmt.rule/missing:cmt.t_cmt_plain.r_cmt_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON RULE missing ON cmt.t_cmt_plain IS 'a rule'
+result: ERROR 42704
+site: get_rewrite_oid (rewriteSupport.c)
+message: rule "missing" for relation "t_cmt_plain" does not exist
+changes: none
+
+== cmt.rule/missing_schema:cmt.t_cmt_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON RULE r_cmt_plain ON no_such_schema.t_cmt_plain IS 'a rule'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.rule/nameres:cmt.t_cmt_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = cmt
+   COMMENT ON RULE r_cmt_plain ON ddl_other_db.cmt.t_cmt_plain IS 'a rule'
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.cmt.t_cmt_plain"
+changes: none
+
+== cmt.rule/nameres:cmt.t_cmt_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = cmt
+   COMMENT ON RULE r_cmt_plain ON t_cmt_plain IS 'a rule'
+result: ok
+changes: 1 rows
++ pg_description  rule r_cmt_plain on cmt.t_cmt_plain
+      description = a rule
+      object = rule r_cmt_plain on cmt.t_cmt_plain
+
+== cmt.rule/nameres:cmt.t_cmt_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON RULE r_cmt_plain ON t_cmt_plain IS 'a rule'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "t_cmt_plain" does not exist
+changes: none
+
+== cmt.schema
+-- 12 13 14 15 16 17 18
+   COMMENT ON SCHEMA sch_pm_plain IS 'a schema'
+result: ok
+changes: 1 rows
++ pg_description  schema sch_pm_plain
+      description = a schema
+      object = schema sch_pm_plain
+
+== cmt.schema/missing:sch_pm_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON SCHEMA missing IS 'a schema'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "missing" does not exist
+changes: none
+
+== cmt.schema/system:sch_pm_plain=pg_catalog
+-- 12 13 14 15 16 17 18
+   COMMENT ON SCHEMA pg_catalog IS 'a schema'
+result: ok
+changes: 1 rows
+~ pg_description  schema pg_catalog
+      description: system catalog schema → a schema
+
+== cmt.schema/system:sch_pm_plain=public
+-- 12 13 14 15 16 17 18
+   COMMENT ON SCHEMA public IS 'a schema'
+result: ok
+changes: 1 rows
+~ pg_description  schema public
+      description: standard public schema → a schema
+
+== cmt.sequence
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE rel.seq_plain IS 'a sequence'
+result: ok
+changes: 1 rows
++ pg_description  sequence rel.seq_plain
+      description = a sequence
+      object = sequence rel.seq_plain
+
+== cmt.sequence/kind:rel.seq_plain=rel.ft_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE rel.ft_plain IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "ft_plain" is not a sequence
+changes: none
+
+== cmt.sequence/kind:rel.seq_plain=rel.i_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE rel.i_plain IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "i_plain" is not a sequence
+changes: none
+
+== cmt.sequence/kind:rel.seq_plain=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE rel.mv_plain IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "mv_plain" is not a sequence
+changes: none
+
+== cmt.sequence/kind:rel.seq_plain=rel.pi_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE rel.pi_plain IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pi_plain" is not a sequence
+changes: none
+
+== cmt.sequence/kind:rel.seq_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE rel.t_inh_child IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_inh_child" is not a sequence
+changes: none
+
+== cmt.sequence/kind:rel.seq_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE rel.t_inh_parent IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_inh_parent" is not a sequence
+changes: none
+
+== cmt.sequence/kind:rel.seq_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE rel.t_partition IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_partition" is not a sequence
+changes: none
+
+== cmt.sequence/kind:rel.seq_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE rel.t_partitioned IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_partitioned" is not a sequence
+changes: none
+
+== cmt.sequence/kind:rel.seq_plain=rel.t_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE rel.t_plain IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_plain" is not a sequence
+changes: none
+
+== cmt.sequence/kind:rel.seq_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE rel.t_typed IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_typed" is not a sequence
+changes: none
+
+== cmt.sequence/kind:rel.seq_plain=rel.v_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE rel.v_plain IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "v_plain" is not a sequence
+changes: none
+
+== cmt.sequence/kind:rel.seq_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE ty.ty_comp IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "ty_comp" is not a sequence
+changes: none
+
+== cmt.sequence/missing:rel.seq_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE rel.missing IS 'a sequence'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== cmt.sequence/missing_schema:rel.seq_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE no_such_schema.seq_plain IS 'a sequence'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.sequence/nameres:rel.seq_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   COMMENT ON SEQUENCE pg_class IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pg_class" is not a sequence
+changes: none
+
+== cmt.sequence/nameres:rel.seq_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON SEQUENCE ddl_other_db.rel.seq_plain IS 'a sequence'
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.seq_plain"
+changes: none
+
+== cmt.sequence/nameres:rel.seq_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON SEQUENCE seq_plain IS 'a sequence'
+result: ok
+changes: 1 rows
++ pg_description  sequence rel.seq_plain
+      description = a sequence
+      object = sequence rel.seq_plain
+
+== cmt.sequence/nameres:rel.seq_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON SEQUENCE seq_plain IS 'a sequence'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "seq_plain" does not exist
+changes: none
+
+== cmt.sequence/system:rel.seq_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   COMMENT ON SEQUENCE pg_catalog.pg_class IS 'a sequence'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pg_class" is not a sequence
+changes: none
+
+== cmt.server
+-- 12 13 14 15 16 17 18
+   COMMENT ON SERVER srv_fd_plain IS 'a server'
+result: ok
+changes: 1 rows
++ pg_description  server srv_fd_plain
+      description = a server
+      object = server srv_fd_plain
+
+== cmt.server/missing:srv_fd_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON SERVER missing IS 'a server'
+result: ERROR 42704
+site: get_foreign_server_oid (foreign.c)
+message: server "missing" does not exist
+changes: none
+
+== cmt.statistics
+-- 12 13 14 15 16 17 18
+   COMMENT ON STATISTICS rel.st_vs_plain IS 'a statistics object'
+result: ok
+changes: 1 rows
++ pg_description  statistics object rel.st_vs_plain
+      description = a statistics object
+      object = statistics object rel.st_vs_plain
+
+== cmt.statistics/missing:rel.st_vs_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON STATISTICS rel.missing IS 'a statistics object'
+result: ERROR 42704
+site: get_statistics_object_oid (namespace.c)
+message: statistics object "rel.missing" does not exist
+changes: none
+
+== cmt.statistics/missing_schema:rel.st_vs_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON STATISTICS no_such_schema.st_vs_plain IS 'a statistics object'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.statistics/nameres:rel.st_vs_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON STATISTICS ddl_other_db.rel.st_vs_plain IS 'a statistics object'
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.rel.st_vs_plain
+changes: none
+
+== cmt.statistics/nameres:rel.st_vs_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON STATISTICS st_vs_plain IS 'a statistics object'
+result: ok
+changes: 1 rows
++ pg_description  statistics object rel.st_vs_plain
+      description = a statistics object
+      object = statistics object rel.st_vs_plain
+
+== cmt.statistics/nameres:rel.st_vs_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON STATISTICS st_vs_plain IS 'a statistics object'
+result: ERROR 42704
+site: get_statistics_object_oid (namespace.c)
+message: statistics object "st_vs_plain" does not exist
+changes: none
+
+== cmt.statistics/nameres:rel.st_vs_plain=shadowed
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = shadow, rel
+   COMMENT ON STATISTICS st_vs_plain IS 'a statistics object'
+result: ok
+changes: 1 rows
++ pg_description  statistics object shadow.st_vs_plain
+      description = a statistics object
+      object = statistics object shadow.st_vs_plain
+
+== cmt.subscription.missing
+-- 12 13 14 15
+   COMMENT ON SUBSCRIPTION no_such_subscription IS 'a subscription'
+result: ERROR 42704
+site: get_subscription_oid (pg_subscription.c)
+message: subscription "no_such_subscription" does not exist
+changes: none
+-- 16 17 18
+   COMMENT ON SUBSCRIPTION no_such_subscription IS 'a subscription'
+result: ERROR 42704
+site: get_subscription_oid (lsyscache.c)
+message: subscription "no_such_subscription" does not exist
+changes: none
+
+== cmt.table
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.t_plain IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table rel.t_plain
+      description = a table
+      object = table rel.t_plain
+
+== cmt.table.empty
+-- 12 13 14 15 16 17 18
+   setup: COMMENT ON TABLE rel.t_plain IS 'old'
+   COMMENT ON TABLE rel.t_plain IS ''
+result: ok
+changes: 1 rows
+- pg_description  table rel.t_plain
+
+== cmt.table.null
+-- 12 13 14 15 16 17 18
+   setup: COMMENT ON TABLE rel.t_plain IS 'old'
+   COMMENT ON TABLE rel.t_plain IS NULL
+result: ok
+changes: 1 rows
+- pg_description  table rel.t_plain
+
+== cmt.table.null_none
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.t_plain IS NULL
+result: ok
+changes: none
+
+== cmt.table.replace
+-- 12 13 14 15 16 17 18
+   setup: COMMENT ON TABLE rel.t_plain IS 'old'
+   COMMENT ON TABLE rel.t_plain IS 'new'
+result: ok
+changes: 1 rows
+~ pg_description  table rel.t_plain
+      description: old → new
+
+== cmt.table.too_many_dots
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE ddl_other_db.rel.x.t_plain IS 'a table'
+result: ERROR 42601
+site: makeRangeVarFromNameList (namespace.c)
+message: improper relation name (too many dotted names): ddl_other_db.rel.x.t_plain
+changes: none
+
+== cmt.table/dependent:rel.t_plain:child
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE rel.dep_child () INHERITS (rel.t_plain)
+   COMMENT ON TABLE rel.t_plain IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table rel.t_plain
+      description = a table
+      object = table rel.t_plain
+
+== cmt.table/dependent:rel.t_plain:foreign_key
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain ADD CONSTRAINT dep_key UNIQUE (a); CREATE TABLE rel.dep_referencing (a integer REFERENCES rel.t_plain (a))
+   COMMENT ON TABLE rel.t_plain IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table rel.t_plain
+      description = a table
+      object = table rel.t_plain
+
+== cmt.table/dependent:rel.t_plain:publication
+-- 12 13 14 15 16 17 18
+   setup: CREATE PUBLICATION dep_publication FOR TABLE rel.t_plain
+   COMMENT ON TABLE rel.t_plain IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table rel.t_plain
+      description = a table
+      object = table rel.t_plain
+
+== cmt.table/dependent:rel.t_plain:trigger
+-- 12 13 14 15 16 17 18
+   setup: CREATE TRIGGER dep_trigger BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()
+   COMMENT ON TABLE rel.t_plain IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table rel.t_plain
+      description = a table
+      object = table rel.t_plain
+
+== cmt.table/dependent:rel.t_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW rel.dep_view AS SELECT * FROM rel.t_plain
+   COMMENT ON TABLE rel.t_plain IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table rel.t_plain
+      description = a table
+      object = table rel.t_plain
+
+== cmt.table/kind:rel.t_plain=rel.ft_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.ft_plain IS 'a table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "ft_plain" is not a table
+changes: none
+
+== cmt.table/kind:rel.t_plain=rel.i_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.i_plain IS 'a table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "i_plain" is not a table
+changes: none
+
+== cmt.table/kind:rel.t_plain=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.mv_plain IS 'a table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "mv_plain" is not a table
+changes: none
+
+== cmt.table/kind:rel.t_plain=rel.pi_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.pi_plain IS 'a table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pi_plain" is not a table
+changes: none
+
+== cmt.table/kind:rel.t_plain=rel.seq_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.seq_plain IS 'a table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "seq_plain" is not a table
+changes: none
+
+== cmt.table/kind:rel.t_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.t_inh_child IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table rel.t_inh_child
+      description = a table
+      object = table rel.t_inh_child
+
+== cmt.table/kind:rel.t_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.t_inh_parent IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table rel.t_inh_parent
+      description = a table
+      object = table rel.t_inh_parent
+
+== cmt.table/kind:rel.t_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.t_partition IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table rel.t_partition
+      description = a table
+      object = table rel.t_partition
+
+== cmt.table/kind:rel.t_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.t_partitioned IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table rel.t_partitioned
+      description = a table
+      object = table rel.t_partitioned
+
+== cmt.table/kind:rel.t_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.t_typed IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table rel.t_typed
+      description = a table
+      object = table rel.t_typed
+
+== cmt.table/kind:rel.t_plain=rel.v_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.v_plain IS 'a table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "v_plain" is not a table
+changes: none
+
+== cmt.table/kind:rel.t_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE ty.ty_comp IS 'a table'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "ty_comp" is not a table
+changes: none
+
+== cmt.table/missing:rel.t_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE rel.missing IS 'a table'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== cmt.table/missing_schema:rel.t_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE no_such_schema.t_plain IS 'a table'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.table/nameres:rel.t_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   COMMENT ON TABLE pg_class IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table pg_catalog.pg_class
+      description = a table
+      object = table pg_catalog.pg_class
+
+== cmt.table/nameres:rel.t_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON TABLE ddl_other_db.rel.t_plain IS 'a table'
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.t_plain"
+changes: none
+
+== cmt.table/nameres:rel.t_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON TABLE t_plain IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table rel.t_plain
+      description = a table
+      object = table rel.t_plain
+
+== cmt.table/nameres:rel.t_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON TABLE t_plain IS 'a table'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "t_plain" does not exist
+changes: none
+
+== cmt.table/nameres:rel.t_plain=shadowed
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = shadow, rel
+   COMMENT ON TABLE t_plain IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table shadow.t_plain
+      description = a table
+      object = table shadow.t_plain
+
+== cmt.table/system:rel.t_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLE pg_catalog.pg_class IS 'a table'
+result: ok
+changes: 1 rows
++ pg_description  table pg_catalog.pg_class
+      description = a table
+      object = table pg_catalog.pg_class
+
+== cmt.tablespace.missing
+-- 12 13 14 15 16 17 18
+   COMMENT ON TABLESPACE no_such_tablespace IS 'a tablespace'
+result: ERROR 42704
+site: get_tablespace_oid (tablespace.c)
+message: tablespace "no_such_tablespace" does not exist
+changes: none
+
+== cmt.transform
+-- 12 13 14 15
+   COMMENT ON TRANSFORM FOR pub.b_pm_trf LANGUAGE sql IS 'a transform'
+result: ok
+changes: 1 rows
++ pg_description  transform for pub.b_pm_trf on language sql
+      description = a transform
+      object = transform for pub.b_pm_trf on language sql
+-- 16 17 18
+   COMMENT ON TRANSFORM FOR pub.b_pm_trf LANGUAGE sql IS 'a transform'
+result: ok
+changes: 1 rows
++ pg_description  transform for pub.b_pm_trf language sql
+      description = a transform
+      object = transform for pub.b_pm_trf language sql
+
+== cmt.transform.missing
+-- 12 13 14 15 16 17 18
+   COMMENT ON TRANSFORM FOR integer LANGUAGE sql IS 'a transform'
+result: ERROR 42704
+site: get_transform_oid (functioncmds.c)
+message: transform for type integer language "sql" does not exist
+changes: none
+
+== cmt.transform.missing_language
+-- 12 13 14 15 16 17 18
+   COMMENT ON TRANSFORM FOR pub.b_pm_trf LANGUAGE no_such_language IS 'a transform'
+result: ERROR 42704
+site: get_language_oid (proclang.c)
+message: language "no_such_language" does not exist
+changes: none
+
+== cmt.transform.missing_type
+-- 12 13 14 15 16 17 18
+   COMMENT ON TRANSFORM FOR no_such_type LANGUAGE sql IS 'a transform'
+result: ERROR 42704
+site: LookupTypeNameOid (parse_type.c)
+message: type "no_such_type" does not exist
+changes: none
+
+== cmt.trigger
+-- 12 13 14 15 16 17 18
+   COMMENT ON TRIGGER trg_cmt_plain ON cmt.t_cmt_plain IS 'a trigger'
+result: ok
+changes: 1 rows
++ pg_description  trigger trg_cmt_plain on cmt.t_cmt_plain
+      description = a trigger
+      object = trigger trg_cmt_plain on cmt.t_cmt_plain
+
+== cmt.trigger/dependent:cmt.t_cmt_plain:child
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE cmt.dep_child () INHERITS (cmt.t_cmt_plain)
+   COMMENT ON TRIGGER trg_cmt_plain ON cmt.t_cmt_plain IS 'a trigger'
+result: ok
+changes: 1 rows
++ pg_description  trigger trg_cmt_plain on cmt.t_cmt_plain
+      description = a trigger
+      object = trigger trg_cmt_plain on cmt.t_cmt_plain
+
+== cmt.trigger/dependent:cmt.t_cmt_plain:foreign_key
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE cmt.t_cmt_plain ADD CONSTRAINT dep_key UNIQUE (a); CREATE TABLE cmt.dep_referencing (a integer REFERENCES cmt.t_cmt_plain (a))
+   COMMENT ON TRIGGER trg_cmt_plain ON cmt.t_cmt_plain IS 'a trigger'
+result: ok
+changes: 1 rows
++ pg_description  trigger trg_cmt_plain on cmt.t_cmt_plain
+      description = a trigger
+      object = trigger trg_cmt_plain on cmt.t_cmt_plain
+
+== cmt.trigger/dependent:cmt.t_cmt_plain:publication
+-- 12 13 14 15 16 17 18
+   setup: CREATE PUBLICATION dep_publication FOR TABLE cmt.t_cmt_plain
+   COMMENT ON TRIGGER trg_cmt_plain ON cmt.t_cmt_plain IS 'a trigger'
+result: ok
+changes: 1 rows
++ pg_description  trigger trg_cmt_plain on cmt.t_cmt_plain
+      description = a trigger
+      object = trigger trg_cmt_plain on cmt.t_cmt_plain
+
+== cmt.trigger/dependent:cmt.t_cmt_plain:trigger
+-- 12 13 14 15 16 17 18
+   setup: CREATE TRIGGER dep_trigger BEFORE INSERT ON cmt.t_cmt_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()
+   COMMENT ON TRIGGER trg_cmt_plain ON cmt.t_cmt_plain IS 'a trigger'
+result: ok
+changes: 1 rows
++ pg_description  trigger trg_cmt_plain on cmt.t_cmt_plain
+      description = a trigger
+      object = trigger trg_cmt_plain on cmt.t_cmt_plain
+
+== cmt.trigger/dependent:cmt.t_cmt_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW cmt.dep_view AS SELECT * FROM cmt.t_cmt_plain
+   COMMENT ON TRIGGER trg_cmt_plain ON cmt.t_cmt_plain IS 'a trigger'
+result: ok
+changes: 1 rows
++ pg_description  trigger trg_cmt_plain on cmt.t_cmt_plain
+      description = a trigger
+      object = trigger trg_cmt_plain on cmt.t_cmt_plain
+
+== cmt.trigger/missing:cmt.t_cmt_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TRIGGER trg_cmt_plain ON cmt.missing IS 'a trigger'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "cmt.missing" does not exist
+changes: none
+
+== cmt.trigger/missing:cmt.t_cmt_plain.trg_cmt_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TRIGGER missing ON cmt.t_cmt_plain IS 'a trigger'
+result: ERROR 42704
+site: get_trigger_oid (trigger.c)
+message: trigger "missing" for table "t_cmt_plain" does not exist
+changes: none
+
+== cmt.trigger/missing_schema:cmt.t_cmt_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TRIGGER trg_cmt_plain ON no_such_schema.t_cmt_plain IS 'a trigger'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.trigger/nameres:cmt.t_cmt_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = cmt
+   COMMENT ON TRIGGER trg_cmt_plain ON ddl_other_db.cmt.t_cmt_plain IS 'a trigger'
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.cmt.t_cmt_plain"
+changes: none
+
+== cmt.trigger/nameres:cmt.t_cmt_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = cmt
+   COMMENT ON TRIGGER trg_cmt_plain ON t_cmt_plain IS 'a trigger'
+result: ok
+changes: 1 rows
++ pg_description  trigger trg_cmt_plain on cmt.t_cmt_plain
+      description = a trigger
+      object = trigger trg_cmt_plain on cmt.t_cmt_plain
+
+== cmt.trigger/nameres:cmt.t_cmt_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON TRIGGER trg_cmt_plain ON t_cmt_plain IS 'a trigger'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "t_cmt_plain" does not exist
+changes: none
+
+== cmt.ts_config
+-- 12 13 14 15 16 17 18
+   COMMENT ON TEXT SEARCH CONFIGURATION ts.tsc_plain IS 'a text search configuration'
+result: ok
+changes: 1 rows
++ pg_description  text search configuration ts.tsc_plain
+      description = a text search configuration
+      object = text search configuration ts.tsc_plain
+
+== cmt.ts_config/missing:ts.tsc_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TEXT SEARCH CONFIGURATION ts.missing IS 'a text search configuration'
+result: ERROR 42704
+site: get_ts_config_oid (namespace.c)
+message: text search configuration "ts.missing" does not exist
+changes: none
+
+== cmt.ts_config/missing_schema:ts.tsc_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TEXT SEARCH CONFIGURATION no_such_schema.tsc_plain IS 'a text search configuration'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.ts_config/nameres:ts.tsc_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   COMMENT ON TEXT SEARCH CONFIGURATION ddl_other_db.ts.tsc_plain IS 'a text search configuration'
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsc_plain
+changes: none
+
+== cmt.ts_config/nameres:ts.tsc_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   COMMENT ON TEXT SEARCH CONFIGURATION tsc_plain IS 'a text search configuration'
+result: ok
+changes: 1 rows
++ pg_description  text search configuration ts.tsc_plain
+      description = a text search configuration
+      object = text search configuration ts.tsc_plain
+
+== cmt.ts_config/nameres:ts.tsc_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON TEXT SEARCH CONFIGURATION tsc_plain IS 'a text search configuration'
+result: ERROR 42704
+site: get_ts_config_oid (namespace.c)
+message: text search configuration "tsc_plain" does not exist
+changes: none
+
+== cmt.ts_dictionary
+-- 12 13 14 15 16 17 18
+   COMMENT ON TEXT SEARCH DICTIONARY ts.tsd_plain IS 'a text search dictionary'
+result: ok
+changes: 1 rows
++ pg_description  text search dictionary ts.tsd_plain
+      description = a text search dictionary
+      object = text search dictionary ts.tsd_plain
+
+== cmt.ts_dictionary/missing:ts.tsd_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TEXT SEARCH DICTIONARY ts.missing IS 'a text search dictionary'
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "ts.missing" does not exist
+changes: none
+
+== cmt.ts_dictionary/missing_schema:ts.tsd_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TEXT SEARCH DICTIONARY no_such_schema.tsd_plain IS 'a text search dictionary'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.ts_dictionary/nameres:ts.tsd_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   COMMENT ON TEXT SEARCH DICTIONARY ddl_other_db.ts.tsd_plain IS 'a text search dictionary'
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsd_plain
+changes: none
+
+== cmt.ts_dictionary/nameres:ts.tsd_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   COMMENT ON TEXT SEARCH DICTIONARY tsd_plain IS 'a text search dictionary'
+result: ok
+changes: 1 rows
++ pg_description  text search dictionary ts.tsd_plain
+      description = a text search dictionary
+      object = text search dictionary ts.tsd_plain
+
+== cmt.ts_dictionary/nameres:ts.tsd_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON TEXT SEARCH DICTIONARY tsd_plain IS 'a text search dictionary'
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "tsd_plain" does not exist
+changes: none
+
+== cmt.ts_parser
+-- 12 13 14 15 16 17 18
+   COMMENT ON TEXT SEARCH PARSER ts.tsp_plain IS 'a text search parser'
+result: ok
+changes: 1 rows
++ pg_description  text search parser ts.tsp_plain
+      description = a text search parser
+      object = text search parser ts.tsp_plain
+
+== cmt.ts_parser/missing:ts.tsp_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TEXT SEARCH PARSER ts.missing IS 'a text search parser'
+result: ERROR 42704
+site: get_ts_parser_oid (namespace.c)
+message: text search parser "ts.missing" does not exist
+changes: none
+
+== cmt.ts_parser/missing_schema:ts.tsp_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TEXT SEARCH PARSER no_such_schema.tsp_plain IS 'a text search parser'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.ts_parser/nameres:ts.tsp_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   COMMENT ON TEXT SEARCH PARSER ddl_other_db.ts.tsp_plain IS 'a text search parser'
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsp_plain
+changes: none
+
+== cmt.ts_parser/nameres:ts.tsp_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   COMMENT ON TEXT SEARCH PARSER tsp_plain IS 'a text search parser'
+result: ok
+changes: 1 rows
++ pg_description  text search parser ts.tsp_plain
+      description = a text search parser
+      object = text search parser ts.tsp_plain
+
+== cmt.ts_parser/nameres:ts.tsp_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON TEXT SEARCH PARSER tsp_plain IS 'a text search parser'
+result: ERROR 42704
+site: get_ts_parser_oid (namespace.c)
+message: text search parser "tsp_plain" does not exist
+changes: none
+
+== cmt.ts_template
+-- 12 13 14 15 16 17 18
+   COMMENT ON TEXT SEARCH TEMPLATE ts.tst_plain IS 'a text search template'
+result: ok
+changes: 1 rows
++ pg_description  text search template ts.tst_plain
+      description = a text search template
+      object = text search template ts.tst_plain
+
+== cmt.ts_template/missing:ts.tst_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TEXT SEARCH TEMPLATE ts.missing IS 'a text search template'
+result: ERROR 42704
+site: get_ts_template_oid (namespace.c)
+message: text search template "ts.missing" does not exist
+changes: none
+
+== cmt.ts_template/missing_schema:ts.tst_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TEXT SEARCH TEMPLATE no_such_schema.tst_plain IS 'a text search template'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.ts_template/nameres:ts.tst_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   COMMENT ON TEXT SEARCH TEMPLATE ddl_other_db.ts.tst_plain IS 'a text search template'
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tst_plain
+changes: none
+
+== cmt.ts_template/nameres:ts.tst_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   COMMENT ON TEXT SEARCH TEMPLATE tst_plain IS 'a text search template'
+result: ok
+changes: 1 rows
++ pg_description  text search template ts.tst_plain
+      description = a text search template
+      object = text search template ts.tst_plain
+
+== cmt.ts_template/nameres:ts.tst_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON TEXT SEARCH TEMPLATE tst_plain IS 'a text search template'
+result: ERROR 42704
+site: get_ts_template_oid (namespace.c)
+message: text search template "tst_plain" does not exist
+changes: none
+
+== cmt.type
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE ty.e_plain IS 'a type'
+result: ok
+changes: 1 rows
++ pg_description  type ty.e_plain
+      description = a type
+      object = type ty.e_plain
+
+== cmt.type.array
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE ty.e_plain[] IS 'an array type'
+result: ok
+changes: 1 rows
++ pg_description  type ty.e_plain[]
+      description = an array type
+      object = type ty.e_plain[]
+
+== cmt.type.shell
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE ty.ty_shell IS 'a shell type'
+result: ok
+changes: 1 rows
++ pg_description  type ty.ty_shell
+      description = a shell type
+      object = type ty.ty_shell
+
+== cmt.type.typmod_expression
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE numeric(1 + 1) IS 'a type'
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifiers must be simple constants or identifiers
+changes: none
+
+== cmt.type.typmod_not_allowed
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE ty.e_plain(1) IS 'a type'
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifier is not allowed for type "ty.e_plain"
+changes: none
+
+== cmt.type.typmod_shell
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE ty.ty_shell(1) IS 'a shell type'
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifier cannot be specified for shell type "ty.ty_shell"
+changes: none
+
+== cmt.type/dependent:ty.e_plain:column
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE ty.dep_table (c ty.e_plain)
+   COMMENT ON TYPE ty.e_plain IS 'a type'
+result: ok
+changes: 1 rows
++ pg_description  type ty.e_plain
+      description = a type
+      object = type ty.e_plain
+
+== cmt.type/dependent:ty.e_plain:domain
+-- 12 13 14 15 16 17 18
+   setup: CREATE DOMAIN ty.dep_domain AS ty.e_plain
+   COMMENT ON TYPE ty.e_plain IS 'a type'
+result: ok
+changes: 1 rows
++ pg_description  type ty.e_plain
+      description = a type
+      object = type ty.e_plain
+
+== cmt.type/dependent:ty.e_plain:function_argument
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION ty.dep_function(x ty.e_plain) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+   COMMENT ON TYPE ty.e_plain IS 'a type'
+result: ok
+changes: 1 rows
++ pg_description  type ty.e_plain
+      description = a type
+      object = type ty.e_plain
+
+== cmt.type/kind:ty.e_plain=ty.b_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE ty.b_plain IS 'a type'
+result: ok
+changes: 1 rows
++ pg_description  type ty.b_plain
+      description = a type
+      object = type ty.b_plain
+
+== cmt.type/kind:ty.e_plain=ty.d_int
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE ty.d_int IS 'a type'
+result: ok
+changes: 1 rows
++ pg_description  type ty.d_int
+      description = a type
+      object = type ty.d_int
+
+== cmt.type/kind:ty.e_plain=ty.r_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE ty.r_plain IS 'a type'
+result: ok
+changes: 1 rows
++ pg_description  type ty.r_plain
+      description = a type
+      object = type ty.r_plain
+
+== cmt.type/kind:ty.e_plain=ty.r_plain_multirange
+-- 14 15 16 17 18
+   COMMENT ON TYPE ty.r_plain_multirange IS 'a type'
+result: ok
+changes: 1 rows
++ pg_description  type ty.r_plain_multirange
+      description = a type
+      object = type ty.r_plain_multirange
+
+== cmt.type/kind:ty.e_plain=ty.t_rowtype
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE ty.t_rowtype IS 'a type'
+result: ok
+changes: 1 rows
++ pg_description  type ty.t_rowtype
+      description = a type
+      object = type ty.t_rowtype
+
+== cmt.type/kind:ty.e_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE ty.ty_comp IS 'a type'
+result: ok
+changes: 1 rows
++ pg_description  type ty.ty_comp
+      description = a type
+      object = type ty.ty_comp
+
+== cmt.type/missing:ty.e_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE ty.missing IS 'a type'
+result: ERROR 42704
+site: get_object_address_type (objectaddress.c)
+message: type "ty.missing" does not exist
+changes: none
+
+== cmt.type/missing_schema:ty.e_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE no_such_schema.e_plain IS 'a type'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.type/nameres:ty.e_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   COMMENT ON TYPE ddl_other_db.ty.e_plain IS 'a type'
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ty.e_plain
+changes: none
+
+== cmt.type/nameres:ty.e_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   COMMENT ON TYPE e_plain IS 'a type'
+result: ok
+changes: 1 rows
++ pg_description  type ty.e_plain
+      description = a type
+      object = type ty.e_plain
+
+== cmt.type/nameres:ty.e_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON TYPE e_plain IS 'a type'
+result: ERROR 42704
+site: get_object_address_type (objectaddress.c)
+message: type "e_plain" does not exist
+changes: none
+
+== cmt.type/system:ty.e_plain=pg_catalog.int4
+-- 12 13 14 15 16 17 18
+   COMMENT ON TYPE pg_catalog.int4 IS 'a type'
+result: ok
+changes: 1 rows
+~ pg_description  type integer
+      description: -2 billion to 2 billion integer, 4-byte storage → a type
+
+== cmt.view
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW rel.v_plain IS 'a view'
+result: ok
+changes: 1 rows
++ pg_description  view rel.v_plain
+      description = a view
+      object = view rel.v_plain
+
+== cmt.view/kind:rel.v_plain=rel.ft_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW rel.ft_plain IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "ft_plain" is not a view
+changes: none
+
+== cmt.view/kind:rel.v_plain=rel.i_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW rel.i_plain IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "i_plain" is not a view
+changes: none
+
+== cmt.view/kind:rel.v_plain=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW rel.mv_plain IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "mv_plain" is not a view
+changes: none
+
+== cmt.view/kind:rel.v_plain=rel.pi_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW rel.pi_plain IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pi_plain" is not a view
+changes: none
+
+== cmt.view/kind:rel.v_plain=rel.seq_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW rel.seq_plain IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "seq_plain" is not a view
+changes: none
+
+== cmt.view/kind:rel.v_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW rel.t_inh_child IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_inh_child" is not a view
+changes: none
+
+== cmt.view/kind:rel.v_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW rel.t_inh_parent IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_inh_parent" is not a view
+changes: none
+
+== cmt.view/kind:rel.v_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW rel.t_partition IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_partition" is not a view
+changes: none
+
+== cmt.view/kind:rel.v_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW rel.t_partitioned IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_partitioned" is not a view
+changes: none
+
+== cmt.view/kind:rel.v_plain=rel.t_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW rel.t_plain IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_plain" is not a view
+changes: none
+
+== cmt.view/kind:rel.v_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW rel.t_typed IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "t_typed" is not a view
+changes: none
+
+== cmt.view/kind:rel.v_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW ty.ty_comp IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "ty_comp" is not a view
+changes: none
+
+== cmt.view/missing:rel.v_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW rel.missing IS 'a view'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== cmt.view/missing_schema:rel.v_plain
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW no_such_schema.v_plain IS 'a view'
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== cmt.view/nameres:rel.v_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   COMMENT ON VIEW pg_class IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pg_class" is not a view
+changes: none
+
+== cmt.view/nameres:rel.v_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON VIEW ddl_other_db.rel.v_plain IS 'a view'
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.v_plain"
+changes: none
+
+== cmt.view/nameres:rel.v_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   COMMENT ON VIEW v_plain IS 'a view'
+result: ok
+changes: 1 rows
++ pg_description  view rel.v_plain
+      description = a view
+      object = view rel.v_plain
+
+== cmt.view/nameres:rel.v_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   COMMENT ON VIEW v_plain IS 'a view'
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "v_plain" does not exist
+changes: none
+
+== cmt.view/system:rel.v_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   COMMENT ON VIEW pg_catalog.pg_class IS 'a view'
+result: ERROR 42809
+site: get_relation_by_qualified_name (objectaddress.c)
+message: "pg_class" is not a view
+changes: none

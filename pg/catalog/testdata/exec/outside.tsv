@@ -1,0 +1,13 @@
+# The sites outside the inventory (pgsource's ddlFiles) that an answer may show (design
+# §3.1, §7): checks of the rows a case's setup wrote, which run in code no DDL operation's
+# reach walks (data), and a system catalog's unique index refusing a row a statement writes
+# twice, where PostgreSQL makes no check of its own (catalog-key). Any other check of a
+# statement's input is not listed here: its file joins ddlFiles. The inventory check fails
+# an answer whose site is outside the inventory and not listed, and an entry no answer shows.
+# columns: function, file, reason (data or catalog-key), note
+heap_datum_version_mismatch_error	heaptuple.c	data	A stored value of a domain over a table's row type, read after ALTER COLUMN TYPE changed that row type (14+)
+comparetup_index_btree_tiebreak	tuplesortvariants.c	data	A unique index rebuilt over rows that hold duplicates
+ri_ReportViolation	ri_triggers.c	data	A foreign key checked again over the rows of a table a statement rewrote
+comparetup_index_btree	tuplesort.c	data	A unique index built over rows that hold duplicates (12-15)
+comparetup_index_btree	tuplesortvariants.c	data	A unique index built over rows that hold duplicates (16)
+_bt_check_unique	nbtinsert.c	catalog-key	A statement that writes one catalog key twice, which no DDL code checks first: an enum label given twice, a constraint name a CHECK and a NOT NULL share (18)

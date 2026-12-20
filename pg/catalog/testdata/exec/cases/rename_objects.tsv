@@ -1,0 +1,61 @@
+# ALTER ... RENAME TO of the objects ExecRenameStmt renames through AlterObjectRename_internal
+# (entry group Rename AGGREGATE): aggregates, functions, procedures and routines, collations,
+# conversions, foreign-data wrappers, servers, languages, operator classes and families,
+# publications, statistics objects and the four text search kinds. A success template for each
+# kind, renaming the kind's representative, which the generator mutates (design §5.3), and a
+# case for each precondition a mutation does not reach: a routine named without its argument
+# list, an argument type that cannot be looked up, and an operator class or family's access
+# method. Operator classes and families have no object marker, so their missing cases are
+# written by hand; their schema is marked ({op}). RENAME of an event trigger or a subscription
+# is out of scope (operations.tsv: no:cluster), so the group's sites only they reach are waived
+# (waivers.tsv, # rename_obj). RENAME of relations, types, domains, constraints, policies,
+# rules, triggers and schemas is the rename_rel share's.
+# columns: id, op, intent, releases, setup, statement
+rnobj.aggregate	Rename AGGREGATE	success			ALTER AGGREGATE {fn.agg_plain}(integer) RENAME TO {new.aggregate:agg_rnobj}
+rnobj.aggregate.star	Rename AGGREGATE	success		CREATE AGGREGATE fn.agg_rnobj_star(*) (SFUNC = int8inc, STYPE = bigint, INITCOND = '0')	ALTER AGGREGATE fn.agg_rnobj_star(*) RENAME TO agg_rnobj_star_new
+rnobj.aggregate.ordered_set	Rename AGGREGATE	success			ALTER AGGREGATE fn.agg_ex_os(float8 ORDER BY VARIADIC "any") RENAME TO agg_rnobj_os
+rnobj.aggregate.star_missing	Rename AGGREGATE	aggregate %s(*) does not exist			ALTER AGGREGATE fn.agg_plain(*) RENAME TO agg_rnobj
+rnobj.function	Rename FUNCTION	success			ALTER FUNCTION {fn.f_plain:sig} RENAME TO {new.function:f_rnobj}
+rnobj.function.no_arguments	Rename FUNCTION	success			ALTER FUNCTION fn.f_plain RENAME TO f_rnobj
+rnobj.function.no_arguments_missing	Rename FUNCTION	LookupFuncWithArgs: could not find a function named "%s"			ALTER FUNCTION fn.f_rnobj_missing RENAME TO f_rnobj
+rnobj.function.not_unique	Rename FUNCTION	LookupFuncWithArgs: function name "%s" is not unique			ALTER FUNCTION fn.f_ex_ambiguous RENAME TO f_rnobj
+rnobj.function.too_many_arguments	Rename FUNCTION	LookupFuncWithArgs: functions cannot have more than %d arguments			ALTER FUNCTION fn.f_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) RENAME TO f_rnobj
+rnobj.function.argument_type_missing	Rename FUNCTION	LookupTypeNameOid: type "%s" does not exist			ALTER FUNCTION fn.f_plain(ty.no_such_type) RENAME TO f_rnobj
+rnobj.function.argument_typmod_not_allowed	Rename FUNCTION	type modifier is not allowed for type "%s"			ALTER FUNCTION fn.f_plain(int4(1)) RENAME TO f_rnobj
+rnobj.function.argument_typmod_shell	Rename FUNCTION	typenameTypeMod: type modifier cannot be specified for shell type "%s"			ALTER FUNCTION fn.f_plain(ty.ty_shell(1)) RENAME TO f_rnobj
+rnobj.function.argument_typmod_expression	Rename FUNCTION	type modifiers must be simple constants or identifiers			ALTER FUNCTION fn.f_plain(numeric(1 + 1)) RENAME TO f_rnobj
+rnobj.function.argument_type_reference	Rename FUNCTION	success			ALTER FUNCTION fn.f_plain(rel.t_plain.a%TYPE) RENAME TO f_rnobj
+rnobj.function.argument_type_reference_column_missing	Rename FUNCTION	LookupTypeNameExtended: column "%s" of relation "%s" does not exist			ALTER FUNCTION fn.f_plain(rel.t_plain.no_such_column%TYPE) RENAME TO f_rnobj
+rnobj.function.argument_type_reference_too_many_names	Rename FUNCTION	improper %%TYPE reference (too many dotted names): %s			ALTER FUNCTION fn.f_plain(a.b.c.d.e%TYPE) RENAME TO f_rnobj
+rnobj.function.argument_type_reference_relation_missing	Rename FUNCTION	RangeVarGetRelidExtended: relation "%s" does not exist			ALTER FUNCTION fn.f_plain(t_rnobj_missing.a%TYPE) RENAME TO f_rnobj
+rnobj.function.argument_type_reference_relation_missing_qualified	Rename FUNCTION	RangeVarGetRelidExtended: relation "%s.%s" does not exist			ALTER FUNCTION fn.f_plain(rel.t_rnobj_missing.a%TYPE) RENAME TO f_rnobj
+rnobj.function.argument_type_reference_cross_database	Rename FUNCTION	RangeVarGetRelidExtended: cross-database references are not implemented: "%s.%s.%s"			ALTER FUNCTION fn.f_plain(ddl_other_db.rel.t_plain.a%TYPE) RENAME TO f_rnobj
+rnobj.procedure	Rename PROCEDURE	success			ALTER PROCEDURE {fn.p_plain:sig} RENAME TO {new.function:p_rnobj}
+rnobj.procedure.no_arguments	Rename PROCEDURE	success			ALTER PROCEDURE fn.p_plain RENAME TO p_rnobj
+rnobj.procedure.no_arguments_missing	Rename PROCEDURE	could not find a procedure named "%s"			ALTER PROCEDURE fn.p_rnobj_missing RENAME TO p_rnobj
+rnobj.procedure.not_unique	Rename PROCEDURE	procedure name "%s" is not unique			ALTER PROCEDURE fn.p_ex_ambiguous RENAME TO p_rnobj
+rnobj.procedure.too_many_arguments	Rename PROCEDURE	procedures cannot have more than %d arguments			ALTER PROCEDURE fn.p_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) RENAME TO p_rnobj
+rnobj.routine	Rename ROUTINE	success			ALTER ROUTINE {fn.f_plain:sig} RENAME TO {new.function:f_rnobj}
+rnobj.routine.no_arguments	Rename ROUTINE	success			ALTER ROUTINE fn.p_plain RENAME TO p_rnobj
+rnobj.routine.not_unique	Rename ROUTINE	routine name "%s" is not unique			ALTER ROUTINE fn.f_ex_ambiguous RENAME TO f_rnobj
+rnobj.collation	Rename COLLATION	success			ALTER COLLATION {ts.coll_plain} RENAME TO {new.collation:coll_rnobj}
+rnobj.collation.icu	Rename COLLATION	success			ALTER COLLATION {ts.coll_icu} RENAME TO {new.collation:coll_rnobj}
+rnobj.collation.too_many_names	Rename COLLATION	DeconstructQualifiedName: improper qualified name (too many dotted names): %s			ALTER COLLATION a.ts.coll_plain.x RENAME TO coll_rnobj
+rnobj.conversion	Rename CONVERSION	success			ALTER CONVERSION {ts.conv_plain} RENAME TO {new.conversion:conv_rnobj}
+rnobj.fdw	Rename FDW	success			ALTER FOREIGN DATA WRAPPER {fdw_fd_plain} RENAME TO {new.fdw:fdw_rnobj}
+rnobj.server	Rename FOREIGN_SERVER	success			ALTER SERVER {srv_fd_plain} RENAME TO {new.server:srv_rnobj}
+rnobj.language	Rename LANGUAGE	success			ALTER LANGUAGE {lang_pm_plain} RENAME TO {new.language:lang_rnobj}
+rnobj.language.procedural	Rename LANGUAGE	success			ALTER PROCEDURAL LANGUAGE lang_pm_plain RENAME TO lang_rnobj
+rnobj.opclass	Rename OPCLASS	success			ALTER OPERATOR CLASS {op}.opc_plain USING btree RENAME TO {new.opclass:opc_rnobj}
+rnobj.opclass.missing	Rename OPCLASS	OpClassCacheLookup: operator class "%s" does not exist for access method "%s"			ALTER OPERATOR CLASS op.opc_rnobj_missing USING btree RENAME TO opc_rnobj
+rnobj.opclass.other_access_method	Rename OPCLASS	OpClassCacheLookup: operator class "%s" does not exist for access method "%s"			ALTER OPERATOR CLASS op.opc_plain USING hash RENAME TO opc_rnobj
+rnobj.opclass.access_method_missing	Rename OPCLASS	get_am_type_oid: access method "%s" does not exist			ALTER OPERATOR CLASS op.opc_plain USING am_rnobj_missing RENAME TO opc_rnobj
+rnobj.opfamily	Rename OPFAMILY	success			ALTER OPERATOR FAMILY {op}.opf_plain USING btree RENAME TO {new.opfamily:opf_rnobj}
+rnobj.opfamily.missing	Rename OPFAMILY	operator family "%s" does not exist for access method "%s"			ALTER OPERATOR FAMILY op.opf_rnobj_missing USING btree RENAME TO opf_rnobj
+rnobj.opfamily.table_access_method	Rename OPFAMILY	get_am_type_oid: access method "%s" is not of type %s			ALTER OPERATOR FAMILY op.opf_plain USING heap RENAME TO opf_rnobj
+rnobj.publication	Rename PUBLICATION	success			ALTER PUBLICATION {pub_pm_plain} RENAME TO {new.publication:pub_rnobj}
+rnobj.statistics	Rename STATISTIC_EXT	success			ALTER STATISTICS {rel.st_vs_plain} RENAME TO {new.statistics_rename:st_rnobj}
+rnobj.ts_config	Rename TSCONFIGURATION	success			ALTER TEXT SEARCH CONFIGURATION {ts.tsc_plain} RENAME TO {new.ts_config:tsc_rnobj}
+rnobj.ts_dictionary	Rename TSDICTIONARY	success			ALTER TEXT SEARCH DICTIONARY {ts.tsd_plain} RENAME TO {new.ts_dictionary:tsd_rnobj}
+rnobj.ts_parser	Rename TSPARSER	success			ALTER TEXT SEARCH PARSER {ts.tsp_plain} RENAME TO {new.ts_parser:tsp_rnobj}
+rnobj.ts_template	Rename TSTEMPLATE	success			ALTER TEXT SEARCH TEMPLATE {ts.tst_plain} RENAME TO {new.ts_template:tst_rnobj}

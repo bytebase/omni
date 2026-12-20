@@ -1,0 +1,174 @@
+# CREATE FUNCTION and CREATE PROCEDURE (CreateFunction), and ALTER FUNCTION,
+# ALTER PROCEDURE and ALTER ROUTINE's actions (AlterFunction): a success
+# template for each form, which the generator mutates (design §5.3), and a
+# case for each precondition a mutation does not reach. A routine a case
+# creates is fn.f_fn_* or fn.p_fn_*, and one a setup makes for its case alone
+# is named for the case (fn.f_afunc_*, fn.f_func_*). fn.f_fx_srf
+# (60-functions.sql) is the set-returning function ROWS needs. A case that
+# would fail inside a function body's validator (check_sql_fn_retval,
+# plpgsql's) is avoided: those checks are outside the inventory, and the
+# validator runs through OidFunctionCall, which the reach does not follow.
+# columns: id, op, intent, releases, setup, statement
+func.create	CreateFunction	success			CREATE [OR REPLACE] FUNCTION {fn}.{new.function:f_fn_new}(x {type:integer}) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT 1'
+func.create.returns	CreateFunction	success		SET check_function_bodies = off	CREATE FUNCTION fn.{new.function:f_fn_ret}(x integer) RETURNS {type:integer} LANGUAGE sql AS 'SELECT NULL'
+func.create.or_replace	CreateFunction	success			CREATE OR REPLACE FUNCTION {fn.f_plain:sig} RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT 2'
+func.create.or_replace.add_default	CreateFunction	success			CREATE OR REPLACE FUNCTION fn.f_plain(x integer DEFAULT 1) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT x'
+func.create.procedure	CreateFunction	success			CREATE [OR REPLACE] PROCEDURE {fn}.{new.function:p_fn_new}(x {type:integer}) LANGUAGE sql AS 'SELECT 1'
+func.create.procedure.or_replace	CreateFunction	success			CREATE OR REPLACE PROCEDURE {fn.p_plain:sig} LANGUAGE sql AS 'SELECT 2'
+func.create.procedure.out	CreateFunction	12-13 procedures cannot have OUT arguments | 14+ success			CREATE PROCEDURE fn.p_fn_out(IN a integer, OUT b integer) LANGUAGE sql AS 'SELECT 1'
+func.create.procedure.inout	CreateFunction	success			CREATE PROCEDURE fn.p_fn_inout(INOUT a integer) LANGUAGE sql AS 'SELECT 1'
+func.create.default	CreateFunction	success			CREATE FUNCTION fn.f_fn_default(a integer, b integer DEFAULT {expr:1}, c integer = 2) RETURNS integer LANGUAGE sql AS 'SELECT a + b + c'
+func.create.modes	CreateFunction	success			CREATE FUNCTION fn.f_fn_modes(IN a integer, OUT b integer, INOUT c text, VARIADIC d integer[]) LANGUAGE sql AS 'SELECT 1, ''x''::text'
+func.create.returns_table	CreateFunction	success			CREATE FUNCTION fn.f_fn_table(a integer) RETURNS TABLE (b integer, c text) LANGUAGE sql AS 'SELECT 1, ''x''::text'
+func.create.setof	CreateFunction	success			CREATE FUNCTION fn.f_fn_setof() RETURNS SETOF integer LANGUAGE sql STABLE ROWS 10 AS 'SELECT 1'
+func.create.options_a	CreateFunction	success			CREATE FUNCTION fn.f_fn_opts_a(x integer) RETURNS integer LANGUAGE sql STABLE STRICT SECURITY DEFINER LEAKPROOF COST 5 PARALLEL SAFE SET search_path = fn AS 'SELECT x'
+func.create.options_b	CreateFunction	success			CREATE FUNCTION fn.f_fn_opts_b(x integer) RETURNS integer LANGUAGE sql VOLATILE CALLED ON NULL INPUT SECURITY INVOKER NOT LEAKPROOF PARALLEL RESTRICTED SET work_mem FROM CURRENT AS 'SELECT x'
+func.create.options_c	CreateFunction	success			CREATE FUNCTION fn.f_fn_opts_c(x integer) RETURNS integer LANGUAGE sql RETURNS NULL ON NULL INPUT EXTERNAL SECURITY DEFINER PARALLEL UNSAFE RESET work_mem AS 'SELECT x'
+func.create.options_d	CreateFunction	success			CREATE FUNCTION fn.f_fn_opts_d(x integer) RETURNS integer LANGUAGE sql EXTERNAL SECURITY INVOKER RESET ALL AS 'SELECT x'
+func.create.support	CreateFunction	success			CREATE FUNCTION fn.f_fn_support(x text, y text) RETURNS boolean LANGUAGE internal IMMUTABLE STRICT SUPPORT textlike_support AS 'textlike'
+func.create.window	CreateFunction	success			CREATE FUNCTION fn.f_fn_window() RETURNS bigint LANGUAGE internal WINDOW AS 'window_row_number'
+func.create.c	CreateFunction	success			CREATE FUNCTION fn.f_fn_c() RETURNS language_handler LANGUAGE c AS '$libdir/plpgsql', 'plpgsql_call_handler'
+func.create.plpgsql	CreateFunction	success			CREATE FUNCTION fn.f_fn_plpgsql(x integer) RETURNS integer LANGUAGE plpgsql AS 'BEGIN RETURN x; END'
+func.create.transform	CreateFunction	success		CREATE TRANSFORM FOR integer LANGUAGE sql (FROM SQL WITH FUNCTION prsd_lextype(internal), TO SQL WITH FUNCTION int4recv(internal))	CREATE FUNCTION fn.f_fn_transform(x integer) RETURNS integer LANGUAGE sql TRANSFORM FOR TYPE integer AS 'SELECT x'
+func.create.return_body	CreateFunction	success	14+		CREATE FUNCTION fn.f_fn_return(x integer) RETURNS integer RETURN x + 1
+func.create.atomic_body.relation	CreateFunction	success	14+		CREATE FUNCTION fn.f_fn_atomic_relation() RETURNS bigint BEGIN ATOMIC SELECT count(*) FROM {rel.t_plain}; END
+func.create.atomic_body	CreateFunction	success	14+		CREATE FUNCTION fn.f_fn_atomic(x integer) RETURNS integer LANGUAGE sql BEGIN ATOMIC SELECT 1; SELECT x; END
+func.create.procedure.atomic_body	CreateFunction	success	14+		CREATE PROCEDURE fn.p_fn_atomic(x integer) BEGIN ATOMIC SELECT x; END
+func.create.type_reference	CreateFunction	success			CREATE FUNCTION fn.f_fn_pct(x rel.t_plain.a%TYPE) RETURNS rel.t_plain.b%TYPE LANGUAGE sql AS 'SELECT NULL::text'
+func.create.temp	CreateFunction	success			CREATE FUNCTION pg_temp.f_fn_temp() RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.shell_return	CreateFunction	success			CREATE FUNCTION fn.f_fn_shell_in(cstring) RETURNS ty.ty_fn_new LANGUAGE internal IMMUTABLE STRICT AS 'int4in'
+func.create.shell_existing	CreateFunction	success			CREATE FUNCTION fn.f_fn_shell_existing(cstring) RETURNS ty.ty_shell LANGUAGE internal IMMUTABLE STRICT AS 'int4in'
+func.create.unchecked_body	CreateFunction	success		SET check_function_bodies = off	CREATE FUNCTION fn.f_fn_unchecked() RETURNS integer LANGUAGE sql AS 'SELECT a FROM rel.no_such'
+func.create.exists	CreateFunction	function "%s" already exists with same argument types			CREATE FUNCTION fn.f_plain(integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.no_schema	CreateFunction	no schema has been selected to create in		SET search_path = ''	CREATE FUNCTION f_fn_noschema() RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.cross_database	CreateFunction	DeconstructQualifiedName: cross-database references are not implemented: %s			CREATE FUNCTION ddl_other_db.fn.f_fn_x() RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.too_many_dots	CreateFunction	DeconstructQualifiedName: improper qualified name (too many dotted names): %s			CREATE FUNCTION a.b.c.f_fn_x() RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.too_many_arguments	CreateFunction	ProcedureCreate: functions cannot have more than %d arguments			CREATE FUNCTION fn.f_fn_many(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.procedure.too_many_arguments	CreateFunction	ProcedureCreate: functions cannot have more than %d arguments			CREATE PROCEDURE fn.p_fn_many(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) LANGUAGE sql AS 'SELECT 1'
+func.create.no_return	CreateFunction	function result type must be specified			CREATE FUNCTION fn.f_fn_noret(x integer) LANGUAGE sql AS 'SELECT 1'
+func.create.out_return	CreateFunction	function result type must be %s because of OUT parameters			CREATE FUNCTION fn.f_fn_out(OUT a integer) RETURNS text LANGUAGE sql AS 'SELECT 1'
+func.create.no_language	CreateFunction	no language specified			CREATE FUNCTION fn.f_fn_nolang() RETURNS integer AS 'SELECT 1'
+func.create.language_missing	CreateFunction	language "%s" does not exist			CREATE FUNCTION fn.f_fn_nolang() RETURNS integer LANGUAGE no_such_language AS 'SELECT 1'
+func.create.no_body	CreateFunction	no function body specified			CREATE FUNCTION fn.f_fn_nobody() RETURNS integer LANGUAGE sql
+func.create.as_two_items	CreateFunction	only one AS item needed for language "%s"			CREATE FUNCTION fn.f_fn_as2() RETURNS integer LANGUAGE sql AS 'SELECT 1', 'x'
+func.create.rows_not_set	CreateFunction	CreateFunction: ROWS is not applicable when function does not return a set			CREATE FUNCTION fn.f_fn_rows(x integer) RETURNS integer LANGUAGE sql ROWS 10 AS 'SELECT x'
+func.create.rows_zero	CreateFunction	compute_function_attributes: ROWS must be positive			CREATE FUNCTION fn.f_fn_rows() RETURNS SETOF integer LANGUAGE sql ROWS 0 AS 'SELECT 1'
+func.create.cost_zero	CreateFunction	compute_function_attributes: COST must be positive			CREATE FUNCTION fn.f_fn_cost() RETURNS integer LANGUAGE sql COST 0 AS 'SELECT 1'
+func.create.parallel_invalid	CreateFunction	parameter "parallel" must be SAFE, RESTRICTED, or UNSAFE			CREATE FUNCTION fn.f_fn_par() RETURNS integer LANGUAGE sql PARALLEL maybe AS 'SELECT 1'
+func.create.conflicting_as	CreateFunction	conflicting or redundant options			CREATE FUNCTION fn.f_fn_conflict() RETURNS integer LANGUAGE sql AS 'SELECT 1' AS 'SELECT 2'
+func.create.conflicting_language	CreateFunction	conflicting or redundant options			CREATE FUNCTION fn.f_fn_conflict() RETURNS integer LANGUAGE sql LANGUAGE sql AS 'SELECT 1'
+func.create.conflicting_transform	CreateFunction	conflicting or redundant options			CREATE FUNCTION fn.f_fn_conflict() RETURNS integer LANGUAGE sql TRANSFORM FOR TYPE integer TRANSFORM FOR TYPE integer AS 'SELECT 1'
+func.create.conflicting_window	CreateFunction	conflicting or redundant options			CREATE FUNCTION fn.f_fn_conflict() RETURNS bigint LANGUAGE internal WINDOW WINDOW AS 'window_row_number'
+func.create.conflicting_volatility	CreateFunction	conflicting or redundant options			CREATE FUNCTION fn.f_fn_conflict() RETURNS integer LANGUAGE sql IMMUTABLE STABLE AS 'SELECT 1'
+func.create.procedure.window	CreateFunction	compute_function_attributes: invalid attribute in procedure definition			CREATE PROCEDURE fn.p_fn_window() LANGUAGE sql WINDOW AS 'SELECT 1'
+func.create.procedure.volatility	CreateFunction	compute_common_attribute: invalid attribute in procedure definition			CREATE PROCEDURE fn.p_fn_volatile() LANGUAGE sql IMMUTABLE AS 'SELECT 1'
+func.create.procedure.strict	CreateFunction	compute_common_attribute: invalid attribute in procedure definition			CREATE PROCEDURE fn.p_fn_strict() LANGUAGE sql STRICT AS 'SELECT 1'
+func.create.support_missing	CreateFunction	interpret_func_support: function %s does not exist			CREATE FUNCTION fn.f_fn_sup(x text, y text) RETURNS boolean LANGUAGE internal SUPPORT no_such_support AS 'textlike'
+func.create.support_return	CreateFunction	support function %s must return type %s			CREATE FUNCTION fn.f_fn_sup(x text, y text) RETURNS boolean LANGUAGE internal SUPPORT int4recv AS 'textlike'
+func.create.transform_missing	CreateFunction	transform for type %s language "%s" does not exist			CREATE FUNCTION fn.f_fn_trf(x integer) RETURNS integer LANGUAGE sql TRANSFORM FOR TYPE integer AS 'SELECT x'
+func.create.transform_type_missing	CreateFunction	typenameType: type "%s" does not exist			CREATE FUNCTION fn.f_fn_trf(x integer) RETURNS integer LANGUAGE sql TRANSFORM FOR TYPE no_such_type AS 'SELECT x'
+func.create.transform_type_shell	CreateFunction	type "%s" is only a shell			CREATE FUNCTION fn.f_fn_trf(x integer) RETURNS integer LANGUAGE sql TRANSFORM FOR TYPE ty.ty_shell AS 'SELECT x'
+func.create.duplicate_body	CreateFunction	duplicate function body specified	14+		CREATE FUNCTION fn.f_fn_body(x integer) RETURNS integer LANGUAGE sql AS 'SELECT x' RETURN x
+func.create.inline_body_language	CreateFunction	inline SQL function body only valid for language SQL	14+		CREATE FUNCTION fn.f_fn_body(x integer) RETURNS integer LANGUAGE plpgsql RETURN x
+func.create.polymorphic_body	CreateFunction	SQL function with unquoted function body cannot have polymorphic arguments	14+		CREATE FUNCTION fn.f_fn_body(x anyelement) RETURNS anyelement RETURN x
+func.create.atomic_utility	CreateFunction	interpret_AS_clause: %s is not yet supported in unquoted SQL function body	14+		CREATE FUNCTION fn.f_fn_body() RETURNS integer BEGIN ATOMIC CREATE TABLE rel.t_func_body (a integer); END
+func.create.atomic_missing_relation	CreateFunction	relation "%s.%s" does not exist	14+		CREATE FUNCTION fn.f_fn_body() RETURNS bigint BEGIN ATOMIC SELECT count(*) FROM rel.no_such; END
+func.create.body_missing_relation	CreateFunction	relation "%s.%s" does not exist			CREATE FUNCTION fn.f_fn_body() RETURNS integer LANGUAGE sql AS 'SELECT a FROM rel.no_such'
+func.create.body_regrole	CreateFunction	constant of the type %s cannot be used here	14+		CREATE FUNCTION fn.f_fn_body() RETURNS boolean RETURN 'pg_monitor'::regrole IS NOT NULL
+func.create.internal_missing	CreateFunction	there is no built-in function named "%s"			CREATE FUNCTION fn.f_fn_body() RETURNS integer LANGUAGE internal AS 'no_such_builtin'
+func.create.sql_return_cstring	CreateFunction	SQL functions cannot return type %s			CREATE FUNCTION fn.f_fn_body() RETURNS cstring LANGUAGE sql AS 'SELECT NULL'
+func.create.sql_argument_cstring	CreateFunction	SQL functions cannot have arguments of type %s			CREATE FUNCTION fn.f_fn_body(x cstring) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.return_shell_sql	CreateFunction	SQL function cannot return shell type %s			CREATE FUNCTION fn.f_fn_ret() RETURNS ty.ty_shell LANGUAGE sql AS 'SELECT NULL'
+func.create.return_typmod_new_shell	CreateFunction	12-13 compute_return_type: type modifier cannot be specified for shell type "%s" | 14+ compute_return_type: type "%s" does not exist			CREATE FUNCTION fn.f_fn_ret(cstring) RETURNS ty.ty_fn_new(10) LANGUAGE internal AS 'int4in'
+func.create.return_typmod_shell	CreateFunction	typenameTypeMod: type modifier cannot be specified for shell type "%s"			CREATE FUNCTION fn.f_fn_ret(cstring) RETURNS ty.ty_shell(10) LANGUAGE internal AS 'int4in'
+func.create.return_polymorphic_out	CreateFunction	ProcedureCreate: cannot determine result data type			CREATE FUNCTION fn.f_fn_ret(a integer, OUT b anyelement, OUT c integer) LANGUAGE internal AS 'int4in'
+func.create.return_anyrange	CreateFunction	ProcedureCreate: cannot determine result data type			CREATE FUNCTION fn.f_fn_ret(a anyelement) RETURNS anyrange LANGUAGE internal AS 'int4in'
+func.create.return_internal	CreateFunction	ProcedureCreate: unsafe use of pseudo-type "internal"			CREATE FUNCTION fn.f_fn_ret(a integer) RETURNS internal LANGUAGE internal AS 'int4in'
+func.create.return_internal_out	CreateFunction	ProcedureCreate: unsafe use of pseudo-type "internal"			CREATE FUNCTION fn.f_fn_ret(a integer, OUT b internal, OUT c integer) LANGUAGE internal AS 'int4in'
+func.create.returns_table_out	CreateFunction	OUT and INOUT arguments aren't allowed in TABLE functions			CREATE FUNCTION fn.f_fn_ret(OUT a integer) RETURNS TABLE (b integer) LANGUAGE sql AS 'SELECT 1'
+func.create.setof_argument	CreateFunction	functions cannot accept set arguments			CREATE FUNCTION fn.f_fn_arg(x SETOF integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.procedure.setof_argument	CreateFunction	procedures cannot accept set arguments			CREATE PROCEDURE fn.p_fn_arg(x SETOF integer) LANGUAGE sql AS 'SELECT 1'
+func.create.variadic_not_last	CreateFunction	VARIADIC parameter must be the last input parameter			CREATE FUNCTION fn.f_fn_arg(VARIADIC a integer[], b integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.procedure.variadic_before_out	CreateFunction	12-13 procedures cannot have OUT arguments | 14+ VARIADIC parameter must be the last parameter			CREATE PROCEDURE fn.p_fn_arg(VARIADIC a integer[], OUT b integer) LANGUAGE sql AS 'SELECT 1'
+func.create.variadic_not_array	CreateFunction	VARIADIC parameter must be an array			CREATE FUNCTION fn.f_fn_arg(VARIADIC a integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.duplicate_parameter	CreateFunction	parameter name "%s" used more than once			CREATE FUNCTION fn.f_fn_arg(a integer, a integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.out_default	CreateFunction	only input parameters can have default values			CREATE FUNCTION fn.f_fn_arg(OUT a integer DEFAULT 1) LANGUAGE sql AS 'SELECT 1'
+func.create.default_order	CreateFunction	input parameters after one with a default value must also have defaults			CREATE FUNCTION fn.f_fn_arg(a integer DEFAULT 1, b integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.procedure.out_after_default	CreateFunction	12-13 procedures cannot have OUT arguments | 14+ procedure OUT parameters cannot appear after one with a default value			CREATE PROCEDURE fn.p_fn_arg(a integer DEFAULT 1, OUT b integer) LANGUAGE sql AS 'SELECT 1'
+func.create.default_type	CreateFunction	argument of %s must be type %s, not type %s			CREATE FUNCTION fn.f_fn_arg(a integer DEFAULT 'x'::text) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.default_regrole	CreateFunction	constant of the type %s cannot be used here			CREATE FUNCTION fn.f_fn_arg(a regrole DEFAULT 'pg_monitor'::regrole) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.default_record	CreateFunction	coerce_record_to_complex: cannot cast type %s to %s			CREATE FUNCTION fn.f_fn_arg(a ty.ty_comp DEFAULT pg_control_system()) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.default_row_short	CreateFunction	coerce_record_to_complex: cannot cast type %s to %s			CREATE FUNCTION fn.f_fn_arg(a ty.ty_comp DEFAULT ROW(1)) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.default_row_column_type	CreateFunction	coerce_record_to_complex: cannot cast type %s to %s			CREATE FUNCTION fn.f_fn_arg(a ty.ty_comp DEFAULT ROW('x'::text, 'y')) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.default_row_long	CreateFunction	coerce_record_to_complex: cannot cast type %s to %s			CREATE FUNCTION fn.f_fn_arg(a ty.ty_comp DEFAULT ROW(1, 'x', 3)) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.typmod_not_allowed	CreateFunction	type modifier is not allowed for type "%s"			CREATE FUNCTION fn.f_fn_arg(a ty.e_plain(10)) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.typmod_expression	CreateFunction	type modifiers must be simple constants or identifiers			CREATE FUNCTION fn.f_fn_arg(a numeric(1 + 1)) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.typmod_shell	CreateFunction	typenameTypeMod: type modifier cannot be specified for shell type "%s"			CREATE FUNCTION fn.f_fn_arg(a ty.ty_shell(1)) RETURNS integer LANGUAGE internal AS 'int4in'
+func.create.type_reference.column_missing	CreateFunction	LookupTypeNameExtended: column "%s" of relation "%s" does not exist			CREATE FUNCTION fn.f_fn_arg(a rel.t_plain.no_such%TYPE) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.type_reference.too_many	CreateFunction	improper %%TYPE reference (too many dotted names): %s			CREATE FUNCTION fn.f_fn_arg(a w.x.y.z.a%TYPE) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.type_reference.relation_missing	CreateFunction	RangeVarGetRelidExtended: relation "%s.%s" does not exist			CREATE FUNCTION fn.f_fn_arg(a rel.no_such.a%TYPE) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.type_reference.unqualified_missing	CreateFunction	RangeVarGetRelidExtended: relation "%s" does not exist			CREATE FUNCTION fn.f_fn_arg(a no_such.a%TYPE) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.type_reference.cross_database	CreateFunction	RangeVarGetRelidExtended: cross-database references are not implemented: "%s.%s.%s"			CREATE FUNCTION fn.f_fn_arg(a ddl_other_db.rel.t_plain.a%TYPE) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.type_reference.return_column_missing	CreateFunction	LookupTypeNameExtended: column "%s" of relation "%s" does not exist			CREATE FUNCTION fn.f_fn_arg() RETURNS rel.t_plain.no_such%TYPE LANGUAGE sql AS 'SELECT 1'
+func.create.or_replace.return_type	CreateFunction	ProcedureCreate: cannot change return type of existing function			CREATE OR REPLACE FUNCTION fn.f_plain(integer) RETURNS text LANGUAGE sql AS 'SELECT NULL::text'
+func.create.or_replace.out_row_type	CreateFunction	ProcedureCreate: cannot change return type of existing function		CREATE FUNCTION fn.f_func_outrow(a integer, OUT b integer, OUT c integer) LANGUAGE sql AS 'SELECT 1, 2'	CREATE OR REPLACE FUNCTION fn.f_func_outrow(a integer, OUT b integer, OUT c text) LANGUAGE sql AS 'SELECT 1, ''x''::text'
+func.create.or_replace.routine_kind	CreateFunction	cannot change routine kind			CREATE OR REPLACE PROCEDURE fn.f_plain(integer) LANGUAGE sql AS 'SELECT 1'
+func.create.procedure.or_replace.output_parameters	CreateFunction	cannot change whether a procedure has output parameters			CREATE OR REPLACE PROCEDURE fn.p_plain(INOUT integer) LANGUAGE sql AS 'SELECT 1'
+func.create.or_replace.parameter_name	CreateFunction	cannot change name of input parameter "%s"		CREATE FUNCTION fn.f_func_named(a integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'	CREATE OR REPLACE FUNCTION fn.f_func_named(b integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.or_replace.remove_default	CreateFunction	cannot remove parameter defaults from existing function		CREATE FUNCTION fn.f_func_defaulted(a integer DEFAULT 1) RETURNS integer LANGUAGE sql AS 'SELECT 1'	CREATE OR REPLACE FUNCTION fn.f_func_defaulted(a integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+func.create.or_replace.default_type	CreateFunction	cannot change data type of existing parameter default value		CREATE FUNCTION fn.f_func_polydefault(a anyelement DEFAULT 1) RETURNS integer LANGUAGE sql AS 'SELECT 1'	CREATE OR REPLACE FUNCTION fn.f_func_polydefault(a anyelement DEFAULT 'x'::text) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+afunc.volatility	AlterFunction	success			ALTER FUNCTION {fn.f_plain:sig} STABLE
+afunc.procedure	AlterFunction	success			ALTER PROCEDURE {fn.p_plain:sig} SECURITY DEFINER
+afunc.routine	AlterFunction	success			ALTER ROUTINE {fn.f_plain:sig} VOLATILE RESTRICT
+afunc.strict	AlterFunction	success			ALTER FUNCTION {fn.f_plain:sig} STRICT
+afunc.returns_null_on_null	AlterFunction	success			ALTER FUNCTION fn.f_plain(integer) RETURNS NULL ON NULL INPUT
+afunc.called_on_null	AlterFunction	success		ALTER FUNCTION fn.f_plain(integer) STRICT	ALTER FUNCTION fn.f_plain(integer) CALLED ON NULL INPUT
+afunc.leakproof	AlterFunction	success			ALTER FUNCTION {fn.f_plain:sig} LEAKPROOF
+afunc.not_leakproof	AlterFunction	success		ALTER FUNCTION fn.f_plain(integer) LEAKPROOF	ALTER FUNCTION fn.f_plain(integer) NOT LEAKPROOF
+afunc.security_invoker	AlterFunction	success		ALTER FUNCTION fn.f_plain(integer) EXTERNAL SECURITY DEFINER	ALTER FUNCTION fn.f_plain(integer) EXTERNAL SECURITY INVOKER
+afunc.cost	AlterFunction	success			ALTER FUNCTION {fn.f_plain:sig} COST 7
+afunc.rows	AlterFunction	success			ALTER FUNCTION fn.f_fx_srf() ROWS 10
+afunc.parallel	AlterFunction	success			ALTER FUNCTION {fn.f_plain:sig} PARALLEL SAFE
+afunc.parallel_restricted	AlterFunction	success			ALTER FUNCTION fn.f_plain(integer) PARALLEL RESTRICTED
+afunc.parallel_unsafe	AlterFunction	success		ALTER FUNCTION fn.f_plain(integer) PARALLEL SAFE	ALTER FUNCTION fn.f_plain(integer) PARALLEL UNSAFE
+afunc.set	AlterFunction	success			ALTER FUNCTION {fn.f_plain:sig} SET search_path = fn, public
+afunc.set_from_current	AlterFunction	success			ALTER FUNCTION fn.f_plain(integer) SET work_mem FROM CURRENT
+afunc.reset	AlterFunction	success		ALTER FUNCTION fn.f_plain(integer) SET work_mem = '1MB'	ALTER FUNCTION fn.f_plain(integer) RESET work_mem
+afunc.reset_all	AlterFunction	success		ALTER FUNCTION fn.f_plain(integer) SET work_mem = '1MB'	ALTER FUNCTION fn.f_plain(integer) RESET ALL
+afunc.procedure.set	AlterFunction	success			ALTER PROCEDURE {fn.p_plain:sig} SET work_mem = '1MB'
+afunc.support	AlterFunction	success			ALTER FUNCTION {fn.f_plain:sig} SUPPORT textlike_support
+afunc.support_replace	AlterFunction	success		CREATE FUNCTION fn.f_afunc_support(internal) RETURNS internal LANGUAGE internal AS 'textlike_support'; CREATE FUNCTION fn.f_afunc_supported(text, text) RETURNS boolean LANGUAGE internal SUPPORT fn.f_afunc_support AS 'textlike'	ALTER FUNCTION fn.f_afunc_supported(text, text) SUPPORT textlike_support
+afunc.unspecified	AlterFunction	success			ALTER FUNCTION fn.f_plain STABLE
+afunc.argument_modes	AlterFunction	success			ALTER FUNCTION fn.f_plain(IN x integer) STABLE
+afunc.procedure.argument_modes	AlterFunction	success			ALTER PROCEDURE fn.p_plain(IN integer) SECURITY DEFINER
+afunc.type_reference	AlterFunction	success			ALTER FUNCTION fn.f_plain(rel.t_plain.a%TYPE) STABLE
+afunc.aggregate	AlterFunction	"%s" is an aggregate function			ALTER FUNCTION fn.agg_plain(integer) STRICT
+afunc.procedure.volatility	AlterFunction	compute_common_attribute: invalid attribute in procedure definition			ALTER PROCEDURE fn.p_plain(integer) IMMUTABLE
+afunc.rows_not_set	AlterFunction	AlterFunction: ROWS is not applicable when function does not return a set			ALTER FUNCTION fn.f_plain(integer) ROWS 10
+afunc.rows_zero	AlterFunction	AlterFunction: ROWS must be positive			ALTER FUNCTION fn.f_fx_srf() ROWS 0
+afunc.cost_zero	AlterFunction	AlterFunction: COST must be positive			ALTER FUNCTION fn.f_plain(integer) COST 0
+afunc.conflicting	AlterFunction	conflicting or redundant options			ALTER FUNCTION fn.f_plain(integer) IMMUTABLE STABLE
+afunc.parallel_invalid	AlterFunction	parameter "parallel" must be SAFE, RESTRICTED, or UNSAFE			ALTER FUNCTION fn.f_plain(integer) PARALLEL maybe
+afunc.support_missing	AlterFunction	interpret_func_support: function %s does not exist			ALTER FUNCTION fn.f_plain(integer) SUPPORT no_such_support
+afunc.support_return	AlterFunction	support function %s must return type %s			ALTER FUNCTION fn.f_plain(integer) SUPPORT int4recv
+afunc.support_two_dependencies	AlterFunction	12-16 success | 17+ could not change support dependency for function %s		CREATE FUNCTION fn.f_afunc_twice_support(internal) RETURNS internal LANGUAGE internal AS 'textlike_support'; CREATE FUNCTION fn.f_afunc_twice(a regprocedure DEFAULT 'fn.f_afunc_twice_support(internal)'::regprocedure) RETURNS boolean LANGUAGE sql SUPPORT fn.f_afunc_twice_support AS 'SELECT true'	ALTER FUNCTION fn.f_afunc_twice(regprocedure) SUPPORT textlike_support
+afunc.missing_unspecified	AlterFunction	could not find a function named "%s"			ALTER FUNCTION fn.no_such STABLE
+afunc.procedure.missing_unspecified	AlterFunction	could not find a procedure named "%s"			ALTER PROCEDURE fn.no_such SECURITY DEFINER
+afunc.routine.missing_unspecified	AlterFunction	could not find a function named "%s"			ALTER ROUTINE fn.no_such STABLE
+afunc.not_unique	AlterFunction	function name "%s" is not unique		CREATE FUNCTION fn.f_afunc_overloaded(integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'; CREATE FUNCTION fn.f_afunc_overloaded(text) RETURNS integer LANGUAGE sql AS 'SELECT 1'	ALTER FUNCTION fn.f_afunc_overloaded STABLE
+afunc.procedure.not_unique	AlterFunction	procedure name "%s" is not unique		CREATE PROCEDURE fn.p_afunc_overloaded(integer) LANGUAGE sql AS 'SELECT 1'; CREATE PROCEDURE fn.p_afunc_overloaded(text) LANGUAGE sql AS 'SELECT 1'	ALTER PROCEDURE fn.p_afunc_overloaded SECURITY DEFINER
+afunc.routine.not_unique	AlterFunction	routine name "%s" is not unique		CREATE FUNCTION fn.f_afunc_overloaded(integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'; CREATE PROCEDURE fn.f_afunc_overloaded(text) LANGUAGE sql AS 'SELECT 1'	ALTER ROUTINE fn.f_afunc_overloaded STABLE
+afunc.too_many_arguments	AlterFunction	LookupFuncWithArgs: functions cannot have more than %d arguments			ALTER FUNCTION fn.f_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) STABLE
+afunc.procedure.too_many_arguments	AlterFunction	procedures cannot have more than %d arguments			ALTER PROCEDURE fn.p_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) SECURITY DEFINER
+afunc.argument_type_missing	AlterFunction	LookupTypeNameOid: type "%s" does not exist			ALTER FUNCTION fn.f_plain(no_such_type) STABLE
+afunc.schema_missing	AlterFunction	schema "%s" does not exist			ALTER FUNCTION no_such_schema.f_plain(integer) STABLE
+afunc.cross_database	AlterFunction	DeconstructQualifiedName: cross-database references are not implemented: %s			ALTER FUNCTION ddl_other_db.fn.f_plain(integer) STABLE
+afunc.too_many_dots	AlterFunction	DeconstructQualifiedName: improper qualified name (too many dotted names): %s			ALTER FUNCTION a.b.fn.f_plain(integer) STABLE
+afunc.typmod_not_allowed	AlterFunction	type modifier is not allowed for type "%s"			ALTER FUNCTION fn.f_plain(ty.e_plain(10)) STABLE
+afunc.typmod_expression	AlterFunction	type modifiers must be simple constants or identifiers			ALTER FUNCTION fn.f_plain(numeric(1 + 1)) STABLE
+afunc.typmod_shell	AlterFunction	typenameTypeMod: type modifier cannot be specified for shell type "%s"			ALTER FUNCTION fn.f_plain(ty.ty_shell(1)) STABLE
+afunc.type_reference.column_missing	AlterFunction	LookupTypeNameExtended: column "%s" of relation "%s" does not exist			ALTER FUNCTION fn.f_plain(rel.t_plain.no_such%TYPE) STABLE
+afunc.type_reference.too_many	AlterFunction	improper %%TYPE reference (too many dotted names): %s			ALTER FUNCTION fn.f_plain(w.x.y.z.a%TYPE) STABLE
+afunc.type_reference.relation_missing	AlterFunction	RangeVarGetRelidExtended: relation "%s.%s" does not exist			ALTER FUNCTION fn.f_plain(rel.no_such.a%TYPE) STABLE
+afunc.type_reference.unqualified_missing	AlterFunction	RangeVarGetRelidExtended: relation "%s" does not exist			ALTER FUNCTION fn.f_plain(no_such.a%TYPE) STABLE
+afunc.type_reference.cross_database	AlterFunction	RangeVarGetRelidExtended: cross-database references are not implemented: "%s.%s.%s"			ALTER FUNCTION fn.f_plain(ddl_other_db.rel.t_plain.a%TYPE) STABLE

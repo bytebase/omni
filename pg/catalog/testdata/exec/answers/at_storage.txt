@@ -1,0 +1,5091 @@
+# at_storage: what each release did with each case. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== at.drop_oids
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET WITHOUT OIDS
+result: ok
+changes: none
+
+== at.drop_oids.clauses
+-- 12 13 14 15 16 17 18
+   ALTER TABLE IF EXISTS ONLY rel.t_plain SET WITHOUT OIDS
+result: ok
+changes: none
+
+== at.drop_oids.composite
+-- 12 13 14 15 16 17 18
+   ALTER TABLE ty.ty_comp SET WITHOUT OIDS
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is a composite type
+hint: Use ALTER TYPE instead.
+changes: none
+
+== at.drop_oids.cross_database
+-- 12 13 14 15 16 17 18
+   ALTER TABLE no_such_db.rel.t_plain SET WITHOUT OIDS
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "no_such_db.rel.t_plain"
+changes: none
+
+== at.drop_oids.foreign
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.ft_plain SET WITHOUT OIDS
+result: ok
+changes: none
+
+== at.drop_oids.foreign.clauses
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE IF EXISTS ONLY rel.ft_plain SET WITHOUT OIDS
+result: ok
+changes: none
+
+== at.drop_oids.foreign.not_foreign
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.t_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a foreign table
+changes: none
+
+== at.drop_oids.if_exists_missing
+-- 12 13 14 15 16 17 18
+   ALTER TABLE IF EXISTS rel.missing SET WITHOUT OIDS
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.drop_oids.index
+-- 12 13 14
+   ALTER INDEX rel.i_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "i_plain" is not a table or foreign table
+changes: none
+-- 15 16 17 18
+   ALTER INDEX rel.i_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET WITHOUT OIDS cannot be performed on relation "i_plain"
+detail: This operation is not supported for indexes.
+changes: none
+
+== at.drop_oids.index.not_index
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.t_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not an index
+changes: none
+
+== at.drop_oids.matview
+-- 12 13 14
+   ALTER MATERIALIZED VIEW rel.mv_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "mv_plain" is not a table or foreign table
+changes: none
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.mv_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET WITHOUT OIDS cannot be performed on relation "mv_plain"
+detail: This operation is not supported for materialized views.
+changes: none
+
+== at.drop_oids.matview.not_matview
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a materialized view
+changes: none
+
+== at.drop_oids.missing
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.missing SET WITHOUT OIDS
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.drop_oids.missing_schema
+-- 12 13 14 15 16 17 18
+   ALTER TABLE no_such_schema.t_plain SET WITHOUT OIDS
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.drop_oids.missing_unqualified
+-- 12 13 14 15 16 17 18
+   ALTER TABLE missing SET WITHOUT OIDS
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "missing" does not exist
+changes: none
+
+== at.drop_oids.partitioned
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_partitioned SET WITHOUT OIDS
+result: ok
+changes: none
+
+== at.drop_oids.sequence
+-- 12 13 14
+   ALTER SEQUENCE rel.seq_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "seq_plain" is not a table or foreign table
+changes: none
+-- 15 16 17 18
+   ALTER SEQUENCE rel.seq_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET WITHOUT OIDS cannot be performed on relation "seq_plain"
+detail: This operation is not supported for sequences.
+changes: none
+
+== at.drop_oids.sequence.not_sequence
+-- 12 13 14 15 16 17 18
+   ALTER SEQUENCE rel.t_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a sequence
+changes: none
+
+== at.drop_oids.system
+-- 12 13 14 15 16 17 18
+   ALTER TABLE pg_catalog.pg_class SET WITHOUT OIDS
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.drop_oids.table_foreign
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.ft_plain SET WITHOUT OIDS
+result: ok
+changes: none
+
+== at.drop_oids.table_view
+-- 12 13 14
+   ALTER TABLE rel.v_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "v_plain" is not a table or foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.v_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET WITHOUT OIDS cannot be performed on relation "v_plain"
+detail: This operation is not supported for views.
+changes: none
+
+== at.drop_oids.view
+-- 12 13 14
+   ALTER VIEW rel.v_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "v_plain" is not a table or foreign table
+changes: none
+-- 15 16 17 18
+   ALTER VIEW rel.v_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET WITHOUT OIDS cannot be performed on relation "v_plain"
+detail: This operation is not supported for views.
+changes: none
+
+== at.drop_oids.view.not_view
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.t_plain SET WITHOUT OIDS
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a view
+changes: none
+
+== at.generic_options
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.ft_plain OPTIONS (ADD x 'y')
+result: ok
+changes: 1 rows
+~ pg_foreign_table  foreign table rel.ft_plain
+      ftoptions: ∅ → {x=y}
+
+== at.generic_options.add_twice
+-- 12 13 14 15 16 17 18
+   setup: ALTER FOREIGN TABLE rel.ft_plain OPTIONS (ADD x 'y')
+   ALTER FOREIGN TABLE rel.ft_plain OPTIONS (ADD x 'z')
+result: ERROR 42710
+site: transformGenericOptions (foreigncmds.c)
+message: option "x" provided more than once
+changes: none
+
+== at.generic_options.drop
+-- 12 13 14 15 16 17 18
+   setup: ALTER FOREIGN TABLE rel.ft_plain OPTIONS (ADD x 'y')
+   ALTER FOREIGN TABLE rel.ft_plain OPTIONS (DROP x)
+result: ok
+changes: 1 rows
+~ pg_foreign_table  foreign table rel.ft_plain
+      ftoptions: {x=y} → ∅
+
+== at.generic_options.drop_missing
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.ft_plain OPTIONS (DROP x)
+result: ERROR 42704
+site: transformGenericOptions#1 (foreigncmds.c)
+message: option "x" not found
+changes: none
+
+== at.generic_options.equals
+-- 12
+   ALTER FOREIGN TABLE rel.ft_plain OPTIONS (ADD "a=b" 'c')
+result: ok
+changes: 1 rows
+~ pg_foreign_table  foreign table rel.ft_plain
+      ftoptions: ∅ → {a=b=c}
+-- 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.ft_plain OPTIONS (ADD "a=b" 'c')
+result: ERROR 22023
+site: optionListToArray (foreigncmds.c)
+message: invalid option name "a=b": must not contain "="
+changes: none
+
+== at.generic_options.foreign.not_foreign
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.t_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a foreign table
+changes: none
+
+== at.generic_options.index
+-- 12 13 14
+   ALTER INDEX rel.i_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "i_plain" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER INDEX rel.i_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "i_plain"
+detail: This operation is not supported for indexes.
+changes: none
+
+== at.generic_options.index.not_index
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.t_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not an index
+changes: none
+
+== at.generic_options.matview
+-- 12 13 14
+   ALTER MATERIALIZED VIEW rel.mv_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "mv_plain" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.mv_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "mv_plain"
+detail: This operation is not supported for materialized views.
+changes: none
+
+== at.generic_options.matview.not_matview
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a materialized view
+changes: none
+
+== at.generic_options.sequence
+-- 12 13 14
+   ALTER SEQUENCE rel.seq_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "seq_plain" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER SEQUENCE rel.seq_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "seq_plain"
+detail: This operation is not supported for sequences.
+changes: none
+
+== at.generic_options.sequence.not_sequence
+-- 12 13 14 15 16 17 18
+   ALTER SEQUENCE rel.t_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a sequence
+changes: none
+
+== at.generic_options.set
+-- 12 13 14 15 16 17 18
+   setup: ALTER FOREIGN TABLE rel.ft_plain OPTIONS (ADD x 'y')
+   ALTER FOREIGN TABLE rel.ft_plain OPTIONS (SET x 'z')
+result: ok
+changes: 1 rows
+~ pg_foreign_table  foreign table rel.ft_plain
+      ftoptions: {x=y} → {x=z}
+
+== at.generic_options.set_missing
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.ft_plain OPTIONS (SET x 'z')
+result: ERROR 42704
+site: transformGenericOptions#2 (foreigncmds.c)
+message: option "x" not found
+changes: none
+
+== at.generic_options.table
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.ft_plain OPTIONS (ADD x 'y')
+result: ok
+changes: 1 rows
+~ pg_foreign_table  foreign table rel.ft_plain
+      ftoptions: ∅ → {x=y}
+
+== at.generic_options.table.not_foreign
+-- 12 13 14
+   ALTER TABLE rel.t_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "t_plain" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.t_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "t_plain"
+detail: This operation is not supported for tables.
+changes: none
+
+== at.generic_options.table/clauses_on
+-- 12 13 14 15 16 17 18
+   ALTER TABLE IF EXISTS rel.ft_plain OPTIONS (ADD x 'y')
+result: ok
+changes: 1 rows
+~ pg_foreign_table  foreign table rel.ft_plain
+      ftoptions: ∅ → {x=y}
+
+== at.generic_options.table/kind:rel.ft_plain=rel.i_plain
+-- 12 13 14
+   ALTER TABLE rel.i_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "i_plain" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.i_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "i_plain"
+detail: This operation is not supported for indexes.
+changes: none
+
+== at.generic_options.table/kind:rel.ft_plain=rel.mv_plain
+-- 12 13 14
+   ALTER TABLE rel.mv_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "mv_plain" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.mv_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "mv_plain"
+detail: This operation is not supported for materialized views.
+changes: none
+
+== at.generic_options.table/kind:rel.ft_plain=rel.pi_plain
+-- 12 13 14
+   ALTER TABLE rel.pi_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "pi_plain" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.pi_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "pi_plain"
+detail: This operation is not supported for partitioned indexes.
+changes: none
+
+== at.generic_options.table/kind:rel.ft_plain=rel.seq_plain
+-- 12 13 14
+   ALTER TABLE rel.seq_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "seq_plain" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.seq_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "seq_plain"
+detail: This operation is not supported for sequences.
+changes: none
+
+== at.generic_options.table/kind:rel.ft_plain=rel.t_inh_child
+-- 12 13 14
+   ALTER TABLE rel.t_inh_child OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "t_inh_child" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.t_inh_child OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "t_inh_child"
+detail: This operation is not supported for tables.
+changes: none
+
+== at.generic_options.table/kind:rel.ft_plain=rel.t_inh_parent
+-- 12 13 14
+   ALTER TABLE rel.t_inh_parent OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "t_inh_parent" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.t_inh_parent OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "t_inh_parent"
+detail: This operation is not supported for tables.
+changes: none
+
+== at.generic_options.table/kind:rel.ft_plain=rel.t_inh_parent+only
+-- 12 13 14
+   ALTER TABLE ONLY rel.t_inh_parent OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "t_inh_parent" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE ONLY rel.t_inh_parent OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "t_inh_parent"
+detail: This operation is not supported for tables.
+changes: none
+
+== at.generic_options.table/kind:rel.ft_plain=rel.t_partition
+-- 12 13 14
+   ALTER TABLE rel.t_partition OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "t_partition" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.t_partition OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "t_partition"
+detail: This operation is not supported for tables.
+changes: none
+
+== at.generic_options.table/kind:rel.ft_plain=rel.t_partitioned
+-- 12 13 14
+   ALTER TABLE rel.t_partitioned OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "t_partitioned" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.t_partitioned OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "t_partitioned"
+detail: This operation is not supported for partitioned tables.
+changes: none
+
+== at.generic_options.table/kind:rel.ft_plain=rel.t_partitioned+only
+-- 12 13 14
+   ALTER TABLE ONLY rel.t_partitioned OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "t_partitioned" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE ONLY rel.t_partitioned OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "t_partitioned"
+detail: This operation is not supported for partitioned tables.
+changes: none
+
+== at.generic_options.table/kind:rel.ft_plain=rel.t_typed
+-- 12 13 14
+   ALTER TABLE rel.t_typed OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "t_typed" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.t_typed OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "t_typed"
+detail: This operation is not supported for tables.
+changes: none
+
+== at.generic_options.table/kind:rel.ft_plain=rel.v_plain
+-- 12 13 14
+   ALTER TABLE rel.v_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "v_plain" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.v_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "v_plain"
+detail: This operation is not supported for views.
+changes: none
+
+== at.generic_options.table/kind:rel.ft_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   ALTER TABLE ty.ty_comp OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is a composite type
+hint: Use ALTER TYPE instead.
+changes: none
+
+== at.generic_options.table/missing:rel.ft_plain
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.missing OPTIONS (ADD x 'y')
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.generic_options.table/missing:rel.ft_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER TABLE IF EXISTS rel.missing OPTIONS (ADD x 'y')
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.generic_options.table/missing_schema:rel.ft_plain
+-- 12 13 14 15 16 17 18
+   ALTER TABLE no_such_schema.ft_plain OPTIONS (ADD x 'y')
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.generic_options.table/missing_schema:rel.ft_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER TABLE IF EXISTS no_such_schema.ft_plain OPTIONS (ADD x 'y')
+result: ok
+notice: 00000 relation "ft_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.generic_options.table/nameres:rel.ft_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   ALTER TABLE pg_class OPTIONS (ADD x 'y')
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.generic_options.table/nameres:rel.ft_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER TABLE ddl_other_db.rel.ft_plain OPTIONS (ADD x 'y')
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.ft_plain"
+changes: none
+
+== at.generic_options.table/nameres:rel.ft_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER TABLE ft_plain OPTIONS (ADD x 'y')
+result: ok
+changes: 1 rows
+~ pg_foreign_table  foreign table rel.ft_plain
+      ftoptions: ∅ → {x=y}
+
+== at.generic_options.table/nameres:rel.ft_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TABLE ft_plain OPTIONS (ADD x 'y')
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "ft_plain" does not exist
+changes: none
+
+== at.generic_options.table/system:rel.ft_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   ALTER TABLE pg_catalog.pg_class OPTIONS (ADD x 'y')
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.generic_options.twice_in_list
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.ft_plain OPTIONS (x 'y', x 'z')
+result: ERROR 42710
+site: transformGenericOptions (foreigncmds.c)
+message: option "x" provided more than once
+changes: none
+
+== at.generic_options.unspecified
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.ft_plain OPTIONS (x 'y')
+result: ok
+changes: 1 rows
+~ pg_foreign_table  foreign table rel.ft_plain
+      ftoptions: ∅ → {x=y}
+
+== at.generic_options.view
+-- 12 13 14
+   ALTER VIEW rel.v_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "v_plain" is not a foreign table
+changes: none
+-- 15 16 17 18
+   ALTER VIEW rel.v_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action OPTIONS cannot be performed on relation "v_plain"
+detail: This operation is not supported for views.
+changes: none
+
+== at.generic_options.view.not_view
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.t_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a view
+changes: none
+
+== at.generic_options/clauses_on
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE IF EXISTS rel.ft_plain OPTIONS (ADD x 'y')
+result: ok
+changes: 1 rows
+~ pg_foreign_table  foreign table rel.ft_plain
+      ftoptions: ∅ → {x=y}
+
+== at.generic_options/kind:rel.ft_plain=rel.i_plain
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.i_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "i_plain" is not a foreign table
+changes: none
+
+== at.generic_options/kind:rel.ft_plain=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.mv_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "mv_plain" is not a foreign table
+changes: none
+
+== at.generic_options/kind:rel.ft_plain=rel.pi_plain
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.pi_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "pi_plain" is not a foreign table
+changes: none
+
+== at.generic_options/kind:rel.ft_plain=rel.seq_plain
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.seq_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "seq_plain" is not a foreign table
+changes: none
+
+== at.generic_options/kind:rel.ft_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.t_inh_child OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_child" is not a foreign table
+changes: none
+
+== at.generic_options/kind:rel.ft_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.t_inh_parent OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_parent" is not a foreign table
+changes: none
+
+== at.generic_options/kind:rel.ft_plain=rel.t_inh_parent+only
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE ONLY rel.t_inh_parent OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_parent" is not a foreign table
+changes: none
+
+== at.generic_options/kind:rel.ft_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.t_partition OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partition" is not a foreign table
+changes: none
+
+== at.generic_options/kind:rel.ft_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.t_partitioned OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partitioned" is not a foreign table
+changes: none
+
+== at.generic_options/kind:rel.ft_plain=rel.t_partitioned+only
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE ONLY rel.t_partitioned OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partitioned" is not a foreign table
+changes: none
+
+== at.generic_options/kind:rel.ft_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.t_typed OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_typed" is not a foreign table
+changes: none
+
+== at.generic_options/kind:rel.ft_plain=rel.v_plain
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.v_plain OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "v_plain" is not a foreign table
+changes: none
+
+== at.generic_options/kind:rel.ft_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE ty.ty_comp OPTIONS (ADD x 'y')
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is not a foreign table
+changes: none
+
+== at.generic_options/missing:rel.ft_plain
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.missing OPTIONS (ADD x 'y')
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.generic_options/missing:rel.ft_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE IF EXISTS rel.missing OPTIONS (ADD x 'y')
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.generic_options/missing_schema:rel.ft_plain
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE no_such_schema.ft_plain OPTIONS (ADD x 'y')
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.generic_options/missing_schema:rel.ft_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE IF EXISTS no_such_schema.ft_plain OPTIONS (ADD x 'y')
+result: ok
+notice: 00000 relation "ft_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.generic_options/nameres:rel.ft_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   ALTER FOREIGN TABLE pg_class OPTIONS (ADD x 'y')
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.generic_options/nameres:rel.ft_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER FOREIGN TABLE ddl_other_db.rel.ft_plain OPTIONS (ADD x 'y')
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.ft_plain"
+changes: none
+
+== at.generic_options/nameres:rel.ft_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER FOREIGN TABLE ft_plain OPTIONS (ADD x 'y')
+result: ok
+changes: 1 rows
+~ pg_foreign_table  foreign table rel.ft_plain
+      ftoptions: ∅ → {x=y}
+
+== at.generic_options/nameres:rel.ft_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER FOREIGN TABLE ft_plain OPTIONS (ADD x 'y')
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "ft_plain" does not exist
+changes: none
+
+== at.generic_options/system:rel.ft_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE pg_catalog.pg_class OPTIONS (ADD x 'y')
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.reset_options_rel
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.t_plain RESET (fillfactor)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: {fillfactor=70} → ∅
+
+== at.reset_options_rel.foreign
+-- 12 13 14
+   ALTER FOREIGN TABLE rel.ft_plain RESET (fillfactor)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "ft_plain" is not a table, view, materialized view, or index
+changes: none
+-- 15 16 17 18
+   ALTER FOREIGN TABLE rel.ft_plain RESET (fillfactor)
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action RESET cannot be performed on relation "ft_plain"
+detail: This operation is not supported for foreign tables.
+changes: none
+
+== at.reset_options_rel.foreign.not_foreign
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.t_plain RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a foreign table
+changes: none
+
+== at.reset_options_rel.index
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.i_plain RESET (fillfactor)
+result: ok
+changes: 2 rows
+~ pg_class  index rel.i_plain
+      reloptions: {fillfactor=70} → ∅
+≈ pg_index  index rel.i_plain
+      indexdef_text: CREATE INDEX i_plain ON rel.t_index_base USING btree (a) WITH (fillfactor='70') → CREATE INDEX i_plain ON rel.t_index_base USING btree (a)
+
+== at.reset_options_rel.index/clauses_on
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX IF EXISTS rel.i_plain RESET (fillfactor)
+result: ok
+changes: 2 rows
+~ pg_class  index rel.i_plain
+      reloptions: {fillfactor=70} → ∅
+≈ pg_index  index rel.i_plain
+      indexdef_text: CREATE INDEX i_plain ON rel.t_index_base USING btree (a) WITH (fillfactor='70') → CREATE INDEX i_plain ON rel.t_index_base USING btree (a)
+
+== at.reset_options_rel.index/kind:rel.i_plain=rel.ft_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.ft_plain RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ft_plain" is not an index
+changes: none
+
+== at.reset_options_rel.index/kind:rel.i_plain=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.mv_plain RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "mv_plain" is not an index
+changes: none
+
+== at.reset_options_rel.index/kind:rel.i_plain=rel.pi_plain
+-- 12 13 14
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.pi_plain RESET (fillfactor)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "pi_plain" is not a table, view, materialized view, or index
+changes: none
+-- 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.pi_plain RESET (fillfactor)
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action RESET cannot be performed on relation "pi_plain"
+detail: This operation is not supported for partitioned indexes.
+changes: none
+
+== at.reset_options_rel.index/kind:rel.i_plain=rel.seq_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.seq_plain RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "seq_plain" is not an index
+changes: none
+
+== at.reset_options_rel.index/kind:rel.i_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.t_inh_child RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_child" is not an index
+changes: none
+
+== at.reset_options_rel.index/kind:rel.i_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.t_inh_parent RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_parent" is not an index
+changes: none
+
+== at.reset_options_rel.index/kind:rel.i_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.t_partition RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partition" is not an index
+changes: none
+
+== at.reset_options_rel.index/kind:rel.i_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.t_partitioned RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partitioned" is not an index
+changes: none
+
+== at.reset_options_rel.index/kind:rel.i_plain=rel.t_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.t_plain RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not an index
+changes: none
+
+== at.reset_options_rel.index/kind:rel.i_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.t_typed RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_typed" is not an index
+changes: none
+
+== at.reset_options_rel.index/kind:rel.i_plain=rel.v_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.v_plain RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "v_plain" is not an index
+changes: none
+
+== at.reset_options_rel.index/kind:rel.i_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX ty.ty_comp RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is not an index
+changes: none
+
+== at.reset_options_rel.index/missing:rel.i_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX rel.missing RESET (fillfactor)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.reset_options_rel.index/missing:rel.i_plain+if_exists
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX IF EXISTS rel.missing RESET (fillfactor)
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.reset_options_rel.index/missing_schema:rel.i_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX no_such_schema.i_plain RESET (fillfactor)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.reset_options_rel.index/missing_schema:rel.i_plain+if_exists
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX IF EXISTS no_such_schema.i_plain RESET (fillfactor)
+result: ok
+notice: 00000 relation "i_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.reset_options_rel.index/nameres:rel.i_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   setup: SET search_path = nameres
+   ALTER INDEX pg_class RESET (fillfactor)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.reset_options_rel.index/nameres:rel.i_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   setup: SET search_path = rel
+   ALTER INDEX ddl_other_db.rel.i_plain RESET (fillfactor)
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.i_plain"
+changes: none
+
+== at.reset_options_rel.index/nameres:rel.i_plain=found
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   setup: SET search_path = rel
+   ALTER INDEX i_plain RESET (fillfactor)
+result: ok
+changes: 2 rows
+~ pg_class  index rel.i_plain
+      reloptions: {fillfactor=70} → ∅
+≈ pg_index  index rel.i_plain
+      indexdef_text: CREATE INDEX i_plain ON rel.t_index_base USING btree (a) WITH (fillfactor='70') → CREATE INDEX i_plain ON rel.t_index_base USING btree (a)
+
+== at.reset_options_rel.index/nameres:rel.i_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   setup: SET search_path = public
+   ALTER INDEX i_plain RESET (fillfactor)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "i_plain" does not exist
+changes: none
+
+== at.reset_options_rel.index/system:rel.i_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   setup: ALTER INDEX rel.i_plain SET (fillfactor = 70)
+   ALTER INDEX pg_catalog.pg_class RESET (fillfactor)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.reset_options_rel.matview
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW rel.mv_plain RESET (fillfactor)
+result: ok
+changes: 1 rows
+~ pg_class  materialized view rel.mv_plain
+      reloptions: {fillfactor=70} → ∅
+
+== at.reset_options_rel.matview/clauses_on
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW IF EXISTS rel.mv_plain RESET (fillfactor)
+result: ok
+changes: 1 rows
+~ pg_class  materialized view rel.mv_plain
+      reloptions: {fillfactor=70} → ∅
+
+== at.reset_options_rel.matview/kind:rel.mv_plain=rel.ft_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW rel.ft_plain RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ft_plain" is not a materialized view
+changes: none
+
+== at.reset_options_rel.matview/kind:rel.mv_plain=rel.i_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW rel.i_plain RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "i_plain" is not a materialized view
+changes: none
+
+== at.reset_options_rel.matview/kind:rel.mv_plain=rel.pi_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW rel.pi_plain RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "pi_plain" is not a materialized view
+changes: none
+
+== at.reset_options_rel.matview/kind:rel.mv_plain=rel.seq_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW rel.seq_plain RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "seq_plain" is not a materialized view
+changes: none
+
+== at.reset_options_rel.matview/kind:rel.mv_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW rel.t_inh_child RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_child" is not a materialized view
+changes: none
+
+== at.reset_options_rel.matview/kind:rel.mv_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW rel.t_inh_parent RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_parent" is not a materialized view
+changes: none
+
+== at.reset_options_rel.matview/kind:rel.mv_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW rel.t_partition RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partition" is not a materialized view
+changes: none
+
+== at.reset_options_rel.matview/kind:rel.mv_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW rel.t_partitioned RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partitioned" is not a materialized view
+changes: none
+
+== at.reset_options_rel.matview/kind:rel.mv_plain=rel.t_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW rel.t_plain RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a materialized view
+changes: none
+
+== at.reset_options_rel.matview/kind:rel.mv_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW rel.t_typed RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_typed" is not a materialized view
+changes: none
+
+== at.reset_options_rel.matview/kind:rel.mv_plain=rel.v_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW rel.v_plain RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "v_plain" is not a materialized view
+changes: none
+
+== at.reset_options_rel.matview/kind:rel.mv_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW ty.ty_comp RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is not a materialized view
+changes: none
+
+== at.reset_options_rel.matview/missing:rel.mv_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW rel.missing RESET (fillfactor)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.reset_options_rel.matview/missing:rel.mv_plain+if_exists
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW IF EXISTS rel.missing RESET (fillfactor)
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.reset_options_rel.matview/missing_schema:rel.mv_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW no_such_schema.mv_plain RESET (fillfactor)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.reset_options_rel.matview/missing_schema:rel.mv_plain+if_exists
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW IF EXISTS no_such_schema.mv_plain RESET (fillfactor)
+result: ok
+notice: 00000 relation "mv_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.reset_options_rel.matview/nameres:rel.mv_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   setup: SET search_path = nameres
+   ALTER MATERIALIZED VIEW pg_class RESET (fillfactor)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.reset_options_rel.matview/nameres:rel.mv_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   setup: SET search_path = rel
+   ALTER MATERIALIZED VIEW ddl_other_db.rel.mv_plain RESET (fillfactor)
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.mv_plain"
+changes: none
+
+== at.reset_options_rel.matview/nameres:rel.mv_plain=found
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   setup: SET search_path = rel
+   ALTER MATERIALIZED VIEW mv_plain RESET (fillfactor)
+result: ok
+changes: 1 rows
+~ pg_class  materialized view rel.mv_plain
+      reloptions: {fillfactor=70} → ∅
+
+== at.reset_options_rel.matview/nameres:rel.mv_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   setup: SET search_path = public
+   ALTER MATERIALIZED VIEW mv_plain RESET (fillfactor)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "mv_plain" does not exist
+changes: none
+
+== at.reset_options_rel.matview/system:rel.mv_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   setup: ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+   ALTER MATERIALIZED VIEW pg_catalog.pg_class RESET (fillfactor)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.reset_options_rel.partitioned
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_partitioned RESET (fillfactor)
+result: ok
+changes: none
+
+== at.reset_options_rel.sequence
+-- 12 13 14
+   ALTER SEQUENCE rel.seq_plain RESET (fillfactor)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "seq_plain" is not a table, view, materialized view, or index
+changes: none
+-- 15 16 17 18
+   ALTER SEQUENCE rel.seq_plain RESET (fillfactor)
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action RESET cannot be performed on relation "seq_plain"
+detail: This operation is not supported for sequences.
+changes: none
+
+== at.reset_options_rel.sequence.not_sequence
+-- 12 13 14 15 16 17 18
+   ALTER SEQUENCE rel.t_plain RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a sequence
+changes: none
+
+== at.reset_options_rel.toast
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (toast.autovacuum_enabled = false)
+   ALTER TABLE rel.t_plain RESET (toast.autovacuum_enabled)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reltoastoptions: {autovacuum_enabled=false} → ∅
+
+== at.reset_options_rel.unknown
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain RESET (no_such_option)
+result: ok
+changes: none
+
+== at.reset_options_rel.unset
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain RESET (fillfactor)
+result: ok
+changes: none
+
+== at.reset_options_rel.value
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain RESET (fillfactor = 70)
+result: ERROR 42601
+site: transformRelOptions (reloptions.c)
+message: RESET must not include values for parameters
+changes: none
+
+== at.reset_options_rel.view
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW rel.v_plain RESET (security_barrier)
+result: ok
+changes: 1 rows
+~ pg_class  view rel.v_plain
+      reloptions: {security_barrier=true} → ∅
+
+== at.reset_options_rel.view/clauses_on
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW IF EXISTS rel.v_plain RESET (security_barrier)
+result: ok
+changes: 1 rows
+~ pg_class  view rel.v_plain
+      reloptions: {security_barrier=true} → ∅
+
+== at.reset_options_rel.view/kind:rel.v_plain=rel.ft_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW rel.ft_plain RESET (security_barrier)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ft_plain" is not a view
+changes: none
+
+== at.reset_options_rel.view/kind:rel.v_plain=rel.i_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW rel.i_plain RESET (security_barrier)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "i_plain" is not a view
+changes: none
+
+== at.reset_options_rel.view/kind:rel.v_plain=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW rel.mv_plain RESET (security_barrier)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "mv_plain" is not a view
+changes: none
+
+== at.reset_options_rel.view/kind:rel.v_plain=rel.pi_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW rel.pi_plain RESET (security_barrier)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "pi_plain" is not a view
+changes: none
+
+== at.reset_options_rel.view/kind:rel.v_plain=rel.seq_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW rel.seq_plain RESET (security_barrier)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "seq_plain" is not a view
+changes: none
+
+== at.reset_options_rel.view/kind:rel.v_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW rel.t_inh_child RESET (security_barrier)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_child" is not a view
+changes: none
+
+== at.reset_options_rel.view/kind:rel.v_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW rel.t_inh_parent RESET (security_barrier)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_parent" is not a view
+changes: none
+
+== at.reset_options_rel.view/kind:rel.v_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW rel.t_partition RESET (security_barrier)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partition" is not a view
+changes: none
+
+== at.reset_options_rel.view/kind:rel.v_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW rel.t_partitioned RESET (security_barrier)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partitioned" is not a view
+changes: none
+
+== at.reset_options_rel.view/kind:rel.v_plain=rel.t_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW rel.t_plain RESET (security_barrier)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a view
+changes: none
+
+== at.reset_options_rel.view/kind:rel.v_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW rel.t_typed RESET (security_barrier)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_typed" is not a view
+changes: none
+
+== at.reset_options_rel.view/kind:rel.v_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW ty.ty_comp RESET (security_barrier)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is not a view
+changes: none
+
+== at.reset_options_rel.view/missing:rel.v_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW rel.missing RESET (security_barrier)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.reset_options_rel.view/missing:rel.v_plain+if_exists
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW IF EXISTS rel.missing RESET (security_barrier)
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.reset_options_rel.view/missing_schema:rel.v_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW no_such_schema.v_plain RESET (security_barrier)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.reset_options_rel.view/missing_schema:rel.v_plain+if_exists
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW IF EXISTS no_such_schema.v_plain RESET (security_barrier)
+result: ok
+notice: 00000 relation "v_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.reset_options_rel.view/nameres:rel.v_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   setup: SET search_path = nameres
+   ALTER VIEW pg_class RESET (security_barrier)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.reset_options_rel.view/nameres:rel.v_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   setup: SET search_path = rel
+   ALTER VIEW ddl_other_db.rel.v_plain RESET (security_barrier)
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.v_plain"
+changes: none
+
+== at.reset_options_rel.view/nameres:rel.v_plain=found
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   setup: SET search_path = rel
+   ALTER VIEW v_plain RESET (security_barrier)
+result: ok
+changes: 1 rows
+~ pg_class  view rel.v_plain
+      reloptions: {security_barrier=true} → ∅
+
+== at.reset_options_rel.view/nameres:rel.v_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   setup: SET search_path = public
+   ALTER VIEW v_plain RESET (security_barrier)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "v_plain" does not exist
+changes: none
+
+== at.reset_options_rel.view/system:rel.v_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   setup: ALTER VIEW rel.v_plain SET (security_barrier = true)
+   ALTER VIEW pg_catalog.pg_class RESET (security_barrier)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.reset_options_rel/clauses_on
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE IF EXISTS rel.t_plain RESET (fillfactor)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: {fillfactor=70} → ∅
+
+== at.reset_options_rel/dependent:rel.t_plain:child
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   setup: CREATE TABLE rel.dep_child () INHERITS (rel.t_plain)
+   ALTER TABLE rel.t_plain RESET (fillfactor)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: {fillfactor=70} → ∅
+
+== at.reset_options_rel/dependent:rel.t_plain:foreign_key
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   setup: ALTER TABLE rel.t_plain ADD CONSTRAINT dep_key UNIQUE (a); CREATE TABLE rel.dep_referencing (a integer REFERENCES rel.t_plain (a))
+   ALTER TABLE rel.t_plain RESET (fillfactor)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: {fillfactor=70} → ∅
+
+== at.reset_options_rel/dependent:rel.t_plain:publication
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   setup: CREATE PUBLICATION dep_publication FOR TABLE rel.t_plain
+   ALTER TABLE rel.t_plain RESET (fillfactor)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: {fillfactor=70} → ∅
+
+== at.reset_options_rel/dependent:rel.t_plain:trigger
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   setup: CREATE TRIGGER dep_trigger BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()
+   ALTER TABLE rel.t_plain RESET (fillfactor)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: {fillfactor=70} → ∅
+
+== at.reset_options_rel/dependent:rel.t_plain:view
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   setup: CREATE VIEW rel.dep_view AS SELECT * FROM rel.t_plain
+   ALTER TABLE rel.t_plain RESET (fillfactor)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: {fillfactor=70} → ∅
+
+== at.reset_options_rel/kind:rel.t_plain=rel.ft_plain
+-- 12 13 14
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.ft_plain RESET (fillfactor)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "ft_plain" is not a table, view, materialized view, or index
+changes: none
+-- 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.ft_plain RESET (fillfactor)
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action RESET cannot be performed on relation "ft_plain"
+detail: This operation is not supported for foreign tables.
+changes: none
+
+== at.reset_options_rel/kind:rel.t_plain=rel.i_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.i_plain RESET (fillfactor)
+result: ok
+changes: none
+
+== at.reset_options_rel/kind:rel.t_plain=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.mv_plain RESET (fillfactor)
+result: ok
+changes: none
+
+== at.reset_options_rel/kind:rel.t_plain=rel.pi_plain
+-- 12 13 14
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.pi_plain RESET (fillfactor)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "pi_plain" is not a table, view, materialized view, or index
+changes: none
+-- 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.pi_plain RESET (fillfactor)
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action RESET cannot be performed on relation "pi_plain"
+detail: This operation is not supported for partitioned indexes.
+changes: none
+
+== at.reset_options_rel/kind:rel.t_plain=rel.seq_plain
+-- 12 13 14
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.seq_plain RESET (fillfactor)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "seq_plain" is not a table, view, materialized view, or index
+changes: none
+-- 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.seq_plain RESET (fillfactor)
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action RESET cannot be performed on relation "seq_plain"
+detail: This operation is not supported for sequences.
+changes: none
+
+== at.reset_options_rel/kind:rel.t_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.t_inh_child RESET (fillfactor)
+result: ok
+changes: none
+
+== at.reset_options_rel/kind:rel.t_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.t_inh_parent RESET (fillfactor)
+result: ok
+changes: none
+
+== at.reset_options_rel/kind:rel.t_plain=rel.t_inh_parent+only
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE ONLY rel.t_inh_parent RESET (fillfactor)
+result: ok
+changes: none
+
+== at.reset_options_rel/kind:rel.t_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.t_partition RESET (fillfactor)
+result: ok
+changes: none
+
+== at.reset_options_rel/kind:rel.t_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.t_partitioned RESET (fillfactor)
+result: ok
+changes: none
+
+== at.reset_options_rel/kind:rel.t_plain=rel.t_partitioned+only
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE ONLY rel.t_partitioned RESET (fillfactor)
+result: ok
+changes: none
+
+== at.reset_options_rel/kind:rel.t_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.t_typed RESET (fillfactor)
+result: ok
+changes: none
+
+== at.reset_options_rel/kind:rel.t_plain=rel.v_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.v_plain RESET (fillfactor)
+result: ok
+changes: none
+
+== at.reset_options_rel/kind:rel.t_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE ty.ty_comp RESET (fillfactor)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is a composite type
+hint: Use ALTER TYPE instead.
+changes: none
+
+== at.reset_options_rel/missing:rel.t_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE rel.missing RESET (fillfactor)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.reset_options_rel/missing:rel.t_plain+if_exists
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE IF EXISTS rel.missing RESET (fillfactor)
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.reset_options_rel/missing_schema:rel.t_plain
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE no_such_schema.t_plain RESET (fillfactor)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.reset_options_rel/missing_schema:rel.t_plain+if_exists
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE IF EXISTS no_such_schema.t_plain RESET (fillfactor)
+result: ok
+notice: 00000 relation "t_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.reset_options_rel/nameres:rel.t_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   setup: SET search_path = nameres
+   ALTER TABLE pg_class RESET (fillfactor)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.reset_options_rel/nameres:rel.t_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   setup: SET search_path = rel
+   ALTER TABLE ddl_other_db.rel.t_plain RESET (fillfactor)
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.t_plain"
+changes: none
+
+== at.reset_options_rel/nameres:rel.t_plain=found
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   setup: SET search_path = rel
+   ALTER TABLE t_plain RESET (fillfactor)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: {fillfactor=70} → ∅
+
+== at.reset_options_rel/nameres:rel.t_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   setup: SET search_path = public
+   ALTER TABLE t_plain RESET (fillfactor)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "t_plain" does not exist
+changes: none
+
+== at.reset_options_rel/nameres:rel.t_plain=shadowed
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   setup: SET search_path = shadow, rel
+   ALTER TABLE t_plain RESET (fillfactor)
+result: ok
+changes: none
+
+== at.reset_options_rel/system:rel.t_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (fillfactor = 70)
+   ALTER TABLE pg_catalog.pg_class RESET (fillfactor)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_access_method
+-- 15 16 17 18
+   ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_plain
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table rel.t_plain → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_plain
+      referenced = access method tam_heap2
+
+== at.set_access_method.back
+-- 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2
+   ALTER TABLE rel.t_plain SET ACCESS METHOD heap
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_plain
+      relam: access method tam_heap2 → access method heap
+      rewritten
+- pg_depend  table rel.t_plain → access method tam_heap2 (n)
+
+== at.set_access_method.default
+-- 17 18
+   setup: ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2
+   ALTER TABLE rel.t_plain SET ACCESS METHOD DEFAULT
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_plain
+      relam: access method tam_heap2 → access method heap
+      rewritten
+- pg_depend  table rel.t_plain → access method tam_heap2 (n)
+
+== at.set_access_method.default_same
+-- 17 18
+   ALTER TABLE rel.t_plain SET ACCESS METHOD DEFAULT
+result: ok
+changes: none
+
+== at.set_access_method.foreign
+-- 15 16 17 18
+   ALTER FOREIGN TABLE rel.ft_plain SET ACCESS METHOD heap
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET ACCESS METHOD cannot be performed on relation "ft_plain"
+detail: This operation is not supported for foreign tables.
+changes: none
+
+== at.set_access_method.foreign.not_foreign
+-- 15 16 17 18
+   ALTER FOREIGN TABLE rel.t_plain SET ACCESS METHOD heap
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a foreign table
+changes: none
+
+== at.set_access_method.index
+-- 15 16 17 18
+   ALTER INDEX rel.i_plain SET ACCESS METHOD heap
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET ACCESS METHOD cannot be performed on relation "i_plain"
+detail: This operation is not supported for indexes.
+changes: none
+
+== at.set_access_method.index.not_index
+-- 15 16 17 18
+   ALTER INDEX rel.t_plain SET ACCESS METHOD heap
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not an index
+changes: none
+
+== at.set_access_method.index_am
+-- 15 16 17 18
+   ALTER TABLE rel.t_plain SET ACCESS METHOD btree
+result: ERROR 55000
+site: get_am_type_oid (amcmds.c)
+message: access method "btree" is not of type TABLE
+changes: none
+
+== at.set_access_method.matview
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.mv_plain SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  materialized view rel.mv_plain
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  materialized view rel.mv_plain → access method tam_heap2 (n)
+      deptype = n
+      object = materialized view rel.mv_plain
+      referenced = access method tam_heap2
+
+== at.set_access_method.matview/clauses_on
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW IF EXISTS rel.mv_plain SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  materialized view rel.mv_plain
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  materialized view rel.mv_plain → access method tam_heap2 (n)
+      deptype = n
+      object = materialized view rel.mv_plain
+      referenced = access method tam_heap2
+
+== at.set_access_method.matview/kind:rel.mv_plain=rel.ft_plain
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.ft_plain SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ft_plain" is not a materialized view
+changes: none
+
+== at.set_access_method.matview/kind:rel.mv_plain=rel.i_plain
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.i_plain SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "i_plain" is not a materialized view
+changes: none
+
+== at.set_access_method.matview/kind:rel.mv_plain=rel.pi_plain
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.pi_plain SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "pi_plain" is not a materialized view
+changes: none
+
+== at.set_access_method.matview/kind:rel.mv_plain=rel.seq_plain
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.seq_plain SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "seq_plain" is not a materialized view
+changes: none
+
+== at.set_access_method.matview/kind:rel.mv_plain=rel.t_inh_child
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_inh_child SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_child" is not a materialized view
+changes: none
+
+== at.set_access_method.matview/kind:rel.mv_plain=rel.t_inh_parent
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_inh_parent SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_parent" is not a materialized view
+changes: none
+
+== at.set_access_method.matview/kind:rel.mv_plain=rel.t_partition
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_partition SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partition" is not a materialized view
+changes: none
+
+== at.set_access_method.matview/kind:rel.mv_plain=rel.t_partitioned
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_partitioned SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partitioned" is not a materialized view
+changes: none
+
+== at.set_access_method.matview/kind:rel.mv_plain=rel.t_plain
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_plain SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a materialized view
+changes: none
+
+== at.set_access_method.matview/kind:rel.mv_plain=rel.t_typed
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_typed SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_typed" is not a materialized view
+changes: none
+
+== at.set_access_method.matview/kind:rel.mv_plain=rel.v_plain
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.v_plain SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "v_plain" is not a materialized view
+changes: none
+
+== at.set_access_method.matview/kind:rel.mv_plain=ty.ty_comp
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW ty.ty_comp SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is not a materialized view
+changes: none
+
+== at.set_access_method.matview/missing:rel.mv_plain
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.missing SET ACCESS METHOD tam_heap2
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.set_access_method.matview/missing:rel.mv_plain+if_exists
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW IF EXISTS rel.missing SET ACCESS METHOD tam_heap2
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_access_method.matview/missing_schema:rel.mv_plain
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW no_such_schema.mv_plain SET ACCESS METHOD tam_heap2
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.set_access_method.matview/missing_schema:rel.mv_plain+if_exists
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW IF EXISTS no_such_schema.mv_plain SET ACCESS METHOD tam_heap2
+result: ok
+notice: 00000 relation "mv_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_access_method.matview/nameres:rel.mv_plain=catalog_pg_class
+-- 15 16 17 18
+   setup: SET search_path = nameres
+   ALTER MATERIALIZED VIEW pg_class SET ACCESS METHOD tam_heap2
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_access_method.matview/nameres:rel.mv_plain=cross_database
+-- 15 16 17 18
+   setup: SET search_path = rel
+   ALTER MATERIALIZED VIEW ddl_other_db.rel.mv_plain SET ACCESS METHOD tam_heap2
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.mv_plain"
+changes: none
+
+== at.set_access_method.matview/nameres:rel.mv_plain=found
+-- 15 16 17 18
+   setup: SET search_path = rel
+   ALTER MATERIALIZED VIEW mv_plain SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  materialized view rel.mv_plain
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  materialized view rel.mv_plain → access method tam_heap2 (n)
+      deptype = n
+      object = materialized view rel.mv_plain
+      referenced = access method tam_heap2
+
+== at.set_access_method.matview/nameres:rel.mv_plain=not_found
+-- 15 16 17 18
+   setup: SET search_path = public
+   ALTER MATERIALIZED VIEW mv_plain SET ACCESS METHOD tam_heap2
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "mv_plain" does not exist
+changes: none
+
+== at.set_access_method.matview/system:rel.mv_plain=pg_catalog.pg_class
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW pg_catalog.pg_class SET ACCESS METHOD tam_heap2
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_access_method.missing
+-- 15 16 17 18
+   ALTER TABLE rel.t_plain SET ACCESS METHOD no_such_am
+result: ERROR 42704
+site: get_am_type_oid (amcmds.c)
+message: access method "no_such_am" does not exist
+changes: none
+
+== at.set_access_method.partitioned
+-- 15 16
+   ALTER TABLE rel.t_partitioned SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: ATPrepCmd (tablecmds.c)
+message: cannot change access method of a partitioned table
+changes: none
+-- 17 18
+   ALTER TABLE rel.t_partitioned SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_partitioned
+      relam: - → access method tam_heap2
++ pg_depend  table rel.t_partitioned → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_partitioned
+      referenced = access method tam_heap2
+
+== at.set_access_method.partitioned_default
+-- 17 18
+   setup: ALTER TABLE rel.t_partitioned SET ACCESS METHOD tam_heap2
+   ALTER TABLE rel.t_partitioned SET ACCESS METHOD DEFAULT
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_partitioned
+      relam: access method tam_heap2 → -
+- pg_depend  table rel.t_partitioned → access method tam_heap2 (n)
+
+== at.set_access_method.partitioned_default_same
+-- 17 18
+   ALTER TABLE rel.t_partitioned SET ACCESS METHOD DEFAULT
+result: ok
+changes: none
+
+== at.set_access_method.partitioned_heap
+-- 17 18
+   ALTER TABLE rel.t_partitioned SET ACCESS METHOD heap
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_partitioned
+      relam: - → access method heap
+
+== at.set_access_method.rewrite_user_catalog
+-- 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (user_catalog_table = true)
+   ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2
+result: ERROR 0A000
+site: ATRewriteTables (tablecmds.c)
+message: cannot rewrite table "t_plain" used as a catalog table
+changes: none
+
+== at.set_access_method.same
+-- 15 16 17 18
+   ALTER TABLE rel.t_plain SET ACCESS METHOD heap
+result: ok
+changes: none
+
+== at.set_access_method.sequence
+-- 15 16 17 18
+   ALTER SEQUENCE rel.seq_plain SET ACCESS METHOD heap
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET ACCESS METHOD cannot be performed on relation "seq_plain"
+detail: This operation is not supported for sequences.
+changes: none
+
+== at.set_access_method.sequence.not_sequence
+-- 15 16 17 18
+   ALTER SEQUENCE rel.t_plain SET ACCESS METHOD heap
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a sequence
+changes: none
+
+== at.set_access_method.twice
+-- 15 16 17 18
+   ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2, SET ACCESS METHOD tam_heap2
+result: ERROR 0A000
+site: ATPrepCmd (tablecmds.c)
+message: cannot have multiple SET ACCESS METHOD subcommands
+changes: none
+
+== at.set_access_method.view
+-- 15 16 17 18
+   ALTER VIEW rel.v_plain SET ACCESS METHOD heap
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET ACCESS METHOD cannot be performed on relation "v_plain"
+detail: This operation is not supported for views.
+changes: none
+
+== at.set_access_method.view.not_view
+-- 15 16 17 18
+   ALTER VIEW rel.t_plain SET ACCESS METHOD heap
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a view
+changes: none
+
+== at.set_access_method/clauses_on
+-- 15 16 17 18
+   ALTER TABLE IF EXISTS rel.t_plain SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_plain
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table rel.t_plain → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_plain
+      referenced = access method tam_heap2
+
+== at.set_access_method/dependent:rel.t_plain:child
+-- 15 16 17 18
+   setup: CREATE TABLE rel.dep_child () INHERITS (rel.t_plain)
+   ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_plain
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table rel.t_plain → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_plain
+      referenced = access method tam_heap2
+
+== at.set_access_method/dependent:rel.t_plain:foreign_key
+-- 15 16 17 18
+   setup: ALTER TABLE rel.t_plain ADD CONSTRAINT dep_key UNIQUE (a); CREATE TABLE rel.dep_referencing (a integer REFERENCES rel.t_plain (a))
+   ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2
+result: ok
+changes: 3 rows
+~ pg_class  index rel.dep_key
+      rewritten
+~ pg_class  table rel.t_plain
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table rel.t_plain → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_plain
+      referenced = access method tam_heap2
+
+== at.set_access_method/dependent:rel.t_plain:publication
+-- 15 16 17 18
+   setup: CREATE PUBLICATION dep_publication FOR TABLE rel.t_plain
+   ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_plain
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table rel.t_plain → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_plain
+      referenced = access method tam_heap2
+
+== at.set_access_method/dependent:rel.t_plain:trigger
+-- 15 16 17 18
+   setup: CREATE TRIGGER dep_trigger BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()
+   ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_plain
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table rel.t_plain → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_plain
+      referenced = access method tam_heap2
+
+== at.set_access_method/dependent:rel.t_plain:view
+-- 15 16 17 18
+   setup: CREATE VIEW rel.dep_view AS SELECT * FROM rel.t_plain
+   ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_plain
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table rel.t_plain → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_plain
+      referenced = access method tam_heap2
+
+== at.set_access_method/kind:rel.t_plain=rel.ft_plain
+-- 15 16 17 18
+   ALTER TABLE rel.ft_plain SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET ACCESS METHOD cannot be performed on relation "ft_plain"
+detail: This operation is not supported for foreign tables.
+changes: none
+
+== at.set_access_method/kind:rel.t_plain=rel.i_plain
+-- 15 16 17 18
+   ALTER TABLE rel.i_plain SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET ACCESS METHOD cannot be performed on relation "i_plain"
+detail: This operation is not supported for indexes.
+changes: none
+
+== at.set_access_method/kind:rel.t_plain=rel.mv_plain
+-- 15 16 17 18
+   ALTER TABLE rel.mv_plain SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  materialized view rel.mv_plain
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  materialized view rel.mv_plain → access method tam_heap2 (n)
+      deptype = n
+      object = materialized view rel.mv_plain
+      referenced = access method tam_heap2
+
+== at.set_access_method/kind:rel.t_plain=rel.pi_plain
+-- 15 16 17 18
+   ALTER TABLE rel.pi_plain SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET ACCESS METHOD cannot be performed on relation "pi_plain"
+detail: This operation is not supported for partitioned indexes.
+changes: none
+
+== at.set_access_method/kind:rel.t_plain=rel.seq_plain
+-- 15 16 17 18
+   ALTER TABLE rel.seq_plain SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET ACCESS METHOD cannot be performed on relation "seq_plain"
+detail: This operation is not supported for sequences.
+changes: none
+
+== at.set_access_method/kind:rel.t_plain=rel.t_inh_child
+-- 15 16 17 18
+   ALTER TABLE rel.t_inh_child SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_inh_child
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table rel.t_inh_child → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_inh_child
+      referenced = access method tam_heap2
+
+== at.set_access_method/kind:rel.t_plain=rel.t_inh_parent
+-- 15 16 17 18
+   ALTER TABLE rel.t_inh_parent SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_inh_parent
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table rel.t_inh_parent → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_inh_parent
+      referenced = access method tam_heap2
+
+== at.set_access_method/kind:rel.t_plain=rel.t_inh_parent+only
+-- 15 16 17 18
+   ALTER TABLE ONLY rel.t_inh_parent SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_inh_parent
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table rel.t_inh_parent → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_inh_parent
+      referenced = access method tam_heap2
+
+== at.set_access_method/kind:rel.t_plain=rel.t_partition
+-- 15 16 17 18
+   ALTER TABLE rel.t_partition SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_partition
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table rel.t_partition → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_partition
+      referenced = access method tam_heap2
+
+== at.set_access_method/kind:rel.t_plain=rel.t_partitioned+only
+-- 15 16
+   ALTER TABLE ONLY rel.t_partitioned SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: ATPrepCmd (tablecmds.c)
+message: cannot change access method of a partitioned table
+changes: none
+-- 17 18
+   ALTER TABLE ONLY rel.t_partitioned SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_partitioned
+      relam: - → access method tam_heap2
++ pg_depend  table rel.t_partitioned → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_partitioned
+      referenced = access method tam_heap2
+
+== at.set_access_method/kind:rel.t_plain=rel.t_typed
+-- 15 16 17 18
+   ALTER TABLE rel.t_typed SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_typed
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table rel.t_typed → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_typed
+      referenced = access method tam_heap2
+
+== at.set_access_method/kind:rel.t_plain=rel.v_plain
+-- 15 16 17 18
+   ALTER TABLE rel.v_plain SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET ACCESS METHOD cannot be performed on relation "v_plain"
+detail: This operation is not supported for views.
+changes: none
+
+== at.set_access_method/kind:rel.t_plain=ty.ty_comp
+-- 15 16 17 18
+   ALTER TABLE ty.ty_comp SET ACCESS METHOD tam_heap2
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is a composite type
+hint: Use ALTER TYPE instead.
+changes: none
+
+== at.set_access_method/missing:rel.t_plain
+-- 15 16 17 18
+   ALTER TABLE rel.missing SET ACCESS METHOD tam_heap2
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.set_access_method/missing:rel.t_plain+if_exists
+-- 15 16 17 18
+   ALTER TABLE IF EXISTS rel.missing SET ACCESS METHOD tam_heap2
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_access_method/missing_schema:rel.t_plain
+-- 15 16 17 18
+   ALTER TABLE no_such_schema.t_plain SET ACCESS METHOD tam_heap2
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.set_access_method/missing_schema:rel.t_plain+if_exists
+-- 15 16 17 18
+   ALTER TABLE IF EXISTS no_such_schema.t_plain SET ACCESS METHOD tam_heap2
+result: ok
+notice: 00000 relation "t_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_access_method/nameres:rel.t_plain=catalog_pg_class
+-- 15 16 17 18
+   setup: SET search_path = nameres
+   ALTER TABLE pg_class SET ACCESS METHOD tam_heap2
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_access_method/nameres:rel.t_plain=cross_database
+-- 15 16 17 18
+   setup: SET search_path = rel
+   ALTER TABLE ddl_other_db.rel.t_plain SET ACCESS METHOD tam_heap2
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.t_plain"
+changes: none
+
+== at.set_access_method/nameres:rel.t_plain=found
+-- 15 16 17 18
+   setup: SET search_path = rel
+   ALTER TABLE t_plain SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table rel.t_plain
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table rel.t_plain → access method tam_heap2 (n)
+      deptype = n
+      object = table rel.t_plain
+      referenced = access method tam_heap2
+
+== at.set_access_method/nameres:rel.t_plain=not_found
+-- 15 16 17 18
+   setup: SET search_path = public
+   ALTER TABLE t_plain SET ACCESS METHOD tam_heap2
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "t_plain" does not exist
+changes: none
+
+== at.set_access_method/nameres:rel.t_plain=shadowed
+-- 15 16 17 18
+   setup: SET search_path = shadow, rel
+   ALTER TABLE t_plain SET ACCESS METHOD tam_heap2
+result: ok
+changes: 2 rows
+~ pg_class  table shadow.t_plain
+      relam: access method heap → access method tam_heap2
+      rewritten
++ pg_depend  table shadow.t_plain → access method tam_heap2 (n)
+      deptype = n
+      object = table shadow.t_plain
+      referenced = access method tam_heap2
+
+== at.set_access_method/system:rel.t_plain=pg_catalog.pg_class
+-- 15 16 17 18
+   ALTER TABLE pg_catalog.pg_class SET ACCESS METHOD tam_heap2
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_logged
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_unlogged SET LOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_unlogged
+      relpersistence: u → p
+      rewritten
+
+== at.set_logged.already
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET LOGGED
+result: ok
+changes: none
+
+== at.set_logged.clauses
+-- 12 13 14 15 16 17 18
+   ALTER TABLE IF EXISTS ONLY rel.t_unlogged SET LOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_unlogged
+      relpersistence: u → p
+      rewritten
+
+== at.set_logged.composite
+-- 12 13 14 15 16 17 18
+   ALTER TABLE ty.ty_comp SET LOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is a composite type
+hint: Use ALTER TYPE instead.
+changes: none
+
+== at.set_logged.cross_database
+-- 12 13 14 15 16 17 18
+   ALTER TABLE no_such_db.rel.t_unlogged SET LOGGED
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "no_such_db.rel.t_unlogged"
+changes: none
+
+== at.set_logged.foreign
+-- 12 13 14
+   ALTER FOREIGN TABLE rel.ft_plain SET LOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "ft_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER FOREIGN TABLE rel.ft_plain SET LOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET LOGGED cannot be performed on relation "ft_plain"
+detail: This operation is not supported for foreign tables.
+changes: none
+
+== at.set_logged.foreign.not_foreign
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.t_plain SET LOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a foreign table
+changes: none
+
+== at.set_logged.identity
+-- 12 13 14
+   setup: CREATE UNLOGGED TABLE rel.t_unlogged_identity (a integer GENERATED ALWAYS AS IDENTITY, b text)
+   ALTER TABLE rel.t_unlogged_identity SET LOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_unlogged_identity
+      relpersistence: u → p
+      rewritten
+-- 15 16 17 18
+   setup: CREATE UNLOGGED TABLE rel.t_unlogged_identity (a integer GENERATED ALWAYS AS IDENTITY, b text)
+   ALTER TABLE rel.t_unlogged_identity SET LOGGED
+result: ok
+changes: 2 rows
+~ pg_class  sequence rel.t_unlogged_identity_a_seq
+      relpersistence: u → p
+      rewritten
+~ pg_class  table rel.t_unlogged_identity
+      relpersistence: u → p
+      rewritten
+
+== at.set_logged.if_exists_missing
+-- 12 13 14 15 16 17 18
+   ALTER TABLE IF EXISTS rel.missing SET LOGGED
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_logged.index
+-- 12 13 14
+   ALTER INDEX rel.i_plain SET LOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "i_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER INDEX rel.i_plain SET LOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET LOGGED cannot be performed on relation "i_plain"
+detail: This operation is not supported for indexes.
+changes: none
+
+== at.set_logged.index.not_index
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.t_plain SET LOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not an index
+changes: none
+
+== at.set_logged.matview
+-- 12 13 14
+   ALTER MATERIALIZED VIEW rel.mv_plain SET LOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "mv_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.mv_plain SET LOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET LOGGED cannot be performed on relation "mv_plain"
+detail: This operation is not supported for materialized views.
+changes: none
+
+== at.set_logged.matview.not_matview
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_plain SET LOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a materialized view
+changes: none
+
+== at.set_logged.missing
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.missing SET LOGGED
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.set_logged.missing_schema
+-- 12 13 14 15 16 17 18
+   ALTER TABLE no_such_schema.t_unlogged SET LOGGED
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.set_logged.missing_unqualified
+-- 12 13 14 15 16 17 18
+   ALTER TABLE missing SET LOGGED
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "missing" does not exist
+changes: none
+
+== at.set_logged.partitioned
+-- 12 13 14 15 16 17
+   ALTER TABLE rel.t_partitioned SET LOGGED
+result: ok
+changes: none
+-- 18
+   ALTER TABLE rel.t_partitioned SET LOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET LOGGED cannot be performed on relation "t_partitioned"
+detail: This operation is not supported for partitioned tables.
+changes: none
+
+== at.set_logged.referenced_by_unlogged
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_unlogged ADD CONSTRAINT t_unlogged_a_key UNIQUE (a); CREATE UNLOGGED TABLE rel.t_unlogged_referencing (a integer REFERENCES rel.t_unlogged (a))
+   ALTER TABLE rel.t_unlogged SET LOGGED
+result: ok
+changes: 2 rows
+~ pg_class  index rel.t_unlogged_a_key
+      relpersistence: u → p
+      rewritten
+~ pg_class  table rel.t_unlogged
+      relpersistence: u → p
+      rewritten
+
+== at.set_logged.references_unlogged
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_unlogged ADD CONSTRAINT t_unlogged_a_key UNIQUE (a); CREATE UNLOGGED TABLE rel.t_unlogged_referencing (a integer REFERENCES rel.t_unlogged (a))
+   ALTER TABLE rel.t_unlogged_referencing SET LOGGED
+result: ERROR 42P16
+site: ATPrepChangePersistence (tablecmds.c)
+message: could not change table "t_unlogged_referencing" to logged because it references unlogged table "t_unlogged"
+schema: rel
+table: t_unlogged_referencing
+constraint: t_unlogged_referencing_a_fkey
+changes: none
+
+== at.set_logged.rewrite_user_catalog
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_unlogged SET (user_catalog_table = true)
+   ALTER TABLE rel.t_unlogged SET LOGGED
+result: ERROR 0A000
+site: ATRewriteTables (tablecmds.c)
+message: cannot rewrite table "t_unlogged" used as a catalog table
+changes: none
+
+== at.set_logged.row_type_used
+-- 12 13
+   setup: CREATE TABLE rel.t_row_type_user (c rel.t_unlogged)
+   ALTER TABLE rel.t_unlogged SET LOGGED
+result: ERROR 0A000
+site: find_composite_type_dependencies (tablecmds.c)
+message: cannot alter table "t_unlogged" because column "t_row_type_user.c" uses its row type
+changes: none
+-- 14 15 16 17 18
+   setup: CREATE TABLE rel.t_row_type_user (c rel.t_unlogged)
+   ALTER TABLE rel.t_unlogged SET LOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_unlogged
+      relpersistence: u → p
+      rewritten
+
+== at.set_logged.self_reference
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_unlogged ADD CONSTRAINT t_unlogged_a_key UNIQUE (a); ALTER TABLE rel.t_unlogged ADD CONSTRAINT t_unlogged_self FOREIGN KEY (a) REFERENCES rel.t_unlogged (a)
+   ALTER TABLE rel.t_unlogged SET LOGGED
+result: ok
+changes: 2 rows
+~ pg_class  index rel.t_unlogged_a_key
+      relpersistence: u → p
+      rewritten
+~ pg_class  table rel.t_unlogged
+      relpersistence: u → p
+      rewritten
+
+== at.set_logged.sequence
+-- 15 16 17 18
+   ALTER SEQUENCE rel.seq_unlogged SET LOGGED
+result: ok
+changes: 1 rows
+~ pg_class  sequence rel.seq_unlogged
+      relpersistence: u → p
+      rewritten
+
+== at.set_logged.sequence.already
+-- 15 16 17 18
+   ALTER SEQUENCE rel.seq_plain SET LOGGED
+result: ok
+changes: none
+
+== at.set_logged.sequence.before_15
+-- 12 13 14
+   ALTER SEQUENCE rel.seq_plain SET LOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "seq_plain" is not a table
+changes: none
+
+== at.set_logged.sequence.not_sequence
+-- 12 13 14 15 16 17 18
+   ALTER SEQUENCE rel.t_unlogged SET LOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_unlogged" is not a sequence
+changes: none
+
+== at.set_logged.sequence/clauses_on
+-- 15 16 17 18
+   ALTER SEQUENCE IF EXISTS rel.seq_unlogged SET LOGGED
+result: ok
+changes: 1 rows
+~ pg_class  sequence rel.seq_unlogged
+      relpersistence: u → p
+      rewritten
+
+== at.set_logged.sequence/missing:rel.seq_unlogged
+-- 15 16 17 18
+   ALTER SEQUENCE rel.missing SET LOGGED
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.set_logged.sequence/missing:rel.seq_unlogged+if_exists
+-- 15 16 17 18
+   ALTER SEQUENCE IF EXISTS rel.missing SET LOGGED
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_logged.sequence/missing_schema:rel.seq_unlogged
+-- 15 16 17 18
+   ALTER SEQUENCE no_such_schema.seq_unlogged SET LOGGED
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.set_logged.sequence/missing_schema:rel.seq_unlogged+if_exists
+-- 15 16 17 18
+   ALTER SEQUENCE IF EXISTS no_such_schema.seq_unlogged SET LOGGED
+result: ok
+notice: 00000 relation "seq_unlogged" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_logged.sequence/nameres:rel.seq_unlogged=cross_database
+-- 15 16 17 18
+   setup: SET search_path = rel
+   ALTER SEQUENCE ddl_other_db.rel.seq_unlogged SET LOGGED
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.seq_unlogged"
+changes: none
+
+== at.set_logged.sequence/nameres:rel.seq_unlogged=found
+-- 15 16 17 18
+   setup: SET search_path = rel
+   ALTER SEQUENCE seq_unlogged SET LOGGED
+result: ok
+changes: 1 rows
+~ pg_class  sequence rel.seq_unlogged
+      relpersistence: u → p
+      rewritten
+
+== at.set_logged.sequence/nameres:rel.seq_unlogged=not_found
+-- 15 16 17 18
+   setup: SET search_path = public
+   ALTER SEQUENCE seq_unlogged SET LOGGED
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "seq_unlogged" does not exist
+changes: none
+
+== at.set_logged.system
+-- 12 13 14 15 16 17 18
+   ALTER TABLE pg_catalog.pg_class SET LOGGED
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_logged.table_view
+-- 12 13 14
+   ALTER TABLE rel.v_plain SET LOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "v_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.v_plain SET LOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET LOGGED cannot be performed on relation "v_plain"
+detail: This operation is not supported for views.
+changes: none
+
+== at.set_logged.temporary
+-- 12 13 14 15 16 17 18
+   setup: CREATE TEMPORARY TABLE t_temp (a integer)
+   ALTER TABLE pg_temp.t_temp SET LOGGED
+result: ERROR 42P16
+site: ATPrepChangePersistence (tablecmds.c)
+message: cannot change logged status of table "t_temp" because it is temporary
+schema: pg_temp
+table: t_temp
+changes: none
+
+== at.set_logged.twice
+-- 12
+   ALTER TABLE rel.t_unlogged SET LOGGED, SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_unlogged
+      rewritten
+-- 13 14 15 16 17
+   ALTER TABLE rel.t_unlogged SET LOGGED, SET UNLOGGED
+result: ERROR 0A000
+site: ATPrepCmd#2 (tablecmds.c)
+message: cannot change persistence setting twice
+changes: none
+-- 18
+   ALTER TABLE rel.t_unlogged SET LOGGED, SET UNLOGGED
+result: ERROR 0A000
+site: ATPrepCmd (tablecmds.c)
+message: cannot change persistence setting twice
+changes: none
+
+== at.set_logged.view
+-- 12 13 14
+   ALTER VIEW rel.v_plain SET LOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "v_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER VIEW rel.v_plain SET LOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET LOGGED cannot be performed on relation "v_plain"
+detail: This operation is not supported for views.
+changes: none
+
+== at.set_logged.view.not_view
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.t_plain SET LOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a view
+changes: none
+
+== at.set_options_rel
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel.boolean_no_value
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (autovacuum_enabled)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: ∅ → {autovacuum_enabled=true}
+
+== at.set_options_rel.equals
+-- 12
+   ALTER TABLE rel.t_plain SET ("fill=factor" = 70)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "fill"
+changes: none
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET ("fill=factor" = 70)
+result: ERROR 22023
+site: transformRelOptions (reloptions.c)
+message: invalid option name "fill=factor": must not contain "="
+changes: none
+
+== at.set_options_rel.float_out_of_bounds
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (autovacuum_vacuum_scale_factor = 1000)
+result: ERROR 22023
+site: parse_one_reloption#2 (reloptions.c)
+message: value 1000 out of bounds for option "autovacuum_vacuum_scale_factor"
+detail: Valid values are between "0.000000" and "100.000000".
+changes: none
+
+== at.set_options_rel.foreign
+-- 12 13 14
+   ALTER FOREIGN TABLE rel.ft_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "ft_plain" is not a table, view, materialized view, or index
+changes: none
+-- 15 16 17 18
+   ALTER FOREIGN TABLE rel.ft_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET cannot be performed on relation "ft_plain"
+detail: This operation is not supported for foreign tables.
+changes: none
+
+== at.set_options_rel.foreign.not_foreign
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.t_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a foreign table
+changes: none
+
+== at.set_options_rel.index
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.i_plain SET (fillfactor = 70)
+result: ok
+changes: 2 rows
+~ pg_class  index rel.i_plain
+      reloptions: ∅ → {fillfactor=70}
+≈ pg_index  index rel.i_plain
+      indexdef_text: CREATE INDEX i_plain ON rel.t_index_base USING btree (a) → CREATE INDEX i_plain ON rel.t_index_base USING btree (a) WITH (fillfactor='70')
+
+== at.set_options_rel.index.not_index
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.t_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not an index
+changes: none
+
+== at.set_options_rel.index/clauses_on
+-- 12 13 14 15 16 17 18
+   ALTER INDEX IF EXISTS rel.i_plain SET (fillfactor = 70)
+result: ok
+changes: 2 rows
+~ pg_class  index rel.i_plain
+      reloptions: ∅ → {fillfactor=70}
+≈ pg_index  index rel.i_plain
+      indexdef_text: CREATE INDEX i_plain ON rel.t_index_base USING btree (a) → CREATE INDEX i_plain ON rel.t_index_base USING btree (a) WITH (fillfactor='70')
+
+== at.set_options_rel.index/kind:rel.i_plain=rel.ft_plain
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.ft_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ft_plain" is not an index
+changes: none
+
+== at.set_options_rel.index/kind:rel.i_plain=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.mv_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "mv_plain" is not an index
+changes: none
+
+== at.set_options_rel.index/kind:rel.i_plain=rel.pi_plain
+-- 12 13 14
+   ALTER INDEX rel.pi_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "pi_plain" is not a table, view, materialized view, or index
+changes: none
+-- 15 16 17 18
+   ALTER INDEX rel.pi_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET cannot be performed on relation "pi_plain"
+detail: This operation is not supported for partitioned indexes.
+changes: none
+
+== at.set_options_rel.index/kind:rel.i_plain=rel.seq_plain
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.seq_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "seq_plain" is not an index
+changes: none
+
+== at.set_options_rel.index/kind:rel.i_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.t_inh_child SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_child" is not an index
+changes: none
+
+== at.set_options_rel.index/kind:rel.i_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.t_inh_parent SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_parent" is not an index
+changes: none
+
+== at.set_options_rel.index/kind:rel.i_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.t_partition SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partition" is not an index
+changes: none
+
+== at.set_options_rel.index/kind:rel.i_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.t_partitioned SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partitioned" is not an index
+changes: none
+
+== at.set_options_rel.index/kind:rel.i_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.t_typed SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_typed" is not an index
+changes: none
+
+== at.set_options_rel.index/kind:rel.i_plain=rel.v_plain
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.v_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "v_plain" is not an index
+changes: none
+
+== at.set_options_rel.index/kind:rel.i_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   ALTER INDEX ty.ty_comp SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is not an index
+changes: none
+
+== at.set_options_rel.index/missing:rel.i_plain
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.missing SET (fillfactor = 70)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.set_options_rel.index/missing:rel.i_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER INDEX IF EXISTS rel.missing SET (fillfactor = 70)
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_options_rel.index/missing_schema:rel.i_plain
+-- 12 13 14 15 16 17 18
+   ALTER INDEX no_such_schema.i_plain SET (fillfactor = 70)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.set_options_rel.index/missing_schema:rel.i_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER INDEX IF EXISTS no_such_schema.i_plain SET (fillfactor = 70)
+result: ok
+notice: 00000 relation "i_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_options_rel.index/nameres:rel.i_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   ALTER INDEX pg_class SET (fillfactor = 70)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_options_rel.index/nameres:rel.i_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER INDEX ddl_other_db.rel.i_plain SET (fillfactor = 70)
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.i_plain"
+changes: none
+
+== at.set_options_rel.index/nameres:rel.i_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER INDEX i_plain SET (fillfactor = 70)
+result: ok
+changes: 2 rows
+~ pg_class  index rel.i_plain
+      reloptions: ∅ → {fillfactor=70}
+≈ pg_index  index rel.i_plain
+      indexdef_text: CREATE INDEX i_plain ON rel.t_index_base USING btree (a) → CREATE INDEX i_plain ON rel.t_index_base USING btree (a) WITH (fillfactor='70')
+
+== at.set_options_rel.index/nameres:rel.i_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER INDEX i_plain SET (fillfactor = 70)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "i_plain" does not exist
+changes: none
+
+== at.set_options_rel.index/opts:out_of_range
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.i_plain SET (fillfactor = 1000)
+result: ERROR 22023
+site: parse_one_reloption#1 (reloptions.c)
+message: value 1000 out of bounds for option "fillfactor"
+detail: Valid values are between "10" and "100".
+changes: none
+
+== at.set_options_rel.index/opts:unknown
+-- 12
+   ALTER INDEX rel.i_plain SET (no_such_option = 1)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "no_such_option"
+changes: none
+-- 13 14 15 16 17 18
+   ALTER INDEX rel.i_plain SET (no_such_option = 1)
+result: ERROR 22023
+site: parseRelOptionsInternal (reloptions.c)
+message: unrecognized parameter "no_such_option"
+changes: none
+
+== at.set_options_rel.index/system:rel.i_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   ALTER INDEX pg_catalog.pg_class SET (fillfactor = 70)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_options_rel.index_deduplicate
+-- 12
+   ALTER INDEX rel.i_plain SET (deduplicate_items = off)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "deduplicate_items"
+changes: none
+-- 13 14 15 16 17 18
+   ALTER INDEX rel.i_plain SET (deduplicate_items = off)
+result: ok
+changes: 2 rows
+~ pg_class  index rel.i_plain
+      reloptions: ∅ → {deduplicate_items=off}
+≈ pg_index  index rel.i_plain
+      indexdef_text: CREATE INDEX i_plain ON rel.t_index_base USING btree (a) → CREATE INDEX i_plain ON rel.t_index_base USING btree (a) WITH (deduplicate_items=off)
+
+== at.set_options_rel.index_other_am
+-- 12
+   ALTER INDEX rel.i_plain SET (fastupdate = off)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "fastupdate"
+changes: none
+-- 13 14 15 16 17 18
+   ALTER INDEX rel.i_plain SET (fastupdate = off)
+result: ERROR 22023
+site: parseRelOptionsInternal (reloptions.c)
+message: unrecognized parameter "fastupdate"
+changes: none
+
+== at.set_options_rel.matview
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  materialized view rel.mv_plain
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel.matview.not_matview
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a materialized view
+changes: none
+
+== at.set_options_rel.matview/clauses_on
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW IF EXISTS rel.mv_plain SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  materialized view rel.mv_plain
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel.matview/kind:rel.mv_plain=rel.ft_plain
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.ft_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ft_plain" is not a materialized view
+changes: none
+
+== at.set_options_rel.matview/kind:rel.mv_plain=rel.i_plain
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.i_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "i_plain" is not a materialized view
+changes: none
+
+== at.set_options_rel.matview/kind:rel.mv_plain=rel.pi_plain
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.pi_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "pi_plain" is not a materialized view
+changes: none
+
+== at.set_options_rel.matview/kind:rel.mv_plain=rel.seq_plain
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.seq_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "seq_plain" is not a materialized view
+changes: none
+
+== at.set_options_rel.matview/kind:rel.mv_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_inh_child SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_child" is not a materialized view
+changes: none
+
+== at.set_options_rel.matview/kind:rel.mv_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_inh_parent SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_parent" is not a materialized view
+changes: none
+
+== at.set_options_rel.matview/kind:rel.mv_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_partition SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partition" is not a materialized view
+changes: none
+
+== at.set_options_rel.matview/kind:rel.mv_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_partitioned SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partitioned" is not a materialized view
+changes: none
+
+== at.set_options_rel.matview/kind:rel.mv_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_typed SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_typed" is not a materialized view
+changes: none
+
+== at.set_options_rel.matview/kind:rel.mv_plain=rel.v_plain
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.v_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "v_plain" is not a materialized view
+changes: none
+
+== at.set_options_rel.matview/kind:rel.mv_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW ty.ty_comp SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is not a materialized view
+changes: none
+
+== at.set_options_rel.matview/missing:rel.mv_plain
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.missing SET (fillfactor = 70)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.set_options_rel.matview/missing:rel.mv_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW IF EXISTS rel.missing SET (fillfactor = 70)
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_options_rel.matview/missing_schema:rel.mv_plain
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW no_such_schema.mv_plain SET (fillfactor = 70)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.set_options_rel.matview/missing_schema:rel.mv_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW IF EXISTS no_such_schema.mv_plain SET (fillfactor = 70)
+result: ok
+notice: 00000 relation "mv_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_options_rel.matview/nameres:rel.mv_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   ALTER MATERIALIZED VIEW pg_class SET (fillfactor = 70)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_options_rel.matview/nameres:rel.mv_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER MATERIALIZED VIEW ddl_other_db.rel.mv_plain SET (fillfactor = 70)
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.mv_plain"
+changes: none
+
+== at.set_options_rel.matview/nameres:rel.mv_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER MATERIALIZED VIEW mv_plain SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  materialized view rel.mv_plain
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel.matview/nameres:rel.mv_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER MATERIALIZED VIEW mv_plain SET (fillfactor = 70)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "mv_plain" does not exist
+changes: none
+
+== at.set_options_rel.matview/opts:out_of_range
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 1000)
+result: ERROR 22023
+site: parse_one_reloption#1 (reloptions.c)
+message: value 1000 out of bounds for option "fillfactor"
+detail: Valid values are between "10" and "100".
+changes: none
+
+== at.set_options_rel.matview/opts:unknown
+-- 12
+   ALTER MATERIALIZED VIEW rel.mv_plain SET (no_such_option = 1)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "no_such_option"
+changes: none
+-- 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.mv_plain SET (no_such_option = 1)
+result: ERROR 22023
+site: parseRelOptionsInternal (reloptions.c)
+message: unrecognized parameter "no_such_option"
+changes: none
+
+== at.set_options_rel.matview/system:rel.mv_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW pg_catalog.pg_class SET (fillfactor = 70)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_options_rel.namespace
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (no_such_namespace.fillfactor = 70)
+result: ERROR 22023
+site: transformRelOptions (reloptions.c)
+message: unrecognized parameter namespace "no_such_namespace"
+changes: none
+
+== at.set_options_rel.no_value
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (fillfactor)
+result: ERROR 22023
+site: parse_one_reloption (reloptions.c)
+message: invalid value for integer option "fillfactor": true
+changes: none
+
+== at.set_options_rel.not_boolean
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (autovacuum_enabled = maybe)
+result: ERROR 22023
+site: parse_one_reloption (reloptions.c)
+message: invalid value for boolean option "autovacuum_enabled": maybe
+changes: none
+
+== at.set_options_rel.not_float
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (autovacuum_vacuum_scale_factor = 'abc')
+result: ERROR 22023
+site: parse_one_reloption (reloptions.c)
+message: invalid value for floating point option "autovacuum_vacuum_scale_factor": abc
+changes: none
+
+== at.set_options_rel.not_integer
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (fillfactor = 'abc')
+result: ERROR 22023
+site: parse_one_reloption (reloptions.c)
+message: invalid value for integer option "fillfactor": abc
+changes: none
+
+== at.set_options_rel.oids
+-- 12
+   ALTER TABLE rel.t_plain SET (oids = false)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "oids"
+changes: none
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (oids = false)
+result: ERROR 22023
+site: parseRelOptionsInternal (reloptions.c)
+message: unrecognized parameter "oids"
+changes: none
+
+== at.set_options_rel.partitioned
+-- 12
+   ALTER TABLE rel.t_partitioned SET (fillfactor = 70)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "fillfactor"
+changes: none
+-- 13 14 15
+   ALTER TABLE rel.t_partitioned SET (fillfactor = 70)
+result: ERROR 22023
+site: parseRelOptionsInternal (reloptions.c)
+message: unrecognized parameter "fillfactor"
+changes: none
+-- 16 17 18
+   ALTER TABLE rel.t_partitioned SET (fillfactor = 70)
+result: ERROR 42809
+site: partitioned_table_reloptions (reloptions.c)
+message: cannot specify storage parameters for a partitioned table
+hint: Specify storage parameters for its leaf partitions instead.
+changes: none
+
+== at.set_options_rel.sequence
+-- 12 13 14
+   ALTER SEQUENCE rel.seq_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "seq_plain" is not a table, view, materialized view, or index
+changes: none
+-- 15 16 17 18
+   ALTER SEQUENCE rel.seq_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET cannot be performed on relation "seq_plain"
+detail: This operation is not supported for sequences.
+changes: none
+
+== at.set_options_rel.sequence.not_sequence
+-- 12 13 14 15 16 17 18
+   ALTER SEQUENCE rel.t_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a sequence
+changes: none
+
+== at.set_options_rel.table_index
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.i_plain SET (fillfactor = 70)
+result: ok
+changes: 2 rows
+~ pg_class  index rel.i_plain
+      reloptions: ∅ → {fillfactor=70}
+≈ pg_index  index rel.i_plain
+      indexdef_text: CREATE INDEX i_plain ON rel.t_index_base USING btree (a) → CREATE INDEX i_plain ON rel.t_index_base USING btree (a) WITH (fillfactor='70')
+
+== at.set_options_rel.table_view
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.v_plain SET (security_barrier = true)
+result: ok
+changes: 1 rows
+~ pg_class  view rel.v_plain
+      reloptions: ∅ → {security_barrier=true}
+
+== at.set_options_rel.toast
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (toast.autovacuum_enabled = false)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reltoastoptions: ∅ → {autovacuum_enabled=false}
+
+== at.set_options_rel.toast_unknown
+-- 12
+   ALTER TABLE rel.t_plain SET (toast.fillfactor = 70)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "fillfactor"
+changes: none
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (toast.fillfactor = 70)
+result: ERROR 22023
+site: parseRelOptionsInternal (reloptions.c)
+message: unrecognized parameter "fillfactor"
+changes: none
+
+== at.set_options_rel.twice
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (fillfactor = 70, fillfactor = 80)
+result: ERROR 22023
+site: parse_one_reloption (reloptions.c)
+message: parameter "fillfactor" specified more than once
+changes: none
+
+== at.set_options_rel.user_catalog
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (user_catalog_table = true)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: ∅ → {user_catalog_table=true}
+
+== at.set_options_rel.view
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.v_plain SET (security_barrier = true)
+result: ok
+changes: 1 rows
+~ pg_class  view rel.v_plain
+      reloptions: ∅ → {security_barrier=true}
+
+== at.set_options_rel.view/clauses_on
+-- 12 13 14 15 16 17 18
+   ALTER VIEW IF EXISTS rel.v_plain SET (security_barrier = true)
+result: ok
+changes: 1 rows
+~ pg_class  view rel.v_plain
+      reloptions: ∅ → {security_barrier=true}
+
+== at.set_options_rel.view/kind:rel.v_plain=rel.ft_plain
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.ft_plain SET (security_barrier = true)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ft_plain" is not a view
+changes: none
+
+== at.set_options_rel.view/kind:rel.v_plain=rel.i_plain
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.i_plain SET (security_barrier = true)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "i_plain" is not a view
+changes: none
+
+== at.set_options_rel.view/kind:rel.v_plain=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.mv_plain SET (security_barrier = true)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "mv_plain" is not a view
+changes: none
+
+== at.set_options_rel.view/kind:rel.v_plain=rel.pi_plain
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.pi_plain SET (security_barrier = true)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "pi_plain" is not a view
+changes: none
+
+== at.set_options_rel.view/kind:rel.v_plain=rel.seq_plain
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.seq_plain SET (security_barrier = true)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "seq_plain" is not a view
+changes: none
+
+== at.set_options_rel.view/kind:rel.v_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.t_inh_child SET (security_barrier = true)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_child" is not a view
+changes: none
+
+== at.set_options_rel.view/kind:rel.v_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.t_inh_parent SET (security_barrier = true)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_parent" is not a view
+changes: none
+
+== at.set_options_rel.view/kind:rel.v_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.t_partition SET (security_barrier = true)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partition" is not a view
+changes: none
+
+== at.set_options_rel.view/kind:rel.v_plain=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.t_partitioned SET (security_barrier = true)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partitioned" is not a view
+changes: none
+
+== at.set_options_rel.view/kind:rel.v_plain=rel.t_plain
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.t_plain SET (security_barrier = true)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a view
+changes: none
+
+== at.set_options_rel.view/kind:rel.v_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.t_typed SET (security_barrier = true)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_typed" is not a view
+changes: none
+
+== at.set_options_rel.view/kind:rel.v_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   ALTER VIEW ty.ty_comp SET (security_barrier = true)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is not a view
+changes: none
+
+== at.set_options_rel.view/missing:rel.v_plain
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.missing SET (security_barrier = true)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.set_options_rel.view/missing:rel.v_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER VIEW IF EXISTS rel.missing SET (security_barrier = true)
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_options_rel.view/missing_schema:rel.v_plain
+-- 12 13 14 15 16 17 18
+   ALTER VIEW no_such_schema.v_plain SET (security_barrier = true)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.set_options_rel.view/missing_schema:rel.v_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER VIEW IF EXISTS no_such_schema.v_plain SET (security_barrier = true)
+result: ok
+notice: 00000 relation "v_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_options_rel.view/nameres:rel.v_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   ALTER VIEW pg_class SET (security_barrier = true)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_options_rel.view/nameres:rel.v_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER VIEW ddl_other_db.rel.v_plain SET (security_barrier = true)
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.v_plain"
+changes: none
+
+== at.set_options_rel.view/nameres:rel.v_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER VIEW v_plain SET (security_barrier = true)
+result: ok
+changes: 1 rows
+~ pg_class  view rel.v_plain
+      reloptions: ∅ → {security_barrier=true}
+
+== at.set_options_rel.view/nameres:rel.v_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER VIEW v_plain SET (security_barrier = true)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "v_plain" does not exist
+changes: none
+
+== at.set_options_rel.view/opts:out_of_range
+-- 12
+   ALTER VIEW rel.v_plain SET (fillfactor = 1000)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "fillfactor"
+changes: none
+-- 13 14 15 16 17 18
+   ALTER VIEW rel.v_plain SET (fillfactor = 1000)
+result: ERROR 22023
+site: parseRelOptionsInternal (reloptions.c)
+message: unrecognized parameter "fillfactor"
+changes: none
+
+== at.set_options_rel.view/opts:unknown
+-- 12
+   ALTER VIEW rel.v_plain SET (no_such_option = 1)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "no_such_option"
+changes: none
+-- 13 14 15 16 17 18
+   ALTER VIEW rel.v_plain SET (no_such_option = 1)
+result: ERROR 22023
+site: parseRelOptionsInternal (reloptions.c)
+message: unrecognized parameter "no_such_option"
+changes: none
+
+== at.set_options_rel.view/system:rel.v_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   ALTER VIEW pg_catalog.pg_class SET (security_barrier = true)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_options_rel.view_check_option
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.v_plain SET (check_option = cascaded)
+result: ok
+changes: 1 rows
+~ pg_class  view rel.v_plain
+      reloptions: ∅ → {check_option=cascaded}
+
+== at.set_options_rel.view_check_option_value
+-- 12
+   ALTER VIEW rel.v_plain SET (check_option = everywhere)
+result: ERROR 22023
+site: validateWithCheckOption (view.c)
+message: invalid value for "check_option" option
+detail: Valid values are "local" and "cascaded".
+changes: none
+-- 13 14 15 16 17 18
+   ALTER VIEW rel.v_plain SET (check_option = everywhere)
+result: ERROR 22023
+site: parse_one_reloption (reloptions.c)
+message: invalid value for enum option "check_option": everywhere
+detail: Valid values are "local" and "cascaded".
+changes: none
+
+== at.set_options_rel.view_invoker
+-- 12
+   ALTER VIEW rel.v_plain SET (security_invoker = true)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "security_invoker"
+changes: none
+-- 13 14
+   ALTER VIEW rel.v_plain SET (security_invoker = true)
+result: ERROR 22023
+site: parseRelOptionsInternal (reloptions.c)
+message: unrecognized parameter "security_invoker"
+changes: none
+-- 15 16 17 18
+   ALTER VIEW rel.v_plain SET (security_invoker = true)
+result: ok
+changes: 1 rows
+~ pg_class  view rel.v_plain
+      reloptions: ∅ → {security_invoker=true}
+
+== at.set_options_rel.view_not_updatable
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW rel.v_not_updatable AS SELECT count(*) AS n FROM rel.t_view_base
+   ALTER VIEW rel.v_not_updatable SET (check_option = local)
+result: ERROR 0A000
+site: ATExecSetRelOptions (tablecmds.c)
+message: WITH CHECK OPTION is supported only on automatically updatable views
+hint: Views that return aggregate functions are not automatically updatable.
+changes: none
+
+== at.set_options_rel/clauses_on
+-- 12 13 14 15 16 17 18
+   ALTER TABLE IF EXISTS rel.t_plain SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/dependent:rel.t_plain:child
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE rel.dep_child () INHERITS (rel.t_plain)
+   ALTER TABLE rel.t_plain SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/dependent:rel.t_plain:foreign_key
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain ADD CONSTRAINT dep_key UNIQUE (a); CREATE TABLE rel.dep_referencing (a integer REFERENCES rel.t_plain (a))
+   ALTER TABLE rel.t_plain SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/dependent:rel.t_plain:publication
+-- 12 13 14 15 16 17 18
+   setup: CREATE PUBLICATION dep_publication FOR TABLE rel.t_plain
+   ALTER TABLE rel.t_plain SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/dependent:rel.t_plain:trigger
+-- 12 13 14 15 16 17 18
+   setup: CREATE TRIGGER dep_trigger BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()
+   ALTER TABLE rel.t_plain SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/dependent:rel.t_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW rel.dep_view AS SELECT * FROM rel.t_plain
+   ALTER TABLE rel.t_plain SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/kind:rel.t_plain=rel.ft_plain
+-- 12 13 14
+   ALTER TABLE rel.ft_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "ft_plain" is not a table, view, materialized view, or index
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.ft_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET cannot be performed on relation "ft_plain"
+detail: This operation is not supported for foreign tables.
+changes: none
+
+== at.set_options_rel/kind:rel.t_plain=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.mv_plain SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  materialized view rel.mv_plain
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/kind:rel.t_plain=rel.pi_plain
+-- 12 13 14
+   ALTER TABLE rel.pi_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "pi_plain" is not a table, view, materialized view, or index
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.pi_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET cannot be performed on relation "pi_plain"
+detail: This operation is not supported for partitioned indexes.
+changes: none
+
+== at.set_options_rel/kind:rel.t_plain=rel.seq_plain
+-- 12 13 14
+   ALTER TABLE rel.seq_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "seq_plain" is not a table, view, materialized view, or index
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.seq_plain SET (fillfactor = 70)
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET cannot be performed on relation "seq_plain"
+detail: This operation is not supported for sequences.
+changes: none
+
+== at.set_options_rel/kind:rel.t_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_inh_child SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_inh_child
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/kind:rel.t_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_inh_parent SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_inh_parent
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/kind:rel.t_plain=rel.t_inh_parent+only
+-- 12 13 14 15 16 17 18
+   ALTER TABLE ONLY rel.t_inh_parent SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_inh_parent
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/kind:rel.t_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_partition SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_partition
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/kind:rel.t_plain=rel.t_partitioned+only
+-- 12
+   ALTER TABLE ONLY rel.t_partitioned SET (fillfactor = 70)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "fillfactor"
+changes: none
+-- 13 14 15
+   ALTER TABLE ONLY rel.t_partitioned SET (fillfactor = 70)
+result: ERROR 22023
+site: parseRelOptionsInternal (reloptions.c)
+message: unrecognized parameter "fillfactor"
+changes: none
+-- 16 17 18
+   ALTER TABLE ONLY rel.t_partitioned SET (fillfactor = 70)
+result: ERROR 42809
+site: partitioned_table_reloptions (reloptions.c)
+message: cannot specify storage parameters for a partitioned table
+hint: Specify storage parameters for its leaf partitions instead.
+changes: none
+
+== at.set_options_rel/kind:rel.t_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_typed SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_typed
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/kind:rel.t_plain=rel.v_plain
+-- 12
+   ALTER TABLE rel.v_plain SET (fillfactor = 70)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "fillfactor"
+changes: none
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.v_plain SET (fillfactor = 70)
+result: ERROR 22023
+site: parseRelOptionsInternal (reloptions.c)
+message: unrecognized parameter "fillfactor"
+changes: none
+
+== at.set_options_rel/kind:rel.t_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   ALTER TABLE ty.ty_comp SET (fillfactor = 70)
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is a composite type
+hint: Use ALTER TYPE instead.
+changes: none
+
+== at.set_options_rel/missing:rel.t_plain
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.missing SET (fillfactor = 70)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.set_options_rel/missing:rel.t_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER TABLE IF EXISTS rel.missing SET (fillfactor = 70)
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_options_rel/missing_schema:rel.t_plain
+-- 12 13 14 15 16 17 18
+   ALTER TABLE no_such_schema.t_plain SET (fillfactor = 70)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.set_options_rel/missing_schema:rel.t_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER TABLE IF EXISTS no_such_schema.t_plain SET (fillfactor = 70)
+result: ok
+notice: 00000 relation "t_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_options_rel/nameres:rel.t_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   ALTER TABLE pg_class SET (fillfactor = 70)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_options_rel/nameres:rel.t_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER TABLE ddl_other_db.rel.t_plain SET (fillfactor = 70)
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.t_plain"
+changes: none
+
+== at.set_options_rel/nameres:rel.t_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER TABLE t_plain SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/nameres:rel.t_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TABLE t_plain SET (fillfactor = 70)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "t_plain" does not exist
+changes: none
+
+== at.set_options_rel/nameres:rel.t_plain=shadowed
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = shadow, rel
+   ALTER TABLE t_plain SET (fillfactor = 70)
+result: ok
+changes: 1 rows
+~ pg_class  table shadow.t_plain
+      reloptions: ∅ → {fillfactor=70}
+
+== at.set_options_rel/opts:out_of_range
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (fillfactor = 1000)
+result: ERROR 22023
+site: parse_one_reloption#1 (reloptions.c)
+message: value 1000 out of bounds for option "fillfactor"
+detail: Valid values are between "10" and "100".
+changes: none
+
+== at.set_options_rel/opts:unknown
+-- 12
+   ALTER TABLE rel.t_plain SET (no_such_option = 1)
+result: ERROR 22023
+site: parseRelOptions (reloptions.c)
+message: unrecognized parameter "no_such_option"
+changes: none
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET (no_such_option = 1)
+result: ERROR 22023
+site: parseRelOptionsInternal (reloptions.c)
+message: unrecognized parameter "no_such_option"
+changes: none
+
+== at.set_options_rel/system:rel.t_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   ALTER TABLE pg_catalog.pg_class SET (fillfactor = 70)
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_unlogged
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.already
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_unlogged SET UNLOGGED
+result: ok
+changes: none
+
+== at.set_unlogged.check_not_valid
+-- 12 13 14 15 16 17 18
+   setup: INSERT INTO rel.t_plain VALUES (-1, 'x'); ALTER TABLE rel.t_plain ADD CONSTRAINT t_plain_a_check CHECK (a > 0) NOT VALID
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.foreign
+-- 12 13 14
+   ALTER FOREIGN TABLE rel.ft_plain SET UNLOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "ft_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER FOREIGN TABLE rel.ft_plain SET UNLOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET UNLOGGED cannot be performed on relation "ft_plain"
+detail: This operation is not supported for foreign tables.
+changes: none
+
+== at.set_unlogged.foreign.not_foreign
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN TABLE rel.t_plain SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a foreign table
+changes: none
+
+== at.set_unlogged.identity
+-- 12 13 14
+   setup: CREATE TABLE rel.t_identity (a integer GENERATED ALWAYS AS IDENTITY, b text)
+   ALTER TABLE rel.t_identity SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_identity
+      relpersistence: p → u
+      rewritten
+-- 15 16 17 18
+   setup: CREATE TABLE rel.t_identity (a integer GENERATED ALWAYS AS IDENTITY, b text)
+   ALTER TABLE rel.t_identity SET UNLOGGED
+result: ok
+changes: 2 rows
+~ pg_class  sequence rel.t_identity_a_seq
+      relpersistence: p → u
+      rewritten
+~ pg_class  table rel.t_identity
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.index
+-- 12 13 14
+   ALTER INDEX rel.i_plain SET UNLOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "i_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER INDEX rel.i_plain SET UNLOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET UNLOGGED cannot be performed on relation "i_plain"
+detail: This operation is not supported for indexes.
+changes: none
+
+== at.set_unlogged.index.not_index
+-- 12 13 14 15 16 17 18
+   ALTER INDEX rel.t_plain SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not an index
+changes: none
+
+== at.set_unlogged.matview
+-- 12 13 14
+   ALTER MATERIALIZED VIEW rel.mv_plain SET UNLOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "mv_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.mv_plain SET UNLOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET UNLOGGED cannot be performed on relation "mv_plain"
+detail: This operation is not supported for materialized views.
+changes: none
+
+== at.set_unlogged.matview.not_matview
+-- 12 13 14 15 16 17 18
+   ALTER MATERIALIZED VIEW rel.t_plain SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a materialized view
+changes: none
+
+== at.set_unlogged.not_null_not_valid
+-- 18
+   setup: INSERT INTO rel.t_plain VALUES (NULL, 'x'); ALTER TABLE rel.t_plain ADD CONSTRAINT t_plain_a_not_null NOT NULL a NOT VALID
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.partitioned
+-- 12 13 14 15 16 17
+   ALTER TABLE rel.t_partitioned SET UNLOGGED
+result: ok
+changes: none
+-- 18
+   ALTER TABLE rel.t_partitioned SET UNLOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET UNLOGGED cannot be performed on relation "t_partitioned"
+detail: This operation is not supported for partitioned tables.
+changes: none
+
+== at.set_unlogged.publication
+-- 12 13 14 15 16 17 18
+   setup: CREATE PUBLICATION p_storage FOR TABLE rel.t_plain
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ERROR 55000
+site: ATPrepChangePersistence (tablecmds.c)
+message: cannot change table "t_plain" to unlogged because it is part of a publication
+detail: Unlogged relations cannot be replicated.
+changes: none
+
+== at.set_unlogged.publication_all
+-- 12 13 14 15 16 17 18
+   setup: CREATE PUBLICATION p_storage FOR ALL TABLES
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.referenced_by_logged
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain ADD CONSTRAINT t_plain_a_key UNIQUE (a); CREATE TABLE rel.t_plain_referencing (a integer REFERENCES rel.t_plain (a))
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ERROR 42P16
+site: ATPrepChangePersistence (tablecmds.c)
+message: could not change table "t_plain" to unlogged because it references logged table "t_plain_referencing"
+schema: rel
+table: t_plain
+constraint: t_plain_referencing_a_fkey
+changes: none
+
+== at.set_unlogged.references_logged
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE rel.t_fk_logged_source (a integer REFERENCES rel.t_fk_target (a))
+   ALTER TABLE rel.t_fk_logged_source SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_fk_logged_source
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.rewrite_user_catalog
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain SET (user_catalog_table = true)
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ERROR 0A000
+site: ATRewriteTables (tablecmds.c)
+message: cannot rewrite table "t_plain" used as a catalog table
+changes: none
+
+== at.set_unlogged.row_type_used
+-- 12 13
+   setup: CREATE TABLE rel.t_row_type_user (c rel.t_plain)
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ERROR 0A000
+site: find_composite_type_dependencies (tablecmds.c)
+message: cannot alter table "t_plain" because column "t_row_type_user.c" uses its row type
+changes: none
+-- 14 15 16 17 18
+   setup: CREATE TABLE rel.t_row_type_user (c rel.t_plain)
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.self_reference
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain ADD CONSTRAINT t_plain_a_key UNIQUE (a); ALTER TABLE rel.t_plain ADD CONSTRAINT t_plain_self FOREIGN KEY (a) REFERENCES rel.t_plain (a)
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ok
+changes: 2 rows
+~ pg_class  index rel.t_plain_a_key
+      relpersistence: p → u
+      rewritten
+~ pg_class  table rel.t_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.sequence
+-- 15 16 17 18
+   ALTER SEQUENCE rel.seq_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  sequence rel.seq_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.sequence.before_15
+-- 12 13 14
+   ALTER SEQUENCE rel.seq_plain SET UNLOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "seq_plain" is not a table
+changes: none
+
+== at.set_unlogged.sequence.identity
+-- 15 16 17 18
+   setup: CREATE TABLE rel.t_identity (a integer GENERATED ALWAYS AS IDENTITY, b text)
+   ALTER SEQUENCE rel.t_identity_a_seq SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  sequence rel.t_identity_a_seq
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.sequence.not_sequence
+-- 12 13 14 15 16 17 18
+   ALTER SEQUENCE rel.t_plain SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a sequence
+changes: none
+
+== at.set_unlogged.sequence/clauses_on
+-- 15 16 17 18
+   ALTER SEQUENCE IF EXISTS rel.seq_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  sequence rel.seq_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.sequence/kind:rel.seq_plain=rel.ft_plain
+-- 15 16 17 18
+   ALTER SEQUENCE rel.ft_plain SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ft_plain" is not a sequence
+changes: none
+
+== at.set_unlogged.sequence/kind:rel.seq_plain=rel.i_plain
+-- 15 16 17 18
+   ALTER SEQUENCE rel.i_plain SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "i_plain" is not a sequence
+changes: none
+
+== at.set_unlogged.sequence/kind:rel.seq_plain=rel.mv_plain
+-- 15 16 17 18
+   ALTER SEQUENCE rel.mv_plain SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "mv_plain" is not a sequence
+changes: none
+
+== at.set_unlogged.sequence/kind:rel.seq_plain=rel.pi_plain
+-- 15 16 17 18
+   ALTER SEQUENCE rel.pi_plain SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "pi_plain" is not a sequence
+changes: none
+
+== at.set_unlogged.sequence/kind:rel.seq_plain=rel.t_inh_child
+-- 15 16 17 18
+   ALTER SEQUENCE rel.t_inh_child SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_child" is not a sequence
+changes: none
+
+== at.set_unlogged.sequence/kind:rel.seq_plain=rel.t_inh_parent
+-- 15 16 17 18
+   ALTER SEQUENCE rel.t_inh_parent SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_inh_parent" is not a sequence
+changes: none
+
+== at.set_unlogged.sequence/kind:rel.seq_plain=rel.t_partition
+-- 15 16 17 18
+   ALTER SEQUENCE rel.t_partition SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partition" is not a sequence
+changes: none
+
+== at.set_unlogged.sequence/kind:rel.seq_plain=rel.t_partitioned
+-- 15 16 17 18
+   ALTER SEQUENCE rel.t_partitioned SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_partitioned" is not a sequence
+changes: none
+
+== at.set_unlogged.sequence/kind:rel.seq_plain=rel.t_typed
+-- 15 16 17 18
+   ALTER SEQUENCE rel.t_typed SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_typed" is not a sequence
+changes: none
+
+== at.set_unlogged.sequence/kind:rel.seq_plain=rel.v_plain
+-- 15 16 17 18
+   ALTER SEQUENCE rel.v_plain SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "v_plain" is not a sequence
+changes: none
+
+== at.set_unlogged.sequence/kind:rel.seq_plain=ty.ty_comp
+-- 15 16 17 18
+   ALTER SEQUENCE ty.ty_comp SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is not a sequence
+changes: none
+
+== at.set_unlogged.sequence/missing:rel.seq_plain
+-- 15 16 17 18
+   ALTER SEQUENCE rel.missing SET UNLOGGED
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.set_unlogged.sequence/missing:rel.seq_plain+if_exists
+-- 15 16 17 18
+   ALTER SEQUENCE IF EXISTS rel.missing SET UNLOGGED
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_unlogged.sequence/missing_schema:rel.seq_plain
+-- 15 16 17 18
+   ALTER SEQUENCE no_such_schema.seq_plain SET UNLOGGED
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.set_unlogged.sequence/missing_schema:rel.seq_plain+if_exists
+-- 15 16 17 18
+   ALTER SEQUENCE IF EXISTS no_such_schema.seq_plain SET UNLOGGED
+result: ok
+notice: 00000 relation "seq_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_unlogged.sequence/nameres:rel.seq_plain=catalog_pg_class
+-- 15 16 17 18
+   setup: SET search_path = nameres
+   ALTER SEQUENCE pg_class SET UNLOGGED
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_unlogged.sequence/nameres:rel.seq_plain=cross_database
+-- 15 16 17 18
+   setup: SET search_path = rel
+   ALTER SEQUENCE ddl_other_db.rel.seq_plain SET UNLOGGED
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.seq_plain"
+changes: none
+
+== at.set_unlogged.sequence/nameres:rel.seq_plain=found
+-- 15 16 17 18
+   setup: SET search_path = rel
+   ALTER SEQUENCE seq_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  sequence rel.seq_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.sequence/nameres:rel.seq_plain=not_found
+-- 15 16 17 18
+   setup: SET search_path = public
+   ALTER SEQUENCE seq_plain SET UNLOGGED
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "seq_plain" does not exist
+changes: none
+
+== at.set_unlogged.sequence/system:rel.seq_plain=pg_catalog.pg_class
+-- 15 16 17 18
+   ALTER SEQUENCE pg_catalog.pg_class SET UNLOGGED
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_unlogged.serial
+-- 12 13 14
+   setup: CREATE TABLE rel.t_serial (a serial, b text)
+   ALTER TABLE rel.t_serial SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_serial
+      relpersistence: p → u
+      rewritten
+-- 15 16 17 18
+   setup: CREATE TABLE rel.t_serial (a serial, b text)
+   ALTER TABLE rel.t_serial SET UNLOGGED
+result: ok
+changes: 2 rows
+~ pg_class  sequence rel.t_serial_a_seq
+      relpersistence: p → u
+      rewritten
+~ pg_class  table rel.t_serial
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.table_sequence
+-- 12 13 14
+   ALTER TABLE rel.seq_plain SET UNLOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "seq_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.seq_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  sequence rel.seq_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged.temporary
+-- 12 13 14 15 16 17 18
+   setup: CREATE TEMPORARY TABLE t_temp (a integer)
+   ALTER TABLE pg_temp.t_temp SET UNLOGGED
+result: ERROR 42P16
+site: ATPrepChangePersistence (tablecmds.c)
+message: cannot change logged status of table "t_temp" because it is temporary
+schema: pg_temp
+table: t_temp
+changes: none
+
+== at.set_unlogged.twice
+-- 12
+   ALTER TABLE rel.t_plain SET UNLOGGED, SET LOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      rewritten
+-- 13 14 15 16 17
+   ALTER TABLE rel.t_plain SET UNLOGGED, SET LOGGED
+result: ERROR 0A000
+site: ATPrepCmd#1 (tablecmds.c)
+message: cannot change persistence setting twice
+changes: none
+-- 18
+   ALTER TABLE rel.t_plain SET UNLOGGED, SET LOGGED
+result: ERROR 0A000
+site: ATPrepCmd (tablecmds.c)
+message: cannot change persistence setting twice
+changes: none
+
+== at.set_unlogged.view
+-- 12 13 14
+   ALTER VIEW rel.v_plain SET UNLOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "v_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER VIEW rel.v_plain SET UNLOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET UNLOGGED cannot be performed on relation "v_plain"
+detail: This operation is not supported for views.
+changes: none
+
+== at.set_unlogged.view.not_view
+-- 12 13 14 15 16 17 18
+   ALTER VIEW rel.t_plain SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "t_plain" is not a view
+changes: none
+
+== at.set_unlogged/clauses_on
+-- 12 13 14 15 16 17 18
+   ALTER TABLE IF EXISTS rel.t_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged/dependent:rel.t_plain:child
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE rel.dep_child () INHERITS (rel.t_plain)
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged/dependent:rel.t_plain:foreign_key
+-- 12 13 14 15 16 17 18
+   setup: ALTER TABLE rel.t_plain ADD CONSTRAINT dep_key UNIQUE (a); CREATE TABLE rel.dep_referencing (a integer REFERENCES rel.t_plain (a))
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ERROR 42P16
+site: ATPrepChangePersistence (tablecmds.c)
+message: could not change table "t_plain" to unlogged because it references logged table "dep_referencing"
+schema: rel
+table: t_plain
+constraint: dep_referencing_a_fkey
+changes: none
+
+== at.set_unlogged/dependent:rel.t_plain:publication
+-- 12 13 14 15 16 17 18
+   setup: CREATE PUBLICATION dep_publication FOR TABLE rel.t_plain
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ERROR 55000
+site: ATPrepChangePersistence (tablecmds.c)
+message: cannot change table "t_plain" to unlogged because it is part of a publication
+detail: Unlogged relations cannot be replicated.
+changes: none
+
+== at.set_unlogged/dependent:rel.t_plain:trigger
+-- 12 13 14 15 16 17 18
+   setup: CREATE TRIGGER dep_trigger BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged/dependent:rel.t_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW rel.dep_view AS SELECT * FROM rel.t_plain
+   ALTER TABLE rel.t_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged/kind:rel.t_plain=rel.ft_plain
+-- 12 13 14
+   ALTER TABLE rel.ft_plain SET UNLOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "ft_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.ft_plain SET UNLOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET UNLOGGED cannot be performed on relation "ft_plain"
+detail: This operation is not supported for foreign tables.
+changes: none
+
+== at.set_unlogged/kind:rel.t_plain=rel.i_plain
+-- 12 13 14
+   ALTER TABLE rel.i_plain SET UNLOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "i_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.i_plain SET UNLOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET UNLOGGED cannot be performed on relation "i_plain"
+detail: This operation is not supported for indexes.
+changes: none
+
+== at.set_unlogged/kind:rel.t_plain=rel.mv_plain
+-- 12 13 14
+   ALTER TABLE rel.mv_plain SET UNLOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "mv_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.mv_plain SET UNLOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET UNLOGGED cannot be performed on relation "mv_plain"
+detail: This operation is not supported for materialized views.
+changes: none
+
+== at.set_unlogged/kind:rel.t_plain=rel.pi_plain
+-- 12 13 14
+   ALTER TABLE rel.pi_plain SET UNLOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "pi_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.pi_plain SET UNLOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET UNLOGGED cannot be performed on relation "pi_plain"
+detail: This operation is not supported for partitioned indexes.
+changes: none
+
+== at.set_unlogged/kind:rel.t_plain=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_inh_child SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_inh_child
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged/kind:rel.t_plain=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_inh_parent SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_inh_parent
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged/kind:rel.t_plain=rel.t_inh_parent+only
+-- 12 13 14 15 16 17 18
+   ALTER TABLE ONLY rel.t_inh_parent SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_inh_parent
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged/kind:rel.t_plain=rel.t_partition
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_partition SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_partition
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged/kind:rel.t_plain=rel.t_partitioned+only
+-- 12 13 14 15 16 17
+   ALTER TABLE ONLY rel.t_partitioned SET UNLOGGED
+result: ok
+changes: none
+-- 18
+   ALTER TABLE ONLY rel.t_partitioned SET UNLOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET UNLOGGED cannot be performed on relation "t_partitioned"
+detail: This operation is not supported for partitioned tables.
+changes: none
+
+== at.set_unlogged/kind:rel.t_plain=rel.t_typed
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_typed SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_typed
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged/kind:rel.t_plain=rel.v_plain
+-- 12 13 14
+   ALTER TABLE rel.v_plain SET UNLOGGED
+result: ERROR 42809
+site: ATWrongRelkindError (tablecmds.c)
+message: "v_plain" is not a table
+changes: none
+-- 15 16 17 18
+   ALTER TABLE rel.v_plain SET UNLOGGED
+result: ERROR 42809
+site: ATSimplePermissions (tablecmds.c)
+message: ALTER action SET UNLOGGED cannot be performed on relation "v_plain"
+detail: This operation is not supported for views.
+changes: none
+
+== at.set_unlogged/kind:rel.t_plain=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   ALTER TABLE ty.ty_comp SET UNLOGGED
+result: ERROR 42809
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: "ty_comp" is a composite type
+hint: Use ALTER TYPE instead.
+changes: none
+
+== at.set_unlogged/missing:rel.t_plain
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.missing SET UNLOGGED
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.missing" does not exist
+changes: none
+
+== at.set_unlogged/missing:rel.t_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER TABLE IF EXISTS rel.missing SET UNLOGGED
+result: ok
+notice: 00000 relation "missing" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_unlogged/missing_schema:rel.t_plain
+-- 12 13 14 15 16 17 18
+   ALTER TABLE no_such_schema.t_plain SET UNLOGGED
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== at.set_unlogged/missing_schema:rel.t_plain+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER TABLE IF EXISTS no_such_schema.t_plain SET UNLOGGED
+result: ok
+notice: 00000 relation "t_plain" does not exist, skipping
+  site: ProcessUtilitySlow (utility.c)
+changes: none
+
+== at.set_unlogged/nameres:rel.t_plain=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   ALTER TABLE pg_class SET UNLOGGED
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none
+
+== at.set_unlogged/nameres:rel.t_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER TABLE ddl_other_db.rel.t_plain SET UNLOGGED
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.t_plain"
+changes: none
+
+== at.set_unlogged/nameres:rel.t_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER TABLE t_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table rel.t_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged/nameres:rel.t_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TABLE t_plain SET UNLOGGED
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "t_plain" does not exist
+changes: none
+
+== at.set_unlogged/nameres:rel.t_plain=shadowed
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = shadow, rel
+   ALTER TABLE t_plain SET UNLOGGED
+result: ok
+changes: 1 rows
+~ pg_class  table shadow.t_plain
+      relpersistence: p → u
+      rewritten
+
+== at.set_unlogged/system:rel.t_plain=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   ALTER TABLE pg_catalog.pg_class SET UNLOGGED
+result: ERROR 42501
+site: RangeVarCallbackForAlterRelation (tablecmds.c)
+message: permission denied: "pg_class" is a system catalog
+changes: none

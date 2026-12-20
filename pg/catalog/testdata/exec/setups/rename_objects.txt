@@ -1,0 +1,1851 @@
+# rename_objects: what each setup changed from the baseline before its cases ran, on each release. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: CREATE AGGREGATE fn.agg_rnobj_star(*) (SFUNC = int8inc, STYPE = bigint, INITCOND = '0')
+-- 12 13
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_rnobj_star()
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_rnobj_star()
+      agginitval = 0
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int8inc(bigint)
+      aggtransspace = 0
+      aggtranstype = type bigint
++ pg_depend  aggregate fn.agg_rnobj_star() → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_rnobj_star()
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_rnobj_star()
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = []
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_rnobj_star
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 0
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type bigint
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_rnobj_star()
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_rnobj_star()
+      agginitval = 0
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int8inc(bigint)
+      aggtransspace = 0
+      aggtranstype = type bigint
++ pg_depend  aggregate fn.agg_rnobj_star() → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_rnobj_star()
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_rnobj_star()
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = []
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_rnobj_star
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 0
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type bigint
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE AGGREGATE fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1(integer) (SFUNC = int4pl, STYPE = integer)
+-- 12 13
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE COLLATION ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (LOCALE = 'C')
+-- 12 13 14
+changes: 2 rows
++ pg_collation  collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 15
+changes: 2 rows
++ pg_collation  collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collisdeterministic = true
+      collname = coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 16
+changes: 2 rows
++ pg_collation  collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 17 18
+changes: 2 rows
++ pg_collation  collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = ∅
+      collname = coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+
+== setup
+   setup: CREATE CONVERSION ts.conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 FOR 'UTF8' TO 'LATIN1' FROM pg_catalog.utf8_to_iso8859_1
+-- 12 13
+changes: 2 rows
++ pg_conversion  conversion ts.conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      condefault = false
+      conforencoding = 6
+      conname = conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      connamespace = schema ts
+      conowner = role postgres
+      conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer)
+      contoencoding = 8
++ pg_depend  conversion ts.conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = conversion ts.conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_conversion  conversion ts.conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      condefault = false
+      conforencoding = 6
+      conname = conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      connamespace = schema ts
+      conowner = role postgres
+      conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer,boolean)
+      contoencoding = 8
++ pg_depend  conversion ts.conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = conversion ts.conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+
+== setup
+   setup: CREATE FOREIGN DATA WRAPPER fdw_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1
+-- 12 13 14 15 16 17 18
+changes: 1 rows
++ pg_foreign_data_wrapper  foreign-data wrapper fdw_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      fdwacl = ∅
+      fdwhandler = -
+      fdwname = fdw_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      fdwoptions = ∅
+      fdwowner = role postgres
+      fdwvalidator = -
+
+== setup
+   setup: CREATE FUNCTION fn.f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1(x integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+-- 12 13
+changes: 2 rows
++ pg_depend  function fn.f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = function fn.f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  function fn.f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = {x}
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = SELECT 1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function fn.f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = function fn.f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  function fn.f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = {x}
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT 1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE FUNCTION fn.p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1(x integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+-- 12 13
+changes: 2 rows
++ pg_depend  function fn.p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = function fn.p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  function fn.p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = {x}
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = SELECT 1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function fn.p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = function fn.p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  function fn.p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = {x}
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT 1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE LANGUAGE lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 HANDLER pub.f_pm_handler
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  language lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → function pub.f_pm_handler() (n)
+      deptype = n
+      object = language lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = function pub.f_pm_handler()
++ pg_language  language lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      lanacl = ∅
+      laninline = -
+      lanispl = true
+      lanname = lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      lanowner = role postgres
+      lanplcallfoid = function pub.f_pm_handler()
+      lanpltrusted = false
+      lanvalidator = -
+
+== setup
+   setup: CREATE OPERATOR CLASS op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 FOR TYPE integer USING btree AS OPERATOR 1 <
+-- 12 13 14 15 16 17 18
+changes: 7 rows
++ pg_amop  operator of access method operator 1 (integer, integer) of op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      amopfamily = operator family op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      amoplefttype = type integer
+      amopmethod = access method btree
+      amopopr = operator pg_catalog.<(integer,integer)
+      amoppurpose = s
+      amoprighttype = type integer
+      amopsortfamily = -
+      amopstrategy = 1
++ pg_depend  operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree → operator family op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree (a)
+      deptype = a
+      object = operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      referenced = operator family op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
++ pg_depend  operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree → schema op (n)
+      deptype = n
+      object = operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      referenced = schema op
++ pg_depend  operator family op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree → schema op (n)
+      deptype = n
+      object = operator family op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      referenced = schema op
++ pg_depend  operator of access method operator 1 (integer, integer) of op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree → operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree (i)
+      deptype = i
+      object = operator of access method operator 1 (integer, integer) of op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      referenced = operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
++ pg_opclass  operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      opcdefault = false
+      opcfamily = operator family op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      opcintype = type integer
+      opckeytype = -
+      opcmethod = access method btree
+      opcname = opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      opcnamespace = schema op
+      opcowner = role postgres
++ pg_opfamily  operator family op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      opfmethod = access method btree
+      opfname = opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      opfnamespace = schema op
+      opfowner = role postgres
+
+== setup
+   setup: CREATE OPERATOR FAMILY op.opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 USING btree
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  operator family op.opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree → schema op (n)
+      deptype = n
+      object = operator family op.opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      referenced = schema op
++ pg_opfamily  operator family op.opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      opfmethod = access method btree
+      opfname = opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      opfnamespace = schema op
+      opfowner = role postgres
+
+== setup
+   setup: CREATE POLICY dep_policy ON rel.t_plain USING (fn.f_plain(NULL::integer) IS NOT NULL)
+-- 12 13 14 15 16 17 18
+changes: 3 rows
++ pg_depend  policy dep_policy on rel.t_plain → function fn.f_plain(integer) (n)
+      deptype = n
+      object = policy dep_policy on rel.t_plain
+      referenced = function fn.f_plain(integer)
++ pg_depend  policy dep_policy on rel.t_plain → table rel.t_plain (a)
+      deptype = a
+      object = policy dep_policy on rel.t_plain
+      referenced = table rel.t_plain
++ pg_policy  policy dep_policy on rel.t_plain
+      polcmd = *
+      polname = dep_policy
+      polpermissive = true
+      polqual refs = function fn.f_plain(integer); type integer
+      polqual_text = (fn.f_plain(NULL::integer) IS NOT NULL)
+      polrelid = table rel.t_plain
+      polroles = [-]
+      polwithcheck refs = ∅
+      polwithcheck_text = ∅
+
+== setup
+   setup: CREATE PUBLICATION pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1
+-- 12
+changes: 1 rows
++ pg_publication  publication pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      puballtables = false
+      pubdelete = true
+      pubinsert = true
+      pubname = pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pubowner = role postgres
+      pubtruncate = true
+      pubupdate = true
+-- 13 14 15 16 17
+changes: 1 rows
++ pg_publication  publication pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      puballtables = false
+      pubdelete = true
+      pubinsert = true
+      pubname = pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pubowner = role postgres
+      pubtruncate = true
+      pubupdate = true
+      pubviaroot = false
+-- 18
+changes: 1 rows
++ pg_publication  publication pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      puballtables = false
+      pubdelete = true
+      pubgencols = n
+      pubinsert = true
+      pubname = pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pubowner = role postgres
+      pubtruncate = true
+      pubupdate = true
+      pubviaroot = false
+
+== setup
+   setup: CREATE SERVER srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 FOREIGN DATA WRAPPER fdw_fd_base
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  server srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → foreign-data wrapper fdw_fd_base (n)
+      deptype = n
+      object = server srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = foreign-data wrapper fdw_fd_base
++ pg_foreign_server  server srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      srvacl = ∅
+      srvfdw = foreign-data wrapper fdw_fd_base
+      srvname = srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      srvoptions = ∅
+      srvowner = role postgres
+      srvtype = ∅
+      srvversion = ∅
+
+== setup
+   setup: CREATE STATISTICS rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 ON a, b FROM rel.t_vs_stats
+-- 12
+changes: 4 rows
++ pg_depend  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema rel (n)
+      deptype = n
+      object = statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema rel
++ pg_depend  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → table column rel.t_vs_stats.a (a)
+      deptype = a
+      object = statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = table column rel.t_vs_stats.a
++ pg_depend  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → table column rel.t_vs_stats.b (a)
+      deptype = a
+      object = statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = table column rel.t_vs_stats.b
++ pg_statistic_ext  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      stxkeys = 1 2
+      stxkind = {d,f,m}
+      stxname = st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      stxnamespace = schema rel
+      stxowner = role postgres
+      stxrelid = table rel.t_vs_stats
+-- 13
+changes: 4 rows
++ pg_depend  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema rel (n)
+      deptype = n
+      object = statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema rel
++ pg_depend  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → table column rel.t_vs_stats.a (a)
+      deptype = a
+      object = statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = table column rel.t_vs_stats.a
++ pg_depend  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → table column rel.t_vs_stats.b (a)
+      deptype = a
+      object = statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = table column rel.t_vs_stats.b
++ pg_statistic_ext  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      stxkeys = 1 2
+      stxkind = {d,f,m}
+      stxname = st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      stxnamespace = schema rel
+      stxowner = role postgres
+      stxrelid = table rel.t_vs_stats
+      stxstattarget = -1
+-- 14 15 16
+changes: 4 rows
++ pg_depend  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema rel (n)
+      deptype = n
+      object = statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema rel
++ pg_depend  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → table column rel.t_vs_stats.a (a)
+      deptype = a
+      object = statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = table column rel.t_vs_stats.a
++ pg_depend  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → table column rel.t_vs_stats.b (a)
+      deptype = a
+      object = statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = table column rel.t_vs_stats.b
++ pg_statistic_ext  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      stxexprs refs = ∅
+      stxexprs_text = CREATE STATISTICS rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON a, b FROM rel.t_vs_stats
+      stxkeys = 1 2
+      stxkind = {d,f,m}
+      stxname = st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      stxnamespace = schema rel
+      stxowner = role postgres
+      stxrelid = table rel.t_vs_stats
+      stxstattarget = -1
+-- 17 18
+changes: 4 rows
++ pg_depend  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema rel (n)
+      deptype = n
+      object = statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema rel
++ pg_depend  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → table column rel.t_vs_stats.a (a)
+      deptype = a
+      object = statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = table column rel.t_vs_stats.a
++ pg_depend  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → table column rel.t_vs_stats.b (a)
+      deptype = a
+      object = statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = table column rel.t_vs_stats.b
++ pg_statistic_ext  statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      stxexprs refs = ∅
+      stxexprs_text = CREATE STATISTICS rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON a, b FROM rel.t_vs_stats
+      stxkeys = 1 2
+      stxkind = {d,f,m}
+      stxname = st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      stxnamespace = schema rel
+      stxowner = role postgres
+      stxrelid = table rel.t_vs_stats
+      stxstattarget = ∅
+
+== setup
+   setup: CREATE TABLE fn.dep_table (c text DEFAULT fn.f_plain(NULL::integer)::text)
+-- 12 13
+changes: 10 rows
++ pg_attrdef  default value for fn.dep_table.c
+      adbin refs = collation pg_catalog."default"; function fn.f_plain(integer); type integer; type pg_catalog.text
+      adbin_text = (fn.f_plain(NULL::integer))::text
+      adnum = 1
+      adrelid = table fn.dep_table
++ pg_attribute  table fn.dep_table column c
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = true
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = c
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table fn.dep_table
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  table fn.dep_table
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = dep_table
+      relnamespace = schema fn
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type fn.dep_table
++ pg_depend  default value for fn.dep_table.c → function fn.f_plain(integer) (n)
+      deptype = n
+      object = default value for fn.dep_table.c
+      referenced = function fn.f_plain(integer)
++ pg_depend  default value for fn.dep_table.c → table column fn.dep_table.c (a)
+      deptype = a
+      object = default value for fn.dep_table.c
+      referenced = table column fn.dep_table.c
++ pg_depend  table fn.dep_table → schema fn (n)
+      deptype = n
+      object = table fn.dep_table
+      referenced = schema fn
++ pg_depend  type fn.dep_table → table fn.dep_table (i)
+      deptype = i
+      object = type fn.dep_table
+      referenced = table fn.dep_table
++ pg_depend  type fn.dep_table[] → type fn.dep_table (i)
+      deptype = i
+      object = type fn.dep_table[]
+      referenced = type fn.dep_table
++ pg_type  type fn.dep_table
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type fn.dep_table[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_table
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table fn.dep_table
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ pg_type  type fn.dep_table[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type fn.dep_table
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_table
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 14 15 16
+changes: 10 rows
++ pg_attrdef  default value for fn.dep_table.c
+      adbin refs = collation pg_catalog."default"; function fn.f_plain(integer); type integer; type pg_catalog.text
+      adbin_text = (fn.f_plain(NULL::integer))::text
+      adnum = 1
+      adrelid = table fn.dep_table
++ pg_attribute  table fn.dep_table column c
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = true
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = c
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table fn.dep_table
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  table fn.dep_table
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = dep_table
+      relnamespace = schema fn
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type fn.dep_table
++ pg_depend  default value for fn.dep_table.c → function fn.f_plain(integer) (n)
+      deptype = n
+      object = default value for fn.dep_table.c
+      referenced = function fn.f_plain(integer)
++ pg_depend  default value for fn.dep_table.c → table column fn.dep_table.c (a)
+      deptype = a
+      object = default value for fn.dep_table.c
+      referenced = table column fn.dep_table.c
++ pg_depend  table fn.dep_table → schema fn (n)
+      deptype = n
+      object = table fn.dep_table
+      referenced = schema fn
++ pg_depend  type fn.dep_table → table fn.dep_table (i)
+      deptype = i
+      object = type fn.dep_table
+      referenced = table fn.dep_table
++ pg_depend  type fn.dep_table[] → type fn.dep_table (i)
+      deptype = i
+      object = type fn.dep_table[]
+      referenced = type fn.dep_table
++ pg_type  type fn.dep_table
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type fn.dep_table[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_table
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table fn.dep_table
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type fn.dep_table[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type fn.dep_table
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_table
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 17 18
+changes: 10 rows
++ pg_attrdef  default value for fn.dep_table.c
+      adbin refs = collation pg_catalog."default"; function fn.f_plain(integer); type integer; type pg_catalog.text
+      adbin_text = (fn.f_plain(NULL::integer))::text
+      adnum = 1
+      adrelid = table fn.dep_table
++ pg_attribute  table fn.dep_table column c
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = true
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = c
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table fn.dep_table
+      attstattarget = ∅
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  table fn.dep_table
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = dep_table
+      relnamespace = schema fn
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type fn.dep_table
++ pg_depend  default value for fn.dep_table.c → function fn.f_plain(integer) (n)
+      deptype = n
+      object = default value for fn.dep_table.c
+      referenced = function fn.f_plain(integer)
++ pg_depend  default value for fn.dep_table.c → table column fn.dep_table.c (a)
+      deptype = a
+      object = default value for fn.dep_table.c
+      referenced = table column fn.dep_table.c
++ pg_depend  table fn.dep_table → schema fn (n)
+      deptype = n
+      object = table fn.dep_table
+      referenced = schema fn
++ pg_depend  type fn.dep_table → table fn.dep_table (i)
+      deptype = i
+      object = type fn.dep_table
+      referenced = table fn.dep_table
++ pg_depend  type fn.dep_table[] → type fn.dep_table (i)
+      deptype = i
+      object = type fn.dep_table[]
+      referenced = type fn.dep_table
++ pg_type  type fn.dep_table
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type fn.dep_table[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_table
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table fn.dep_table
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type fn.dep_table[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type fn.dep_table
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_table
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+
+== setup
+   setup: CREATE TEXT SEARCH CONFIGURATION ts.tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (PARSER = pg_catalog."default")
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  text search configuration ts.tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = text search configuration ts.tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
++ pg_ts_config  text search configuration ts.tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      cfgname = tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      cfgnamespace = schema ts
+      cfgowner = role postgres
+      cfgparser = text search parser pg_catalog."default"
+
+== setup
+   setup: CREATE TEXT SEARCH DICTIONARY ts.tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (TEMPLATE = pg_catalog.simple)
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  text search dictionary ts.tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = text search dictionary ts.tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
++ pg_ts_dict  text search dictionary ts.tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      dictinitoption = ∅
+      dictname = tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      dictnamespace = schema ts
+      dictowner = role postgres
+      dicttemplate = text search template pg_catalog.simple
+
+== setup
+   setup: CREATE TEXT SEARCH PARSER ts.tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  text search parser ts.tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = text search parser ts.tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
++ pg_ts_parser  text search parser ts.tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      prsend = function pg_catalog.prsd_end(pg_catalog.internal)
+      prsheadline = -
+      prslextype = function pg_catalog.prsd_lextype(pg_catalog.internal)
+      prsname = tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      prsnamespace = schema ts
+      prsstart = function pg_catalog.prsd_start(pg_catalog.internal,integer)
+      prstoken = function pg_catalog.prsd_nexttoken(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+
+== setup
+   setup: CREATE TEXT SEARCH TEMPLATE ts.tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (LEXIZE = dsimple_lexize)
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  text search template ts.tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = text search template ts.tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
++ pg_ts_template  text search template ts.tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      tmplinit = -
+      tmpllexize = function pg_catalog.dsimple_lexize(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+      tmplname = tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      tmplnamespace = schema ts
+
+== setup
+   setup: CREATE VIEW fn.dep_view AS SELECT fn.f_plain(NULL::integer) AS c
+-- 12 13
+changes: 11 rows
++ pg_attribute  view fn.dep_view column c
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = c
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view fn.dep_view
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view fn.dep_view
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = dep_view
+      relnamespace = schema fn
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type fn.dep_view
++ pg_depend  rule "_RETURN" on fn.dep_view → function fn.f_plain(integer) (n)
+      deptype = n
+      object = rule "_RETURN" on fn.dep_view
+      referenced = function fn.f_plain(integer)
++ pg_depend  rule "_RETURN" on fn.dep_view → view fn.dep_view (i)
+      deptype = i
+      object = rule "_RETURN" on fn.dep_view
+      referenced = view fn.dep_view
++ pg_depend  rule "_RETURN" on fn.dep_view → view fn.dep_view (n)
+      deptype = n
+      object = rule "_RETURN" on fn.dep_view
+      referenced = view fn.dep_view
++ pg_depend  type fn.dep_view → view fn.dep_view (i)
+      deptype = i
+      object = type fn.dep_view
+      referenced = view fn.dep_view
++ pg_depend  type fn.dep_view[] → type fn.dep_view (i)
+      deptype = i
+      object = type fn.dep_view[]
+      referenced = type fn.dep_view
++ pg_depend  view fn.dep_view → schema fn (n)
+      deptype = n
+      object = view fn.dep_view
+      referenced = schema fn
++ pg_rewrite  rule "_RETURN" on fn.dep_view
+      ev_action refs = function fn.f_plain(integer); type integer
+      ev_class = view fn.dep_view
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO fn.dep_view DO INSTEAD  SELECT fn.f_plain(NULL::integer) AS c;
+      rulename = _RETURN
++ pg_type  type fn.dep_view
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type fn.dep_view[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_view
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view fn.dep_view
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ pg_type  type fn.dep_view[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type fn.dep_view
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_view
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 14 15
+changes: 11 rows
++ pg_attribute  view fn.dep_view column c
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = c
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view fn.dep_view
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view fn.dep_view
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = dep_view
+      relnamespace = schema fn
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type fn.dep_view
++ pg_depend  rule "_RETURN" on fn.dep_view → function fn.f_plain(integer) (n)
+      deptype = n
+      object = rule "_RETURN" on fn.dep_view
+      referenced = function fn.f_plain(integer)
++ pg_depend  rule "_RETURN" on fn.dep_view → view fn.dep_view (i)
+      deptype = i
+      object = rule "_RETURN" on fn.dep_view
+      referenced = view fn.dep_view
++ pg_depend  rule "_RETURN" on fn.dep_view → view fn.dep_view (n)
+      deptype = n
+      object = rule "_RETURN" on fn.dep_view
+      referenced = view fn.dep_view
++ pg_depend  type fn.dep_view → view fn.dep_view (i)
+      deptype = i
+      object = type fn.dep_view
+      referenced = view fn.dep_view
++ pg_depend  type fn.dep_view[] → type fn.dep_view (i)
+      deptype = i
+      object = type fn.dep_view[]
+      referenced = type fn.dep_view
++ pg_depend  view fn.dep_view → schema fn (n)
+      deptype = n
+      object = view fn.dep_view
+      referenced = schema fn
++ pg_rewrite  rule "_RETURN" on fn.dep_view
+      ev_action refs = function fn.f_plain(integer); type integer
+      ev_class = view fn.dep_view
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO fn.dep_view DO INSTEAD  SELECT fn.f_plain(NULL::integer) AS c;
+      rulename = _RETURN
++ pg_type  type fn.dep_view
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type fn.dep_view[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_view
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view fn.dep_view
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type fn.dep_view[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type fn.dep_view
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_view
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 16
+changes: 10 rows
++ pg_attribute  view fn.dep_view column c
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = c
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view fn.dep_view
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view fn.dep_view
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = dep_view
+      relnamespace = schema fn
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type fn.dep_view
++ pg_depend  rule "_RETURN" on fn.dep_view → function fn.f_plain(integer) (n)
+      deptype = n
+      object = rule "_RETURN" on fn.dep_view
+      referenced = function fn.f_plain(integer)
++ pg_depend  rule "_RETURN" on fn.dep_view → view fn.dep_view (i)
+      deptype = i
+      object = rule "_RETURN" on fn.dep_view
+      referenced = view fn.dep_view
++ pg_depend  type fn.dep_view → view fn.dep_view (i)
+      deptype = i
+      object = type fn.dep_view
+      referenced = view fn.dep_view
++ pg_depend  type fn.dep_view[] → type fn.dep_view (i)
+      deptype = i
+      object = type fn.dep_view[]
+      referenced = type fn.dep_view
++ pg_depend  view fn.dep_view → schema fn (n)
+      deptype = n
+      object = view fn.dep_view
+      referenced = schema fn
++ pg_rewrite  rule "_RETURN" on fn.dep_view
+      ev_action refs = function fn.f_plain(integer); type integer
+      ev_class = view fn.dep_view
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO fn.dep_view DO INSTEAD  SELECT fn.f_plain(NULL::integer) AS c;
+      rulename = _RETURN
++ pg_type  type fn.dep_view
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type fn.dep_view[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_view
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view fn.dep_view
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type fn.dep_view[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type fn.dep_view
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_view
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 17 18
+changes: 10 rows
++ pg_attribute  view fn.dep_view column c
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = c
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view fn.dep_view
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view fn.dep_view
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = dep_view
+      relnamespace = schema fn
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type fn.dep_view
++ pg_depend  rule "_RETURN" on fn.dep_view → function fn.f_plain(integer) (n)
+      deptype = n
+      object = rule "_RETURN" on fn.dep_view
+      referenced = function fn.f_plain(integer)
++ pg_depend  rule "_RETURN" on fn.dep_view → view fn.dep_view (i)
+      deptype = i
+      object = rule "_RETURN" on fn.dep_view
+      referenced = view fn.dep_view
++ pg_depend  type fn.dep_view → view fn.dep_view (i)
+      deptype = i
+      object = type fn.dep_view
+      referenced = view fn.dep_view
++ pg_depend  type fn.dep_view[] → type fn.dep_view (i)
+      deptype = i
+      object = type fn.dep_view[]
+      referenced = type fn.dep_view
++ pg_depend  view fn.dep_view → schema fn (n)
+      deptype = n
+      object = view fn.dep_view
+      referenced = schema fn
++ pg_rewrite  rule "_RETURN" on fn.dep_view
+      ev_action refs = function fn.f_plain(integer); type integer
+      ev_class = view fn.dep_view
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO fn.dep_view DO INSTEAD  SELECT fn.f_plain(NULL::integer) AS c;
+      rulename = _RETURN
++ pg_type  type fn.dep_view
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type fn.dep_view[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_view
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view fn.dep_view
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type fn.dep_view[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type fn.dep_view
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_view
+      typnamespace = schema fn
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+
+== setup
+   setup: SET search_path = fn
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = public
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = rel
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = shadow, rel
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = ts
+-- 12 13 14 15 16 17 18
+changes: none

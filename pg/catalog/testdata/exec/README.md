@@ -1,0 +1,92 @@
+# The DDL corpus
+
+What PostgreSQL 12 to 18 do with each DDL statement, recorded and replayed without a server. The design is `docs/specs/2026-12-17-pg-ddl-behavior-across-releases-design.md`; this file says how to work on the corpus. `TestDDLCorpus` in `pg/catalog` runs it.
+
+## Files
+
+| File | Holds | Written by |
+| --- | --- | --- |
+| `cases/<family>.tsv` | The cases, one a row: `id`, `op`, `intent`, `releases`, `setup`, `statement` (design §5.1) | Hand |
+| `fixture/NN-<name>.sql` | The fixture database every case runs on a clone of. `name.pgNN.sql` runs on NN and later, after `name.sql` | Hand |
+| `kinds.tsv`, `swaps.tsv`, `dependents.tsv` | What the generator's mutations draw on (design §5.3) | Hand |
+| `waivers.tsv` | The (entry group, site) pairs no case is asked for, each with a reason and a note (design §3.5) | Hand |
+| `../../../testdata/ddl/guards.tsv` | Code that runs only under a condition, cut from the reach of the operations that cannot meet it (design §3.5) | Hand |
+| `outside.tsv` | Sites outside the inventory an answer may show: checks of rows a setup wrote (`data`), and a catalog's unique index refusing a row the statement made (`catalog-key`) | Hand |
+| `forms.tsv` | Forms the form check does not ask a success case to set | Hand |
+| `changes.tsv`, `representations.tsv`, `aliases.tsv` | How the difference file classifies what changed between releases (design §8) | Hand |
+| `answers/<family>.txt`, `setups/<family>.txt`, `index.tsv`, `objects/`, `baseline/` | The recorded answers | A recording |
+| `differences.txt` | The differences between neighboring releases | `-update-differences` |
+
+Never edit a recorded file by hand. The `go.mod` here holds no code: it keeps the corpus out of the module zip that Bytebase downloads, as `testdata/tapes/go.mod` does.
+
+## Writing cases
+
+A family's file starts with a comment saying what it holds. Each case:
+
+- `id`: `<prefix>.<operation>[.<what it asks>]`, stable and never reused, unique across files.
+- `op`: the operation as the table names it (`pg/testdata/ddl/REL_18_7/operations.tsv`, first column), such as `AlterTable TABLE AT_AddConstraint`, `Drop INDEX` or `CreateFunction`. An operation under another keyword is its own operation (`AlterTable VIEW AT_SetOptions`). A case of how two subcommands interact names both, joined by ` + `.
+- `intent`: `success`; `skip` for a statement that succeeds and changes nothing; or the message format the case means to raise, as in the source (`cannot drop inherited column "%s"`), prefixed by its function where the format is not unique (`ATExecDropColumn: …`). One that differs by release is written `12-14 <format> | 15+ <format>`, and a release where it succeeds as `12 success | 13+ <format>`.
+- `releases`: `12+` when empty, else `15+`, `12-17`.
+- `setup`: statements run and committed before the case, separated by `; `. It may `SET` a parameter for the session. Its effect is recorded (`setups/`).
+- `statement`: one statement, a template (design §5.2). A success case marks what the generator may vary: `{rel.t_plain}`, `{srv_plain}` (a schema, or an extension, foreign data wrapper, server, publication, language, access method or event trigger), `{fn.f_plain:sig}` (a routine, written with its argument types; after `AGGREGATE` a routine of none is written `(*)`), `{rel.t_plain.b}`, `{new.column:c}`, `{type:integer}`, `{expr:a > 0}`, `{opts:fillfactor=70}`, `{coll:"C"}`, and the clauses `[IF EXISTS]`, `[IF NOT EXISTS]`, `[OR REPLACE]`, `[CASCADE]`, `[ONLY]`. A failure case is usually plain text. Operators, operator classes and families, casts, transforms and user mappings take no marker: their missing and collision cases are written by hand, as are those of a `skip` template, which gets no mutations.
+
+The rules (design §5.1, §9):
+- One subcommand a case, so its answer is the operation's.
+- Each operation has success cases that together set every form its grammar writes (the form check, §7): each option, each clause that chooses a form.
+- Each (entry group, site) pair the operation's group reaches is covered by a case whose answer shows the site, or guarded, or waived.
+- A case fails a site through the fixture's objects or its own setup. A fixture object others can use goes in the fixture; one only this case needs goes in its setup.
+- Every case runs as a superuser on its own clone, so permission checks, other sessions and concurrent drops are out of reach (waive them: `permissions`, `session`, `outside`).
+
+## Waivers and guards
+
+A waiver row is `group`, `site`, `format`, `releases`, `reason`, `note`:
+- `group`: a group's name, `*` for every group, or `~` and a regular expression over group names (`~ AT_(AddColumn|AddIdentity)$`), or a shared group such as `@transformExpr`.
+- `site`: a site's name as `sites.tsv` writes it (`ATExecDropColumn`, `transformColumnDefinition#2`), `via:elog`, or `*`.
+- `format`: the exact format, empty for all of the site's formats, or `~` and a regular expression. A site whose message is no literal has no format; `~^$` takes it alone, where an empty format would take every site of its function.
+- `reason`: `unreachable` (no statement of the group gets there: say why, citing the code), `out-of-scope`, `data` (needs rows the fixture does not hold), `session`, `permissions`, `outside` (another session), or `internal` (a check of a value PostgreSQL itself built).
+
+Before waiving a site that a plain state might reach, try a case for it on 12 and 18. A waiver that an answer of its group contradicts fails the replay. A waiver that takes nothing fails too.
+
+When one condition cuts the same code from many groups, write a guard instead (`pg/testdata/ddl/README.md` documents the columns), then regenerate the tables:
+
+```bash
+go test ./pg/internal/pgsource -run '^TestOperationTable$' -update
+```
+
+## Reading what a group reaches
+
+`pg/testdata/ddl/REL_<tag>/reach.tsv` lists each group's sites with their depth. `groups.tsv` names each group's operations, and `sites.tsv` each site's file, line, SQLSTATE and formats, with the code the site sits under. To see why a group reaches a site, read the call chain down from the group's entry in the source, one depth at a time.
+
+The PostgreSQL source of each pin is in `~/.cache/omni-enginetest/<hash>-REL_<tag>.tree/`, which `pgsource.Tree` fetches on first use.
+
+## Trials
+
+A trial runs the cases whose ids match a regular expression on warm servers of 12 and 18 and writes nothing (design §6.3):
+
+```bash
+OMNI_DDL_TRY='^at\.add_constraint' OMNI_DDL_TRY_SLOT=<yours> go test ./pg/catalog/ -run '^TestDDLCorpus$' -count=1 -v
+```
+
+For each case it prints the result, the site and which group's pair the site covers, and fails a case whose intent misses, whose syntax is wrong or that runs two subcommands. Then it prints each tried group's coverage from the trial's answers alone, with the pairs still uncovered, and the forms the tried success cases leave unset. Try every case of a group at once to read the group's real state. `OMNI_DDL_TRY_RELEASES=12,15,18` tries other releases. The servers stay up between trials as `omni-ddl-try-<slot>-pg<release>`; remove them with `docker rm -f` when done.
+
+## Recording and replaying
+
+A replay checks the cases against the answers, coverage and the difference file, with no server:
+
+```bash
+go test ./pg/catalog/ -run '^TestDDLCorpus$' -count=1 -v
+```
+
+A recording runs every case on every release twice, at the end of a batch, on a fixture change, on a readout change (raise `ReadoutRevision` in `pg/internal/ddlcorpus/files.go`) and on a pin bump. It starts fourteen servers and took 108 minutes for every batch on a shared machine, so run it where it can outlive your session, and check that no trial servers are left running first:
+
+```bash
+OMNI_RECORD=1 OMNI_DDL_RELEASES=all go test ./pg/catalog/ -run '^TestDDLCorpus$' -count=1 -v -timeout 200m
+```
+
+A recording whose server checks fail (the two runs disagree, a shared catalog changed, a setup statement failed, a fixture change moved an answer) writes nothing, and its log lists each line at fault. A missed intent or an uncovered pair fails the test but does not stop the answers from being written (design §7). What each earlier recording found is in `docs/specs/2026-12-17-pg-ddl-behavior-across-releases-record.md`.
+
+Then rewrite the difference file and read what moved:
+
+```bash
+go test ./pg/catalog/ -run '^TestDDLCorpus$' -count=1 -update-differences
+```

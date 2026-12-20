@@ -1,0 +1,103 @@
+# RENAME TO of a relation under each keyword (ALTER TABLE, VIEW, MATERIALIZED VIEW, SEQUENCE,
+# INDEX, FOREIGN TABLE), of a type or domain, of a domain's or table's constraint, of a policy,
+# rule or trigger, and of a schema: a success template for each, which the generator mutates
+# (design §5.3), and a case for each precondition a mutation does not reach. RENAME COLUMN is
+# alter_table.tsv's; RENAME of the other kinds is rename_objects'. The objects are the
+# fixture's representatives (kinds.tsv) and the constraints of 31-constraints.sql; a
+# constraint, policy, rule or trigger a case renames is made by its setup on the
+# representative it names, so the kind mutation asks each other relation. The trigger
+# function is fn.f_trigger() (fixture/20-routines.sql). A name a case makes is named for the
+# share (*_rnr*).
+# columns: id, op, intent, releases, setup, statement
+rnrel.table	Rename TABLE	success			ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} RENAME TO {new.table:t_rnr_new}
+rnrel.view	Rename VIEW	success			ALTER VIEW [IF EXISTS] {rel.v_plain} RENAME TO {new.view:v_rnr_new}
+rnrel.matview	Rename MATVIEW	success			ALTER MATERIALIZED VIEW [IF EXISTS] {rel.mv_plain} RENAME TO {new.table:mv_rnr_new}
+rnrel.sequence	Rename SEQUENCE	success			ALTER SEQUENCE [IF EXISTS] {rel.seq_plain} RENAME TO {new.table:seq_rnr_new}
+rnrel.index	Rename INDEX	success			ALTER INDEX [IF EXISTS] {rel.i_plain} RENAME TO {new.index:i_rnr_new}
+rnrel.foreign	Rename FOREIGN_TABLE	success			ALTER FOREIGN TABLE [IF EXISTS] [ONLY] {rel.ft_plain} RENAME TO {new.table:ft_rnr_new}
+rnrel.table.exists	Rename TABLE	RenameRelationInternal: relation "%s" already exists			ALTER TABLE rel.t_plain RENAME TO t_fk_target
+rnrel.table.type_exists	Rename TABLE	RenameTypeInternal: type "%s" already exists			ALTER TABLE rel.t_plain RENAME TO ty_ct_taken
+rnrel.table.array_type	Rename TABLE	success			ALTER TABLE rel.t_plain RENAME TO _t_fk_target
+rnrel.table.array_names_taken	Rename TABLE	12-15 could not form array type name for type "%s" | 16+ success		DO $$ BEGIN FOR i IN 1..62 LOOP EXECUTE format('CREATE TYPE rel.%I', left(repeat('_', i) || 't_rnr_arrayless', 63)); END LOOP; END $$	ALTER TABLE rel.t_plain RENAME TO t_rnr_arrayless
+rnrel.view.matview	Rename VIEW	"%s" is not a view			ALTER VIEW rel.mv_plain RENAME TO v_rnr_new
+rnrel.index.constraint	Rename INDEX	success			ALTER INDEX rel.uq_a RENAME TO uq_rnr_new
+rnrel.index.constraint_exists	Rename INDEX	RenameConstraintById: constraint "%s" for relation "%s" already exists		ALTER TABLE rel.t_unique ADD CONSTRAINT ck_rnr_taken CHECK (a > 0)	ALTER INDEX rel.uq_a RENAME TO ck_rnr_taken
+rnrel.index.partitioned	Rename INDEX	success			ALTER INDEX rel.pi_plain RENAME TO pi_rnr_new
+rnrel.table.index	Rename TABLE	success			ALTER TABLE rel.i_plain RENAME TO i_rnr_new
+rnrel.table.composite	Rename TABLE	"%s" is a composite type			ALTER TABLE ty.ty_comp RENAME TO ty_rnr_comp
+rnrel.table.system	Rename TABLE	RangeVarCallbackForAlterRelation: permission denied: "%s" is a system catalog			ALTER TABLE pg_catalog.pg_class RENAME TO pg_rnr_class
+rntyp.domain	Rename DOMAIN	success			ALTER DOMAIN {ty.d_int} RENAME TO {new.domain:d_rnr_new}
+rntyp.type	Rename TYPE	success			ALTER TYPE {ty.e_plain} RENAME TO {new.type:e_rnr_new}
+rntyp.type.composite	Rename TYPE	success			ALTER TYPE ty.ty_comp RENAME TO ty_rnr_comp
+rntyp.type.composite_relation_exists	Rename TYPE	RenameRelationInternal: relation "%s" already exists			ALTER TYPE ty.ty_comp RENAME TO t_rowtype
+rntyp.type.row_type	Rename TYPE	%s is a table's row type			ALTER TYPE ty.t_rowtype RENAME TO t_rnr_rowtype
+rntyp.type.array	Rename TYPE	cannot alter array type %s			ALTER TYPE ty._e_plain RENAME TO e_rnr_array
+rntyp.type.shell	Rename TYPE	typenameType: type "%s" is only a shell			ALTER TYPE ty.ty_shell RENAME TO ty_rnr_shell
+rntyp.type.exists	Rename TYPE	RenameTypeInternal: type "%s" already exists			ALTER TYPE ty.e_plain RENAME TO ty_comp
+rntyp.type.dotted	Rename TYPE	improper qualified name (too many dotted names): %s			ALTER TYPE ddl_rnr_db.ty.e_plain.x RENAME TO e_rnr_new
+rntyp.type.array_names_taken	Rename TYPE	12-15 could not form array type name for type "%s" | 16+ success		DO $$ BEGIN FOR i IN 1..62 LOOP EXECUTE format('CREATE TYPE ty.%I', left(repeat('_', i) || 'e_rnr_arrayless', 63)); END LOOP; END $$	ALTER TYPE ty.e_plain RENAME TO e_rnr_arrayless
+rntyp.domain.not_domain	Rename DOMAIN	%s is not a domain			ALTER DOMAIN ty.e_plain RENAME TO d_rnr_new
+rntyp.domain.missing	Rename DOMAIN	typenameType: type "%s" does not exist			ALTER DOMAIN ty.d_rnr_missing RENAME TO d_rnr_new
+rncon.domain	Rename DOMCONSTRAINT	success		ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_rnr CHECK (VALUE > 0)	ALTER DOMAIN {ty.d_int} RENAME CONSTRAINT ck_rnr TO {new.constraint:ck_rnr_new}
+rncon.domain.fixture	Rename DOMCONSTRAINT	success			ALTER DOMAIN ty.d_dm_checked RENAME CONSTRAINT ck_dm TO ck_rnr_new
+rncon.domain.not_null	Rename DOMCONSTRAINT	12-16 constraint "%s" for domain %s does not exist | 17+ success			ALTER DOMAIN ty.d_dm_not_null RENAME CONSTRAINT nn_dm TO nn_rnr_new
+rncon.domain.missing	Rename DOMCONSTRAINT	constraint "%s" for domain %s does not exist			ALTER DOMAIN ty.d_int RENAME CONSTRAINT ck_rnr_missing TO ck_rnr_new
+rncon.domain.exists	Rename DOMCONSTRAINT	RenameConstraintById: constraint "%s" for domain %s already exists		ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_rnr CHECK (VALUE > 0); ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_rnr_taken CHECK (VALUE < 1000)	ALTER DOMAIN ty.d_int RENAME CONSTRAINT ck_rnr TO ck_rnr_taken
+rncon.domain.not_domain	Rename DOMCONSTRAINT	checkDomainOwner: %s is not a domain			ALTER DOMAIN ty.ty_comp RENAME CONSTRAINT ck_rnr TO ck_rnr_new
+rncon.domain.shell	Rename DOMCONSTRAINT	typenameType: type "%s" is only a shell			ALTER DOMAIN ty.ty_shell RENAME CONSTRAINT ck_rnr TO ck_rnr_new
+rncon.domain.dotted	Rename DOMCONSTRAINT	improper qualified name (too many dotted names): %s			ALTER DOMAIN ddl_rnr_db.ty.d_int.x RENAME CONSTRAINT ck_rnr TO ck_rnr_new
+rncon.table	Rename TABCONSTRAINT	success		ALTER TABLE rel.t_plain ADD CONSTRAINT ck_rnr CHECK (a > 0)	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} RENAME CONSTRAINT ck_rnr TO {new.constraint:ck_rnr_new}
+rncon.table.unique	Rename TABCONSTRAINT	success			ALTER TABLE rel.t_unique RENAME CONSTRAINT uq_a TO uq_rnr_new
+rncon.table.primary_key	Rename TABCONSTRAINT	success			ALTER TABLE rel.t_pk RENAME CONSTRAINT pk_a TO pk_rnr_new
+rncon.table.exclusion	Rename TABCONSTRAINT	success			ALTER TABLE rel.t_exclude RENAME CONSTRAINT ex_a TO ex_rnr_new
+rncon.table.foreign_key	Rename TABCONSTRAINT	success			ALTER TABLE rel.t_fk RENAME CONSTRAINT fk_a TO fk_rnr_new
+rncon.table.not_valid	Rename TABCONSTRAINT	success			ALTER TABLE rel.t_not_valid RENAME CONSTRAINT ck_a TO ck_rnr_new
+rncon.table.not_null	Rename TABCONSTRAINT	12-17 constraint "%s" for table "%s" does not exist | 18+ success			ALTER TABLE rel.t_not_null RENAME CONSTRAINT nn_a TO nn_rnr_new
+rncon.table.foreign	Rename TABCONSTRAINT	success			ALTER TABLE rel.ft_check RENAME CONSTRAINT ck_a TO ck_rnr_new
+rncon.table.parent	Rename TABCONSTRAINT	success			ALTER TABLE rel.t_check_parent RENAME CONSTRAINT ck_a TO ck_rnr_new
+rncon.table.parent_only	Rename TABCONSTRAINT	inherited constraint "%s" must be renamed in child tables too			ALTER TABLE ONLY rel.t_check_parent RENAME CONSTRAINT ck_a TO ck_rnr_new
+rncon.table.inherited	Rename TABCONSTRAINT	cannot rename inherited constraint "%s"			ALTER TABLE rel.t_check_child RENAME CONSTRAINT ck_a TO ck_rnr_new
+rncon.table.partitioned	Rename TABCONSTRAINT	success			ALTER TABLE rel.t_check_partitioned RENAME CONSTRAINT ck_a TO ck_rnr_new
+rncon.table.partitioned_foreign_key	Rename TABCONSTRAINT	success			ALTER TABLE rel.t_check_partitioned RENAME CONSTRAINT fk_a TO fk_rnr_new
+rncon.table.partition	Rename TABCONSTRAINT	cannot rename inherited constraint "%s"			ALTER TABLE rel.t_check_partition RENAME CONSTRAINT ck_a TO ck_rnr_new
+rncon.table.partition_foreign_key	Rename TABCONSTRAINT	success			ALTER TABLE rel.t_check_partition RENAME CONSTRAINT fk_a TO fk_rnr_new
+rncon.table.missing	Rename TABCONSTRAINT	constraint "%s" for table "%s" does not exist			ALTER TABLE rel.t_plain RENAME CONSTRAINT ck_rnr_missing TO ck_rnr_new
+rncon.table.exists	Rename TABCONSTRAINT	RenameConstraintById: constraint "%s" for relation "%s" already exists			ALTER TABLE rel.t_check_parent RENAME CONSTRAINT ck_a TO ck_nv
+rncon.table.index_relation_exists	Rename TABCONSTRAINT	RenameRelationInternal: relation "%s" already exists			ALTER TABLE rel.t_unique RENAME CONSTRAINT uq_a TO t_plain
+rncon.table.typed	Rename TABCONSTRAINT	cannot rename column of typed table		ALTER TABLE rel.t_typed ADD CONSTRAINT ck_rnr CHECK (a > 0)	ALTER TABLE rel.t_typed RENAME CONSTRAINT ck_rnr TO ck_rnr_new
+rncon.table.sequence	Rename TABCONSTRAINT	12-14 "%s" is not a table, view, materialized view, composite type, index, or foreign table | 15+ cannot rename columns of relation "%s"			ALTER TABLE rel.seq_plain RENAME CONSTRAINT ck_rnr TO ck_rnr_new
+rncon.table.system	Rename TABCONSTRAINT	renameatt_check: permission denied: "%s" is a system catalog			ALTER TABLE pg_catalog.pg_class RENAME CONSTRAINT ck_rnr TO ck_rnr_new
+rnpol.rename	Rename POLICY	success		CREATE POLICY pol_rnr ON rel.t_plain USING (a > 0)	ALTER POLICY [IF EXISTS] pol_rnr ON {rel.t_plain} RENAME TO {new.policy:pol_rnr_new}
+rnpol.rename.partitioned	Rename POLICY	success		CREATE POLICY pol_rnr ON rel.t_partitioned USING (a > 0)	ALTER POLICY pol_rnr ON rel.t_partitioned RENAME TO pol_rnr_new
+rnpol.rename.exists	Rename POLICY	rename_policy: policy "%s" for table "%s" already exists		CREATE POLICY pol_rnr ON rel.t_plain USING (a > 0); CREATE POLICY pol_rnr_taken ON rel.t_plain USING (a < 1000)	ALTER POLICY pol_rnr ON rel.t_plain RENAME TO pol_rnr_taken
+rnpol.rename.same_name	Rename POLICY	rename_policy: policy "%s" for table "%s" already exists		CREATE POLICY pol_rnr ON rel.t_plain USING (a > 0)	ALTER POLICY pol_rnr ON rel.t_plain RENAME TO pol_rnr
+rnpol.rename.missing	Rename POLICY	rename_policy: policy "%s" for table "%s" does not exist			ALTER POLICY pol_rnr_missing ON rel.t_plain RENAME TO pol_rnr_new
+rnpol.rename.if_exists_missing	Rename POLICY	rename_policy: policy "%s" for table "%s" does not exist			ALTER POLICY IF EXISTS pol_rnr_missing ON rel.t_plain RENAME TO pol_rnr_new
+rnpol.rename.view	Rename POLICY	"%s" is not a table			ALTER POLICY pol_rnr ON rel.v_plain RENAME TO pol_rnr_new
+rnpol.rename.system	Rename POLICY	RangeVarCallbackForPolicy: permission denied: "%s" is a system catalog			ALTER POLICY pol_rnr ON pg_catalog.pg_class RENAME TO pol_rnr_new
+rnrul.rename	Rename RULE	success		CREATE RULE rul_rnr AS ON INSERT TO rel.t_plain DO ALSO NOTHING	ALTER RULE rul_rnr ON {rel.t_plain} RENAME TO {new.rule:rul_rnr_new}
+rnrul.rename.view	Rename RULE	success		CREATE RULE rul_rnr AS ON INSERT TO rel.v_plain DO INSTEAD NOTHING	ALTER RULE rul_rnr ON rel.v_plain RENAME TO rul_rnr_new
+rnrul.rename.select	Rename RULE	renaming an ON SELECT rule is not allowed			ALTER RULE "_RETURN" ON rel.v_plain RENAME TO rul_rnr_new
+rnrul.rename.to_return	Rename RULE	12-13 success | 14+ RenameRewriteRule: non-view rule for "%s" must not be named "%s"		CREATE RULE rul_rnr AS ON INSERT TO rel.t_plain DO ALSO NOTHING	ALTER RULE rul_rnr ON rel.t_plain RENAME TO "_RETURN"
+rnrul.rename.exists	Rename RULE	RenameRewriteRule: rule "%s" for relation "%s" already exists		CREATE RULE rul_rnr AS ON INSERT TO rel.t_plain DO ALSO NOTHING; CREATE RULE rul_rnr_taken AS ON UPDATE TO rel.t_plain DO ALSO NOTHING	ALTER RULE rul_rnr ON rel.t_plain RENAME TO rul_rnr_taken
+rnrul.rename.missing	Rename RULE	RenameRewriteRule: rule "%s" for relation "%s" does not exist			ALTER RULE rul_rnr_missing ON rel.t_plain RENAME TO rul_rnr_new
+rnrul.rename.sequence	Rename RULE	12-14 "%s" is not a table or view | 15+ relation "%s" cannot have rules			ALTER RULE rul_rnr ON rel.seq_plain RENAME TO rul_rnr_new
+rnrul.rename.system	Rename RULE	RangeVarCallbackForRenameRule: permission denied: "%s" is a system catalog			ALTER RULE rul_rnr ON pg_catalog.pg_class RENAME TO rul_rnr_new
+rntrg.rename	Rename TRIGGER	success		CREATE TRIGGER trg_rnr AFTER INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TRIGGER trg_rnr ON {rel.t_plain} RENAME TO {new.trigger:trg_rnr_new}
+rntrg.rename.view	Rename TRIGGER	success		CREATE TRIGGER trg_rnr INSTEAD OF INSERT ON rel.v_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TRIGGER trg_rnr ON rel.v_plain RENAME TO trg_rnr_new
+rntrg.rename.foreign	Rename TRIGGER	success		CREATE TRIGGER trg_rnr AFTER INSERT ON rel.ft_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TRIGGER trg_rnr ON rel.ft_plain RENAME TO trg_rnr_new
+rntrg.rename.constraint	Rename TRIGGER	success		CREATE CONSTRAINT TRIGGER trg_rnr AFTER INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TRIGGER trg_rnr ON rel.t_plain RENAME TO trg_rnr_new
+rntrg.rename.partitioned	Rename TRIGGER	success		CREATE TRIGGER trg_rnr AFTER INSERT ON rel.t_partitioned FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TRIGGER trg_rnr ON rel.t_partitioned RENAME TO trg_rnr_new
+rntrg.rename.partitioned_exists_on_partition	Rename TRIGGER	12-14 success | 15+ renametrig_internal: trigger "%s" for relation "%s" already exists		CREATE TRIGGER trg_rnr AFTER INSERT ON rel.t_partitioned FOR EACH ROW EXECUTE FUNCTION fn.f_trigger(); CREATE TRIGGER trg_rnr_taken AFTER INSERT ON rel.t_partition FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TRIGGER trg_rnr ON rel.t_partitioned RENAME TO trg_rnr_taken
+rntrg.rename.partition_clone	Rename TRIGGER	12-14 success | 15+ cannot rename trigger "%s" on table "%s"		CREATE TRIGGER trg_rnr AFTER INSERT ON rel.t_partitioned FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TRIGGER trg_rnr ON rel.t_partition RENAME TO trg_rnr_new
+rntrg.rename.exists	Rename TRIGGER	12-14 renametrig: trigger "%s" for relation "%s" already exists | 15+ renametrig_internal: trigger "%s" for relation "%s" already exists		CREATE TRIGGER trg_rnr AFTER INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger(); CREATE TRIGGER trg_rnr_taken AFTER UPDATE ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TRIGGER trg_rnr ON rel.t_plain RENAME TO trg_rnr_taken
+rntrg.rename.same_name	Rename TRIGGER	12-14 renametrig: trigger "%s" for relation "%s" already exists | 15+ skip		CREATE TRIGGER trg_rnr AFTER INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TRIGGER trg_rnr ON rel.t_plain RENAME TO trg_rnr
+rntrg.rename.missing	Rename TRIGGER	renametrig: trigger "%s" for table "%s" does not exist			ALTER TRIGGER trg_rnr_missing ON rel.t_plain RENAME TO trg_rnr_new
+rntrg.rename.sequence	Rename TRIGGER	12-14 "%s" is not a table, view, or foreign table | 15+ relation "%s" cannot have triggers			ALTER TRIGGER trg_rnr ON rel.seq_plain RENAME TO trg_rnr_new
+rntrg.rename.system	Rename TRIGGER	RangeVarCallbackForRenameTrigger: permission denied: "%s" is a system catalog			ALTER TRIGGER trg_rnr ON pg_catalog.pg_class RENAME TO trg_rnr_new
+rnsch.rename	Rename SCHEMA	success			ALTER SCHEMA sch_pm_plain RENAME TO {new.schema:sch_rnr_new}
+rnsch.rename.public	Rename SCHEMA	success			ALTER SCHEMA public RENAME TO sch_rnr_public
+rnsch.rename.objects	Rename SCHEMA	success		CREATE SCHEMA sch_rnr_full; CREATE TABLE sch_rnr_full.t_rnr_member (a integer, b text)	ALTER SCHEMA sch_rnr_full RENAME TO sch_rnr_renamed
+rnsch.rename.exists	Rename SCHEMA	RenameSchema: schema "%s" already exists			ALTER SCHEMA sch_pm_plain RENAME TO sch_pm_taken
+rnsch.rename.reserved	Rename SCHEMA	RenameSchema: unacceptable schema name "%s"			ALTER SCHEMA sch_pm_plain RENAME TO pg_rnr_schema
+rnsch.rename.missing	Rename SCHEMA	schema "%s" does not exist			ALTER SCHEMA sch_rnr_missing RENAME TO sch_rnr_new

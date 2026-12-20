@@ -1,0 +1,30 @@
+# The ways something can depend on an object of a type, which the dependent
+# mutation builds in setup. {rel} is the relation, {col} the column, {other}
+# another column of the relation, {schema} the object's schema.
+# columns: type, label, setup, on (the relation kinds, as pg_class.relkind letters, it can be built on; * for any), releases
+# A partitioned table's unique key must hold its partition key, which the
+# setup cannot name, so the relation foreign_key is built on plain tables only.
+column	view	CREATE VIEW {schema}.dep_view AS SELECT {col} FROM {rel}	rpfvmS	12+
+column	index	CREATE INDEX dep_index ON {rel} ({col})	rpm	12+
+column	check	ALTER TABLE {rel} ADD CONSTRAINT dep_check CHECK ({col} IS NOT NULL)	rpf	12+
+column	generated	ALTER TABLE {rel} ADD COLUMN dep_generated text GENERATED ALWAYS AS ({col}::text) STORED	rpf	12+
+column	statistics	CREATE STATISTICS {schema}.dep_statistics ON {col}, {other} FROM {rel}	rpfm	12+
+column	foreign_key	ALTER TABLE {rel} ADD CONSTRAINT dep_foreign_key FOREIGN KEY ({col}) REFERENCES rel.t_fk_target ({col})	rp	12+
+column	policy	CREATE POLICY dep_policy ON {rel} USING ({col} IS NOT NULL)	rp	12+
+column	owned_sequence	CREATE SEQUENCE {schema}.dep_sequence OWNED BY {rel}.{col}	rpfv	12+
+column	trigger_when	CREATE TRIGGER dep_trigger BEFORE UPDATE ON {rel} FOR EACH ROW WHEN (NEW.{col} IS NOT NULL) EXECUTE FUNCTION fn.f_trigger()	rf	12+
+relation	view	CREATE VIEW {schema}.dep_view AS SELECT * FROM {rel}	rpfvmS	12+
+relation	child	CREATE TABLE {schema}.dep_child () INHERITS ({rel})	r	12+
+relation	foreign_key	ALTER TABLE {rel} ADD CONSTRAINT dep_key UNIQUE (a); CREATE TABLE {schema}.dep_referencing (a integer REFERENCES {rel} (a))	r	12+
+relation	publication	CREATE PUBLICATION dep_publication FOR TABLE {rel}	r	12+
+relation	trigger	CREATE TRIGGER dep_trigger BEFORE INSERT ON {rel} FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	rf	12+
+# A type: a column, a domain and a routine argument of it.
+type	column	CREATE TABLE {schema}.dep_table (c {obj})	*	12+
+type	domain	CREATE DOMAIN {schema}.dep_domain AS {obj}	*	12+
+type	function_argument	CREATE FUNCTION {schema}.dep_function(x {obj}) RETURNS integer LANGUAGE sql AS 'SELECT 1'	*	12+
+# A routine: a view that calls it (a window function over a window), a
+# column default and a policy that call a function.
+function	view	CREATE VIEW {schema}.dep_view AS SELECT {call} AS c	fa	12+
+function	window_view	CREATE VIEW {schema}.dep_view AS SELECT {call} OVER () AS c	w	12+
+function	default	CREATE TABLE {schema}.dep_table (c text DEFAULT {call}::text)	f	12+
+function	policy	CREATE POLICY dep_policy ON rel.t_plain USING ({call} IS NOT NULL)	f	12+

@@ -1,0 +1,2010 @@
+# rename_objects: what each release did with each case. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== rnobj.aggregate
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.agg_plain(integer) RENAME TO agg_rnobj
+result: ok
+changes: 3 rows
+≈ pg_aggregate  aggregate fn.agg_plain(integer)
+      aggfnoid: aggregate fn.agg_plain(integer) → aggregate fn.agg_rnobj(integer)
+≈ pg_depend  aggregate fn.agg_plain(integer) → schema fn (n)
+      object: aggregate fn.agg_plain(integer) → aggregate fn.agg_rnobj(integer)
+~ pg_proc  aggregate fn.agg_plain(integer)
+      proname: agg_plain → agg_rnobj
+
+== rnobj.aggregate.ordered_set
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.agg_ex_os(float8 ORDER BY VARIADIC "any") RENAME TO agg_rnobj_os
+result: ok
+changes: 3 rows
+≈ pg_aggregate  aggregate fn.agg_ex_os(double precision,pg_catalog."any")
+      aggfnoid: aggregate fn.agg_ex_os(double precision,pg_catalog."any") → aggregate fn.agg_rnobj_os(double precision,pg_catalog."any")
+≈ pg_depend  aggregate fn.agg_ex_os(double precision,pg_catalog."any") → schema fn (n)
+      object: aggregate fn.agg_ex_os(double precision,pg_catalog."any") → aggregate fn.agg_rnobj_os(double precision,pg_catalog."any")
+~ pg_proc  aggregate fn.agg_ex_os(double precision,pg_catalog."any")
+      proname: agg_ex_os → agg_rnobj_os
+
+== rnobj.aggregate.star
+-- 12 13 14 15 16 17 18
+   setup: CREATE AGGREGATE fn.agg_rnobj_star(*) (SFUNC = int8inc, STYPE = bigint, INITCOND = '0')
+   ALTER AGGREGATE fn.agg_rnobj_star(*) RENAME TO agg_rnobj_star_new
+result: ok
+changes: 3 rows
+≈ pg_aggregate  aggregate fn.agg_rnobj_star()
+      aggfnoid: aggregate fn.agg_rnobj_star() → aggregate fn.agg_rnobj_star_new()
+≈ pg_depend  aggregate fn.agg_rnobj_star() → schema fn (n)
+      object: aggregate fn.agg_rnobj_star() → aggregate fn.agg_rnobj_star_new()
+~ pg_proc  aggregate fn.agg_rnobj_star()
+      proname: agg_rnobj_star → agg_rnobj_star_new
+
+== rnobj.aggregate.star_missing
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.agg_plain(*) RENAME TO agg_rnobj
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: aggregate fn.agg_plain(*) does not exist
+changes: none
+
+== rnobj.aggregate/collision:agg_rnobj=aggregate
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.agg_plain(integer) RENAME TO agg_ag_taken
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function agg_ag_taken(integer) already exists in schema "fn"
+changes: none
+
+== rnobj.aggregate/collision:agg_rnobj=function
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.agg_plain(integer) RENAME TO f_ag_taken
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function f_ag_taken(integer) already exists in schema "fn"
+changes: none
+
+== rnobj.aggregate/kind:fn.agg_plain=fn.f_plain
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.f_plain(integer) RENAME TO agg_rnobj
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: function fn.f_plain(integer) is not an aggregate
+changes: none
+
+== rnobj.aggregate/kind:fn.agg_plain=fn.p_plain
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.p_plain(integer) RENAME TO agg_rnobj
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: function fn.p_plain(integer) is not an aggregate
+changes: none
+
+== rnobj.aggregate/kind:fn.agg_plain=fn.w_plain
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.w_plain(integer) RENAME TO agg_rnobj
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: aggregate fn.w_plain(integer) does not exist
+changes: none
+
+== rnobj.aggregate/long:agg_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.agg_plain(integer) RENAME TO agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 3 rows
+≈ pg_aggregate  aggregate fn.agg_plain(integer)
+      aggfnoid: aggregate fn.agg_plain(integer) → aggregate fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+≈ pg_depend  aggregate fn.agg_plain(integer) → schema fn (n)
+      object: aggregate fn.agg_plain(integer) → aggregate fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+~ pg_proc  aggregate fn.agg_plain(integer)
+      proname: agg_plain → agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.aggregate/long:agg_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE AGGREGATE fn.agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1(integer) (SFUNC = int4pl, STYPE = integer)
+   ALTER AGGREGATE fn.agg_plain(integer) RENAME TO agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) already exists in schema "fn"
+notice: 42622 identifier "agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "agg_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.aggregate/missing:fn.agg_plain
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.missing(integer) RENAME TO agg_rnobj
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: aggregate fn.missing(integer) does not exist
+changes: none
+
+== rnobj.aggregate/missing_schema:fn.agg_plain
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE no_such_schema.agg_plain(integer) RENAME TO agg_rnobj
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== rnobj.aggregate/nameres:fn.agg_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn
+   ALTER AGGREGATE ddl_other_db.fn.agg_plain(integer) RENAME TO agg_rnobj
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.fn.agg_plain
+changes: none
+
+== rnobj.aggregate/nameres:fn.agg_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn
+   ALTER AGGREGATE agg_plain(integer) RENAME TO agg_rnobj
+result: ok
+changes: 3 rows
+≈ pg_aggregate  aggregate fn.agg_plain(integer)
+      aggfnoid: aggregate fn.agg_plain(integer) → aggregate fn.agg_rnobj(integer)
+≈ pg_depend  aggregate fn.agg_plain(integer) → schema fn (n)
+      object: aggregate fn.agg_plain(integer) → aggregate fn.agg_rnobj(integer)
+~ pg_proc  aggregate fn.agg_plain(integer)
+      proname: agg_plain → agg_rnobj
+
+== rnobj.aggregate/nameres:fn.agg_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER AGGREGATE agg_plain(integer) RENAME TO agg_rnobj
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: aggregate agg_plain(integer) does not exist
+changes: none
+
+== rnobj.collation
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.coll_plain RENAME TO coll_rnobj
+result: ok
+changes: 2 rows
+~ pg_collation  collation ts.coll_plain
+      collname: coll_plain → coll_rnobj
+≈ pg_depend  collation ts.coll_plain → schema ts (n)
+      object: collation ts.coll_plain → collation ts.coll_rnobj
+
+== rnobj.collation.icu
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.coll_icu RENAME TO coll_rnobj
+result: ok
+changes: 2 rows
+~ pg_collation  collation ts.coll_icu
+      collname: coll_icu → coll_rnobj
+≈ pg_depend  collation ts.coll_icu → schema ts (n)
+      object: collation ts.coll_icu → collation ts.coll_rnobj
+
+== rnobj.collation.icu/collision:coll_rnobj=icu
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.coll_icu RENAME TO coll_icu_taken
+result: ERROR 42710
+site: IsThereCollationInNamespace (collationcmds.c)
+message: collation "coll_icu_taken" already exists in schema "ts"
+changes: none
+
+== rnobj.collation.icu/collision:coll_rnobj=libc
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.coll_icu RENAME TO coll_taken
+result: ERROR 42710
+site: IsThereCollationInNamespace (collationcmds.c)
+message: collation "coll_taken" for encoding "UTF8" already exists in schema "ts"
+changes: none
+
+== rnobj.collation.icu/long:coll_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.coll_icu RENAME TO coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
+~ pg_collation  collation ts.coll_icu
+      collname: coll_icu → coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+≈ pg_depend  collation ts.coll_icu → schema ts (n)
+      object: collation ts.coll_icu → collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.collation.icu/long:coll_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE COLLATION ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (LOCALE = 'C')
+   ALTER COLLATION ts.coll_icu RENAME TO coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: IsThereCollationInNamespace (collationcmds.c)
+message: collation "coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" for encoding "UTF8" already exists in schema "ts"
+notice: 42622 identifier "coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.collation.icu/missing_schema:ts.coll_icu
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION no_such_schema.coll_icu RENAME TO coll_rnobj
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== rnobj.collation.icu/nameres:ts.coll_icu=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER COLLATION ddl_other_db.ts.coll_icu RENAME TO coll_rnobj
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.coll_icu
+changes: none
+
+== rnobj.collation.icu/nameres:ts.coll_icu=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER COLLATION coll_icu RENAME TO coll_rnobj
+result: ok
+changes: 2 rows
+~ pg_collation  collation ts.coll_icu
+      collname: coll_icu → coll_rnobj
+≈ pg_depend  collation ts.coll_icu → schema ts (n)
+      object: collation ts.coll_icu → collation ts.coll_rnobj
+
+== rnobj.collation.icu/nameres:ts.coll_icu=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER COLLATION coll_icu RENAME TO coll_rnobj
+result: ERROR 42704
+site: get_collation_oid (namespace.c)
+message: collation "coll_icu" for encoding "UTF8" does not exist
+changes: none
+
+== rnobj.collation.too_many_names
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION a.ts.coll_plain.x RENAME TO coll_rnobj
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): a.ts.coll_plain.x
+changes: none
+
+== rnobj.collation/collision:coll_rnobj=icu
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.coll_plain RENAME TO coll_icu_taken
+result: ERROR 42710
+site: IsThereCollationInNamespace (collationcmds.c)
+message: collation "coll_icu_taken" already exists in schema "ts"
+changes: none
+
+== rnobj.collation/collision:coll_rnobj=libc
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.coll_plain RENAME TO coll_taken
+result: ERROR 42710
+site: IsThereCollationInNamespace (collationcmds.c)
+message: collation "coll_taken" for encoding "UTF8" already exists in schema "ts"
+changes: none
+
+== rnobj.collation/long:coll_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.coll_plain RENAME TO coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
+~ pg_collation  collation ts.coll_plain
+      collname: coll_plain → coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+≈ pg_depend  collation ts.coll_plain → schema ts (n)
+      object: collation ts.coll_plain → collation ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.collation/long:coll_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE COLLATION ts.coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (LOCALE = 'C')
+   ALTER COLLATION ts.coll_plain RENAME TO coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: IsThereCollationInNamespace (collationcmds.c)
+message: collation "coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" for encoding "UTF8" already exists in schema "ts"
+notice: 42622 identifier "coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "coll_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.collation/missing:ts.coll_plain
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.missing RENAME TO coll_rnobj
+result: ERROR 42704
+site: get_collation_oid (namespace.c)
+message: collation "ts.missing" for encoding "UTF8" does not exist
+changes: none
+
+== rnobj.collation/missing_schema:ts.coll_plain
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION no_such_schema.coll_plain RENAME TO coll_rnobj
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== rnobj.collation/nameres:ts.coll_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER COLLATION ddl_other_db.ts.coll_plain RENAME TO coll_rnobj
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.coll_plain
+changes: none
+
+== rnobj.collation/nameres:ts.coll_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER COLLATION coll_plain RENAME TO coll_rnobj
+result: ok
+changes: 2 rows
+~ pg_collation  collation ts.coll_plain
+      collname: coll_plain → coll_rnobj
+≈ pg_depend  collation ts.coll_plain → schema ts (n)
+      object: collation ts.coll_plain → collation ts.coll_rnobj
+
+== rnobj.collation/nameres:ts.coll_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER COLLATION coll_plain RENAME TO coll_rnobj
+result: ERROR 42704
+site: get_collation_oid (namespace.c)
+message: collation "coll_plain" for encoding "UTF8" does not exist
+changes: none
+
+== rnobj.conversion
+-- 12 13 14 15 16 17 18
+   ALTER CONVERSION ts.conv_plain RENAME TO conv_rnobj
+result: ok
+changes: 2 rows
+~ pg_conversion  conversion ts.conv_plain
+      conname: conv_plain → conv_rnobj
+≈ pg_depend  conversion ts.conv_plain → schema ts (n)
+      object: conversion ts.conv_plain → conversion ts.conv_rnobj
+
+== rnobj.conversion/collision:conv_rnobj=conversion
+-- 12 13 14 15 16 17 18
+   ALTER CONVERSION ts.conv_plain RENAME TO conv_taken
+result: ERROR 42710
+site: report_namespace_conflict (alter.c)
+message: conversion "conv_taken" already exists in schema "ts"
+changes: none
+
+== rnobj.conversion/long:conv_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER CONVERSION ts.conv_plain RENAME TO conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
+~ pg_conversion  conversion ts.conv_plain
+      conname: conv_plain → conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+≈ pg_depend  conversion ts.conv_plain → schema ts (n)
+      object: conversion ts.conv_plain → conversion ts.conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.conversion/long:conv_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE CONVERSION ts.conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 FOR 'UTF8' TO 'LATIN1' FROM pg_catalog.utf8_to_iso8859_1
+   ALTER CONVERSION ts.conv_plain RENAME TO conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: report_namespace_conflict (alter.c)
+message: conversion "conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists in schema "ts"
+notice: 42622 identifier "conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "conv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.conversion/missing:ts.conv_plain
+-- 12 13 14 15 16 17 18
+   ALTER CONVERSION ts.missing RENAME TO conv_rnobj
+result: ERROR 42704
+site: get_conversion_oid (namespace.c)
+message: conversion "ts.missing" does not exist
+changes: none
+
+== rnobj.conversion/missing_schema:ts.conv_plain
+-- 12 13 14 15 16 17 18
+   ALTER CONVERSION no_such_schema.conv_plain RENAME TO conv_rnobj
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== rnobj.conversion/nameres:ts.conv_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER CONVERSION ddl_other_db.ts.conv_plain RENAME TO conv_rnobj
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.conv_plain
+changes: none
+
+== rnobj.conversion/nameres:ts.conv_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER CONVERSION conv_plain RENAME TO conv_rnobj
+result: ok
+changes: 2 rows
+~ pg_conversion  conversion ts.conv_plain
+      conname: conv_plain → conv_rnobj
+≈ pg_depend  conversion ts.conv_plain → schema ts (n)
+      object: conversion ts.conv_plain → conversion ts.conv_rnobj
+
+== rnobj.conversion/nameres:ts.conv_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER CONVERSION conv_plain RENAME TO conv_rnobj
+result: ERROR 42704
+site: get_conversion_oid (namespace.c)
+message: conversion "conv_plain" does not exist
+changes: none
+
+== rnobj.fdw
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN DATA WRAPPER fdw_fd_plain RENAME TO fdw_rnobj
+result: ok
+changes: 1 rows
+~ pg_foreign_data_wrapper  foreign-data wrapper fdw_fd_plain
+      fdwname: fdw_fd_plain → fdw_rnobj
+
+== rnobj.fdw/collision:fdw_rnobj=fdw
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN DATA WRAPPER fdw_fd_plain RENAME TO fdw_fd_plain
+result: ERROR 42710
+site: report_name_conflict (alter.c)
+message: foreign-data wrapper "fdw_fd_plain" already exists
+changes: none
+
+== rnobj.fdw/long:fdw_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN DATA WRAPPER fdw_fd_plain RENAME TO fdw_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "fdw_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "fdw_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 1 rows
+~ pg_foreign_data_wrapper  foreign-data wrapper fdw_fd_plain
+      fdwname: fdw_fd_plain → fdw_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.fdw/long:fdw_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE FOREIGN DATA WRAPPER fdw_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1
+   ALTER FOREIGN DATA WRAPPER fdw_fd_plain RENAME TO fdw_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: report_name_conflict (alter.c)
+message: foreign-data wrapper "fdw_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists
+notice: 42622 identifier "fdw_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "fdw_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.fdw/missing:fdw_fd_plain
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN DATA WRAPPER missing RENAME TO fdw_rnobj
+result: ERROR 42704
+site: get_foreign_data_wrapper_oid (foreign.c)
+message: foreign-data wrapper "missing" does not exist
+changes: none
+
+== rnobj.function
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(integer) RENAME TO f_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  function fn.f_plain(integer) → schema fn (n)
+      object: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+~ pg_proc  function fn.f_plain(integer)
+      proname: f_plain → f_rnobj
+
+== rnobj.function.argument_type_missing
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(ty.no_such_type) RENAME TO f_rnobj
+result: ERROR 42704
+site: LookupTypeNameOid (parse_type.c)
+message: type "ty.no_such_type" does not exist
+changes: none
+
+== rnobj.function.argument_type_reference
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(rel.t_plain.a%TYPE) RENAME TO f_rnobj
+result: ok
+notice: 00000 type reference rel.t_plain.a%TYPE converted to integer
+  site: LookupTypeNameExtended (parse_type.c)
+changes: 2 rows
+≈ pg_depend  function fn.f_plain(integer) → schema fn (n)
+      object: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+~ pg_proc  function fn.f_plain(integer)
+      proname: f_plain → f_rnobj
+
+== rnobj.function.argument_type_reference_column_missing
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(rel.t_plain.no_such_column%TYPE) RENAME TO f_rnobj
+result: ERROR 42703
+site: LookupTypeNameExtended (parse_type.c)
+message: column "no_such_column" of relation "t_plain" does not exist
+changes: none
+
+== rnobj.function.argument_type_reference_cross_database
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(ddl_other_db.rel.t_plain.a%TYPE) RENAME TO f_rnobj
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.t_plain"
+changes: none
+
+== rnobj.function.argument_type_reference_relation_missing
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(t_rnobj_missing.a%TYPE) RENAME TO f_rnobj
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "t_rnobj_missing" does not exist
+changes: none
+
+== rnobj.function.argument_type_reference_relation_missing_qualified
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(rel.t_rnobj_missing.a%TYPE) RENAME TO f_rnobj
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.t_rnobj_missing" does not exist
+changes: none
+
+== rnobj.function.argument_type_reference_too_many_names
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(a.b.c.d.e%TYPE) RENAME TO f_rnobj
+result: ERROR 42601
+site: LookupTypeNameExtended (parse_type.c)
+message: improper %TYPE reference (too many dotted names): a.b.c.d.e
+changes: none
+
+== rnobj.function.argument_typmod_expression
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(numeric(1 + 1)) RENAME TO f_rnobj
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifiers must be simple constants or identifiers
+changes: none
+
+== rnobj.function.argument_typmod_not_allowed
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(int4(1)) RENAME TO f_rnobj
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifier is not allowed for type "int4"
+changes: none
+
+== rnobj.function.argument_typmod_shell
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(ty.ty_shell(1)) RENAME TO f_rnobj
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifier cannot be specified for shell type "ty.ty_shell"
+changes: none
+
+== rnobj.function.no_arguments
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain RENAME TO f_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  function fn.f_plain(integer) → schema fn (n)
+      object: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+~ pg_proc  function fn.f_plain(integer)
+      proname: f_plain → f_rnobj
+
+== rnobj.function.no_arguments_missing
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_rnobj_missing RENAME TO f_rnobj
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a function named "fn.f_rnobj_missing"
+changes: none
+
+== rnobj.function.not_unique
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_ex_ambiguous RENAME TO f_rnobj
+result: ERROR 42725
+site: LookupFuncWithArgs (parse_func.c)
+message: function name "fn.f_ex_ambiguous" is not unique
+hint: Specify the argument list to select the function unambiguously.
+changes: none
+
+== rnobj.function.too_many_arguments
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) RENAME TO f_rnobj
+result: ERROR 54023
+site: LookupFuncWithArgs (parse_func.c)
+message: functions cannot have more than 100 arguments
+changes: none
+
+== rnobj.function/collision:f_rnobj=aggregate
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(integer) RENAME TO agg_plain
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function agg_plain(integer) already exists in schema "fn"
+changes: none
+
+== rnobj.function/collision:f_rnobj=function
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(integer) RENAME TO f_plain
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function f_plain(integer) already exists in schema "fn"
+changes: none
+
+== rnobj.function/collision:f_rnobj=procedure
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(integer) RENAME TO p_plain
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function p_plain(integer) already exists in schema "fn"
+changes: none
+
+== rnobj.function/dependent:fn.f_plain:default
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE fn.dep_table (c text DEFAULT fn.f_plain(NULL::integer)::text)
+   ALTER FUNCTION fn.f_plain(integer) RENAME TO f_rnobj
+result: ok
+changes: 4 rows
+≈ pg_attrdef  default value for fn.dep_table.c
+      adbin refs: collation pg_catalog."default"; function fn.f_plain(integer); type integer; type pg_catalog.text → collation pg_catalog."default"; function fn.f_rnobj(integer); type integer; type pg_catalog.text
+      adbin_text: (fn.f_plain(NULL::integer))::text → (fn.f_rnobj(NULL::integer))::text
+≈ pg_depend  default value for fn.dep_table.c → function fn.f_plain(integer) (n)
+      referenced: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+≈ pg_depend  function fn.f_plain(integer) → schema fn (n)
+      object: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+~ pg_proc  function fn.f_plain(integer)
+      proname: f_plain → f_rnobj
+
+== rnobj.function/dependent:fn.f_plain:policy
+-- 12 13 14 15 16 17 18
+   setup: CREATE POLICY dep_policy ON rel.t_plain USING (fn.f_plain(NULL::integer) IS NOT NULL)
+   ALTER FUNCTION fn.f_plain(integer) RENAME TO f_rnobj
+result: ok
+changes: 4 rows
+≈ pg_depend  function fn.f_plain(integer) → schema fn (n)
+      object: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+≈ pg_depend  policy dep_policy on rel.t_plain → function fn.f_plain(integer) (n)
+      referenced: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+≈ pg_policy  policy dep_policy on rel.t_plain
+      polqual refs: function fn.f_plain(integer); type integer → function fn.f_rnobj(integer); type integer
+      polqual_text: (fn.f_plain(NULL::integer) IS NOT NULL) → (fn.f_rnobj(NULL::integer) IS NOT NULL)
+~ pg_proc  function fn.f_plain(integer)
+      proname: f_plain → f_rnobj
+
+== rnobj.function/dependent:fn.f_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW fn.dep_view AS SELECT fn.f_plain(NULL::integer) AS c
+   ALTER FUNCTION fn.f_plain(integer) RENAME TO f_rnobj
+result: ok
+changes: 4 rows
+≈ pg_depend  function fn.f_plain(integer) → schema fn (n)
+      object: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+≈ pg_depend  rule "_RETURN" on fn.dep_view → function fn.f_plain(integer) (n)
+      referenced: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+~ pg_proc  function fn.f_plain(integer)
+      proname: f_plain → f_rnobj
+≈ pg_rewrite  rule "_RETURN" on fn.dep_view
+      ev_action refs: function fn.f_plain(integer); type integer → function fn.f_rnobj(integer); type integer
+      ruledef_text: CREATE RULE "_RETURN" AS
+            ON SELECT TO fn.dep_view DO INSTEAD  SELECT fn.f_plain(NULL::integer) AS c; → CREATE RULE "_RETURN" AS
+            ON SELECT TO fn.dep_view DO INSTEAD  SELECT fn.f_rnobj(NULL::integer) AS c;
+
+== rnobj.function/kind:fn.f_plain=fn.agg_plain
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.agg_plain(integer) RENAME TO f_rnobj
+result: ok
+changes: 3 rows
+≈ pg_aggregate  aggregate fn.agg_plain(integer)
+      aggfnoid: aggregate fn.agg_plain(integer) → aggregate fn.f_rnobj(integer)
+≈ pg_depend  aggregate fn.agg_plain(integer) → schema fn (n)
+      object: aggregate fn.agg_plain(integer) → aggregate fn.f_rnobj(integer)
+~ pg_proc  aggregate fn.agg_plain(integer)
+      proname: agg_plain → f_rnobj
+
+== rnobj.function/kind:fn.f_plain=fn.p_plain
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.p_plain(integer) RENAME TO f_rnobj
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.p_plain(integer) is not a function
+changes: none
+
+== rnobj.function/kind:fn.f_plain=fn.w_plain
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.w_plain() RENAME TO f_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  function fn.w_plain() → schema fn (n)
+      object: function fn.w_plain() → function fn.f_rnobj()
+~ pg_proc  function fn.w_plain()
+      proname: w_plain → f_rnobj
+
+== rnobj.function/long:f_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(integer) RENAME TO f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
+≈ pg_depend  function fn.f_plain(integer) → schema fn (n)
+      object: function fn.f_plain(integer) → function fn.f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+~ pg_proc  function fn.f_plain(integer)
+      proname: f_plain → f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.function/long:f_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1(x integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+   ALTER FUNCTION fn.f_plain(integer) RENAME TO f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) already exists in schema "fn"
+notice: 42622 identifier "f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.function/missing:fn.f_plain
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.missing(integer) RENAME TO f_rnobj
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: function fn.missing(integer) does not exist
+changes: none
+
+== rnobj.function/system:fn.f_plain=pg_catalog.now()
+-- 12 13 14
+   ALTER FUNCTION pg_catalog.now() RENAME TO f_rnobj
+result: ok
+changes: 3 rows
+≈ pg_depend  ∅ → function pg_catalog.now() (p)
+      referenced: function pg_catalog.now() → function pg_catalog.f_rnobj()
+≈ pg_description  function pg_catalog.now()
+      object: function pg_catalog.now() → function pg_catalog.f_rnobj()
+~ pg_proc  function pg_catalog.now()
+      proname: now → f_rnobj
+-- 15 16 17 18
+   ALTER FUNCTION pg_catalog.now() RENAME TO f_rnobj
+result: ok
+changes: 2 rows
+≈ pg_description  function pg_catalog.now()
+      object: function pg_catalog.now() → function pg_catalog.f_rnobj()
+~ pg_proc  function pg_catalog.now()
+      proname: now → f_rnobj
+
+== rnobj.language
+-- 12 13 14 15 16 17 18
+   ALTER LANGUAGE lang_pm_plain RENAME TO lang_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  language lang_pm_plain → function pub.f_pm_handler() (n)
+      object: language lang_pm_plain → language lang_rnobj
+~ pg_language  language lang_pm_plain
+      lanname: lang_pm_plain → lang_rnobj
+
+== rnobj.language.procedural
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURAL LANGUAGE lang_pm_plain RENAME TO lang_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  language lang_pm_plain → function pub.f_pm_handler() (n)
+      object: language lang_pm_plain → language lang_rnobj
+~ pg_language  language lang_pm_plain
+      lanname: lang_pm_plain → lang_rnobj
+
+== rnobj.language/collision:lang_rnobj=language
+-- 12 13 14 15 16 17 18
+   ALTER LANGUAGE lang_pm_plain RENAME TO lang_pm_taken
+result: ERROR 42710
+site: report_name_conflict (alter.c)
+message: language "lang_pm_taken" already exists
+changes: none
+
+== rnobj.language/long:lang_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER LANGUAGE lang_pm_plain RENAME TO lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
+≈ pg_depend  language lang_pm_plain → function pub.f_pm_handler() (n)
+      object: language lang_pm_plain → language lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+~ pg_language  language lang_pm_plain
+      lanname: lang_pm_plain → lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.language/long:lang_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE LANGUAGE lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 HANDLER pub.f_pm_handler
+   ALTER LANGUAGE lang_pm_plain RENAME TO lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: report_name_conflict (alter.c)
+message: language "lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists
+notice: 42622 identifier "lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "lang_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.language/missing:lang_pm_plain
+-- 12 13 14 15 16 17 18
+   ALTER LANGUAGE missing RENAME TO lang_rnobj
+result: ERROR 42704
+site: get_language_oid (proclang.c)
+message: language "missing" does not exist
+changes: none
+
+== rnobj.opclass
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS op.opc_plain USING btree RENAME TO opc_rnobj
+result: ok
+changes: 9 rows
+≈ pg_depend  function of access method function 1 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opc_rnobj USING btree
+≈ pg_depend  operator class op.opc_plain USING btree → operator family op.opf_opc_plain USING btree (a)
+      object: operator class op.opc_plain USING btree → operator class op.opc_rnobj USING btree
+≈ pg_depend  operator class op.opc_plain USING btree → schema op (n)
+      object: operator class op.opc_plain USING btree → operator class op.opc_rnobj USING btree
+≈ pg_depend  operator of access method operator 1 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opc_rnobj USING btree
+≈ pg_depend  operator of access method operator 2 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opc_rnobj USING btree
+≈ pg_depend  operator of access method operator 3 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opc_rnobj USING btree
+≈ pg_depend  operator of access method operator 4 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opc_rnobj USING btree
+≈ pg_depend  operator of access method operator 5 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opc_rnobj USING btree
+~ pg_opclass  operator class op.opc_plain USING btree
+      opcname: opc_plain → opc_rnobj
+
+== rnobj.opclass.access_method_missing
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS op.opc_plain USING am_rnobj_missing RENAME TO opc_rnobj
+result: ERROR 42704
+site: get_am_type_oid (amcmds.c)
+message: access method "am_rnobj_missing" does not exist
+changes: none
+
+== rnobj.opclass.missing
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS op.opc_rnobj_missing USING btree RENAME TO opc_rnobj
+result: ERROR 42704
+site: OpClassCacheLookup (opclasscmds.c)
+message: operator class "op.opc_rnobj_missing" does not exist for access method "btree"
+changes: none
+
+== rnobj.opclass.other_access_method
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS op.opc_plain USING hash RENAME TO opc_rnobj
+result: ERROR 42704
+site: OpClassCacheLookup (opclasscmds.c)
+message: operator class "op.opc_plain" does not exist for access method "hash"
+changes: none
+
+== rnobj.opclass/collision:opc_rnobj=opclass
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS op.opc_plain USING btree RENAME TO opc_plain
+result: ERROR 42710
+site: IsThereOpClassInNamespace (opclasscmds.c)
+message: operator class "opc_plain" for access method "btree" already exists in schema "op"
+changes: none
+
+== rnobj.opclass/collision:opc_rnobj=opfamily
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS op.opc_plain USING btree RENAME TO opf_copc
+result: ok
+changes: 9 rows
+≈ pg_depend  function of access method function 1 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opf_copc USING btree
+≈ pg_depend  operator class op.opc_plain USING btree → operator family op.opf_opc_plain USING btree (a)
+      object: operator class op.opc_plain USING btree → operator class op.opf_copc USING btree
+≈ pg_depend  operator class op.opc_plain USING btree → schema op (n)
+      object: operator class op.opc_plain USING btree → operator class op.opf_copc USING btree
+≈ pg_depend  operator of access method operator 1 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opf_copc USING btree
+≈ pg_depend  operator of access method operator 2 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opf_copc USING btree
+≈ pg_depend  operator of access method operator 3 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opf_copc USING btree
+≈ pg_depend  operator of access method operator 4 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opf_copc USING btree
+≈ pg_depend  operator of access method operator 5 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opf_copc USING btree
+~ pg_opclass  operator class op.opc_plain USING btree
+      opcname: opc_plain → opf_copc
+
+== rnobj.opclass/long:opc_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS op.opc_plain USING btree RENAME TO opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 9 rows
+≈ pg_depend  function of access method function 1 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+≈ pg_depend  operator class op.opc_plain USING btree → operator family op.opf_opc_plain USING btree (a)
+      object: operator class op.opc_plain USING btree → operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+≈ pg_depend  operator class op.opc_plain USING btree → schema op (n)
+      object: operator class op.opc_plain USING btree → operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+≈ pg_depend  operator of access method operator 1 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+≈ pg_depend  operator of access method operator 2 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+≈ pg_depend  operator of access method operator 3 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+≈ pg_depend  operator of access method operator 4 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+≈ pg_depend  operator of access method operator 5 (integer, integer) of op.opf_opc_plain USING btree → operator class op.opc_plain USING btree (i)
+      referenced: operator class op.opc_plain USING btree → operator class op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+~ pg_opclass  operator class op.opc_plain USING btree
+      opcname: opc_plain → opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.opclass/long:opc_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE OPERATOR CLASS op.opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 FOR TYPE integer USING btree AS OPERATOR 1 <
+   ALTER OPERATOR CLASS op.opc_plain USING btree RENAME TO opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: IsThereOpClassInNamespace (opclasscmds.c)
+message: operator class "opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" for access method "btree" already exists in schema "op"
+notice: 42622 identifier "opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "opc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.opclass/missing:op
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS missing.opc_plain USING btree RENAME TO opc_rnobj
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "missing" does not exist
+changes: none
+
+== rnobj.opclass/system:op=pg_catalog
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS pg_catalog.opc_plain USING btree RENAME TO opc_rnobj
+result: ERROR 42704
+site: OpClassCacheLookup (opclasscmds.c)
+message: operator class "pg_catalog.opc_plain" does not exist for access method "btree"
+changes: none
+
+== rnobj.opclass/system:op=public
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS public.opc_plain USING btree RENAME TO opc_rnobj
+result: ERROR 42704
+site: OpClassCacheLookup (opclasscmds.c)
+message: operator class "public.opc_plain" does not exist for access method "btree"
+changes: none
+
+== rnobj.opfamily
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR FAMILY op.opf_plain USING btree RENAME TO opf_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  operator family op.opf_plain USING btree → schema op (n)
+      object: operator family op.opf_plain USING btree → operator family op.opf_rnobj USING btree
+~ pg_opfamily  operator family op.opf_plain USING btree
+      opfname: opf_plain → opf_rnobj
+
+== rnobj.opfamily.missing
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR FAMILY op.opf_rnobj_missing USING btree RENAME TO opf_rnobj
+result: ERROR 42704
+site: OpFamilyCacheLookup (opclasscmds.c)
+message: operator family "op.opf_rnobj_missing" does not exist for access method "btree"
+changes: none
+
+== rnobj.opfamily.table_access_method
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR FAMILY op.opf_plain USING heap RENAME TO opf_rnobj
+result: ERROR 55000
+site: get_am_type_oid (amcmds.c)
+message: access method "heap" is not of type INDEX
+changes: none
+
+== rnobj.opfamily/collision:opf_rnobj=opclass
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR FAMILY op.opf_plain USING btree RENAME TO opc_plain
+result: ok
+changes: 2 rows
+≈ pg_depend  operator family op.opf_plain USING btree → schema op (n)
+      object: operator family op.opf_plain USING btree → operator family op.opc_plain USING btree
+~ pg_opfamily  operator family op.opf_plain USING btree
+      opfname: opf_plain → opc_plain
+
+== rnobj.opfamily/collision:opf_rnobj=opfamily
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR FAMILY op.opf_plain USING btree RENAME TO opf_plain
+result: ERROR 42710
+site: IsThereOpFamilyInNamespace (opclasscmds.c)
+message: operator family "opf_plain" for access method "btree" already exists in schema "op"
+changes: none
+
+== rnobj.opfamily/long:opf_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR FAMILY op.opf_plain USING btree RENAME TO opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
+≈ pg_depend  operator family op.opf_plain USING btree → schema op (n)
+      object: operator family op.opf_plain USING btree → operator family op.opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+~ pg_opfamily  operator family op.opf_plain USING btree
+      opfname: opf_plain → opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.opfamily/long:opf_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE OPERATOR FAMILY op.opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 USING btree
+   ALTER OPERATOR FAMILY op.opf_plain USING btree RENAME TO opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: IsThereOpFamilyInNamespace (opclasscmds.c)
+message: operator family "opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" for access method "btree" already exists in schema "op"
+notice: 42622 identifier "opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "opf_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.opfamily/missing:op
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR FAMILY missing.opf_plain USING btree RENAME TO opf_rnobj
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "missing" does not exist
+changes: none
+
+== rnobj.opfamily/system:op=pg_catalog
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR FAMILY pg_catalog.opf_plain USING btree RENAME TO opf_rnobj
+result: ERROR 42704
+site: OpFamilyCacheLookup (opclasscmds.c)
+message: operator family "pg_catalog.opf_plain" does not exist for access method "btree"
+changes: none
+
+== rnobj.opfamily/system:op=public
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR FAMILY public.opf_plain USING btree RENAME TO opf_rnobj
+result: ERROR 42704
+site: OpFamilyCacheLookup (opclasscmds.c)
+message: operator family "public.opf_plain" does not exist for access method "btree"
+changes: none
+
+== rnobj.procedure
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.p_plain(integer) RENAME TO p_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  procedure fn.p_plain(integer) → schema fn (n)
+      object: procedure fn.p_plain(integer) → procedure fn.p_rnobj(integer)
+~ pg_proc  procedure fn.p_plain(integer)
+      proname: p_plain → p_rnobj
+
+== rnobj.procedure.no_arguments
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.p_plain RENAME TO p_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  procedure fn.p_plain(integer) → schema fn (n)
+      object: procedure fn.p_plain(integer) → procedure fn.p_rnobj(integer)
+~ pg_proc  procedure fn.p_plain(integer)
+      proname: p_plain → p_rnobj
+
+== rnobj.procedure.no_arguments_missing
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.p_rnobj_missing RENAME TO p_rnobj
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a procedure named "fn.p_rnobj_missing"
+changes: none
+
+== rnobj.procedure.not_unique
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.p_ex_ambiguous RENAME TO p_rnobj
+result: ERROR 42725
+site: LookupFuncWithArgs (parse_func.c)
+message: procedure name "fn.p_ex_ambiguous" is not unique
+hint: Specify the argument list to select the procedure unambiguously.
+changes: none
+
+== rnobj.procedure.too_many_arguments
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.p_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) RENAME TO p_rnobj
+result: ERROR 54023
+site: LookupFuncWithArgs (parse_func.c)
+message: procedures cannot have more than 100 arguments
+changes: none
+
+== rnobj.procedure/collision:p_rnobj=aggregate
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.p_plain(integer) RENAME TO agg_plain
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function agg_plain(integer) already exists in schema "fn"
+changes: none
+
+== rnobj.procedure/collision:p_rnobj=function
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.p_plain(integer) RENAME TO f_plain
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function f_plain(integer) already exists in schema "fn"
+changes: none
+
+== rnobj.procedure/collision:p_rnobj=procedure
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.p_plain(integer) RENAME TO p_plain
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function p_plain(integer) already exists in schema "fn"
+changes: none
+
+== rnobj.procedure/kind:fn.p_plain=fn.agg_plain
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.agg_plain(integer) RENAME TO p_rnobj
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.agg_plain(integer) is not a procedure
+changes: none
+
+== rnobj.procedure/kind:fn.p_plain=fn.f_plain
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.f_plain(integer) RENAME TO p_rnobj
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.f_plain(integer) is not a procedure
+changes: none
+
+== rnobj.procedure/kind:fn.p_plain=fn.w_plain
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.w_plain() RENAME TO p_rnobj
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.w_plain() is not a procedure
+changes: none
+
+== rnobj.procedure/long:p_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.p_plain(integer) RENAME TO p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
+≈ pg_depend  procedure fn.p_plain(integer) → schema fn (n)
+      object: procedure fn.p_plain(integer) → procedure fn.p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+~ pg_proc  procedure fn.p_plain(integer)
+      proname: p_plain → p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.procedure/long:p_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1(x integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+   ALTER PROCEDURE fn.p_plain(integer) RENAME TO p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) already exists in schema "fn"
+notice: 42622 identifier "p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "p_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.procedure/missing:fn.p_plain
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.missing(integer) RENAME TO p_rnobj
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: procedure fn.missing(integer) does not exist
+changes: none
+
+== rnobj.procedure/system:fn.p_plain=pg_catalog.now()
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE pg_catalog.now() RENAME TO p_rnobj
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: pg_catalog.now() is not a procedure
+changes: none
+
+== rnobj.publication
+-- 12 13 14 15 16 17 18
+   ALTER PUBLICATION pub_pm_plain RENAME TO pub_rnobj
+result: ok
+changes: 1 rows
+~ pg_publication  publication pub_pm_plain
+      pubname: pub_pm_plain → pub_rnobj
+
+== rnobj.publication/collision:pub_rnobj=publication
+-- 12 13 14 15 16 17 18
+   ALTER PUBLICATION pub_pm_plain RENAME TO pub_pm_taken
+result: ERROR 42710
+site: report_name_conflict (alter.c)
+message: publication "pub_pm_taken" already exists
+changes: none
+
+== rnobj.publication/long:pub_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER PUBLICATION pub_pm_plain RENAME TO pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 1 rows
+~ pg_publication  publication pub_pm_plain
+      pubname: pub_pm_plain → pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.publication/long:pub_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE PUBLICATION pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1
+   ALTER PUBLICATION pub_pm_plain RENAME TO pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: report_name_conflict (alter.c)
+message: publication "pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists
+notice: 42622 identifier "pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "pub_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.publication/missing:pub_pm_plain
+-- 12 13 14 15
+   ALTER PUBLICATION missing RENAME TO pub_rnobj
+result: ERROR 42704
+site: get_publication_oid (pg_publication.c)
+message: publication "missing" does not exist
+changes: none
+-- 16 17 18
+   ALTER PUBLICATION missing RENAME TO pub_rnobj
+result: ERROR 42704
+site: get_publication_oid (lsyscache.c)
+message: publication "missing" does not exist
+changes: none
+
+== rnobj.routine
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.f_plain(integer) RENAME TO f_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  function fn.f_plain(integer) → schema fn (n)
+      object: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+~ pg_proc  function fn.f_plain(integer)
+      proname: f_plain → f_rnobj
+
+== rnobj.routine.no_arguments
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.p_plain RENAME TO p_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  procedure fn.p_plain(integer) → schema fn (n)
+      object: procedure fn.p_plain(integer) → procedure fn.p_rnobj(integer)
+~ pg_proc  procedure fn.p_plain(integer)
+      proname: p_plain → p_rnobj
+
+== rnobj.routine.not_unique
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.f_ex_ambiguous RENAME TO f_rnobj
+result: ERROR 42725
+site: LookupFuncWithArgs (parse_func.c)
+message: routine name "fn.f_ex_ambiguous" is not unique
+hint: Specify the argument list to select the routine unambiguously.
+changes: none
+
+== rnobj.routine/collision:f_rnobj=aggregate
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.f_plain(integer) RENAME TO agg_plain
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function agg_plain(integer) already exists in schema "fn"
+changes: none
+
+== rnobj.routine/collision:f_rnobj=function
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.f_plain(integer) RENAME TO f_plain
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function f_plain(integer) already exists in schema "fn"
+changes: none
+
+== rnobj.routine/collision:f_rnobj=procedure
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.f_plain(integer) RENAME TO p_plain
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function p_plain(integer) already exists in schema "fn"
+changes: none
+
+== rnobj.routine/dependent:fn.f_plain:default
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE fn.dep_table (c text DEFAULT fn.f_plain(NULL::integer)::text)
+   ALTER ROUTINE fn.f_plain(integer) RENAME TO f_rnobj
+result: ok
+changes: 4 rows
+≈ pg_attrdef  default value for fn.dep_table.c
+      adbin refs: collation pg_catalog."default"; function fn.f_plain(integer); type integer; type pg_catalog.text → collation pg_catalog."default"; function fn.f_rnobj(integer); type integer; type pg_catalog.text
+      adbin_text: (fn.f_plain(NULL::integer))::text → (fn.f_rnobj(NULL::integer))::text
+≈ pg_depend  default value for fn.dep_table.c → function fn.f_plain(integer) (n)
+      referenced: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+≈ pg_depend  function fn.f_plain(integer) → schema fn (n)
+      object: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+~ pg_proc  function fn.f_plain(integer)
+      proname: f_plain → f_rnobj
+
+== rnobj.routine/dependent:fn.f_plain:policy
+-- 12 13 14 15 16 17 18
+   setup: CREATE POLICY dep_policy ON rel.t_plain USING (fn.f_plain(NULL::integer) IS NOT NULL)
+   ALTER ROUTINE fn.f_plain(integer) RENAME TO f_rnobj
+result: ok
+changes: 4 rows
+≈ pg_depend  function fn.f_plain(integer) → schema fn (n)
+      object: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+≈ pg_depend  policy dep_policy on rel.t_plain → function fn.f_plain(integer) (n)
+      referenced: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+≈ pg_policy  policy dep_policy on rel.t_plain
+      polqual refs: function fn.f_plain(integer); type integer → function fn.f_rnobj(integer); type integer
+      polqual_text: (fn.f_plain(NULL::integer) IS NOT NULL) → (fn.f_rnobj(NULL::integer) IS NOT NULL)
+~ pg_proc  function fn.f_plain(integer)
+      proname: f_plain → f_rnobj
+
+== rnobj.routine/dependent:fn.f_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW fn.dep_view AS SELECT fn.f_plain(NULL::integer) AS c
+   ALTER ROUTINE fn.f_plain(integer) RENAME TO f_rnobj
+result: ok
+changes: 4 rows
+≈ pg_depend  function fn.f_plain(integer) → schema fn (n)
+      object: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+≈ pg_depend  rule "_RETURN" on fn.dep_view → function fn.f_plain(integer) (n)
+      referenced: function fn.f_plain(integer) → function fn.f_rnobj(integer)
+~ pg_proc  function fn.f_plain(integer)
+      proname: f_plain → f_rnobj
+≈ pg_rewrite  rule "_RETURN" on fn.dep_view
+      ev_action refs: function fn.f_plain(integer); type integer → function fn.f_rnobj(integer); type integer
+      ruledef_text: CREATE RULE "_RETURN" AS
+            ON SELECT TO fn.dep_view DO INSTEAD  SELECT fn.f_plain(NULL::integer) AS c; → CREATE RULE "_RETURN" AS
+            ON SELECT TO fn.dep_view DO INSTEAD  SELECT fn.f_rnobj(NULL::integer) AS c;
+
+== rnobj.routine/kind:fn.f_plain=fn.agg_plain
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.agg_plain(integer) RENAME TO f_rnobj
+result: ok
+changes: 3 rows
+≈ pg_aggregate  aggregate fn.agg_plain(integer)
+      aggfnoid: aggregate fn.agg_plain(integer) → aggregate fn.f_rnobj(integer)
+≈ pg_depend  aggregate fn.agg_plain(integer) → schema fn (n)
+      object: aggregate fn.agg_plain(integer) → aggregate fn.f_rnobj(integer)
+~ pg_proc  aggregate fn.agg_plain(integer)
+      proname: agg_plain → f_rnobj
+
+== rnobj.routine/kind:fn.f_plain=fn.p_plain
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.p_plain(integer) RENAME TO f_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  procedure fn.p_plain(integer) → schema fn (n)
+      object: procedure fn.p_plain(integer) → procedure fn.f_rnobj(integer)
+~ pg_proc  procedure fn.p_plain(integer)
+      proname: p_plain → f_rnobj
+
+== rnobj.routine/kind:fn.f_plain=fn.w_plain
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.w_plain() RENAME TO f_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  function fn.w_plain() → schema fn (n)
+      object: function fn.w_plain() → function fn.f_rnobj()
+~ pg_proc  function fn.w_plain()
+      proname: w_plain → f_rnobj
+
+== rnobj.routine/long:f_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.f_plain(integer) RENAME TO f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
+≈ pg_depend  function fn.f_plain(integer) → schema fn (n)
+      object: function fn.f_plain(integer) → function fn.f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+~ pg_proc  function fn.f_plain(integer)
+      proname: f_plain → f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.routine/long:f_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1(x integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+   ALTER ROUTINE fn.f_plain(integer) RENAME TO f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42723
+site: IsThereFunctionInNamespace (functioncmds.c)
+message: function f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) already exists in schema "fn"
+notice: 42622 identifier "f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "f_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.routine/missing:fn.f_plain
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.missing(integer) RENAME TO f_rnobj
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: function fn.missing(integer) does not exist
+changes: none
+
+== rnobj.routine/system:fn.f_plain=pg_catalog.now()
+-- 12 13 14
+   ALTER ROUTINE pg_catalog.now() RENAME TO f_rnobj
+result: ok
+changes: 3 rows
+≈ pg_depend  ∅ → function pg_catalog.now() (p)
+      referenced: function pg_catalog.now() → function pg_catalog.f_rnobj()
+≈ pg_description  function pg_catalog.now()
+      object: function pg_catalog.now() → function pg_catalog.f_rnobj()
+~ pg_proc  function pg_catalog.now()
+      proname: now → f_rnobj
+-- 15 16 17 18
+   ALTER ROUTINE pg_catalog.now() RENAME TO f_rnobj
+result: ok
+changes: 2 rows
+≈ pg_description  function pg_catalog.now()
+      object: function pg_catalog.now() → function pg_catalog.f_rnobj()
+~ pg_proc  function pg_catalog.now()
+      proname: now → f_rnobj
+
+== rnobj.server
+-- 12 13 14 15 16 17 18
+   ALTER SERVER srv_fd_plain RENAME TO srv_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  server srv_fd_plain → foreign-data wrapper fdw_fd_base (n)
+      object: server srv_fd_plain → server srv_rnobj
+~ pg_foreign_server  server srv_fd_plain
+      srvname: srv_fd_plain → srv_rnobj
+
+== rnobj.server/collision:srv_rnobj=server
+-- 12 13 14 15 16 17 18
+   ALTER SERVER srv_fd_plain RENAME TO srv_fd_plain
+result: ERROR 42710
+site: report_name_conflict (alter.c)
+message: server "srv_fd_plain" already exists
+changes: none
+
+== rnobj.server/long:srv_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER SERVER srv_fd_plain RENAME TO srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
+≈ pg_depend  server srv_fd_plain → foreign-data wrapper fdw_fd_base (n)
+      object: server srv_fd_plain → server srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+~ pg_foreign_server  server srv_fd_plain
+      srvname: srv_fd_plain → srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.server/long:srv_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE SERVER srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 FOREIGN DATA WRAPPER fdw_fd_base
+   ALTER SERVER srv_fd_plain RENAME TO srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: report_name_conflict (alter.c)
+message: server "srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists
+notice: 42622 identifier "srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "srv_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.server/missing:srv_fd_plain
+-- 12 13 14 15 16 17 18
+   ALTER SERVER missing RENAME TO srv_rnobj
+result: ERROR 42704
+site: get_foreign_server_oid (foreign.c)
+message: server "missing" does not exist
+changes: none
+
+== rnobj.statistics
+-- 12 13
+   ALTER STATISTICS rel.st_vs_plain RENAME TO st_rnobj
+result: ok
+changes: 4 rows
+≈ pg_depend  statistics object rel.st_vs_plain → schema rel (n)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.a (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.b (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj
+~ pg_statistic_ext  statistics object rel.st_vs_plain
+      stxname: st_vs_plain → st_rnobj
+-- 14 15 16 17 18
+   ALTER STATISTICS rel.st_vs_plain RENAME TO st_rnobj
+result: ok
+changes: 4 rows
+≈ pg_depend  statistics object rel.st_vs_plain → schema rel (n)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.a (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.b (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj
+~ pg_statistic_ext  statistics object rel.st_vs_plain
+      stxexprs_text: CREATE STATISTICS rel.st_vs_plain ON a, b FROM rel.t_vs_stats → CREATE STATISTICS rel.st_rnobj ON a, b FROM rel.t_vs_stats
+      stxname: st_vs_plain → st_rnobj
+
+== rnobj.statistics/collision:st_rnobj=own
+-- 12 13 14 15 16 17 18
+   ALTER STATISTICS rel.st_vs_plain RENAME TO st_vs_plain
+result: ERROR 42710
+site: report_namespace_conflict (alter.c)
+message: statistics object "st_vs_plain" already exists in schema "rel"
+changes: none
+
+== rnobj.statistics/collision:st_rnobj=table
+-- 12 13
+   ALTER STATISTICS rel.st_vs_plain RENAME TO t_plain
+result: ok
+changes: 4 rows
+≈ pg_depend  statistics object rel.st_vs_plain → schema rel (n)
+      object: statistics object rel.st_vs_plain → statistics object rel.t_plain
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.a (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.t_plain
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.b (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.t_plain
+~ pg_statistic_ext  statistics object rel.st_vs_plain
+      stxname: st_vs_plain → t_plain
+-- 14 15 16 17 18
+   ALTER STATISTICS rel.st_vs_plain RENAME TO t_plain
+result: ok
+changes: 4 rows
+≈ pg_depend  statistics object rel.st_vs_plain → schema rel (n)
+      object: statistics object rel.st_vs_plain → statistics object rel.t_plain
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.a (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.t_plain
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.b (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.t_plain
+~ pg_statistic_ext  statistics object rel.st_vs_plain
+      stxexprs_text: CREATE STATISTICS rel.st_vs_plain ON a, b FROM rel.t_vs_stats → CREATE STATISTICS rel.t_plain ON a, b FROM rel.t_vs_stats
+      stxname: st_vs_plain → t_plain
+
+== rnobj.statistics/long:st_rnobj
+-- 12 13
+   ALTER STATISTICS rel.st_vs_plain RENAME TO st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 4 rows
+≈ pg_depend  statistics object rel.st_vs_plain → schema rel (n)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.a (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.b (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+~ pg_statistic_ext  statistics object rel.st_vs_plain
+      stxname: st_vs_plain → st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+-- 14 15 16 17 18
+   ALTER STATISTICS rel.st_vs_plain RENAME TO st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 4 rows
+≈ pg_depend  statistics object rel.st_vs_plain → schema rel (n)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.a (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.b (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+~ pg_statistic_ext  statistics object rel.st_vs_plain
+      stxexprs_text: CREATE STATISTICS rel.st_vs_plain ON a, b FROM rel.t_vs_stats → CREATE STATISTICS rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON a, b FROM rel.t_vs_stats
+      stxname: st_vs_plain → st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.statistics/long:st_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE STATISTICS rel.st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 ON a, b FROM rel.t_vs_stats
+   ALTER STATISTICS rel.st_vs_plain RENAME TO st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: report_namespace_conflict (alter.c)
+message: statistics object "st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists in schema "rel"
+notice: 42622 identifier "st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "st_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.statistics/missing:rel.st_vs_plain
+-- 12 13 14 15 16 17 18
+   ALTER STATISTICS rel.missing RENAME TO st_rnobj
+result: ERROR 42704
+site: get_statistics_object_oid (namespace.c)
+message: statistics object "rel.missing" does not exist
+changes: none
+
+== rnobj.statistics/missing_schema:rel.st_vs_plain
+-- 12 13 14 15 16 17 18
+   ALTER STATISTICS no_such_schema.st_vs_plain RENAME TO st_rnobj
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== rnobj.statistics/nameres:rel.st_vs_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER STATISTICS ddl_other_db.rel.st_vs_plain RENAME TO st_rnobj
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.rel.st_vs_plain
+changes: none
+
+== rnobj.statistics/nameres:rel.st_vs_plain=found
+-- 12 13
+   setup: SET search_path = rel
+   ALTER STATISTICS st_vs_plain RENAME TO st_rnobj
+result: ok
+changes: 4 rows
+≈ pg_depend  statistics object rel.st_vs_plain → schema rel (n)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.a (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.b (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj
+~ pg_statistic_ext  statistics object rel.st_vs_plain
+      stxname: st_vs_plain → st_rnobj
+-- 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER STATISTICS st_vs_plain RENAME TO st_rnobj
+result: ok
+changes: 4 rows
+≈ pg_depend  statistics object rel.st_vs_plain → schema rel (n)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.a (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj
+≈ pg_depend  statistics object rel.st_vs_plain → table column rel.t_vs_stats.b (a)
+      object: statistics object rel.st_vs_plain → statistics object rel.st_rnobj
+~ pg_statistic_ext  statistics object rel.st_vs_plain
+      stxexprs_text: CREATE STATISTICS rel.st_vs_plain ON a, b FROM rel.t_vs_stats → CREATE STATISTICS rel.st_rnobj ON a, b FROM rel.t_vs_stats
+      stxname: st_vs_plain → st_rnobj
+
+== rnobj.statistics/nameres:rel.st_vs_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER STATISTICS st_vs_plain RENAME TO st_rnobj
+result: ERROR 42704
+site: get_statistics_object_oid (namespace.c)
+message: statistics object "st_vs_plain" does not exist
+changes: none
+
+== rnobj.statistics/nameres:rel.st_vs_plain=shadowed
+-- 12 13
+   setup: SET search_path = shadow, rel
+   ALTER STATISTICS st_vs_plain RENAME TO st_rnobj
+result: ok
+changes: 4 rows
+≈ pg_depend  statistics object shadow.st_vs_plain → schema shadow (n)
+      object: statistics object shadow.st_vs_plain → statistics object shadow.st_rnobj
+≈ pg_depend  statistics object shadow.st_vs_plain → table column rel.t_vs_stats.a (a)
+      object: statistics object shadow.st_vs_plain → statistics object shadow.st_rnobj
+≈ pg_depend  statistics object shadow.st_vs_plain → table column rel.t_vs_stats.c (a)
+      object: statistics object shadow.st_vs_plain → statistics object shadow.st_rnobj
+~ pg_statistic_ext  statistics object shadow.st_vs_plain
+      stxname: st_vs_plain → st_rnobj
+-- 14 15 16 17 18
+   setup: SET search_path = shadow, rel
+   ALTER STATISTICS st_vs_plain RENAME TO st_rnobj
+result: ok
+changes: 4 rows
+≈ pg_depend  statistics object shadow.st_vs_plain → schema shadow (n)
+      object: statistics object shadow.st_vs_plain → statistics object shadow.st_rnobj
+≈ pg_depend  statistics object shadow.st_vs_plain → table column rel.t_vs_stats.a (a)
+      object: statistics object shadow.st_vs_plain → statistics object shadow.st_rnobj
+≈ pg_depend  statistics object shadow.st_vs_plain → table column rel.t_vs_stats.c (a)
+      object: statistics object shadow.st_vs_plain → statistics object shadow.st_rnobj
+~ pg_statistic_ext  statistics object shadow.st_vs_plain
+      stxexprs_text: CREATE STATISTICS shadow.st_vs_plain ON a, c FROM rel.t_vs_stats → CREATE STATISTICS shadow.st_rnobj ON a, c FROM rel.t_vs_stats
+      stxname: st_vs_plain → st_rnobj
+
+== rnobj.ts_config
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_plain RENAME TO tsc_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  text search configuration ts.tsc_plain → schema ts (n)
+      object: text search configuration ts.tsc_plain → text search configuration ts.tsc_rnobj
+~ pg_ts_config  text search configuration ts.tsc_plain
+      cfgname: tsc_plain → tsc_rnobj
+
+== rnobj.ts_config/collision:tsc_rnobj=ts_config
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_plain RENAME TO tsc_taken
+result: ERROR 42710
+site: report_namespace_conflict (alter.c)
+message: text search configuration "tsc_taken" already exists in schema "ts"
+changes: none
+
+== rnobj.ts_config/long:tsc_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_plain RENAME TO tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
+≈ pg_depend  text search configuration ts.tsc_plain → schema ts (n)
+      object: text search configuration ts.tsc_plain → text search configuration ts.tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+~ pg_ts_config  text search configuration ts.tsc_plain
+      cfgname: tsc_plain → tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.ts_config/long:tsc_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE TEXT SEARCH CONFIGURATION ts.tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (PARSER = pg_catalog."default")
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_plain RENAME TO tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: report_namespace_conflict (alter.c)
+message: text search configuration "tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists in schema "ts"
+notice: 42622 identifier "tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "tsc_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.ts_config/missing:ts.tsc_plain
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.missing RENAME TO tsc_rnobj
+result: ERROR 42704
+site: get_ts_config_oid (namespace.c)
+message: text search configuration "ts.missing" does not exist
+changes: none
+
+== rnobj.ts_config/missing_schema:ts.tsc_plain
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION no_such_schema.tsc_plain RENAME TO tsc_rnobj
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== rnobj.ts_config/nameres:ts.tsc_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ddl_other_db.ts.tsc_plain RENAME TO tsc_rnobj
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsc_plain
+changes: none
+
+== rnobj.ts_config/nameres:ts.tsc_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION tsc_plain RENAME TO tsc_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  text search configuration ts.tsc_plain → schema ts (n)
+      object: text search configuration ts.tsc_plain → text search configuration ts.tsc_rnobj
+~ pg_ts_config  text search configuration ts.tsc_plain
+      cfgname: tsc_plain → tsc_rnobj
+
+== rnobj.ts_config/nameres:ts.tsc_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH CONFIGURATION tsc_plain RENAME TO tsc_rnobj
+result: ERROR 42704
+site: get_ts_config_oid (namespace.c)
+message: text search configuration "tsc_plain" does not exist
+changes: none
+
+== rnobj.ts_dictionary
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ts.tsd_plain RENAME TO tsd_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  text search dictionary ts.tsd_plain → schema ts (n)
+      object: text search dictionary ts.tsd_plain → text search dictionary ts.tsd_rnobj
+~ pg_ts_dict  text search dictionary ts.tsd_plain
+      dictname: tsd_plain → tsd_rnobj
+
+== rnobj.ts_dictionary/collision:tsd_rnobj=ts_dictionary
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ts.tsd_plain RENAME TO tsd_taken
+result: ERROR 42710
+site: report_namespace_conflict (alter.c)
+message: text search dictionary "tsd_taken" already exists in schema "ts"
+changes: none
+
+== rnobj.ts_dictionary/long:tsd_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ts.tsd_plain RENAME TO tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
+≈ pg_depend  text search dictionary ts.tsd_plain → schema ts (n)
+      object: text search dictionary ts.tsd_plain → text search dictionary ts.tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+~ pg_ts_dict  text search dictionary ts.tsd_plain
+      dictname: tsd_plain → tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.ts_dictionary/long:tsd_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE TEXT SEARCH DICTIONARY ts.tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (TEMPLATE = pg_catalog.simple)
+   ALTER TEXT SEARCH DICTIONARY ts.tsd_plain RENAME TO tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: report_namespace_conflict (alter.c)
+message: text search dictionary "tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists in schema "ts"
+notice: 42622 identifier "tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "tsd_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.ts_dictionary/missing:ts.tsd_plain
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ts.missing RENAME TO tsd_rnobj
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "ts.missing" does not exist
+changes: none
+
+== rnobj.ts_dictionary/missing_schema:ts.tsd_plain
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY no_such_schema.tsd_plain RENAME TO tsd_rnobj
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== rnobj.ts_dictionary/nameres:ts.tsd_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH DICTIONARY ddl_other_db.ts.tsd_plain RENAME TO tsd_rnobj
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsd_plain
+changes: none
+
+== rnobj.ts_dictionary/nameres:ts.tsd_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH DICTIONARY tsd_plain RENAME TO tsd_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  text search dictionary ts.tsd_plain → schema ts (n)
+      object: text search dictionary ts.tsd_plain → text search dictionary ts.tsd_rnobj
+~ pg_ts_dict  text search dictionary ts.tsd_plain
+      dictname: tsd_plain → tsd_rnobj
+
+== rnobj.ts_dictionary/nameres:ts.tsd_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH DICTIONARY tsd_plain RENAME TO tsd_rnobj
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "tsd_plain" does not exist
+changes: none
+
+== rnobj.ts_parser
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH PARSER ts.tsp_plain RENAME TO tsp_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  text search parser ts.tsp_plain → schema ts (n)
+      object: text search parser ts.tsp_plain → text search parser ts.tsp_rnobj
+~ pg_ts_parser  text search parser ts.tsp_plain
+      prsname: tsp_plain → tsp_rnobj
+
+== rnobj.ts_parser/collision:tsp_rnobj=ts_parser
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH PARSER ts.tsp_plain RENAME TO tsp_taken
+result: ERROR 42710
+site: report_namespace_conflict (alter.c)
+message: text search parser "tsp_taken" already exists in schema "ts"
+changes: none
+
+== rnobj.ts_parser/long:tsp_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH PARSER ts.tsp_plain RENAME TO tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
+≈ pg_depend  text search parser ts.tsp_plain → schema ts (n)
+      object: text search parser ts.tsp_plain → text search parser ts.tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+~ pg_ts_parser  text search parser ts.tsp_plain
+      prsname: tsp_plain → tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.ts_parser/long:tsp_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE TEXT SEARCH PARSER ts.tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+   ALTER TEXT SEARCH PARSER ts.tsp_plain RENAME TO tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: report_namespace_conflict (alter.c)
+message: text search parser "tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists in schema "ts"
+notice: 42622 identifier "tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "tsp_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.ts_parser/missing:ts.tsp_plain
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH PARSER ts.missing RENAME TO tsp_rnobj
+result: ERROR 42704
+site: get_ts_parser_oid (namespace.c)
+message: text search parser "ts.missing" does not exist
+changes: none
+
+== rnobj.ts_parser/missing_schema:ts.tsp_plain
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH PARSER no_such_schema.tsp_plain RENAME TO tsp_rnobj
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== rnobj.ts_parser/nameres:ts.tsp_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH PARSER ddl_other_db.ts.tsp_plain RENAME TO tsp_rnobj
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsp_plain
+changes: none
+
+== rnobj.ts_parser/nameres:ts.tsp_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH PARSER tsp_plain RENAME TO tsp_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  text search parser ts.tsp_plain → schema ts (n)
+      object: text search parser ts.tsp_plain → text search parser ts.tsp_rnobj
+~ pg_ts_parser  text search parser ts.tsp_plain
+      prsname: tsp_plain → tsp_rnobj
+
+== rnobj.ts_parser/nameres:ts.tsp_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH PARSER tsp_plain RENAME TO tsp_rnobj
+result: ERROR 42704
+site: get_ts_parser_oid (namespace.c)
+message: text search parser "tsp_plain" does not exist
+changes: none
+
+== rnobj.ts_template
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH TEMPLATE ts.tst_plain RENAME TO tst_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  text search template ts.tst_plain → schema ts (n)
+      object: text search template ts.tst_plain → text search template ts.tst_rnobj
+~ pg_ts_template  text search template ts.tst_plain
+      tmplname: tst_plain → tst_rnobj
+
+== rnobj.ts_template/collision:tst_rnobj=ts_template
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH TEMPLATE ts.tst_plain RENAME TO tst_taken
+result: ERROR 42710
+site: report_namespace_conflict (alter.c)
+message: text search template "tst_taken" already exists in schema "ts"
+changes: none
+
+== rnobj.ts_template/long:tst_rnobj
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH TEMPLATE ts.tst_plain RENAME TO tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+notice: 42622 identifier "tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
+≈ pg_depend  text search template ts.tst_plain → schema ts (n)
+      object: text search template ts.tst_plain → text search template ts.tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+~ pg_ts_template  text search template ts.tst_plain
+      tmplname: tst_plain → tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+== rnobj.ts_template/long:tst_rnobj=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE TEXT SEARCH TEMPLATE ts.tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (LEXIZE = dsimple_lexize)
+   ALTER TEXT SEARCH TEMPLATE ts.tst_plain RENAME TO tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+result: ERROR 42710
+site: report_namespace_conflict (alter.c)
+message: text search template "tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists in schema "ts"
+notice: 42622 identifier "tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "tst_rnobj_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== rnobj.ts_template/missing:ts.tst_plain
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH TEMPLATE ts.missing RENAME TO tst_rnobj
+result: ERROR 42704
+site: get_ts_template_oid (namespace.c)
+message: text search template "ts.missing" does not exist
+changes: none
+
+== rnobj.ts_template/missing_schema:ts.tst_plain
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH TEMPLATE no_such_schema.tst_plain RENAME TO tst_rnobj
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== rnobj.ts_template/nameres:ts.tst_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH TEMPLATE ddl_other_db.ts.tst_plain RENAME TO tst_rnobj
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tst_plain
+changes: none
+
+== rnobj.ts_template/nameres:ts.tst_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH TEMPLATE tst_plain RENAME TO tst_rnobj
+result: ok
+changes: 2 rows
+≈ pg_depend  text search template ts.tst_plain → schema ts (n)
+      object: text search template ts.tst_plain → text search template ts.tst_rnobj
+~ pg_ts_template  text search template ts.tst_plain
+      tmplname: tst_plain → tst_rnobj
+
+== rnobj.ts_template/nameres:ts.tst_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH TEMPLATE tst_plain RENAME TO tst_rnobj
+result: ERROR 42704
+site: get_ts_template_oid (namespace.c)
+message: text search template "tst_plain" does not exist
+changes: none

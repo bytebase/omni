@@ -1,0 +1,84 @@
+# The forms of ALTER TABLE's column operations that batch 1's cases left
+# unset (the form check, design §7): a success case for each form a
+# statement can set, under each keyword that admits it, and a refusal case
+# for each form no statement can set, which forms.tsv names.
+# columns: id, op, intent, releases, setup, statement
+at.add_column.null	AlterTable TABLE AT_AddColumn	success			ALTER TABLE rel.t_plain ADD COLUMN c integer NULL
+at.add_column.not_null	AlterTable TABLE AT_AddColumn	success			ALTER TABLE rel.t_plain ADD COLUMN c integer NOT NULL
+at.add_column.not_null_no_inherit	AlterTable TABLE AT_AddColumn	success	18+		ALTER TABLE rel.t_plain ADD COLUMN c integer NOT NULL NO INHERIT
+at.add_column.check_no_inherit	AlterTable TABLE AT_AddColumn	success			ALTER TABLE rel.t_plain ADD COLUMN c integer CHECK (c > 0) NO INHERIT
+at.add_column.check_enforced	AlterTable TABLE AT_AddColumn	success	18+		ALTER TABLE rel.t_plain ADD COLUMN c integer CHECK (c > 0) ENFORCED
+at.add_column.check_not_enforced	AlterTable TABLE AT_AddColumn	success	18+		ALTER TABLE rel.t_plain ADD COLUMN c integer CHECK (c > 0) NOT ENFORCED
+at.add_column.unique_not_deferrable	AlterTable TABLE AT_AddColumn	success			ALTER TABLE rel.t_plain ADD COLUMN c integer UNIQUE NOT DEFERRABLE INITIALLY IMMEDIATE
+at.add_column.unique_nulls_not_distinct	AlterTable TABLE AT_AddColumn	success	15+		ALTER TABLE rel.t_plain ADD COLUMN c integer UNIQUE NULLS NOT DISTINCT
+at.add_column.unique_tablespace	AlterTable TABLE AT_AddColumn	success			ALTER TABLE rel.t_plain ADD COLUMN c integer UNIQUE USING INDEX TABLESPACE pg_default
+at.add_column.foreign_key_match_full	AlterTable TABLE AT_AddColumn	success			ALTER TABLE rel.t_plain ADD COLUMN c integer REFERENCES rel.t_fk_pk_target (a) MATCH FULL
+at.add_column.foreign_key_set_null_columns	AlterTable TABLE AT_AddColumn	success	15+		ALTER TABLE rel.t_plain ADD COLUMN c integer REFERENCES rel.t_fk_pk_target (a) ON DELETE SET NULL (c)
+at.add_column.foreign_key_match_partial	AlterTable TABLE AT_AddColumn	MATCH PARTIAL not yet implemented			ALTER TABLE rel.t_plain ADD COLUMN c integer REFERENCES rel.t_fk_pk_target (a) MATCH PARTIAL
+at.add_column.foreign_key_not_enforced	AlterTable TABLE AT_AddColumn	success	18+		ALTER TABLE rel.t_plain ADD COLUMN c integer REFERENCES rel.t_fk_pk_target (a) NOT ENFORCED
+at.add_column.compression	AlterTable TABLE AT_AddColumn	success	14+		ALTER TABLE rel.t_plain ADD COLUMN c text COMPRESSION pglz
+at.add_column.storage	AlterTable TABLE AT_AddColumn	success	16+		ALTER TABLE rel.t_plain ADD COLUMN c text STORAGE EXTERNAL
+at.add_column.options_on_foreign	AlterTable TABLE AT_AddColumn	success			ALTER TABLE rel.ft_plain ADD COLUMN c integer OPTIONS (x 'y')
+at.add_column.identity_sequence_options	AlterTable TABLE AT_AddColumn	success			ALTER TABLE rel.t_plain ADD COLUMN c integer GENERATED ALWAYS AS IDENTITY (CACHE 5 CYCLE MINVALUE 1 MAXVALUE 100 RESTART 3)
+at.add_column.identity_owned_by	AlterTable TABLE AT_AddColumn	success			ALTER TABLE rel.t_plain ADD COLUMN c integer GENERATED ALWAYS AS IDENTITY (OWNED BY NONE)
+at.add_column.identity_logged	AlterTable TABLE AT_AddColumn	success	15+		ALTER TABLE rel.t_plain ADD COLUMN c integer GENERATED ALWAYS AS IDENTITY (LOGGED)
+at.add_column.identity_unlogged	AlterTable TABLE AT_AddColumn	success	15+		ALTER TABLE rel.t_plain ADD COLUMN c integer GENERATED ALWAYS AS IDENTITY (UNLOGGED)
+at.add_column.foreign_null	AlterTable FOREIGN_TABLE AT_AddColumn	success			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer NULL
+at.add_column.foreign_not_null	AlterTable FOREIGN_TABLE AT_AddColumn	success			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer CONSTRAINT ft_plain_c_not_null NOT NULL
+at.add_column.foreign_not_null_no_inherit	AlterTable FOREIGN_TABLE AT_AddColumn	success	18+		ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer NOT NULL NO INHERIT
+at.add_column.foreign_check	AlterTable FOREIGN_TABLE AT_AddColumn	success			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer CONSTRAINT ck_c CHECK (c > 0)
+at.add_column.foreign_check_no_inherit	AlterTable FOREIGN_TABLE AT_AddColumn	success			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer CHECK (c > 0) NO INHERIT
+at.add_column.foreign_check_enforced	AlterTable FOREIGN_TABLE AT_AddColumn	success	18+		ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer CHECK (c > 0) ENFORCED
+at.add_column.foreign_check_not_enforced	AlterTable FOREIGN_TABLE AT_AddColumn	success	18+		ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer CHECK (c > 0) NOT ENFORCED
+at.add_column.foreign_default	AlterTable FOREIGN_TABLE AT_AddColumn	success			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer DEFAULT 1
+at.add_column.foreign_generated	AlterTable FOREIGN_TABLE AT_AddColumn	success			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer GENERATED ALWAYS AS (a + 1) STORED
+at.add_column.foreign_generated_virtual	AlterTable FOREIGN_TABLE AT_AddColumn	success	18+		ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer GENERATED ALWAYS AS (a + 1) VIRTUAL
+at.add_column.foreign_identity	AlterTable FOREIGN_TABLE AT_AddColumn	success			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer GENERATED BY DEFAULT AS IDENTITY (START WITH 10 INCREMENT BY 2 CACHE 5 CYCLE MINVALUE 1 MAXVALUE 100 RESTART 3)
+at.add_column.foreign_identity_sequence_name	AlterTable FOREIGN_TABLE AT_AddColumn	success			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME rel.seq_ft_identity_name)
+at.add_column.foreign_identity_owned_by	AlterTable FOREIGN_TABLE AT_AddColumn	success			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer GENERATED ALWAYS AS IDENTITY (OWNED BY NONE)
+at.add_column.foreign_identity_logged	AlterTable FOREIGN_TABLE AT_AddColumn	success	15+		ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer GENERATED ALWAYS AS IDENTITY (LOGGED)
+at.add_column.foreign_identity_unlogged	AlterTable FOREIGN_TABLE AT_AddColumn	success	15+		ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer GENERATED ALWAYS AS IDENTITY (UNLOGGED)
+at.add_column.foreign_identity_as	AlterTable FOREIGN_TABLE AT_AddColumn	conflicting or redundant options			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer GENERATED ALWAYS AS IDENTITY (AS bigint)
+at.add_column.foreign_collate	AlterTable FOREIGN_TABLE AT_AddColumn	success			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c text COLLATE "C"
+at.add_column.foreign_compression	AlterTable FOREIGN_TABLE AT_AddColumn	success	14+		ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c text COMPRESSION pglz
+at.add_column.foreign_storage	AlterTable FOREIGN_TABLE AT_AddColumn	success	16+		ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c text STORAGE EXTERNAL
+at.add_column.foreign_options	AlterTable FOREIGN_TABLE AT_AddColumn	success			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer OPTIONS (x 'y')
+at.add_column.foreign_deferrable	AlterTable FOREIGN_TABLE AT_AddColumn	misplaced DEFERRABLE clause			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer CHECK (c > 0) DEFERRABLE
+at.add_column.foreign_not_deferrable	AlterTable FOREIGN_TABLE AT_AddColumn	misplaced NOT DEFERRABLE clause			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer CHECK (c > 0) NOT DEFERRABLE
+at.add_column.foreign_initially_deferred	AlterTable FOREIGN_TABLE AT_AddColumn	misplaced INITIALLY DEFERRED clause			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer CHECK (c > 0) INITIALLY DEFERRED
+at.add_column.foreign_initially_immediate	AlterTable FOREIGN_TABLE AT_AddColumn	misplaced INITIALLY IMMEDIATE clause			ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN c integer CHECK (c > 0) INITIALLY IMMEDIATE
+at.add_attribute.restrict	AlterTable TYPE AT_AddColumn	success		CREATE TYPE ty.ty_add_attr_restrict AS (a integer, b text)	ALTER TYPE ty.ty_add_attr_restrict ADD ATTRIBUTE c integer RESTRICT
+at.add_attribute.collate	AlterTable TYPE AT_AddColumn	success			ALTER TYPE ty.ty_comp ADD ATTRIBUTE c text COLLATE "C" CASCADE
+at.alter_attribute.restrict	AlterTable TYPE AT_AlterColumnType	success		CREATE TYPE ty.ty_alter_attr_restrict AS (a integer, b text)	ALTER TYPE ty.ty_alter_attr_restrict ALTER ATTRIBUTE a TYPE bigint RESTRICT
+at.alter_attribute.collate	AlterTable TYPE AT_AlterColumnType	success			ALTER TYPE ty.ty_comp ALTER ATTRIBUTE b SET DATA TYPE text COLLATE "C" CASCADE
+at.drop_attribute.restrict	AlterTable TYPE AT_DropColumn	success		CREATE TYPE ty.ty_drop_attr_restrict AS (a integer, b text)	ALTER TYPE ty.ty_drop_attr_restrict DROP ATTRIBUTE b RESTRICT
+at.alter_column_type.collate	AlterTable TABLE AT_AlterColumnType	success			ALTER TABLE rel.t_plain ALTER COLUMN b TYPE text COLLATE "C"
+at.alter_column_type.foreign_collate	AlterTable FOREIGN_TABLE AT_AlterColumnType	success			ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN b TYPE text COLLATE "C"
+at.add_identity.sequence_options	AlterTable TABLE AT_AddIdentity	success		ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL	ALTER TABLE rel.t_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY (CACHE 5 CYCLE MINVALUE 1 MAXVALUE 100 RESTART 3)
+at.add_identity.owned_by	AlterTable TABLE AT_AddIdentity	success		ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL	ALTER TABLE rel.t_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY (OWNED BY NONE)
+at.add_identity.logged	AlterTable TABLE AT_AddIdentity	success	15+	ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL	ALTER TABLE rel.t_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY (LOGGED)
+at.add_identity.unlogged	AlterTable TABLE AT_AddIdentity	success	15+	ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL	ALTER TABLE rel.t_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY (UNLOGGED)
+at.add_identity.as	AlterTable TABLE AT_AddIdentity	conflicting or redundant options		ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL	ALTER TABLE rel.t_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY (AS bigint)
+at.add_identity.foreign_options	AlterTable FOREIGN_TABLE AT_AddIdentity	success		ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET NOT NULL	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a ADD GENERATED BY DEFAULT AS IDENTITY (START WITH 10 INCREMENT BY 5 CACHE 5 CYCLE MINVALUE 1 MAXVALUE 100 RESTART 3)
+at.add_identity.foreign_sequence_name	AlterTable FOREIGN_TABLE AT_AddIdentity	success		ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET NOT NULL	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME rel.seq_ft_add_identity_name)
+at.add_identity.foreign_owned_by	AlterTable FOREIGN_TABLE AT_AddIdentity	success		ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET NOT NULL	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY (OWNED BY NONE)
+at.add_identity.foreign_logged	AlterTable FOREIGN_TABLE AT_AddIdentity	success	15+	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET NOT NULL	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY (LOGGED)
+at.add_identity.foreign_unlogged	AlterTable FOREIGN_TABLE AT_AddIdentity	success	15+	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET NOT NULL	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY (UNLOGGED)
+at.add_identity.foreign_as	AlterTable FOREIGN_TABLE AT_AddIdentity	conflicting or redundant options		ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET NOT NULL	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY (AS bigint)
+at.set_identity.cache_minvalue	AlterTable TABLE AT_SetIdentity	success		ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL; ALTER TABLE rel.t_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY	ALTER TABLE rel.t_plain ALTER COLUMN a SET CACHE 10 SET MINVALUE 1
+at.set_identity.as	AlterTable TABLE AT_SetIdentity	sequence option "%s" not supported here		ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL; ALTER TABLE rel.t_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY	ALTER TABLE rel.t_plain ALTER COLUMN a SET AS bigint
+at.set_identity.owned_by	AlterTable TABLE AT_SetIdentity	sequence option "%s" not supported here		ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL; ALTER TABLE rel.t_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY	ALTER TABLE rel.t_plain ALTER COLUMN a SET OWNED BY NONE
+at.set_identity.unlogged	AlterTable TABLE AT_SetIdentity	option "%s" not recognized	15+	ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL; ALTER TABLE rel.t_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY	ALTER TABLE rel.t_plain ALTER COLUMN a SET UNLOGGED
+at.set_identity.foreign_options	AlterTable FOREIGN_TABLE AT_SetIdentity	success		ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET NOT NULL; ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET INCREMENT BY 2 SET START WITH 5 SET CACHE 10 SET MINVALUE 1 SET MAXVALUE 100 SET CYCLE RESTART WITH 7
+at.set_identity.foreign_as	AlterTable FOREIGN_TABLE AT_SetIdentity	sequence option "%s" not supported here		ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET NOT NULL; ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET AS bigint
+at.set_identity.foreign_owned_by	AlterTable FOREIGN_TABLE AT_SetIdentity	sequence option "%s" not supported here		ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET NOT NULL; ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET OWNED BY NONE
+at.set_identity.foreign_sequence_name	AlterTable FOREIGN_TABLE AT_SetIdentity	invalid sequence option SEQUENCE NAME		ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET NOT NULL; ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET SEQUENCE NAME rel.seq_ft_set_identity_name
+at.set_identity.foreign_logged	AlterTable FOREIGN_TABLE AT_SetIdentity	option "%s" not recognized	15+	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET NOT NULL; ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET LOGGED
+at.set_identity.foreign_unlogged	AlterTable FOREIGN_TABLE AT_SetIdentity	option "%s" not recognized	15+	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET NOT NULL; ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET UNLOGGED
+at.drop_identity.if_exists_identity	AlterTable TABLE AT_DropIdentity	success		ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL; ALTER TABLE rel.t_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY	ALTER TABLE rel.t_plain ALTER COLUMN a DROP IDENTITY IF EXISTS
+at.drop_identity.foreign_if_exists	AlterTable FOREIGN_TABLE AT_DropIdentity	success		ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a SET NOT NULL; ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN a DROP IDENTITY IF EXISTS
+at.drop_expression.if_exists_generated	AlterTable TABLE AT_DropExpression	success	13+	ALTER TABLE rel.t_plain ADD COLUMN g integer GENERATED ALWAYS AS (a * 2) STORED	ALTER TABLE rel.t_plain ALTER COLUMN g DROP EXPRESSION IF EXISTS
+at.drop_expression.foreign_if_exists	AlterTable FOREIGN_TABLE AT_DropExpression	success	13+	ALTER FOREIGN TABLE rel.ft_plain ADD COLUMN g integer GENERATED ALWAYS AS (a * 2) STORED	ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN g DROP EXPRESSION IF EXISTS
+at.set_statistics.index_by_number	AlterTable TABLE AT_SetStatistics	success		CREATE INDEX i_stat_by_number ON rel.t_plain ((a + 1))	ALTER TABLE rel.i_stat_by_number ALTER COLUMN 1 SET STATISTICS 100
+at.set_statistics.foreign_by_number	AlterTable FOREIGN_TABLE AT_SetStatistics	cannot refer to non-index column by number			ALTER FOREIGN TABLE rel.ft_plain ALTER COLUMN 1 SET STATISTICS 100
+at.set_statistics.matview_by_number	AlterTable MATVIEW AT_SetStatistics	cannot refer to non-index column by number			ALTER MATERIALIZED VIEW rel.mv_plain ALTER COLUMN 1 SET STATISTICS 100

@@ -1,0 +1,166 @@
+# CREATE VIEW, CREATE STATISTICS and ALTER STATISTICS ... SET STATISTICS: a
+# success template for each form, which the generator mutates (design §5.3),
+# and a case for each precondition a mutation does not reach. CREATE OR
+# REPLACE VIEW replaces rel.v_vs_replace (43-views-stats.sql), whose columns
+# a, b and c (collation "C") the REPLACE cases add to, drop, rename and retype.
+# columns: id, op, intent, releases, setup, statement
+cv.create	View	success			CREATE [OR REPLACE] VIEW rel.{new.view:v_vs_new} AS SELECT a, b FROM [ONLY] {rel.t_plain}
+cv.create.exists	View	heap_create_with_catalog: relation "%s" already exists			CREATE VIEW rel.v_vs_collision AS SELECT a, b FROM rel.t_plain
+cv.create.exists_index	View	heap_create_with_catalog: relation "%s" already exists			CREATE VIEW rel.i_plain AS SELECT a, b FROM rel.t_plain
+cv.create.exists_type	View	heap_create_with_catalog: type "%s" already exists		CREATE TYPE rel.ty_vs_taken AS ENUM ('x')	CREATE VIEW rel.ty_vs_taken AS SELECT a, b FROM rel.t_plain
+cv.create.exists_array_type	View	success			CREATE VIEW rel._t_plain AS SELECT a, b FROM rel.t_plain
+cv.create.missing_schema	View	schema "%s" does not exist			CREATE VIEW no_such_schema.v_vs_new AS SELECT a, b FROM rel.t_plain
+cv.create.no_schema	View	no schema has been selected to create in		SET search_path = ''	CREATE VIEW v_vs_new AS SELECT a, b FROM rel.t_plain
+cv.create.cross_database	View	cross-database references are not implemented: "%s.%s.%s"			CREATE VIEW ddl_other_db.rel.v_vs_new AS SELECT a, b FROM rel.t_plain
+cv.create.pg_catalog	View	permission denied to create "%s.%s"			CREATE VIEW pg_catalog.v_vs_new AS SELECT a, b FROM rel.t_plain
+cv.create.pg_global	View	only shared relations can be placed in pg_global tablespace		SET default_tablespace = pg_global	CREATE VIEW rel.v_vs_new AS SELECT a, b FROM rel.t_plain
+cv.create.over_view	View	success			CREATE VIEW rel.v_vs_new AS SELECT a, b FROM rel.v_vs_updatable
+cv.create.over_function	View	success			CREATE VIEW rel.v_vs_new AS SELECT g FROM generate_series(1, 3) AS g
+cv.create.over_record_function	View	a column definition list is required for functions returning "record"		CREATE FUNCTION fn.f_vs_record() RETURNS record LANGUAGE sql AS 'SELECT 1, 2'	CREATE VIEW rel.v_vs_new AS SELECT * FROM fn.f_vs_record()
+cv.create.over_record_function_columns	View	success		CREATE FUNCTION fn.f_vs_record() RETURNS record LANGUAGE sql AS 'SELECT 1, 2'	CREATE VIEW rel.v_vs_new AS SELECT * FROM fn.f_vs_record() AS f (x integer, y integer)
+cv.create.cast_missing_type	View	type "%s" does not exist			CREATE VIEW rel.v_vs_new AS SELECT NULL::rel.ty_vs_missing AS a
+cv.create.cast_shell_type	View	type "%s" is only a shell		CREATE TYPE rel.ty_vs_shell	CREATE VIEW rel.v_vs_new AS SELECT NULL::rel.ty_vs_shell AS a
+cv.create.cast_shell_typmod	View	type modifier cannot be specified for shell type "%s"		CREATE TYPE rel.ty_vs_shell_typmod	CREATE VIEW rel.v_vs_new AS SELECT NULL::rel.ty_vs_shell_typmod(1) AS a
+cv.create.cast_typmod_not_allowed	View	type modifier is not allowed for type "%s"			CREATE VIEW rel.v_vs_new AS SELECT 1::pg_catalog.int4(3) AS a
+cv.create.cast_typmod_expression	View	type modifiers must be simple constants or identifiers			CREATE VIEW rel.v_vs_new AS SELECT 'x'::pg_catalog.varchar(1 + 1) AS a
+cv.create.collate_missing	View	collation "%s" for encoding "%s" does not exist			CREATE VIEW rel.v_vs_new AS SELECT b COLLATE rel.coll_vs_missing AS b FROM rel.t_vs_base
+cv.create.collate_too_many_dots	View	improper qualified name (too many dotted names): %s			CREATE VIEW rel.v_vs_new AS SELECT b COLLATE ddl_other_db.rel.x.coll_vs_missing AS b FROM rel.t_vs_base
+cv.create.collate_cross_database	View	cross-database references are not implemented: %s			CREATE VIEW rel.v_vs_new AS SELECT b COLLATE ddl_other_db.pg_catalog."C" AS b FROM rel.t_vs_base
+cv.create.regclass_missing	View	relation "%s.%s" does not exist	12-15		CREATE VIEW rel.v_vs_new AS SELECT 'rel.t_vs_missing'::regclass AS r
+cv.create.regclass_missing_unqualified	View	relation "%s" does not exist	12-15		CREATE VIEW rel.v_vs_new AS SELECT 't_vs_missing'::regclass AS r
+cv.create.regrole	View	constant of the type %s cannot be used here			CREATE VIEW rel.v_vs_new AS SELECT 'pg_monitor'::regrole AS r
+cv.create.alias_too_many	View	table "%s" has %d columns available but %d columns specified			CREATE VIEW rel.v_vs_new AS SELECT * FROM rel.t_vs_base AS x (a, b, c, d, e)
+cv.create.array_type_names_taken	View	12-15 could not form array type name for type "%s" | 16+ success		DO $$ BEGIN FOR i IN 1..62 LOOP EXECUTE format('CREATE TYPE rel.%I', left(repeat('_', i) || 'v_vs_arrayless', 63)); END LOOP; END $$	CREATE VIEW rel.v_vs_arrayless AS SELECT 1 AS a
+cv.create.no_from	View	success			CREATE VIEW rel.v_vs_new AS SELECT 1 AS a, 'x'::text AS b
+cv.create.values	View	success			CREATE VIEW rel.v_vs_new AS VALUES (1, 'x')
+cv.create.temporary	View	success			CREATE TEMPORARY VIEW v_vs_temp AS SELECT a, b FROM rel.t_plain
+cv.create.temporary_schema	View	cannot create temporary relation in non-temporary schema			CREATE TEMPORARY VIEW rel.v_vs_temp AS SELECT a, b FROM rel.t_plain
+cv.create.pg_temp	View	success			CREATE VIEW pg_temp.v_vs_temp AS SELECT a, b FROM rel.t_plain
+cv.create.implicit_temporary	View	success		CREATE TEMPORARY TABLE t_vs_temp (a integer, b text)	CREATE VIEW v_vs_implicit AS SELECT a, b FROM t_vs_temp
+cv.create.implicit_temporary_schema	View	cannot create temporary relation in non-temporary schema		CREATE TEMPORARY TABLE t_vs_temp (a integer, b text)	CREATE VIEW rel.v_vs_implicit AS SELECT a, b FROM pg_temp.t_vs_temp
+cv.create.unlogged	View	views cannot be unlogged because they do not have storage			CREATE UNLOGGED VIEW rel.v_vs_new AS SELECT a, b FROM rel.t_plain
+cv.create.recursive	View	success			CREATE RECURSIVE VIEW rel.v_vs_recursive (n) AS VALUES (1) UNION ALL SELECT n + 1 FROM v_vs_recursive WHERE n < 10
+cv.create.recursive_temporary	View	success			CREATE TEMPORARY RECURSIVE VIEW v_vs_recursive (n) AS VALUES (1) UNION ALL SELECT n + 1 FROM v_vs_recursive WHERE n < 10
+cv.create.recursive_check_option	View	WITH CHECK OPTION not supported on recursive views			CREATE RECURSIVE VIEW rel.v_vs_recursive (n) AS VALUES (1) UNION ALL SELECT n + 1 FROM v_vs_recursive WHERE n < 10 WITH CHECK OPTION
+cv.create.column_names	View	success			CREATE VIEW rel.v_vs_named ({new.column:x}, y) AS SELECT a, b FROM {rel.t_plain}
+cv.create.column_names_fewer	View	success			CREATE VIEW rel.v_vs_named (x) AS SELECT a, b FROM rel.t_plain
+cv.create.column_names_too_many	View	CREATE VIEW specifies more column names than columns			CREATE VIEW rel.v_vs_named (x, y, z) AS SELECT a, b FROM rel.t_plain
+cv.create.column_names_duplicate	View	column "%s" specified more than once			CREATE VIEW rel.v_vs_named (x, x) AS SELECT a, b FROM rel.t_plain
+cv.create.duplicate_column	View	column "%s" specified more than once			CREATE VIEW rel.v_vs_new AS SELECT a, a FROM rel.t_plain
+cv.create.system_column_name	View	success			CREATE VIEW rel.v_vs_new AS SELECT a AS ctid, b AS xmin FROM rel.t_plain
+cv.create.too_many_columns	View	tables can have at most %d columns		DO $$ BEGIN EXECUTE (SELECT 'CREATE TABLE rel.t_vs_wide (' || string_agg('c' || i || ' integer', ', ') || ')' FROM generate_series(1, 1600) AS i); END $$	CREATE VIEW rel.v_vs_new AS SELECT *, 1 AS c1601 FROM rel.t_vs_wide
+cv.create.into	View	views must not contain SELECT INTO			CREATE VIEW rel.v_vs_new AS SELECT a, b INTO rel.t_vs_into FROM rel.t_plain
+cv.create.modifying_cte	View	views must not contain data-modifying statements in WITH			CREATE VIEW rel.v_vs_new AS WITH d AS (DELETE FROM rel.t_plain RETURNING a, b) SELECT a, b FROM d
+cv.create.collation_indeterminate	View	could not determine which collation to use for view column "%s"			CREATE VIEW rel.v_vs_new AS SELECT c || d AS cd FROM rel.t_vs_base
+cv.create.collation_explicit	View	success			CREATE VIEW rel.v_vs_new AS SELECT (c || d) COLLATE "C" AS cd FROM rel.t_vs_base
+cv.create.pseudo_type	View	column "%s" has pseudo-type %s			CREATE VIEW rel.v_vs_new AS SELECT ROW(a, b) AS r FROM rel.t_plain
+cv.create.options	View	success			CREATE VIEW rel.v_vs_new WITH ({opts:security_barrier = true}) AS SELECT a, b FROM rel.t_plain
+cv.create.option_no_value	View	success			CREATE VIEW rel.v_vs_new WITH (security_barrier) AS SELECT a, b FROM rel.t_plain
+cv.create.security_invoker	View	12-14 unrecognized parameter "%s" | 15+ success			CREATE VIEW rel.v_vs_new WITH (security_invoker = true) AS SELECT a, b FROM rel.t_plain
+cv.create.option_check_option	View	success			CREATE VIEW rel.v_vs_new WITH (check_option = cascaded) AS SELECT a, b FROM rel.t_plain
+cv.create.option_check_option_invalid	View	12 invalid value for "check_option" option | 13+ invalid value for enum option "%s": %s			CREATE VIEW rel.v_vs_new WITH (check_option = here) AS SELECT a, b FROM rel.t_plain
+cv.create.option_boolean_invalid	View	invalid value for boolean option "%s": %s			CREATE VIEW rel.v_vs_new WITH (security_barrier = 100) AS SELECT a, b FROM rel.t_plain
+cv.create.option_twice	View	parameter "%s" specified more than once			CREATE VIEW rel.v_vs_new WITH (security_barrier = true, security_barrier = false) AS SELECT a, b FROM rel.t_plain
+cv.create.option_namespace	View	unrecognized parameter namespace "%s"			CREATE VIEW rel.v_vs_new WITH (no_such_namespace.security_barrier = true) AS SELECT a, b FROM rel.t_plain
+cv.create.option_toast	View	success			CREATE VIEW rel.v_vs_new WITH (toast.autovacuum_enabled = false) AS SELECT a, b FROM rel.t_plain
+cv.create.option_oids	View	tables declared WITH OIDS are not supported			CREATE VIEW rel.v_vs_new WITH (oids = true) AS SELECT a, b FROM rel.t_plain
+cv.create.option_oids_false	View	success			CREATE VIEW rel.v_vs_new WITH (oids = false) AS SELECT a, b FROM rel.t_plain
+cv.create.option_oids_invalid	View	%s requires a Boolean value			CREATE VIEW rel.v_vs_new WITH (oids = 'maybe') AS SELECT a, b FROM rel.t_plain
+cv.create.option_equals	View	12 unrecognized parameter "%s" | 13+ invalid option name "%s": must not contain "="			CREATE VIEW rel.v_vs_new WITH ("a=b" = true) AS SELECT a, b FROM rel.t_plain
+cv.create.check_option	View	success			CREATE VIEW rel.v_vs_checked AS SELECT a, b FROM {rel.t_plain} WHERE a > 0 WITH CHECK OPTION
+cv.create.check_option_local	View	success			CREATE VIEW rel.v_vs_checked AS SELECT a, b FROM rel.t_plain WHERE a > 0 WITH LOCAL CHECK OPTION
+cv.create.check_option_cascaded	View	success			CREATE VIEW rel.v_vs_checked AS SELECT a, b FROM rel.t_plain WHERE a > 0 WITH CASCADED CHECK OPTION
+cv.create.check_option_not_updatable	View	DefineView: WITH CHECK OPTION is supported only on automatically updatable views			CREATE VIEW rel.v_vs_checked AS SELECT DISTINCT a, b FROM rel.t_plain WITH CHECK OPTION
+cv.create.check_option_reloption_not_updatable	View	DefineView: WITH CHECK OPTION is supported only on automatically updatable views			CREATE VIEW rel.v_vs_checked WITH (check_option = local) AS SELECT DISTINCT a, b FROM rel.t_plain
+cv.create.check_option_over_updatable_view	View	success			CREATE VIEW rel.v_vs_checked AS SELECT a, b FROM rel.v_vs_updatable WITH CASCADED CHECK OPTION
+cv.create.check_option_over_readonly_view	View	success			CREATE VIEW rel.v_vs_checked AS SELECT a, b FROM rel.v_vs_readonly WITH LOCAL CHECK OPTION
+cv.create.check_option_over_function	View	DefineView: WITH CHECK OPTION is supported only on automatically updatable views			CREATE VIEW rel.v_vs_checked AS SELECT g FROM generate_series(1, 3) AS g WITH CHECK OPTION
+cv.or_replace	View	success			CREATE OR REPLACE VIEW {rel.v_plain} AS SELECT a, b FROM rel.t_view_base WHERE a > 0
+cv.or_replace.not_view	View	DefineVirtualRelation: "%s" is not a view			CREATE OR REPLACE VIEW rel.mv_plain AS SELECT a, b FROM rel.t_view_base WHERE a > 0
+cv.or_replace.add_column	View	success			CREATE OR REPLACE VIEW rel.v_vs_replace AS SELECT a, b, c, a + 1 AS d FROM rel.t_vs_base
+cv.or_replace.add_column_names	View	success			CREATE OR REPLACE VIEW rel.v_vs_replace (a, b, c, d) AS SELECT a, b, c, a + 1 FROM rel.t_vs_base
+cv.or_replace.add_existing_name	View	column "%s" of relation "%s" already exists			CREATE OR REPLACE VIEW rel.v_vs_replace AS SELECT a, b, c, a FROM rel.t_vs_base
+cv.or_replace.add_system_column_name	View	success			CREATE OR REPLACE VIEW rel.v_vs_replace AS SELECT a, b, c, 1 AS ctid FROM rel.t_vs_base
+cv.or_replace.add_self_member	View	composite type %s cannot be made a member of itself			CREATE OR REPLACE VIEW rel.v_vs_replace AS SELECT a, b, c, NULL::rel.v_vs_replace AS d FROM rel.t_vs_base
+cv.or_replace.add_too_many_columns	View	tables can have at most %d columns		DO $$ BEGIN EXECUTE (SELECT 'CREATE TABLE rel.t_vs_wide (' || string_agg('c' || i || ' integer', ', ') || ')' FROM generate_series(1, 1600) AS i); END $$; CREATE VIEW rel.v_vs_wide AS SELECT * FROM rel.t_vs_wide	CREATE OR REPLACE VIEW rel.v_vs_wide AS SELECT *, 1 AS c1601 FROM rel.t_vs_wide
+cv.or_replace.add_column_dependent	View	success		CREATE VIEW rel.v_vs_dependent AS SELECT a, b FROM rel.v_vs_replace	CREATE OR REPLACE VIEW rel.v_vs_replace AS SELECT a, b, c, a + 1 AS d FROM rel.t_vs_base
+cv.or_replace.drop_column	View	cannot drop columns from view			CREATE OR REPLACE VIEW rel.v_vs_replace AS SELECT a, b FROM rel.t_vs_base
+cv.or_replace.rename_column	View	cannot change name of view column "%s" to "%s"			CREATE OR REPLACE VIEW rel.v_vs_replace AS SELECT a, b AS b2, c FROM rel.t_vs_base
+cv.or_replace.reorder_columns	View	cannot change name of view column "%s" to "%s"			CREATE OR REPLACE VIEW rel.v_vs_replace AS SELECT b, a, c FROM rel.t_vs_base
+cv.or_replace.retype_column	View	cannot change data type of view column "%s" from %s to %s			CREATE OR REPLACE VIEW rel.v_vs_replace AS SELECT a::bigint AS a, b, c FROM rel.t_vs_base
+cv.or_replace.typmod	View	cannot change data type of view column "%s" from %s to %s		CREATE VIEW rel.v_vs_typmod AS SELECT 1.5::numeric(10,1) AS n	CREATE OR REPLACE VIEW rel.v_vs_typmod AS SELECT 1.5::numeric(10,2) AS n
+cv.or_replace.collation	View	12-14 success | 15+ cannot change collation of view column "%s" from "%s" to "%s"			CREATE OR REPLACE VIEW rel.v_vs_replace AS SELECT a, b, c COLLATE "POSIX" AS c FROM rel.t_vs_base
+cv.or_replace.options	View	success			CREATE OR REPLACE VIEW rel.v_vs_replace WITH (security_barrier = true) AS SELECT a, b, c FROM rel.t_vs_base
+cv.or_replace.options_invalid	View	invalid value for boolean option "%s": %s			CREATE OR REPLACE VIEW rel.v_vs_replace WITH (security_barrier = 100) AS SELECT a, b, c FROM rel.t_vs_base
+cv.or_replace.options_cleared	View	success		ALTER VIEW rel.v_vs_replace SET (security_barrier = true)	CREATE OR REPLACE VIEW rel.v_vs_replace AS SELECT a, b, c FROM rel.t_vs_base
+cv.or_replace.check_option	View	success			CREATE OR REPLACE VIEW rel.v_vs_replace AS SELECT a, b, c FROM rel.t_vs_base WITH LOCAL CHECK OPTION
+cv.or_replace.check_option_not_updatable	View	DefineView: WITH CHECK OPTION is supported only on automatically updatable views			CREATE OR REPLACE VIEW rel.v_vs_replace AS SELECT DISTINCT a, b, c FROM rel.t_vs_base WITH CHECK OPTION
+cv.or_replace.system_view	View	success			CREATE OR REPLACE VIEW pg_catalog.pg_roles AS SELECT * FROM pg_catalog.pg_roles
+cv.or_replace.temporary	View	success		CREATE TEMPORARY VIEW v_vs_temp AS SELECT a, b FROM rel.t_plain	CREATE OR REPLACE TEMPORARY VIEW v_vs_temp AS SELECT a, b FROM rel.t_plain WHERE a > 0
+cv.or_replace.recursive	View	success		CREATE RECURSIVE VIEW rel.v_vs_recursive (n) AS VALUES (1) UNION ALL SELECT n + 1 FROM v_vs_recursive WHERE n < 10	CREATE OR REPLACE RECURSIVE VIEW rel.v_vs_recursive (n) AS VALUES (1) UNION ALL SELECT n + 1 FROM v_vs_recursive WHERE n < 20
+cst.create	CreateStats	success			CREATE STATISTICS [IF NOT EXISTS] rel.{new.statistics:st_vs_new} ON a, b FROM {rel.t_plain}
+cst.create.exists	CreateStats	statistics object "%s" already exists			CREATE STATISTICS rel.st_vs_plain ON a, b FROM rel.t_plain
+cst.create.exists_if_not_exists	CreateStats	skip			CREATE STATISTICS IF NOT EXISTS rel.st_vs_plain ON a, b FROM rel.t_plain
+cst.create.unnamed	CreateStats	success	16+		CREATE STATISTICS ON a, b FROM rel.t_plain
+cst.create.unnamed_expression	CreateStats	success	16+		CREATE STATISTICS ON (a + 1), b FROM rel.t_plain
+cst.create.view	CreateStats	12-14 relation "%s" is not a table, foreign table, or materialized view | 15+ cannot define statistics for relation "%s"			CREATE STATISTICS rel.st_vs_new ON a, b FROM rel.v_plain
+cst.create.matview	CreateStats	success			CREATE STATISTICS rel.st_vs_new ON a, b FROM rel.mv_plain
+cst.create.foreign_table	CreateStats	success			CREATE STATISTICS rel.st_vs_new ON a, b FROM rel.ft_plain
+cst.create.partitioned	CreateStats	success			CREATE STATISTICS rel.st_vs_new ON a, b FROM rel.t_partitioned
+cst.create.composite_type	CreateStats	12-14 relation "%s" is not a table, foreign table, or materialized view | 15+ cannot define statistics for relation "%s"			CREATE STATISTICS rel.st_vs_new ON a, b FROM ty.ty_comp
+cst.create.system_catalog	CreateStats	permission denied: "%s" is a system catalog			CREATE STATISTICS rel.st_vs_new ON relname, relnamespace FROM pg_catalog.pg_class
+cst.create.temporary_table	CreateStats	success		CREATE TEMPORARY TABLE t_vs_temp (a integer, b text)	CREATE STATISTICS rel.st_vs_new ON a, b FROM t_vs_temp
+cst.create.two_relations	CreateStats	only a single relation is allowed in CREATE STATISTICS			CREATE STATISTICS rel.st_vs_new ON a, b FROM rel.t_plain, rel.t_vs_base
+cst.create.alias	CreateStats	success			CREATE STATISTICS rel.st_vs_new ON a, b FROM rel.t_plain AS x (p, q, r)
+cst.create.join	CreateStats	12-13 only a single relation is allowed in CREATE STATISTICS | 14+ CREATE STATISTICS only supports relation names in the FROM clause			CREATE STATISTICS rel.st_vs_new ON a, b FROM rel.t_plain JOIN rel.t_vs_base USING (a, b)
+cst.create.subquery_from	CreateStats	12-13 only a single relation is allowed in CREATE STATISTICS | 14+ CREATE STATISTICS only supports relation names in the FROM clause			CREATE STATISTICS rel.st_vs_new ON a, b FROM (SELECT a, b FROM rel.t_plain) AS s
+cst.create.xmltable	CreateStats	12-13 only a single relation is allowed in CREATE STATISTICS | 14+ CREATE STATISTICS only supports relation names in the FROM clause			CREATE STATISTICS rel.st_vs_new ON a, b FROM XMLTABLE('/r' PASSING '<r/>' COLUMNS a integer PATH 'a' DEFAULT 1 NOT NULL, b text)
+cst.create.function_columns	CreateStats	12-13 only a single relation is allowed in CREATE STATISTICS | 14+ CREATE STATISTICS only supports relation names in the FROM clause			CREATE STATISTICS rel.st_vs_new ON a, b FROM pg_catalog.json_to_record('{}') AS f (a text COLLATE "C", b text)
+cst.create.missing_schema	CreateStats	schema "%s" does not exist			CREATE STATISTICS no_such_schema.st_vs_new ON a, b FROM rel.t_plain
+cst.create.no_schema	CreateStats	no schema has been selected to create in		SET search_path = ''	CREATE STATISTICS st_vs_new ON a, b FROM rel.t_plain
+cst.create.cross_database	CreateStats	cross-database references are not implemented: %s			CREATE STATISTICS ddl_other_db.rel.st_vs_new ON a, b FROM rel.t_plain
+cst.create.too_many_dots	CreateStats	improper qualified name (too many dotted names): %s			CREATE STATISTICS ddl_other_db.rel.x.st_vs_new ON a, b FROM rel.t_plain
+cst.create.pg_temp	CreateStats	success			CREATE STATISTICS pg_temp.st_vs_new ON a, b FROM rel.t_plain
+cst.create.ndistinct	CreateStats	success			CREATE STATISTICS rel.st_vs_new (ndistinct) ON a, b FROM rel.t_plain
+cst.create.dependencies	CreateStats	success			CREATE STATISTICS rel.st_vs_new (dependencies) ON a, b FROM rel.t_plain
+cst.create.mcv	CreateStats	success			CREATE STATISTICS rel.st_vs_new (mcv) ON a, b FROM rel.t_plain
+cst.create.kinds	CreateStats	success			CREATE STATISTICS rel.st_vs_new (ndistinct, dependencies, mcv) ON a, b FROM rel.t_plain
+cst.create.kind_twice	CreateStats	success			CREATE STATISTICS rel.st_vs_new (mcv, mcv) ON a, b FROM rel.t_plain
+cst.create.kind_unknown	CreateStats	unrecognized statistics kind "%s"			CREATE STATISTICS rel.st_vs_new (histogram) ON a, b FROM rel.t_plain
+cst.create.one_column	CreateStats	extended statistics require at least 2 columns			CREATE STATISTICS rel.st_vs_new ON a FROM rel.t_plain
+cst.create.eight_columns	CreateStats	success		CREATE TABLE rel.t_vs_nine (c1 integer, c2 integer, c3 integer, c4 integer, c5 integer, c6 integer, c7 integer, c8 integer, c9 integer)	CREATE STATISTICS rel.st_vs_new ON c1, c2, c3, c4, c5, c6, c7, c8 FROM rel.t_vs_nine
+cst.create.nine_columns	CreateStats	cannot have more than %d columns in statistics		CREATE TABLE rel.t_vs_nine (c1 integer, c2 integer, c3 integer, c4 integer, c5 integer, c6 integer, c7 integer, c8 integer, c9 integer)	CREATE STATISTICS rel.st_vs_new ON c1, c2, c3, c4, c5, c6, c7, c8, c9 FROM rel.t_vs_nine
+cst.create.duplicate_column	CreateStats	duplicate column name in statistics definition			CREATE STATISTICS rel.st_vs_new ON a, a FROM rel.t_plain
+cst.create.missing_column	CreateStats	CreateStatistics: column "%s" does not exist			CREATE STATISTICS rel.st_vs_new ON a, no_such_column FROM rel.t_plain
+cst.create.system_column	CreateStats	statistics creation on system columns is not supported			CREATE STATISTICS rel.st_vs_new ON a, xmin FROM rel.t_plain
+cst.create.no_btree	CreateStats	column "%s" cannot be used in statistics because its type %s has no default btree operator class			CREATE STATISTICS rel.st_vs_new ON a, p FROM rel.t_vs_stats
+cst.create.qualified_column	CreateStats	only simple column references are allowed in CREATE STATISTICS	12-13		CREATE STATISTICS rel.st_vs_new ON t_plain.a, b FROM rel.t_plain
+cst.create.expression_12	CreateStats	12-13 only simple column references are allowed in CREATE STATISTICS | 14+ success			CREATE STATISTICS rel.st_vs_new ON (a * 2), b FROM rel.t_plain
+cst.create.expression	CreateStats	success	14+		CREATE STATISTICS rel.st_vs_new ON ({expr:a + 1}), b FROM rel.t_plain
+cst.create.expression_single	CreateStats	success	14+		CREATE STATISTICS rel.st_vs_new ON (a + 1) FROM rel.t_plain
+cst.create.expression_function	CreateStats	success	14+		CREATE STATISTICS rel.st_vs_new ON lower(b), a FROM rel.t_plain
+cst.create.expression_single_kinds	CreateStats	when building statistics on a single expression, statistics kinds may not be specified	14+		CREATE STATISTICS rel.st_vs_new (ndistinct) ON (a + 1) FROM rel.t_plain
+cst.create.column_parens_single	CreateStats	extended statistics require at least 2 columns	14+		CREATE STATISTICS rel.st_vs_new ON (a) FROM rel.t_plain
+cst.create.duplicate_column_parens	CreateStats	duplicate column name in statistics definition	14+		CREATE STATISTICS rel.st_vs_new ON a, (a) FROM rel.t_plain
+cst.create.duplicate_expression	CreateStats	duplicate expression in statistics definition	14+		CREATE STATISTICS rel.st_vs_new ON (a + 1), (a + 1) FROM rel.t_plain
+cst.create.missing_column_expression	CreateStats	column "%s" does not exist	14+		CREATE STATISTICS rel.st_vs_new ON a, (no_such_column + 1) FROM rel.t_plain
+cst.create.other_table_expression	CreateStats	missing FROM-clause entry for table "%s"	14+		CREATE STATISTICS rel.st_vs_new ON a, (t_vs_base.a + 1) FROM rel.t_plain
+cst.create.system_column_parens	CreateStats	statistics creation on system columns is not supported	14+		CREATE STATISTICS rel.st_vs_new ON a, (xmin) FROM rel.t_plain
+cst.create.system_column_expression	CreateStats	statistics creation on system columns is not supported	14+		CREATE STATISTICS rel.st_vs_new ON a, (xmin::text) FROM rel.t_plain
+cst.create.no_btree_parens	CreateStats	column "%s" cannot be used in statistics because its type %s has no default btree operator class	14+		CREATE STATISTICS rel.st_vs_new ON a, (p) FROM rel.t_vs_stats
+cst.create.no_btree_expression	CreateStats	expression cannot be used in multivariate statistics because its type %s has no default btree operator class	14+		CREATE STATISTICS rel.st_vs_new ON a, (point(a, a)) FROM rel.t_vs_stats
+cst.create.no_btree_single_expression	CreateStats	success	14+		CREATE STATISTICS rel.st_vs_new ON (point(a, a)) FROM rel.t_vs_stats
+cst.create.pseudo_type_expression	CreateStats	expression has pseudo-type %s	14+		CREATE STATISTICS rel.st_vs_new ON (ROW(a, b)) FROM rel.t_plain
+cst.create.no_collation_expression	CreateStats	no collation was derived for expression with collatable type %s	14+		CREATE STATISTICS rel.st_vs_new ON (c || d), a FROM rel.t_vs_base
+cst.create.regrole_expression	CreateStats	constant of the type %s cannot be used here	14+		CREATE STATISTICS rel.st_vs_new ON a, ('pg_monitor'::regrole::text || b) FROM rel.t_plain
+cst.create.virtual_column	CreateStats	statistics creation on virtual generated columns is not supported	18+	CREATE TABLE rel.t_vs_virtual (a integer, b integer GENERATED ALWAYS AS (a * 2) VIRTUAL)	CREATE STATISTICS rel.st_vs_new ON a, b FROM rel.t_vs_virtual
+cst.create.virtual_column_parens	CreateStats	statistics creation on virtual generated columns is not supported	18+	CREATE TABLE rel.t_vs_virtual (a integer, b integer GENERATED ALWAYS AS (a * 2) VIRTUAL)	CREATE STATISTICS rel.st_vs_new ON a, (b) FROM rel.t_vs_virtual
+cst.create.virtual_column_expression	CreateStats	statistics creation on virtual generated columns is not supported	18+	CREATE TABLE rel.t_vs_virtual (a integer, b integer GENERATED ALWAYS AS (a * 2) VIRTUAL)	CREATE STATISTICS rel.st_vs_new ON a, (b + 1) FROM rel.t_vs_virtual
+ast.set_statistics	AlterStats	success	13+		ALTER STATISTICS [IF EXISTS] {rel.st_vs_plain} SET STATISTICS 500
+ast.set_statistics.zero	AlterStats	success	13+		ALTER STATISTICS rel.st_vs_plain SET STATISTICS 0
+ast.set_statistics.default	AlterStats	success	17+	ALTER STATISTICS rel.st_vs_plain SET STATISTICS 500	ALTER STATISTICS rel.st_vs_plain SET STATISTICS DEFAULT
+ast.set_statistics.minus_one	AlterStats	success	13+	ALTER STATISTICS rel.st_vs_plain SET STATISTICS 500	ALTER STATISTICS rel.st_vs_plain SET STATISTICS -1
+ast.set_statistics.unchanged	AlterStats	skip	13+		ALTER STATISTICS rel.st_vs_plain SET STATISTICS -1
+ast.set_statistics.too_low	AlterStats	statistics target %d is too low	13+		ALTER STATISTICS rel.st_vs_plain SET STATISTICS -2
+ast.set_statistics.too_high	AlterStats	success	13+		ALTER STATISTICS rel.st_vs_plain SET STATISTICS 20000
+ast.set_statistics.too_many_dots	AlterStats	improper qualified name (too many dotted names): %s	13+		ALTER STATISTICS ddl_other_db.rel.x.st_vs_plain SET STATISTICS 1

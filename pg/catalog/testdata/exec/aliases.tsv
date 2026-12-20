@@ -1,0 +1,6 @@
+# Sites on two releases that check one precondition (design §8.3), where the function that raises
+# it changed. Sites of one function that raise the same message, or raise the same formats, or are
+# the function's only site of the SQLSTATE, need no row. Each row cites both releases' source.
+# columns: older site, newer site, first release of the newer, note
+ATWrongRelkindError	ATSimplePermissions	15	15 reports a relation of the wrong kind for an ALTER TABLE action from ATSimplePermissions, naming the action (14 tablecmds.c:6131 calls ATWrongRelkindError; 15 tablecmds.c:6386)
+table_open	validate_relation_kind	16	16 moved the relation kind checks of table_open into validate_relation_kind (15 access/table/table.c:49; 16 access/table/table.c:46)

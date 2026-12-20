@@ -1,0 +1,132 @@
+# ALTER ... OWNER TO of every kind outside ALTER TABLE (whose OWNER TO is
+# at.owner_to): aggregates, collations, conversions, functions, procedures
+# and routines, languages, large objects, operators, operator classes and
+# families, statistics objects, text search dictionaries and configurations,
+# domains and types, foreign-data wrappers, servers, publications and
+# schemas. ALTER TABLESPACE ... OWNER TO is a cluster object's, out of scope.
+# A success template for each kind, which the generator mutates (design
+# §5.3), and a case for each precondition a mutation does not reach. Every
+# case runs as a superuser, and the new owner is owner_a, which the recorder
+# makes. A foreign-data wrapper's owner must be a superuser, and the one
+# superuser already owns every wrapper, so OWNER TO a wrapper changes nothing
+# or is refused (own.fdw, own.fdw.not_superuser). A large object is made in
+# its case's setup, with a fixed OID. ALTER AGGREGATE is written without a
+# marker: a routine marker's kind and system mutations write a window
+# function or now() with an empty argument list, which ALTER AGGREGATE's
+# grammar refuses (aggr_args), so its missing, kind and name-resolution cases
+# are written out. Objects a setup makes are named for the share
+# (fn.agg_own_*, pub_own_*).
+# columns: id, op, intent, releases, setup, statement
+own.aggregate	AlterOwner AGGREGATE	success			ALTER AGGREGATE fn.agg_plain(integer) OWNER TO owner_a
+own.aggregate.unqualified	AlterOwner AGGREGATE	success		SET search_path = fn	ALTER AGGREGATE agg_plain(integer) OWNER TO owner_a
+own.aggregate.missing	AlterOwner AGGREGATE	aggregate %s does not exist			ALTER AGGREGATE fn.agg_own_missing(integer) OWNER TO owner_a
+own.aggregate.missing_schema	AlterOwner AGGREGATE	schema "%s" does not exist			ALTER AGGREGATE no_such_schema.agg_plain(integer) OWNER TO owner_a
+own.aggregate.window	AlterOwner AGGREGATE	function %s is not an aggregate			ALTER AGGREGATE fn.w_plain(*) OWNER TO owner_a
+own.aggregate.procedure	AlterOwner AGGREGATE	function %s is not an aggregate			ALTER AGGREGATE fn.p_plain(integer) OWNER TO owner_a
+own.aggregate.star	AlterOwner AGGREGATE	success		CREATE AGGREGATE fn.agg_own_star(*) (SFUNC = int8inc, STYPE = bigint, INITCOND = '0')	ALTER AGGREGATE fn.agg_own_star(*) OWNER TO owner_a
+own.aggregate.star_missing	AlterOwner AGGREGATE	aggregate %s(*) does not exist			ALTER AGGREGATE fn.agg_plain(*) OWNER TO owner_a
+own.aggregate.not_aggregate	AlterOwner AGGREGATE	function %s is not an aggregate			ALTER AGGREGATE fn.f_plain(integer) OWNER TO owner_a
+own.aggregate.too_many_args	AlterOwner AGGREGATE	functions cannot have more than %d arguments			ALTER AGGREGATE fn.agg_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) OWNER TO owner_a
+own.function	AlterOwner FUNCTION	success			ALTER FUNCTION {fn.f_plain:sig} OWNER TO owner_a
+own.function.unspecified	AlterOwner FUNCTION	success			ALTER FUNCTION {fn.f_plain} OWNER TO owner_a
+own.function.acl	AlterOwner FUNCTION	success		GRANT EXECUTE ON FUNCTION fn.f_plain(integer) TO owner_b	ALTER FUNCTION fn.f_plain(integer) OWNER TO owner_a
+own.function.unchanged	AlterOwner FUNCTION	skip			ALTER FUNCTION fn.f_plain(integer) OWNER TO CURRENT_USER
+own.function.current_user	AlterOwner FUNCTION	success		ALTER FUNCTION fn.f_plain(integer) OWNER TO owner_a	ALTER FUNCTION fn.f_plain(integer) OWNER TO CURRENT_USER
+own.function.session_user	AlterOwner FUNCTION	success		ALTER FUNCTION fn.f_plain(integer) OWNER TO owner_a	ALTER FUNCTION fn.f_plain(integer) OWNER TO SESSION_USER
+own.function.current_role	AlterOwner FUNCTION	success	14+	ALTER FUNCTION fn.f_plain(integer) OWNER TO owner_a	ALTER FUNCTION fn.f_plain(integer) OWNER TO CURRENT_ROLE
+own.function.missing_role	AlterOwner FUNCTION	role "%s" does not exist			ALTER FUNCTION fn.f_plain(integer) OWNER TO no_such_role
+own.function.public	AlterOwner FUNCTION	role "%s" does not exist			ALTER FUNCTION fn.f_plain(integer) OWNER TO public
+own.function.not_function	AlterOwner FUNCTION	%s is not a function			ALTER FUNCTION fn.p_plain(integer) OWNER TO owner_a
+own.function.missing_unspecified	AlterOwner FUNCTION	could not find a function named "%s"			ALTER FUNCTION fn.f_own_missing OWNER TO owner_a
+own.function.not_unique	AlterOwner FUNCTION	function name "%s" is not unique		CREATE FUNCTION fn.f_plain(text) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT $1'	ALTER FUNCTION fn.f_plain OWNER TO owner_a
+own.function.too_many_args	AlterOwner FUNCTION	functions cannot have more than %d arguments			ALTER FUNCTION fn.f_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) OWNER TO owner_a
+own.function.missing_type	AlterOwner FUNCTION	type "%s" does not exist			ALTER FUNCTION fn.f_plain(no_such_type) OWNER TO owner_a
+own.function.type_reference	AlterOwner FUNCTION	success			ALTER FUNCTION fn.f_plain(rel.t_plain.a%TYPE) OWNER TO owner_a
+own.function.type_reference_too_many	AlterOwner FUNCTION	improper %%TYPE reference (too many dotted names): %s			ALTER FUNCTION fn.f_plain(a.b.c.d.e%TYPE) OWNER TO owner_a
+own.function.type_reference_cross_database	AlterOwner FUNCTION	cross-database references are not implemented: "%s.%s.%s"			ALTER FUNCTION fn.f_plain(ddl_other_db.rel.t_plain.a%TYPE) OWNER TO owner_a
+own.function.type_reference_missing_relation	AlterOwner FUNCTION	relation "%s.%s" does not exist			ALTER FUNCTION fn.f_plain(rel.t_own_missing.a%TYPE) OWNER TO owner_a
+own.function.type_reference_missing_unqualified	AlterOwner FUNCTION	relation "%s" does not exist			ALTER FUNCTION fn.f_plain(t_own_missing.a%TYPE) OWNER TO owner_a
+own.function.type_reference_missing_column	AlterOwner FUNCTION	column "%s" of relation "%s" does not exist			ALTER FUNCTION fn.f_plain(rel.t_plain.no_such%TYPE) OWNER TO owner_a
+own.function.typmod_not_allowed	AlterOwner FUNCTION	type modifier is not allowed for type "%s"			ALTER FUNCTION fn.f_plain(int4(1)) OWNER TO owner_a
+own.function.typmod_shell	AlterOwner FUNCTION	type modifier cannot be specified for shell type "%s"			ALTER FUNCTION fn.f_plain(ty.ty_shell(1)) OWNER TO owner_a
+own.function.typmod_expression	AlterOwner FUNCTION	type modifiers must be simple constants or identifiers			ALTER FUNCTION fn.f_plain(numeric(1 + 1)) OWNER TO owner_a
+own.function.too_many_dots	AlterOwner FUNCTION	improper qualified name (too many dotted names): %s			ALTER FUNCTION a.b.c.d(integer) OWNER TO owner_a
+own.procedure	AlterOwner PROCEDURE	success			ALTER PROCEDURE {fn.p_plain:sig} OWNER TO owner_a
+own.procedure.unspecified	AlterOwner PROCEDURE	success			ALTER PROCEDURE {fn.p_plain} OWNER TO owner_a
+own.procedure.not_procedure	AlterOwner PROCEDURE	%s is not a procedure			ALTER PROCEDURE fn.f_plain(integer) OWNER TO owner_a
+own.procedure.missing_unspecified	AlterOwner PROCEDURE	could not find a procedure named "%s"			ALTER PROCEDURE fn.p_own_missing OWNER TO owner_a
+own.procedure.not_unique	AlterOwner PROCEDURE	procedure name "%s" is not unique		CREATE PROCEDURE fn.p_plain(text) LANGUAGE sql AS 'SELECT 1'	ALTER PROCEDURE fn.p_plain OWNER TO owner_a
+own.procedure.too_many_args	AlterOwner PROCEDURE	procedures cannot have more than %d arguments			ALTER PROCEDURE fn.p_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) OWNER TO owner_a
+own.routine	AlterOwner ROUTINE	success			ALTER ROUTINE {fn.f_plain:sig} OWNER TO owner_a
+own.routine.procedure	AlterOwner ROUTINE	success			ALTER ROUTINE {fn.p_plain:sig} OWNER TO owner_a
+own.routine.aggregate	AlterOwner ROUTINE	success			ALTER ROUTINE {fn.agg_plain:sig} OWNER TO owner_a
+own.routine.not_unique	AlterOwner ROUTINE	routine name "%s" is not unique		CREATE FUNCTION fn.f_plain(text) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT $1'	ALTER ROUTINE fn.f_plain OWNER TO owner_a
+own.collation	AlterOwner COLLATION	success			ALTER COLLATION {ts.coll_plain} OWNER TO owner_a
+own.collation.icu	AlterOwner COLLATION	success			ALTER COLLATION {ts.coll_icu} OWNER TO owner_a
+own.collation.too_many_dots	AlterOwner COLLATION	improper qualified name (too many dotted names): %s			ALTER COLLATION a.b.c.d OWNER TO owner_a
+own.conversion	AlterOwner CONVERSION	success			ALTER CONVERSION {ts.conv_plain} OWNER TO owner_a
+own.language	AlterOwner LANGUAGE	success			ALTER LANGUAGE {lang_pm_plain} OWNER TO owner_a
+own.language.procedural	AlterOwner LANGUAGE	success			ALTER PROCEDURAL LANGUAGE lang_pm_plain OWNER TO owner_a
+own.large_object	AlterOwner LARGEOBJECT	success		SELECT pg_catalog.lo_create(4242001)	ALTER LARGE OBJECT 4242001 OWNER TO owner_a
+own.large_object.acl	AlterOwner LARGEOBJECT	success		SELECT pg_catalog.lo_create(4242001); GRANT SELECT ON LARGE OBJECT 4242001 TO owner_b	ALTER LARGE OBJECT 4242001 OWNER TO owner_a
+own.large_object.unchanged	AlterOwner LARGEOBJECT	skip		SELECT pg_catalog.lo_create(4242001)	ALTER LARGE OBJECT 4242001 OWNER TO CURRENT_USER
+own.large_object.missing	AlterOwner LARGEOBJECT	large object %u does not exist			ALTER LARGE OBJECT 4242002 OWNER TO owner_a
+own.operator	AlterOwner OPERATOR	success			ALTER OPERATOR op.=#= (integer, integer) OWNER TO owner_a
+own.operator.prefix	AlterOwner OPERATOR	success			ALTER OPERATOR op.~## (NONE, integer) OWNER TO owner_a
+own.operator.unqualified	AlterOwner OPERATOR	success		SET search_path = op	ALTER OPERATOR =#= (integer, integer) OWNER TO owner_a
+own.operator.missing	AlterOwner OPERATOR	operator does not exist: %s			ALTER OPERATOR op.=#= (text, text) OWNER TO owner_a
+own.operator.missing_schema	AlterOwner OPERATOR	operator does not exist: %s			ALTER OPERATOR no_such_schema.=#= (integer, integer) OWNER TO owner_a
+own.operator.cross_database	AlterOwner OPERATOR	cross-database references are not implemented: %s			ALTER OPERATOR ddl_other_db.op.=#= (integer, integer) OWNER TO owner_a
+own.operator.missing_type	AlterOwner OPERATOR	type "%s" does not exist			ALTER OPERATOR op.=#= (no_such_type, integer) OWNER TO owner_a
+own.operator.postfix	AlterOwner OPERATOR	12-13 operator does not exist: %s | 14+ postfix operators are not supported			ALTER OPERATOR op.=#= (integer, NONE) OWNER TO owner_a
+own.opclass	AlterOwner OPCLASS	success			ALTER OPERATOR CLASS op.opc_plain USING btree OWNER TO owner_a
+own.opclass.unqualified	AlterOwner OPCLASS	success		SET search_path = op	ALTER OPERATOR CLASS opc_plain USING btree OWNER TO owner_a
+own.opclass.missing	AlterOwner OPCLASS	operator class "%s" does not exist for access method "%s"			ALTER OPERATOR CLASS op.opc_own_missing USING btree OWNER TO owner_a
+own.opclass.missing_schema	AlterOwner OPCLASS	schema "%s" does not exist			ALTER OPERATOR CLASS no_such_schema.opc_plain USING btree OWNER TO owner_a
+own.opclass.missing_access_method	AlterOwner OPCLASS	access method "%s" does not exist			ALTER OPERATOR CLASS op.opc_plain USING no_such_am OWNER TO owner_a
+own.opclass.table_access_method	AlterOwner OPCLASS	access method "%s" is not of type %s			ALTER OPERATOR CLASS op.opc_plain USING heap OWNER TO owner_a
+own.opfamily	AlterOwner OPFAMILY	success			ALTER OPERATOR FAMILY op.opf_plain USING btree OWNER TO owner_a
+own.opfamily.unqualified	AlterOwner OPFAMILY	success		SET search_path = op	ALTER OPERATOR FAMILY opf_plain USING btree OWNER TO owner_a
+own.opfamily.missing	AlterOwner OPFAMILY	operator family "%s" does not exist for access method "%s"			ALTER OPERATOR FAMILY op.opf_own_missing USING btree OWNER TO owner_a
+own.opfamily.missing_schema	AlterOwner OPFAMILY	schema "%s" does not exist			ALTER OPERATOR FAMILY no_such_schema.opf_plain USING btree OWNER TO owner_a
+own.opfamily.missing_access_method	AlterOwner OPFAMILY	access method "%s" does not exist			ALTER OPERATOR FAMILY op.opf_plain USING no_such_am OWNER TO owner_a
+own.statistics	AlterOwner STATISTIC_EXT	success			ALTER STATISTICS {rel.st_vs_plain} OWNER TO owner_a
+own.ts_dictionary	AlterOwner TSDICTIONARY	success			ALTER TEXT SEARCH DICTIONARY {ts.tsd_plain} OWNER TO owner_a
+own.ts_configuration	AlterOwner TSCONFIGURATION	success			ALTER TEXT SEARCH CONFIGURATION {ts.tsc_plain} OWNER TO owner_a
+own.domain	AlterOwner DOMAIN	success			ALTER DOMAIN {ty.d_int} OWNER TO owner_a
+own.domain.not_domain	AlterOwner DOMAIN	%s is not a domain			ALTER DOMAIN ty.e_plain OWNER TO owner_a
+own.domain.missing_role	AlterOwner DOMAIN	role "%s" does not exist			ALTER DOMAIN ty.d_int OWNER TO no_such_role
+own.domain.public	AlterOwner DOMAIN	role "%s" does not exist			ALTER DOMAIN ty.d_int OWNER TO public
+own.type	AlterOwner TYPE	success			ALTER TYPE {ty.e_plain} OWNER TO owner_a
+own.type.composite	AlterOwner TYPE	success			ALTER TYPE {ty.ty_comp} OWNER TO owner_a
+own.type.range	AlterOwner TYPE	success			ALTER TYPE {ty.r_plain} OWNER TO owner_a
+own.type.base	AlterOwner TYPE	success			ALTER TYPE {ty.b_plain} OWNER TO owner_a
+own.type.domain	AlterOwner TYPE	success			ALTER TYPE ty.d_int OWNER TO owner_a
+own.type.shell	AlterOwner TYPE	success			ALTER TYPE ty.ty_shell OWNER TO owner_a
+own.type.acl	AlterOwner TYPE	success		GRANT USAGE ON TYPE ty.e_plain TO owner_b	ALTER TYPE ty.e_plain OWNER TO owner_a
+own.type.unchanged	AlterOwner TYPE	skip			ALTER TYPE ty.e_plain OWNER TO CURRENT_USER
+own.type.row_type	AlterOwner TYPE	%s is a table's row type			ALTER TYPE ty.t_rowtype OWNER TO owner_a
+own.type.array	AlterOwner TYPE	cannot alter array type %s			ALTER TYPE ty._e_plain OWNER TO owner_a
+own.type.multirange	AlterOwner TYPE	14-16 success | 17+ cannot alter multirange type %s	14+		ALTER TYPE ty.r_plain_multirange OWNER TO owner_a
+own.type.too_many_dots	AlterOwner TYPE	improper qualified name (too many dotted names): %s			ALTER TYPE a.b.c.d OWNER TO owner_a
+own.fdw	AlterOwner FDW	skip			ALTER FOREIGN DATA WRAPPER fdw_fd_plain OWNER TO CURRENT_USER
+own.fdw.not_superuser	AlterOwner FDW	permission denied to change owner of foreign-data wrapper "%s"			ALTER FOREIGN DATA WRAPPER fdw_fd_plain OWNER TO owner_a
+own.fdw.missing	AlterOwner FDW	foreign-data wrapper "%s" does not exist			ALTER FOREIGN DATA WRAPPER fdw_own_missing OWNER TO CURRENT_USER
+own.fdw.missing_role	AlterOwner FDW	role "%s" does not exist			ALTER FOREIGN DATA WRAPPER fdw_fd_plain OWNER TO no_such_role
+own.fdw.public	AlterOwner FDW	role "%s" does not exist			ALTER FOREIGN DATA WRAPPER fdw_fd_plain OWNER TO public
+own.server	AlterOwner FOREIGN_SERVER	success			ALTER SERVER {srv_fd_plain} OWNER TO owner_a
+own.server.acl	AlterOwner FOREIGN_SERVER	success		GRANT USAGE ON FOREIGN SERVER srv_fd_plain TO owner_b	ALTER SERVER srv_fd_plain OWNER TO owner_a
+own.server.unchanged	AlterOwner FOREIGN_SERVER	skip			ALTER SERVER srv_fd_plain OWNER TO CURRENT_USER
+own.server.missing_role	AlterOwner FOREIGN_SERVER	role "%s" does not exist			ALTER SERVER srv_fd_plain OWNER TO no_such_role
+own.server.public	AlterOwner FOREIGN_SERVER	role "%s" does not exist			ALTER SERVER srv_fd_plain OWNER TO public
+own.publication	AlterOwner PUBLICATION	success			ALTER PUBLICATION {pub_pm_plain} OWNER TO owner_a
+own.publication.all_tables	AlterOwner PUBLICATION	success		CREATE PUBLICATION pub_own_all FOR ALL TABLES	ALTER PUBLICATION pub_own_all OWNER TO owner_a
+own.publication.schema	AlterOwner PUBLICATION	success	15+	CREATE PUBLICATION pub_own_schema FOR TABLES IN SCHEMA sch_pm_plain	ALTER PUBLICATION pub_own_schema OWNER TO owner_a
+own.publication.unchanged	AlterOwner PUBLICATION	skip			ALTER PUBLICATION pub_pm_plain OWNER TO CURRENT_USER
+own.publication.missing_role	AlterOwner PUBLICATION	role "%s" does not exist			ALTER PUBLICATION pub_pm_plain OWNER TO no_such_role
+own.publication.public	AlterOwner PUBLICATION	role "%s" does not exist			ALTER PUBLICATION pub_pm_plain OWNER TO public
+own.schema	AlterOwner SCHEMA	success			ALTER SCHEMA {sch_pm_plain} OWNER TO owner_a
+own.schema.acl	AlterOwner SCHEMA	success		GRANT USAGE ON SCHEMA sch_pm_plain TO owner_b	ALTER SCHEMA sch_pm_plain OWNER TO owner_a
+own.schema.unchanged	AlterOwner SCHEMA	skip			ALTER SCHEMA sch_pm_plain OWNER TO CURRENT_USER
+own.schema.missing_role	AlterOwner SCHEMA	role "%s" does not exist			ALTER SCHEMA sch_pm_plain OWNER TO no_such_role
+own.schema.public	AlterOwner SCHEMA	role "%s" does not exist			ALTER SCHEMA sch_pm_plain OWNER TO public

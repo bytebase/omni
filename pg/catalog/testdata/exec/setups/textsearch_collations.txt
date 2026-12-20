@@ -1,0 +1,481 @@
+# textsearch_collations: what each setup changed from the baseline before its cases ran, on each release. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: CREATE COLLATION ts.coll_acoll_old (PROVIDER = icu, LOCALE = 'und', VERSION = '1')
+-- 12 13 14
+changes: 2 rows
++ pg_collation  collation ts.coll_acoll_old
+      collcollate = und
+      collctype = und
+      collencoding = -1
+      collisdeterministic = true
+      collname = coll_acoll_old
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_acoll_old → schema ts (n)
+      deptype = n
+      object = collation ts.coll_acoll_old
+      referenced = schema ts
+-- 15
+changes: 2 rows
++ pg_collation  collation ts.coll_acoll_old
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und
+      collisdeterministic = true
+      collname = coll_acoll_old
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_acoll_old → schema ts (n)
+      deptype = n
+      object = collation ts.coll_acoll_old
+      referenced = schema ts
+-- 16
+changes: 2 rows
++ pg_collation  collation ts.coll_acoll_old
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_acoll_old
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_acoll_old → schema ts (n)
+      deptype = n
+      object = collation ts.coll_acoll_old
+      referenced = schema ts
+-- 17 18
+changes: 2 rows
++ pg_collation  collation ts.coll_acoll_old
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = und
+      collname = coll_acoll_old
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_acoll_old → schema ts (n)
+      deptype = n
+      object = collation ts.coll_acoll_old
+      referenced = schema ts
+
+== setup
+   setup: CREATE COLLATION ts.coll_acoll_versioned (LOCALE = 'C', VERSION = '1')
+-- 12 13 14
+changes: 2 rows
++ pg_collation  collation ts.coll_acoll_versioned
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_acoll_versioned
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_acoll_versioned → schema ts (n)
+      deptype = n
+      object = collation ts.coll_acoll_versioned
+      referenced = schema ts
+
+== setup
+   setup: CREATE COLLATION ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (LOCALE = 'C')
+-- 12 13 14
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 15
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collisdeterministic = true
+      collname = coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 16
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 17 18
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = ∅
+      collname = coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+
+== setup
+   setup: CREATE COLLATION ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (LOCALE = 'C')
+-- 12 13 14
+changes: 2 rows
++ pg_collation  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 15
+changes: 2 rows
++ pg_collation  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collisdeterministic = true
+      collname = coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 16
+changes: 2 rows
++ pg_collation  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 17 18
+changes: 2 rows
++ pg_collation  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = ∅
+      collname = coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+
+== setup
+   setup: CREATE CONVERSION ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 FOR 'UTF8' TO 'LATIN1' FROM pg_catalog.utf8_to_iso8859_1
+-- 12 13
+changes: 2 rows
++ pg_conversion  conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      condefault = false
+      conforencoding = 6
+      conname = conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      connamespace = schema ts
+      conowner = role postgres
+      conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer)
+      contoencoding = 8
++ pg_depend  conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_conversion  conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      condefault = false
+      conforencoding = 6
+      conname = conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      connamespace = schema ts
+      conowner = role postgres
+      conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer,boolean)
+      contoencoding = 8
++ pg_depend  conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+
+== setup
+   setup: CREATE DEFAULT CONVERSION ts.conv_cv_default FOR 'UTF8' TO 'LATIN1' FROM utf8_to_iso8859_1
+-- 12 13
+changes: 2 rows
++ pg_conversion  conversion ts.conv_cv_default
+      condefault = true
+      conforencoding = 6
+      conname = conv_cv_default
+      connamespace = schema ts
+      conowner = role postgres
+      conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer)
+      contoencoding = 8
++ pg_depend  conversion ts.conv_cv_default → schema ts (n)
+      deptype = n
+      object = conversion ts.conv_cv_default
+      referenced = schema ts
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_conversion  conversion ts.conv_cv_default
+      condefault = true
+      conforencoding = 6
+      conname = conv_cv_default
+      connamespace = schema ts
+      conowner = role postgres
+      conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer,boolean)
+      contoencoding = 8
++ pg_depend  conversion ts.conv_cv_default → schema ts (n)
+      deptype = n
+      object = conversion ts.conv_cv_default
+      referenced = schema ts
+
+== setup
+   setup: CREATE FUNCTION ts.f_cv_bool(integer, integer, cstring, internal, integer, boolean) RETURNS boolean LANGUAGE internal AS 'int4pl'
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function ts.f_cv_bool(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer,boolean) → schema ts (n)
+      deptype = n
+      object = function ts.f_cv_bool(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer,boolean)
+      referenced = schema ts
++ pg_proc  function ts.f_cv_bool(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer,boolean)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type integer, type integer, type pg_catalog.cstring, type pg_catalog.internal, type integer, type boolean]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_cv_bool
+      pronamespace = schema ts
+      pronargdefaults = 0
+      pronargs = 6
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type boolean
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = int4pl
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE FUNCTION ts.f_cv_int(integer, integer, cstring, internal, integer) RETURNS integer LANGUAGE internal AS 'int4pl'
+-- 12 13
+changes: 2 rows
++ pg_depend  function ts.f_cv_int(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer) → schema ts (n)
+      deptype = n
+      object = function ts.f_cv_int(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer)
+      referenced = schema ts
++ pg_proc  function ts.f_cv_int(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type integer, type integer, type pg_catalog.cstring, type pg_catalog.internal, type integer]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_cv_int
+      pronamespace = schema ts
+      pronargdefaults = 0
+      pronargs = 5
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = int4pl
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE FUNCTION ts.f_cv_nonzero(integer, integer, cstring, internal, integer, boolean) RETURNS integer LANGUAGE internal AS 'int4pl'
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function ts.f_cv_nonzero(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer,boolean) → schema ts (n)
+      deptype = n
+      object = function ts.f_cv_nonzero(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer,boolean)
+      referenced = schema ts
++ pg_proc  function ts.f_cv_nonzero(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer,boolean)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type integer, type integer, type pg_catalog.cstring, type pg_catalog.internal, type integer, type boolean]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_cv_nonzero
+      pronamespace = schema ts
+      pronargdefaults = 0
+      pronargs = 6
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = int4pl
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE TEXT SEARCH CONFIGURATION ts.tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (PARSER = pg_catalog."default")
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  text search configuration ts.tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = text search configuration ts.tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
++ pg_ts_config  text search configuration ts.tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      cfgname = tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      cfgnamespace = schema ts
+      cfgowner = role postgres
+      cfgparser = text search parser pg_catalog."default"
+
+== setup
+   setup: CREATE TEXT SEARCH DICTIONARY ts.tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (TEMPLATE = pg_catalog.simple)
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  text search dictionary ts.tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
++ pg_ts_dict  text search dictionary ts.tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      dictinitoption = ∅
+      dictname = tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      dictnamespace = schema ts
+      dictowner = role postgres
+      dicttemplate = text search template pg_catalog.simple
+
+== setup
+   setup: CREATE TEXT SEARCH PARSER ts.tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  text search parser ts.tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = text search parser ts.tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
++ pg_ts_parser  text search parser ts.tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      prsend = function pg_catalog.prsd_end(pg_catalog.internal)
+      prsheadline = -
+      prslextype = function pg_catalog.prsd_lextype(pg_catalog.internal)
+      prsname = tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      prsnamespace = schema ts
+      prsstart = function pg_catalog.prsd_start(pg_catalog.internal,integer)
+      prstoken = function pg_catalog.prsd_nexttoken(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+
+== setup
+   setup: CREATE TEXT SEARCH TEMPLATE ts.tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (LEXIZE = dsimple_lexize)
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  text search template ts.tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = text search template ts.tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
++ pg_ts_template  text search template ts.tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      tmplinit = -
+      tmpllexize = function pg_catalog.dsimple_lexize(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+      tmplname = tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      tmplnamespace = schema ts
+
+== setup
+   setup: SET search_path = ''
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = public
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = ts
+-- 12 13 14 15 16 17 18
+changes: none

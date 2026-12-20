@@ -1,0 +1,114 @@
+# What mutations write: a built-in of each family (system), the names a
+# created name collides with (collision; {sibling} is another column of the
+# relation, {own} the column's own name), a table that a catalog shadows
+# (nameres), how to create a first long name (long), and each value
+# marker's replacements (type, expr, opts, coll).
+# columns: mutation, for, label, value, releases
+system	relation	pg_class	pg_catalog.pg_class	12+
+system	column	ctid	ctid	12+
+system	type	int4	pg_catalog.int4	12+
+system	function	now	pg_catalog.now()	12+
+system	schema	pg_catalog	pg_catalog	12+
+system	schema	public	public	12+
+collision	column	sibling	{sibling}	12+
+collision	column	system	ctid	12+
+collision	column	own	{own}	12+
+collision	index	index	i_plain	12+
+collision	index	table	t_plain	12+
+collision	table	table	t_plain	12+
+collision	table	index	i_plain	12+
+collision	table	type	ty_ct_taken	12+
+collision	table	array_type	_t_plain	12+
+nameres	relation	pg_class	nameres.pg_class	12+
+long	column	column	ALTER TABLE {rel} ADD COLUMN {name} integer	12+
+long	attribute	attribute	ALTER TYPE {rel} ADD ATTRIBUTE {name} integer CASCADE	12+
+long	index	index	CREATE INDEX {name} ON rel.t_index_base (b)	12+
+long	table	table	CREATE TABLE rel.{name} (a integer)	12+
+type	*	missing	no_such_type	12+
+type	*	pseudo	anyelement	12+
+type	*	shell	ty.ty_shell	12+
+type	*	domain	ty.d_int	12+
+type	*	array	integer[]	12+
+type	*	multirange	int4multirange	12+
+expr	*	subquery	(SELECT 1)	12+
+expr	*	aggregate	count(*)	12+
+expr	*	grouping	GROUPING(1)	12+
+expr	*	window	row_number() OVER ()	12+
+expr	*	set_returning	generate_series(1, 2)	12+
+expr	*	volatile	random()	12+
+expr	*	column	a	12+
+expr	*	system_column	xmin	12+
+expr	*	parameter	$1	12+
+opts	*	unknown	no_such_option = 1	12+
+opts	*	out_of_range	fillfactor = 1000	12+
+# views_stats: what a created view and a created statistics object collide with, and how a first long name of each is made
+collision	view	view	v_vs_collision	12+
+collision	view	table	t_plain	12+
+collision	statistics	statistics	st_vs_plain	12+
+collision	statistics	table	t_plain	12+
+long	view	view	CREATE VIEW rel.{name} AS SELECT 1 AS a	12+
+long	statistics	statistics	CREATE STATISTICS rel.{name} ON a, b FROM {rel}	12+
+# types_base_range: what a created type collides with (a composite type, a shell type, a table's row type, an array type CREATE TYPE moves out of the way), and how a first long name of one is made
+collision	type	type	ty_comp	12+
+collision	type	shell	ty_shell	12+
+collision	type	row_type	t_rowtype	12+
+collision	type	array_type	_e_plain	12+
+long	type	type	CREATE TYPE ty.{name}	12+
+# domains: what a created domain's name collides with (a domain, a composite type, a shell type, and an array type, which CREATE DOMAIN renames out of the way), and how a first long name of one is made
+collision	domain	domain	d_dm_taken	12+
+collision	domain	composite	ty_comp	12+
+collision	domain	shell	ty_shell	12+
+collision	domain	array_type	_d_dm_taken	12+
+long	domain	domain	CREATE DOMAIN ty.{name} AS integer	12+
+# functions: what a created function or procedure collides with (a routine of fn with the same argument types: the template's (x integer)), and how a first long name is made
+collision	function	function	f_plain	12+
+collision	function	procedure	p_plain	12+
+collision	function	aggregate	agg_plain	12+
+long	function	function	CREATE FUNCTION fn.{name}(x integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'	12+
+# aggregates: what a created aggregate collides with (an aggregate and a function of its argument types), and how a first long name of one is made
+collision	aggregate	aggregate	agg_ag_taken	12+
+collision	aggregate	function	f_ag_taken	12+
+long	aggregate	aggregate	CREATE AGGREGATE fn.{name}(integer) (SFUNC = int4pl, STYPE = integer)	12+
+# ext: what a created extension collides with (an extension of the fixture)
+collision	extension	extension	tablefunc	12+
+# fdw: what a created foreign-data wrapper and server collide with (the representative of each), and how a first long name of each is made
+collision	fdw	fdw	fdw_fd_plain	12+
+collision	server	server	srv_fd_plain	12+
+long	fdw	fdw	CREATE FOREIGN DATA WRAPPER {name}	12+
+long	server	server	CREATE SERVER {name} FOREIGN DATA WRAPPER fdw_fd_base	12+
+# operators: what a created operator class collides with (an operator class, and a family of the name, which the class joins), a created operator family (a family, and a class of the name, whose namespace is the families' own), and a created access method (an index and a table access method), and how a first long name of each is made
+collision	opclass	opclass	opc_plain	12+
+collision	opclass	opfamily	opf_copc	12+
+collision	opfamily	opfamily	opf_plain	12+
+collision	opfamily	opclass	opc_plain	12+
+collision	access_method	access_method	am_op_plain	12+
+collision	access_method	table_access_method	tam_heap2	12+
+long	opclass	opclass	CREATE OPERATOR CLASS op.{name} FOR TYPE integer USING btree AS OPERATOR 1 <	12+
+long	opfamily	opfamily	CREATE OPERATOR FAMILY op.{name} USING btree	12+
+long	access_method	access_method	CREATE ACCESS METHOD {name} TYPE INDEX HANDLER bthandler	12+
+# textsearch: what a created text search object, collation or conversion collides with (a libc and an ICU collation collide differently: CollationCreate), and how a first long name of each is made
+collision	ts_parser	ts_parser	tsp_taken	12+
+collision	ts_template	ts_template	tst_taken	12+
+collision	ts_dictionary	ts_dictionary	tsd_taken	12+
+collision	ts_config	ts_config	tsc_taken	12+
+collision	collation	libc	coll_taken	12+
+collision	collation	icu	coll_icu_taken	12+
+collision	conversion	conversion	conv_taken	12+
+long	ts_parser	ts_parser	CREATE TEXT SEARCH PARSER ts.{name} (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)	12+
+long	ts_template	ts_template	CREATE TEXT SEARCH TEMPLATE ts.{name} (LEXIZE = dsimple_lexize)	12+
+long	ts_dictionary	ts_dictionary	CREATE TEXT SEARCH DICTIONARY ts.{name} (TEMPLATE = pg_catalog.simple)	12+
+long	ts_config	ts_config	CREATE TEXT SEARCH CONFIGURATION ts.{name} (PARSER = pg_catalog."default")	12+
+long	collation	collation	CREATE COLLATION ts.{name} (LOCALE = 'C')	12+
+long	conversion	conversion	CREATE CONVERSION ts.{name} FOR 'UTF8' TO 'LATIN1' FROM pg_catalog.utf8_to_iso8859_1	12+
+# pubmisc: what a created publication, schema or language collides with, and how a first long name of each is made
+collision	publication	publication	pub_pm_taken	12+
+collision	schema	schema	sch_pm_taken	12+
+collision	schema	public	public	12+
+collision	language	language	lang_pm_taken	12+
+long	publication	publication	CREATE PUBLICATION {name}	12+
+long	schema	schema	CREATE SCHEMA {name}	12+
+long	language	language	CREATE LANGUAGE {name} HANDLER pub.f_pm_handler	12+
+# rename_obj: what a renamed statistics object collides with (its own name; a table, which lives in another namespace), and how a first long name of one is made (on the representative's table, rel.t_vs_stats, since a rename names no table for {rel})
+collision	statistics_rename	own	st_vs_plain	12+
+collision	statistics_rename	table	t_plain	12+
+long	statistics_rename	statistics	CREATE STATISTICS rel.{name} ON a, b FROM rel.t_vs_stats	12+

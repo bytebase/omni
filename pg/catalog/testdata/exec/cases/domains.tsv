@@ -1,0 +1,150 @@
+# CREATE DOMAIN, and ALTER DOMAIN's SET/DROP DEFAULT, SET/DROP NOT NULL, ADD
+# CONSTRAINT, DROP CONSTRAINT and VALIDATE CONSTRAINT: a success template for
+# each form, which the generator mutates (design §5.3), a refusal case for
+# each form DefineDomain refuses (forms.tsv), and a case for each
+# precondition a mutation does not reach. The domains ALTER DOMAIN changes
+# are 52-domains.sql's: ty.d_dm_default (a default), ty.d_dm_not_null (NOT
+# NULL, a constraint named nn_dm from 17), ty.d_dm_checked (check ck_dm),
+# ty.d_dm_not_valid (check ck_dm_not_valid, NOT VALID) and ty.d_dm_pair
+# (over the composite ty.ty_dm_pair); the base fixture's ty.d_int is the
+# type family's domain, whose kind mutations ask ALTER DOMAIN's own check.
+# columns: id, op, intent, releases, setup, statement
+dom.create	CreateDomain	success			CREATE DOMAIN {ty}.{new.domain:d_dm_new} AS {type:integer}
+dom.create.no_as	CreateDomain	success			CREATE DOMAIN ty.d_dm_new integer
+dom.create.default	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS integer DEFAULT {expr:0}
+dom.create.default_null	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS integer DEFAULT NULL
+dom.create.check	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS integer CONSTRAINT {new.constraint:ck_dm_new} CHECK ({expr:VALUE > 0})
+dom.create.check_unnamed	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS integer CHECK (VALUE > 0)
+dom.create.not_null	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS integer NOT NULL
+dom.create.not_null_named	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS integer CONSTRAINT nn_dm_new NOT NULL
+dom.create.null	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS integer NULL
+dom.create.collate	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS text COLLATE {coll:"C"}
+dom.create.typmod	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS varchar(10)
+dom.create.array_bounds	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS integer[3]
+dom.create.setof	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS SETOF integer
+dom.create.over_domain	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS ty.d_dm_checked CHECK (VALUE < 100)
+dom.create.over_composite	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS ty.ty_comp CHECK ((VALUE).a > 0)
+dom.create.every_clause	CreateDomain	success			CREATE DOMAIN ty.d_dm_new AS text COLLATE "C" DEFAULT 'x' NOT NULL CHECK (VALUE <> '')
+dom.create.temp	CreateDomain	success			CREATE DOMAIN pg_temp.d_dm_new AS integer
+dom.create.array_name_taken	CreateDomain	success			CREATE DOMAIN ty._d_dm_taken AS integer
+dom.create.pseudo	CreateDomain	"%s" is not a valid base type for a domain			CREATE DOMAIN ty.d_dm_new AS anyelement
+dom.create.collate_uncollatable	CreateDomain	collations are not supported by type %s			CREATE DOMAIN ty.d_dm_new AS integer COLLATE "C"
+dom.create.collate_missing	CreateDomain	collation "%s" for encoding "%s" does not exist			CREATE DOMAIN ty.d_dm_new AS text COLLATE ty.no_such_collation
+dom.create.multiple_defaults	CreateDomain	multiple default expressions			CREATE DOMAIN ty.d_dm_new AS integer DEFAULT 1 DEFAULT 2
+dom.create.null_not_null	CreateDomain	conflicting NULL/NOT NULL constraints			CREATE DOMAIN ty.d_dm_new AS integer NULL NOT NULL
+dom.create.not_null_null	CreateDomain	conflicting NULL/NOT NULL constraints			CREATE DOMAIN ty.d_dm_new AS integer NOT NULL NULL
+dom.create.not_null_twice	CreateDomain	12-17 success | 18+ redundant NOT NULL constraint definition			CREATE DOMAIN ty.d_dm_new AS integer NOT NULL NOT NULL
+dom.create.not_null_no_inherit	CreateDomain	not-null constraints for domains cannot be marked NO INHERIT	18+		CREATE DOMAIN ty.d_dm_new AS integer NOT NULL NO INHERIT
+dom.create.check_no_inherit	CreateDomain	check constraints for domains cannot be marked NO INHERIT			CREATE DOMAIN ty.d_dm_new AS integer CHECK (VALUE > 0) NO INHERIT
+dom.create.unique	CreateDomain	unique constraints not possible for domains			CREATE DOMAIN ty.d_dm_new AS integer UNIQUE
+dom.create.primary_key	CreateDomain	primary key constraints not possible for domains			CREATE DOMAIN ty.d_dm_new AS integer PRIMARY KEY
+dom.create.foreign_key	CreateDomain	foreign key constraints not possible for domains			CREATE DOMAIN ty.d_dm_new AS integer REFERENCES rel.t_plain (a)
+dom.create.deferrable	CreateDomain	specifying constraint deferrability not supported for domains			CREATE DOMAIN ty.d_dm_new AS integer CHECK (VALUE > 0) DEFERRABLE
+dom.create.initially_deferred	CreateDomain	specifying constraint deferrability not supported for domains			CREATE DOMAIN ty.d_dm_new AS integer CHECK (VALUE > 0) INITIALLY DEFERRED
+dom.create.generated_identity	CreateDomain	12-17 unrecognized constraint subtype: %d | 18+ specifying GENERATED not supported for domains			CREATE DOMAIN ty.d_dm_new AS integer GENERATED ALWAYS AS IDENTITY
+dom.create.generated_stored	CreateDomain	12-17 unrecognized constraint subtype: %d | 18+ specifying GENERATED not supported for domains			CREATE DOMAIN ty.d_dm_new AS integer GENERATED ALWAYS AS (1) STORED
+dom.create.not_enforced	CreateDomain	specifying constraint enforceability not supported for domains	18+		CREATE DOMAIN ty.d_dm_new AS integer CHECK (VALUE > 0) NOT ENFORCED
+dom.create.enforced	CreateDomain	specifying constraint enforceability not supported for domains	18+		CREATE DOMAIN ty.d_dm_new AS integer CHECK (VALUE > 0) ENFORCED
+dom.create.default_type	CreateDomain	column "%s" is of type %s but default expression is of type %s			CREATE DOMAIN ty.d_dm_new AS integer DEFAULT 'x'::text
+dom.create.check_not_boolean	CreateDomain	argument of %s must be type %s, not type %s			CREATE DOMAIN ty.d_dm_new AS integer CHECK (VALUE + 1)
+dom.create.check_name_twice	CreateDomain	12-16 domainAddConstraint: constraint "%s" for domain "%s" already exists | 17+ domainAddCheckConstraint: constraint "%s" for domain "%s" already exists			CREATE DOMAIN ty.d_dm_new AS integer CONSTRAINT ck_dm_new CHECK (VALUE > 0) CONSTRAINT ck_dm_new CHECK (VALUE < 9)
+dom.create.not_null_name_taken	CreateDomain	12-16 success | 17+ domainAddNotNullConstraint: constraint "%s" for domain "%s" already exists			CREATE DOMAIN ty.d_dm_new AS integer CONSTRAINT ck_dm_new CHECK (VALUE > 0) CONSTRAINT ck_dm_new NOT NULL
+dom.create.regrole_default	CreateDomain	constant of the type %s cannot be used here			CREATE DOMAIN ty.d_dm_new AS regrole DEFAULT 'pg_monitor'::regrole
+dom.create.typmod_not_allowed	CreateDomain	type modifier is not allowed for type "%s"			CREATE DOMAIN ty.d_dm_new AS ty.b_plain(3)
+dom.create.typmod_expression	CreateDomain	type modifiers must be simple constants or identifiers			CREATE DOMAIN ty.d_dm_new AS numeric(1 + 1)
+dom.create.no_schema	CreateDomain	no schema has been selected to create in		SET search_path = ''	CREATE DOMAIN d_dm_new AS integer
+dom.create.cross_database	CreateDomain	cross-database references are not implemented: %s			CREATE DOMAIN other_db.ty.d_dm_new AS integer
+dom.create.too_many_dots	CreateDomain	improper qualified name (too many dotted names): %s			CREATE DOMAIN a.b.c.d AS integer
+dom.create.record_default_too_few	CreateDomain	cannot cast type %s to %s			CREATE DOMAIN ty.d_dm_new AS ty.ty_comp DEFAULT ROW(1)
+dom.create.record_default_too_many	CreateDomain	cannot cast type %s to %s			CREATE DOMAIN ty.d_dm_new AS ty.ty_comp DEFAULT ROW(1, 'x', 2)
+dom.create.record_default_column_type	CreateDomain	cannot cast type %s to %s			CREATE DOMAIN ty.d_dm_new AS ty.ty_comp DEFAULT ROW(point(0, 0), 'x')
+dom.create.not_deferrable	CreateDomain	specifying constraint deferrability not supported for domains			CREATE DOMAIN ty.d_dm_new AS integer CHECK (VALUE > 0) NOT DEFERRABLE
+dom.create.initially_immediate	CreateDomain	specifying constraint deferrability not supported for domains			CREATE DOMAIN ty.d_dm_new AS integer CHECK (VALUE > 0) INITIALLY IMMEDIATE
+dom.create.foreign_key_actions	CreateDomain	foreign key constraints not possible for domains			CREATE DOMAIN ty.d_dm_new AS integer REFERENCES rel.t_plain (a) MATCH FULL ON DELETE CASCADE ON UPDATE SET NULL
+dom.create.foreign_key_match_partial	CreateDomain	MATCH PARTIAL not yet implemented			CREATE DOMAIN ty.d_dm_new AS integer REFERENCES rel.t_plain (a) MATCH PARTIAL
+dom.create.foreign_key_set_columns	CreateDomain	foreign key constraints not possible for domains	15+		CREATE DOMAIN ty.d_dm_new AS integer REFERENCES rel.t_plain (a) ON DELETE SET NULL (a)
+dom.create.unique_options	CreateDomain	unique constraints not possible for domains			CREATE DOMAIN ty.d_dm_new AS integer UNIQUE WITH (fillfactor = 70) USING INDEX TABLESPACE pg_default
+dom.create.unique_nulls_not_distinct	CreateDomain	unique constraints not possible for domains	15+		CREATE DOMAIN ty.d_dm_new AS integer UNIQUE NULLS NOT DISTINCT
+dom.create.generated_virtual	CreateDomain	specifying GENERATED not supported for domains	18+		CREATE DOMAIN ty.d_dm_new AS integer GENERATED ALWAYS AS (1) VIRTUAL
+dom.create.identity_options	CreateDomain	12-17 unrecognized constraint subtype: %d | 18+ specifying GENERATED not supported for domains			CREATE DOMAIN ty.d_dm_new AS integer GENERATED BY DEFAULT AS IDENTITY (AS integer CACHE 1 CYCLE INCREMENT 1 MAXVALUE 9 MINVALUE 1 OWNED BY NONE RESTART 1 SEQUENCE NAME ty.s_dm_new START 1)
+dom.create.identity_logged	CreateDomain	15-17 unrecognized constraint subtype: %d | 18+ specifying GENERATED not supported for domains	15+		CREATE DOMAIN ty.d_dm_new AS integer GENERATED ALWAYS AS IDENTITY (LOGGED UNLOGGED)
+dom.create.shell_typmod	CreateDomain	type modifier cannot be specified for shell type "%s"			CREATE DOMAIN ty.d_dm_new AS ty.ty_shell(1)
+dom.create.record_default_function	CreateDomain	cannot cast type %s to %s			CREATE DOMAIN ty.d_dm_new AS ty.ty_comp DEFAULT pg_control_system()
+dom.create.array_names_taken	CreateDomain	12-15 could not form array type name for type "%s" | 16+ success		DO $$BEGIN FOR i IN 1..62 LOOP EXECUTE format('CREATE TYPE ty.%I', left(repeat('_', i) || 'd_dm_arr', 63)); END LOOP; END$$	CREATE DOMAIN ty.d_dm_arr AS integer
+adom.set_default	AlterDomain T	success			ALTER DOMAIN {ty.d_int} SET DEFAULT {expr:0}
+adom.set_default.null	AlterDomain T	success			ALTER DOMAIN ty.d_dm_default SET DEFAULT NULL
+adom.drop_default	AlterDomain T	success			ALTER DOMAIN {ty.d_dm_default} DROP DEFAULT
+adom.drop_default.none	AlterDomain T	skip			ALTER DOMAIN ty.d_int DROP DEFAULT
+adom.set_default.row	AlterDomain T	success			ALTER DOMAIN ty.d_dm_pair SET DEFAULT ROW(1, 'x')
+adom.set_default.shell	AlterDomain T	type "%s" is only a shell			ALTER DOMAIN ty.ty_shell SET DEFAULT 0
+adom.set_default.type	AlterDomain T	column "%s" is of type %s but default expression is of type %s			ALTER DOMAIN ty.d_int SET DEFAULT 'x'::text
+adom.set_default.regrole	AlterDomain T	constant of the type %s cannot be used here		CREATE DOMAIN ty.d_dm_role AS regrole	ALTER DOMAIN ty.d_dm_role SET DEFAULT 'pg_monitor'::regrole
+adom.set_default.too_many_dots	AlterDomain T	improper qualified name (too many dotted names): %s			ALTER DOMAIN a.b.c.d SET DEFAULT 0
+adom.set_default.record_function	AlterDomain T	cannot cast type %s to %s			ALTER DOMAIN ty.d_dm_pair SET DEFAULT pg_control_system()
+adom.set_default.record_too_few	AlterDomain T	cannot cast type %s to %s			ALTER DOMAIN ty.d_dm_pair SET DEFAULT ROW(1)
+adom.set_default.record_column_type	AlterDomain T	cannot cast type %s to %s			ALTER DOMAIN ty.d_dm_pair SET DEFAULT ROW(point(0, 0), 'x')
+adom.set_default.record_too_many	AlterDomain T	cannot cast type %s to %s			ALTER DOMAIN ty.d_dm_pair SET DEFAULT ROW(1, 'x', 2)
+adom.set_not_null	AlterDomain O	success			ALTER DOMAIN {ty.d_int} SET NOT NULL
+adom.set_not_null.already	AlterDomain O	skip			ALTER DOMAIN ty.d_dm_not_null SET NOT NULL
+adom.set_not_null.null_values	AlterDomain O	column "%s" of table "%s" contains null values		CREATE TABLE rel.t_dm_nulls (c ty.d_int); INSERT INTO rel.t_dm_nulls VALUES (NULL)	ALTER DOMAIN ty.d_int SET NOT NULL
+adom.set_not_null.shell	AlterDomain O	type "%s" is only a shell			ALTER DOMAIN ty.ty_shell SET NOT NULL
+adom.set_not_null.too_many_dots	AlterDomain O	improper qualified name (too many dotted names): %s			ALTER DOMAIN a.b.c.d SET NOT NULL
+adom.set_not_null.derived_null_values	AlterDomain O	column "%s" of table "%s" contains null values		CREATE DOMAIN ty.d_dm_derived AS ty.d_int; CREATE TABLE rel.t_dm_derived (c ty.d_dm_derived); INSERT INTO rel.t_dm_derived VALUES (NULL)	ALTER DOMAIN ty.d_int SET NOT NULL
+adom.set_not_null.array_column	AlterDomain O	cannot alter type "%s" because column "%s.%s" uses it		CREATE TABLE rel.t_dm_array (c ty.d_int[])	ALTER DOMAIN ty.d_int SET NOT NULL
+adom.set_not_null.composite_column	AlterDomain O	cannot alter type "%s" because column "%s.%s" uses it		CREATE TYPE ty.ty_dm_wrap AS (x ty.d_int); CREATE TABLE rel.t_dm_wrap (w ty.ty_dm_wrap)	ALTER DOMAIN ty.d_int SET NOT NULL
+adom.set_not_null.array_domain_default	AlterDomain O	12-13 success | 14+ cannot alter type "%s" because %s uses it		CREATE DOMAIN ty.d_dm_int_array AS ty.d_int[] DEFAULT '{1}'	ALTER DOMAIN ty.d_int SET NOT NULL
+adom.drop_not_null	AlterDomain N	success			ALTER DOMAIN {ty.d_dm_not_null} DROP NOT NULL
+adom.drop_not_null.already	AlterDomain N	skip			ALTER DOMAIN ty.d_int DROP NOT NULL
+adom.drop_not_null.not_domain	AlterDomain N	%s is not a domain			ALTER DOMAIN ty.e_plain DROP NOT NULL
+adom.add_constraint	AlterDomain C	success			ALTER DOMAIN {ty.d_int} ADD CONSTRAINT {new.constraint:ck_dm_new} CHECK ({expr:VALUE > 0})
+adom.add_constraint.unnamed	AlterDomain C	success			ALTER DOMAIN ty.d_int ADD CHECK (VALUE > 0)
+adom.add_constraint.not_valid	AlterDomain C	success			ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0) NOT VALID
+adom.add_constraint.no_inherit	AlterDomain C	success			ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0) NO INHERIT
+adom.add_constraint.not_null	AlterDomain C	success	17+		ALTER DOMAIN ty.d_int ADD CONSTRAINT nn_dm_new NOT NULL
+adom.add_constraint.not_null_unnamed	AlterDomain C	success	17+		ALTER DOMAIN ty.d_int ADD NOT NULL
+adom.add_constraint.not_null_already	AlterDomain C	skip	17+		ALTER DOMAIN ty.d_dm_not_null ADD NOT NULL
+adom.add_constraint.not_deferrable	AlterDomain C	success			ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0) NOT DEFERRABLE INITIALLY IMMEDIATE
+adom.add_constraint.not_valid_violated	AlterDomain C	success		CREATE TABLE rel.t_dm_violates (c ty.d_int); INSERT INTO rel.t_dm_violates VALUES (-1)	ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0) NOT VALID
+adom.add_constraint.name_taken	AlterDomain C	12-16 domainAddConstraint: constraint "%s" for domain "%s" already exists | 17+ domainAddCheckConstraint: constraint "%s" for domain "%s" already exists			ALTER DOMAIN ty.d_dm_checked ADD CONSTRAINT ck_dm CHECK (VALUE < 9)
+adom.add_constraint.not_null_name_taken	AlterDomain C	domainAddNotNullConstraint: constraint "%s" for domain "%s" already exists	17+		ALTER DOMAIN ty.d_dm_checked ADD CONSTRAINT ck_dm NOT NULL
+adom.add_constraint.violated	AlterDomain C	column "%s" of table "%s" contains values that violate the new constraint		CREATE TABLE rel.t_dm_violates (c ty.d_int); INSERT INTO rel.t_dm_violates VALUES (-1)	ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0)
+adom.add_constraint.not_null_violated	AlterDomain C	column "%s" of table "%s" contains null values	17+	CREATE TABLE rel.t_dm_nulls (c ty.d_int); INSERT INTO rel.t_dm_nulls VALUES (NULL)	ALTER DOMAIN ty.d_int ADD NOT NULL
+adom.add_constraint.not_boolean	AlterDomain C	argument of %s must be type %s, not type %s			ALTER DOMAIN ty.d_int ADD CHECK (VALUE + 1)
+adom.add_constraint.unique	AlterDomain C	unique constraints not possible for domains	12-16		ALTER DOMAIN ty.d_int ADD CONSTRAINT uq_dm_new UNIQUE (a)
+adom.add_constraint.primary_key	AlterDomain C	primary key constraints not possible for domains	12-16		ALTER DOMAIN ty.d_int ADD CONSTRAINT pk_dm_new PRIMARY KEY (a)
+adom.add_constraint.exclusion	AlterDomain C	exclusion constraints not possible for domains	12-16		ALTER DOMAIN ty.d_int ADD CONSTRAINT ex_dm_new EXCLUDE (a WITH =)
+adom.add_constraint.foreign_key	AlterDomain C	foreign key constraints not possible for domains	12-16		ALTER DOMAIN ty.d_int ADD CONSTRAINT fk_dm_new FOREIGN KEY (a) REFERENCES rel.t_plain (a)
+adom.add_constraint.derived_violated	AlterDomain C	column "%s" of table "%s" contains values that violate the new constraint		CREATE DOMAIN ty.d_dm_derived AS ty.d_int; CREATE TABLE rel.t_dm_derived (c ty.d_dm_derived); INSERT INTO rel.t_dm_derived VALUES (-1)	ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0)
+adom.add_constraint.matview_violated	AlterDomain C	column "%s" of table "%s" contains values that violate the new constraint		CREATE MATERIALIZED VIEW rel.mv_dm_values AS SELECT (-1)::ty.d_int AS c	ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0)
+adom.add_constraint.shell	AlterDomain C	type "%s" is only a shell			ALTER DOMAIN ty.ty_shell ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0)
+adom.add_constraint.too_many_dots	AlterDomain C	improper qualified name (too many dotted names): %s			ALTER DOMAIN a.b.c.d ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0)
+adom.add_constraint.array_column	AlterDomain C	cannot alter type "%s" because column "%s.%s" uses it		CREATE TABLE rel.t_dm_array (c ty.d_int[])	ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0)
+adom.add_constraint.composite_column	AlterDomain C	cannot alter type "%s" because column "%s.%s" uses it		CREATE TYPE ty.ty_dm_wrap AS (x ty.d_int); CREATE TABLE rel.t_dm_wrap (w ty.ty_dm_wrap)	ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0)
+adom.add_constraint.array_domain_default	AlterDomain C	12-13 success | 14+ cannot alter type "%s" because %s uses it		CREATE DOMAIN ty.d_dm_int_array AS ty.d_int[] DEFAULT '{1}'	ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0)
+adom.add_constraint.regrole	AlterDomain C	constant of the type %s cannot be used here			ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK ('pg_monitor'::regrole IS NOT NULL)
+adom.add_constraint.record_function	AlterDomain C	cannot cast type %s to %s			ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (pg_control_system()::ty.ty_comp IS NOT NULL)
+adom.add_constraint.record_too_few	AlterDomain C	cannot cast type %s to %s			ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (ROW(1)::ty.ty_comp IS NOT NULL)
+adom.add_constraint.record_column_type	AlterDomain C	cannot cast type %s to %s			ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (ROW(point(0, 0), 'x')::ty.ty_comp IS NOT NULL)
+adom.add_constraint.record_too_many	AlterDomain C	cannot cast type %s to %s			ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (ROW(1, 'x', 2)::ty.ty_comp IS NOT NULL)
+adom.add_constraint.deferrable	AlterDomain C	%s constraints cannot be marked DEFERRABLE			ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0) DEFERRABLE
+adom.add_constraint.initially_deferred	AlterDomain C	%s constraints cannot be marked DEFERRABLE			ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0) INITIALLY DEFERRED
+adom.add_constraint.not_enforced	AlterDomain C	%s constraints cannot be marked NOT ENFORCED	18+		ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0) NOT ENFORCED
+adom.add_constraint.enforced	AlterDomain C	%s constraints cannot be marked ENFORCED	18+		ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dm_new CHECK (VALUE > 0) ENFORCED
+adom.add_constraint.not_null_not_valid	AlterDomain C	%s constraints cannot be marked NOT VALID	17+		ALTER DOMAIN ty.d_int ADD CONSTRAINT nn_dm_new NOT NULL NOT VALID
+adom.add_constraint.not_null_no_inherit	AlterDomain C	17 success | 18+ %s constraints cannot be marked NO INHERIT	17+		ALTER DOMAIN ty.d_int ADD CONSTRAINT nn_dm_new NOT NULL NO INHERIT
+adom.drop_constraint	AlterDomain X	success			ALTER DOMAIN {ty.d_dm_checked} DROP CONSTRAINT [IF EXISTS] {ty.d_dm_checked.ck_dm} [CASCADE]
+adom.drop_constraint.restrict	AlterDomain X	success			ALTER DOMAIN ty.d_dm_checked DROP CONSTRAINT ck_dm RESTRICT
+adom.drop_constraint.missing_if_exists	AlterDomain X	skip			ALTER DOMAIN ty.d_dm_checked DROP CONSTRAINT IF EXISTS no_such_constraint
+adom.drop_constraint.not_null	AlterDomain X	12-16 constraint "%s" of domain "%s" does not exist | 17+ success			ALTER DOMAIN ty.d_dm_not_null DROP CONSTRAINT nn_dm
+adom.drop_constraint.not_domain	AlterDomain X	%s is not a domain			ALTER DOMAIN ty.e_plain DROP CONSTRAINT ck_dm
+adom.drop_constraint.shell	AlterDomain X	type "%s" is only a shell			ALTER DOMAIN ty.ty_shell DROP CONSTRAINT ck_dm
+adom.drop_constraint.too_many_dots	AlterDomain X	improper qualified name (too many dotted names): %s			ALTER DOMAIN a.b.c.d DROP CONSTRAINT ck_dm
+adom.validate_constraint	AlterDomain V	success			ALTER DOMAIN {ty.d_dm_not_valid} VALIDATE CONSTRAINT {ty.d_dm_not_valid.ck_dm_not_valid}
+adom.validate_constraint.valid	AlterDomain V	skip			ALTER DOMAIN ty.d_dm_checked VALIDATE CONSTRAINT ck_dm
+adom.validate_constraint.not_null	AlterDomain V	12-16 constraint "%s" of domain "%s" does not exist | 17+ constraint "%s" of domain "%s" is not a check constraint			ALTER DOMAIN ty.d_dm_not_null VALIDATE CONSTRAINT nn_dm
+adom.validate_constraint.violated	AlterDomain V	column "%s" of table "%s" contains values that violate the new constraint		CREATE DOMAIN ty.d_dm_unchecked AS integer; CREATE TABLE rel.t_dm_unchecked (c ty.d_dm_unchecked); INSERT INTO rel.t_dm_unchecked VALUES (-1); ALTER DOMAIN ty.d_dm_unchecked ADD CONSTRAINT ck_dm_unchecked CHECK (VALUE > 0) NOT VALID	ALTER DOMAIN ty.d_dm_unchecked VALIDATE CONSTRAINT ck_dm_unchecked
+adom.validate_constraint.not_domain	AlterDomain V	%s is not a domain			ALTER DOMAIN ty.e_plain VALIDATE CONSTRAINT ck_dm_not_valid
+adom.validate_constraint.shell	AlterDomain V	type "%s" is only a shell			ALTER DOMAIN ty.ty_shell VALIDATE CONSTRAINT ck_dm_not_valid
+adom.validate_constraint.too_many_dots	AlterDomain V	improper qualified name (too many dotted names): %s			ALTER DOMAIN a.b.c.d VALIDATE CONSTRAINT ck_dm_not_valid
+adom.validate_constraint.array_column	AlterDomain V	cannot alter type "%s" because column "%s.%s" uses it		CREATE TABLE rel.t_dm_nv_array (c ty.d_dm_not_valid[])	ALTER DOMAIN ty.d_dm_not_valid VALIDATE CONSTRAINT ck_dm_not_valid
+adom.validate_constraint.array_domain_default	AlterDomain V	12-13 success | 14+ cannot alter type "%s" because %s uses it		CREATE DOMAIN ty.d_dm_nv_array AS ty.d_dm_not_valid[] DEFAULT '{1}'	ALTER DOMAIN ty.d_dm_not_valid VALIDATE CONSTRAINT ck_dm_not_valid

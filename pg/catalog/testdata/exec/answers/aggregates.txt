@@ -1,0 +1,4746 @@
+# aggregates: what each release did with each case. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== agg.create
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ok
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function fn.f_ag_add(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer) → function fn.f_ag_add(integer,integer) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = function fn.f_ag_add(integer,integer)
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ok
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function fn.f_ag_add(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer) → function fn.f_ag_add(integer,integer) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = function fn.f_ag_add(integer,integer)
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.any
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new ("any") (SFUNC = int8inc_any, STYPE = int8, INITCOND = '0', PARALLEL = RESTRICTED)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(pg_catalog."any")
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(pg_catalog."any")
+      agginitval = 0
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int8inc_any(bigint,pg_catalog."any")
+      aggtransspace = 0
+      aggtranstype = type bigint
++ pg_depend  aggregate fn.agg_ag_new(pg_catalog."any") → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(pg_catalog."any")
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(pg_catalog."any")
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type pg_catalog."any"
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = r
+      proretset = false
+      prorettype = type bigint
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new ("any") (SFUNC = int8inc_any, STYPE = int8, INITCOND = '0', PARALLEL = RESTRICTED)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(pg_catalog."any")
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(pg_catalog."any")
+      agginitval = 0
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int8inc_any(bigint,pg_catalog."any")
+      aggtransspace = 0
+      aggtranstype = type bigint
++ pg_depend  aggregate fn.agg_ag_new(pg_catalog."any") → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(pg_catalog."any")
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(pg_catalog."any")
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type pg_catalog."any"
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = r
+      proretset = false
+      prorettype = type bigint
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.basetype_new_style
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (BASETYPE = integer, SFUNC = int4pl, STYPE = integer)
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: basetype is redundant with aggregate input type specification
+changes: none
+
+== agg.create.boolean_option_not_boolean
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (float8) (SFUNC = float8pl, STYPE = float8, FINALFUNC = fn.f_ag_final_extra, FINALFUNC_EXTRA = maybe)
+result: ERROR 42601
+site: defGetBoolean (define.c)
+message: finalfunc_extra requires a Boolean value
+changes: none
+
+== agg.create.combine_return_type
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, COMBINEFUNC = int4eq)
+result: ERROR 42804
+site: AggregateCreate (pg_aggregate.c)
+message: return type of combine function int4eq is not integer
+changes: none
+
+== agg.create.combine_strict_internal
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_ag_combine_strict (internal, internal) RETURNS internal LANGUAGE internal STRICT AS 'numeric_avg_combine'
+   CREATE AGGREGATE fn.agg_ag_new (numeric) (SFUNC = numeric_avg_accum, STYPE = internal, FINALFUNC = numeric_avg, COMBINEFUNC = fn.f_ag_combine_strict)
+result: ERROR 42P13
+site: AggregateCreate (pg_aggregate.c)
+message: combine function with transition type internal must not be declared STRICT
+changes: none
+
+== agg.create.cross_database
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE ddl_other_db.fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.fn.agg_ag_new
+changes: none
+
+== agg.create.deserial_return_type
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_ag_deserial_bytea (bytea, internal) RETURNS bytea LANGUAGE internal STRICT AS 'byteasend'
+   CREATE AGGREGATE fn.agg_ag_new (numeric) (SFUNC = numeric_avg_accum, STYPE = internal, FINALFUNC = numeric_avg, SERIALFUNC = numeric_avg_serialize, DESERIALFUNC = fn.f_ag_deserial_bytea)
+result: ERROR 42804
+site: AggregateCreate (pg_aggregate.c)
+message: return type of deserialization function fn.f_ag_deserial_bytea is not internal
+changes: none
+
+== agg.create.final
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4_avg_accum, STYPE = int8[], SSPACE = 16, FINALFUNC = int8_avg, FINALFUNC_MODIFY = READ_ONLY, COMBINEFUNC = int4_avg_combine, INITCOND = '{0,0}')
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = function pg_catalog.int4_avg_combine(bigint[],bigint[])
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = function pg_catalog.int8_avg(bigint[])
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = {0,0}
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4_avg_accum(bigint[],integer)
+      aggtransspace = 16
+      aggtranstype = type bigint[]
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4_avg_accum, STYPE = int8[], SSPACE = 16, FINALFUNC = int8_avg, FINALFUNC_MODIFY = READ_ONLY, COMBINEFUNC = int4_avg_combine, INITCOND = '{0,0}')
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = function pg_catalog.int4_avg_combine(bigint[],bigint[])
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = function pg_catalog.int8_avg(bigint[])
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = {0,0}
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4_avg_accum(bigint[],integer)
+      aggtransspace = 16
+      aggtranstype = type bigint[]
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.final_extra
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (float8) (SFUNC = float8pl, STYPE = float8, FINALFUNC = fn.f_ag_final_extra, FINALFUNC_EXTRA)
+result: ok
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_new(double precision)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = true
+      aggfinalfn = function fn.f_ag_final_extra(double precision,double precision)
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(double precision)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.float8pl(double precision,double precision)
+      aggtransspace = 0
+      aggtranstype = type double precision
++ pg_depend  aggregate fn.agg_ag_new(double precision) → function fn.f_ag_final_extra(double precision,double precision) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision)
+      referenced = function fn.f_ag_final_extra(double precision,double precision)
++ pg_depend  aggregate fn.agg_ag_new(double precision) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(double precision)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type double precision
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (float8) (SFUNC = float8pl, STYPE = float8, FINALFUNC = fn.f_ag_final_extra, FINALFUNC_EXTRA)
+result: ok
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_new(double precision)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = true
+      aggfinalfn = function fn.f_ag_final_extra(double precision,double precision)
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(double precision)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.float8pl(double precision,double precision)
+      aggtransspace = 0
+      aggtranstype = type double precision
++ pg_depend  aggregate fn.agg_ag_new(double precision) → function fn.f_ag_final_extra(double precision,double precision) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision)
+      referenced = function fn.f_ag_final_extra(double precision,double precision)
++ pg_depend  aggregate fn.agg_ag_new(double precision) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(double precision)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type double precision
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.final_extra_strict
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4_avg_accum, STYPE = int8[], INITCOND = '{0,0}', FINALFUNC = int4_avg_accum, FINALFUNC_EXTRA)
+result: ERROR 42P13
+site: AggregateCreate#1 (pg_aggregate.c)
+message: final function with extra arguments must not be declared STRICT
+changes: none
+
+== agg.create.finalfunc_modify_unknown
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, FINALFUNC = int4abs, FINALFUNC_MODIFY = bogus)
+result: ERROR 42601
+site: extractModify (aggregatecmds.c)
+message: parameter "finalfunc_modify" must be READ_ONLY, SHAREABLE, or READ_WRITE
+changes: none
+
+== agg.create.hypothetical
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (VARIADIC "any" ORDER BY VARIADIC "any") (SFUNC = ordered_set_transition_multi, STYPE = internal, FINALFUNC = rank_final, FINALFUNC_EXTRA, HYPOTHETICAL)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(pg_catalog."any")
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = true
+      aggfinalfn = function pg_catalog.rank_final(pg_catalog.internal,pg_catalog."any")
+      aggfinalmodify = w
+      aggfnoid = aggregate fn.agg_ag_new(pg_catalog."any")
+      agginitval = ∅
+      aggkind = h
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = w
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 1
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.ordered_set_transition_multi(pg_catalog.internal,pg_catalog."any")
+      aggtransspace = 0
+      aggtranstype = type pg_catalog.internal
++ pg_depend  aggregate fn.agg_ag_new(pg_catalog."any") → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(pg_catalog."any")
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(pg_catalog."any")
+      proacl = ∅
+      proallargtypes = [type pg_catalog."any"]
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = {v}
+      proargnames = ∅
+      proargtypes = type pg_catalog."any"
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type bigint
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = type pg_catalog."any"
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (VARIADIC "any" ORDER BY VARIADIC "any") (SFUNC = ordered_set_transition_multi, STYPE = internal, FINALFUNC = rank_final, FINALFUNC_EXTRA, HYPOTHETICAL)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(pg_catalog."any")
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = true
+      aggfinalfn = function pg_catalog.rank_final(pg_catalog.internal,pg_catalog."any")
+      aggfinalmodify = w
+      aggfnoid = aggregate fn.agg_ag_new(pg_catalog."any")
+      agginitval = ∅
+      aggkind = h
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = w
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 1
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.ordered_set_transition_multi(pg_catalog.internal,pg_catalog."any")
+      aggtransspace = 0
+      aggtranstype = type pg_catalog.internal
++ pg_depend  aggregate fn.agg_ag_new(pg_catalog."any") → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(pg_catalog."any")
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(pg_catalog."any")
+      proacl = ∅
+      proallargtypes = [type pg_catalog."any"]
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = {v}
+      proargnames = ∅
+      proargtypes = type pg_catalog."any"
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type bigint
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = type pg_catalog."any"
+      provolatile = i
+
+== agg.create.hypothetical_matching
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (integer ORDER BY integer) (SFUNC = int4pl, STYPE = integer, HYPOTHETICAL = true)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer,integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = w
+      aggfnoid = aggregate fn.agg_ag_new(integer,integer)
+      agginitval = ∅
+      aggkind = h
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = w
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 1
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer,integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer,integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer,integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type integer, type integer]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer ORDER BY integer) (SFUNC = int4pl, STYPE = integer, HYPOTHETICAL = true)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer,integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = w
+      aggfnoid = aggregate fn.agg_ag_new(integer,integer)
+      agginitval = ∅
+      aggkind = h
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = w
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 1
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer,integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer,integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer,integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type integer, type integer]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.hypothetical_mismatch
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer ORDER BY text) (SFUNC = ordered_set_transition, STYPE = internal, HYPOTHETICAL)
+result: ERROR 42P13
+site: AggregateCreate (pg_aggregate.c)
+message: a hypothetical-set aggregate must have direct arguments matching its aggregated arguments
+changes: none
+
+== agg.create.hypothetical_not_ordered
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, HYPOTHETICAL)
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: only ordered-set aggregates can be hypothetical
+changes: none
+
+== agg.create.initcond_no_value
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, INITCOND)
+result: ERROR 42601
+site: defGetString (define.c)
+message: initcond requires a parameter
+changes: none
+
+== agg.create.internal_result
+-- 12
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4_accum, STYPE = internal)
+result: ERROR 42P13
+site: AggregateCreate (pg_aggregate.c)
+message: unsafe use of pseudo-type "internal"
+detail: A function returning "internal" must have at least one "internal" argument.
+changes: none
+-- 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4_accum, STYPE = internal)
+result: ERROR 42P13
+site: AggregateCreate (pg_aggregate.c)
+message: unsafe use of pseudo-type "internal"
+detail: A result of type internal requires at least one input of type internal.
+changes: none
+
+== agg.create.mfinal_extra_strict
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4_avg_accum, STYPE = int8[], INITCOND = '{0,0}', MSFUNC = int4_avg_accum, MINVFUNC = int4_avg_accum_inv, MSTYPE = int8[], MINITCOND = '{0,0}', MFINALFUNC = int4_avg_accum, MFINALFUNC_EXTRA)
+result: ERROR 42P13
+site: AggregateCreate#2 (pg_aggregate.c)
+message: final function with extra arguments must not be declared STRICT
+changes: none
+
+== agg.create.mfinalfunc_without_mstype
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, MFINALFUNC = int4abs)
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: aggregate mfinalfunc must not be specified without mstype
+changes: none
+
+== agg.create.minitcond_without_mstype
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, MINITCOND = '0')
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: aggregate minitcond must not be specified without mstype
+changes: none
+
+== agg.create.minvfunc_return_type
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (float8) (SFUNC = float8pl, STYPE = float8, MSFUNC = float8pl, MINVFUNC = float8eq, MSTYPE = float8)
+result: ERROR 42804
+site: AggregateCreate (pg_aggregate.c)
+message: return type of inverse transition function float8eq is not double precision
+changes: none
+
+== agg.create.minvfunc_strictness
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_ag_float8mi_lax (float8, float8) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT $1 - $2'
+   CREATE AGGREGATE fn.agg_ag_new (float8) (SFUNC = float8pl, STYPE = float8, MSFUNC = float8pl, MINVFUNC = fn.f_ag_float8mi_lax, MSTYPE = float8)
+result: ERROR 42P13
+site: AggregateCreate (pg_aggregate.c)
+message: strictness of aggregate's forward and inverse transition functions must match
+changes: none
+
+== agg.create.minvfunc_without_mstype
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, MINVFUNC = int4mi)
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: aggregate minvfunc must not be specified without mstype
+changes: none
+
+== agg.create.missing_schema
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE no_such_schema.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== agg.create.moving
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (float8) (SFUNC = float8pl, STYPE = float8, FINALFUNC = fn.f_ag_final_extra, FINALFUNC_EXTRA = true, MSFUNC = float8pl, MINVFUNC = float8mi, MSTYPE = float8, MSSPACE = 8, MFINALFUNC = fn.f_ag_final_extra, MFINALFUNC_EXTRA, MFINALFUNC_MODIFY = READ_WRITE, MINITCOND = '0')
+result: ok
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_new(double precision)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = true
+      aggfinalfn = function fn.f_ag_final_extra(double precision,double precision)
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(double precision)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = true
+      aggmfinalfn = function fn.f_ag_final_extra(double precision,double precision)
+      aggmfinalmodify = w
+      aggminitval = 0
+      aggminvtransfn = function pg_catalog.float8mi(double precision,double precision)
+      aggmtransfn = function pg_catalog.float8pl(double precision,double precision)
+      aggmtransspace = 8
+      aggmtranstype = type double precision
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.float8pl(double precision,double precision)
+      aggtransspace = 0
+      aggtranstype = type double precision
++ pg_depend  aggregate fn.agg_ag_new(double precision) → function fn.f_ag_final_extra(double precision,double precision) (n) ×2
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision)
+      referenced = function fn.f_ag_final_extra(double precision,double precision)
++ pg_depend  aggregate fn.agg_ag_new(double precision) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(double precision)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type double precision
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (float8) (SFUNC = float8pl, STYPE = float8, FINALFUNC = fn.f_ag_final_extra, FINALFUNC_EXTRA = true, MSFUNC = float8pl, MINVFUNC = float8mi, MSTYPE = float8, MSSPACE = 8, MFINALFUNC = fn.f_ag_final_extra, MFINALFUNC_EXTRA, MFINALFUNC_MODIFY = READ_WRITE, MINITCOND = '0')
+result: ok
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_new(double precision)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = true
+      aggfinalfn = function fn.f_ag_final_extra(double precision,double precision)
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(double precision)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = true
+      aggmfinalfn = function fn.f_ag_final_extra(double precision,double precision)
+      aggmfinalmodify = w
+      aggminitval = 0
+      aggminvtransfn = function pg_catalog.float8mi(double precision,double precision)
+      aggmtransfn = function pg_catalog.float8pl(double precision,double precision)
+      aggmtransspace = 8
+      aggmtranstype = type double precision
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.float8pl(double precision,double precision)
+      aggtransspace = 0
+      aggtranstype = type double precision
++ pg_depend  aggregate fn.agg_ag_new(double precision) → function fn.f_ag_final_extra(double precision,double precision) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision)
+      referenced = function fn.f_ag_final_extra(double precision,double precision)
++ pg_depend  aggregate fn.agg_ag_new(double precision) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(double precision)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type double precision
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.moving_return_mismatch
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4_avg_accum, STYPE = int8[], FINALFUNC = int8_avg, INITCOND = '{0,0}', MSFUNC = int4_avg_accum, MINVFUNC = int4_avg_accum_inv, MSTYPE = int8[], MINITCOND = '{0,0}')
+result: ERROR 42P13
+site: AggregateCreate (pg_aggregate.c)
+message: moving-aggregate implementation returns type bigint[], but plain implementation returns type numeric
+changes: none
+
+== agg.create.msfunc_return_type
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (bigint) (SFUNC = int8pl, STYPE = bigint, MSFUNC = int48pl, MINVFUNC = int48mi, MSTYPE = integer)
+result: ERROR 42804
+site: AggregateCreate#2 (pg_aggregate.c)
+message: return type of transition function int48pl is not integer
+changes: none
+
+== agg.create.msfunc_without_mstype
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, MSFUNC = int4pl)
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: aggregate msfunc must not be specified without mstype
+changes: none
+
+== agg.create.msspace_without_mstype
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, MSSPACE = 4)
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: aggregate msspace must not be specified without mstype
+changes: none
+
+== agg.create.mstrict_without_minitcond
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4_avg_accum, STYPE = int8[], INITCOND = '{0,0}', MSFUNC = int4_avg_accum, MINVFUNC = int4_avg_accum_inv, MSTYPE = int8[])
+result: ERROR 42P13
+site: AggregateCreate#2 (pg_aggregate.c)
+message: must not omit initial value when transition function is strict and transition type is not compatible with input type
+changes: none
+
+== agg.create.mstype_pseudo
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, MSFUNC = int4pl, MINVFUNC = int4mi, MSTYPE = void)
+result: ERROR 42P13
+site: DefineAggregate#2 (aggregatecmds.c)
+message: aggregate transition data type cannot be void
+changes: none
+
+== agg.create.mstype_without_minvfunc
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, MSTYPE = integer, MSFUNC = int4pl)
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: aggregate minvfunc must be specified when mstype is specified
+changes: none
+
+== agg.create.mstype_without_msfunc
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, MSTYPE = integer, MINVFUNC = int4mi)
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: aggregate msfunc must be specified when mstype is specified
+changes: none
+
+== agg.create.named_args
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (IN y float8, x float8) (SFUNC = float8_regr_accum, STYPE = float8[], INITCOND = '{0,0,0,0,0,0}', FINALFUNC = float8_regr_slope, PARALLEL = UNSAFE)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(double precision,double precision)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = function pg_catalog.float8_regr_slope(double precision[])
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(double precision,double precision)
+      agginitval = {0,0,0,0,0,0}
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.float8_regr_accum(double precision[],double precision,double precision)
+      aggtransspace = 0
+      aggtranstype = type double precision[]
++ pg_depend  aggregate fn.agg_ag_new(double precision,double precision) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision,double precision)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(double precision,double precision)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = {y,x}
+      proargtypes = [type double precision, type double precision]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (IN y float8, x float8) (SFUNC = float8_regr_accum, STYPE = float8[], INITCOND = '{0,0,0,0,0,0}', FINALFUNC = float8_regr_slope, PARALLEL = UNSAFE)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(double precision,double precision)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = function pg_catalog.float8_regr_slope(double precision[])
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(double precision,double precision)
+      agginitval = {0,0,0,0,0,0}
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.float8_regr_accum(double precision[],double precision,double precision)
+      aggtransspace = 0
+      aggtranstype = type double precision[]
++ pg_depend  aggregate fn.agg_ag_new(double precision,double precision) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision,double precision)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(double precision,double precision)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = {y,x}
+      proargtypes = [type double precision, type double precision]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.no_schema
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ''
+   CREATE AGGREGATE agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 3F000
+site: QualifiedNameGetCreationNamespace (namespace.c)
+message: no schema has been selected to create in
+changes: none
+
+== agg.create.no_sfunc
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (STYPE = integer)
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: aggregate sfunc must be specified
+changes: none
+
+== agg.create.no_stype
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl)
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: aggregate stype must be specified
+changes: none
+
+== agg.create.old_spellings
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (SFUNC1 = int4pl, BASETYPE = int4, STYPE1 = int4, INITCOND1 = '0')
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = 0
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (SFUNC1 = int4pl, BASETYPE = int4, STYPE1 = int4, INITCOND1 = '0')
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = 0
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.old_style
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_old (BASETYPE = integer, SFUNC = int4pl, STYPE = integer)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_old(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_old(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_old(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_old(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_old(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_old
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_old (BASETYPE = integer, SFUNC = int4pl, STYPE = integer)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_old(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_old(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_old(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_old(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_old(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_old
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.old_style/collision:agg_ag_old=aggregate
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_taken (BASETYPE = integer, SFUNC = int4pl, STYPE = integer)
+result: ERROR 42723
+site: ProcedureCreate (pg_proc.c)
+message: function "agg_ag_taken" already exists with same argument types
+changes: none
+
+== agg.create.old_style/collision:agg_ag_old=aggregate+or_replace
+-- 12 13 14 15 16 17 18
+   CREATE OR REPLACE AGGREGATE fn.agg_ag_taken (BASETYPE = integer, SFUNC = int4pl, STYPE = integer)
+result: ok
+changes: none
+
+== agg.create.old_style/collision:agg_ag_old=function
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.f_ag_taken (BASETYPE = integer, SFUNC = int4pl, STYPE = integer)
+result: ERROR 42723
+site: ProcedureCreate (pg_proc.c)
+message: function "f_ag_taken" already exists with same argument types
+changes: none
+
+== agg.create.old_style/collision:agg_ag_old=function+or_replace
+-- 12 13 14 15 16 17 18
+   CREATE OR REPLACE AGGREGATE fn.f_ag_taken (BASETYPE = integer, SFUNC = int4pl, STYPE = integer)
+result: ERROR 42809
+site: ProcedureCreate (pg_proc.c)
+message: cannot change routine kind
+detail: "f_ag_taken" is a function.
+changes: none
+
+== agg.create.old_style/long:agg_ag_old
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (BASETYPE = integer, SFUNC = int4pl, STYPE = integer)
+result: ok
+notice: 42622 identifier "agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (BASETYPE = integer, SFUNC = int4pl, STYPE = integer)
+result: ok
+notice: 42622 identifier "agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.old_style/long:agg_ag_old=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE AGGREGATE fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1(integer) (SFUNC = int4pl, STYPE = integer)
+   CREATE AGGREGATE fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2 (BASETYPE = integer, SFUNC = int4pl, STYPE = integer)
+result: ERROR 42723
+site: ProcedureCreate (pg_proc.c)
+message: function "agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists with same argument types
+notice: 42622 identifier "agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== agg.create.old_style/type:array
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_old (BASETYPE = integer[], SFUNC = int4pl, STYPE = integer)
+result: ERROR 42883
+site: lookup_agg_function (pg_aggregate.c)
+message: function int4pl(integer, integer[]) does not exist
+changes: none
+
+== agg.create.old_style/type:domain
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_old (BASETYPE = ty.d_int, SFUNC = int4pl, STYPE = integer)
+result: ok
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_old(ty.d_int)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_old(ty.d_int)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_old(ty.d_int) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_old(ty.d_int)
+      referenced = schema fn
++ pg_depend  aggregate fn.agg_ag_old(ty.d_int) → type ty.d_int (n)
+      deptype = n
+      object = aggregate fn.agg_ag_old(ty.d_int)
+      referenced = type ty.d_int
++ pg_proc  aggregate fn.agg_ag_old(ty.d_int)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type ty.d_int
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_old
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_old (BASETYPE = ty.d_int, SFUNC = int4pl, STYPE = integer)
+result: ok
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_old(ty.d_int)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_old(ty.d_int)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_old(ty.d_int) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_old(ty.d_int)
+      referenced = schema fn
++ pg_depend  aggregate fn.agg_ag_old(ty.d_int) → type ty.d_int (n)
+      deptype = n
+      object = aggregate fn.agg_ag_old(ty.d_int)
+      referenced = type ty.d_int
++ pg_proc  aggregate fn.agg_ag_old(ty.d_int)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type ty.d_int
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_old
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.old_style/type:missing
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_old (BASETYPE = no_such_type, SFUNC = int4pl, STYPE = integer)
+result: ERROR 42704
+site: typenameType (parse_type.c)
+message: type "no_such_type" does not exist
+changes: none
+
+== agg.create.old_style/type:multirange
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_old (BASETYPE = int4multirange, SFUNC = int4pl, STYPE = integer)
+result: ERROR 42704
+site: typenameType (parse_type.c)
+message: type "int4multirange" does not exist
+changes: none
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_old (BASETYPE = int4multirange, SFUNC = int4pl, STYPE = integer)
+result: ERROR 42883
+site: lookup_agg_function (pg_aggregate.c)
+message: function int4pl(integer, int4multirange) does not exist
+changes: none
+
+== agg.create.old_style/type:pseudo
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_old (BASETYPE = anyelement, SFUNC = int4pl, STYPE = integer)
+result: ERROR 42883
+site: lookup_agg_function (pg_aggregate.c)
+message: function int4pl(integer, anyelement) does not exist
+changes: none
+
+== agg.create.old_style/type:shell
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_old (BASETYPE = ty.ty_shell, SFUNC = int4pl, STYPE = integer)
+result: ERROR 42704
+site: typenameType (parse_type.c)
+message: type "ty.ty_shell" is only a shell
+changes: none
+
+== agg.create.old_style_any
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (BASETYPE = 'ANY', SFUNC = int8inc, STYPE = int8, INITCOND = '0')
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new()
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new()
+      agginitval = 0
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int8inc(bigint)
+      aggtransspace = 0
+      aggtranstype = type bigint
++ pg_depend  aggregate fn.agg_ag_new() → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new()
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new()
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = []
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 0
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type bigint
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (BASETYPE = 'ANY', SFUNC = int8inc, STYPE = int8, INITCOND = '0')
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new()
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new()
+      agginitval = 0
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int8inc(bigint)
+      aggtransspace = 0
+      aggtranstype = type bigint
++ pg_depend  aggregate fn.agg_ag_new() → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new()
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new()
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = []
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 0
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type bigint
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.old_style_no_basetype
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: aggregate input type must be specified
+changes: none
+
+== agg.create.or_replace
+-- 12 13 14 15 16 17 18
+   setup: CREATE AGGREGATE fn.agg_ag_replace (numeric) (SFUNC = numeric_avg_accum, STYPE = internal, FINALFUNC = numeric_avg)
+   CREATE OR REPLACE AGGREGATE fn.agg_ag_replace (numeric) (SFUNC = numeric_avg_accum, STYPE = internal, FINALFUNC = numeric_avg, COMBINEFUNC = numeric_avg_combine, SERIALFUNC = numeric_avg_serialize, DESERIALFUNC = numeric_avg_deserialize)
+result: ok
+changes: 1 rows
+~ pg_aggregate  aggregate fn.agg_ag_replace(numeric)
+      aggcombinefn: - → function pg_catalog.numeric_avg_combine(pg_catalog.internal,pg_catalog.internal)
+      aggdeserialfn: - → function pg_catalog.numeric_avg_deserialize(pg_catalog.bytea,pg_catalog.internal)
+      aggserialfn: - → function pg_catalog.numeric_avg_serialize(pg_catalog.internal)
+
+== agg.create.or_replace_stype
+-- 12 13 14 15 16 17 18
+   setup: CREATE AGGREGATE fn.agg_ag_restype (numeric) (SFUNC = numeric_avg_accum, STYPE = internal, FINALFUNC = numeric_avg)
+   CREATE OR REPLACE AGGREGATE fn.agg_ag_restype (numeric) (SFUNC = numeric_add, STYPE = numeric)
+result: ok
+changes: 1 rows
+~ pg_aggregate  aggregate fn.agg_ag_restype(numeric)
+      aggfinalfn: function pg_catalog.numeric_avg(pg_catalog.internal) → -
+      aggtransfn: function pg_catalog.numeric_avg_accum(pg_catalog.internal,numeric) → function pg_catalog.numeric_add(numeric,numeric)
+      aggtranstype: type pg_catalog.internal → type numeric
+
+== agg.create.ordered_set
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (float8 ORDER BY anyelement) (SFUNC = ordered_set_transition, STYPE = internal, FINALFUNC = percentile_disc_final, FINALFUNC_EXTRA = true, FINALFUNC_MODIFY = READ_WRITE)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(double precision,pg_catalog.anyelement)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = true
+      aggfinalfn = function pg_catalog.percentile_disc_final(pg_catalog.internal,double precision,pg_catalog.anyelement)
+      aggfinalmodify = w
+      aggfnoid = aggregate fn.agg_ag_new(double precision,pg_catalog.anyelement)
+      agginitval = ∅
+      aggkind = o
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = w
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 1
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.ordered_set_transition(pg_catalog.internal,pg_catalog."any")
+      aggtransspace = 0
+      aggtranstype = type pg_catalog.internal
++ pg_depend  aggregate fn.agg_ag_new(double precision,pg_catalog.anyelement) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision,pg_catalog.anyelement)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(double precision,pg_catalog.anyelement)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type double precision, type pg_catalog.anyelement]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anyelement
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (float8 ORDER BY anyelement) (SFUNC = ordered_set_transition, STYPE = internal, FINALFUNC = percentile_disc_final, FINALFUNC_EXTRA = true, FINALFUNC_MODIFY = READ_WRITE)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(double precision,pg_catalog.anyelement)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = true
+      aggfinalfn = function pg_catalog.percentile_disc_final(pg_catalog.internal,double precision,pg_catalog.anyelement)
+      aggfinalmodify = w
+      aggfnoid = aggregate fn.agg_ag_new(double precision,pg_catalog.anyelement)
+      agginitval = ∅
+      aggkind = o
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = w
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 1
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.ordered_set_transition(pg_catalog.internal,pg_catalog."any")
+      aggtransspace = 0
+      aggtranstype = type pg_catalog.internal
++ pg_depend  aggregate fn.agg_ag_new(double precision,pg_catalog.anyelement) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision,pg_catalog.anyelement)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(double precision,pg_catalog.anyelement)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type double precision, type pg_catalog.anyelement]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anyelement
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.ordered_set_no_direct
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (ORDER BY float8) (SFUNC = float8pl, STYPE = float8)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(double precision)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = w
+      aggfnoid = aggregate fn.agg_ag_new(double precision)
+      agginitval = ∅
+      aggkind = o
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = w
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.float8pl(double precision,double precision)
+      aggtransspace = 0
+      aggtranstype = type double precision
++ pg_depend  aggregate fn.agg_ag_new(double precision) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(double precision)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type double precision
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (ORDER BY float8) (SFUNC = float8pl, STYPE = float8)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(double precision)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = w
+      aggfnoid = aggregate fn.agg_ag_new(double precision)
+      agginitval = ∅
+      aggkind = o
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = w
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.float8pl(double precision,double precision)
+      aggtransspace = 0
+      aggtranstype = type double precision
++ pg_depend  aggregate fn.agg_ag_new(double precision) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(double precision)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(double precision)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type double precision
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.ordered_variadic_not_any
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (ORDER BY VARIADIC integer[]) (SFUNC = ordered_set_transition, STYPE = internal)
+result: ERROR 0A000
+site: AggregateCreate (pg_aggregate.c)
+message: a variadic ordered-set aggregate must use VARIADIC type ANY
+changes: none
+
+== agg.create.out_argument
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (OUT x integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 0A000
+site: base_yyparse (gram.y)
+message: aggregates cannot have output arguments
+position: 33
+changes: none
+
+== agg.create.parallel_unknown
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, PARALLEL = pear)
+result: ERROR 42601
+site: DefineAggregate (aggregatecmds.c)
+message: parameter "parallel" must be SAFE, RESTRICTED, or UNSAFE
+changes: none
+
+== agg.create.parameter_name_twice
+-- 12 13 14 15 16 17
+   CREATE AGGREGATE fn.agg_ag_new (x integer, x integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42P13
+site: interpret_function_parameter_list (functioncmds.c)
+message: parameter name "x" used more than once
+changes: none
+-- 18
+   CREATE AGGREGATE fn.agg_ag_new (x integer, x integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42P13
+site: interpret_function_parameter_list (functioncmds.c)
+message: parameter name "x" used more than once
+position: 44
+changes: none
+
+== agg.create.pct_type
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (rel.t_plain.a%TYPE) (SFUNC = int4pl, STYPE = integer)
+result: ok
+notice: 00000 type reference rel.t_plain.a%TYPE converted to integer
+  site: LookupTypeNameExtended (parse_type.c)
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (rel.t_plain.a%TYPE) (SFUNC = int4pl, STYPE = integer)
+result: ok
+notice: 00000 type reference rel.t_plain.a%TYPE converted to integer
+  site: LookupTypeNameExtended (parse_type.c)
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.pct_type_cross_database
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (ddl_other_db.rel.t_plain.a%TYPE) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.t_plain"
+changes: none
+
+== agg.create.pct_type_missing_column
+-- 12 13 14 15 16 17
+   CREATE AGGREGATE fn.agg_ag_new (rel.t_plain.no_such_column%TYPE) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42703
+site: LookupTypeNameExtended (parse_type.c)
+message: column "no_such_column" of relation "t_plain" does not exist
+changes: none
+-- 18
+   CREATE AGGREGATE fn.agg_ag_new (rel.t_plain.no_such_column%TYPE) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42703
+site: LookupTypeNameExtended (parse_type.c)
+message: column "no_such_column" of relation "t_plain" does not exist
+position: 33
+changes: none
+
+== agg.create.pct_type_missing_relation
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (rel.t_ag_missing.a%TYPE) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.t_ag_missing" does not exist
+changes: none
+
+== agg.create.pct_type_missing_relation_unqualified
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (t_ag_missing.a%TYPE) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "t_ag_missing" does not exist
+changes: none
+
+== agg.create.pct_type_too_many_dots
+-- 12 13 14 15 16 17
+   CREATE AGGREGATE fn.agg_ag_new (ddl_other_db.rel.t_plain.a.b%TYPE) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42601
+site: LookupTypeNameExtended (parse_type.c)
+message: improper %TYPE reference (too many dotted names): ddl_other_db.rel.t_plain.a.b
+changes: none
+-- 18
+   CREATE AGGREGATE fn.agg_ag_new (ddl_other_db.rel.t_plain.a.b%TYPE) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42601
+site: LookupTypeNameExtended (parse_type.c)
+message: improper %TYPE reference (too many dotted names): ddl_other_db.rel.t_plain.a.b
+position: 33
+changes: none
+
+== agg.create.pg_catalog
+-- 12 13
+   CREATE AGGREGATE pg_catalog.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer)
+result: ok
+changes: 2 rows
++ pg_aggregate  aggregate pg_catalog.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate pg_catalog.agg_ag_new(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_proc  aggregate pg_catalog.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema pg_catalog
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE pg_catalog.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer)
+result: ok
+changes: 2 rows
++ pg_aggregate  aggregate pg_catalog.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate pg_catalog.agg_ag_new(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_proc  aggregate pg_catalog.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema pg_catalog
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.polymorphic
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (anyrange) (SFUNC = range_merge, STYPE = anyrange)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(pg_catalog.anyrange)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(pg_catalog.anyrange)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.range_merge(pg_catalog.anyrange,pg_catalog.anyrange)
+      aggtransspace = 0
+      aggtranstype = type pg_catalog.anyrange
++ pg_depend  aggregate fn.agg_ag_new(pg_catalog.anyrange) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(pg_catalog.anyrange)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(pg_catalog.anyrange)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type pg_catalog.anyrange
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anyrange
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (anyrange) (SFUNC = range_merge, STYPE = anyrange)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(pg_catalog.anyrange)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(pg_catalog.anyrange)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.range_merge(pg_catalog.anyrange,pg_catalog.anyrange)
+      aggtransspace = 0
+      aggtranstype = type pg_catalog.anyrange
++ pg_depend  aggregate fn.agg_ag_new(pg_catalog.anyrange) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(pg_catalog.anyrange)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(pg_catalog.anyrange)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type pg_catalog.anyrange
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anyrange
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.polymorphic_mstype
+-- 12
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, MSFUNC = int4pl, MINVFUNC = int4mi, MSTYPE = anyelement)
+result: ERROR 42P13
+site: AggregateCreate#2 (pg_aggregate.c)
+message: cannot determine transition data type
+detail: An aggregate using a polymorphic transition type must have at least one polymorphic argument.
+changes: none
+-- 13
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, MSFUNC = int4pl, MINVFUNC = int4mi, MSTYPE = anyelement)
+result: ERROR 42P13
+site: AggregateCreate#2 (pg_aggregate.c)
+message: cannot determine transition data type
+detail: A result of type anyelement requires at least one input of type anyelement, anyarray, anynonarray, anyenum, or anyrange.
+changes: none
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, MSFUNC = int4pl, MINVFUNC = int4mi, MSTYPE = anyelement)
+result: ERROR 42P13
+site: AggregateCreate#2 (pg_aggregate.c)
+message: cannot determine transition data type
+detail: A result of type anyelement requires at least one input of type anyelement, anyarray, anynonarray, anyenum, anyrange, or anymultirange.
+changes: none
+
+== agg.create.polymorphic_result
+-- 12
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4_accum, STYPE = internal, FINALFUNC = anyarray_recv)
+result: ERROR 42804
+site: AggregateCreate (pg_aggregate.c)
+message: cannot determine result data type
+detail: An aggregate returning a polymorphic type must have at least one polymorphic argument.
+changes: none
+-- 13
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4_accum, STYPE = internal, FINALFUNC = anyarray_recv)
+result: ERROR 42804
+site: AggregateCreate (pg_aggregate.c)
+message: cannot determine result data type
+detail: A result of type anyarray requires at least one input of type anyelement, anyarray, anynonarray, anyenum, or anyrange.
+changes: none
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4_accum, STYPE = internal, FINALFUNC = anyarray_recv)
+result: ERROR 42804
+site: AggregateCreate (pg_aggregate.c)
+message: cannot determine result data type
+detail: A result of type anyarray requires at least one input of type anyelement, anyarray, anynonarray, anyenum, anyrange, or anymultirange.
+changes: none
+
+== agg.create.polymorphic_stype
+-- 12
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = anyelement)
+result: ERROR 42P13
+site: AggregateCreate#1 (pg_aggregate.c)
+message: cannot determine transition data type
+detail: An aggregate using a polymorphic transition type must have at least one polymorphic argument.
+changes: none
+-- 13
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = anyelement)
+result: ERROR 42P13
+site: AggregateCreate#1 (pg_aggregate.c)
+message: cannot determine transition data type
+detail: A result of type anyelement requires at least one input of type anyelement, anyarray, anynonarray, anyenum, or anyrange.
+changes: none
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = anyelement)
+result: ERROR 42P13
+site: AggregateCreate#1 (pg_aggregate.c)
+message: cannot determine transition data type
+detail: A result of type anyelement requires at least one input of type anyelement, anyarray, anynonarray, anyenum, anyrange, or anymultirange.
+changes: none
+
+== agg.create.replace_aggregate_kind
+-- 12 13 14 15 16 17 18
+   setup: CREATE AGGREGATE fn.agg_ag_kind (numeric) (SFUNC = numeric_add, STYPE = numeric)
+   CREATE OR REPLACE AGGREGATE fn.agg_ag_kind (ORDER BY numeric) (SFUNC = numeric_add, STYPE = numeric)
+result: ERROR 42809
+site: AggregateCreate (pg_aggregate.c)
+message: cannot change routine kind
+detail: "agg_ag_kind" is an ordinary aggregate function.
+changes: none
+
+== agg.create.replace_direct_arguments
+-- 12 13 14 15 16 17 18
+   setup: CREATE AGGREGATE fn.agg_ag_direct (float8 ORDER BY float8) (SFUNC = float8_accum, STYPE = float8[], INITCOND = '{0,0,0}')
+   CREATE OR REPLACE AGGREGATE fn.agg_ag_direct (ORDER BY float8, float8) (SFUNC = float8_regr_accum, STYPE = float8[], INITCOND = '{0,0,0,0,0,0}')
+result: ERROR 42P13
+site: AggregateCreate (pg_aggregate.c)
+message: cannot change number of direct arguments of an aggregate function
+changes: none
+
+== agg.create.replace_function
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_ag_replaced (integer) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+   CREATE OR REPLACE AGGREGATE fn.f_ag_replaced (integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42809
+site: ProcedureCreate (pg_proc.c)
+message: cannot change routine kind
+detail: "f_ag_replaced" is a function.
+changes: none
+
+== agg.create.replace_parameter_name
+-- 12 13 14 15 16 17 18
+   setup: CREATE AGGREGATE fn.agg_ag_named (x integer) (SFUNC = int4pl, STYPE = integer)
+   CREATE OR REPLACE AGGREGATE fn.agg_ag_named (y integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42P13
+site: ProcedureCreate (pg_proc.c)
+message: cannot change name of input parameter "x"
+hint: Use DROP AGGREGATE fn.agg_ag_named(integer) first.
+changes: none
+
+== agg.create.replace_return_type
+-- 12 13 14 15 16 17 18
+   setup: CREATE AGGREGATE fn.agg_ag_return (numeric) (SFUNC = numeric_add, STYPE = numeric)
+   CREATE OR REPLACE AGGREGATE fn.agg_ag_return (numeric) (SFUNC = numeric_add, STYPE = numeric, FINALFUNC = numeric_out)
+result: ERROR 42P13
+site: ProcedureCreate (pg_proc.c)
+message: cannot change return type of existing function
+hint: Use DROP AGGREGATE fn.agg_ag_return(numeric) first.
+changes: none
+
+== agg.create.serial
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (numeric) (SFUNC = numeric_avg_accum, STYPE = internal, FINALFUNC = numeric_avg, FINALFUNC_MODIFY = SHAREABLE, COMBINEFUNC = numeric_avg_combine, SERIALFUNC = numeric_avg_serialize, DESERIALFUNC = numeric_avg_deserialize, PARALLEL = SAFE)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(numeric)
+      aggcombinefn = function pg_catalog.numeric_avg_combine(pg_catalog.internal,pg_catalog.internal)
+      aggdeserialfn = function pg_catalog.numeric_avg_deserialize(pg_catalog.bytea,pg_catalog.internal)
+      aggfinalextra = false
+      aggfinalfn = function pg_catalog.numeric_avg(pg_catalog.internal)
+      aggfinalmodify = s
+      aggfnoid = aggregate fn.agg_ag_new(numeric)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = function pg_catalog.numeric_avg_serialize(pg_catalog.internal)
+      aggsortop = -
+      aggtransfn = function pg_catalog.numeric_avg_accum(pg_catalog.internal,numeric)
+      aggtransspace = 0
+      aggtranstype = type pg_catalog.internal
++ pg_depend  aggregate fn.agg_ag_new(numeric) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(numeric)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(numeric)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type numeric
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = s
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (numeric) (SFUNC = numeric_avg_accum, STYPE = internal, FINALFUNC = numeric_avg, FINALFUNC_MODIFY = SHAREABLE, COMBINEFUNC = numeric_avg_combine, SERIALFUNC = numeric_avg_serialize, DESERIALFUNC = numeric_avg_deserialize, PARALLEL = SAFE)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(numeric)
+      aggcombinefn = function pg_catalog.numeric_avg_combine(pg_catalog.internal,pg_catalog.internal)
+      aggdeserialfn = function pg_catalog.numeric_avg_deserialize(pg_catalog.bytea,pg_catalog.internal)
+      aggfinalextra = false
+      aggfinalfn = function pg_catalog.numeric_avg(pg_catalog.internal)
+      aggfinalmodify = s
+      aggfnoid = aggregate fn.agg_ag_new(numeric)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = function pg_catalog.numeric_avg_serialize(pg_catalog.internal)
+      aggsortop = -
+      aggtransfn = function pg_catalog.numeric_avg_accum(pg_catalog.internal,numeric)
+      aggtransspace = 0
+      aggtranstype = type pg_catalog.internal
++ pg_depend  aggregate fn.agg_ag_new(numeric) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(numeric)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(numeric)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type numeric
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = s
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.serial_not_internal
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, SERIALFUNC = numeric_avg_serialize, DESERIALFUNC = numeric_avg_deserialize)
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: serialization functions may be specified only when the aggregate transition data type is internal
+changes: none
+
+== agg.create.serial_return_type
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (numeric) (SFUNC = numeric_avg_accum, STYPE = internal, FINALFUNC = numeric_avg, SERIALFUNC = numeric_avg, DESERIALFUNC = numeric_avg_deserialize)
+result: ERROR 42804
+site: AggregateCreate (pg_aggregate.c)
+message: return type of serialization function numeric_avg is not bytea
+changes: none
+
+== agg.create.serial_without_deserial
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (numeric) (SFUNC = numeric_avg_accum, STYPE = internal, FINALFUNC = numeric_avg, SERIALFUNC = numeric_avg_serialize)
+result: ERROR 42P13
+site: DefineAggregate (aggregatecmds.c)
+message: must specify both or neither of serialization and deserialization functions
+changes: none
+
+== agg.create.setof_argument
+-- 12 13 14 15 16 17
+   CREATE AGGREGATE fn.agg_ag_new (SETOF integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42P13
+site: interpret_function_parameter_list (functioncmds.c)
+message: aggregates cannot accept set arguments
+changes: none
+-- 18
+   CREATE AGGREGATE fn.agg_ag_new (SETOF integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42P13
+site: interpret_function_parameter_list (functioncmds.c)
+message: aggregates cannot accept set arguments
+position: 33
+changes: none
+
+== agg.create.sfunc_coercion
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int8pl, STYPE = bigint)
+result: ERROR 42804
+site: lookup_agg_function (pg_aggregate.c)
+message: function int8pl(bigint, bigint) requires run-time type coercion
+changes: none
+
+== agg.create.sfunc_compatible_no_array_type
+-- 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_ag_compatible_pair (anycompatible, anycompatible) RETURNS anycompatiblearray LANGUAGE sql IMMUTABLE AS 'SELECT ARRAY[$1, $2]'
+   CREATE AGGREGATE fn.agg_ag_new (pg_node_tree) (SFUNC = fn.f_ag_compatible_pair, STYPE = pg_node_tree)
+result: ERROR 42704
+site: enforce_generic_type_consistency#1 (parse_coerce.c)
+message: could not find array type for data type pg_node_tree
+changes: none
+
+== agg.create.sfunc_no_value
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC, STYPE = integer)
+result: ERROR 42601
+site: defGetQualifiedName (define.c)
+message: sfunc requires a parameter
+changes: none
+
+== agg.create.sfunc_not_name
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = 1, STYPE = integer)
+result: ERROR 42601
+site: defGetQualifiedName (define.c)
+message: argument of sfunc must be a name
+changes: none
+
+== agg.create.sfunc_not_variadic_any
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (VARIADIC "any") (SFUNC = int8inc_any, STYPE = int8, INITCOND = '0')
+result: ERROR 42804
+site: lookup_agg_function (pg_aggregate.c)
+message: function int8inc_any(bigint, "any") must accept VARIADIC ANY to be used in this aggregate
+changes: none
+
+== agg.create.sfunc_result_no_array_type
+-- 12
+   setup: CREATE FUNCTION fn.f_ag_pair (anyelement, anyelement) RETURNS anyarray LANGUAGE sql IMMUTABLE AS 'SELECT ARRAY[$1, $2]'
+   CREATE AGGREGATE fn.agg_ag_new (pg_node_tree) (SFUNC = fn.f_ag_pair, STYPE = pg_node_tree)
+result: ERROR 42704
+site: enforce_generic_type_consistency#2 (parse_coerce.c)
+message: could not find array type for data type pg_node_tree
+changes: none
+-- 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_ag_pair (anyelement, anyelement) RETURNS anyarray LANGUAGE sql IMMUTABLE AS 'SELECT ARRAY[$1, $2]'
+   CREATE AGGREGATE fn.agg_ag_new (pg_node_tree) (SFUNC = fn.f_ag_pair, STYPE = pg_node_tree)
+result: ERROR 42704
+site: enforce_generic_type_consistency#3 (parse_coerce.c)
+message: could not find array type for data type pg_node_tree
+changes: none
+
+== agg.create.sfunc_return_type
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (bigint) (SFUNC = int48pl, STYPE = integer)
+result: ERROR 42804
+site: AggregateCreate#1 (pg_aggregate.c)
+message: return type of transition function int48pl is not integer
+changes: none
+
+== agg.create.sfunc_returns_set
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = generate_series, STYPE = integer)
+result: ERROR 42804
+site: lookup_agg_function (pg_aggregate.c)
+message: function generate_series(integer, integer) returns a set
+changes: none
+
+== agg.create.sortop
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4larger, STYPE = integer, SORTOP = >)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = operator pg_catalog.>(integer,integer)
+      aggtransfn = function pg_catalog.int4larger(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4larger, STYPE = integer, SORTOP = >)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = operator pg_catalog.>(integer,integer)
+      aggtransfn = function pg_catalog.int4larger(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.sortop_missing
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4larger, STYPE = integer, SORTOP = <<<)
+result: ERROR 42883
+site: LookupOperName (parse_oper.c)
+message: operator does not exist: integer <<< integer
+changes: none
+
+== agg.create.sortop_not_single_argument
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (*) (SFUNC = int8inc, STYPE = int8, INITCOND = '0', SORTOP = >)
+result: ERROR 42P13
+site: AggregateCreate (pg_aggregate.c)
+message: sort operator can only be specified for single-argument aggregates
+changes: none
+
+== agg.create.sspace_no_value
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, SSPACE)
+result: ERROR 42601
+site: defGetInt32#1 (define.c)
+message: sspace requires an integer value
+changes: none
+
+== agg.create.sspace_not_integer
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, SSPACE = 'big')
+result: ERROR 42601
+site: defGetInt32#2 (define.c)
+message: sspace requires an integer value
+changes: none
+
+== agg.create.strict_without_initcond
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4_avg_accum, STYPE = int8[])
+result: ERROR 42P13
+site: AggregateCreate#1 (pg_aggregate.c)
+message: must not omit initial value when transition function is strict and transition type is not compatible with input type
+changes: none
+
+== agg.create.stype_no_value
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE)
+result: ERROR 42601
+site: defGetTypeName (define.c)
+message: stype requires a parameter
+changes: none
+
+== agg.create.stype_not_type
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = 1)
+result: ERROR 42601
+site: defGetTypeName (define.c)
+message: argument of stype must be a type name
+changes: none
+
+== agg.create.stype_pseudo
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = void)
+result: ERROR 42P13
+site: DefineAggregate#1 (aggregatecmds.c)
+message: aggregate transition data type cannot be void
+changes: none
+
+== agg.create.temp
+-- 12 13
+   CREATE AGGREGATE pg_temp.agg_ag_temp (integer) (SFUNC = int4pl, STYPE = integer)
+result: ok
+changes: 5 rows
++ pg_aggregate  aggregate pg_temp.agg_ag_temp(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate pg_temp.agg_ag_temp(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate pg_temp.agg_ag_temp(integer) → schema pg_temp (n)
+      deptype = n
+      object = aggregate pg_temp.agg_ag_temp(integer)
+      referenced = schema pg_temp
++ pg_namespace  schema pg_temp
+      nspacl = ∅
+      nspname = pg_temp
+      nspowner = role postgres
++ pg_namespace  schema pg_toast_temp
+      nspacl = ∅
+      nspname = pg_toast_temp
+      nspowner = role postgres
++ pg_proc  aggregate pg_temp.agg_ag_temp(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_temp
+      pronamespace = schema pg_temp
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE pg_temp.agg_ag_temp (integer) (SFUNC = int4pl, STYPE = integer)
+result: ok
+changes: 5 rows
++ pg_aggregate  aggregate pg_temp.agg_ag_temp(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate pg_temp.agg_ag_temp(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate pg_temp.agg_ag_temp(integer) → schema pg_temp (n)
+      deptype = n
+      object = aggregate pg_temp.agg_ag_temp(integer)
+      referenced = schema pg_temp
++ pg_namespace  schema pg_temp
+      nspacl = ∅
+      nspname = pg_temp
+      nspowner = role postgres
++ pg_namespace  schema pg_toast_temp
+      nspacl = ∅
+      nspname = pg_toast_temp
+      nspowner = role postgres
++ pg_proc  aggregate pg_temp.agg_ag_temp(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_temp
+      pronamespace = schema pg_temp
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.too_many_arguments
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 54023
+site: AggregateCreate (pg_aggregate.c)
+message: aggregates cannot have more than 99 arguments
+changes: none
+
+== agg.create.too_many_dots
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE ddl_other_db.fn.x.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): ddl_other_db.fn.x.agg_ag_new
+changes: none
+
+== agg.create.typmod_expression
+-- 12 13 14 15 16 17
+   CREATE AGGREGATE fn.agg_ag_new (numeric(1 + 1)) (SFUNC = numeric_add, STYPE = numeric)
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifiers must be simple constants or identifiers
+changes: none
+-- 18
+   CREATE AGGREGATE fn.agg_ag_new (numeric(1 + 1)) (SFUNC = numeric_add, STYPE = numeric)
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifiers must be simple constants or identifiers
+position: 33
+changes: none
+
+== agg.create.typmod_ignored
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (numeric(10, 2)) (SFUNC = numeric_add, STYPE = numeric(3))
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(numeric)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(numeric)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.numeric_add(numeric,numeric)
+      aggtransspace = 0
+      aggtranstype = type numeric
++ pg_depend  aggregate fn.agg_ag_new(numeric) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(numeric)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(numeric)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type numeric
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (numeric(10, 2)) (SFUNC = numeric_add, STYPE = numeric(3))
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(numeric)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(numeric)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.numeric_add(numeric,numeric)
+      aggtransspace = 0
+      aggtranstype = type numeric
++ pg_depend  aggregate fn.agg_ag_new(numeric) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(numeric)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(numeric)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type numeric
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.typmod_not_allowed
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = pg_catalog.int4(3))
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifier is not allowed for type "pg_catalog.int4"
+changes: none
+
+== agg.create.typmod_shell
+-- 12 13 14 15 16 17
+   CREATE AGGREGATE fn.agg_ag_new (ty.ty_shell(1)) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifier cannot be specified for shell type "ty.ty_shell"
+changes: none
+-- 18
+   CREATE AGGREGATE fn.agg_ag_new (ty.ty_shell(1)) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifier cannot be specified for shell type "ty.ty_shell"
+position: 33
+changes: none
+
+== agg.create.unknown_argument_no_array_type
+-- 12
+   setup: CREATE FUNCTION fn.f_ag_element_array (anyelement, anyarray) RETURNS anyelement LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+   CREATE AGGREGATE fn.agg_ag_new (unknown) (SFUNC = fn.f_ag_element_array, STYPE = pg_node_tree)
+result: ERROR 42704
+site: enforce_generic_type_consistency#1 (parse_coerce.c)
+message: could not find array type for data type pg_node_tree
+changes: none
+-- 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_ag_element_array (anyelement, anyarray) RETURNS anyelement LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+   CREATE AGGREGATE fn.agg_ag_new (unknown) (SFUNC = fn.f_ag_element_array, STYPE = pg_node_tree)
+result: ERROR 42704
+site: enforce_generic_type_consistency#2 (parse_coerce.c)
+message: could not find array type for data type pg_node_tree
+changes: none
+
+== agg.create.unknown_argument_no_compatible_multirange
+-- 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_ag_compatible_multirange (anycompatible, anycompatiblemultirange) RETURNS anycompatible LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+   CREATE AGGREGATE fn.agg_ag_new (unknown) (SFUNC = fn.f_ag_compatible_multirange, STYPE = integer)
+result: ERROR 42804
+site: enforce_generic_type_consistency#2 (parse_coerce.c)
+message: could not determine polymorphic type anycompatiblemultirange because input has type unknown
+changes: none
+
+== agg.create.unknown_argument_no_compatible_range
+-- 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_ag_compatible_range (anycompatible, anycompatiblerange) RETURNS anycompatible LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+   CREATE AGGREGATE fn.agg_ag_new (unknown) (SFUNC = fn.f_ag_compatible_range, STYPE = integer)
+result: ERROR 42804
+site: enforce_generic_type_consistency#1 (parse_coerce.c)
+message: could not determine polymorphic type anycompatiblerange because input has type unknown
+changes: none
+
+== agg.create.unknown_argument_no_multirange_type
+-- 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_ag_element_multirange (anyelement, anymultirange) RETURNS anyelement LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+   CREATE AGGREGATE fn.agg_ag_new (unknown) (SFUNC = fn.f_ag_element_multirange, STYPE = integer)
+result: ERROR 42804
+site: enforce_generic_type_consistency#6 (parse_coerce.c)
+message: could not determine polymorphic type anymultirange because input has type unknown
+changes: none
+
+== agg.create.unknown_argument_no_range_type
+-- 12
+   setup: CREATE FUNCTION fn.f_ag_element_range (anyelement, anyrange) RETURNS anyelement LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+   CREATE AGGREGATE fn.agg_ag_new (unknown) (SFUNC = fn.f_ag_element_range, STYPE = integer)
+result: ERROR 42704
+site: enforce_generic_type_consistency#1 (parse_coerce.c)
+message: could not find range type for data type integer
+changes: none
+-- 13
+   setup: CREATE FUNCTION fn.f_ag_element_range (anyelement, anyrange) RETURNS anyelement LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+   CREATE AGGREGATE fn.agg_ag_new (unknown) (SFUNC = fn.f_ag_element_range, STYPE = integer)
+result: ERROR 42804
+site: enforce_generic_type_consistency#3 (parse_coerce.c)
+message: could not determine polymorphic type anyrange because input has type unknown
+changes: none
+-- 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_ag_element_range (anyelement, anyrange) RETURNS anyelement LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+   CREATE AGGREGATE fn.agg_ag_new (unknown) (SFUNC = fn.f_ag_element_range, STYPE = integer)
+result: ERROR 42804
+site: enforce_generic_type_consistency#5 (parse_coerce.c)
+message: could not determine polymorphic type anyrange because input has type unknown
+changes: none
+
+== agg.create.unknown_attribute
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, NO_SUCH_ATTRIBUTE = 1)
+result: ok
+warning: 42601 aggregate attribute "no_such_attribute" not recognized
+  site: DefineAggregate (aggregatecmds.c)
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (integer) (SFUNC = int4pl, STYPE = integer, NO_SUCH_ATTRIBUTE = 1)
+result: ok
+warning: 42601 aggregate attribute "no_such_attribute" not recognized
+  site: DefineAggregate (aggregatecmds.c)
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create.variadic
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (VARIADIC integer[]) (SFUNC = fn.f_ag_variadic, STYPE = integer)
+result: ok
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer[])
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer[])
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function fn.f_ag_variadic(integer,integer[])
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer[]) → function fn.f_ag_variadic(integer,integer[]) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer[])
+      referenced = function fn.f_ag_variadic(integer,integer[])
++ pg_depend  aggregate fn.agg_ag_new(integer[]) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer[])
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer[])
+      proacl = ∅
+      proallargtypes = [type integer[]]
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = {v}
+      proargnames = ∅
+      proargtypes = type integer[]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = type integer
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (VARIADIC integer[]) (SFUNC = fn.f_ag_variadic, STYPE = integer)
+result: ok
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer[])
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer[])
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function fn.f_ag_variadic(integer,integer[])
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer[]) → function fn.f_ag_variadic(integer,integer[]) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer[])
+      referenced = function fn.f_ag_variadic(integer,integer[])
++ pg_depend  aggregate fn.agg_ag_new(integer[]) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer[])
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer[])
+      proacl = ∅
+      proallargtypes = [type integer[]]
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = {v}
+      proargnames = ∅
+      proargtypes = type integer[]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = type integer
+      provolatile = i
+
+== agg.create.variadic_not_array
+-- 12 13 14 15 16 17
+   CREATE AGGREGATE fn.agg_ag_new (VARIADIC integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42P13
+site: interpret_function_parameter_list (functioncmds.c)
+message: VARIADIC parameter must be an array
+changes: none
+-- 18
+   CREATE AGGREGATE fn.agg_ag_new (VARIADIC integer) (SFUNC = int4pl, STYPE = integer)
+result: ERROR 42P13
+site: interpret_function_parameter_list (functioncmds.c)
+message: VARIADIC parameter must be an array
+position: 33
+changes: none
+
+== agg.create.variadic_not_last
+-- 12 13 14 15 16 17
+   CREATE AGGREGATE fn.agg_ag_new (VARIADIC integer[], integer) (SFUNC = fn.f_ag_variadic, STYPE = integer)
+result: ERROR 42P13
+site: interpret_function_parameter_list (functioncmds.c)
+message: VARIADIC parameter must be the last input parameter
+changes: none
+-- 18
+   CREATE AGGREGATE fn.agg_ag_new (VARIADIC integer[], integer) (SFUNC = fn.f_ag_variadic, STYPE = integer)
+result: ERROR 42P13
+site: interpret_function_parameter_list (functioncmds.c)
+message: VARIADIC parameter must be the last input parameter
+position: 53
+changes: none
+
+== agg.create.zero_args
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new (*) (SFUNC = int8inc, STYPE = int8, INITCOND = '0', PARALLEL = SAFE)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new()
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new()
+      agginitval = 0
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int8inc(bigint)
+      aggtransspace = 0
+      aggtranstype = type bigint
++ pg_depend  aggregate fn.agg_ag_new() → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new()
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new()
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = []
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 0
+      proowner = role postgres
+      proparallel = s
+      proretset = false
+      prorettype = type bigint
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new (*) (SFUNC = int8inc, STYPE = int8, INITCOND = '0', PARALLEL = SAFE)
+result: ok
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new()
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new()
+      agginitval = 0
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int8inc(bigint)
+      aggtransspace = 0
+      aggtranstype = type bigint
++ pg_depend  aggregate fn.agg_ag_new() → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new()
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new()
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = []
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 0
+      proowner = role postgres
+      proparallel = s
+      proretset = false
+      prorettype = type bigint
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create/collision:agg_ag_new=aggregate
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_taken(integer) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ERROR 42723
+site: ProcedureCreate (pg_proc.c)
+message: function "agg_ag_taken" already exists with same argument types
+changes: none
+
+== agg.create/collision:agg_ag_new=aggregate+or_replace
+-- 12 13 14 15 16 17 18
+   CREATE OR REPLACE AGGREGATE fn.agg_ag_taken(integer) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ok
+changes: 2 rows
+~ pg_aggregate  aggregate fn.agg_ag_taken(integer)
+      aggtransfn: function pg_catalog.int4pl(integer,integer) → function fn.f_ag_add(integer,integer)
++ pg_depend  aggregate fn.agg_ag_taken(integer) → function fn.f_ag_add(integer,integer) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_taken(integer)
+      referenced = function fn.f_ag_add(integer,integer)
+
+== agg.create/collision:agg_ag_new=function
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.f_ag_taken(integer) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ERROR 42723
+site: ProcedureCreate (pg_proc.c)
+message: function "f_ag_taken" already exists with same argument types
+changes: none
+
+== agg.create/collision:agg_ag_new=function+or_replace
+-- 12 13 14 15 16 17 18
+   CREATE OR REPLACE AGGREGATE fn.f_ag_taken(integer) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ERROR 42809
+site: ProcedureCreate (pg_proc.c)
+message: cannot change routine kind
+detail: "f_ag_taken" is a function.
+changes: none
+
+== agg.create/long:agg_ag_new
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ok
+notice: 42622 identifier "agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function fn.f_ag_add(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → function fn.f_ag_add(integer,integer) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = function fn.f_ag_add(integer,integer)
++ pg_depend  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ok
+notice: 42622 identifier "agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function fn.f_ag_add(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → function fn.f_ag_add(integer,integer) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = function fn.f_ag_add(integer,integer)
++ pg_depend  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create/long:agg_ag_new=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE AGGREGATE fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1(integer) (SFUNC = int4pl, STYPE = integer)
+   CREATE AGGREGATE fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2(integer) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ERROR 42723
+site: ProcedureCreate (pg_proc.c)
+message: function "agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists with same argument types
+notice: 42622 identifier "agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== agg.create/missing:fn.f_ag_add
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = fn.missing, STYPE = integer)
+result: ERROR 42883
+site: lookup_agg_function (pg_aggregate.c)
+message: function fn.missing(integer, integer) does not exist
+changes: none
+
+== agg.create/missing_schema:fn.f_ag_add
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = no_such_schema.f_ag_add, STYPE = integer)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== agg.create/nameres:fn.f_ag_add=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = ddl_other_db.fn.f_ag_add, STYPE = integer)
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.fn.f_ag_add
+changes: none
+
+== agg.create/nameres:fn.f_ag_add=found
+-- 12 13
+   setup: SET search_path = fn
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = f_ag_add, STYPE = integer)
+result: ok
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function fn.f_ag_add(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer) → function fn.f_ag_add(integer,integer) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = function fn.f_ag_add(integer,integer)
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   setup: SET search_path = fn
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = f_ag_add, STYPE = integer)
+result: ok
+changes: 4 rows
++ pg_aggregate  aggregate fn.agg_ag_new(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function fn.f_ag_add(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(integer) → function fn.f_ag_add(integer,integer) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = function fn.f_ag_add(integer,integer)
++ pg_depend  aggregate fn.agg_ag_new(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create/nameres:fn.f_ag_add=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = f_ag_add, STYPE = integer)
+result: ERROR 42883
+site: lookup_agg_function (pg_aggregate.c)
+message: function f_ag_add(integer, integer) does not exist
+changes: none
+
+== agg.create/type:array
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new(integer[]) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ERROR 42883
+site: lookup_agg_function (pg_aggregate.c)
+message: function fn.f_ag_add(integer, integer[]) does not exist
+changes: none
+
+== agg.create/type:array#2
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = fn.f_ag_add, STYPE = integer[])
+result: ERROR 42883
+site: lookup_agg_function (pg_aggregate.c)
+message: function fn.f_ag_add(integer[], integer) does not exist
+changes: none
+
+== agg.create/type:domain
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new(ty.d_int) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ok
+changes: 5 rows
++ pg_aggregate  aggregate fn.agg_ag_new(ty.d_int)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(ty.d_int)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function fn.f_ag_add(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(ty.d_int) → function fn.f_ag_add(integer,integer) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(ty.d_int)
+      referenced = function fn.f_ag_add(integer,integer)
++ pg_depend  aggregate fn.agg_ag_new(ty.d_int) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(ty.d_int)
+      referenced = schema fn
++ pg_depend  aggregate fn.agg_ag_new(ty.d_int) → type ty.d_int (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(ty.d_int)
+      referenced = type ty.d_int
++ pg_proc  aggregate fn.agg_ag_new(ty.d_int)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type ty.d_int
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new(ty.d_int) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ok
+changes: 5 rows
++ pg_aggregate  aggregate fn.agg_ag_new(ty.d_int)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new(ty.d_int)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function fn.f_ag_add(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new(ty.d_int) → function fn.f_ag_add(integer,integer) (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(ty.d_int)
+      referenced = function fn.f_ag_add(integer,integer)
++ pg_depend  aggregate fn.agg_ag_new(ty.d_int) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(ty.d_int)
+      referenced = schema fn
++ pg_depend  aggregate fn.agg_ag_new(ty.d_int) → type ty.d_int (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new(ty.d_int)
+      referenced = type ty.d_int
++ pg_proc  aggregate fn.agg_ag_new(ty.d_int)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type ty.d_int
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== agg.create/type:domain#2
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = fn.f_ag_add, STYPE = ty.d_int)
+result: ERROR 42804
+site: AggregateCreate#1 (pg_aggregate.c)
+message: return type of transition function fn.f_ag_add is not ty.d_int
+changes: none
+
+== agg.create/type:missing
+-- 12 13 14 15 16 17
+   CREATE AGGREGATE fn.agg_ag_new(no_such_type) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ERROR 42704
+site: interpret_function_parameter_list (functioncmds.c)
+message: type no_such_type does not exist
+changes: none
+-- 18
+   CREATE AGGREGATE fn.agg_ag_new(no_such_type) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ERROR 42704
+site: interpret_function_parameter_list (functioncmds.c)
+message: type no_such_type does not exist
+position: 32
+changes: none
+
+== agg.create/type:missing#2
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = fn.f_ag_add, STYPE = no_such_type)
+result: ERROR 42704
+site: typenameType (parse_type.c)
+message: type "no_such_type" does not exist
+changes: none
+
+== agg.create/type:multirange
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new(int4multirange) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ERROR 42704
+site: interpret_function_parameter_list (functioncmds.c)
+message: type int4multirange does not exist
+changes: none
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new(int4multirange) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ERROR 42883
+site: lookup_agg_function (pg_aggregate.c)
+message: function fn.f_ag_add(integer, int4multirange) does not exist
+changes: none
+
+== agg.create/type:multirange#2
+-- 12 13
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = fn.f_ag_add, STYPE = int4multirange)
+result: ERROR 42704
+site: typenameType (parse_type.c)
+message: type "int4multirange" does not exist
+changes: none
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = fn.f_ag_add, STYPE = int4multirange)
+result: ERROR 42883
+site: lookup_agg_function (pg_aggregate.c)
+message: function fn.f_ag_add(int4multirange, integer) does not exist
+changes: none
+
+== agg.create/type:pseudo
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new(anyelement) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ERROR 42883
+site: lookup_agg_function (pg_aggregate.c)
+message: function fn.f_ag_add(integer, anyelement) does not exist
+changes: none
+
+== agg.create/type:pseudo#2
+-- 12
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = fn.f_ag_add, STYPE = anyelement)
+result: ERROR 42P13
+site: AggregateCreate#1 (pg_aggregate.c)
+message: cannot determine transition data type
+detail: An aggregate using a polymorphic transition type must have at least one polymorphic argument.
+changes: none
+-- 13
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = fn.f_ag_add, STYPE = anyelement)
+result: ERROR 42P13
+site: AggregateCreate#1 (pg_aggregate.c)
+message: cannot determine transition data type
+detail: A result of type anyelement requires at least one input of type anyelement, anyarray, anynonarray, anyenum, or anyrange.
+changes: none
+-- 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = fn.f_ag_add, STYPE = anyelement)
+result: ERROR 42P13
+site: AggregateCreate#1 (pg_aggregate.c)
+message: cannot determine transition data type
+detail: A result of type anyelement requires at least one input of type anyelement, anyarray, anynonarray, anyenum, anyrange, or anymultirange.
+changes: none
+
+== agg.create/type:shell
+-- 12 13 14 15 16 17
+   CREATE AGGREGATE fn.agg_ag_new(ty.ty_shell) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ERROR 42P13
+site: interpret_function_parameter_list (functioncmds.c)
+message: aggregate cannot accept shell type ty.ty_shell
+changes: none
+-- 18
+   CREATE AGGREGATE fn.agg_ag_new(ty.ty_shell) (SFUNC = fn.f_ag_add, STYPE = integer)
+result: ERROR 42P13
+site: interpret_function_parameter_list (functioncmds.c)
+message: aggregate cannot accept shell type ty.ty_shell
+position: 32
+changes: none
+
+== agg.create/type:shell#2
+-- 12 13 14 15 16 17 18
+   CREATE AGGREGATE fn.agg_ag_new(integer) (SFUNC = fn.f_ag_add, STYPE = ty.ty_shell)
+result: ERROR 42704
+site: typenameType (parse_type.c)
+message: type "ty.ty_shell" is only a shell
+changes: none

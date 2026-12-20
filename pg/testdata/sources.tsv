@@ -1,0 +1,14 @@
+# PostgreSQL's source at each pin's source tag (pins.tsv), which the DDL corpus
+# (pg/catalog/testdata/exec) reads: the operation table and the error sites
+# under pg/testdata/ddl are built from it, and a recording names the site of
+# each error the server reports against it. pg/internal/pgsource downloads each
+# tarball once per machine (enginetest.Fetched) and checks its SHA-256 on every
+# use; the checksums are the ones ftp.postgresql.org publishes beside each file.
+# columns: name, sha256, url
+REL_12_22	8df3c0474782589d3c6f374b5133b1bd14d168086edbc13c6e72e67dd4527a3b	https://ftp.postgresql.org/pub/source/v12.22/postgresql-12.22.tar.bz2
+REL_13_23	6ec3c82726af92b7dec873fa1cdf881eca92a4219787dfad05acb6b10e041fd6	https://ftp.postgresql.org/pub/source/v13.23/postgresql-13.23.tar.bz2
+REL_14_25	09af980eb3a5d0a8ad7a34b95031b1988bbcd430c87700a62d6234c0ed97ae4c	https://ftp.postgresql.org/pub/source/v14.25/postgresql-14.25.tar.bz2
+REL_15_20	30e65cbbb771a39b553ed2df7e65622e65647aed55dbc19bd0fe853ff0a08442	https://ftp.postgresql.org/pub/source/v15.20/postgresql-15.20.tar.bz2
+REL_16_16	9d5cd8633043b75740d5d59749c6b7365e6aeb53c47098b1a5e80bb18f87881a	https://ftp.postgresql.org/pub/source/v16.16/postgresql-16.16.tar.bz2
+REL_17_12	9cf136a703d8ee2f83465c43be4e9e8e7930c82b0bfba13be7e2537be769ac55	https://ftp.postgresql.org/pub/source/v17.12/postgresql-17.12.tar.bz2
+REL_18_7	441dfae4280cae3e0425e5f876f80559fb0731c140f1aae22b3e5a54d0411bfd	https://ftp.postgresql.org/pub/source/v18.7/postgresql-18.7.tar.bz2

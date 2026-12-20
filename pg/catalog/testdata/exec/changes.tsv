@@ -1,0 +1,17 @@
+# Release changes (design §8.2): from a release on, PostgreSQL stores rows of some shape
+# otherwise for every object of a kind, so every case that makes or drops such an object shows
+# it. The classifier files a line a change accounts for under it, and the difference file counts
+# them under the change's row. A line about the same rows that a change does not account for
+# stays real. A row of this file that accounts for no line fails.
+# columns: first release, catalog, header (a regular expression over the row's header less its
+# catalog), where (a column, " ~ " and a regular expression its value must match; a removed row is
+# read from the baseline, and stays real where the baseline lacks it), column (empty for the row
+# itself, shown on one release only; else this column of a row both releases show), note
+14	pg_type	^type \S+$	typrelid ~ ^sequence 		A sequence has no row type from 14
+14	pg_depend	^type (\S+) → sequence \S+ \(i\)$			A sequence's row type depends on the sequence, before 14
+14	pg_class	^sequence \S+$		reltype	A sequence's reltype is empty from 14
+15	pg_depend	^(foreign )?table column \S+ → (foreign )?table column \S+ \(a\)$			A generated column depends on the columns its expression uses (a), before 15; from 15 its default value does
+15	pg_depend	^default value for \S+ → (foreign )?table column \S+ \([ain]\)$			A generated column's expression depends on the column internally (i) and on the columns it uses normally (n) from 15; before, on its own column automatically (a)
+16	pg_depend	^rule "_RETURN" on \S+ → (materialized )?view \S+ \(n\)$			A view's rule depends normally on its own view before 16, through the old and new entries its query's range table held (15 view.c:403 UpdateRangeTableOfViewParse; 16 has neither)
+18	pg_constraint	^table constraint \S+ on \S+$	contype ~ ^n$		A NOT NULL column has a not-null constraint from 18
+18	pg_depend	^table constraint \S+_not_null on \S+ → (foreign )?table column \S+ \(a\)$			A not-null constraint depends on its column, from 18

@@ -1,0 +1,158 @@
+# CREATE TEXT SEARCH PARSER, TEMPLATE, DICTIONARY and CONFIGURATION (Define TS*), ALTER TEXT
+# SEARCH CONFIGURATION ... ADD, ALTER and DROP MAPPING (AlterTSConfiguration), ALTER TEXT SEARCH
+# DICTIONARY ... (options) (AlterTSDictionary), CREATE COLLATION (Define COLLATION), ALTER
+# COLLATION ... REFRESH VERSION (AlterCollation) and CREATE CONVERSION (CreateConversion): a
+# success template for each form, which the generator mutates (design §5.3), and a case for
+# each precondition a mutation does not reach. RENAME, OWNER TO, SET SCHEMA, COMMENT and DROP of
+# these objects are another batch's. The objects are in schema ts
+# (fixture/73-textsearch-collations.sql); support functions are built-ins (prsd_*, dsimple_*,
+# utf8_to_iso8859_1). The images are Alpine: musl takes any libc locale name and reports no
+# libc collation version, and ICU is built in. A dictionary template's init method and a
+# collation provider's locale checks run in code outside the inventory (backend/tsearch,
+# utils/adt/pg_locale*.c), so no case here fails there.
+# columns: id, op, intent, releases, setup, statement
+tsp.create	Define TSPARSER	success			CREATE TEXT SEARCH PARSER ts.{new.ts_parser:tsp_new} (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype, HEADLINE = prsd_headline)
+tsp.create.no_headline	Define TSPARSER	success			CREATE TEXT SEARCH PARSER ts.tsp_new (START = pg_catalog.prsd_start, GETTOKEN = pg_catalog.prsd_nexttoken, END = pg_catalog.prsd_end, LEXTYPES = pg_catalog.prsd_lextype)
+tsp.create.no_start	Define TSPARSER	text search parser start method is required			CREATE TEXT SEARCH PARSER ts.tsp_new (GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+tsp.create.no_gettoken	Define TSPARSER	text search parser gettoken method is required			CREATE TEXT SEARCH PARSER ts.tsp_new (START = prsd_start, END = prsd_end, LEXTYPES = prsd_lextype)
+tsp.create.no_end	Define TSPARSER	text search parser end method is required			CREATE TEXT SEARCH PARSER ts.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, LEXTYPES = prsd_lextype)
+tsp.create.no_lextypes	Define TSPARSER	text search parser lextypes method is required			CREATE TEXT SEARCH PARSER ts.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, HEADLINE = prsd_headline)
+tsp.create.unknown_parameter	Define TSPARSER	text search parser parameter "%s" not recognized			CREATE TEXT SEARCH PARSER ts.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype, LEXIZE = dsimple_lexize)
+tsp.create.missing_function	Define TSPARSER	function %s does not exist			CREATE TEXT SEARCH PARSER ts.tsp_new (START = ts.no_such_function, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+tsp.create.wrong_arguments	Define TSPARSER	function %s does not exist			CREATE TEXT SEARCH PARSER ts.tsp_new (START = prsd_end, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+tsp.create.function_schema_missing	Define TSPARSER	schema "%s" does not exist			CREATE TEXT SEARCH PARSER ts.tsp_new (START = no_such_schema.prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+tsp.create.wrong_return	Define TSPARSER	function %s should return type %s			CREATE TEXT SEARCH PARSER ts.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_lextype, LEXTYPES = prsd_lextype)
+tsp.create.no_value	Define TSPARSER	%s requires a parameter			CREATE TEXT SEARCH PARSER ts.tsp_new (START, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+tsp.create.not_a_name	Define TSPARSER	argument of %s must be a name			CREATE TEXT SEARCH PARSER ts.tsp_new (START = 1, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+tsp.create.function_cross_database	Define TSPARSER	cross-database references are not implemented: %s			CREATE TEXT SEARCH PARSER ts.tsp_new (START = ddl_other_db.pg_catalog.prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+tsp.create.no_schema	Define TSPARSER	no schema has been selected to create in		SET search_path = ''	CREATE TEXT SEARCH PARSER tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+tsp.create.missing_schema	Define TSPARSER	schema "%s" does not exist			CREATE TEXT SEARCH PARSER no_such_schema.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+tsp.create.cross_database	Define TSPARSER	cross-database references are not implemented: %s			CREATE TEXT SEARCH PARSER ddl_other_db.ts.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+tsp.create.too_many_dots	Define TSPARSER	improper qualified name (too many dotted names): %s			CREATE TEXT SEARCH PARSER ddl_other_db.ts.x.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+tst.create	Define TSTEMPLATE	success			CREATE TEXT SEARCH TEMPLATE ts.{new.ts_template:tst_new} (INIT = dsimple_init, LEXIZE = dsimple_lexize)
+tst.create.no_init	Define TSTEMPLATE	success			CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = pg_catalog.dsimple_lexize)
+tst.create.no_lexize	Define TSTEMPLATE	text search template lexize method is required			CREATE TEXT SEARCH TEMPLATE ts.tst_new (INIT = dsimple_init)
+tst.create.unknown_parameter	Define TSTEMPLATE	text search template parameter "%s" not recognized			CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = dsimple_lexize, START = prsd_start)
+tst.create.missing_function	Define TSTEMPLATE	function %s does not exist			CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = ts.no_such_function)
+tst.create.function_schema_missing	Define TSTEMPLATE	schema "%s" does not exist			CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = no_such_schema.dsimple_lexize)
+tst.create.init_wrong_return	Define TSTEMPLATE	function %s should return type %s			CREATE TEXT SEARCH TEMPLATE ts.tst_new (INIT = prsd_end, LEXIZE = dsimple_lexize)
+tst.create.lexize_wrong_return	Define TSTEMPLATE	function %s should return type %s			CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = brin_minmax_add_value)
+tst.create.no_value	Define TSTEMPLATE	%s requires a parameter			CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE)
+tst.create.not_a_name	Define TSTEMPLATE	argument of %s must be a name			CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = 1)
+tst.create.function_cross_database	Define TSTEMPLATE	cross-database references are not implemented: %s			CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = ddl_other_db.pg_catalog.dsimple_lexize)
+tst.create.no_schema	Define TSTEMPLATE	no schema has been selected to create in		SET search_path = ''	CREATE TEXT SEARCH TEMPLATE tst_new (LEXIZE = dsimple_lexize)
+tst.create.missing_schema	Define TSTEMPLATE	schema "%s" does not exist			CREATE TEXT SEARCH TEMPLATE no_such_schema.tst_new (LEXIZE = dsimple_lexize)
+tst.create.cross_database	Define TSTEMPLATE	cross-database references are not implemented: %s			CREATE TEXT SEARCH TEMPLATE ddl_other_db.ts.tst_new (LEXIZE = dsimple_lexize)
+tst.create.too_many_dots	Define TSTEMPLATE	improper qualified name (too many dotted names): %s			CREATE TEXT SEARCH TEMPLATE ddl_other_db.ts.x.tst_new (LEXIZE = dsimple_lexize)
+tsd.create	Define TSDICTIONARY	success			CREATE TEXT SEARCH DICTIONARY ts.{new.ts_dictionary:tsd_new} (TEMPLATE = {ts.tst_plain})
+tsd.create.options	Define TSDICTIONARY	success			CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = pg_catalog.simple, StopWords = english, Accept = false)
+tsd.create.synonym	Define TSDICTIONARY	success			CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = synonym, SYNONYMS = synonym_sample, CaseSensitive = true)
+tsd.create.thesaurus	Define TSDICTIONARY	success			CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = thesaurus, DictFile = thesaurus_sample, Dictionary = english_stem)
+tsd.create.ispell	Define TSDICTIONARY	success			CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = ispell, DictFile = ispell_sample, AffFile = ispell_sample, StopWords = english)
+tsd.create.snowball	Define TSDICTIONARY	success			CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = snowball, Language = english, StopWords = english)
+tsd.create.integer_option	Define TSDICTIONARY	success			CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = ts.tst_plain, Accept = 0)
+tsd.create.no_template	Define TSDICTIONARY	text search template is required			CREATE TEXT SEARCH DICTIONARY ts.tsd_new (StopWords = english)
+tsd.create.template_no_options	Define TSDICTIONARY	text search template "%s" does not accept options			CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = ts.tst_noinit, Accept = false)
+tsd.create.template_no_value	Define TSDICTIONARY	%s requires a parameter			CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE)
+tsd.create.template_not_a_name	Define TSDICTIONARY	argument of %s must be a name			CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = 1)
+tsd.create.option_no_value	Define TSDICTIONARY	%s requires a parameter			CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = pg_catalog.simple, StopWords)
+tsd.create.option_not_boolean	Define TSDICTIONARY	%s requires a Boolean value			CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = pg_catalog.simple, Accept = maybe)
+tsd.create.no_schema	Define TSDICTIONARY	no schema has been selected to create in		SET search_path = ''	CREATE TEXT SEARCH DICTIONARY tsd_new (TEMPLATE = simple)
+tsd.create.missing_schema	Define TSDICTIONARY	schema "%s" does not exist			CREATE TEXT SEARCH DICTIONARY no_such_schema.tsd_new (TEMPLATE = simple)
+tsd.create.cross_database	Define TSDICTIONARY	cross-database references are not implemented: %s			CREATE TEXT SEARCH DICTIONARY ddl_other_db.ts.tsd_new (TEMPLATE = simple)
+tsd.create.too_many_dots	Define TSDICTIONARY	improper qualified name (too many dotted names): %s			CREATE TEXT SEARCH DICTIONARY ddl_other_db.ts.x.tsd_new (TEMPLATE = simple)
+tsc.create	Define TSCONFIGURATION	success			CREATE TEXT SEARCH CONFIGURATION ts.{new.ts_config:tsc_new} (PARSER = {ts.tsp_plain})
+tsc.create.copy	Define TSCONFIGURATION	success			CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (COPY = {ts.tsc_map})
+tsc.create.parser_and_copy	Define TSCONFIGURATION	cannot specify both PARSER and COPY options			CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (PARSER = pg_catalog."default", COPY = pg_catalog.english)
+tsc.create.unknown_parameter	Define TSCONFIGURATION	text search configuration parameter "%s" not recognized			CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (PARSER = pg_catalog."default", TEMPLATE = pg_catalog.simple)
+tsc.create.parser_no_value	Define TSCONFIGURATION	%s requires a parameter			CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (PARSER)
+tsc.create.copy_not_a_name	Define TSCONFIGURATION	argument of %s must be a name			CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (COPY = 1)
+tsc.create.no_schema	Define TSCONFIGURATION	no schema has been selected to create in		SET search_path = ''	CREATE TEXT SEARCH CONFIGURATION tsc_new (PARSER = "default")
+tsc.create.missing_schema	Define TSCONFIGURATION	schema "%s" does not exist			CREATE TEXT SEARCH CONFIGURATION no_such_schema.tsc_new (PARSER = "default")
+tsc.create.cross_database	Define TSCONFIGURATION	cross-database references are not implemented: %s			CREATE TEXT SEARCH CONFIGURATION ddl_other_db.ts.tsc_new (PARSER = "default")
+tsc.create.too_many_dots	Define TSCONFIGURATION	improper qualified name (too many dotted names): %s			CREATE TEXT SEARCH CONFIGURATION ddl_other_db.ts.x.tsc_new (PARSER = "default")
+atsc.add_mapping	AlterTSConfiguration	success			ALTER TEXT SEARCH CONFIGURATION {ts.tsc_map} ADD MAPPING FOR email, url WITH {ts.tsd_map_alt}, pg_catalog.simple
+atsc.add_mapping.token_twice	AlterTSConfiguration	success			ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR email, email WITH simple
+atsc.add_mapping.mapped	AlterTSConfiguration	duplicate key value violates unique constraint "%s"			ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR word WITH simple
+atsc.add_mapping.unknown_token	AlterTSConfiguration	token type "%s" does not exist			ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR no_such_token WITH simple
+atsc.alter_mapping	AlterTSConfiguration	success			ALTER TEXT SEARCH CONFIGURATION {ts.tsc_map} ALTER MAPPING FOR asciiword WITH {ts.tsd_map_alt}, pg_catalog.simple
+atsc.alter_mapping.unmapped	AlterTSConfiguration	success			ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR email WITH simple
+atsc.alter_mapping.unknown_token	AlterTSConfiguration	token type "%s" does not exist			ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR word, no_such_token WITH simple
+atsc.replace	AlterTSConfiguration	success			ALTER TEXT SEARCH CONFIGURATION {ts.tsc_map} ALTER MAPPING REPLACE {ts.tsd_map} WITH {ts.tsd_map_alt}
+atsc.replace.unused	AlterTSConfiguration	skip			ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING REPLACE ts.tsd_map_alt WITH simple
+atsc.replace_for	AlterTSConfiguration	success			ALTER TEXT SEARCH CONFIGURATION {ts.tsc_map} ALTER MAPPING FOR word REPLACE {ts.tsd_map} WITH {ts.tsd_map_alt}
+atsc.replace_for.unknown_token	AlterTSConfiguration	token type "%s" does not exist			ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR no_such_token REPLACE ts.tsd_map WITH simple
+atsc.drop_mapping	AlterTSConfiguration	success			ALTER TEXT SEARCH CONFIGURATION {ts.tsc_map} DROP MAPPING [IF EXISTS] FOR word
+atsc.drop_mapping.unmapped	AlterTSConfiguration	mapping for token type "%s" does not exist			ALTER TEXT SEARCH CONFIGURATION ts.tsc_map DROP MAPPING FOR email
+atsc.drop_mapping.unmapped_if_exists	AlterTSConfiguration	skip			ALTER TEXT SEARCH CONFIGURATION ts.tsc_map DROP MAPPING IF EXISTS FOR email
+atsc.drop_mapping.unknown_token	AlterTSConfiguration	token type "%s" does not exist			ALTER TEXT SEARCH CONFIGURATION ts.tsc_map DROP MAPPING IF EXISTS FOR no_such_token
+atsc.too_many_dots	AlterTSConfiguration	improper qualified name (too many dotted names): %s			ALTER TEXT SEARCH CONFIGURATION ddl_other_db.ts.x.tsc_map ADD MAPPING FOR email WITH simple
+atsc.dictionary_too_many_dots	AlterTSConfiguration	improper qualified name (too many dotted names): %s			ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR email WITH ddl_other_db.ts.x.tsd_map
+atsd.set	AlterTSDictionary	success			ALTER TEXT SEARCH DICTIONARY {ts.tsd_options} (Accept = true)
+atsd.add	AlterTSDictionary	success			ALTER TEXT SEARCH DICTIONARY ts.tsd_map (StopWords = english)
+atsd.remove	AlterTSDictionary	success			ALTER TEXT SEARCH DICTIONARY ts.tsd_options (StopWords)
+atsd.remove.absent	AlterTSDictionary	skip			ALTER TEXT SEARCH DICTIONARY ts.tsd_noinit (Accept)
+atsd.template_no_options	AlterTSDictionary	text search template "%s" does not accept options			ALTER TEXT SEARCH DICTIONARY ts.tsd_noinit (Accept = false)
+atsd.not_boolean	AlterTSDictionary	%s requires a Boolean value			ALTER TEXT SEARCH DICTIONARY ts.tsd_options (Accept = maybe)
+atsd.too_many_dots	AlterTSDictionary	improper qualified name (too many dotted names): %s			ALTER TEXT SEARCH DICTIONARY ddl_other_db.ts.x.tsd_options (Accept = true)
+coll.create	Define COLLATION	success			CREATE COLLATION [IF NOT EXISTS] ts.{new.collation:coll_new} (LOCALE = 'C')
+coll.create.lc	Define COLLATION	success			CREATE COLLATION ts.coll_new (LC_COLLATE = 'C', LC_CTYPE = 'POSIX')
+coll.create.libc	Define COLLATION	success			CREATE COLLATION ts.coll_new (PROVIDER = libc, LOCALE = 'en_US.utf8', DETERMINISTIC = true)
+coll.create.latin1_ctype	Define COLLATION	success			CREATE COLLATION ts.coll_new (LC_COLLATE = 'C', LC_CTYPE = 'en_US.ISO-8859-1')
+coll.create.latin1_collate	Define COLLATION	success			CREATE COLLATION ts.coll_new (LC_COLLATE = 'en_US.ISO-8859-1', LC_CTYPE = 'C')
+coll.create.icu	Define COLLATION	success			CREATE COLLATION [IF NOT EXISTS] ts.{new.collation:coll_icu_new} (PROVIDER = icu, LOCALE = 'und')
+coll.create.icu_canonical	Define COLLATION	success			CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'en_US')
+coll.create.icu_unknown_language	Define COLLATION	success			CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'nonsense')
+coll.create.icu_lc	Define COLLATION	12-14 success | 15+ parameter "%s" must be specified			CREATE COLLATION ts.coll_new (PROVIDER = icu, LC_COLLATE = 'und', LC_CTYPE = 'und')
+coll.create.icu_nondeterministic	Define COLLATION	success			CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und-u-ks-level2', DETERMINISTIC = false)
+coll.create.icu_version	Define COLLATION	success			CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und', VERSION = '1')
+coll.create.icu_rules	Define COLLATION	success	16+		CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und', RULES = '&a < b')
+coll.create.builtin	Define COLLATION	success	17+		CREATE COLLATION ts.coll_new (PROVIDER = builtin, LOCALE = 'C.UTF-8')
+coll.create.from	Define COLLATION	success			CREATE COLLATION [IF NOT EXISTS] ts.coll_new FROM {ts.coll_plain}
+coll.create.from_icu	Define COLLATION	success			CREATE COLLATION ts.coll_new FROM pg_catalog."und-x-icu"
+coll.create.unknown_attribute	Define COLLATION	collation attribute "%s" not recognized			CREATE COLLATION ts.coll_new (LOCALE = 'C', SORT = 'C')
+coll.create.locale_and_lc_collate	Define COLLATION	conflicting or redundant options			CREATE COLLATION ts.coll_new (LOCALE = 'C', LC_COLLATE = 'C')
+coll.create.from_and_locale	Define COLLATION	conflicting or redundant options			CREATE COLLATION ts.coll_new (FROM = "C", LOCALE = 'C')
+coll.create.locale_twice	Define COLLATION	12-14 success | 15+ conflicting or redundant options			CREATE COLLATION ts.coll_new (LOCALE = 'C', LOCALE = 'POSIX')
+coll.create.no_lc_collate	Define COLLATION	parameter "%s" must be specified			CREATE COLLATION ts.coll_new (LC_CTYPE = 'C')
+coll.create.no_lc_ctype	Define COLLATION	parameter "%s" must be specified			CREATE COLLATION ts.coll_new (LC_COLLATE = 'C')
+coll.create.icu_no_locale	Define COLLATION	parameter "%s" must be specified			CREATE COLLATION ts.coll_new (PROVIDER = icu)
+coll.create.builtin_no_locale	Define COLLATION	parameter "%s" must be specified	17+		CREATE COLLATION ts.coll_new (PROVIDER = builtin)
+coll.create.unknown_provider	Define COLLATION	unrecognized collation provider: %s			CREATE COLLATION ts.coll_new (PROVIDER = no_such_provider, LOCALE = 'C')
+coll.create.nondeterministic_libc	Define COLLATION	nondeterministic collations not supported with this provider			CREATE COLLATION ts.coll_new (LOCALE = 'C', DETERMINISTIC = false)
+coll.create.rules_libc	Define COLLATION	12-15 collation attribute "%s" not recognized | 16+ ICU rules cannot be specified unless locale provider is ICU			CREATE COLLATION ts.coll_new (LOCALE = 'C', RULES = '&a < b')
+coll.create.from_default	Define COLLATION	collation "default" cannot be copied			CREATE COLLATION ts.coll_new FROM pg_catalog."default"
+coll.create.from_no_value	Define COLLATION	%s requires a parameter			CREATE COLLATION ts.coll_new (FROM)
+coll.create.from_not_a_name	Define COLLATION	argument of %s must be a name			CREATE COLLATION ts.coll_new (FROM = 1)
+coll.create.locale_no_value	Define COLLATION	%s requires a parameter			CREATE COLLATION ts.coll_new (LOCALE)
+coll.create.not_boolean	Define COLLATION	%s requires a Boolean value			CREATE COLLATION ts.coll_new (LOCALE = 'C', DETERMINISTIC = maybe)
+coll.create.no_schema	Define COLLATION	no schema has been selected to create in		SET search_path = ''	CREATE COLLATION coll_new (LOCALE = 'C')
+coll.create.missing_schema	Define COLLATION	schema "%s" does not exist			CREATE COLLATION no_such_schema.coll_new (LOCALE = 'C')
+coll.create.cross_database	Define COLLATION	cross-database references are not implemented: %s			CREATE COLLATION ddl_other_db.ts.coll_new (LOCALE = 'C')
+coll.create.too_many_dots	Define COLLATION	improper qualified name (too many dotted names): %s			CREATE COLLATION ddl_other_db.ts.x.coll_new (LOCALE = 'C')
+acoll.refresh	AlterCollation	skip			ALTER COLLATION ts.coll_icu REFRESH VERSION
+acoll.refresh.changed	AlterCollation	skip		CREATE COLLATION ts.coll_acoll_old (PROVIDER = icu, LOCALE = 'und', VERSION = '1')	ALTER COLLATION ts.coll_acoll_old REFRESH VERSION
+acoll.refresh.default	AlterCollation	12-14 skip | 15 unexpected null in pg_collation | 16+ cannot refresh version of default collation			ALTER COLLATION pg_catalog."default" REFRESH VERSION
+acoll.refresh.no_actual_version	AlterCollation	invalid collation version change	12-14	CREATE COLLATION ts.coll_acoll_versioned (LOCALE = 'C', VERSION = '1')	ALTER COLLATION ts.coll_acoll_versioned REFRESH VERSION
+acoll.missing	AlterCollation	collation "%s" for encoding "%s" does not exist			ALTER COLLATION ts.no_such_collation REFRESH VERSION
+acoll.missing_schema	AlterCollation	schema "%s" does not exist			ALTER COLLATION no_such_schema.coll_icu REFRESH VERSION
+acoll.not_in_path	AlterCollation	collation "%s" for encoding "%s" does not exist		SET search_path = public	ALTER COLLATION coll_icu REFRESH VERSION
+acoll.in_path	AlterCollation	skip		SET search_path = ts	ALTER COLLATION coll_icu REFRESH VERSION
+acoll.cross_database	AlterCollation	cross-database references are not implemented: %s			ALTER COLLATION ddl_other_db.ts.coll_icu REFRESH VERSION
+acoll.too_many_dots	AlterCollation	improper qualified name (too many dotted names): %s			ALTER COLLATION ddl_other_db.ts.x.coll_icu REFRESH VERSION
+conv.create	CreateConversion	success			CREATE CONVERSION ts.{new.conversion:conv_new} FOR 'UTF8' TO 'LATIN1' FROM pg_catalog.utf8_to_iso8859_1
+conv.create.default	CreateConversion	success			CREATE DEFAULT CONVERSION ts.conv_new FOR 'utf8' TO 'latin1' FROM utf8_to_iso8859_1
+conv.create.default_exists	CreateConversion	default conversion for %s to %s already exists		CREATE DEFAULT CONVERSION ts.conv_cv_default FOR 'UTF8' TO 'LATIN1' FROM utf8_to_iso8859_1	CREATE DEFAULT CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM utf8_to_iso8859_1
+conv.create.no_source	CreateConversion	source encoding "%s" does not exist			CREATE CONVERSION ts.conv_new FOR 'NO_SUCH_ENCODING' TO 'LATIN1' FROM utf8_to_iso8859_1
+conv.create.no_destination	CreateConversion	destination encoding "%s" does not exist			CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'NO_SUCH_ENCODING' FROM utf8_to_iso8859_1
+conv.create.sql_ascii	CreateConversion	encoding conversion to or from "SQL_ASCII" is not supported	13+		CREATE CONVERSION ts.conv_new FOR 'SQL_ASCII' TO 'LATIN1' FROM utf8_to_iso8859_1
+conv.create.missing_function	CreateConversion	function %s does not exist			CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM ts.no_such_function
+conv.create.function_schema_missing	CreateConversion	schema "%s" does not exist			CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM no_such_schema.utf8_to_iso8859_1
+conv.create.function_cross_database	CreateConversion	cross-database references are not implemented: %s			CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM ddl_other_db.pg_catalog.utf8_to_iso8859_1
+conv.create.returns_integer	CreateConversion	encoding conversion function %s must return type %s	12-13	CREATE FUNCTION ts.f_cv_int(integer, integer, cstring, internal, integer) RETURNS integer LANGUAGE internal AS 'int4pl'	CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM ts.f_cv_int
+conv.create.returns_boolean	CreateConversion	encoding conversion function %s must return type %s	14+	CREATE FUNCTION ts.f_cv_bool(integer, integer, cstring, internal, integer, boolean) RETURNS boolean LANGUAGE internal AS 'int4pl'	CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM ts.f_cv_bool
+conv.create.nonzero_result	CreateConversion	encoding conversion function %s returned incorrect result for empty input	14+	CREATE FUNCTION ts.f_cv_nonzero(integer, integer, cstring, internal, integer, boolean) RETURNS integer LANGUAGE internal AS 'int4pl'	CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM ts.f_cv_nonzero
+conv.create.no_schema	CreateConversion	no schema has been selected to create in		SET search_path = ''	CREATE CONVERSION conv_new FOR 'UTF8' TO 'LATIN1' FROM utf8_to_iso8859_1
+conv.create.missing_schema	CreateConversion	schema "%s" does not exist			CREATE CONVERSION no_such_schema.conv_new FOR 'UTF8' TO 'LATIN1' FROM utf8_to_iso8859_1
+conv.create.cross_database	CreateConversion	cross-database references are not implemented: %s			CREATE CONVERSION ddl_other_db.ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM utf8_to_iso8859_1
+conv.create.too_many_dots	CreateConversion	improper qualified name (too many dotted names): %s			CREATE CONVERSION ddl_other_db.ts.x.conv_new FOR 'UTF8' TO 'LATIN1' FROM utf8_to_iso8859_1

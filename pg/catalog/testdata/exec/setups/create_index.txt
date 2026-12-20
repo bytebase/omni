@@ -1,0 +1,5162 @@
+# create_index: what each setup changed from the baseline before its cases ran, on each release. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: ALTER TABLE rel.t_plain ADD COLUMN dep_generated text GENERATED ALWAYS AS (a::text) STORED
+-- 12 13
+changes: 5 rows
++ pg_attrdef  default value for rel.t_plain.dep_generated
+      adbin refs = collation pg_catalog."default"; type integer; type pg_catalog.text
+      adbin_text = (a)::text
+      adnum = 3
+      adrelid = table rel.t_plain
++ pg_attribute  table rel.t_plain column dep_generated
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attfdwoptions = ∅
+      attgenerated = s
+      atthasdef = true
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = dep_generated
+      attndims = 0
+      attnotnull = false
+      attnum = 3
+      attoptions = ∅
+      attrelid = table rel.t_plain
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
+~ pg_class  table rel.t_plain
+      relnatts: 2 → 3
+      rewritten
++ pg_depend  default value for rel.t_plain.dep_generated → table column rel.t_plain.dep_generated (a)
+      deptype = a
+      object = default value for rel.t_plain.dep_generated
+      referenced = table column rel.t_plain.dep_generated
++ pg_depend  table column rel.t_plain.dep_generated → table column rel.t_plain.a (a)
+      deptype = a
+      object = table column rel.t_plain.dep_generated
+      referenced = table column rel.t_plain.a
+-- 14
+changes: 5 rows
++ pg_attrdef  default value for rel.t_plain.dep_generated
+      adbin refs = collation pg_catalog."default"; type integer; type pg_catalog.text
+      adbin_text = (a)::text
+      adnum = 3
+      adrelid = table rel.t_plain
++ pg_attribute  table rel.t_plain column dep_generated
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = s
+      atthasdef = true
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = dep_generated
+      attndims = 0
+      attnotnull = false
+      attnum = 3
+      attoptions = ∅
+      attrelid = table rel.t_plain
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
+~ pg_class  table rel.t_plain
+      relnatts: 2 → 3
+      rewritten
++ pg_depend  default value for rel.t_plain.dep_generated → table column rel.t_plain.dep_generated (a)
+      deptype = a
+      object = default value for rel.t_plain.dep_generated
+      referenced = table column rel.t_plain.dep_generated
++ pg_depend  table column rel.t_plain.dep_generated → table column rel.t_plain.a (a)
+      deptype = a
+      object = table column rel.t_plain.dep_generated
+      referenced = table column rel.t_plain.a
+-- 15 16
+changes: 5 rows
++ pg_attrdef  default value for rel.t_plain.dep_generated
+      adbin refs = collation pg_catalog."default"; type integer; type pg_catalog.text
+      adbin_text = (a)::text
+      adnum = 3
+      adrelid = table rel.t_plain
++ pg_attribute  table rel.t_plain column dep_generated
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = s
+      atthasdef = true
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = dep_generated
+      attndims = 0
+      attnotnull = false
+      attnum = 3
+      attoptions = ∅
+      attrelid = table rel.t_plain
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
+~ pg_class  table rel.t_plain
+      relnatts: 2 → 3
+      rewritten
++ pg_depend  default value for rel.t_plain.dep_generated → table column rel.t_plain.a (n)
+      deptype = n
+      object = default value for rel.t_plain.dep_generated
+      referenced = table column rel.t_plain.a
++ pg_depend  default value for rel.t_plain.dep_generated → table column rel.t_plain.dep_generated (i)
+      deptype = i
+      object = default value for rel.t_plain.dep_generated
+      referenced = table column rel.t_plain.dep_generated
+-- 17 18
+changes: 5 rows
++ pg_attrdef  default value for rel.t_plain.dep_generated
+      adbin refs = collation pg_catalog."default"; type integer; type pg_catalog.text
+      adbin_text = (a)::text
+      adnum = 3
+      adrelid = table rel.t_plain
++ pg_attribute  table rel.t_plain column dep_generated
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = s
+      atthasdef = true
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = dep_generated
+      attndims = 0
+      attnotnull = false
+      attnum = 3
+      attoptions = ∅
+      attrelid = table rel.t_plain
+      attstattarget = ∅
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
+~ pg_class  table rel.t_plain
+      relnatts: 2 → 3
+      rewritten
++ pg_depend  default value for rel.t_plain.dep_generated → table column rel.t_plain.a (n)
+      deptype = n
+      object = default value for rel.t_plain.dep_generated
+      referenced = table column rel.t_plain.a
++ pg_depend  default value for rel.t_plain.dep_generated → table column rel.t_plain.dep_generated (i)
+      deptype = i
+      object = default value for rel.t_plain.dep_generated
+      referenced = table column rel.t_plain.dep_generated
+
+== setup
+   setup: ALTER TABLE rel.t_plain ADD CONSTRAINT dep_check CHECK (a IS NOT NULL)
+-- 12 13 14
+changes: 4 rows
+~ pg_class  table rel.t_plain
+      relchecks: 0 → 1
++ pg_constraint  table constraint dep_check on rel.t_plain
+      conbin refs = type integer
+      conbin_text = CHECK ((a IS NOT NULL))
+      condeferrable = false
+      condeferred = false
+      conexclop = []
+      confdeltype =  
+      conffeqop = []
+      confkey = ∅
+      confmatchtype =  
+      confrelid = -
+      confupdtype =  
+      conindid = -
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_check
+      connamespace = schema rel
+      connoinherit = false
+      conparentid = -
+      conpfeqop = []
+      conppeqop = []
+      conrelid = table rel.t_plain
+      contype = c
+      contypid = -
+      convalidated = true
++ pg_depend  table constraint dep_check on rel.t_plain → table column rel.t_plain.a (a)
+      deptype = a
+      object = table constraint dep_check on rel.t_plain
+      referenced = table column rel.t_plain.a
++ pg_depend  table constraint dep_check on rel.t_plain → table column rel.t_plain.a (n)
+      deptype = n
+      object = table constraint dep_check on rel.t_plain
+      referenced = table column rel.t_plain.a
+-- 15 16 17
+changes: 4 rows
+~ pg_class  table rel.t_plain
+      relchecks: 0 → 1
++ pg_constraint  table constraint dep_check on rel.t_plain
+      conbin refs = type integer
+      conbin_text = CHECK ((a IS NOT NULL))
+      condeferrable = false
+      condeferred = false
+      conexclop = []
+      confdelsetcols = ∅
+      confdeltype =  
+      conffeqop = []
+      confkey = ∅
+      confmatchtype =  
+      confrelid = -
+      confupdtype =  
+      conindid = -
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_check
+      connamespace = schema rel
+      connoinherit = false
+      conparentid = -
+      conpfeqop = []
+      conppeqop = []
+      conrelid = table rel.t_plain
+      contype = c
+      contypid = -
+      convalidated = true
++ pg_depend  table constraint dep_check on rel.t_plain → table column rel.t_plain.a (a)
+      deptype = a
+      object = table constraint dep_check on rel.t_plain
+      referenced = table column rel.t_plain.a
++ pg_depend  table constraint dep_check on rel.t_plain → table column rel.t_plain.a (n)
+      deptype = n
+      object = table constraint dep_check on rel.t_plain
+      referenced = table column rel.t_plain.a
+-- 18
+changes: 4 rows
+~ pg_class  table rel.t_plain
+      relchecks: 0 → 1
++ pg_constraint  table constraint dep_check on rel.t_plain
+      conbin refs = type integer
+      conbin_text = CHECK ((a IS NOT NULL))
+      condeferrable = false
+      condeferred = false
+      conenforced = true
+      conexclop = []
+      confdelsetcols = ∅
+      confdeltype =  
+      conffeqop = []
+      confkey = ∅
+      confmatchtype =  
+      confrelid = -
+      confupdtype =  
+      conindid = -
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_check
+      connamespace = schema rel
+      connoinherit = false
+      conparentid = -
+      conperiod = false
+      conpfeqop = []
+      conppeqop = []
+      conrelid = table rel.t_plain
+      contype = c
+      contypid = -
+      convalidated = true
++ pg_depend  table constraint dep_check on rel.t_plain → table column rel.t_plain.a (a)
+      deptype = a
+      object = table constraint dep_check on rel.t_plain
+      referenced = table column rel.t_plain.a
++ pg_depend  table constraint dep_check on rel.t_plain → table column rel.t_plain.a (n)
+      deptype = n
+      object = table constraint dep_check on rel.t_plain
+      referenced = table column rel.t_plain.a
+
+== setup
+   setup: ALTER TABLE rel.t_plain ADD CONSTRAINT dep_foreign_key FOREIGN KEY (a) REFERENCES rel.t_fk_target (a)
+-- 12 13 14
+changes: 4 rows
++ pg_constraint  table constraint dep_foreign_key on rel.t_plain
+      conbin refs = ∅
+      conbin_text = ∅
+      condeferrable = false
+      condeferred = false
+      conexclop = []
+      confdeltype = a
+      conffeqop = [operator pg_catalog.=(integer,integer)]
+      confkey = {1}
+      confmatchtype = s
+      confrelid = table rel.t_fk_target
+      confupdtype = a
+      conindid = index rel.t_fk_target_a_key
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_foreign_key
+      connamespace = schema rel
+      connoinherit = true
+      conparentid = -
+      conpfeqop = [operator pg_catalog.=(integer,integer)]
+      conppeqop = [operator pg_catalog.=(integer,integer)]
+      conrelid = table rel.t_plain
+      contype = f
+      contypid = -
+      convalidated = true
++ pg_depend  table constraint dep_foreign_key on rel.t_plain → index rel.t_fk_target_a_key (n)
+      deptype = n
+      object = table constraint dep_foreign_key on rel.t_plain
+      referenced = index rel.t_fk_target_a_key
++ pg_depend  table constraint dep_foreign_key on rel.t_plain → table column rel.t_fk_target.a (n)
+      deptype = n
+      object = table constraint dep_foreign_key on rel.t_plain
+      referenced = table column rel.t_fk_target.a
++ pg_depend  table constraint dep_foreign_key on rel.t_plain → table column rel.t_plain.a (a)
+      deptype = a
+      object = table constraint dep_foreign_key on rel.t_plain
+      referenced = table column rel.t_plain.a
+-- 15 16 17
+changes: 4 rows
++ pg_constraint  table constraint dep_foreign_key on rel.t_plain
+      conbin refs = ∅
+      conbin_text = ∅
+      condeferrable = false
+      condeferred = false
+      conexclop = []
+      confdelsetcols = ∅
+      confdeltype = a
+      conffeqop = [operator pg_catalog.=(integer,integer)]
+      confkey = {1}
+      confmatchtype = s
+      confrelid = table rel.t_fk_target
+      confupdtype = a
+      conindid = index rel.t_fk_target_a_key
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_foreign_key
+      connamespace = schema rel
+      connoinherit = true
+      conparentid = -
+      conpfeqop = [operator pg_catalog.=(integer,integer)]
+      conppeqop = [operator pg_catalog.=(integer,integer)]
+      conrelid = table rel.t_plain
+      contype = f
+      contypid = -
+      convalidated = true
++ pg_depend  table constraint dep_foreign_key on rel.t_plain → index rel.t_fk_target_a_key (n)
+      deptype = n
+      object = table constraint dep_foreign_key on rel.t_plain
+      referenced = index rel.t_fk_target_a_key
++ pg_depend  table constraint dep_foreign_key on rel.t_plain → table column rel.t_fk_target.a (n)
+      deptype = n
+      object = table constraint dep_foreign_key on rel.t_plain
+      referenced = table column rel.t_fk_target.a
++ pg_depend  table constraint dep_foreign_key on rel.t_plain → table column rel.t_plain.a (a)
+      deptype = a
+      object = table constraint dep_foreign_key on rel.t_plain
+      referenced = table column rel.t_plain.a
+-- 18
+changes: 4 rows
++ pg_constraint  table constraint dep_foreign_key on rel.t_plain
+      conbin refs = ∅
+      conbin_text = ∅
+      condeferrable = false
+      condeferred = false
+      conenforced = true
+      conexclop = []
+      confdelsetcols = ∅
+      confdeltype = a
+      conffeqop = [operator pg_catalog.=(integer,integer)]
+      confkey = {1}
+      confmatchtype = s
+      confrelid = table rel.t_fk_target
+      confupdtype = a
+      conindid = index rel.t_fk_target_a_key
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_foreign_key
+      connamespace = schema rel
+      connoinherit = true
+      conparentid = -
+      conperiod = false
+      conpfeqop = [operator pg_catalog.=(integer,integer)]
+      conppeqop = [operator pg_catalog.=(integer,integer)]
+      conrelid = table rel.t_plain
+      contype = f
+      contypid = -
+      convalidated = true
++ pg_depend  table constraint dep_foreign_key on rel.t_plain → index rel.t_fk_target_a_key (n)
+      deptype = n
+      object = table constraint dep_foreign_key on rel.t_plain
+      referenced = index rel.t_fk_target_a_key
++ pg_depend  table constraint dep_foreign_key on rel.t_plain → table column rel.t_fk_target.a (n)
+      deptype = n
+      object = table constraint dep_foreign_key on rel.t_plain
+      referenced = table column rel.t_fk_target.a
++ pg_depend  table constraint dep_foreign_key on rel.t_plain → table column rel.t_plain.a (a)
+      deptype = a
+      object = table constraint dep_foreign_key on rel.t_plain
+      referenced = table column rel.t_plain.a
+
+== setup
+   setup: ALTER TABLE rel.t_plain ADD CONSTRAINT dep_key UNIQUE (a); CREATE TABLE rel.dep_referencing (a integer REFERENCES rel.t_plain (a))
+-- 12 13
+changes: 17 rows
++ pg_attribute  index rel.dep_key column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.dep_key
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_attribute  table rel.dep_referencing column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table rel.dep_referencing
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  index rel.dep_key
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = dep_key
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_class  table rel.dep_referencing
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = dep_referencing
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_referencing
++ pg_constraint  table constraint dep_key on rel.t_plain
+      conbin refs = ∅
+      conbin_text = ∅
+      condeferrable = false
+      condeferred = false
+      conexclop = []
+      confdeltype =  
+      conffeqop = []
+      confkey = ∅
+      confmatchtype =  
+      confrelid = -
+      confupdtype =  
+      conindid = index rel.dep_key
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_key
+      connamespace = schema rel
+      connoinherit = true
+      conparentid = -
+      conpfeqop = []
+      conppeqop = []
+      conrelid = table rel.t_plain
+      contype = u
+      contypid = -
+      convalidated = true
++ pg_constraint  table constraint dep_referencing_a_fkey on rel.dep_referencing
+      conbin refs = ∅
+      conbin_text = ∅
+      condeferrable = false
+      condeferred = false
+      conexclop = []
+      confdeltype = a
+      conffeqop = [operator pg_catalog.=(integer,integer)]
+      confkey = {1}
+      confmatchtype = s
+      confrelid = table rel.t_plain
+      confupdtype = a
+      conindid = index rel.dep_key
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_referencing_a_fkey
+      connamespace = schema rel
+      connoinherit = true
+      conparentid = -
+      conpfeqop = [operator pg_catalog.=(integer,integer)]
+      conppeqop = [operator pg_catalog.=(integer,integer)]
+      conrelid = table rel.dep_referencing
+      contype = f
+      contypid = -
+      convalidated = true
++ pg_depend  index rel.dep_key → table constraint dep_key on rel.t_plain (i)
+      deptype = i
+      object = index rel.dep_key
+      referenced = table constraint dep_key on rel.t_plain
++ pg_depend  table constraint dep_key on rel.t_plain → table column rel.t_plain.a (a)
+      deptype = a
+      object = table constraint dep_key on rel.t_plain
+      referenced = table column rel.t_plain.a
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → index rel.dep_key (n)
+      deptype = n
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = index rel.dep_key
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → table column rel.dep_referencing.a (a)
+      deptype = a
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = table column rel.dep_referencing.a
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → table column rel.t_plain.a (n)
+      deptype = n
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = table column rel.t_plain.a
++ pg_depend  table rel.dep_referencing → schema rel (n)
+      deptype = n
+      object = table rel.dep_referencing
+      referenced = schema rel
++ pg_depend  type rel.dep_referencing → table rel.dep_referencing (i)
+      deptype = i
+      object = type rel.dep_referencing
+      referenced = table rel.dep_referencing
++ pg_depend  type rel.dep_referencing[] → type rel.dep_referencing (i)
+      deptype = i
+      object = type rel.dep_referencing[]
+      referenced = type rel.dep_referencing
++ pg_index  index rel.dep_key
+      indclass = operator class pg_catalog.int4_ops USING btree
+      indcollation = -
+      indexdef_text = CREATE UNIQUE INDEX dep_key ON rel.t_plain USING btree (a)
+      indexprs refs = ∅
+      indexrelid = index rel.dep_key
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = true
+      indisvalid = true
+      indkey = 1
+      indnatts = 1
+      indnkeyatts = 1
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_plain
++ pg_type  type rel.dep_referencing
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_referencing[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_referencing
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table rel.dep_referencing
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_referencing[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_referencing
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_referencing
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 14
+changes: 17 rows
++ pg_attribute  index rel.dep_key column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.dep_key
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_attribute  table rel.dep_referencing column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table rel.dep_referencing
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  index rel.dep_key
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = dep_key
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_class  table rel.dep_referencing
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = dep_referencing
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_referencing
++ pg_constraint  table constraint dep_key on rel.t_plain
+      conbin refs = ∅
+      conbin_text = ∅
+      condeferrable = false
+      condeferred = false
+      conexclop = []
+      confdeltype =  
+      conffeqop = []
+      confkey = ∅
+      confmatchtype =  
+      confrelid = -
+      confupdtype =  
+      conindid = index rel.dep_key
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_key
+      connamespace = schema rel
+      connoinherit = true
+      conparentid = -
+      conpfeqop = []
+      conppeqop = []
+      conrelid = table rel.t_plain
+      contype = u
+      contypid = -
+      convalidated = true
++ pg_constraint  table constraint dep_referencing_a_fkey on rel.dep_referencing
+      conbin refs = ∅
+      conbin_text = ∅
+      condeferrable = false
+      condeferred = false
+      conexclop = []
+      confdeltype = a
+      conffeqop = [operator pg_catalog.=(integer,integer)]
+      confkey = {1}
+      confmatchtype = s
+      confrelid = table rel.t_plain
+      confupdtype = a
+      conindid = index rel.dep_key
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_referencing_a_fkey
+      connamespace = schema rel
+      connoinherit = true
+      conparentid = -
+      conpfeqop = [operator pg_catalog.=(integer,integer)]
+      conppeqop = [operator pg_catalog.=(integer,integer)]
+      conrelid = table rel.dep_referencing
+      contype = f
+      contypid = -
+      convalidated = true
++ pg_depend  index rel.dep_key → table constraint dep_key on rel.t_plain (i)
+      deptype = i
+      object = index rel.dep_key
+      referenced = table constraint dep_key on rel.t_plain
++ pg_depend  table constraint dep_key on rel.t_plain → table column rel.t_plain.a (a)
+      deptype = a
+      object = table constraint dep_key on rel.t_plain
+      referenced = table column rel.t_plain.a
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → index rel.dep_key (n)
+      deptype = n
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = index rel.dep_key
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → table column rel.dep_referencing.a (a)
+      deptype = a
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = table column rel.dep_referencing.a
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → table column rel.t_plain.a (n)
+      deptype = n
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = table column rel.t_plain.a
++ pg_depend  table rel.dep_referencing → schema rel (n)
+      deptype = n
+      object = table rel.dep_referencing
+      referenced = schema rel
++ pg_depend  type rel.dep_referencing → table rel.dep_referencing (i)
+      deptype = i
+      object = type rel.dep_referencing
+      referenced = table rel.dep_referencing
++ pg_depend  type rel.dep_referencing[] → type rel.dep_referencing (i)
+      deptype = i
+      object = type rel.dep_referencing[]
+      referenced = type rel.dep_referencing
++ pg_index  index rel.dep_key
+      indclass = operator class pg_catalog.int4_ops USING btree
+      indcollation = -
+      indexdef_text = CREATE UNIQUE INDEX dep_key ON rel.t_plain USING btree (a)
+      indexprs refs = ∅
+      indexrelid = index rel.dep_key
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = true
+      indisvalid = true
+      indkey = 1
+      indnatts = 1
+      indnkeyatts = 1
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_plain
++ pg_type  type rel.dep_referencing
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_referencing[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_referencing
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table rel.dep_referencing
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_referencing[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_referencing
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_referencing
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 15 16
+changes: 17 rows
++ pg_attribute  index rel.dep_key column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.dep_key
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_attribute  table rel.dep_referencing column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table rel.dep_referencing
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  index rel.dep_key
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = dep_key
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_class  table rel.dep_referencing
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = dep_referencing
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_referencing
++ pg_constraint  table constraint dep_key on rel.t_plain
+      conbin refs = ∅
+      conbin_text = ∅
+      condeferrable = false
+      condeferred = false
+      conexclop = []
+      confdelsetcols = ∅
+      confdeltype =  
+      conffeqop = []
+      confkey = ∅
+      confmatchtype =  
+      confrelid = -
+      confupdtype =  
+      conindid = index rel.dep_key
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_key
+      connamespace = schema rel
+      connoinherit = true
+      conparentid = -
+      conpfeqop = []
+      conppeqop = []
+      conrelid = table rel.t_plain
+      contype = u
+      contypid = -
+      convalidated = true
++ pg_constraint  table constraint dep_referencing_a_fkey on rel.dep_referencing
+      conbin refs = ∅
+      conbin_text = ∅
+      condeferrable = false
+      condeferred = false
+      conexclop = []
+      confdelsetcols = ∅
+      confdeltype = a
+      conffeqop = [operator pg_catalog.=(integer,integer)]
+      confkey = {1}
+      confmatchtype = s
+      confrelid = table rel.t_plain
+      confupdtype = a
+      conindid = index rel.dep_key
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_referencing_a_fkey
+      connamespace = schema rel
+      connoinherit = true
+      conparentid = -
+      conpfeqop = [operator pg_catalog.=(integer,integer)]
+      conppeqop = [operator pg_catalog.=(integer,integer)]
+      conrelid = table rel.dep_referencing
+      contype = f
+      contypid = -
+      convalidated = true
++ pg_depend  index rel.dep_key → table constraint dep_key on rel.t_plain (i)
+      deptype = i
+      object = index rel.dep_key
+      referenced = table constraint dep_key on rel.t_plain
++ pg_depend  table constraint dep_key on rel.t_plain → table column rel.t_plain.a (a)
+      deptype = a
+      object = table constraint dep_key on rel.t_plain
+      referenced = table column rel.t_plain.a
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → index rel.dep_key (n)
+      deptype = n
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = index rel.dep_key
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → table column rel.dep_referencing.a (a)
+      deptype = a
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = table column rel.dep_referencing.a
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → table column rel.t_plain.a (n)
+      deptype = n
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = table column rel.t_plain.a
++ pg_depend  table rel.dep_referencing → schema rel (n)
+      deptype = n
+      object = table rel.dep_referencing
+      referenced = schema rel
++ pg_depend  type rel.dep_referencing → table rel.dep_referencing (i)
+      deptype = i
+      object = type rel.dep_referencing
+      referenced = table rel.dep_referencing
++ pg_depend  type rel.dep_referencing[] → type rel.dep_referencing (i)
+      deptype = i
+      object = type rel.dep_referencing[]
+      referenced = type rel.dep_referencing
++ pg_index  index rel.dep_key
+      indclass = operator class pg_catalog.int4_ops USING btree
+      indcollation = -
+      indexdef_text = CREATE UNIQUE INDEX dep_key ON rel.t_plain USING btree (a)
+      indexprs refs = ∅
+      indexrelid = index rel.dep_key
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = true
+      indisvalid = true
+      indkey = 1
+      indnatts = 1
+      indnkeyatts = 1
+      indnullsnotdistinct = false
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_plain
++ pg_type  type rel.dep_referencing
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_referencing[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_referencing
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table rel.dep_referencing
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_referencing[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_referencing
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_referencing
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 17
+changes: 17 rows
++ pg_attribute  index rel.dep_key column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.dep_key
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_attribute  table rel.dep_referencing column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table rel.dep_referencing
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  index rel.dep_key
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = dep_key
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_class  table rel.dep_referencing
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = dep_referencing
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_referencing
++ pg_constraint  table constraint dep_key on rel.t_plain
+      conbin refs = ∅
+      conbin_text = ∅
+      condeferrable = false
+      condeferred = false
+      conexclop = []
+      confdelsetcols = ∅
+      confdeltype =  
+      conffeqop = []
+      confkey = ∅
+      confmatchtype =  
+      confrelid = -
+      confupdtype =  
+      conindid = index rel.dep_key
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_key
+      connamespace = schema rel
+      connoinherit = true
+      conparentid = -
+      conpfeqop = []
+      conppeqop = []
+      conrelid = table rel.t_plain
+      contype = u
+      contypid = -
+      convalidated = true
++ pg_constraint  table constraint dep_referencing_a_fkey on rel.dep_referencing
+      conbin refs = ∅
+      conbin_text = ∅
+      condeferrable = false
+      condeferred = false
+      conexclop = []
+      confdelsetcols = ∅
+      confdeltype = a
+      conffeqop = [operator pg_catalog.=(integer,integer)]
+      confkey = {1}
+      confmatchtype = s
+      confrelid = table rel.t_plain
+      confupdtype = a
+      conindid = index rel.dep_key
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_referencing_a_fkey
+      connamespace = schema rel
+      connoinherit = true
+      conparentid = -
+      conpfeqop = [operator pg_catalog.=(integer,integer)]
+      conppeqop = [operator pg_catalog.=(integer,integer)]
+      conrelid = table rel.dep_referencing
+      contype = f
+      contypid = -
+      convalidated = true
++ pg_depend  index rel.dep_key → table constraint dep_key on rel.t_plain (i)
+      deptype = i
+      object = index rel.dep_key
+      referenced = table constraint dep_key on rel.t_plain
++ pg_depend  table constraint dep_key on rel.t_plain → table column rel.t_plain.a (a)
+      deptype = a
+      object = table constraint dep_key on rel.t_plain
+      referenced = table column rel.t_plain.a
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → index rel.dep_key (n)
+      deptype = n
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = index rel.dep_key
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → table column rel.dep_referencing.a (a)
+      deptype = a
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = table column rel.dep_referencing.a
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → table column rel.t_plain.a (n)
+      deptype = n
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = table column rel.t_plain.a
++ pg_depend  table rel.dep_referencing → schema rel (n)
+      deptype = n
+      object = table rel.dep_referencing
+      referenced = schema rel
++ pg_depend  type rel.dep_referencing → table rel.dep_referencing (i)
+      deptype = i
+      object = type rel.dep_referencing
+      referenced = table rel.dep_referencing
++ pg_depend  type rel.dep_referencing[] → type rel.dep_referencing (i)
+      deptype = i
+      object = type rel.dep_referencing[]
+      referenced = type rel.dep_referencing
++ pg_index  index rel.dep_key
+      indclass = operator class pg_catalog.int4_ops USING btree
+      indcollation = -
+      indexdef_text = CREATE UNIQUE INDEX dep_key ON rel.t_plain USING btree (a)
+      indexprs refs = ∅
+      indexrelid = index rel.dep_key
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = true
+      indisvalid = true
+      indkey = 1
+      indnatts = 1
+      indnkeyatts = 1
+      indnullsnotdistinct = false
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_plain
++ pg_type  type rel.dep_referencing
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_referencing[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_referencing
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table rel.dep_referencing
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_referencing[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_referencing
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_referencing
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 18
+changes: 17 rows
++ pg_attribute  index rel.dep_key column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.dep_key
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_attribute  table rel.dep_referencing column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table rel.dep_referencing
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  index rel.dep_key
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = dep_key
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_class  table rel.dep_referencing
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = dep_referencing
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_referencing
++ pg_constraint  table constraint dep_key on rel.t_plain
+      conbin refs = ∅
+      conbin_text = ∅
+      condeferrable = false
+      condeferred = false
+      conenforced = true
+      conexclop = []
+      confdelsetcols = ∅
+      confdeltype =  
+      conffeqop = []
+      confkey = ∅
+      confmatchtype =  
+      confrelid = -
+      confupdtype =  
+      conindid = index rel.dep_key
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_key
+      connamespace = schema rel
+      connoinherit = true
+      conparentid = -
+      conperiod = false
+      conpfeqop = []
+      conppeqop = []
+      conrelid = table rel.t_plain
+      contype = u
+      contypid = -
+      convalidated = true
++ pg_constraint  table constraint dep_referencing_a_fkey on rel.dep_referencing
+      conbin refs = ∅
+      conbin_text = ∅
+      condeferrable = false
+      condeferred = false
+      conenforced = true
+      conexclop = []
+      confdelsetcols = ∅
+      confdeltype = a
+      conffeqop = [operator pg_catalog.=(integer,integer)]
+      confkey = {1}
+      confmatchtype = s
+      confrelid = table rel.t_plain
+      confupdtype = a
+      conindid = index rel.dep_key
+      coninhcount = 0
+      conislocal = true
+      conkey = {1}
+      conname = dep_referencing_a_fkey
+      connamespace = schema rel
+      connoinherit = true
+      conparentid = -
+      conperiod = false
+      conpfeqop = [operator pg_catalog.=(integer,integer)]
+      conppeqop = [operator pg_catalog.=(integer,integer)]
+      conrelid = table rel.dep_referencing
+      contype = f
+      contypid = -
+      convalidated = true
++ pg_depend  index rel.dep_key → table constraint dep_key on rel.t_plain (i)
+      deptype = i
+      object = index rel.dep_key
+      referenced = table constraint dep_key on rel.t_plain
++ pg_depend  table constraint dep_key on rel.t_plain → table column rel.t_plain.a (a)
+      deptype = a
+      object = table constraint dep_key on rel.t_plain
+      referenced = table column rel.t_plain.a
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → index rel.dep_key (n)
+      deptype = n
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = index rel.dep_key
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → table column rel.dep_referencing.a (a)
+      deptype = a
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = table column rel.dep_referencing.a
++ pg_depend  table constraint dep_referencing_a_fkey on rel.dep_referencing → table column rel.t_plain.a (n)
+      deptype = n
+      object = table constraint dep_referencing_a_fkey on rel.dep_referencing
+      referenced = table column rel.t_plain.a
++ pg_depend  table rel.dep_referencing → schema rel (n)
+      deptype = n
+      object = table rel.dep_referencing
+      referenced = schema rel
++ pg_depend  type rel.dep_referencing → table rel.dep_referencing (i)
+      deptype = i
+      object = type rel.dep_referencing
+      referenced = table rel.dep_referencing
++ pg_depend  type rel.dep_referencing[] → type rel.dep_referencing (i)
+      deptype = i
+      object = type rel.dep_referencing[]
+      referenced = type rel.dep_referencing
++ pg_index  index rel.dep_key
+      indclass = operator class pg_catalog.int4_ops USING btree
+      indcollation = -
+      indexdef_text = CREATE UNIQUE INDEX dep_key ON rel.t_plain USING btree (a)
+      indexprs refs = ∅
+      indexrelid = index rel.dep_key
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = true
+      indisvalid = true
+      indkey = 1
+      indnatts = 1
+      indnkeyatts = 1
+      indnullsnotdistinct = false
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_plain
++ pg_type  type rel.dep_referencing
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_referencing[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_referencing
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table rel.dep_referencing
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_referencing[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_referencing
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_referencing
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+
+== setup
+   setup: CREATE INDEX dep_index ON rel.t_plain (a)
+-- 12 13
+changes: 4 rows
++ pg_attribute  index rel.dep_index column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.dep_index
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  index rel.dep_index
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = dep_index
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  index rel.dep_index → table column rel.t_plain.a (a)
+      deptype = a
+      object = index rel.dep_index
+      referenced = table column rel.t_plain.a
++ pg_index  index rel.dep_index
+      indclass = operator class pg_catalog.int4_ops USING btree
+      indcollation = -
+      indexdef_text = CREATE INDEX dep_index ON rel.t_plain USING btree (a)
+      indexprs refs = ∅
+      indexrelid = index rel.dep_index
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = false
+      indisvalid = true
+      indkey = 1
+      indnatts = 1
+      indnkeyatts = 1
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_plain
+-- 14
+changes: 4 rows
++ pg_attribute  index rel.dep_index column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.dep_index
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  index rel.dep_index
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = dep_index
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  index rel.dep_index → table column rel.t_plain.a (a)
+      deptype = a
+      object = index rel.dep_index
+      referenced = table column rel.t_plain.a
++ pg_index  index rel.dep_index
+      indclass = operator class pg_catalog.int4_ops USING btree
+      indcollation = -
+      indexdef_text = CREATE INDEX dep_index ON rel.t_plain USING btree (a)
+      indexprs refs = ∅
+      indexrelid = index rel.dep_index
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = false
+      indisvalid = true
+      indkey = 1
+      indnatts = 1
+      indnkeyatts = 1
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_plain
+-- 15 16
+changes: 4 rows
++ pg_attribute  index rel.dep_index column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.dep_index
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  index rel.dep_index
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = dep_index
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  index rel.dep_index → table column rel.t_plain.a (a)
+      deptype = a
+      object = index rel.dep_index
+      referenced = table column rel.t_plain.a
++ pg_index  index rel.dep_index
+      indclass = operator class pg_catalog.int4_ops USING btree
+      indcollation = -
+      indexdef_text = CREATE INDEX dep_index ON rel.t_plain USING btree (a)
+      indexprs refs = ∅
+      indexrelid = index rel.dep_index
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = false
+      indisvalid = true
+      indkey = 1
+      indnatts = 1
+      indnkeyatts = 1
+      indnullsnotdistinct = false
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_plain
+-- 17 18
+changes: 4 rows
++ pg_attribute  index rel.dep_index column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.dep_index
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  index rel.dep_index
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = dep_index
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  index rel.dep_index → table column rel.t_plain.a (a)
+      deptype = a
+      object = index rel.dep_index
+      referenced = table column rel.t_plain.a
++ pg_index  index rel.dep_index
+      indclass = operator class pg_catalog.int4_ops USING btree
+      indcollation = -
+      indexdef_text = CREATE INDEX dep_index ON rel.t_plain USING btree (a)
+      indexprs refs = ∅
+      indexrelid = index rel.dep_index
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = false
+      indisvalid = true
+      indkey = 1
+      indnatts = 1
+      indnkeyatts = 1
+      indnullsnotdistinct = false
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_plain
+
+== setup
+   setup: CREATE INDEX i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 ON rel.t_index_base (b)
+-- 12 13
+changes: 4 rows
++ pg_attribute  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → table column rel.t_index_base.b (a)
+      deptype = a
+      object = index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = table column rel.t_index_base.b
++ pg_index  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      indclass = operator class pg_catalog.text_ops USING btree
+      indcollation = collation pg_catalog."default"
+      indexdef_text = CREATE INDEX i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_index_base USING btree (b)
+      indexprs refs = ∅
+      indexrelid = index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = false
+      indisvalid = true
+      indkey = 2
+      indnatts = 1
+      indnkeyatts = 1
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_index_base
+-- 14
+changes: 4 rows
++ pg_attribute  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → table column rel.t_index_base.b (a)
+      deptype = a
+      object = index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = table column rel.t_index_base.b
++ pg_index  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      indclass = operator class pg_catalog.text_ops USING btree
+      indcollation = collation pg_catalog."default"
+      indexdef_text = CREATE INDEX i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_index_base USING btree (b)
+      indexprs refs = ∅
+      indexrelid = index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = false
+      indisvalid = true
+      indkey = 2
+      indnatts = 1
+      indnkeyatts = 1
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_index_base
+-- 15 16
+changes: 4 rows
++ pg_attribute  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → table column rel.t_index_base.b (a)
+      deptype = a
+      object = index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = table column rel.t_index_base.b
++ pg_index  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      indclass = operator class pg_catalog.text_ops USING btree
+      indcollation = collation pg_catalog."default"
+      indexdef_text = CREATE INDEX i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_index_base USING btree (b)
+      indexprs refs = ∅
+      indexrelid = index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = false
+      indisvalid = true
+      indkey = 2
+      indnatts = 1
+      indnkeyatts = 1
+      indnullsnotdistinct = false
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_index_base
+-- 17 18
+changes: 4 rows
++ pg_attribute  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      attstattarget = ∅
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → table column rel.t_index_base.b (a)
+      deptype = a
+      object = index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = table column rel.t_index_base.b
++ pg_index  index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      indclass = operator class pg_catalog.text_ops USING btree
+      indcollation = collation pg_catalog."default"
+      indexdef_text = CREATE INDEX i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_index_base USING btree (b)
+      indexprs refs = ∅
+      indexrelid = index rel.i_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = false
+      indisvalid = true
+      indkey = 2
+      indnatts = 1
+      indnkeyatts = 1
+      indnullsnotdistinct = false
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_index_base
+
+== setup
+   setup: CREATE INDEX t_plain_a_idx ON rel.t_plain (b)
+-- 12 13
+changes: 4 rows
++ pg_attribute  index rel.t_plain_a_idx column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.t_plain_a_idx
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  index rel.t_plain_a_idx
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = t_plain_a_idx
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  index rel.t_plain_a_idx → table column rel.t_plain.b (a)
+      deptype = a
+      object = index rel.t_plain_a_idx
+      referenced = table column rel.t_plain.b
++ pg_index  index rel.t_plain_a_idx
+      indclass = operator class pg_catalog.text_ops USING btree
+      indcollation = collation pg_catalog."default"
+      indexdef_text = CREATE INDEX t_plain_a_idx ON rel.t_plain USING btree (b)
+      indexprs refs = ∅
+      indexrelid = index rel.t_plain_a_idx
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = false
+      indisvalid = true
+      indkey = 2
+      indnatts = 1
+      indnkeyatts = 1
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_plain
+-- 14
+changes: 4 rows
++ pg_attribute  index rel.t_plain_a_idx column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.t_plain_a_idx
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  index rel.t_plain_a_idx
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = t_plain_a_idx
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  index rel.t_plain_a_idx → table column rel.t_plain.b (a)
+      deptype = a
+      object = index rel.t_plain_a_idx
+      referenced = table column rel.t_plain.b
++ pg_index  index rel.t_plain_a_idx
+      indclass = operator class pg_catalog.text_ops USING btree
+      indcollation = collation pg_catalog."default"
+      indexdef_text = CREATE INDEX t_plain_a_idx ON rel.t_plain USING btree (b)
+      indexprs refs = ∅
+      indexrelid = index rel.t_plain_a_idx
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = false
+      indisvalid = true
+      indkey = 2
+      indnatts = 1
+      indnkeyatts = 1
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_plain
+-- 15 16
+changes: 4 rows
++ pg_attribute  index rel.t_plain_a_idx column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.t_plain_a_idx
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  index rel.t_plain_a_idx
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = t_plain_a_idx
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  index rel.t_plain_a_idx → table column rel.t_plain.b (a)
+      deptype = a
+      object = index rel.t_plain_a_idx
+      referenced = table column rel.t_plain.b
++ pg_index  index rel.t_plain_a_idx
+      indclass = operator class pg_catalog.text_ops USING btree
+      indcollation = collation pg_catalog."default"
+      indexdef_text = CREATE INDEX t_plain_a_idx ON rel.t_plain USING btree (b)
+      indexprs refs = ∅
+      indexrelid = index rel.t_plain_a_idx
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = false
+      indisvalid = true
+      indkey = 2
+      indnatts = 1
+      indnkeyatts = 1
+      indnullsnotdistinct = false
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_plain
+-- 17 18
+changes: 4 rows
++ pg_attribute  index rel.t_plain_a_idx column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = index rel.t_plain_a_idx
+      attstattarget = ∅
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  index rel.t_plain_a_idx
+      relacl = ∅
+      relam = access method btree
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = i
+      relname = t_plain_a_idx
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  index rel.t_plain_a_idx → table column rel.t_plain.b (a)
+      deptype = a
+      object = index rel.t_plain_a_idx
+      referenced = table column rel.t_plain.b
++ pg_index  index rel.t_plain_a_idx
+      indclass = operator class pg_catalog.text_ops USING btree
+      indcollation = collation pg_catalog."default"
+      indexdef_text = CREATE INDEX t_plain_a_idx ON rel.t_plain USING btree (b)
+      indexprs refs = ∅
+      indexrelid = index rel.t_plain_a_idx
+      indimmediate = true
+      indisclustered = false
+      indisexclusion = false
+      indisprimary = false
+      indisreplident = false
+      indisunique = false
+      indisvalid = true
+      indkey = 2
+      indnatts = 1
+      indnkeyatts = 1
+      indnullsnotdistinct = false
+      indoption = 0
+      indpred refs = ∅
+      indrelid = table rel.t_plain
+
+== setup
+   setup: CREATE POLICY dep_policy ON rel.t_plain USING (a IS NOT NULL)
+-- 12 13 14 15 16 17 18
+changes: 3 rows
++ pg_depend  policy dep_policy on rel.t_plain → table column rel.t_plain.a (n)
+      deptype = n
+      object = policy dep_policy on rel.t_plain
+      referenced = table column rel.t_plain.a
++ pg_depend  policy dep_policy on rel.t_plain → table rel.t_plain (a)
+      deptype = a
+      object = policy dep_policy on rel.t_plain
+      referenced = table rel.t_plain
++ pg_policy  policy dep_policy on rel.t_plain
+      polcmd = *
+      polname = dep_policy
+      polpermissive = true
+      polqual refs = type integer
+      polqual_text = (a IS NOT NULL)
+      polrelid = table rel.t_plain
+      polroles = [-]
+      polwithcheck refs = ∅
+      polwithcheck_text = ∅
+
+== setup
+   setup: CREATE PUBLICATION dep_publication FOR TABLE rel.t_plain
+-- 12
+changes: 4 rows
++ pg_depend  publication relation rel.t_plain in publication dep_publication → publication dep_publication (a)
+      deptype = a
+      object = publication relation rel.t_plain in publication dep_publication
+      referenced = publication dep_publication
++ pg_depend  publication relation rel.t_plain in publication dep_publication → table rel.t_plain (a)
+      deptype = a
+      object = publication relation rel.t_plain in publication dep_publication
+      referenced = table rel.t_plain
++ pg_publication  publication dep_publication
+      puballtables = false
+      pubdelete = true
+      pubinsert = true
+      pubname = dep_publication
+      pubowner = role postgres
+      pubtruncate = true
+      pubupdate = true
++ pg_publication_rel  publication relation rel.t_plain in publication dep_publication
+      prpubid = publication dep_publication
+      prrelid = table rel.t_plain
+-- 13 14
+changes: 4 rows
++ pg_depend  publication relation rel.t_plain in publication dep_publication → publication dep_publication (a)
+      deptype = a
+      object = publication relation rel.t_plain in publication dep_publication
+      referenced = publication dep_publication
++ pg_depend  publication relation rel.t_plain in publication dep_publication → table rel.t_plain (a)
+      deptype = a
+      object = publication relation rel.t_plain in publication dep_publication
+      referenced = table rel.t_plain
++ pg_publication  publication dep_publication
+      puballtables = false
+      pubdelete = true
+      pubinsert = true
+      pubname = dep_publication
+      pubowner = role postgres
+      pubtruncate = true
+      pubupdate = true
+      pubviaroot = false
++ pg_publication_rel  publication relation rel.t_plain in publication dep_publication
+      prpubid = publication dep_publication
+      prrelid = table rel.t_plain
+-- 15 16 17
+changes: 4 rows
++ pg_depend  publication relation rel.t_plain in publication dep_publication → publication dep_publication (a)
+      deptype = a
+      object = publication relation rel.t_plain in publication dep_publication
+      referenced = publication dep_publication
++ pg_depend  publication relation rel.t_plain in publication dep_publication → table rel.t_plain (a)
+      deptype = a
+      object = publication relation rel.t_plain in publication dep_publication
+      referenced = table rel.t_plain
++ pg_publication  publication dep_publication
+      puballtables = false
+      pubdelete = true
+      pubinsert = true
+      pubname = dep_publication
+      pubowner = role postgres
+      pubtruncate = true
+      pubupdate = true
+      pubviaroot = false
++ pg_publication_rel  publication relation rel.t_plain in publication dep_publication
+      prattrs = ∅
+      prpubid = publication dep_publication
+      prqual refs = ∅
+      prqual_text = ∅
+      prrelid = table rel.t_plain
+-- 18
+changes: 4 rows
++ pg_depend  publication relation rel.t_plain in publication dep_publication → publication dep_publication (a)
+      deptype = a
+      object = publication relation rel.t_plain in publication dep_publication
+      referenced = publication dep_publication
++ pg_depend  publication relation rel.t_plain in publication dep_publication → table rel.t_plain (a)
+      deptype = a
+      object = publication relation rel.t_plain in publication dep_publication
+      referenced = table rel.t_plain
++ pg_publication  publication dep_publication
+      puballtables = false
+      pubdelete = true
+      pubgencols = n
+      pubinsert = true
+      pubname = dep_publication
+      pubowner = role postgres
+      pubtruncate = true
+      pubupdate = true
+      pubviaroot = false
++ pg_publication_rel  publication relation rel.t_plain in publication dep_publication
+      prattrs = ∅
+      prpubid = publication dep_publication
+      prqual refs = ∅
+      prqual_text = ∅
+      prrelid = table rel.t_plain
+
+== setup
+   setup: CREATE SEQUENCE rel.dep_sequence OWNED BY rel.t_plain.a
+-- 12 13
+changes: 10 rows
++ pg_attribute  sequence rel.dep_sequence column is_called
+      attacl = ∅
+      attalign = c
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 1
+      attname = is_called
+      attndims = 0
+      attnotnull = true
+      attnum = 3
+      attoptions = ∅
+      attrelid = sequence rel.dep_sequence
+      attstattarget = -1
+      attstorage = p
+      atttypid = type boolean
+      atttypmod = -1
++ pg_attribute  sequence rel.dep_sequence column last_value
+      attacl = ∅
+      attalign = d
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 8
+      attname = last_value
+      attndims = 0
+      attnotnull = true
+      attnum = 1
+      attoptions = ∅
+      attrelid = sequence rel.dep_sequence
+      attstattarget = -1
+      attstorage = p
+      atttypid = type bigint
+      atttypmod = -1
++ pg_attribute  sequence rel.dep_sequence column log_cnt
+      attacl = ∅
+      attalign = d
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 8
+      attname = log_cnt
+      attndims = 0
+      attnotnull = true
+      attnum = 2
+      attoptions = ∅
+      attrelid = sequence rel.dep_sequence
+      attstattarget = -1
+      attstorage = p
+      atttypid = type bigint
+      atttypmod = -1
++ pg_class  sequence rel.dep_sequence
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = S
+      relname = dep_sequence
+      relnamespace = schema rel
+      relnatts = 3
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_sequence
++ pg_depend  sequence rel.dep_sequence → schema rel (n)
+      deptype = n
+      object = sequence rel.dep_sequence
+      referenced = schema rel
++ pg_depend  sequence rel.dep_sequence → table column rel.t_plain.a (a)
+      deptype = a
+      object = sequence rel.dep_sequence
+      referenced = table column rel.t_plain.a
++ pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
+      deptype = i
+      object = type rel.dep_sequence
+      referenced = sequence rel.dep_sequence
++ pg_sequence  sequence rel.dep_sequence
+      seqcache = 1
+      seqcycle = false
+      seqincrement = 1
+      seqmax = 9223372036854775807
+      seqmin = 1
+      seqrelid = sequence rel.dep_sequence
+      seqstart = 1
+      seqtypid = type bigint
++ pg_type  type rel.dep_sequence
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_sequence
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = sequence rel.dep_sequence
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ sequence state  sequence rel.dep_sequence
+      is_called = false
+      last_value = 1
+-- 14 15 16
+changes: 8 rows
++ pg_attribute  sequence rel.dep_sequence column is_called
+      attacl = ∅
+      attalign = c
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 1
+      attname = is_called
+      attndims = 0
+      attnotnull = true
+      attnum = 3
+      attoptions = ∅
+      attrelid = sequence rel.dep_sequence
+      attstattarget = -1
+      attstorage = p
+      atttypid = type boolean
+      atttypmod = -1
++ pg_attribute  sequence rel.dep_sequence column last_value
+      attacl = ∅
+      attalign = d
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 8
+      attname = last_value
+      attndims = 0
+      attnotnull = true
+      attnum = 1
+      attoptions = ∅
+      attrelid = sequence rel.dep_sequence
+      attstattarget = -1
+      attstorage = p
+      atttypid = type bigint
+      atttypmod = -1
++ pg_attribute  sequence rel.dep_sequence column log_cnt
+      attacl = ∅
+      attalign = d
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 8
+      attname = log_cnt
+      attndims = 0
+      attnotnull = true
+      attnum = 2
+      attoptions = ∅
+      attrelid = sequence rel.dep_sequence
+      attstattarget = -1
+      attstorage = p
+      atttypid = type bigint
+      atttypmod = -1
++ pg_class  sequence rel.dep_sequence
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = S
+      relname = dep_sequence
+      relnamespace = schema rel
+      relnatts = 3
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  sequence rel.dep_sequence → schema rel (n)
+      deptype = n
+      object = sequence rel.dep_sequence
+      referenced = schema rel
++ pg_depend  sequence rel.dep_sequence → table column rel.t_plain.a (a)
+      deptype = a
+      object = sequence rel.dep_sequence
+      referenced = table column rel.t_plain.a
++ pg_sequence  sequence rel.dep_sequence
+      seqcache = 1
+      seqcycle = false
+      seqincrement = 1
+      seqmax = 9223372036854775807
+      seqmin = 1
+      seqrelid = sequence rel.dep_sequence
+      seqstart = 1
+      seqtypid = type bigint
++ sequence state  sequence rel.dep_sequence
+      is_called = false
+      last_value = 1
+-- 17 18
+changes: 8 rows
++ pg_attribute  sequence rel.dep_sequence column is_called
+      attacl = ∅
+      attalign = c
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 1
+      attname = is_called
+      attndims = 0
+      attnotnull = true
+      attnum = 3
+      attoptions = ∅
+      attrelid = sequence rel.dep_sequence
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type boolean
+      atttypmod = -1
++ pg_attribute  sequence rel.dep_sequence column last_value
+      attacl = ∅
+      attalign = d
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 8
+      attname = last_value
+      attndims = 0
+      attnotnull = true
+      attnum = 1
+      attoptions = ∅
+      attrelid = sequence rel.dep_sequence
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type bigint
+      atttypmod = -1
++ pg_attribute  sequence rel.dep_sequence column log_cnt
+      attacl = ∅
+      attalign = d
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 8
+      attname = log_cnt
+      attndims = 0
+      attnotnull = true
+      attnum = 2
+      attoptions = ∅
+      attrelid = sequence rel.dep_sequence
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type bigint
+      atttypmod = -1
++ pg_class  sequence rel.dep_sequence
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = S
+      relname = dep_sequence
+      relnamespace = schema rel
+      relnatts = 3
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = -
++ pg_depend  sequence rel.dep_sequence → schema rel (n)
+      deptype = n
+      object = sequence rel.dep_sequence
+      referenced = schema rel
++ pg_depend  sequence rel.dep_sequence → table column rel.t_plain.a (a)
+      deptype = a
+      object = sequence rel.dep_sequence
+      referenced = table column rel.t_plain.a
++ pg_sequence  sequence rel.dep_sequence
+      seqcache = 1
+      seqcycle = false
+      seqincrement = 1
+      seqmax = 9223372036854775807
+      seqmin = 1
+      seqrelid = sequence rel.dep_sequence
+      seqstart = 1
+      seqtypid = type bigint
++ sequence state  sequence rel.dep_sequence
+      is_called = false
+      last_value = 1
+
+== setup
+   setup: CREATE STATISTICS rel.dep_statistics ON a, b FROM rel.t_plain
+-- 12
+changes: 4 rows
++ pg_depend  statistics object rel.dep_statistics → schema rel (n)
+      deptype = n
+      object = statistics object rel.dep_statistics
+      referenced = schema rel
++ pg_depend  statistics object rel.dep_statistics → table column rel.t_plain.a (a)
+      deptype = a
+      object = statistics object rel.dep_statistics
+      referenced = table column rel.t_plain.a
++ pg_depend  statistics object rel.dep_statistics → table column rel.t_plain.b (a)
+      deptype = a
+      object = statistics object rel.dep_statistics
+      referenced = table column rel.t_plain.b
++ pg_statistic_ext  statistics object rel.dep_statistics
+      stxkeys = 1 2
+      stxkind = {d,f,m}
+      stxname = dep_statistics
+      stxnamespace = schema rel
+      stxowner = role postgres
+      stxrelid = table rel.t_plain
+-- 13
+changes: 4 rows
++ pg_depend  statistics object rel.dep_statistics → schema rel (n)
+      deptype = n
+      object = statistics object rel.dep_statistics
+      referenced = schema rel
++ pg_depend  statistics object rel.dep_statistics → table column rel.t_plain.a (a)
+      deptype = a
+      object = statistics object rel.dep_statistics
+      referenced = table column rel.t_plain.a
++ pg_depend  statistics object rel.dep_statistics → table column rel.t_plain.b (a)
+      deptype = a
+      object = statistics object rel.dep_statistics
+      referenced = table column rel.t_plain.b
++ pg_statistic_ext  statistics object rel.dep_statistics
+      stxkeys = 1 2
+      stxkind = {d,f,m}
+      stxname = dep_statistics
+      stxnamespace = schema rel
+      stxowner = role postgres
+      stxrelid = table rel.t_plain
+      stxstattarget = -1
+-- 14 15 16
+changes: 4 rows
++ pg_depend  statistics object rel.dep_statistics → schema rel (n)
+      deptype = n
+      object = statistics object rel.dep_statistics
+      referenced = schema rel
++ pg_depend  statistics object rel.dep_statistics → table column rel.t_plain.a (a)
+      deptype = a
+      object = statistics object rel.dep_statistics
+      referenced = table column rel.t_plain.a
++ pg_depend  statistics object rel.dep_statistics → table column rel.t_plain.b (a)
+      deptype = a
+      object = statistics object rel.dep_statistics
+      referenced = table column rel.t_plain.b
++ pg_statistic_ext  statistics object rel.dep_statistics
+      stxexprs refs = ∅
+      stxexprs_text = CREATE STATISTICS rel.dep_statistics ON a, b FROM rel.t_plain
+      stxkeys = 1 2
+      stxkind = {d,f,m}
+      stxname = dep_statistics
+      stxnamespace = schema rel
+      stxowner = role postgres
+      stxrelid = table rel.t_plain
+      stxstattarget = -1
+-- 17 18
+changes: 4 rows
++ pg_depend  statistics object rel.dep_statistics → schema rel (n)
+      deptype = n
+      object = statistics object rel.dep_statistics
+      referenced = schema rel
++ pg_depend  statistics object rel.dep_statistics → table column rel.t_plain.a (a)
+      deptype = a
+      object = statistics object rel.dep_statistics
+      referenced = table column rel.t_plain.a
++ pg_depend  statistics object rel.dep_statistics → table column rel.t_plain.b (a)
+      deptype = a
+      object = statistics object rel.dep_statistics
+      referenced = table column rel.t_plain.b
++ pg_statistic_ext  statistics object rel.dep_statistics
+      stxexprs refs = ∅
+      stxexprs_text = CREATE STATISTICS rel.dep_statistics ON a, b FROM rel.t_plain
+      stxkeys = 1 2
+      stxkind = {d,f,m}
+      stxname = dep_statistics
+      stxnamespace = schema rel
+      stxowner = role postgres
+      stxrelid = table rel.t_plain
+      stxstattarget = ∅
+
+== setup
+   setup: CREATE TABLE rel.dep_child () INHERITS (rel.t_plain)
+-- 12 13
+changes: 10 rows
++ pg_attribute  table rel.dep_child column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 1
+      attislocal = false
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table rel.dep_child
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_attribute  table rel.dep_child column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 1
+      attislocal = false
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 2
+      attoptions = ∅
+      attrelid = table rel.dep_child
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  table rel.dep_child
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = dep_child
+      relnamespace = schema rel
+      relnatts = 2
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_child
++ pg_depend  table rel.dep_child → schema rel (n)
+      deptype = n
+      object = table rel.dep_child
+      referenced = schema rel
++ pg_depend  table rel.dep_child → table rel.t_plain (n)
+      deptype = n
+      object = table rel.dep_child
+      referenced = table rel.t_plain
++ pg_depend  type rel.dep_child → table rel.dep_child (i)
+      deptype = i
+      object = type rel.dep_child
+      referenced = table rel.dep_child
++ pg_depend  type rel.dep_child[] → type rel.dep_child (i)
+      deptype = i
+      object = type rel.dep_child[]
+      referenced = type rel.dep_child
++ pg_inherits  table rel.dep_child 1
+      inhparent = table rel.t_plain
+      inhrelid = table rel.dep_child
+      inhseqno = 1
++ pg_type  type rel.dep_child
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_child[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_child
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table rel.dep_child
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_child[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_child
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_child
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 14 15 16
+changes: 10 rows
++ pg_attribute  table rel.dep_child column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 1
+      attislocal = false
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table rel.dep_child
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_attribute  table rel.dep_child column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 1
+      attislocal = false
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 2
+      attoptions = ∅
+      attrelid = table rel.dep_child
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  table rel.dep_child
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = dep_child
+      relnamespace = schema rel
+      relnatts = 2
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_child
++ pg_depend  table rel.dep_child → schema rel (n)
+      deptype = n
+      object = table rel.dep_child
+      referenced = schema rel
++ pg_depend  table rel.dep_child → table rel.t_plain (n)
+      deptype = n
+      object = table rel.dep_child
+      referenced = table rel.t_plain
++ pg_depend  type rel.dep_child → table rel.dep_child (i)
+      deptype = i
+      object = type rel.dep_child
+      referenced = table rel.dep_child
++ pg_depend  type rel.dep_child[] → type rel.dep_child (i)
+      deptype = i
+      object = type rel.dep_child[]
+      referenced = type rel.dep_child
++ pg_inherits  table rel.dep_child 1
+      inhdetachpending = false
+      inhparent = table rel.t_plain
+      inhrelid = table rel.dep_child
+      inhseqno = 1
++ pg_type  type rel.dep_child
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_child[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_child
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table rel.dep_child
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_child[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_child
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_child
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 17 18
+changes: 10 rows
++ pg_attribute  table rel.dep_child column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 1
+      attislocal = false
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table rel.dep_child
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_attribute  table rel.dep_child column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 1
+      attislocal = false
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 2
+      attoptions = ∅
+      attrelid = table rel.dep_child
+      attstattarget = ∅
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  table rel.dep_child
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = dep_child
+      relnamespace = schema rel
+      relnatts = 2
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_child
++ pg_depend  table rel.dep_child → schema rel (n)
+      deptype = n
+      object = table rel.dep_child
+      referenced = schema rel
++ pg_depend  table rel.dep_child → table rel.t_plain (n)
+      deptype = n
+      object = table rel.dep_child
+      referenced = table rel.t_plain
++ pg_depend  type rel.dep_child → table rel.dep_child (i)
+      deptype = i
+      object = type rel.dep_child
+      referenced = table rel.dep_child
++ pg_depend  type rel.dep_child[] → type rel.dep_child (i)
+      deptype = i
+      object = type rel.dep_child[]
+      referenced = type rel.dep_child
++ pg_inherits  table rel.dep_child 1
+      inhdetachpending = false
+      inhparent = table rel.t_plain
+      inhrelid = table rel.dep_child
+      inhseqno = 1
++ pg_type  type rel.dep_child
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_child[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_child
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table rel.dep_child
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_child[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_child
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_child
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+
+== setup
+   setup: CREATE TRIGGER dep_trigger BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()
+-- 12
+changes: 3 rows
++ pg_depend  trigger dep_trigger on rel.t_plain → function fn.f_trigger() (n)
+      deptype = n
+      object = trigger dep_trigger on rel.t_plain
+      referenced = function fn.f_trigger()
++ pg_depend  trigger dep_trigger on rel.t_plain → table rel.t_plain (a)
+      deptype = a
+      object = trigger dep_trigger on rel.t_plain
+      referenced = table rel.t_plain
++ pg_trigger  trigger dep_trigger on rel.t_plain
+      tgargs = \x
+      tgattr = 
+      tgconstraint = -
+      tgconstrindid = -
+      tgconstrrelid = -
+      tgdeferrable = false
+      tgenabled = O
+      tgfoid = function fn.f_trigger()
+      tginitdeferred = false
+      tgisinternal = false
+      tgname = dep_trigger
+      tgnargs = 0
+      tgnewtable = ∅
+      tgoldtable = ∅
+      tgqual refs = ∅
+      tgqual_text = ∅
+      tgrelid = table rel.t_plain
+      tgtype = 7
+-- 13 14 15 16 17 18
+changes: 3 rows
++ pg_depend  trigger dep_trigger on rel.t_plain → function fn.f_trigger() (n)
+      deptype = n
+      object = trigger dep_trigger on rel.t_plain
+      referenced = function fn.f_trigger()
++ pg_depend  trigger dep_trigger on rel.t_plain → table rel.t_plain (a)
+      deptype = a
+      object = trigger dep_trigger on rel.t_plain
+      referenced = table rel.t_plain
++ pg_trigger  trigger dep_trigger on rel.t_plain
+      tgargs = \x
+      tgattr = 
+      tgconstraint = -
+      tgconstrindid = -
+      tgconstrrelid = -
+      tgdeferrable = false
+      tgenabled = O
+      tgfoid = function fn.f_trigger()
+      tginitdeferred = false
+      tgisinternal = false
+      tgname = dep_trigger
+      tgnargs = 0
+      tgnewtable = ∅
+      tgoldtable = ∅
+      tgparentid = -
+      tgqual refs = ∅
+      tgqual_text = ∅
+      tgrelid = table rel.t_plain
+      tgtype = 7
+
+== setup
+   setup: CREATE TRIGGER dep_trigger BEFORE UPDATE ON rel.t_plain FOR EACH ROW WHEN (NEW.a IS NOT NULL) EXECUTE FUNCTION fn.f_trigger()
+-- 12
+changes: 4 rows
++ pg_depend  trigger dep_trigger on rel.t_plain → function fn.f_trigger() (n)
+      deptype = n
+      object = trigger dep_trigger on rel.t_plain
+      referenced = function fn.f_trigger()
++ pg_depend  trigger dep_trigger on rel.t_plain → table column rel.t_plain.a (n)
+      deptype = n
+      object = trigger dep_trigger on rel.t_plain
+      referenced = table column rel.t_plain.a
++ pg_depend  trigger dep_trigger on rel.t_plain → table rel.t_plain (a)
+      deptype = a
+      object = trigger dep_trigger on rel.t_plain
+      referenced = table rel.t_plain
++ pg_trigger  trigger dep_trigger on rel.t_plain
+      tgargs = \x
+      tgattr = 
+      tgconstraint = -
+      tgconstrindid = -
+      tgconstrrelid = -
+      tgdeferrable = false
+      tgenabled = O
+      tgfoid = function fn.f_trigger()
+      tginitdeferred = false
+      tgisinternal = false
+      tgname = dep_trigger
+      tgnargs = 0
+      tgnewtable = ∅
+      tgoldtable = ∅
+      tgqual refs = type integer
+      tgqual_text = CREATE TRIGGER dep_trigger BEFORE UPDATE ON rel.t_plain FOR EACH ROW WHEN ((new.a IS NOT NULL)) EXECUTE FUNCTION fn.f_trigger()
+      tgrelid = table rel.t_plain
+      tgtype = 19
+-- 13 14 15 16 17 18
+changes: 4 rows
++ pg_depend  trigger dep_trigger on rel.t_plain → function fn.f_trigger() (n)
+      deptype = n
+      object = trigger dep_trigger on rel.t_plain
+      referenced = function fn.f_trigger()
++ pg_depend  trigger dep_trigger on rel.t_plain → table column rel.t_plain.a (n)
+      deptype = n
+      object = trigger dep_trigger on rel.t_plain
+      referenced = table column rel.t_plain.a
++ pg_depend  trigger dep_trigger on rel.t_plain → table rel.t_plain (a)
+      deptype = a
+      object = trigger dep_trigger on rel.t_plain
+      referenced = table rel.t_plain
++ pg_trigger  trigger dep_trigger on rel.t_plain
+      tgargs = \x
+      tgattr = 
+      tgconstraint = -
+      tgconstrindid = -
+      tgconstrrelid = -
+      tgdeferrable = false
+      tgenabled = O
+      tgfoid = function fn.f_trigger()
+      tginitdeferred = false
+      tgisinternal = false
+      tgname = dep_trigger
+      tgnargs = 0
+      tgnewtable = ∅
+      tgoldtable = ∅
+      tgparentid = -
+      tgqual refs = type integer
+      tgqual_text = CREATE TRIGGER dep_trigger BEFORE UPDATE ON rel.t_plain FOR EACH ROW WHEN ((new.a IS NOT NULL)) EXECUTE FUNCTION fn.f_trigger()
+      tgrelid = table rel.t_plain
+      tgtype = 19
+
+== setup
+   setup: CREATE VIEW rel.dep_view AS SELECT * FROM rel.t_plain
+-- 12 13
+changes: 13 rows
++ pg_attribute  view rel.dep_view column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.dep_view
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_attribute  view rel.dep_view column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 2
+      attoptions = ∅
+      attrelid = view rel.dep_view
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  view rel.dep_view
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = dep_view
+      relnamespace = schema rel
+      relnatts = 2
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_view
++ pg_depend  rule "_RETURN" on rel.dep_view → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.dep_view → table column rel.t_plain.b (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = table column rel.t_plain.b
++ pg_depend  rule "_RETURN" on rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = rule "_RETURN" on rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  rule "_RETURN" on rel.dep_view → view rel.dep_view (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view[] → type rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view[]
+      referenced = type rel.dep_view
++ pg_depend  view rel.dep_view → schema rel (n)
+      deptype = n
+      object = view rel.dep_view
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.dep_view
+      ev_action refs = collation pg_catalog."default"; type integer; type pg_catalog.text
+      ev_class = view rel.dep_view
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.dep_view DO INSTEAD  SELECT t_plain.a,
+            t_plain.b
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.dep_view
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_view[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.dep_view
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_view[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_view
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 14 15
+changes: 13 rows
++ pg_attribute  view rel.dep_view column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.dep_view
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_attribute  view rel.dep_view column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 2
+      attoptions = ∅
+      attrelid = view rel.dep_view
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  view rel.dep_view
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = dep_view
+      relnamespace = schema rel
+      relnatts = 2
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_view
++ pg_depend  rule "_RETURN" on rel.dep_view → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.dep_view → table column rel.t_plain.b (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = table column rel.t_plain.b
++ pg_depend  rule "_RETURN" on rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = rule "_RETURN" on rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  rule "_RETURN" on rel.dep_view → view rel.dep_view (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view[] → type rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view[]
+      referenced = type rel.dep_view
++ pg_depend  view rel.dep_view → schema rel (n)
+      deptype = n
+      object = view rel.dep_view
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.dep_view
+      ev_action refs = collation pg_catalog."default"; type integer; type pg_catalog.text
+      ev_class = view rel.dep_view
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.dep_view DO INSTEAD  SELECT t_plain.a,
+            t_plain.b
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.dep_view
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_view[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.dep_view
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_view[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_view
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 16
+changes: 12 rows
++ pg_attribute  view rel.dep_view column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.dep_view
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_attribute  view rel.dep_view column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 2
+      attoptions = ∅
+      attrelid = view rel.dep_view
+      attstattarget = -1
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  view rel.dep_view
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = dep_view
+      relnamespace = schema rel
+      relnatts = 2
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_view
++ pg_depend  rule "_RETURN" on rel.dep_view → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.dep_view → table column rel.t_plain.b (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = table column rel.t_plain.b
++ pg_depend  rule "_RETURN" on rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = rule "_RETURN" on rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view[] → type rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view[]
+      referenced = type rel.dep_view
++ pg_depend  view rel.dep_view → schema rel (n)
+      deptype = n
+      object = view rel.dep_view
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.dep_view
+      ev_action refs = collation pg_catalog."default"; type integer; type pg_catalog.text
+      ev_class = view rel.dep_view
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.dep_view DO INSTEAD  SELECT a,
+            b
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.dep_view
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_view[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.dep_view
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_view[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_view
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 17 18
+changes: 12 rows
++ pg_attribute  view rel.dep_view column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.dep_view
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_attribute  view rel.dep_view column b
+      attacl = ∅
+      attalign = i
+      attbyval = false
+      attcollation = collation pg_catalog."default"
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = -1
+      attname = b
+      attndims = 0
+      attnotnull = false
+      attnum = 2
+      attoptions = ∅
+      attrelid = view rel.dep_view
+      attstattarget = ∅
+      attstorage = x
+      atttypid = type pg_catalog.text
+      atttypmod = -1
++ pg_class  view rel.dep_view
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = dep_view
+      relnamespace = schema rel
+      relnatts = 2
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_view
++ pg_depend  rule "_RETURN" on rel.dep_view → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.dep_view → table column rel.t_plain.b (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = table column rel.t_plain.b
++ pg_depend  rule "_RETURN" on rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = rule "_RETURN" on rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view[] → type rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view[]
+      referenced = type rel.dep_view
++ pg_depend  view rel.dep_view → schema rel (n)
+      deptype = n
+      object = view rel.dep_view
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.dep_view
+      ev_action refs = collation pg_catalog."default"; type integer; type pg_catalog.text
+      ev_class = view rel.dep_view
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.dep_view DO INSTEAD  SELECT a,
+            b
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.dep_view
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_view[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.dep_view
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_view[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_view
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+
+== setup
+   setup: CREATE VIEW rel.dep_view AS SELECT a FROM rel.t_plain
+-- 12 13
+changes: 11 rows
++ pg_attribute  view rel.dep_view column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.dep_view
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view rel.dep_view
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = dep_view
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_view
++ pg_depend  rule "_RETURN" on rel.dep_view → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = rule "_RETURN" on rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  rule "_RETURN" on rel.dep_view → view rel.dep_view (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view[] → type rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view[]
+      referenced = type rel.dep_view
++ pg_depend  view rel.dep_view → schema rel (n)
+      deptype = n
+      object = view rel.dep_view
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.dep_view
+      ev_action refs = type integer
+      ev_class = view rel.dep_view
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.dep_view DO INSTEAD  SELECT t_plain.a
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.dep_view
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_view[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.dep_view
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_view[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_view
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 14 15
+changes: 11 rows
++ pg_attribute  view rel.dep_view column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.dep_view
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view rel.dep_view
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = dep_view
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_view
++ pg_depend  rule "_RETURN" on rel.dep_view → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = rule "_RETURN" on rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  rule "_RETURN" on rel.dep_view → view rel.dep_view (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view[] → type rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view[]
+      referenced = type rel.dep_view
++ pg_depend  view rel.dep_view → schema rel (n)
+      deptype = n
+      object = view rel.dep_view
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.dep_view
+      ev_action refs = type integer
+      ev_class = view rel.dep_view
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.dep_view DO INSTEAD  SELECT t_plain.a
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.dep_view
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_view[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.dep_view
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_view[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_view
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 16
+changes: 10 rows
++ pg_attribute  view rel.dep_view column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.dep_view
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view rel.dep_view
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = dep_view
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_view
++ pg_depend  rule "_RETURN" on rel.dep_view → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = rule "_RETURN" on rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view[] → type rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view[]
+      referenced = type rel.dep_view
++ pg_depend  view rel.dep_view → schema rel (n)
+      deptype = n
+      object = view rel.dep_view
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.dep_view
+      ev_action refs = type integer
+      ev_class = view rel.dep_view
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.dep_view DO INSTEAD  SELECT a
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.dep_view
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_view[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.dep_view
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_view[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_view
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 17 18
+changes: 10 rows
++ pg_attribute  view rel.dep_view column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.dep_view
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view rel.dep_view
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = dep_view
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.dep_view
++ pg_depend  rule "_RETURN" on rel.dep_view → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.dep_view
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = rule "_RETURN" on rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view → view rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view
+      referenced = view rel.dep_view
++ pg_depend  type rel.dep_view[] → type rel.dep_view (i)
+      deptype = i
+      object = type rel.dep_view[]
+      referenced = type rel.dep_view
++ pg_depend  view rel.dep_view → schema rel (n)
+      deptype = n
+      object = view rel.dep_view
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.dep_view
+      ev_action refs = type integer
+      ev_class = view rel.dep_view
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.dep_view DO INSTEAD  SELECT a
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.dep_view
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.dep_view[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.dep_view
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.dep_view[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.dep_view
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+
+== setup
+   setup: SET search_path = nameres
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = public
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = rel
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = shadow, rel
+-- 12 13 14 15 16 17 18
+changes: none
