@@ -217,6 +217,66 @@ func CheckFixture(c *Corpus, dir string, old *Answers, rec *Recording) []string 
 	return problems
 }
 
+// VerifyRecording compares a release's recording with what the corpus
+// directory holds for it, as OMNI_RECORD=verify asks: every file a
+// recording writes for the release (its answers, the setups' changes, the
+// baseline and the objects) must come out as committed.
+func VerifyRecording(dir string, old *Answers, rec *Recording) []string {
+	var problems []string
+	r := rec.Release
+	ran := map[string]bool{}
+	setups := map[string]bool{} // family + setup key
+	for _, g := range rec.Cases {
+		ran[g.ID] = true
+		ans := rec.Answers[g.ID]
+		if want, ok := old.Text[g.ID][r]; !ok {
+			problems = append(problems, fmt.Sprintf("PostgreSQL %d answers %s, which the answer files do not hold", r, g.ID))
+		} else if got := ans.Text(); want != got {
+			problems = append(problems, fmt.Sprintf("PostgreSQL %d answers %s otherwise than the answer files hold:\n%s", r, g.ID, lineDiff(want, got)))
+		}
+		if len(g.Setup) == 0 {
+			continue
+		}
+		key := setupKey(g.Setup)
+		if setups[g.Family+key] {
+			continue
+		}
+		setups[g.Family+key] = true
+		if want, ok := old.Setups[g.Family][key][r]; !ok {
+			problems = append(problems, fmt.Sprintf("PostgreSQL %d runs the setup of %s, which setups/%s.txt does not hold", r, g.ID, g.Family))
+		} else if got := ans.SetupText(); want != got {
+			problems = append(problems, fmt.Sprintf("PostgreSQL %d changes the catalogs with the setup of %s otherwise than setups/%s.txt holds:\n%s", r, g.ID, g.Family, lineDiff(want, got)))
+		}
+	}
+	var stale []string
+	for id, byRelease := range old.Text {
+		if _, ok := byRelease[r]; ok && !ran[id] {
+			stale = append(stale, fmt.Sprintf("the answer files hold an answer of PostgreSQL %d to %s, which it no longer runs", r, id))
+		}
+	}
+	for fam, bySetup := range old.Setups {
+		for key, byRelease := range bySetup {
+			if _, ok := byRelease[r]; ok && !setups[fam+key] {
+				first, _, _ := strings.Cut(strings.TrimPrefix(key, setupPrefix), "\n")
+				stale = append(stale, fmt.Sprintf("setups/%s.txt holds a setup on PostgreSQL %d that it no longer runs: %s", fam, r, first))
+			}
+		}
+	}
+	sort.Strings(stale)
+	problems = append(problems, stale...)
+	for _, f := range releaseFiles(dir, rec) {
+		b, err := os.ReadFile(f.path)
+		if err != nil {
+			problems = append(problems, err.Error())
+			continue
+		}
+		if string(b) != f.text {
+			problems = append(problems, fmt.Sprintf("PostgreSQL %d writes %s otherwise than it is committed:\n%s", r, f.path, lineDiff(string(b), f.text)))
+		}
+	}
+	return problems
+}
+
 // entries splits a rendering into its rows: a header line and the indented
 // lines under it.
 func entries(text string) []string {
@@ -246,6 +306,15 @@ func CheckCases(c *Corpus, dir string) []string {
 		return []string{err.Error()}
 	}
 	var problems []string
+	// Answers recorded on another fixture, or read otherwise than a
+	// readout now reads, are not this corpus's answers even where every
+	// case still finds one.
+	if answers.Fixture != "" && answers.Fixture != c.FixtureHash() {
+		problems = append(problems, fmt.Sprintf("the fixture changed since the answers were recorded (index.tsv: fixture %s, now %s): record every release again", answers.Fixture, c.FixtureHash()))
+	}
+	if answers.Fixture != "" && answers.Readout != ReadoutRevision {
+		problems = append(problems, fmt.Sprintf("the readout changed since the answers were recorded (index.tsv: readout %d, now %d): record every release again", answers.Readout, ReadoutRevision))
+	}
 	generated := map[string]map[int]bool{}
 	setups := map[string]map[string]map[int]bool{} // family -> setup -> releases an answer ran it on
 	for _, r := range Releases {

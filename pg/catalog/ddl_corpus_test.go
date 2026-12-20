@@ -123,7 +123,7 @@ func TestDDLCorpus(t *testing.T) {
 	}
 	wg.Wait()
 	var recorded []*ddlcorpus.Recording
-	for i, r := range releases {
+	for i := range releases {
 		rec, err := recs[i], errs[i]
 		if err != nil {
 			t.Error(err)
@@ -140,10 +140,8 @@ func TestDDLCorpus(t *testing.T) {
 			t.Error(p)
 		}
 		if verify {
-			for _, g := range rec.Cases {
-				if want, got := old.Text[g.ID][r], rec.Answers[g.ID].Text(); want != got {
-					t.Errorf("PostgreSQL %d answers %s otherwise than the answer files hold:\n--- committed\n%s--- now\n%s", r, g.ID, want, got)
-				}
+			for _, p := range ddlcorpus.VerifyRecording(ddlCorpus, old, rec) {
+				t.Error(p)
 			}
 			continue
 		}

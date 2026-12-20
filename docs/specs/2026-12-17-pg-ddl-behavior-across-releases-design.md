@@ -554,8 +554,8 @@ A new fixture is the exception: its answers are written for every release or for
 | A fixture edit changes behavior | A change to the fixture alone changes no existing answer, and the new baseline differs from the old only by added rows. A trial runs it too, against the committed answers |
 | A case leaks outside its clone | The shared catalogs, read before and after a recording, are equal |
 | Two rows read alike | A header repeated within an answer (§6.4) |
-| Cases and answers drift apart | Without a server, CI regenerates every case from the templates and the committed baselines, and fails unless the ids and statements equal those in the answer files. This is what the test does when `OMNI_RECORD` is unset |
-| An answer is edited by hand | CI fails a change to the answer files unless the same change touches the cases, the fixture, the generator, a pin or the recorder. A verify run (`OMNI_RECORD=verify`, as in the compatibility design's D5) records again and diffs; it needs fourteen servers and runs on demand |
+| Cases and answers drift apart | Without a server, CI regenerates every case from the templates and each release's committed objects, and fails unless the ids and statements equal those in the answer files and the index names the current fixture's hash and readout revision. This is what the test does when `OMNI_RECORD` is unset |
+| An answer is edited by hand | CI fails a change to the answer files unless the same change touches the cases, the fixture, the generator, a pin or the recorder. A verify run (`OMNI_RECORD=verify`, as in the compatibility design's D5) records again and diffs every file a recording writes: the answers, the setups' changes, the baselines and the objects. It needs fourteen servers and runs on demand |
 
 Waivers take one of seven reasons:
 - session state;

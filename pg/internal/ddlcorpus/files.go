@@ -407,16 +407,25 @@ func resultOf(text string) string {
 
 // WriteRelease writes a recording's baseline and objects.
 func WriteRelease(dir string, rec *Recording) error {
-	for _, p := range []string{baselinePath(dir, rec.Release), objectsPath(dir, rec.Release)} {
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+	for _, f := range releaseFiles(dir, rec) {
+		if err := os.MkdirAll(filepath.Dir(f.path), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(f.path, []byte(f.text), 0o644); err != nil {
 			return err
 		}
 	}
+	return nil
+}
+
+// releaseFiles is what WriteRelease writes: the release's baseline and the
+// objects its cases were generated from.
+func releaseFiles(dir string, rec *Recording) []struct{ path, text string } {
 	header := fmt.Sprintf("# PostgreSQL %d (%s): every catalog row that names an object of the fixture, before any case.\n", rec.Release, rec.Pin)
-	if err := os.WriteFile(baselinePath(dir, rec.Release), []byte(header+rec.Baseline), 0o644); err != nil {
-		return err
+	return []struct{ path, text string }{
+		{baselinePath(dir, rec.Release), header + rec.Baseline},
+		{objectsPath(dir, rec.Release), rec.Objects.Text()},
 	}
-	return os.WriteFile(objectsPath(dir, rec.Release), []byte(rec.Objects.Text()), 0o644)
 }
 
 // ReadBaseline reads a release's committed baseline, "" when there is none.
