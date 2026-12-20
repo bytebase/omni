@@ -1,0 +1,434 @@
+# foreign_data: what each setup changed from the baseline before its cases ran, on each release. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: CREATE FOREIGN DATA WRAPPER fdw_fd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1
+-- 12 13 14 15 16 17 18
+changes: 1 rows
++ pg_foreign_data_wrapper  foreign-data wrapper fdw_fd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      fdwacl = ∅
+      fdwhandler = -
+      fdwname = fdw_fd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      fdwoptions = ∅
+      fdwowner = role postgres
+      fdwvalidator = -
+
+== setup
+   setup: CREATE SERVER srv_fd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 FOREIGN DATA WRAPPER fdw_fd_base
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  server srv_fd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → foreign-data wrapper fdw_fd_base (n)
+      deptype = n
+      object = server srv_fd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = foreign-data wrapper fdw_fd_base
++ pg_foreign_server  server srv_fd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      srvacl = ∅
+      srvfdw = foreign-data wrapper fdw_fd_base
+      srvname = srv_fd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      srvoptions = ∅
+      srvowner = role postgres
+      srvtype = ∅
+      srvversion = ∅
+
+== setup
+   setup: DO $$BEGIN EXECUTE format('ALTER SERVER srv_fd_loopback OPTIONS (ADD dbname %L)', current_database()); END$$
+-- 12 13 14 15 16 17 18
+changes: 1 rows
+~ pg_foreign_server  server srv_fd_loopback
+      srvoptions: {host=/var/run/postgresql} → {host=/var/run/postgresql,dbname={db}}
+
+== setup
+   setup: DO $$BEGIN EXECUTE format('ALTER SERVER srv_fd_loopback OPTIONS (ADD dbname %L)', current_database()); END$$; CREATE TABLE fdw.t_fd_import_b (a integer)
+-- 12 13
+changes: 8 rows
++ pg_attribute  table fdw.t_fd_import_b column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table fdw.t_fd_import_b
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  table fdw.t_fd_import_b
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = t_fd_import_b
+      relnamespace = schema fdw
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type fdw.t_fd_import_b
++ pg_depend  table fdw.t_fd_import_b → schema fdw (n)
+      deptype = n
+      object = table fdw.t_fd_import_b
+      referenced = schema fdw
++ pg_depend  type fdw.t_fd_import_b → table fdw.t_fd_import_b (i)
+      deptype = i
+      object = type fdw.t_fd_import_b
+      referenced = table fdw.t_fd_import_b
++ pg_depend  type fdw.t_fd_import_b[] → type fdw.t_fd_import_b (i)
+      deptype = i
+      object = type fdw.t_fd_import_b[]
+      referenced = type fdw.t_fd_import_b
+~ pg_foreign_server  server srv_fd_loopback
+      srvoptions: {host=/var/run/postgresql} → {host=/var/run/postgresql,dbname={db}}
++ pg_type  type fdw.t_fd_import_b
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type fdw.t_fd_import_b[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = t_fd_import_b
+      typnamespace = schema fdw
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table fdw.t_fd_import_b
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ pg_type  type fdw.t_fd_import_b[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type fdw.t_fd_import_b
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _t_fd_import_b
+      typnamespace = schema fdw
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 14 15 16
+changes: 8 rows
++ pg_attribute  table fdw.t_fd_import_b column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table fdw.t_fd_import_b
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  table fdw.t_fd_import_b
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = t_fd_import_b
+      relnamespace = schema fdw
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type fdw.t_fd_import_b
++ pg_depend  table fdw.t_fd_import_b → schema fdw (n)
+      deptype = n
+      object = table fdw.t_fd_import_b
+      referenced = schema fdw
++ pg_depend  type fdw.t_fd_import_b → table fdw.t_fd_import_b (i)
+      deptype = i
+      object = type fdw.t_fd_import_b
+      referenced = table fdw.t_fd_import_b
++ pg_depend  type fdw.t_fd_import_b[] → type fdw.t_fd_import_b (i)
+      deptype = i
+      object = type fdw.t_fd_import_b[]
+      referenced = type fdw.t_fd_import_b
+~ pg_foreign_server  server srv_fd_loopback
+      srvoptions: {host=/var/run/postgresql} → {host=/var/run/postgresql,dbname={db}}
++ pg_type  type fdw.t_fd_import_b
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type fdw.t_fd_import_b[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = t_fd_import_b
+      typnamespace = schema fdw
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table fdw.t_fd_import_b
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type fdw.t_fd_import_b[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type fdw.t_fd_import_b
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _t_fd_import_b
+      typnamespace = schema fdw
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 17 18
+changes: 8 rows
++ pg_attribute  table fdw.t_fd_import_b column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table fdw.t_fd_import_b
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  table fdw.t_fd_import_b
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = t_fd_import_b
+      relnamespace = schema fdw
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type fdw.t_fd_import_b
++ pg_depend  table fdw.t_fd_import_b → schema fdw (n)
+      deptype = n
+      object = table fdw.t_fd_import_b
+      referenced = schema fdw
++ pg_depend  type fdw.t_fd_import_b → table fdw.t_fd_import_b (i)
+      deptype = i
+      object = type fdw.t_fd_import_b
+      referenced = table fdw.t_fd_import_b
++ pg_depend  type fdw.t_fd_import_b[] → type fdw.t_fd_import_b (i)
+      deptype = i
+      object = type fdw.t_fd_import_b[]
+      referenced = type fdw.t_fd_import_b
+~ pg_foreign_server  server srv_fd_loopback
+      srvoptions: {host=/var/run/postgresql} → {host=/var/run/postgresql,dbname={db}}
++ pg_type  type fdw.t_fd_import_b
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type fdw.t_fd_import_b[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = t_fd_import_b
+      typnamespace = schema fdw
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table fdw.t_fd_import_b
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type fdw.t_fd_import_b[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type fdw.t_fd_import_b
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _t_fd_import_b
+      typnamespace = schema fdw
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+
+== setup
+   setup: SET search_path = fdw
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = public
+-- 12 13 14 15 16 17 18
+changes: none

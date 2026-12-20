@@ -1,0 +1,7 @@
+# Values of one catalog column that mean the same on two releases (design §8.2), as the answers
+# write them: the older release's value, then the newer's. The classification counts such a
+# difference as representation rather than listing it as real. Each row cites why.
+# columns: catalog.column, older, newer, note
+pg_attribute.attstattarget	-1	∅	17 represents the default statistics target as NULL (release-17.sgml, commit 4f622503d)
+pg_statistic_ext.stxstattarget	-1	∅	17 represents the default statistics target as NULL (release-17.sgml, commit 012460ee9)
+pg_type.typoutput	function pg_catalog.shell_out(pg_catalog.opaque)	function pg_catalog.shell_out(pg_catalog.void)	13 removed the opaque pseudo-type, and the built-in shell type output function takes void (release-13.sgml, commit bb03010b9)

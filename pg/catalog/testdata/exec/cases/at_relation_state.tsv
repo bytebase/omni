@@ -1,0 +1,162 @@
+# ALTER TABLE's relation-state operations: ALTER CONSTRAINT, REPLICA
+# IDENTITY, CLUSTER ON, SET WITHOUT CLUSTER, SET TABLESPACE and OWNER TO,
+# under each keyword. A success template each, which the generator mutates
+# (design §5.3), and a case for each precondition a mutation does not reach.
+# SET TABLESPACE has no success: pg_default and pg_global are the only
+# tablespaces, a relation already lives in the first and none may move to
+# the second.
+# columns: id, op, intent, releases, setup, statement
+at.alter_constraint	AlterTable TABLE AT_AlterConstraint	success			ALTER TABLE [IF EXISTS] [ONLY] {rel.t_fk_source} ALTER CONSTRAINT {rel.t_fk_source.fk_a} DEFERRABLE INITIALLY DEFERRED
+at.alter_constraint.plain	AlterTable TABLE AT_AlterConstraint	success		ALTER TABLE rel.t_plain ADD CONSTRAINT fk_plain FOREIGN KEY (a) REFERENCES rel.t_fk_referenced (a)	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} ALTER CONSTRAINT fk_plain DEFERRABLE
+at.alter_constraint.not_deferrable	AlterTable TABLE AT_AlterConstraint	success		ALTER TABLE rel.t_fk_source ALTER CONSTRAINT fk_a DEFERRABLE INITIALLY DEFERRED	ALTER TABLE rel.t_fk_source ALTER CONSTRAINT fk_a NOT DEFERRABLE
+at.alter_constraint.initially_immediate	AlterTable TABLE AT_AlterConstraint	success		ALTER TABLE rel.t_fk_source ALTER CONSTRAINT fk_a DEFERRABLE INITIALLY DEFERRED	ALTER TABLE rel.t_fk_source ALTER CONSTRAINT fk_a DEFERRABLE INITIALLY IMMEDIATE
+at.alter_constraint.unchanged	AlterTable TABLE AT_AlterConstraint	skip			ALTER TABLE rel.t_fk_source ALTER CONSTRAINT fk_a NOT DEFERRABLE INITIALLY IMMEDIATE
+at.alter_constraint.partitioned	AlterTable TABLE AT_AlterConstraint	success			ALTER TABLE rel.t_fk_partitioned ALTER CONSTRAINT fk_a DEFERRABLE
+at.alter_constraint.referenced_partitioned	AlterTable TABLE AT_AlterConstraint	success		CREATE TABLE rel.t_fk_ref_parted (a integer PRIMARY KEY) PARTITION BY RANGE (a); CREATE TABLE rel.t_fk_ref_part PARTITION OF rel.t_fk_ref_parted FOR VALUES FROM (0) TO (100); ALTER TABLE rel.t_plain ADD CONSTRAINT fk_parted FOREIGN KEY (a) REFERENCES rel.t_fk_ref_parted (a)	ALTER TABLE rel.t_plain ALTER CONSTRAINT fk_parted DEFERRABLE
+at.alter_constraint.only_partitioned	AlterTable TABLE AT_AlterConstraint	12-17 success | 18+ constraint must be altered in child tables too			ALTER TABLE ONLY rel.t_fk_partitioned ALTER CONSTRAINT fk_a DEFERRABLE
+at.alter_constraint.partition	AlterTable TABLE AT_AlterConstraint	cannot alter constraint "%s" on relation "%s"			ALTER TABLE rel.t_fk_partition ALTER CONSTRAINT fk_a DEFERRABLE
+at.alter_constraint.not_foreign_key	AlterTable TABLE AT_AlterConstraint	constraint "%s" of relation "%s" is not a foreign key constraint			ALTER TABLE rel.t_fk_source ALTER CONSTRAINT ck_a DEFERRABLE
+at.alter_constraint.not_enforced	AlterTable TABLE AT_AlterConstraint	success	18+		ALTER TABLE rel.t_fk_source ALTER CONSTRAINT fk_a NOT ENFORCED
+at.alter_constraint.enforced	AlterTable TABLE AT_AlterConstraint	success	18+	ALTER TABLE rel.t_fk_source ALTER CONSTRAINT fk_a NOT ENFORCED	ALTER TABLE rel.t_fk_source ALTER CONSTRAINT fk_a ENFORCED
+at.alter_constraint.enforced_unchanged	AlterTable TABLE AT_AlterConstraint	skip	18+		ALTER TABLE rel.t_fk_source ALTER CONSTRAINT fk_a ENFORCED
+at.alter_constraint.enforced_rows	AlterTable TABLE AT_AlterConstraint	insert or update on table "%s" violates foreign key constraint "%s"	18+	ALTER TABLE rel.t_fk_source ALTER CONSTRAINT fk_a NOT ENFORCED; INSERT INTO rel.t_fk_source VALUES (1, 'x')	ALTER TABLE rel.t_fk_source ALTER CONSTRAINT fk_a ENFORCED
+at.alter_constraint.not_enforced_deferrable	AlterTable TABLE AT_AlterConstraint	success	18+		ALTER TABLE rel.t_fk_source ALTER CONSTRAINT fk_a NOT ENFORCED DEFERRABLE
+at.alter_constraint.not_enforced_partitioned	AlterTable TABLE AT_AlterConstraint	success	18+		ALTER TABLE rel.t_fk_partitioned ALTER CONSTRAINT fk_a NOT ENFORCED
+at.alter_constraint.enforced_partitioned	AlterTable TABLE AT_AlterConstraint	success	18+	ALTER TABLE rel.t_fk_partitioned ALTER CONSTRAINT fk_a NOT ENFORCED	ALTER TABLE rel.t_fk_partitioned ALTER CONSTRAINT fk_a ENFORCED
+at.alter_constraint.enforced_check	AlterTable TABLE AT_AlterConstraint	cannot alter enforceability of constraint "%s" of relation "%s"	18+		ALTER TABLE rel.t_fk_source ALTER CONSTRAINT ck_a NOT ENFORCED
+at.alter_constraint.no_inherit	AlterTable TABLE AT_AlterConstraint	success	18+		ALTER TABLE [IF EXISTS] [ONLY] {rel.t_not_null} ALTER CONSTRAINT {rel.t_not_null.nn_a} NO INHERIT
+at.alter_constraint.no_inherit_children	AlterTable TABLE AT_AlterConstraint	success	18+	CREATE TABLE rel.t_nn_child () INHERITS (rel.t_not_null)	ALTER TABLE rel.t_not_null ALTER CONSTRAINT nn_a NO INHERIT
+at.alter_constraint.inherit	AlterTable TABLE AT_AlterConstraint	success	18+	ALTER TABLE rel.t_not_null ALTER CONSTRAINT nn_a NO INHERIT; CREATE TABLE rel.t_nn_child () INHERITS (rel.t_not_null)	ALTER TABLE rel.t_not_null ALTER CONSTRAINT nn_a INHERIT
+at.alter_constraint.inherit_unchanged	AlterTable TABLE AT_AlterConstraint	skip	18+		ALTER TABLE rel.t_not_null ALTER CONSTRAINT nn_a INHERIT
+at.alter_constraint.no_inherit_inherited	AlterTable TABLE AT_AlterConstraint	cannot alter inherited constraint "%s" on relation "%s"	18+	CREATE TABLE rel.t_nn_child () INHERITS (rel.t_not_null)	ALTER TABLE rel.t_nn_child ALTER CONSTRAINT nn_a NO INHERIT
+at.alter_constraint.no_inherit_partitioned	AlterTable TABLE AT_AlterConstraint	not-null constraint "%s" on partitioned table "%s" cannot be NO INHERIT	18+	ALTER TABLE rel.t_partitioned ADD CONSTRAINT nn_k NOT NULL k	ALTER TABLE rel.t_partitioned ALTER CONSTRAINT nn_k NO INHERIT
+at.alter_constraint.inherit_foreign_key	AlterTable TABLE AT_AlterConstraint	constraint "%s" of relation "%s" is not a not-null constraint	18+		ALTER TABLE rel.t_fk_source ALTER CONSTRAINT fk_a INHERIT
+at.alter_constraint.deferrable_not_null	AlterTable TABLE AT_AlterConstraint	constraint "%s" of relation "%s" is not a foreign key constraint	18+		ALTER TABLE rel.t_not_null ALTER CONSTRAINT nn_a DEFERRABLE
+at.alter_constraint.inherit_no_inherit_child	AlterTable TABLE AT_AlterConstraint	ATExecSetNotNull: cannot change NO INHERIT status of NOT NULL constraint "%s" on relation "%s"	18+	ALTER TABLE rel.t_not_null ALTER CONSTRAINT nn_a NO INHERIT; CREATE TABLE rel.t_nn_child (a integer CONSTRAINT nn_child NOT NULL NO INHERIT) INHERITS (rel.t_not_null)	ALTER TABLE rel.t_not_null ALTER CONSTRAINT nn_a INHERIT
+at.alter_constraint.inherit_child_name_taken	AlterTable TABLE AT_AlterConstraint	AddRelationNewConstraints: constraint "%s" for relation "%s" already exists	18+	ALTER TABLE rel.t_not_null ALTER CONSTRAINT nn_a NO INHERIT; CREATE TABLE rel.t_nn_child (CONSTRAINT nn_a CHECK (b IS NOT NULL)) INHERITS (rel.t_not_null)	ALTER TABLE rel.t_not_null ALTER CONSTRAINT nn_a INHERIT
+at.alter_constraint.inherit_child_merge	AlterTable TABLE AT_AlterConstraint	success	18+	ALTER TABLE rel.t_not_null ALTER CONSTRAINT nn_a NO INHERIT; CREATE TABLE rel.t_nn_child (a integer CONSTRAINT nn_child NOT NULL) INHERITS (rel.t_not_null)	ALTER TABLE rel.t_not_null ALTER CONSTRAINT nn_a INHERIT
+at.alter_constraint.inherit_null_rows	AlterTable TABLE AT_AlterConstraint	column "%s" of relation "%s" contains null values	18+	ALTER TABLE rel.t_not_null ALTER CONSTRAINT nn_a NO INHERIT; CREATE TABLE rel.t_nn_child () INHERITS (rel.t_not_null); INSERT INTO rel.t_nn_child VALUES (NULL, 'x')	ALTER TABLE rel.t_not_null ALTER CONSTRAINT nn_a INHERIT
+at.alter_constraint.inherit_virtual_null_rows	AlterTable TABLE AT_AlterConstraint	column "%s" of relation "%s" contains null values	18+	CREATE TABLE rel.t_nn_virtual (a integer, b integer GENERATED ALWAYS AS (a * 2) VIRTUAL CONSTRAINT nn_b NOT NULL NO INHERIT); CREATE TABLE rel.t_nn_virtual_child () INHERITS (rel.t_nn_virtual); INSERT INTO rel.t_nn_virtual_child (a) VALUES (NULL)	ALTER TABLE rel.t_nn_virtual ALTER CONSTRAINT nn_b INHERIT
+at.alter_constraint.foreign	AlterTable FOREIGN_TABLE AT_AlterConstraint	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain ALTER CONSTRAINT fk_a DEFERRABLE
+at.alter_constraint.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_AlterConstraint	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain ALTER CONSTRAINT fk_a DEFERRABLE
+at.alter_constraint.view	AlterTable VIEW AT_AlterConstraint	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain ALTER CONSTRAINT fk_a DEFERRABLE
+at.alter_constraint.view.not_view	AlterTable VIEW AT_AlterConstraint	"%s" is not a view			ALTER VIEW rel.t_plain ALTER CONSTRAINT fk_a DEFERRABLE
+at.alter_constraint.matview	AlterTable MATVIEW AT_AlterConstraint	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain ALTER CONSTRAINT fk_a DEFERRABLE
+at.alter_constraint.matview.not_matview	AlterTable MATVIEW AT_AlterConstraint	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain ALTER CONSTRAINT fk_a DEFERRABLE
+at.alter_constraint.sequence	AlterTable SEQUENCE AT_AlterConstraint	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain ALTER CONSTRAINT fk_a DEFERRABLE
+at.alter_constraint.sequence.not_sequence	AlterTable SEQUENCE AT_AlterConstraint	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain ALTER CONSTRAINT fk_a DEFERRABLE
+at.alter_constraint.index	AlterTable INDEX AT_AlterConstraint	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain ALTER CONSTRAINT fk_a DEFERRABLE
+at.alter_constraint.index.not_index	AlterTable INDEX AT_AlterConstraint	"%s" is not an index			ALTER INDEX rel.t_plain ALTER CONSTRAINT fk_a DEFERRABLE
+at.replica_identity	AlterTable TABLE AT_ReplicaIdentity	success			ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} REPLICA IDENTITY FULL
+at.replica_identity.nothing	AlterTable TABLE AT_ReplicaIdentity	success			ALTER TABLE rel.t_plain REPLICA IDENTITY NOTHING
+at.replica_identity.default	AlterTable TABLE AT_ReplicaIdentity	success		ALTER TABLE rel.t_plain REPLICA IDENTITY FULL	ALTER TABLE rel.t_plain REPLICA IDENTITY DEFAULT
+at.replica_identity.default_unchanged	AlterTable TABLE AT_ReplicaIdentity	skip			ALTER TABLE rel.t_plain REPLICA IDENTITY DEFAULT
+at.replica_identity.using_index	AlterTable TABLE AT_ReplicaIdentity	success		ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL; CREATE UNIQUE INDEX i_replica ON rel.t_plain (a)	ALTER TABLE rel.t_plain REPLICA IDENTITY USING INDEX i_replica
+at.replica_identity.index_switch	AlterTable TABLE AT_ReplicaIdentity	success		ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL; CREATE UNIQUE INDEX i_replica ON rel.t_plain (a); CREATE UNIQUE INDEX i_replica_2 ON rel.t_plain (a); ALTER TABLE rel.t_plain REPLICA IDENTITY USING INDEX i_replica	ALTER TABLE rel.t_plain REPLICA IDENTITY USING INDEX i_replica_2
+at.replica_identity.index_to_full	AlterTable TABLE AT_ReplicaIdentity	success		ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL; CREATE UNIQUE INDEX i_replica ON rel.t_plain (a); ALTER TABLE rel.t_plain REPLICA IDENTITY USING INDEX i_replica	ALTER TABLE rel.t_plain REPLICA IDENTITY FULL
+at.replica_identity.primary_key	AlterTable TABLE AT_ReplicaIdentity	success		ALTER TABLE rel.t_plain ADD PRIMARY KEY (a)	ALTER TABLE rel.t_plain REPLICA IDENTITY USING INDEX t_plain_pkey
+at.replica_identity.partitioned_index	AlterTable TABLE AT_ReplicaIdentity	success		ALTER TABLE rel.t_partitioned ALTER COLUMN k SET NOT NULL; CREATE UNIQUE INDEX i_replica ON rel.t_partitioned (k)	ALTER TABLE rel.t_partitioned REPLICA IDENTITY USING INDEX i_replica
+at.replica_identity.index_missing	AlterTable TABLE AT_ReplicaIdentity	index "%s" for table "%s" does not exist			ALTER TABLE rel.t_plain REPLICA IDENTITY USING INDEX no_such_index
+at.replica_identity.index_other_table	AlterTable TABLE AT_ReplicaIdentity	"%s" is not an index for table "%s"			ALTER TABLE rel.t_plain REPLICA IDENTITY USING INDEX i_plain
+at.replica_identity.non_unique	AlterTable TABLE AT_ReplicaIdentity	cannot use non-unique index "%s" as replica identity		CREATE INDEX i_replica ON rel.t_plain (a)	ALTER TABLE rel.t_plain REPLICA IDENTITY USING INDEX i_replica
+at.replica_identity.deferrable	AlterTable TABLE AT_ReplicaIdentity	cannot use non-immediate index "%s" as replica identity		ALTER TABLE rel.t_plain ADD CONSTRAINT u_deferrable UNIQUE (a) DEFERRABLE	ALTER TABLE rel.t_plain REPLICA IDENTITY USING INDEX u_deferrable
+at.replica_identity.expression	AlterTable TABLE AT_ReplicaIdentity	cannot use expression index "%s" as replica identity		CREATE UNIQUE INDEX i_replica ON rel.t_plain ((a + 1))	ALTER TABLE rel.t_plain REPLICA IDENTITY USING INDEX i_replica
+at.replica_identity.partial	AlterTable TABLE AT_ReplicaIdentity	cannot use partial index "%s" as replica identity		CREATE UNIQUE INDEX i_replica ON rel.t_plain (a) WHERE a > 0	ALTER TABLE rel.t_plain REPLICA IDENTITY USING INDEX i_replica
+at.replica_identity.nullable	AlterTable TABLE AT_ReplicaIdentity	index "%s" cannot be used as replica identity because column "%s" is nullable		CREATE UNIQUE INDEX i_replica ON rel.t_plain (a)	ALTER TABLE rel.t_plain REPLICA IDENTITY USING INDEX i_replica
+at.replica_identity.not_valid	AlterTable TABLE AT_ReplicaIdentity	cannot use index "%s" as replica identity	18+	ALTER TABLE rel.t_plain ADD CONSTRAINT nn_a NOT NULL a NOT VALID; CREATE UNIQUE INDEX i_replica ON rel.t_plain (a)	ALTER TABLE rel.t_plain REPLICA IDENTITY USING INDEX i_replica
+at.replica_identity.without_overlaps	AlterTable TABLE AT_ReplicaIdentity	success	18+	CREATE TABLE rel.t_overlaps (r1 int4range, r2 int4range, CONSTRAINT u_overlaps PRIMARY KEY (r1, r2 WITHOUT OVERLAPS))	ALTER TABLE rel.t_overlaps REPLICA IDENTITY USING INDEX u_overlaps
+at.replica_identity.matview	AlterTable MATVIEW AT_ReplicaIdentity	success			ALTER MATERIALIZED VIEW [IF EXISTS] {rel.mv_plain} REPLICA IDENTITY FULL
+at.replica_identity.matview_index	AlterTable MATVIEW AT_ReplicaIdentity	index "%s" cannot be used as replica identity because column "%s" is nullable		CREATE UNIQUE INDEX i_replica ON rel.mv_plain (a)	ALTER MATERIALIZED VIEW rel.mv_plain REPLICA IDENTITY USING INDEX i_replica
+at.replica_identity.matview.not_matview	AlterTable MATVIEW AT_ReplicaIdentity	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain REPLICA IDENTITY FULL
+at.replica_identity.foreign	AlterTable FOREIGN_TABLE AT_ReplicaIdentity	12-14 "%s" is not a table or materialized view | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain REPLICA IDENTITY FULL
+at.replica_identity.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_ReplicaIdentity	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain REPLICA IDENTITY FULL
+at.replica_identity.view	AlterTable VIEW AT_ReplicaIdentity	12-14 "%s" is not a table or materialized view | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain REPLICA IDENTITY FULL
+at.replica_identity.view.not_view	AlterTable VIEW AT_ReplicaIdentity	"%s" is not a view			ALTER VIEW rel.t_plain REPLICA IDENTITY FULL
+at.replica_identity.sequence	AlterTable SEQUENCE AT_ReplicaIdentity	12-14 "%s" is not a table or materialized view | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain REPLICA IDENTITY FULL
+at.replica_identity.sequence.not_sequence	AlterTable SEQUENCE AT_ReplicaIdentity	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain REPLICA IDENTITY FULL
+at.replica_identity.index	AlterTable INDEX AT_ReplicaIdentity	12-14 "%s" is not a table or materialized view | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain REPLICA IDENTITY FULL
+at.replica_identity.index.not_index	AlterTable INDEX AT_ReplicaIdentity	"%s" is not an index			ALTER INDEX rel.t_plain REPLICA IDENTITY FULL
+at.cluster_on	AlterTable TABLE AT_ClusterOn	success		CREATE INDEX i_cluster ON rel.t_plain (a)	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} CLUSTER ON i_cluster
+at.cluster_on.already	AlterTable TABLE AT_ClusterOn	skip		CREATE INDEX i_cluster ON rel.t_plain (a); ALTER TABLE rel.t_plain CLUSTER ON i_cluster	ALTER TABLE rel.t_plain CLUSTER ON i_cluster
+at.cluster_on.switch	AlterTable TABLE AT_ClusterOn	success		CREATE INDEX i_cluster ON rel.t_plain (a); CREATE INDEX i_cluster_2 ON rel.t_plain (b); ALTER TABLE rel.t_plain CLUSTER ON i_cluster	ALTER TABLE rel.t_plain CLUSTER ON i_cluster_2
+at.cluster_on.index_missing	AlterTable TABLE AT_ClusterOn	index "%s" for table "%s" does not exist			ALTER TABLE rel.t_plain CLUSTER ON no_such_index
+at.cluster_on.index_other_table	AlterTable TABLE AT_ClusterOn	"%s" is not an index for table "%s"			ALTER TABLE rel.t_plain CLUSTER ON i_plain
+at.cluster_on.hash	AlterTable TABLE AT_ClusterOn	cannot cluster on index "%s" because access method does not support clustering		CREATE INDEX i_cluster ON rel.t_plain USING hash (a)	ALTER TABLE rel.t_plain CLUSTER ON i_cluster
+at.cluster_on.partial	AlterTable TABLE AT_ClusterOn	cannot cluster on partial index "%s"		CREATE INDEX i_cluster ON rel.t_plain (a) WHERE a > 0	ALTER TABLE rel.t_plain CLUSTER ON i_cluster
+at.cluster_on.invalid	AlterTable TABLE AT_ClusterOn	cannot cluster on invalid index "%s"		CREATE INDEX i_cluster ON ONLY rel.t_partitioned (a)	ALTER TABLE rel.t_partitioned CLUSTER ON i_cluster
+at.cluster_on.partitioned	AlterTable TABLE AT_ClusterOn	cannot mark index clustered in partitioned table			ALTER TABLE rel.t_pindex_base CLUSTER ON pi_plain
+at.cluster_on.matview	AlterTable MATVIEW AT_ClusterOn	success		CREATE INDEX i_cluster ON rel.mv_plain (a)	ALTER MATERIALIZED VIEW [IF EXISTS] {rel.mv_plain} CLUSTER ON i_cluster
+at.cluster_on.matview.not_matview	AlterTable MATVIEW AT_ClusterOn	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain CLUSTER ON i_plain
+at.cluster_on.foreign	AlterTable FOREIGN_TABLE AT_ClusterOn	12-14 "%s" is not a table or materialized view | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain CLUSTER ON i_plain
+at.cluster_on.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_ClusterOn	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain CLUSTER ON i_plain
+at.cluster_on.view	AlterTable VIEW AT_ClusterOn	12-14 "%s" is not a table or materialized view | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain CLUSTER ON i_plain
+at.cluster_on.view.not_view	AlterTable VIEW AT_ClusterOn	"%s" is not a view			ALTER VIEW rel.t_plain CLUSTER ON i_plain
+at.cluster_on.sequence	AlterTable SEQUENCE AT_ClusterOn	12-14 "%s" is not a table or materialized view | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain CLUSTER ON i_plain
+at.cluster_on.sequence.not_sequence	AlterTable SEQUENCE AT_ClusterOn	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain CLUSTER ON i_plain
+at.cluster_on.index	AlterTable INDEX AT_ClusterOn	12-14 "%s" is not a table or materialized view | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain CLUSTER ON i_plain
+at.cluster_on.index.not_index	AlterTable INDEX AT_ClusterOn	"%s" is not an index			ALTER INDEX rel.t_plain CLUSTER ON i_plain
+at.drop_cluster	AlterTable TABLE AT_DropCluster	success		CREATE INDEX i_cluster ON rel.t_plain (a); ALTER TABLE rel.t_plain CLUSTER ON i_cluster	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} SET WITHOUT CLUSTER
+at.drop_cluster.none	AlterTable TABLE AT_DropCluster	skip			ALTER TABLE rel.t_plain SET WITHOUT CLUSTER
+at.drop_cluster.partitioned	AlterTable TABLE AT_DropCluster	cannot mark index clustered in partitioned table			ALTER TABLE rel.t_partitioned SET WITHOUT CLUSTER
+at.drop_cluster.matview	AlterTable MATVIEW AT_DropCluster	success		CREATE INDEX i_cluster ON rel.mv_plain (a); ALTER MATERIALIZED VIEW rel.mv_plain CLUSTER ON i_cluster	ALTER MATERIALIZED VIEW [IF EXISTS] {rel.mv_plain} SET WITHOUT CLUSTER
+at.drop_cluster.matview.not_matview	AlterTable MATVIEW AT_DropCluster	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain SET WITHOUT CLUSTER
+at.drop_cluster.foreign	AlterTable FOREIGN_TABLE AT_DropCluster	12-14 "%s" is not a table or materialized view | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain SET WITHOUT CLUSTER
+at.drop_cluster.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_DropCluster	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain SET WITHOUT CLUSTER
+at.drop_cluster.view	AlterTable VIEW AT_DropCluster	12-14 "%s" is not a table or materialized view | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain SET WITHOUT CLUSTER
+at.drop_cluster.view.not_view	AlterTable VIEW AT_DropCluster	"%s" is not a view			ALTER VIEW rel.t_plain SET WITHOUT CLUSTER
+at.drop_cluster.sequence	AlterTable SEQUENCE AT_DropCluster	12-14 "%s" is not a table or materialized view | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain SET WITHOUT CLUSTER
+at.drop_cluster.sequence.not_sequence	AlterTable SEQUENCE AT_DropCluster	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain SET WITHOUT CLUSTER
+at.drop_cluster.index	AlterTable INDEX AT_DropCluster	12-14 "%s" is not a table or materialized view | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain SET WITHOUT CLUSTER
+at.drop_cluster.index.not_index	AlterTable INDEX AT_DropCluster	"%s" is not an index			ALTER INDEX rel.t_plain SET WITHOUT CLUSTER
+at.set_tablespace	AlterTable TABLE AT_SetTableSpace	skip			ALTER TABLE rel.t_plain SET TABLESPACE pg_default
+at.set_tablespace.if_exists	AlterTable TABLE AT_SetTableSpace	skip			ALTER TABLE IF EXISTS ONLY rel.t_plain SET TABLESPACE pg_default
+at.set_tablespace.pg_global	AlterTable TABLE AT_SetTableSpace	only shared relations can be placed in pg_global tablespace			ALTER TABLE rel.t_plain SET TABLESPACE pg_global
+at.set_tablespace.missing_tablespace	AlterTable TABLE AT_SetTableSpace	tablespace "%s" does not exist			ALTER TABLE rel.t_plain SET TABLESPACE no_such_tablespace
+at.set_tablespace.twice	AlterTable TABLE AT_SetTableSpace + AlterTable TABLE AT_SetTableSpace	cannot have multiple SET TABLESPACE subcommands			ALTER TABLE rel.t_plain SET TABLESPACE pg_default, SET TABLESPACE pg_default
+at.set_tablespace.partitioned	AlterTable TABLE AT_SetTableSpace	skip			ALTER TABLE rel.t_partitioned SET TABLESPACE pg_default
+at.set_tablespace.partitioned_pg_global	AlterTable TABLE AT_SetTableSpace	only shared relations can be placed in pg_global tablespace			ALTER TABLE rel.t_partitioned SET TABLESPACE pg_global
+at.set_tablespace.missing	AlterTable TABLE AT_SetTableSpace	relation "%s.%s" does not exist			ALTER TABLE rel.missing SET TABLESPACE pg_default
+at.set_tablespace.missing_if_exists	AlterTable TABLE AT_SetTableSpace	skip			ALTER TABLE IF EXISTS rel.missing SET TABLESPACE pg_default
+at.set_tablespace.missing_schema	AlterTable TABLE AT_SetTableSpace	schema "%s" does not exist			ALTER TABLE no_such_schema.t_plain SET TABLESPACE pg_default
+at.set_tablespace.unqualified_missing	AlterTable TABLE AT_SetTableSpace	relation "%s" does not exist		SET search_path = public	ALTER TABLE t_plain SET TABLESPACE pg_default
+at.set_tablespace.cross_database	AlterTable TABLE AT_SetTableSpace	cross-database references are not implemented: "%s.%s.%s"			ALTER TABLE ddl_other_db.rel.t_plain SET TABLESPACE pg_default
+at.set_tablespace.system	AlterTable TABLE AT_SetTableSpace	permission denied: "%s" is a system catalog			ALTER TABLE pg_catalog.pg_class SET TABLESPACE pg_default
+at.set_tablespace.composite	AlterTable TABLE AT_SetTableSpace	"%s" is a composite type			ALTER TABLE ty.ty_comp SET TABLESPACE pg_default
+at.set_tablespace.view_as_table	AlterTable TABLE AT_SetTableSpace	12-14 "%s" is not a table, materialized view, index, or partitioned index | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER TABLE rel.v_plain SET TABLESPACE pg_default
+at.set_tablespace.matview	AlterTable MATVIEW AT_SetTableSpace	skip			ALTER MATERIALIZED VIEW rel.mv_plain SET TABLESPACE pg_default
+at.set_tablespace.matview_pg_global	AlterTable MATVIEW AT_SetTableSpace	only shared relations can be placed in pg_global tablespace			ALTER MATERIALIZED VIEW rel.mv_plain SET TABLESPACE pg_global
+at.set_tablespace.matview.not_matview	AlterTable MATVIEW AT_SetTableSpace	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain SET TABLESPACE pg_default
+at.set_tablespace.index	AlterTable INDEX AT_SetTableSpace	skip			ALTER INDEX rel.i_plain SET TABLESPACE pg_default
+at.set_tablespace.index_pg_global	AlterTable INDEX AT_SetTableSpace	only shared relations can be placed in pg_global tablespace			ALTER INDEX rel.i_plain SET TABLESPACE pg_global
+at.set_tablespace.partitioned_index	AlterTable INDEX AT_SetTableSpace	skip			ALTER INDEX rel.pi_plain SET TABLESPACE pg_default
+at.set_tablespace.partitioned_index_pg_global	AlterTable INDEX AT_SetTableSpace	only shared relations can be placed in pg_global tablespace			ALTER INDEX rel.pi_plain SET TABLESPACE pg_global
+at.set_tablespace.index.not_index	AlterTable INDEX AT_SetTableSpace	"%s" is not an index			ALTER INDEX rel.t_plain SET TABLESPACE pg_default
+at.set_tablespace.foreign	AlterTable FOREIGN_TABLE AT_SetTableSpace	12-14 "%s" is not a table, materialized view, index, or partitioned index | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain SET TABLESPACE pg_default
+at.set_tablespace.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_SetTableSpace	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain SET TABLESPACE pg_default
+at.set_tablespace.view	AlterTable VIEW AT_SetTableSpace	12-14 "%s" is not a table, materialized view, index, or partitioned index | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain SET TABLESPACE pg_default
+at.set_tablespace.view.not_view	AlterTable VIEW AT_SetTableSpace	"%s" is not a view			ALTER VIEW rel.t_plain SET TABLESPACE pg_default
+at.set_tablespace.sequence	AlterTable SEQUENCE AT_SetTableSpace	12-14 "%s" is not a table, materialized view, index, or partitioned index | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain SET TABLESPACE pg_default
+at.set_tablespace.sequence.not_sequence	AlterTable SEQUENCE AT_SetTableSpace	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain SET TABLESPACE pg_default
+at.owner_to	AlterTable TABLE AT_ChangeOwner	success			ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} OWNER TO owner_a
+at.owner_to.current_user	AlterTable TABLE AT_ChangeOwner	success		ALTER TABLE rel.t_plain OWNER TO owner_a	ALTER TABLE rel.t_plain OWNER TO CURRENT_USER
+at.owner_to.session_user	AlterTable TABLE AT_ChangeOwner	success		ALTER TABLE rel.t_plain OWNER TO owner_a	ALTER TABLE rel.t_plain OWNER TO SESSION_USER
+at.owner_to.current_role	AlterTable TABLE AT_ChangeOwner	success	14+	ALTER TABLE rel.t_plain OWNER TO owner_a	ALTER TABLE rel.t_plain OWNER TO CURRENT_ROLE
+at.owner_to.unchanged	AlterTable TABLE AT_ChangeOwner	skip			ALTER TABLE rel.t_plain OWNER TO CURRENT_USER
+at.owner_to.owned	AlterTable TABLE AT_ChangeOwner	success		CREATE TABLE rel.t_owned (a serial, b text, c integer GENERATED ALWAYS AS IDENTITY); CREATE INDEX i_owned ON rel.t_owned (a)	ALTER TABLE rel.t_owned OWNER TO owner_a
+at.owner_to.acl	AlterTable TABLE AT_ChangeOwner	success		GRANT SELECT ON rel.t_plain TO owner_b; GRANT UPDATE (a) ON rel.t_plain TO owner_b	ALTER TABLE rel.t_plain OWNER TO owner_a
+at.owner_to.missing_role	AlterTable TABLE AT_ChangeOwner	role "%s" does not exist			ALTER TABLE rel.t_plain OWNER TO no_such_role
+at.owner_to.public	AlterTable TABLE AT_ChangeOwner	role "%s" does not exist			ALTER TABLE rel.t_plain OWNER TO public
+at.owner_to.foreign	AlterTable FOREIGN_TABLE AT_ChangeOwner	success			ALTER FOREIGN TABLE [IF EXISTS] [ONLY] {rel.ft_plain} OWNER TO owner_a
+at.owner_to.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_ChangeOwner	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain OWNER TO owner_a
+at.owner_to.view	AlterTable VIEW AT_ChangeOwner	success			ALTER VIEW [IF EXISTS] {rel.v_plain} OWNER TO owner_a
+at.owner_to.view.not_view	AlterTable VIEW AT_ChangeOwner	"%s" is not a view			ALTER VIEW rel.t_plain OWNER TO owner_a
+at.owner_to.matview	AlterTable MATVIEW AT_ChangeOwner	success			ALTER MATERIALIZED VIEW [IF EXISTS] {rel.mv_plain} OWNER TO owner_a
+at.owner_to.matview.not_matview	AlterTable MATVIEW AT_ChangeOwner	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain OWNER TO owner_a
+at.owner_to.sequence	AlterTable SEQUENCE AT_ChangeOwner	success			ALTER SEQUENCE [IF EXISTS] {rel.seq_plain} OWNER TO owner_a
+at.owner_to.sequence_owned	AlterTable SEQUENCE AT_ChangeOwner	cannot change owner of sequence "%s"		CREATE TABLE rel.t_serial (a serial)	ALTER SEQUENCE rel.t_serial_a_seq OWNER TO owner_a
+at.owner_to.sequence_identity	AlterTable SEQUENCE AT_ChangeOwner	cannot change owner of sequence "%s"		CREATE TABLE rel.t_identity (a integer GENERATED ALWAYS AS IDENTITY)	ALTER SEQUENCE rel.t_identity_a_seq OWNER TO owner_a
+at.owner_to.sequence_owned_unchanged	AlterTable SEQUENCE AT_ChangeOwner	skip		CREATE TABLE rel.t_serial (a serial)	ALTER SEQUENCE rel.t_serial_a_seq OWNER TO CURRENT_USER
+at.owner_to.sequence.not_sequence	AlterTable SEQUENCE AT_ChangeOwner	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain OWNER TO owner_a
+at.owner_to.index	AlterTable INDEX AT_ChangeOwner	skip			ALTER INDEX rel.i_plain OWNER TO owner_a
+at.owner_to.partitioned_index	AlterTable INDEX AT_ChangeOwner	cannot change owner of index "%s"			ALTER INDEX rel.pi_plain OWNER TO owner_a
+at.owner_to.index.not_index	AlterTable INDEX AT_ChangeOwner	"%s" is not an index			ALTER INDEX rel.t_plain OWNER TO owner_a

@@ -1,0 +1,242 @@
+# CREATE PUBLICATION and ALTER PUBLICATION (FOR TABLE, FOR ALL TABLES, FOR
+# TABLES IN SCHEMA from 15, row filters and column lists from 15, the publish
+# options, ADD, SET and DROP), CREATE SCHEMA with its schema elements, CREATE
+# CAST, CREATE TRANSFORM and CREATE LANGUAGE: a success template for each
+# form, which the generator mutates (design §5.3), and a case for each
+# precondition a mutation does not reach. The objects are in
+# 74-publications-misc.sql: pub_pm_alter is the publication ALTER PUBLICATION
+# changes, pub.b_pm_cast and pub.b_pm_trf the types casts and transforms are
+# made for, lang_pm_plain and lang_pm_taken languages whose handler is
+# plpgsql's C function. A publication, schema, language or routine a case
+# makes is named for it (pub_pm_*, sch_pm_*, lang_pm_*, pub.f_pm_*).
+# columns: id, op, intent, releases, setup, statement
+cpub.create	CreatePublication	success			CREATE PUBLICATION {new.publication:pub_pm_new} FOR TABLE {rel.t_plain}
+cpub.create.empty	CreatePublication	success			CREATE PUBLICATION pub_pm_empty
+cpub.create.all_tables	CreatePublication	success			CREATE PUBLICATION pub_pm_all FOR ALL TABLES
+cpub.create.all_tables_options	CreatePublication	success			CREATE PUBLICATION pub_pm_all_opts FOR ALL TABLES WITH (publish = 'insert')
+cpub.create.publish	CreatePublication	success			CREATE PUBLICATION pub_pm_publish FOR TABLE rel.t_plain WITH (publish = 'insert, update')
+cpub.create.publish_none	CreatePublication	success			CREATE PUBLICATION pub_pm_publish_none WITH (publish = '')
+cpub.create.via_root	CreatePublication	12 unrecognized publication parameter: "%s" | 13+ success			CREATE PUBLICATION pub_pm_via_root FOR TABLE rel.t_partitioned WITH (publish_via_partition_root = true)
+cpub.create.generated_columns	CreatePublication	12-17 unrecognized publication parameter: "%s" | 18+ success			CREATE PUBLICATION pub_pm_gencols FOR TABLE rel.t_plain WITH (publish_generated_columns = stored)
+cpub.create.only	CreatePublication	success			CREATE PUBLICATION pub_pm_only FOR TABLE ONLY rel.t_inh_parent
+cpub.create.only_parens	CreatePublication	success			CREATE PUBLICATION pub_pm_only_parens FOR TABLE ONLY (rel.t_inh_parent)
+cpub.create.descendants	CreatePublication	success			CREATE PUBLICATION pub_pm_descendants FOR TABLE rel.t_inh_parent *
+cpub.create.list	CreatePublication	success			CREATE PUBLICATION pub_pm_list FOR TABLE rel.t_plain, rel.t_inh_child
+cpub.create.repeated	CreatePublication	success			CREATE PUBLICATION pub_pm_repeated FOR TABLE rel.t_plain, rel.t_plain
+cpub.create.partitioned	CreatePublication	12 "%s" is a partitioned table | 13+ success			CREATE PUBLICATION pub_pm_partitioned FOR TABLE rel.t_partitioned
+cpub.create.unqualified	CreatePublication	success		SET search_path = rel	CREATE PUBLICATION pub_pm_unqualified FOR TABLE t_plain, t_inh_child
+cpub.create.schema	CreatePublication	success	15+		CREATE PUBLICATION pub_pm_schema FOR TABLES IN SCHEMA {sch_pm_plain}
+cpub.create.schema_list	CreatePublication	success	15+		CREATE PUBLICATION pub_pm_schemas FOR TABLES IN SCHEMA sch_pm_plain, sch_pm_taken, sch_pm_plain
+cpub.create.current_schema	CreatePublication	success	15+	SET search_path = sch_pm_plain	CREATE PUBLICATION pub_pm_current FOR TABLES IN SCHEMA CURRENT_SCHEMA
+cpub.create.schema_then_current	CreatePublication	success	15+	SET search_path = sch_pm_plain	CREATE PUBLICATION pub_pm_schema_current FOR TABLES IN SCHEMA sch_pm_taken, CURRENT_SCHEMA
+cpub.create.table_and_schema	CreatePublication	success	15+		CREATE PUBLICATION pub_pm_mixed FOR TABLE rel.t_plain, TABLES IN SCHEMA sch_pm_plain
+cpub.create.where	CreatePublication	success	15+		CREATE PUBLICATION pub_pm_where FOR TABLE rel.t_plain WHERE ({expr:a > 0})
+cpub.create.columns	CreatePublication	success	15+		CREATE PUBLICATION pub_pm_columns FOR TABLE rel.t_plain ({rel.t_plain.a}, b)
+cpub.create.columns_where	CreatePublication	success	15+		CREATE PUBLICATION pub_pm_columns_where FOR TABLE rel.t_plain (a) WHERE (a > 0)
+cpub.create.continued_columns	CreatePublication	success	15+	SET search_path = rel	CREATE PUBLICATION pub_pm_continued FOR TABLE rel.t_plain, t_inh_child (a) WHERE (b <> '')
+cpub.create.continued_qualified	CreatePublication	success	15+		CREATE PUBLICATION pub_pm_continued_q FOR TABLE rel.t_plain, rel.t_inh_child (a) WHERE (b <> '')
+cpub.create.continued_only	CreatePublication	success	15+		CREATE PUBLICATION pub_pm_continued_only FOR TABLE rel.t_plain, ONLY rel.t_inh_parent
+cpub.create.via_root_where	CreatePublication	success	15+		CREATE PUBLICATION pub_pm_via_root_where FOR TABLE rel.t_partitioned (a, k) WHERE (a > 0) WITH (publish_via_partition_root = true)
+cpub.create.generated_column_list	CreatePublication	15-17 cannot use generated column "%s" in publication column list | 18+ success	15+	CREATE TABLE pub.t_pm_generated (a integer, b integer GENERATED ALWAYS AS (a) STORED)	CREATE PUBLICATION pub_pm_generated FOR TABLE pub.t_pm_generated (a, b)
+cpub.create.temp	CreatePublication	12-14 table "%s" cannot be replicated | 15+ cannot add relation "%s" to publication		CREATE TEMP TABLE t_pm_temp (a integer)	CREATE PUBLICATION pub_pm_temp FOR TABLE pg_temp.t_pm_temp
+cpub.create.unlogged	CreatePublication	12-14 table "%s" cannot be replicated | 15+ cannot add relation "%s" to publication			CREATE PUBLICATION pub_pm_unlogged FOR TABLE rel.t_unlogged
+cpub.create.option_unknown	CreatePublication	unrecognized publication parameter: "%s"			CREATE PUBLICATION pub_pm_opt FOR TABLE rel.t_plain WITH (no_such_option = 1)
+cpub.create.publish_unknown	CreatePublication	12-14 unrecognized "publish" value: "%s" | 15+ unrecognized value for publication option "%s": "%s"			CREATE PUBLICATION pub_pm_opt FOR TABLE rel.t_plain WITH (publish = 'insert, merge')
+cpub.create.publish_list	CreatePublication	12-14 invalid list syntax for "publish" option | 15+ invalid list syntax in parameter "%s"			CREATE PUBLICATION pub_pm_opt FOR TABLE rel.t_plain WITH (publish = 'insert,')
+cpub.create.publish_twice	CreatePublication	conflicting or redundant options			CREATE PUBLICATION pub_pm_opt FOR TABLE rel.t_plain WITH (publish = 'insert', publish = 'update')
+cpub.create.publish_no_value	CreatePublication	%s requires a parameter			CREATE PUBLICATION pub_pm_opt FOR TABLE rel.t_plain WITH (publish)
+cpub.create.via_root_not_boolean	CreatePublication	12 unrecognized publication parameter: "%s" | 13+ %s requires a Boolean value			CREATE PUBLICATION pub_pm_opt FOR TABLE rel.t_plain WITH (publish_via_partition_root = maybe)
+cpub.create.via_root_twice	CreatePublication	12 unrecognized publication parameter: "%s" | 13+ conflicting or redundant options			CREATE PUBLICATION pub_pm_opt FOR TABLE rel.t_plain WITH (publish_via_partition_root = true, publish_via_partition_root = false)
+cpub.create.generated_columns_invalid	CreatePublication	12-17 unrecognized publication parameter: "%s" | 18+ invalid value for publication parameter "%s": "%s"			CREATE PUBLICATION pub_pm_opt FOR TABLE rel.t_plain WITH (publish_generated_columns = 'all')
+cpub.create.generated_columns_twice	CreatePublication	conflicting or redundant options	18+		CREATE PUBLICATION pub_pm_opt FOR TABLE rel.t_plain WITH (publish_generated_columns = none, publish_generated_columns = stored)
+cpub.create.where_repeated	CreatePublication	conflicting or redundant WHERE clauses for table "%s"	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain WHERE (a > 0), rel.t_plain
+cpub.create.columns_repeated	CreatePublication	conflicting or redundant column lists for table "%s"	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain (a), rel.t_plain
+cpub.create.where_child	CreatePublication	conflicting or redundant WHERE clauses for table "%s"	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_inh_child WHERE (a > 0), rel.t_inh_parent
+cpub.create.columns_child	CreatePublication	conflicting or redundant column lists for table "%s"	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_inh_child (a), rel.t_inh_parent
+cpub.create.where_partitioned	CreatePublication	cannot use publication WHERE clause for relation "%s"	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_partitioned WHERE (a > 0)
+cpub.create.columns_schema	CreatePublication	cannot use column list for relation "%s.%s" in publication "%s"	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain (a), TABLES IN SCHEMA sch_pm_plain
+cpub.create.columns_partitioned	CreatePublication	cannot use column list for relation "%s.%s" in publication "%s"	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_partitioned (a)
+cpub.create.where_mutable	CreatePublication	invalid publication WHERE expression	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain WHERE (a > random())
+cpub.create.where_user_function	CreatePublication	invalid publication WHERE expression	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain WHERE (fn.f_plain(a) > 0)
+cpub.create.where_system_column	CreatePublication	invalid publication WHERE expression	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain WHERE (ctid IS NOT NULL)
+cpub.create.where_regrole	CreatePublication	constant of the type %s cannot be used here	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain WHERE (a > 0 AND 'owner_a'::regrole IS NOT NULL)
+cpub.create.where_alias_columns	CreatePublication	table "%s" has %d columns available but %d columns specified	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain WHERE (EXISTS (SELECT 1 FROM rel.t_plain AS x (p, q, r)))
+cpub.create.where_record_cast	CreatePublication	coerce_record_to_complex: cannot cast type %s to %s	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain WHERE ((CASE WHEN a > 0 THEN ROW(a, b) END)::rel.t_plain IS NOT NULL)
+cpub.create.where_row_too_few	CreatePublication	coerce_record_to_complex: cannot cast type %s to %s	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain WHERE (ROW(a)::rel.t_plain IS NOT NULL)
+cpub.create.where_row_column_type	CreatePublication	coerce_record_to_complex: cannot cast type %s to %s	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain WHERE (ROW(ARRAY[a], b)::rel.t_plain IS NOT NULL)
+cpub.create.where_row_too_many	CreatePublication	coerce_record_to_complex: cannot cast type %s to %s	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain WHERE (ROW(a, b, a)::rel.t_plain IS NOT NULL)
+cpub.create.columns_duplicate	CreatePublication	duplicate column "%s" in publication column list	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain (a, a)
+cpub.create.columns_virtual	CreatePublication	cannot use virtual generated column "%s" in publication column list	18+	CREATE TABLE pub.t_pm_virtual (a integer, b integer GENERATED ALWAYS AS (a) VIRTUAL)	CREATE PUBLICATION pub_pm_bad FOR TABLE pub.t_pm_virtual (a, b)
+cpub.create.temp_schema	CreatePublication	cannot add schema "%s" to publication	15+	SET search_path = pg_temp, public	CREATE PUBLICATION pub_pm_bad FOR TABLES IN SCHEMA CURRENT_SCHEMA
+cpub.create.no_current_schema	CreatePublication	no schema has been selected for CURRENT_SCHEMA	15+	SET search_path = no_such_schema	CREATE PUBLICATION pub_pm_bad FOR TABLES IN SCHEMA CURRENT_SCHEMA
+cpub.create.schema_where	CreatePublication	WHERE clause not allowed for schema	15+		CREATE PUBLICATION pub_pm_bad FOR TABLES IN SCHEMA sch_pm_plain, sch_pm_taken WHERE (a > 0)
+cpub.create.schema_columns	CreatePublication	column specification not allowed for schema	15+		CREATE PUBLICATION pub_pm_bad FOR TABLES IN SCHEMA sch_pm_plain, sch_pm_taken (a)
+cpub.create.no_object_keyword	CreatePublication	invalid publication object list	15+		CREATE PUBLICATION pub_pm_bad FOR t_plain
+cpub.create.schema_qualified	CreatePublication	invalid schema name	15+		CREATE PUBLICATION pub_pm_bad FOR TABLES IN SCHEMA sch_pm_plain, rel.t_plain
+cpub.create.table_current_schema	CreatePublication	invalid table name	15+		CREATE PUBLICATION pub_pm_bad FOR TABLE rel.t_plain, CURRENT_SCHEMA
+apub.set_options	AlterPublication	success			ALTER PUBLICATION {pub_pm_alter} SET (publish = 'insert')
+apub.set_via_root	AlterPublication	12 unrecognized publication parameter: "%s" | 13+ success			ALTER PUBLICATION pub_pm_alter SET (publish_via_partition_root = true)
+apub.set_generated_columns	AlterPublication	12-17 unrecognized publication parameter: "%s" | 18+ success			ALTER PUBLICATION pub_pm_alter SET (publish_generated_columns = stored)
+apub.add_table	AlterPublication	success			ALTER PUBLICATION {pub_pm_alter} ADD TABLE {rel.t_plain}
+apub.add_table.only	AlterPublication	success			ALTER PUBLICATION pub_pm_alter ADD TABLE ONLY rel.t_inh_parent
+apub.add_table.descendants	AlterPublication	success			ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_inh_parent *
+apub.set_table	AlterPublication	success			ALTER PUBLICATION {pub_pm_alter} SET TABLE {rel.t_plain}
+apub.set_table.same	AlterPublication	skip			ALTER PUBLICATION pub_pm_alter SET TABLE pub.t_pm_member
+apub.drop_table	AlterPublication	success			ALTER PUBLICATION {pub_pm_alter} DROP TABLE {pub.t_pm_member}
+apub.add_schema	AlterPublication	success	15+		ALTER PUBLICATION {pub_pm_alter} ADD TABLES IN SCHEMA {sch_pm_plain}
+apub.add_current_schema	AlterPublication	success	15+	SET search_path = sch_pm_plain	ALTER PUBLICATION pub_pm_alter ADD TABLES IN SCHEMA CURRENT_SCHEMA
+apub.set_schema	AlterPublication	success	15+		ALTER PUBLICATION {pub_pm_alter} SET TABLES IN SCHEMA {sch_pm_plain}
+apub.set_schema.replace	AlterPublication	success	15+	ALTER PUBLICATION pub_pm_alter ADD TABLES IN SCHEMA sch_pm_plain	ALTER PUBLICATION pub_pm_alter SET TABLES IN SCHEMA sch_pm_taken
+apub.drop_schema	AlterPublication	success	15+	ALTER PUBLICATION pub_pm_alter ADD TABLES IN SCHEMA sch_pm_plain	ALTER PUBLICATION {pub_pm_alter} DROP TABLES IN SCHEMA {sch_pm_plain}
+apub.drop_current_schema	AlterPublication	success	15+	ALTER PUBLICATION pub_pm_alter ADD TABLES IN SCHEMA sch_pm_plain; SET search_path = sch_pm_plain	ALTER PUBLICATION pub_pm_alter DROP TABLES IN SCHEMA CURRENT_SCHEMA
+apub.add_table.where	AlterPublication	success	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_plain WHERE ({expr:a > 0})
+apub.add_table.columns	AlterPublication	success	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_plain ({rel.t_plain.a}, b)
+apub.set_table.where	AlterPublication	success	15+		ALTER PUBLICATION pub_pm_alter SET TABLE pub.t_pm_member WHERE (a > 0)
+apub.set_table.columns	AlterPublication	success	15+		ALTER PUBLICATION pub_pm_alter SET TABLE pub.t_pm_member (a)
+apub.set_table_and_schema	AlterPublication	success	15+		ALTER PUBLICATION pub_pm_alter SET TABLE rel.t_plain, TABLES IN SCHEMA sch_pm_plain
+apub.add_table.unqualified	AlterPublication	success	15+	SET search_path = rel	ALTER PUBLICATION pub_pm_alter ADD TABLE t_plain, t_inh_child (a)
+apub.all_tables.add_table	AlterPublication	publication "%s" is defined as FOR ALL TABLES		CREATE PUBLICATION pub_pm_all_tables FOR ALL TABLES	ALTER PUBLICATION pub_pm_all_tables ADD TABLE rel.t_plain
+apub.all_tables.drop_table	AlterPublication	publication "%s" is defined as FOR ALL TABLES		CREATE PUBLICATION pub_pm_all_tables FOR ALL TABLES	ALTER PUBLICATION pub_pm_all_tables DROP TABLE rel.t_plain
+apub.all_tables.add_schema	AlterPublication	publication "%s" is defined as FOR ALL TABLES	15+	CREATE PUBLICATION pub_pm_all_tables FOR ALL TABLES	ALTER PUBLICATION pub_pm_all_tables ADD TABLES IN SCHEMA sch_pm_plain
+apub.add_table.member	AlterPublication	relation "%s" is already member of publication "%s"			ALTER PUBLICATION pub_pm_alter ADD TABLE pub.t_pm_member
+apub.add_table.temp	AlterPublication	12-14 table "%s" cannot be replicated | 15+ cannot add relation "%s" to publication		CREATE TEMP TABLE t_pm_temp (a integer)	ALTER PUBLICATION pub_pm_alter ADD TABLE pg_temp.t_pm_temp
+apub.add_table.unlogged	AlterPublication	12-14 table "%s" cannot be replicated | 15+ cannot add relation "%s" to publication			ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_unlogged
+apub.add_schema.member	AlterPublication	schema "%s" is already member of publication "%s"	15+	ALTER PUBLICATION pub_pm_alter ADD TABLES IN SCHEMA sch_pm_plain	ALTER PUBLICATION pub_pm_alter ADD TABLES IN SCHEMA sch_pm_plain
+apub.add_schema.temp	AlterPublication	cannot add schema "%s" to publication	15+	SET search_path = pg_temp, public	ALTER PUBLICATION pub_pm_alter ADD TABLES IN SCHEMA CURRENT_SCHEMA
+apub.add_schema.no_current_schema	AlterPublication	no schema has been selected for CURRENT_SCHEMA	15+	SET search_path = no_such_schema	ALTER PUBLICATION pub_pm_alter ADD TABLES IN SCHEMA CURRENT_SCHEMA
+apub.add_schema.column_list	AlterPublication	cannot add schema to publication "%s"	15+	ALTER PUBLICATION pub_pm_alter SET TABLE pub.t_pm_member (a)	ALTER PUBLICATION pub_pm_alter ADD TABLES IN SCHEMA sch_pm_plain
+apub.drop_table.not_member	AlterPublication	relation "%s" is not part of the publication			ALTER PUBLICATION pub_pm_alter DROP TABLE rel.t_plain
+apub.drop_table.where	AlterPublication	cannot use a WHERE clause when removing a table from a publication	15+		ALTER PUBLICATION pub_pm_alter DROP TABLE pub.t_pm_member WHERE (a > 0)
+apub.drop_table.columns	AlterPublication	column list must not be specified in ALTER PUBLICATION ... DROP	15+		ALTER PUBLICATION pub_pm_alter DROP TABLE pub.t_pm_member (a)
+apub.drop_schema.not_member	AlterPublication	tables from schema "%s" are not part of the publication	15+		ALTER PUBLICATION pub_pm_alter DROP TABLES IN SCHEMA sch_pm_plain
+apub.add_table.where_repeated	AlterPublication	conflicting or redundant WHERE clauses for table "%s"	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_plain WHERE (a > 0), rel.t_plain
+apub.add_table.columns_repeated	AlterPublication	conflicting or redundant column lists for table "%s"	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_plain (a), rel.t_plain
+apub.add_table.where_child	AlterPublication	conflicting or redundant WHERE clauses for table "%s"	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_inh_child WHERE (a > 0), rel.t_inh_parent
+apub.add_table.columns_child	AlterPublication	conflicting or redundant column lists for table "%s"	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_inh_child (a), rel.t_inh_parent
+apub.add_table.where_partitioned	AlterPublication	cannot use publication WHERE clause for relation "%s"	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_partitioned WHERE (a > 0)
+apub.add_table.columns_schema	AlterPublication	cannot use column list for relation "%s.%s" in publication "%s"	15+	ALTER PUBLICATION pub_pm_alter ADD TABLES IN SCHEMA sch_pm_plain	ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_plain (a)
+apub.add_table.columns_partitioned	AlterPublication	cannot use column list for relation "%s.%s" in publication "%s"	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_partitioned (a)
+apub.add_table.where_mutable	AlterPublication	invalid publication WHERE expression	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_plain WHERE (a > random())
+apub.add_table.where_regrole	AlterPublication	constant of the type %s cannot be used here	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_plain WHERE (a > 0 AND 'owner_a'::regrole IS NOT NULL)
+apub.add_table.where_alias_columns	AlterPublication	table "%s" has %d columns available but %d columns specified	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_plain WHERE (EXISTS (SELECT 1 FROM rel.t_plain AS x (p, q, r)))
+apub.add_table.where_record_cast	AlterPublication	coerce_record_to_complex: cannot cast type %s to %s	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_plain WHERE ((CASE WHEN a > 0 THEN ROW(a, b) END)::rel.t_plain IS NOT NULL)
+apub.add_table.where_row_too_few	AlterPublication	coerce_record_to_complex: cannot cast type %s to %s	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_plain WHERE (ROW(a)::rel.t_plain IS NOT NULL)
+apub.add_table.where_row_column_type	AlterPublication	coerce_record_to_complex: cannot cast type %s to %s	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_plain WHERE (ROW(ARRAY[a], b)::rel.t_plain IS NOT NULL)
+apub.add_table.where_row_too_many	AlterPublication	coerce_record_to_complex: cannot cast type %s to %s	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_plain WHERE (ROW(a, b, a)::rel.t_plain IS NOT NULL)
+apub.add_table.columns_duplicate	AlterPublication	duplicate column "%s" in publication column list	15+		ALTER PUBLICATION pub_pm_alter ADD TABLE rel.t_plain (a, a)
+apub.add_table.columns_generated	AlterPublication	15-17 cannot use generated column "%s" in publication column list | 18+ success	15+	CREATE TABLE pub.t_pm_generated (a integer, b integer GENERATED ALWAYS AS (a) STORED)	ALTER PUBLICATION pub_pm_alter ADD TABLE pub.t_pm_generated (a, b)
+apub.add_table.columns_virtual	AlterPublication	cannot use virtual generated column "%s" in publication column list	18+	CREATE TABLE pub.t_pm_virtual (a integer, b integer GENERATED ALWAYS AS (a) VIRTUAL)	ALTER PUBLICATION pub_pm_alter ADD TABLE pub.t_pm_virtual (a, b)
+apub.set_table.columns_duplicate	AlterPublication	duplicate column "%s" in publication column list	15+		ALTER PUBLICATION pub_pm_alter SET TABLE pub.t_pm_member (a, a)
+apub.set_via_root.where	AlterPublication	cannot set parameter "%s" to false for publication "%s"	15+	CREATE PUBLICATION pub_pm_via_root FOR TABLE rel.t_partitioned WHERE (a > 0) WITH (publish_via_partition_root = true)	ALTER PUBLICATION pub_pm_via_root SET (publish_via_partition_root = false)
+apub.set_via_root.columns	AlterPublication	cannot set parameter "%s" to false for publication "%s"	15+	CREATE PUBLICATION pub_pm_via_root FOR TABLE rel.t_partitioned (a, k) WITH (publish_via_partition_root = true)	ALTER PUBLICATION pub_pm_via_root SET (publish_via_partition_root = false)
+apub.set_options.unknown	AlterPublication	unrecognized publication parameter: "%s"			ALTER PUBLICATION pub_pm_alter SET (no_such_option = 1)
+apub.set_options.publish_unknown	AlterPublication	12-14 unrecognized "publish" value: "%s" | 15+ unrecognized value for publication option "%s": "%s"			ALTER PUBLICATION pub_pm_alter SET (publish = 'insert, merge')
+apub.set_options.publish_list	AlterPublication	12-14 invalid list syntax for "publish" option | 15+ invalid list syntax in parameter "%s"			ALTER PUBLICATION pub_pm_alter SET (publish = 'insert,')
+apub.set_options.publish_twice	AlterPublication	conflicting or redundant options			ALTER PUBLICATION pub_pm_alter SET (publish = 'insert', publish = 'update')
+apub.set_options.publish_no_value	AlterPublication	%s requires a parameter			ALTER PUBLICATION pub_pm_alter SET (publish)
+apub.set_options.via_root_not_boolean	AlterPublication	12 unrecognized publication parameter: "%s" | 13+ %s requires a Boolean value			ALTER PUBLICATION pub_pm_alter SET (publish_via_partition_root = maybe)
+apub.set_options.via_root_twice	AlterPublication	12 unrecognized publication parameter: "%s" | 13+ conflicting or redundant options			ALTER PUBLICATION pub_pm_alter SET (publish_via_partition_root = true, publish_via_partition_root = false)
+apub.set_options.generated_columns_invalid	AlterPublication	12-17 unrecognized publication parameter: "%s" | 18+ invalid value for publication parameter "%s": "%s"			ALTER PUBLICATION pub_pm_alter SET (publish_generated_columns = 'all')
+apub.set_options.generated_columns_twice	AlterPublication	conflicting or redundant options	18+		ALTER PUBLICATION pub_pm_alter SET (publish_generated_columns = none, publish_generated_columns = stored)
+csch.create	CreateSchema	success			CREATE SCHEMA [IF NOT EXISTS] {new.schema:sch_pm_new}
+csch.create.authorization	CreateSchema	success			CREATE SCHEMA [IF NOT EXISTS] {new.schema:sch_pm_owned} AUTHORIZATION owner_a
+csch.create.authorization_only	CreateSchema	success			CREATE SCHEMA AUTHORIZATION owner_b
+csch.create.if_not_exists_authorization_only	CreateSchema	success			CREATE SCHEMA IF NOT EXISTS AUTHORIZATION owner_b
+csch.create.current_user	CreateSchema	success			CREATE SCHEMA sch_pm_current_user AUTHORIZATION CURRENT_USER
+csch.create.session_user	CreateSchema	success			CREATE SCHEMA sch_pm_session_user AUTHORIZATION SESSION_USER
+csch.create.current_role	CreateSchema	success	14+		CREATE SCHEMA sch_pm_current_role AUTHORIZATION CURRENT_ROLE
+csch.create.elements	CreateSchema	success			CREATE SCHEMA sch_pm_elements CREATE TABLE t_pm_element (a integer, b text) CREATE VIEW v_pm_element AS SELECT a FROM t_pm_element CREATE INDEX i_pm_element ON t_pm_element (a) CREATE SEQUENCE seq_pm_element CREATE TRIGGER trg_pm_element BEFORE INSERT ON t_pm_element FOR EACH ROW EXECUTE FUNCTION fn.f_trigger() GRANT SELECT ON t_pm_element TO owner_a
+csch.create.element_qualified	CreateSchema	success			CREATE SCHEMA sch_pm_qualified CREATE TABLE sch_pm_qualified.t_pm_qualified (a integer)
+csch.create.elements_owned	CreateSchema	success			CREATE SCHEMA sch_pm_elements_owned AUTHORIZATION owner_a CREATE TABLE t_pm_owned (a integer) CREATE SEQUENCE seq_pm_owned
+csch.create.reserved	CreateSchema	unacceptable schema name "%s"			CREATE SCHEMA pg_pm_reserved
+csch.create.reserved_role	CreateSchema	unacceptable schema name "%s"			CREATE SCHEMA AUTHORIZATION pg_monitor
+csch.create.missing_role	CreateSchema	role "%s" does not exist			CREATE SCHEMA sch_pm_no_role AUTHORIZATION no_such_role
+csch.create.public_role	CreateSchema	role "%s" does not exist			CREATE SCHEMA sch_pm_public_role AUTHORIZATION public
+csch.create.element_other_schema	CreateSchema	CREATE specifies a schema (%s) different from the one being created (%s)			CREATE SCHEMA sch_pm_other CREATE TABLE rel.t_pm_other (a integer)
+csch.create.element_missing_schema	CreateSchema	schema "%s" does not exist			CREATE SCHEMA sch_pm_reference CREATE TABLE t_pm_reference (a no_such_schema.no_such_type)
+csch.create.if_not_exists_elements	CreateSchema	CREATE SCHEMA IF NOT EXISTS cannot include schema elements			CREATE SCHEMA IF NOT EXISTS sch_pm_if_not_exists CREATE TABLE t_pm_if_not_exists (a integer)
+csch.create.if_not_exists_authorization_elements	CreateSchema	CREATE SCHEMA IF NOT EXISTS cannot include schema elements			CREATE SCHEMA IF NOT EXISTS sch_pm_if_not_exists AUTHORIZATION owner_a CREATE TABLE t_pm_if_not_exists (a integer)
+ccast.create	CreateCast	success			CREATE CAST ({type:pub.b_pm_cast} AS {type:integer}) WITH FUNCTION {pub.f_pm_cast:sig}
+ccast.create.assignment	CreateCast	success			CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast(pub.b_pm_cast) AS ASSIGNMENT
+ccast.create.implicit	CreateCast	success			CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast(pub.b_pm_cast) AS IMPLICIT
+ccast.create.inout	CreateCast	success			CREATE CAST ({type:pub.b_pm_cast} AS {type:integer}) WITH INOUT
+ccast.create.binary	CreateCast	success			CREATE CAST ({type:pub.b_pm_cast} AS {type:integer}) WITHOUT FUNCTION
+ccast.create.unspecified	CreateCast	success			CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast
+ccast.create.two_arguments	CreateCast	success		CREATE FUNCTION pub.f_pm_cast_two(pub.b_pm_cast, integer) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT 1'	CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast_two(pub.b_pm_cast, integer)
+ccast.create.length	CreateCast	success		CREATE FUNCTION pub.f_pm_cast_length(pub.b_pm_cast, integer, boolean) RETURNS pub.b_pm_cast LANGUAGE sql IMMUTABLE AS 'SELECT $1'	CREATE CAST (pub.b_pm_cast AS pub.b_pm_cast) WITH FUNCTION pub.f_pm_cast_length(pub.b_pm_cast, integer, boolean)
+ccast.create.domain_source	CreateCast	success			CREATE CAST (ty.d_int AS pub.b_pm_cast) WITH INOUT
+ccast.create.domain_target	CreateCast	success			CREATE CAST (pub.b_pm_cast AS ty.d_int) WITH INOUT
+ccast.create.type_reference	CreateCast	success		CREATE FUNCTION pub.f_pm_cast_back(integer) RETURNS pub.b_pm_cast LANGUAGE sql IMMUTABLE AS 'SELECT NULL::pub.b_pm_cast'	CREATE CAST (integer AS pub.b_pm_cast) WITH FUNCTION pub.f_pm_cast_back(rel.t_plain.a%TYPE)
+ccast.create.binary_range	CreateCast	12-16 success | 17+ range data types are not binary-compatible			CREATE CAST (int4range AS text) WITHOUT FUNCTION
+ccast.create.exists	CreateCast	cast from type %s to type %s already exists			CREATE CAST (pub.b_pm_cast AS text) WITH INOUT
+ccast.create.same_type	CreateCast	source data type and target data type are the same			CREATE CAST (pub.b_pm_cast AS pub.b_pm_cast) WITH INOUT
+ccast.create.same_type_function	CreateCast	source data type and target data type are the same		CREATE FUNCTION pub.f_pm_cast_self(pub.b_pm_cast) RETURNS pub.b_pm_cast LANGUAGE sql IMMUTABLE AS 'SELECT $1'	CREATE CAST (pub.b_pm_cast AS pub.b_pm_cast) WITH FUNCTION pub.f_pm_cast_self(pub.b_pm_cast)
+ccast.create.four_arguments	CreateCast	cast function must take one to three arguments		CREATE FUNCTION pub.f_pm_cast_four(pub.b_pm_cast, integer, boolean, integer) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT 1'	CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast_four(pub.b_pm_cast, integer, boolean, integer)
+ccast.create.second_argument	CreateCast	second argument of cast function must be type %s		CREATE FUNCTION pub.f_pm_cast_text(pub.b_pm_cast, text) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT 1'	CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast_text(pub.b_pm_cast, text)
+ccast.create.third_argument	CreateCast	third argument of cast function must be type %s		CREATE FUNCTION pub.f_pm_cast_third(pub.b_pm_cast, integer, text) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT 1'	CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast_third(pub.b_pm_cast, integer, text)
+ccast.create.argument_type	CreateCast	argument of cast function must match or be binary-coercible from source data type			CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION fn.f_plain(integer)
+ccast.create.return_type	CreateCast	return data type of cast function must match or be binary-coercible to target data type			CREATE CAST (pub.b_pm_cast AS numeric) WITH FUNCTION pub.f_pm_cast(pub.b_pm_cast)
+ccast.create.window	CreateCast	cast function must be a normal function		CREATE FUNCTION pub.w_pm_cast(pub.b_pm_cast) RETURNS integer LANGUAGE internal WINDOW IMMUTABLE AS 'window_row_number'	CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.w_pm_cast(pub.b_pm_cast)
+ccast.create.aggregate	CreateCast	cast function must be a normal function		CREATE FUNCTION pub.f_pm_cast_step(integer, pub.b_pm_cast) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT 1'; CREATE AGGREGATE pub.agg_pm_cast(pub.b_pm_cast) (SFUNC = pub.f_pm_cast_step, STYPE = integer)	CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.agg_pm_cast(pub.b_pm_cast)
+ccast.create.procedure	CreateCast	%s is not a function		CREATE PROCEDURE pub.p_pm_cast(pub.b_pm_cast) LANGUAGE sql AS 'SELECT 1'	CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.p_pm_cast(pub.b_pm_cast)
+ccast.create.set_returning	CreateCast	cast function must not return a set		CREATE FUNCTION pub.f_pm_cast_set(pub.b_pm_cast) RETURNS SETOF integer LANGUAGE sql IMMUTABLE AS 'SELECT 1'	CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast_set(pub.b_pm_cast)
+ccast.create.binary_layout	CreateCast	source and target data types are not physically compatible			CREATE CAST (pub.b_pm_cast AS numeric) WITHOUT FUNCTION
+ccast.create.binary_composite	CreateCast	composite data types are not binary-compatible		CREATE TYPE pub.ty_pm_cast_a AS (a integer); CREATE TYPE pub.ty_pm_cast_b AS (a integer)	CREATE CAST (pub.ty_pm_cast_a AS pub.ty_pm_cast_b) WITHOUT FUNCTION
+ccast.create.binary_array	CreateCast	array data types are not binary-compatible			CREATE CAST (integer[] AS text) WITHOUT FUNCTION
+ccast.create.binary_enum	CreateCast	enum data types are not binary-compatible			CREATE CAST (ty.e_plain AS integer) WITHOUT FUNCTION
+ccast.create.binary_domain	CreateCast	domain data types must not be marked binary-compatible			CREATE CAST (ty.d_int AS pub.b_pm_cast) WITHOUT FUNCTION
+ccast.create.unspecified_missing	CreateCast	could not find a function named "%s"			CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_no_such
+ccast.create.unspecified_ambiguous	CreateCast	function name "%s" is not unique		CREATE FUNCTION pub.f_pm_cast(pub.b_pm_cast, integer) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT 1'	CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast
+ccast.create.too_many_arguments	CreateCast	functions cannot have more than %d arguments			CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer)
+ccast.create.type_missing_schema	CreateCast	schema "%s" does not exist			CREATE CAST (no_such_schema.b_pm_cast AS integer) WITH INOUT
+ccast.create.type_cross_database	CreateCast	cross-database references are not implemented: %s			CREATE CAST (ddl_other_db.pub.b_pm_cast AS integer) WITH INOUT
+ccast.create.type_dotted	CreateCast	improper qualified name (too many dotted names): %s			CREATE CAST (a.b.c.d AS integer) WITH INOUT
+ccast.create.reference_long	CreateCast	improper %%TYPE reference (too many dotted names): %s			CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast(a.b.c.d.e%TYPE)
+ccast.create.reference_column	CreateCast	column "%s" of relation "%s" does not exist			CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast(rel.t_plain.no_such%TYPE)
+ccast.create.reference_relation	CreateCast	relation "%s" does not exist			CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast(no_such.a%TYPE)
+ccast.create.reference_qualified_relation	CreateCast	relation "%s.%s" does not exist			CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast(rel.no_such.a%TYPE)
+ccast.create.reference_cross_database	CreateCast	cross-database references are not implemented: "%s.%s.%s"			CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast(ddl_other_db.rel.t_plain.a%TYPE)
+ccast.create.typmod	CreateCast	type modifier is not allowed for type "%s"			CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast(pub.b_pm_cast(1))
+ccast.create.typmod_shell	CreateCast	type modifier cannot be specified for shell type "%s"			CREATE CAST (ty.ty_shell(1) AS integer) WITH INOUT
+ccast.create.typmod_expression	CreateCast	type modifiers must be simple constants or identifiers			CREATE CAST (numeric(1 + 1) AS integer) WITH INOUT
+ccast.create.argument_type_missing	CreateCast	type "%s" does not exist			CREATE CAST (pub.b_pm_cast AS integer) WITH FUNCTION pub.f_pm_cast(no_such_type)
+ctrf.create	CreateTransform	success			CREATE [OR REPLACE] TRANSFORM FOR {type:pub.b_pm_trf} LANGUAGE {lang_pm_plain} (FROM SQL WITH FUNCTION {pub.f_pm_from_sql}, TO SQL WITH FUNCTION {pub.f_pm_to_sql})
+ctrf.create.from_only	CreateTransform	success			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(internal))
+ctrf.create.to_only	CreateTransform	success			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (TO SQL WITH FUNCTION pub.f_pm_to_sql(internal))
+ctrf.create.to_from	CreateTransform	success			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (TO SQL WITH FUNCTION pub.f_pm_to_sql(internal), FROM SQL WITH FUNCTION pub.f_pm_from_sql(internal))
+ctrf.create.signature	CreateTransform	success			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(internal), TO SQL WITH FUNCTION pub.f_pm_to_sql(internal))
+ctrf.create.function_missing	CreateTransform	function %s does not exist			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_no_such(internal))
+ctrf.create.replace	CreateTransform	success			CREATE OR REPLACE TRANSFORM FOR pub.b_pm_trf LANGUAGE lang_pm_taken (FROM SQL WITH FUNCTION pub.f_pm_from_sql(internal))
+ctrf.create.exists	CreateTransform	transform for type %s language "%s" already exists			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE lang_pm_taken (FROM SQL WITH FUNCTION pub.f_pm_from_sql(internal))
+ctrf.create.from_return	CreateTransform	return data type of FROM SQL function must be %s			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_to_sql(internal))
+ctrf.create.to_return	CreateTransform	return data type of TO SQL function must be the transform data type			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (TO SQL WITH FUNCTION pub.f_pm_from_sql(internal))
+ctrf.create.volatile	CreateTransform	transform function must not be volatile		CREATE FUNCTION pub.f_pm_trf_volatile(internal) RETURNS internal LANGUAGE internal VOLATILE STRICT AS 'prsd_lextype'	CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_trf_volatile(internal))
+ctrf.create.window	CreateTransform	transform function must be a normal function		CREATE FUNCTION pub.w_pm_trf(internal) RETURNS pub.b_pm_trf LANGUAGE internal WINDOW IMMUTABLE AS 'window_row_number'	CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (TO SQL WITH FUNCTION pub.w_pm_trf(internal))
+ctrf.create.set_returning	CreateTransform	transform function must not return a set		CREATE FUNCTION pub.f_pm_trf_set(internal) RETURNS SETOF pub.b_pm_trf LANGUAGE internal IMMUTABLE STRICT AS 'int4recv'	CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (TO SQL WITH FUNCTION pub.f_pm_trf_set(internal))
+ctrf.create.two_arguments	CreateTransform	transform function must take one argument		CREATE FUNCTION pub.f_pm_trf_two(internal, internal) RETURNS internal LANGUAGE internal IMMUTABLE STRICT AS 'prsd_lextype'	CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_trf_two(internal, internal))
+ctrf.create.argument_type	CreateTransform	first argument of transform function must be type %s		CREATE FUNCTION pub.f_pm_trf_int(integer) RETURNS pub.b_pm_trf LANGUAGE internal IMMUTABLE STRICT AS 'int4recv'	CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (TO SQL WITH FUNCTION pub.f_pm_trf_int(integer))
+ctrf.create.procedure	CreateTransform	%s is not a function		CREATE PROCEDURE pub.p_pm_trf(internal) LANGUAGE internal AS 'prsd_lextype'	CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.p_pm_trf(internal))
+ctrf.create.unspecified_missing	CreateTransform	could not find a function named "%s"			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_no_such)
+ctrf.create.unspecified_ambiguous	CreateTransform	function name "%s" is not unique		CREATE FUNCTION pub.f_pm_from_sql(internal, internal) RETURNS internal LANGUAGE internal IMMUTABLE STRICT AS 'prsd_lextype'	CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql)
+ctrf.create.too_many_arguments	CreateTransform	functions cannot have more than %d arguments			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer))
+ctrf.create.type_missing_schema	CreateTransform	schema "%s" does not exist			CREATE TRANSFORM FOR no_such_schema.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(internal))
+ctrf.create.type_cross_database	CreateTransform	cross-database references are not implemented: %s			CREATE TRANSFORM FOR ddl_other_db.pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(internal))
+ctrf.create.type_dotted	CreateTransform	improper qualified name (too many dotted names): %s			CREATE TRANSFORM FOR a.b.c.d LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(internal))
+ctrf.create.reference_long	CreateTransform	improper %%TYPE reference (too many dotted names): %s			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(a.b.c.d.e%TYPE))
+ctrf.create.reference_column	CreateTransform	column "%s" of relation "%s" does not exist			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(rel.t_plain.no_such%TYPE))
+ctrf.create.reference_relation	CreateTransform	relation "%s" does not exist			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(no_such.a%TYPE))
+ctrf.create.reference_qualified_relation	CreateTransform	relation "%s.%s" does not exist			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(rel.no_such.a%TYPE))
+ctrf.create.reference_cross_database	CreateTransform	cross-database references are not implemented: "%s.%s.%s"			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(ddl_other_db.rel.t_plain.a%TYPE))
+ctrf.create.typmod	CreateTransform	type modifier is not allowed for type "%s"			CREATE TRANSFORM FOR pub.b_pm_trf(1) LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(internal))
+ctrf.create.typmod_shell	CreateTransform	type modifier cannot be specified for shell type "%s"			CREATE TRANSFORM FOR ty.ty_shell(1) LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(internal))
+ctrf.create.typmod_expression	CreateTransform	type modifiers must be simple constants or identifiers			CREATE TRANSFORM FOR numeric(1 + 1) LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(internal))
+ctrf.create.argument_type_missing	CreateTransform	type "%s" does not exist			CREATE TRANSFORM FOR pub.b_pm_trf LANGUAGE plpgsql (FROM SQL WITH FUNCTION pub.f_pm_from_sql(no_such_type))
+cplang.create	CreatePLang	success			CREATE [OR REPLACE] LANGUAGE {new.language:lang_pm_new} HANDLER {pub.f_pm_handler}
+cplang.create.full	CreatePLang	success			CREATE TRUSTED PROCEDURAL LANGUAGE lang_pm_full HANDLER pub.f_pm_handler INLINE {pub.f_pm_inline} VALIDATOR {pub.f_pm_validator}
+cplang.create.no_validator	CreatePLang	success			CREATE PROCEDURAL LANGUAGE lang_pm_no_validator HANDLER pub.f_pm_handler NO VALIDATOR
+cplang.create.replace	CreatePLang	success			CREATE OR REPLACE LANGUAGE lang_pm_taken HANDLER pub.f_pm_handler VALIDATOR pub.f_pm_validator
+cplang.create.handler_type	CreatePLang	function %s must return type %s			CREATE LANGUAGE lang_pm_bad HANDLER now
+cplang.create.dotted	CreatePLang	improper qualified name (too many dotted names): %s			CREATE LANGUAGE lang_pm_bad HANDLER a.b.c.d
+cplang.create.plpgsql	CreatePLang	language "%s" already exists			CREATE LANGUAGE plpgsql HANDLER pub.f_pm_handler
+cplang.create.template_handler	CreatePLang	12 function %s must return type %s | 13+ success		CREATE FUNCTION pg_catalog.plperl_call_handler() RETURNS integer LANGUAGE sql AS 'SELECT 1'	CREATE LANGUAGE plperl HANDLER pub.f_pm_handler
+cplang.create.unsupported	CreatePLang	unsupported language "%s"	12		CREATE LANGUAGE lang_pm_no_handler

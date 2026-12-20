@@ -1,0 +1,2310 @@
+# expressions: what each release did with each case. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== ex.add_column_compat_no_common_type
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT fn.f_ex_compat_cast('x'::text)
+result: ERROR 42804
+site: select_common_type_from_oids (parse_coerce.c)
+message: argument types text and integer cannot be matched
+changes: none
+
+== ex.add_constraint_compat_no_common_type
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD CONSTRAINT c_ex_compat CHECK (fn.f_ex_compat_cast('x'::text) > 0)
+result: ERROR 42804
+site: select_common_type_from_oids (parse_coerce.c)
+message: argument types text and integer cannot be matched
+changes: none
+
+== ex.agg_distinct_unsortable
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c bigint DEFAULT (count(DISTINCT '1'::xid))
+result: ERROR 42883
+site: transformAggregateCall (parse_agg.c)
+message: could not identify an ordering operator for type xid
+detail: Aggregates with DISTINCT must be able to sort their inputs.
+changes: none
+
+== ex.agg_hypothetical_arguments
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c bigint DEFAULT (rank(1, 2) WITHIN GROUP (ORDER BY 1))
+result: ERROR 42883
+site: ParseFuncOrColumn#3 (parse_func.c)
+message: function rank(integer, integer, integer) does not exist
+hint: To use the hypothetical-set aggregate rank, the number of hypothetical direct arguments (here 2) must match the number of ordering columns (here 1).
+changes: none
+
+== ex.agg_named_arguments
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.agg_ex_named(x => 1))
+result: ERROR 0A000
+site: ParseFuncOrColumn (parse_func.c)
+message: aggregates cannot use named arguments
+changes: none
+
+== ex.agg_not_ordered_set
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c bigint DEFAULT (sum() WITHIN GROUP (ORDER BY 1))
+result: ERROR 42809
+site: ParseFuncOrColumn (parse_func.c)
+message: sum is not an ordered-set aggregate, so it cannot have WITHIN GROUP
+changes: none
+
+== ex.agg_ordered_set_direct_arguments
+-- 12 13
+   ALTER TABLE rel.t_plain ADD COLUMN c float8 DEFAULT (percentile_cont() WITHIN GROUP (ORDER BY 0.5, 1))
+result: ERROR 42883
+site: ParseFuncOrColumn#1 (parse_func.c)
+message: function percentile_cont(numeric, integer) does not exist
+hint: There is an ordered-set aggregate percentile_cont, but it requires 1 direct arguments, not 0.
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c float8 DEFAULT (percentile_cont() WITHIN GROUP (ORDER BY 0.5, 1))
+result: ERROR 42883
+site: ParseFuncOrColumn#1 (parse_func.c)
+message: function percentile_cont(numeric, integer) does not exist
+hint: There is an ordered-set aggregate percentile_cont, but it requires 1 direct argument, not 0.
+changes: none
+
+== ex.agg_ordered_set_over
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c float8 DEFAULT (percentile_cont(0.5) WITHIN GROUP (ORDER BY 1) OVER ())
+result: ERROR 0A000
+site: ParseFuncOrColumn (parse_func.c)
+message: OVER is not supported for ordered-set aggregate percentile_cont
+changes: none
+
+== ex.agg_ordered_set_variadic_direct
+-- 12 13
+   ALTER TABLE rel.t_plain ADD COLUMN c float8 DEFAULT (fn.agg_ex_os(0.5, 1) WITHIN GROUP (ORDER BY 1))
+result: ERROR 42883
+site: ParseFuncOrColumn#2 (parse_func.c)
+message: function fn.agg_ex_os(numeric, integer, integer) does not exist
+hint: There is an ordered-set aggregate fn.agg_ex_os, but it requires 1 direct arguments, not 2.
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c float8 DEFAULT (fn.agg_ex_os(0.5, 1) WITHIN GROUP (ORDER BY 1))
+result: ERROR 42883
+site: ParseFuncOrColumn#2 (parse_func.c)
+message: function fn.agg_ex_os(numeric, integer, integer) does not exist
+hint: There is an ordered-set aggregate fn.agg_ex_os, but it requires 1 direct argument, not 2.
+changes: none
+
+== ex.agg_ordered_set_variadic_shared
+-- 12 13
+   ALTER TABLE rel.t_plain ADD COLUMN c float8 DEFAULT (fn.agg_ex_osv() WITHIN GROUP (ORDER BY 1))
+result: ERROR 42883
+site: ParseFuncOrColumn#4 (parse_func.c)
+message: function fn.agg_ex_osv(integer) does not exist
+hint: There is an ordered-set aggregate fn.agg_ex_osv, but it requires at least 1 direct arguments.
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c float8 DEFAULT (fn.agg_ex_osv() WITHIN GROUP (ORDER BY 1))
+result: ERROR 42883
+site: ParseFuncOrColumn#4 (parse_func.c)
+message: function fn.agg_ex_osv(integer) does not exist
+hint: There is an ordered-set aggregate fn.agg_ex_osv, but it requires at least 1 direct argument.
+changes: none
+
+== ex.agg_ordered_set_without_within_group
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c float8 DEFAULT (percentile_cont(0.5, 1))
+result: ERROR 42809
+site: ParseFuncOrColumn (parse_func.c)
+message: WITHIN GROUP is required for ordered-set aggregate percentile_cont
+changes: none
+
+== ex.agg_star_required
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c bigint DEFAULT (count())
+result: ERROR 42809
+site: ParseFuncOrColumn#1 (parse_func.c)
+message: count(*) must be used to call a parameterless aggregate function
+changes: none
+
+== ex.agg_too_many_arguments
+-- 12 13
+   ALTER TABLE rel.t_plain ADD COLUMN c bigint DEFAULT (rank(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1) WITHIN GROUP (ORDER BY 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1))
+result: ERROR 42803
+site: check_agglevels_and_constraints (parse_agg.c)
+message: aggregate functions are not allowed in DEFAULT expressions
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c bigint DEFAULT (rank(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1) WITHIN GROUP (ORDER BY 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1))
+result: ERROR 54023
+site: ParseFuncOrColumn#1 (parse_func.c)
+message: aggregates cannot have more than 99 arguments
+changes: none
+
+== ex.aggregate_default
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c bigint DEFAULT (sum(1))
+result: ERROR 42803
+site: check_agglevels_and_constraints (parse_agg.c)
+message: aggregate functions are not allowed in DEFAULT expressions
+changes: none
+
+== ex.alter_column_type_compat_no_common_type
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ALTER COLUMN a TYPE bigint USING fn.f_ex_compat_cast('x'::text)
+result: ERROR 42804
+site: select_common_type_from_oids (parse_coerce.c)
+message: argument types text and integer cannot be matched
+changes: none
+
+== ex.any_no_array_type
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT ('{}'::jsonb ?| ANY ('{"a"}'))
+result: ERROR 42704
+site: make_scalar_array_op (parse_oper.c)
+message: could not find array type for data type text[]
+changes: none
+
+== ex.any_not_array
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT (1 = ANY (1))
+result: ERROR 42809
+site: make_scalar_array_op (parse_oper.c)
+message: op ANY/ALL (array) requires array on right side
+changes: none
+
+== ex.any_not_boolean
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT (1 + ANY (ARRAY[1]))
+result: ERROR 42809
+site: make_scalar_array_op (parse_oper.c)
+message: op ANY/ALL (array) requires operator to yield boolean
+changes: none
+
+== ex.any_returns_set
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT (1::ty.d_ex_eq_srf OPERATOR(fn.=) ANY (ARRAY[1::ty.d_ex_eq_srf]))
+result: ERROR 42809
+site: make_scalar_array_op (parse_oper.c)
+message: op ANY/ALL (array) requires operator not to return a set
+changes: none
+
+== ex.any_shell
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT (1 OPERATOR(fn.>~<) ANY (ARRAY[1]))
+result: ERROR 42883
+site: make_scalar_array_op (parse_oper.c)
+message: operator is only a shell: integer fn.>~< integer
+changes: none
+
+== ex.array_cast
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c point[] DEFAULT (ARRAY[1]::point[])
+result: ERROR 42846
+site: transformArrayExpr (parse_expr.c)
+message: cannot cast type integer to point
+changes: none
+
+== ex.array_common_type
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer[] DEFAULT (ARRAY[1, 'x'::text])
+result: ERROR 42804
+site: select_common_type (parse_coerce.c)
+message: ARRAY types integer and text cannot be matched
+changes: none
+
+== ex.array_empty
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer[] DEFAULT (ARRAY[])
+result: ERROR 42P18
+site: transformArrayExpr (parse_expr.c)
+message: cannot determine type of empty array
+hint: Explicitly cast to the desired type, for example ARRAY[]::integer[].
+changes: none
+
+== ex.array_no_array_type
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (ARRAY[pg_sleep(0)])
+result: ERROR 42704
+site: transformArrayExpr (parse_expr.c)
+message: could not find array type for data type void
+changes: none
+
+== ex.array_no_element_type
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (ARRAY['1'::ty.ty_ex_cat_a, ARRAY[1]])
+result: ERROR 42704
+site: transformArrayExpr (parse_expr.c)
+message: could not find element type for data type ty.ty_ex_cat_a
+changes: none
+
+== ex.call_not_procedure
+-- 14 15 16 17 18
+   CREATE PROCEDURE fn.p_ex_call() LANGUAGE sql BEGIN ATOMIC CALL abs(1); END
+result: ERROR 42809
+site: ParseFuncOrColumn (parse_func.c)
+message: abs(integer) is not a procedure
+hint: To call a function, use SELECT.
+position: 64
+changes: none
+
+== ex.call_procedure_ambiguous
+-- 14 15 16 17 18
+   CREATE PROCEDURE fn.p_ex_call() LANGUAGE sql BEGIN ATOMIC CALL fn.p_ex_ambiguous(1, 1); END
+result: ERROR 42725
+site: ParseFuncOrColumn (parse_func.c)
+message: procedure fn.p_ex_ambiguous(integer, integer) is not unique
+hint: Could not choose a best candidate procedure. You might need to add explicit type casts.
+position: 64
+changes: none
+
+== ex.call_procedure_missing
+-- 14 15 16 17 18
+   CREATE PROCEDURE fn.p_ex_call() LANGUAGE sql BEGIN ATOMIC CALL fn.no_such_procedure(); END
+result: ERROR 42883
+site: ParseFuncOrColumn (parse_func.c)
+message: procedure fn.no_such_procedure() does not exist
+hint: No procedure matches the given name and argument types. You might need to add explicit type casts.
+position: 64
+changes: none
+
+== ex.case_common_type
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (CASE WHEN true THEN 1 ELSE 'x'::text END)
+result: ERROR 42804
+site: select_common_type (parse_coerce.c)
+message: CASE types text and integer cannot be matched
+changes: none
+
+== ex.case_when_boolean
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (CASE WHEN 1 THEN 1 END)
+result: ERROR 42804
+site: coerce_to_boolean (parse_coerce.c)
+message: argument of CASE/WHEN must be type boolean, not type integer
+changes: none
+
+== ex.cast_impossible
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (CAST(point(1, 1) AS integer))
+result: ERROR 42846
+site: transformTypeCast (parse_expr.c)
+message: cannot cast type point to integer
+changes: none
+
+== ex.cast_record_const
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c ty.ty_comp DEFAULT (NULL::record::ty.ty_comp)
+result: ERROR 42846
+site: coerce_record_to_complex#1 (parse_coerce.c)
+message: cannot cast type record to ty.ty_comp
+changes: none
+
+== ex.cast_row_field
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c ty.ty_comp DEFAULT (ROW(point(1, 1), 'x')::ty.ty_comp)
+result: ERROR 42846
+site: coerce_record_to_complex#3 (parse_coerce.c)
+message: cannot cast type record to ty.ty_comp
+detail: Cannot cast type point to integer in column 1.
+changes: none
+
+== ex.cast_row_to_scalar
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (ROW(1, 2)::ty.d_int)
+result: ERROR 42846
+site: transformTypeCast (parse_expr.c)
+message: cannot cast type record to ty.d_int
+changes: none
+
+== ex.cast_row_too_few
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c ty.ty_comp DEFAULT (ROW(1)::ty.ty_comp)
+result: ERROR 42846
+site: coerce_record_to_complex#2 (parse_coerce.c)
+message: cannot cast type record to ty.ty_comp
+detail: Input has too few columns.
+changes: none
+
+== ex.cast_row_too_many
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c ty.ty_comp DEFAULT (ROW(1, 'x', 3)::ty.ty_comp)
+result: ERROR 42846
+site: coerce_record_to_complex#4 (parse_coerce.c)
+message: cannot cast type record to ty.ty_comp
+detail: Input has too many columns.
+changes: none
+
+== ex.check_boolean
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK (1)
+result: ERROR 42804
+site: coerce_to_boolean (parse_coerce.c)
+message: argument of CHECK must be type boolean, not type integer
+changes: none
+
+== ex.check_column_fuzzy
+-- 12 13 14 15
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK (aa IS NULL)
+result: ERROR 42703
+site: errorMissingColumn#1 (parse_relation.c)
+message: column "aa" does not exist
+hint: Perhaps you meant to reference the column "t_plain.a".
+changes: none
+-- 16 17 18
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK (aa IS NULL)
+result: ERROR 42703
+site: errorMissingColumn#4 (parse_relation.c)
+message: column "aa" does not exist
+hint: Perhaps you meant to reference the column "t_plain.a".
+changes: none
+
+== ex.check_column_missing
+-- 12 13 14 15
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK (no_such_column > 0)
+result: ERROR 42703
+site: errorMissingColumn#1 (parse_relation.c)
+message: column "no_such_column" does not exist
+changes: none
+-- 16 17 18
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK (no_such_column > 0)
+result: ERROR 42703
+site: errorMissingColumn#3 (parse_relation.c)
+message: column "no_such_column" does not exist
+changes: none
+
+== ex.check_cross_database
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK (no_db.rel.t_plain.a > 0)
+result: ERROR 0A000
+site: transformColumnRef (parse_expr.c)
+message: cross-database references are not implemented: no_db.rel.t_plain.a
+changes: none
+
+== ex.check_field_missing
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK ((t_plain).no_such_column IS NULL)
+result: ERROR 42703
+site: unknown_attribute (parse_expr.c)
+message: column t_plain.no_such_column does not exist
+changes: none
+
+== ex.check_qualified_column_missing
+-- 12 13 14 15
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK (t_plain.no_such_column > 0)
+result: ERROR 42703
+site: errorMissingColumn#1 (parse_relation.c)
+message: column t_plain.no_such_column does not exist
+changes: none
+-- 16 17 18
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK (t_plain.no_such_column > 0)
+result: ERROR 42703
+site: errorMissingColumn#3 (parse_relation.c)
+message: column t_plain.no_such_column does not exist
+changes: none
+
+== ex.check_relation_missing
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK (no_such_table.a > 0)
+result: ERROR 42P01
+site: errorMissingRTE (parse_relation.c)
+message: missing FROM-clause entry for table "no_such_table"
+changes: none
+
+== ex.check_system_column
+-- 12
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK (ctid IS NOT NULL)
+result: ERROR 42P10
+site: scanRTEForColumn (parse_relation.c)
+message: system column "ctid" reference in check constraint is invalid
+changes: none
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK (ctid IS NOT NULL)
+result: ERROR 42P10
+site: scanNSItemForColumn (parse_relation.c)
+message: system column "ctid" reference in check constraint is invalid
+changes: none
+
+== ex.check_too_many_dots
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK (a.b.c.d.e > 0)
+result: ERROR 42601
+site: transformColumnRef (parse_expr.c)
+message: improper qualified name (too many dotted names): a.b.c.d.e
+changes: none
+
+== ex.coalesce_convert
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer[] DEFAULT (COALESCE(ARRAY[1], ARRAY['x'::text]))
+result: ERROR 42846
+site: coerce_to_common_type (parse_coerce.c)
+message: COALESCE could not convert type text[] to integer[]
+changes: none
+
+== ex.collate_integer
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (1 COLLATE "C")
+result: ERROR 42804
+site: transformCollateClause (parse_expr.c)
+message: collations are not supported by type integer
+changes: none
+
+== ex.collate_missing
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c text DEFAULT ('x' COLLATE no_such_collation)
+result: ERROR 42704
+site: get_collation_oid (namespace.c)
+message: collation "no_such_collation" for encoding "UTF8" does not exist
+changes: none
+
+== ex.column_default_compat_no_common_type
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ALTER COLUMN a SET DEFAULT fn.f_ex_compat_cast('x'::text)
+result: ERROR 42804
+site: select_common_type_from_oids (parse_coerce.c)
+message: argument types text and integer cannot be matched
+changes: none
+
+== ex.column_ref_default
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (a)
+result: ERROR 0A000
+site: transformColumnRef (parse_expr.c)
+message: cannot use column reference in DEFAULT expression
+changes: none
+
+== ex.compat_anycompatiblearray_input
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_array(anycompatible_in('1'), anycompatiblearray_in('{1}')))
+result: ERROR 42804
+site: enforce_generic_type_consistency#1 (parse_coerce.c)
+message: argument declared anycompatiblearray is not an array but type anycompatiblearray
+changes: none
+
+== ex.compat_anycompatiblemultirange_input
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_only_multirange(anycompatiblemultirange_in('{}', 'int4multirange'::regtype, -1)))
+result: ERROR 42804
+site: enforce_generic_type_consistency#1 (parse_coerce.c)
+message: argument declared anycompatiblemultirange is not a multirange type but type anycompatiblemultirange
+changes: none
+
+== ex.compat_anycompatiblerange_input
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_only_range(anycompatiblerange_in('[1,2)', 'int4range'::regtype, -1)))
+result: ERROR 42804
+site: enforce_generic_type_consistency#1 (parse_coerce.c)
+message: argument declared anycompatiblerange is not a range type but type anycompatiblerange
+changes: none
+
+== ex.compat_array_no_array_type
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_array(ARRAY[1], '{}'))
+result: ERROR 42704
+site: enforce_generic_type_consistency#1 (parse_coerce.c)
+message: could not find array type for data type integer[]
+changes: none
+
+== ex.compat_multirange_range
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_multirange_range(numrange(1, 2)))
+result: ERROR 42804
+site: enforce_generic_type_consistency#4 (parse_coerce.c)
+message: argument declared anycompatiblemultirange is not consistent with argument declared anycompatiblerange
+detail: int4multirange versus numrange
+changes: none
+
+== ex.compat_multirange_unlike
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_multirange(nummultirange()))
+result: ERROR 42804
+site: enforce_generic_type_consistency#6 (parse_coerce.c)
+message: arguments declared "anycompatiblemultirange" are not all alike
+detail: nummultirange versus int4multirange
+changes: none
+
+== ex.compat_nonarray_default
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_unknown_nonarray('x'))
+result: ERROR 42804
+site: enforce_generic_type_consistency (parse_coerce.c)
+message: type matched to anycompatiblenonarray is an array type: integer[]
+changes: none
+
+== ex.compat_not_castable
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_no_common('00:00'::time))
+result: ERROR 42804
+site: enforce_generic_type_consistency (parse_coerce.c)
+message: arguments of anycompatible family cannot be cast to a common type
+changes: none
+
+== ex.compat_range_element
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_range_elem(1.5))
+result: ERROR 42804
+site: enforce_generic_type_consistency (parse_coerce.c)
+message: anycompatiblerange type int4range does not match anycompatible type numeric
+changes: none
+
+== ex.compat_range_unlike
+-- 13
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_range(numrange(1, 2)))
+result: ERROR 42804
+site: enforce_generic_type_consistency (parse_coerce.c)
+message: arguments declared "anycompatiblerange" are not all alike
+detail: numrange versus int4range
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_range(numrange(1, 2)))
+result: ERROR 42804
+site: enforce_generic_type_consistency#5 (parse_coerce.c)
+message: arguments declared "anycompatiblerange" are not all alike
+detail: numrange versus int4range
+changes: none
+
+== ex.compat_unknown_multirange
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_only_multirange('{}'))
+result: ERROR 42804
+site: enforce_generic_type_consistency#4 (parse_coerce.c)
+message: could not determine polymorphic type anycompatiblemultirange because input has type unknown
+changes: none
+
+== ex.compat_unknown_multirange_with_element
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_elem_multirange(1, '{}'))
+result: ERROR 42804
+site: enforce_generic_type_consistency#2 (parse_coerce.c)
+message: could not determine polymorphic type anycompatiblemultirange because input has type unknown
+changes: none
+
+== ex.compat_unknown_range
+-- 13
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_only_range('[1,2)'))
+result: ERROR 42804
+site: enforce_generic_type_consistency#2 (parse_coerce.c)
+message: could not determine polymorphic type anycompatiblerange because input has type unknown
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_only_range('[1,2)'))
+result: ERROR 42804
+site: enforce_generic_type_consistency#3 (parse_coerce.c)
+message: could not determine polymorphic type anycompatiblerange because input has type unknown
+changes: none
+
+== ex.compat_unknown_range_with_element
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_compat_elem_range(1, '[1,2)'))
+result: ERROR 42804
+site: enforce_generic_type_consistency#1 (parse_coerce.c)
+message: could not determine polymorphic type anycompatiblerange because input has type unknown
+changes: none
+
+== ex.create_compat_no_common_type
+-- 13 14 15 16 17 18
+   CREATE TABLE rel.t_ex_compat_create (c integer DEFAULT fn.f_ex_compat_cast('x'::text))
+result: ERROR 42804
+site: select_common_type_from_oids (parse_coerce.c)
+message: argument types text and integer cannot be matched
+changes: none
+
+== ex.default_keyword
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (DEFAULT)
+result: ERROR 42601
+site: transformExprRecurse (parse_expr.c)
+message: DEFAULT is not allowed in this context
+changes: none
+
+== ex.distinct_not_boolean
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn, public
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT (1::ty.d_ex_eq_int IS DISTINCT FROM 1::ty.d_ex_eq_int)
+result: ERROR 42804
+site: make_distinct_op (parse_expr.c)
+message: IS DISTINCT FROM requires = operator to yield boolean
+changes: none
+
+== ex.field_missing
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT ((ROW(1, 'x')::ty.ty_comp).z)
+result: ERROR 42703
+site: unknown_attribute (parse_expr.c)
+message: column "z" not found in data type ty.ty_comp
+changes: none
+
+== ex.field_not_composite
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT ((1).x)
+result: ERROR 42809
+site: unknown_attribute (parse_expr.c)
+message: column notation .x applied to type integer, which is not a composite type
+changes: none
+
+== ex.field_record
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT ((ROW(1, 2)).z)
+result: ERROR 42703
+site: unknown_attribute (parse_expr.c)
+message: could not identify column "z" in record data type
+changes: none
+
+== ex.field_star
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT ((ROW(1, 2)).*)
+result: ERROR 0A000
+site: transformIndirection (parse_expr.c)
+message: row expansion via "*" is not supported here
+changes: none
+
+== ex.func_ambiguous
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_ambiguous(1, 1))
+result: ERROR 42725
+site: ParseFuncOrColumn (parse_func.c)
+message: function fn.f_ex_ambiguous(integer, integer) is not unique
+hint: Could not choose a best candidate function. You might need to add explicit type casts.
+changes: none
+
+== ex.func_cross_database
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (no_db.fn.f_plain())
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: no_db.fn.f_plain
+changes: none
+
+== ex.func_distinct_not_aggregate
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (abs(DISTINCT 1))
+result: ERROR 42809
+site: ParseFuncOrColumn (parse_func.c)
+message: DISTINCT specified, but abs is not an aggregate function
+changes: none
+
+== ex.func_filter_not_aggregate
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (abs(1) FILTER (WHERE true))
+result: ERROR 42809
+site: ParseFuncOrColumn (parse_func.c)
+message: FILTER specified, but abs is not an aggregate function
+changes: none
+
+== ex.func_misplaced_order_by
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c text DEFAULT (string_agg('a' ORDER BY 1, ','))
+result: ERROR 42883
+site: ParseFuncOrColumn#5 (parse_func.c)
+message: function string_agg(unknown) does not exist
+hint: No aggregate function matches the given name and argument types. Perhaps you misplaced ORDER BY; ORDER BY must appear after all regular arguments of the aggregate.
+changes: none
+
+== ex.func_missing
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (no_such_function(1))
+result: ERROR 42883
+site: ParseFuncOrColumn#6 (parse_func.c)
+message: function no_such_function(integer) does not exist
+hint: No function matches the given name and argument types. You might need to add explicit type casts.
+changes: none
+
+== ex.func_named_twice
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (abs(x => 1, x => 2))
+result: ERROR 42601
+site: ParseFuncOrColumn (parse_func.c)
+message: argument name "x" used more than once
+changes: none
+
+== ex.func_order_by_not_aggregate
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (abs(1 ORDER BY 1))
+result: ERROR 42809
+site: ParseFuncOrColumn (parse_func.c)
+message: ORDER BY specified, but abs is not an aggregate function
+changes: none
+
+== ex.func_over_not_window
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (abs(1) OVER ())
+result: ERROR 42809
+site: ParseFuncOrColumn (parse_func.c)
+message: OVER specified, but abs is not a window function nor an aggregate function
+changes: none
+
+== ex.func_positional_after_named
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (abs(x => 1, 2))
+result: ERROR 42601
+site: ParseFuncOrColumn (parse_func.c)
+message: positional argument cannot follow named argument
+changes: none
+
+== ex.func_procedure
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.p_ex_proc())
+result: ERROR 42809
+site: ParseFuncOrColumn (parse_func.c)
+message: fn.p_ex_proc() is a procedure
+hint: To call a procedure, use CALL.
+changes: none
+
+== ex.func_returns_internal
+-- 12 13
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (internal_in('x'))
+result: ERROR 42804
+site: cookDefault (heap.c)
+message: column "c" is of type integer but default expression is of type internal
+hint: You will need to rewrite or cast the expression.
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (internal_in('x'))
+result: ERROR 0A000
+site: ParseFuncOrColumn (parse_func.c)
+message: functions returning type "internal" cannot be called explicitly
+changes: none
+
+== ex.func_star_not_aggregate
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c timestamptz DEFAULT (now(*))
+result: ERROR 42809
+site: ParseFuncOrColumn (parse_func.c)
+message: now(*) specified, but now is not an aggregate function
+changes: none
+
+== ex.func_too_many_arguments
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c text DEFAULT (concat(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1))
+result: ERROR 54023
+site: ParseFuncOrColumn#1 (parse_func.c)
+message: cannot pass more than 100 arguments to a function
+changes: none
+
+== ex.func_too_many_dots
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (a.b.c.d())
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): a.b.c.d
+changes: none
+
+== ex.func_variadic_no_array_type
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_variadic(ARRAY[1], ARRAY[2]))
+result: ERROR 42704
+site: ParseFuncOrColumn (parse_func.c)
+message: could not find array type for data type integer[]
+changes: none
+
+== ex.func_variadic_not_array
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c text DEFAULT (format('%s', VARIADIC 1))
+result: ERROR 42804
+site: ParseFuncOrColumn (parse_func.c)
+message: VARIADIC argument must be an array
+changes: none
+
+== ex.func_within_group_not_aggregate
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (abs() WITHIN GROUP (ORDER BY 1))
+result: ERROR 42809
+site: ParseFuncOrColumn (parse_func.c)
+message: WITHIN GROUP specified, but abs is not an aggregate function
+changes: none
+
+== ex.grouping_too_many
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (GROUPING(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1))
+result: ERROR 54023
+site: transformGroupingFunc (parse_agg.c)
+message: GROUPING must have fewer than 32 arguments
+changes: none
+
+== ex.json_array_subquery
+-- 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c json DEFAULT (JSON_ARRAY(SELECT 1, 2))
+result: ERROR 42601
+site: transformJsonArrayQueryConstructor (parse_expr.c)
+message: subquery must return only one column
+changes: none
+
+== ex.json_arrayagg_window_order
+-- 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c json DEFAULT (JSON_ARRAYAGG(1 ORDER BY 1) OVER ())
+result: ERROR 0A000
+site: transformJsonAggConstructor (parse_expr.c)
+message: aggregate ORDER BY is not implemented for window functions
+changes: none
+
+== ex.json_context_cast
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c jsonb DEFAULT (JSON_QUERY(point(1, 1), '$'))
+result: ERROR 42846
+site: transformJsonValueExpr (parse_expr.c)
+message: cannot cast type point to jsonb
+changes: none
+
+== ex.json_default_cast
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (JSON_VALUE(jsonb '1', '$' RETURNING integer DEFAULT point(1, 1) ON ERROR))
+result: ERROR 42846
+site: transformJsonBehavior#1 (parse_expr.c)
+message: cannot cast behavior expression of type point to integer
+hint: You will need to explicitly cast the expression to type integer.
+changes: none
+
+== ex.json_default_collation
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c text DEFAULT (JSON_VALUE(jsonb '"a"', '$' RETURNING text DEFAULT 'b' COLLATE "C" ON ERROR))
+result: ERROR 42P21
+site: transformJsonBehavior (parse_expr.c)
+message: collation of DEFAULT expression conflicts with RETURNING clause
+detail: "C" versus "default"
+changes: none
+
+== ex.json_default_column
+-- 17 18
+   ALTER TABLE rel.t_plain ADD CONSTRAINT ck_ex CHECK (JSON_VALUE(jsonb '1', '$' RETURNING integer DEFAULT a + 1 ON ERROR) > 0)
+result: ERROR 42804
+site: transformJsonBehavior (parse_expr.c)
+message: DEFAULT expression must not contain column references
+changes: none
+
+== ex.json_default_not_constant
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (JSON_VALUE(jsonb '1', '$' RETURNING integer DEFAULT CASE WHEN true THEN 1 END ON ERROR))
+result: ERROR 42804
+site: transformJsonBehavior (parse_expr.c)
+message: can only specify a constant, non-aggregate function, or operator expression for DEFAULT
+changes: none
+
+== ex.json_encoding_input
+-- 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c json DEFAULT (JSON_ARRAY('x'::text FORMAT JSON ENCODING UTF8))
+result: ERROR 42804
+site: transformJsonValueExpr (parse_expr.c)
+message: JSON ENCODING clause is only allowed for bytea input type
+changes: none
+
+== ex.json_exists_on_error
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT (JSON_EXISTS(jsonb '1', '$' NULL ON ERROR))
+result: ERROR 42601
+site: transformJsonFuncExpr#3 (parse_expr.c)
+message: invalid ON ERROR behavior
+detail: Only ERROR, TRUE, FALSE, or UNKNOWN is allowed in ON ERROR for JSON_EXISTS().
+changes: none
+
+== ex.json_format_non_string
+-- 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c json DEFAULT (JSON_ARRAY(1 FORMAT JSON))
+result: ERROR 42804
+site: transformJsonValueExpr (parse_expr.c)
+message: cannot use non-string types with explicit FORMAT JSON clause
+changes: none
+
+== ex.json_is_json_cast
+-- 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT ('1'::ty.ty_ex_cat_s IS JSON)
+result: ERROR 42846
+site: transformJsonParseArg (parse_expr.c)
+message: cannot cast type ty.ty_ex_cat_s to text
+changes: none
+
+== ex.json_is_json_type
+-- 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT (1 IS JSON)
+result: ERROR 42804
+site: transformJsonIsPredicate (parse_expr.c)
+message: cannot use type integer in IS JSON predicate
+changes: none
+
+== ex.json_output_cast
+-- 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c point DEFAULT (JSON_ARRAY(1 RETURNING point))
+result: ERROR 42846
+site: coerceJsonFuncExpr (parse_expr.c)
+message: cannot cast type json to point
+changes: none
+
+== ex.json_output_encoding_non_bytea
+-- 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c text DEFAULT (JSON_ARRAY(1 RETURNING text FORMAT JSON ENCODING UTF8))
+result: ERROR 0A000
+site: checkJsonOutputFormat (parse_expr.c)
+message: cannot set JSON encoding for non-bytea output types
+changes: none
+
+== ex.json_output_encoding_unsupported
+-- 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c bytea DEFAULT (JSON_ARRAY(1 RETURNING bytea FORMAT JSON ENCODING UTF16))
+result: ERROR 0A000
+site: checkJsonOutputFormat (parse_expr.c)
+message: unsupported JSON encoding
+hint: Only UTF8 JSON encoding is supported.
+changes: none
+
+== ex.json_output_format_non_string
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (JSON_QUERY(jsonb '1', '$' RETURNING integer FORMAT JSON))
+result: ERROR 0A000
+site: checkJsonOutputFormat (parse_expr.c)
+message: cannot use JSON format with non-string output types
+changes: none
+
+== ex.json_output_pseudo_type
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c text DEFAULT (JSON_ARRAY(1 RETURNING record))
+result: ERROR 0A000
+site: transformJsonOutput (parse_expr.c)
+message: returning pseudo-types is not supported in SQL/JSON functions
+changes: none
+
+== ex.json_output_setof
+-- 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c text DEFAULT (JSON_ARRAY(1 RETURNING SETOF text))
+result: ERROR 0A000
+site: transformJsonOutput (parse_expr.c)
+message: returning SETOF types is not supported in SQL/JSON functions
+changes: none
+
+== ex.json_parse_encoding
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c json DEFAULT (JSON('x'::text FORMAT JSON ENCODING UTF8 WITH UNIQUE KEYS))
+result: ERROR 0A000
+site: transformJsonParseArg (parse_expr.c)
+message: cannot use JSON FORMAT ENCODING clause for non-bytea input types
+changes: none
+
+== ex.json_path_type
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (JSON_VALUE(jsonb '1', 1))
+result: ERROR 42804
+site: transformJsonFuncExpr (parse_expr.c)
+message: JSON path expression must be of type jsonpath, not of type integer
+changes: none
+
+== ex.json_query_on_empty
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c jsonb DEFAULT (JSON_QUERY(jsonb '1', '$' TRUE ON EMPTY))
+result: ERROR 42601
+site: transformJsonFuncExpr#1 (parse_expr.c)
+message: invalid ON EMPTY behavior
+detail: Only ERROR, NULL, EMPTY ARRAY, EMPTY OBJECT, or DEFAULT expression is allowed in ON EMPTY for JSON_QUERY().
+changes: none
+
+== ex.json_query_on_error
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c jsonb DEFAULT (JSON_QUERY(jsonb '1', '$' TRUE ON ERROR))
+result: ERROR 42601
+site: transformJsonFuncExpr#2 (parse_expr.c)
+message: invalid ON ERROR behavior
+detail: Only ERROR, NULL, EMPTY ARRAY, EMPTY OBJECT, or DEFAULT expression is allowed in ON ERROR for JSON_QUERY().
+changes: none
+
+== ex.json_query_quotes
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c jsonb DEFAULT (JSON_QUERY(jsonb '1', '$' WITH WRAPPER OMIT QUOTES))
+result: ERROR 42601
+site: transformJsonFuncExpr (parse_expr.c)
+message: SQL/JSON QUOTES behavior must not be specified when WITH WRAPPER is used
+changes: none
+
+== ex.json_serialize_returning
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (JSON_SERIALIZE('{}'::json RETURNING integer))
+result: ERROR 42804
+site: transformJsonSerializeExpr (parse_expr.c)
+message: cannot use type integer in RETURNING clause of JSON_SERIALIZE()
+hint: Try returning a string type or bytea.
+changes: none
+
+== ex.json_unique_keys_non_string
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c json DEFAULT (JSON('{}'::jsonb WITH UNIQUE KEYS))
+result: ERROR 42804
+site: transformJsonParseExpr (parse_expr.c)
+message: cannot use non-string types with WITH UNIQUE KEYS clause
+changes: none
+
+== ex.json_value_format
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c text DEFAULT (JSON_VALUE(jsonb '1', '$' RETURNING text FORMAT JSON))
+result: ERROR 42601
+site: transformJsonFuncExpr (parse_expr.c)
+message: cannot specify FORMAT JSON in RETURNING clause of JSON_VALUE()
+changes: none
+
+== ex.json_value_on_empty
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c text DEFAULT (JSON_VALUE(jsonb '1', '$' TRUE ON EMPTY))
+result: ERROR 42601
+site: transformJsonFuncExpr#4 (parse_expr.c)
+message: invalid ON EMPTY behavior
+detail: Only ERROR, NULL, or DEFAULT expression is allowed in ON EMPTY for JSON_VALUE().
+changes: none
+
+== ex.json_value_on_error
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c text DEFAULT (JSON_VALUE(jsonb '1', '$' TRUE ON ERROR))
+result: ERROR 42601
+site: transformJsonFuncExpr#5 (parse_expr.c)
+message: invalid ON ERROR behavior
+detail: Only ERROR, NULL, or DEFAULT expression is allowed in ON ERROR for JSON_VALUE().
+changes: none
+
+== ex.merge_action
+-- 12 13 14 15 16
+   ALTER TABLE rel.t_plain ADD COLUMN c text DEFAULT (MERGE_ACTION())
+result: ERROR 42883
+site: ParseFuncOrColumn#6 (parse_func.c)
+message: function merge_action() does not exist
+hint: No function matches the given name and argument types. You might need to add explicit type casts.
+changes: none
+-- 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c text DEFAULT (MERGE_ACTION())
+result: ERROR 42601
+site: transformMergeSupportFunc (parse_expr.c)
+message: MERGE_ACTION() can only be used in the RETURNING list of a MERGE command
+changes: none
+
+== ex.nullif_not_boolean
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn, public
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (NULLIF(1::ty.d_ex_eq_int, 1::ty.d_ex_eq_int))
+result: ERROR 42804
+site: transformAExprNullIf (parse_expr.c)
+message: NULLIF requires = operator to yield boolean
+changes: none
+
+== ex.operator_ambiguous
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT ('1' + '1')
+result: ERROR 42725
+site: op_error (parse_oper.c)
+message: operator is not unique: unknown + unknown
+hint: Could not choose a best candidate operator. You might need to add explicit type casts.
+changes: none
+
+== ex.operator_missing
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (1 + 'x'::text)
+result: ERROR 42883
+site: op_error (parse_oper.c)
+message: operator does not exist: integer + text
+hint: No operator matches the given name and argument types. You might need to add explicit type casts.
+changes: none
+
+== ex.operator_returns_internal
+-- 12 13
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (OPERATOR(fn.~#) 'x')
+result: ERROR 42804
+site: cookDefault (heap.c)
+message: column "c" is of type integer but default expression is of type internal
+hint: You will need to rewrite or cast the expression.
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (OPERATOR(fn.~#) 'x')
+result: ERROR 0A000
+site: make_op (parse_oper.c)
+message: functions returning type "internal" cannot be called explicitly
+changes: none
+
+== ex.operator_shell
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT (1 OPERATOR(fn.>~<) 1)
+result: ERROR 42883
+site: make_op (parse_oper.c)
+message: operator is only a shell: integer fn.>~< integer
+changes: none
+
+== ex.param
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT ($1)
+result: ERROR 42P02
+site: transformParamRef (parse_expr.c)
+message: there is no parameter $1
+changes: none
+
+== ex.poly_anyarray_input
+-- 12
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (unnest(array_in('{1}', 23, -1)))
+result: ERROR 42804
+site: enforce_generic_type_consistency (parse_coerce.c)
+message: argument declared anyarray is not an array but type anyarray
+changes: none
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (unnest(array_in('{1}', 23, -1)))
+result: ERROR 42804
+site: enforce_generic_type_consistency (parse_coerce.c)
+message: cannot determine element type of "anyarray" argument
+changes: none
+
+== ex.poly_anyenum_input
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (enum_first(anyenum_in('x')))
+result: ERROR 42804
+site: enforce_generic_type_consistency (parse_coerce.c)
+message: type matched to anyenum is not an enum type: anyenum
+changes: none
+
+== ex.poly_anymultirange_input
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (lower(anymultirange_in('{}', 'int4multirange'::regtype, -1)))
+result: ERROR 42804
+site: enforce_generic_type_consistency#2 (parse_coerce.c)
+message: argument declared anymultirange is not a multirange type but type anymultirange
+changes: none
+
+== ex.poly_anyrange_input
+-- 12
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (lower(anyrange_in('[1,2)', 'int4range'::regtype, -1)))
+result: ERROR 42804
+site: enforce_generic_type_consistency (parse_coerce.c)
+message: argument declared anyrange is not a range type but type anyrange
+changes: none
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (lower(anyrange_in('[1,2)', 'int4range'::regtype, -1)))
+result: ERROR 42804
+site: enforce_generic_type_consistency#2 (parse_coerce.c)
+message: argument declared anyrange is not a range type but type anyrange
+changes: none
+
+== ex.poly_array_element
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_array_elem('x'::text))
+result: ERROR 42804
+site: enforce_generic_type_consistency#1 (parse_coerce.c)
+message: argument declared anyarray is not consistent with argument declared anyelement
+detail: integer[] versus text
+changes: none
+
+== ex.poly_array_unlike
+-- 12 13
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_array(ARRAY['x'::text]))
+result: ERROR 42804
+site: enforce_generic_type_consistency (parse_coerce.c)
+message: arguments declared "anyarray" are not all alike
+detail: text[] versus integer[]
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_array(ARRAY['x'::text]))
+result: ERROR 42804
+site: enforce_generic_type_consistency#2 (parse_coerce.c)
+message: arguments declared "anyarray" are not all alike
+detail: text[] versus integer[]
+changes: none
+
+== ex.poly_element_unlike
+-- 12 13
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_elem('x'::text))
+result: ERROR 42804
+site: enforce_generic_type_consistency (parse_coerce.c)
+message: arguments declared "anyelement" are not all alike
+detail: text versus integer
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_elem('x'::text))
+result: ERROR 42804
+site: enforce_generic_type_consistency#1 (parse_coerce.c)
+message: arguments declared "anyelement" are not all alike
+detail: text versus integer
+changes: none
+
+== ex.poly_multirange_range
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_multirange_range(numrange(1, 2)))
+result: ERROR 42804
+site: enforce_generic_type_consistency#2 (parse_coerce.c)
+message: argument declared anymultirange is not consistent with argument declared anyrange
+detail: int4multirange versus numrange
+changes: none
+
+== ex.poly_multirange_unlike
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_multirange(nummultirange()))
+result: ERROR 42804
+site: enforce_generic_type_consistency#4 (parse_coerce.c)
+message: arguments declared "anymultirange" are not all alike
+detail: nummultirange versus int4multirange
+changes: none
+
+== ex.poly_nonarray_default
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_unknown_nonarray('x'))
+result: ERROR 42804
+site: enforce_generic_type_consistency (parse_coerce.c)
+message: type matched to anynonarray is an array type: integer[]
+changes: none
+
+== ex.poly_range_element
+-- 12 13
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_range_elem('x'::text))
+result: ERROR 42804
+site: enforce_generic_type_consistency#2 (parse_coerce.c)
+message: argument declared anyrange is not consistent with argument declared anyelement
+detail: int4range versus text
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_range_elem('x'::text))
+result: ERROR 42804
+site: enforce_generic_type_consistency#3 (parse_coerce.c)
+message: argument declared anyrange is not consistent with argument declared anyelement
+detail: int4range versus text
+changes: none
+
+== ex.poly_range_unlike
+-- 12 13
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_range(numrange(1, 2)))
+result: ERROR 42804
+site: enforce_generic_type_consistency (parse_coerce.c)
+message: arguments declared "anyrange" are not all alike
+detail: numrange versus int4range
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_range(numrange(1, 2)))
+result: ERROR 42804
+site: enforce_generic_type_consistency#3 (parse_coerce.c)
+message: arguments declared "anyrange" are not all alike
+detail: numrange versus int4range
+changes: none
+
+== ex.poly_result_array
+-- 12
+   ALTER TABLE rel.t_plain ADD COLUMN c integer[] DEFAULT (array_fill(ARRAY[1], ARRAY[1]))
+result: ERROR 42704
+site: enforce_generic_type_consistency#2 (parse_coerce.c)
+message: could not find array type for data type integer[]
+changes: none
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer[] DEFAULT (array_fill(ARRAY[1], ARRAY[1]))
+result: ERROR 42704
+site: enforce_generic_type_consistency#3 (parse_coerce.c)
+message: could not find array type for data type integer[]
+changes: none
+
+== ex.poly_unknown
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c json DEFAULT (to_json(NULL))
+result: ERROR 42804
+site: enforce_generic_type_consistency (parse_coerce.c)
+message: could not determine polymorphic type because input has type unknown
+changes: none
+
+== ex.poly_unknown_array
+-- 12
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_elem_array(ARRAY[1], '{}'))
+result: ERROR 42704
+site: enforce_generic_type_consistency#1 (parse_coerce.c)
+message: could not find array type for data type integer[]
+changes: none
+-- 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_elem_array(ARRAY[1], '{}'))
+result: ERROR 42704
+site: enforce_generic_type_consistency#2 (parse_coerce.c)
+message: could not find array type for data type integer[]
+changes: none
+
+== ex.poly_unknown_multirange
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_elem_multirange(1, '{}'))
+result: ERROR 42804
+site: enforce_generic_type_consistency#6 (parse_coerce.c)
+message: could not determine polymorphic type anymultirange because input has type unknown
+changes: none
+
+== ex.poly_unknown_range
+-- 12
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_elem_range(1, '[1,2)'))
+result: ERROR 42704
+site: enforce_generic_type_consistency#1 (parse_coerce.c)
+message: could not find range type for data type integer
+changes: none
+-- 13
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_elem_range(1, '[1,2)'))
+result: ERROR 42804
+site: enforce_generic_type_consistency#3 (parse_coerce.c)
+message: could not determine polymorphic type anyrange because input has type unknown
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (fn.f_ex_poly_elem_range(1, '[1,2)'))
+result: ERROR 42804
+site: enforce_generic_type_consistency#5 (parse_coerce.c)
+message: could not determine polymorphic type anyrange because input has type unknown
+changes: none
+
+== ex.regclass_cross_database
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c regclass DEFAULT ('no_db.rel.t_plain'::regclass)
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "no_db.rel.t_plain"
+changes: none
+
+== ex.row_compare_empty
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT (ROW() < ROW())
+result: ERROR 0A000
+site: make_row_comparison_op (parse_expr.c)
+message: cannot compare rows of zero length
+changes: none
+
+== ex.row_compare_no_btree
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT (ROW('a'::text, 'b'::text) ~~ ROW('a'::text, 'b'::text))
+result: ERROR 0A000
+site: make_row_comparison_op#1 (parse_expr.c)
+message: could not determine interpretation of row comparison operator ~~
+hint: Row comparison operators must be associated with btree operator families.
+changes: none
+
+== ex.row_compare_not_boolean
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn, public
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT (ROW(1::ty.d_ex_eq_int, 1) = ROW(1::ty.d_ex_eq_int, 1))
+result: ERROR 42804
+site: make_row_comparison_op (parse_expr.c)
+message: row comparison operator must yield type boolean, not type integer
+changes: none
+
+== ex.row_compare_unequal
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT (ROW(1, 2) < ROW(1))
+result: ERROR 42601
+site: make_row_comparison_op (parse_expr.c)
+message: unequal number of entries in row expressions
+changes: none
+
+== ex.row_distinct_unequal
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c boolean DEFAULT (ROW(1, 2) IS DISTINCT FROM ROW(1))
+result: ERROR 42601
+site: make_row_distinct_op (parse_expr.c)
+message: unequal number of entries in row expressions
+changes: none
+
+== ex.row_too_many
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (ROW(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1))
+result: ERROR 54011
+site: transformRowExpr (parse_expr.c)
+message: ROW expressions can have at most 1664 entries
+changes: none
+
+== ex.rule_multiassign_row
+-- 12 13 14 15 16 17 18
+   CREATE RULE r_ex AS ON UPDATE TO rel.t_plain DO ALSO UPDATE rel.t_plain SET (a, b) = (1, 'x', 2)
+result: ERROR 42601
+site: transformMultiAssignRef#2 (parse_expr.c)
+message: number of columns does not match number of values
+position: 86
+changes: none
+
+== ex.rule_multiassign_source
+-- 12 13 14 15 16 17 18
+   CREATE RULE r_ex AS ON UPDATE TO rel.t_plain DO ALSO UPDATE rel.t_plain SET (a, b) = (1)
+result: ERROR 0A000
+site: transformMultiAssignRef (parse_expr.c)
+message: source for a multiple-column UPDATE item must be a sub-SELECT or ROW() expression
+position: 87
+changes: none
+
+== ex.rule_multiassign_subquery
+-- 12 13 14 15 16 17 18
+   CREATE RULE r_ex AS ON UPDATE TO rel.t_plain DO ALSO UPDATE rel.t_plain SET (a, b) = (SELECT 1)
+result: ERROR 42601
+site: transformMultiAssignRef#1 (parse_expr.c)
+message: number of columns does not match number of values
+position: 86
+changes: none
+
+== ex.set_expression_compat_no_common_type
+-- 17 18
+   setup: ALTER TABLE rel.t_plain ADD COLUMN g integer GENERATED ALWAYS AS (a) STORED
+   ALTER TABLE rel.t_plain ALTER COLUMN g SET EXPRESSION AS (fn.f_ex_compat_cast('x'::text))
+result: ERROR 42804
+site: select_common_type_from_oids (parse_coerce.c)
+message: argument types text and integer cannot be matched
+changes: none
+
+== ex.srf_default
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (generate_series(1, 2))
+result: ERROR 0A000
+site: check_srf_call_placement (parse_func.c)
+message: set-returning functions are not allowed in DEFAULT expressions
+changes: none
+
+== ex.subquery_default
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT ((SELECT 1))
+result: ERROR 0A000
+site: transformSubLink (parse_expr.c)
+message: cannot use subquery in DEFAULT expression
+changes: none
+
+== ex.type_missing
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (no_such_type '1')
+result: ERROR 42704
+site: typenameType (parse_type.c)
+message: type "no_such_type" does not exist
+changes: none
+
+== ex.type_shell
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT ('1'::ty.ty_shell)
+result: ERROR 42704
+site: typenameType (parse_type.c)
+message: type "ty.ty_shell" is only a shell
+changes: none
+
+== ex.view_aggregate_direct_lower_variable
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_agg AS SELECT (SELECT percentile_disc(s.x) WITHIN GROUP (ORDER BY t.a) FROM (SELECT 0.5::float8 AS x) s) FROM rel.t_plain t
+result: ERROR 42803
+site: check_agg_arguments (parse_agg.c)
+message: outer-level aggregate cannot contain a lower-level variable in its direct arguments
+position: 60
+changes: none
+
+== ex.view_aggregate_direct_nested
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_agg AS SELECT percentile_disc(sum(1)::float8) WITHIN GROUP (ORDER BY 1)
+result: ERROR 42803
+site: check_agg_arguments#2 (parse_agg.c)
+message: aggregate function calls cannot be nested
+position: 52
+changes: none
+
+== ex.view_aggregate_direct_nested_cte
+-- 12
+   CREATE VIEW rel.v_ex_agg AS SELECT (WITH c(x) AS (SELECT 0.5::float8) SELECT percentile_disc((SELECT x FROM c)) WITHIN GROUP (ORDER BY t.a)) FROM rel.t_plain t
+result: ok
+changes: 11 rows
++ pg_attribute  view rel.v_ex_agg column percentile_disc
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = percentile_disc
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.v_ex_agg
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view rel.v_ex_agg
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = v_ex_agg
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.v_ex_agg
++ pg_depend  rule "_RETURN" on rel.v_ex_agg → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_ex_agg
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.v_ex_agg → view rel.v_ex_agg (i)
+      deptype = i
+      object = rule "_RETURN" on rel.v_ex_agg
+      referenced = view rel.v_ex_agg
++ pg_depend  rule "_RETURN" on rel.v_ex_agg → view rel.v_ex_agg (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_ex_agg
+      referenced = view rel.v_ex_agg
++ pg_depend  type rel.v_ex_agg → view rel.v_ex_agg (i)
+      deptype = i
+      object = type rel.v_ex_agg
+      referenced = view rel.v_ex_agg
++ pg_depend  type rel.v_ex_agg[] → type rel.v_ex_agg (i)
+      deptype = i
+      object = type rel.v_ex_agg[]
+      referenced = type rel.v_ex_agg
++ pg_depend  view rel.v_ex_agg → schema rel (n)
+      deptype = n
+      object = view rel.v_ex_agg
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.v_ex_agg
+      ev_action refs = aggregate pg_catalog.percentile_disc(double precision,pg_catalog.anyelement); function pg_catalog.float8(numeric); operator pg_catalog.<(integer,integer); operator pg_catalog.=(integer,integer); type double precision; type integer; type numeric
+      ev_class = view rel.v_ex_agg
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.v_ex_agg DO INSTEAD  SELECT ( WITH c(x) AS (
+                         SELECT (0.5)::double precision AS float8
+                        )
+                 SELECT percentile_disc(( SELECT c.x
+                           FROM c)) WITHIN GROUP (ORDER BY t.a) AS percentile_disc) AS percentile_disc
+           FROM rel.t_plain t;
+      rulename = _RETURN
++ pg_type  type rel.v_ex_agg
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.v_ex_agg[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = v_ex_agg
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.v_ex_agg
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.v_ex_agg[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.v_ex_agg
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _v_ex_agg
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 13
+   CREATE VIEW rel.v_ex_agg AS SELECT (WITH c(x) AS (SELECT 0.5::float8) SELECT percentile_disc((SELECT x FROM c)) WITHIN GROUP (ORDER BY t.a)) FROM rel.t_plain t
+result: ERROR 42803
+site: check_agg_arguments (parse_agg.c)
+message: outer-level aggregate cannot contain a lower-level variable in its direct arguments
+changes: none
+-- 14 15 16 17 18
+   CREATE VIEW rel.v_ex_agg AS SELECT (WITH c(x) AS (SELECT 0.5::float8) SELECT percentile_disc((SELECT x FROM c)) WITHIN GROUP (ORDER BY t.a)) FROM rel.t_plain t
+result: ERROR 0A000
+site: check_agg_arguments#2 (parse_agg.c)
+message: outer-level aggregate cannot use a nested CTE
+detail: CTE "c" is below the aggregate's semantic level.
+position: 78
+changes: none
+
+== ex.view_aggregate_nested
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_agg AS SELECT sum(sum(1))
+result: ERROR 42803
+site: check_agg_arguments#1 (parse_agg.c)
+message: aggregate function calls cannot be nested
+position: 40
+changes: none
+
+== ex.view_aggregate_nested_cte
+-- 12 13
+   CREATE VIEW rel.v_ex_agg AS SELECT (WITH c(x) AS (SELECT 1) SELECT count((SELECT t.a FROM c))) FROM rel.t_plain t
+result: ok
+changes: 11 rows
++ pg_attribute  view rel.v_ex_agg column count
+      attacl = ∅
+      attalign = d
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 8
+      attname = count
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.v_ex_agg
+      attstattarget = -1
+      attstorage = p
+      atttypid = type bigint
+      atttypmod = -1
++ pg_class  view rel.v_ex_agg
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = v_ex_agg
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.v_ex_agg
++ pg_depend  rule "_RETURN" on rel.v_ex_agg → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_ex_agg
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.v_ex_agg → view rel.v_ex_agg (i)
+      deptype = i
+      object = rule "_RETURN" on rel.v_ex_agg
+      referenced = view rel.v_ex_agg
++ pg_depend  rule "_RETURN" on rel.v_ex_agg → view rel.v_ex_agg (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_ex_agg
+      referenced = view rel.v_ex_agg
++ pg_depend  type rel.v_ex_agg → view rel.v_ex_agg (i)
+      deptype = i
+      object = type rel.v_ex_agg
+      referenced = view rel.v_ex_agg
++ pg_depend  type rel.v_ex_agg[] → type rel.v_ex_agg (i)
+      deptype = i
+      object = type rel.v_ex_agg[]
+      referenced = type rel.v_ex_agg
++ pg_depend  view rel.v_ex_agg → schema rel (n)
+      deptype = n
+      object = view rel.v_ex_agg
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.v_ex_agg
+      ev_action refs = aggregate pg_catalog.count(pg_catalog."any"); type bigint; type integer
+      ev_class = view rel.v_ex_agg
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.v_ex_agg DO INSTEAD  SELECT ( WITH c(x) AS (
+                         SELECT 1 AS "?column?"
+                        )
+                 SELECT count(( SELECT t.a
+                           FROM c)) AS count) AS count
+           FROM rel.t_plain t;
+      rulename = _RETURN
++ pg_type  type rel.v_ex_agg
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.v_ex_agg[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = v_ex_agg
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.v_ex_agg
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.v_ex_agg[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.v_ex_agg
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _v_ex_agg
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 14 15 16 17 18
+   CREATE VIEW rel.v_ex_agg AS SELECT (WITH c(x) AS (SELECT 1) SELECT count((SELECT t.a FROM c))) FROM rel.t_plain t
+result: ERROR 0A000
+site: check_agg_arguments#1 (parse_agg.c)
+message: outer-level aggregate cannot use a nested CTE
+detail: CTE "c" is below the aggregate's semantic level.
+position: 68
+changes: none
+
+== ex.view_aggregate_srf
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_agg AS SELECT sum(generate_series(1, 2))
+result: ERROR 0A000
+site: check_agg_arguments_walker (parse_agg.c)
+message: aggregate function calls cannot contain set-returning function calls
+hint: You might be able to move the set-returning function into a LATERAL FROM item.
+position: 40
+changes: none
+
+== ex.view_aggregate_window
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_agg AS SELECT sum(row_number() OVER ())
+result: ERROR 42803
+site: check_agg_arguments_walker (parse_agg.c)
+message: aggregate function calls cannot contain window function calls
+position: 40
+changes: none
+
+== ex.view_case_srf
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_case AS SELECT CASE WHEN true THEN generate_series(1, 2) END
+result: ERROR 0A000
+site: transformCaseExpr (parse_expr.c)
+message: set-returning functions are not allowed in CASE
+hint: You might be able to move the set-returning function into a LATERAL FROM item.
+position: 57
+changes: none
+
+== ex.view_coalesce_srf
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_coalesce AS SELECT COALESCE(generate_series(1, 2), 1)
+result: ERROR 0A000
+site: transformCoalesceExpr (parse_expr.c)
+message: set-returning functions are not allowed in COALESCE
+hint: You might be able to move the set-returning function into a LATERAL FROM item.
+position: 50
+changes: none
+
+== ex.view_column_ambiguous
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_ambiguous AS SELECT a FROM rel.t_plain x, rel.t_plain y
+result: ERROR 42702
+site: colNameToVar (parse_relation.c)
+message: column reference "a" is ambiguous
+position: 42
+changes: none
+
+== ex.view_column_fuzzy_twice
+-- 12 13 14 15
+   CREATE VIEW rel.v_ex_column AS SELECT aa FROM rel.t_plain x, rel.t_plain y
+result: ERROR 42703
+site: errorMissingColumn#2 (parse_relation.c)
+message: column "aa" does not exist
+hint: Perhaps you meant to reference the column "x.a" or the column "y.a".
+position: 39
+changes: none
+-- 16 17 18
+   CREATE VIEW rel.v_ex_column AS SELECT aa FROM rel.t_plain x, rel.t_plain y
+result: ERROR 42703
+site: errorMissingColumn#5 (parse_relation.c)
+message: column "aa" does not exist
+hint: Perhaps you meant to reference the column "x.a" or the column "y.a".
+position: 39
+changes: none
+
+== ex.view_column_out_of_scope
+-- 12 13 14 15
+   CREATE VIEW rel.v_ex_column AS SELECT * FROM rel.t_plain x, (SELECT a) s
+result: ERROR 42703
+site: errorMissingColumn#1 (parse_relation.c)
+message: column "a" does not exist
+hint: There is a column named "a" in table "x", but it cannot be referenced from this part of the query.
+position: 69
+changes: none
+-- 16 17 18
+   CREATE VIEW rel.v_ex_column AS SELECT * FROM rel.t_plain x, (SELECT a) s
+result: ERROR 42703
+site: errorMissingColumn#2 (parse_relation.c)
+message: column "a" does not exist
+detail: There is a column named "a" in table "x", but it cannot be referenced from this part of the query.
+hint: To reference that column, you must mark this subquery with LATERAL.
+position: 69
+changes: none
+
+== ex.view_columns_out_of_scope
+-- 12 13 14 15
+   CREATE VIEW rel.v_ex_column AS SELECT * FROM rel.t_plain x, rel.t_plain y, (SELECT a) s
+result: ERROR 42703
+site: errorMissingColumn#1 (parse_relation.c)
+message: column "a" does not exist
+hint: There is a column named "a" in table "x", but it cannot be referenced from this part of the query.
+position: 84
+changes: none
+-- 16 17 18
+   CREATE VIEW rel.v_ex_column AS SELECT * FROM rel.t_plain x, rel.t_plain y, (SELECT a) s
+result: ERROR 42703
+site: errorMissingColumn#1 (parse_relation.c)
+message: column "a" does not exist
+detail: There are columns named "a", but they are in tables that cannot be referenced from this part of the query.
+hint: Try using a table-qualified name.
+position: 84
+changes: none
+
+== ex.view_compat_no_common_type
+-- 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_compat AS SELECT fn.f_ex_compat_cast('x'::text)
+result: ERROR 42804
+site: select_common_type_from_oids (parse_coerce.c)
+message: argument types text and integer cannot be matched
+changes: none
+
+== ex.view_distinct_returns_set
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn, public
+   CREATE VIEW rel.v_ex_distinct AS SELECT 1::ty.d_ex_eq_srf IS DISTINCT FROM 1::ty.d_ex_eq_srf
+result: ERROR 42804
+site: make_distinct_op (parse_expr.c)
+message: IS DISTINCT FROM must not return a set
+position: 59
+changes: none
+
+== ex.view_from_index
+-- 12 13 14 15
+   CREATE VIEW rel.v_ex_from AS SELECT 1 FROM rel.i_plain
+result: ERROR 42809
+site: table_openrv_extended (table.c)
+message: "i_plain" is an index
+position: 44
+changes: none
+-- 16
+   CREATE VIEW rel.v_ex_from AS SELECT 1 FROM rel.i_plain
+result: ERROR 42809
+site: validate_relation_kind (table.c)
+message: cannot open relation "i_plain"
+detail: This operation is not supported for indexes.
+position: 44
+changes: none
+-- 17 18
+   CREATE VIEW rel.v_ex_from AS SELECT 1 FROM rel.i_plain
+result: ERROR 42809
+site: validate_relation_kind#2 (table.c)
+message: cannot open relation "i_plain"
+detail: This operation is not supported for indexes.
+position: 44
+changes: none
+
+== ex.view_json_default_srf
+-- 17 18
+   CREATE VIEW rel.v_ex_json AS SELECT JSON_VALUE(jsonb '1', '$' RETURNING integer DEFAULT generate_series(1, 2) ON ERROR)
+result: ERROR 42804
+site: transformJsonBehavior (parse_expr.c)
+message: DEFAULT expression must not return a set
+position: 89
+changes: none
+
+== ex.view_json_table_exists_on_error
+-- 17 18
+   CREATE VIEW rel.v_ex_json AS SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (c boolean EXISTS PATH '$' NULL ON ERROR))
+result: ERROR 42601
+site: transformJsonFuncExpr#3 (parse_expr.c)
+message: invalid ON ERROR behavior for column "c"
+detail: Only ERROR, TRUE, FALSE, or UNKNOWN is allowed in ON ERROR for EXISTS columns.
+position: 105
+changes: none
+
+== ex.view_json_table_query_on_empty
+-- 17 18
+   CREATE VIEW rel.v_ex_json AS SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (c jsonb FORMAT JSON PATH '$' TRUE ON EMPTY))
+result: ERROR 42601
+site: transformJsonFuncExpr#1 (parse_expr.c)
+message: invalid ON EMPTY behavior for column "c"
+detail: Only ERROR, NULL, EMPTY ARRAY, EMPTY OBJECT, or DEFAULT expression is allowed in ON EMPTY for formatted columns.
+position: 108
+changes: none
+
+== ex.view_json_table_query_on_error
+-- 17 18
+   CREATE VIEW rel.v_ex_json AS SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (c jsonb FORMAT JSON PATH '$' TRUE ON ERROR))
+result: ERROR 42601
+site: transformJsonFuncExpr#2 (parse_expr.c)
+message: invalid ON ERROR behavior for column "c"
+detail: Only ERROR, NULL, EMPTY ARRAY, EMPTY OBJECT, or DEFAULT expression is allowed in ON ERROR for formatted columns.
+position: 108
+changes: none
+
+== ex.view_json_table_value_on_empty
+-- 17 18
+   CREATE VIEW rel.v_ex_json AS SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (c integer PATH '$' TRUE ON EMPTY))
+result: ERROR 42601
+site: transformJsonFuncExpr#4 (parse_expr.c)
+message: invalid ON EMPTY behavior for column "c"
+detail: Only ERROR, NULL, or DEFAULT expression is allowed in ON EMPTY for scalar columns.
+position: 98
+changes: none
+
+== ex.view_json_table_value_on_error
+-- 17 18
+   CREATE VIEW rel.v_ex_json AS SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (c integer PATH '$' TRUE ON ERROR))
+result: ERROR 42601
+site: transformJsonFuncExpr#5 (parse_expr.c)
+message: invalid ON ERROR behavior for column "c"
+detail: Only ERROR, NULL, or DEFAULT expression is allowed in ON ERROR for scalar columns.
+position: 98
+changes: none
+
+== ex.view_lateral_full_join
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_column AS SELECT * FROM rel.t_plain x FULL JOIN LATERAL (SELECT x.a) s ON true
+result: ERROR 42P10
+site: check_lateral_ref_ok (parse_relation.c)
+message: invalid reference to FROM-clause entry for table "x"
+detail: The combining JOIN type must be INNER or LEFT for a LATERAL reference.
+position: 86
+changes: none
+
+== ex.view_not_srf
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_not AS SELECT NOT (generate_series(1, 2) > 0)
+result: ERROR 42804
+site: coerce_to_boolean (parse_coerce.c)
+message: argument of NOT must not return a set
+position: 41
+changes: none
+
+== ex.view_nullif_returns_set
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn, public
+   CREATE VIEW rel.v_ex_nullif AS SELECT NULLIF(1::ty.d_ex_eq_srf, 1::ty.d_ex_eq_srf)
+result: ERROR 42804
+site: transformAExprNullIf (parse_expr.c)
+message: NULLIF must not return a set
+position: 39
+changes: none
+
+== ex.view_relation_aliased
+-- 12 13 14 15
+   setup: SET search_path = rel, public
+   CREATE VIEW rel.v_ex_column AS SELECT t_plain.a FROM rel.t_plain x
+result: ERROR 42P01
+site: errorMissingRTE (parse_relation.c)
+message: invalid reference to FROM-clause entry for table "t_plain"
+hint: Perhaps you meant to reference the table alias "x".
+position: 39
+changes: none
+-- 16 17 18
+   setup: SET search_path = rel, public
+   CREATE VIEW rel.v_ex_column AS SELECT t_plain.a FROM rel.t_plain x
+result: ERROR 42P01
+site: errorMissingRTE#1 (parse_relation.c)
+message: invalid reference to FROM-clause entry for table "t_plain"
+hint: Perhaps you meant to reference the table alias "x".
+position: 39
+changes: none
+
+== ex.view_relation_ambiguous
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_column AS SELECT t_plain.a FROM rel.t_plain, shadow.t_plain
+result: ERROR 42P09
+site: scanNameSpaceForRefname (parse_relation.c)
+message: table reference "t_plain" is ambiguous
+position: 39
+changes: none
+
+== ex.view_relation_not_in_from
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_missing AS SELECT t_plain.a FROM rel.t_plain x
+result: ERROR 42P01
+site: errorMissingRTE (parse_relation.c)
+message: missing FROM-clause entry for table "t_plain"
+position: 40
+changes: none
+
+== ex.view_relation_out_of_scope
+-- 12 13 14 15
+   CREATE VIEW rel.v_ex_column AS SELECT * FROM rel.t_plain x, (SELECT x.a) s
+result: ERROR 42P01
+site: errorMissingRTE (parse_relation.c)
+message: invalid reference to FROM-clause entry for table "x"
+hint: There is an entry for table "x", but it cannot be referenced from this part of the query.
+position: 69
+changes: none
+-- 16 17 18
+   CREATE VIEW rel.v_ex_column AS SELECT * FROM rel.t_plain x, (SELECT x.a) s
+result: ERROR 42P01
+site: errorMissingRTE#2 (parse_relation.c)
+message: invalid reference to FROM-clause entry for table "x"
+detail: There is an entry for table "x", but it cannot be referenced from this part of the query.
+hint: To reference that table, you must mark this subquery with LATERAL.
+position: 69
+changes: none
+
+== ex.view_row_compare_returns_set
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn, public
+   CREATE VIEW rel.v_ex_row_compare AS SELECT ROW(1::ty.d_ex_eq_srf, 1) = ROW(1::ty.d_ex_eq_srf, 1)
+result: ERROR 42804
+site: make_row_comparison_op (parse_expr.c)
+message: row comparison operator must not return a set
+position: 70
+changes: none
+
+== ex.view_srf_where
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_srf_where AS SELECT 1 FROM rel.t_plain WHERE generate_series(1, 2) > 0
+result: ERROR 0A000
+site: check_srf_call_placement (parse_func.c)
+message: set-returning functions are not allowed in WHERE
+position: 67
+changes: none
+
+== ex.view_subquery_column_ambiguous
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_column AS SELECT a FROM (SELECT 1 AS a, 2 AS a) s
+result: ERROR 42702
+site: scanRTEForColumn (parse_relation.c)
+message: column reference "a" is ambiguous
+position: 39
+changes: none
+
+== ex.view_subquery_one_column
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_subquery AS SELECT (SELECT 1, 2)
+result: ERROR 42601
+site: transformSubLink (parse_expr.c)
+message: subquery must return only one column
+position: 41
+changes: none
+
+== ex.view_subquery_too_few
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_subquery AS SELECT ROW(1, 2) = (SELECT 1)
+result: ERROR 42601
+site: transformSubLink (parse_expr.c)
+message: subquery has too few columns
+position: 51
+changes: none
+
+== ex.view_subquery_too_many
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_subquery AS SELECT ROW(1) = (SELECT 1, 2)
+result: ERROR 42601
+site: transformSubLink (parse_expr.c)
+message: subquery has too many columns
+position: 48
+changes: none
+
+== ex.view_window_missing
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_window AS SELECT sum(1) OVER w
+result: ERROR 42704
+site: transformWindowFuncCall (parse_agg.c)
+message: window "w" does not exist
+position: 51
+changes: none
+
+== ex.view_window_nested
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_window AS SELECT sum(sum(1) OVER ()) OVER ()
+result: ERROR 42P20
+site: transformWindowFuncCall (parse_agg.c)
+message: window function calls cannot be nested
+position: 43
+changes: none
+
+== ex.view_window_returns_set
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_window AS SELECT fn.f_ex_window_set() OVER ()
+result: ERROR 42P13
+site: ParseFuncOrColumn (parse_func.c)
+message: window functions cannot return sets
+position: 39
+changes: none
+
+== ex.view_window_srf
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_window_srf AS SELECT sum(generate_series(1, 2)) OVER ()
+result: ERROR 0A000
+site: ParseFuncOrColumn (parse_func.c)
+message: window function calls cannot contain set-returning function calls
+hint: You might be able to move the set-returning function into a LATERAL FROM item.
+position: 47
+changes: none
+
+== ex.view_xmlconcat_srf
+-- 12 13 14 15 16 17 18
+   CREATE VIEW rel.v_ex_xmlconcat AS SELECT XMLCONCAT(unnest(ARRAY['<a/>'::xml]))
+result: ERROR 42804
+site: coerce_to_specific_type_typmod (parse_coerce.c)
+message: argument of XMLCONCAT must not return a set
+position: 52
+changes: none
+
+== ex.window_agg_too_many_arguments
+-- 12 13
+   ALTER TABLE rel.t_plain ADD COLUMN c numeric DEFAULT (fn.agg_ex_any(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1) OVER ())
+result: ERROR 42P20
+site: transformWindowFuncCall (parse_agg.c)
+message: window functions are not allowed in DEFAULT expressions
+changes: none
+-- 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c numeric DEFAULT (fn.agg_ex_any(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1) OVER ())
+result: ERROR 54023
+site: ParseFuncOrColumn#2 (parse_func.c)
+message: aggregates cannot have more than 99 arguments
+changes: none
+
+== ex.window_default
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c bigint DEFAULT (sum(1) OVER ())
+result: ERROR 42P20
+site: transformWindowFuncCall (parse_agg.c)
+message: window functions are not allowed in DEFAULT expressions
+changes: none
+
+== ex.window_distinct
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c bigint DEFAULT (count(DISTINCT 1) OVER ())
+result: ERROR 0A000
+site: ParseFuncOrColumn (parse_func.c)
+message: DISTINCT is not implemented for window functions
+changes: none
+
+== ex.window_filter
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c bigint DEFAULT (row_number() FILTER (WHERE true) OVER ())
+result: ERROR 0A000
+site: ParseFuncOrColumn (parse_func.c)
+message: FILTER is not implemented for non-aggregate window functions
+changes: none
+
+== ex.window_order_by
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c bigint DEFAULT (sum(1 ORDER BY 1) OVER ())
+result: ERROR 0A000
+site: ParseFuncOrColumn (parse_func.c)
+message: aggregate ORDER BY is not implemented for window functions
+changes: none
+
+== ex.window_star_required
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c bigint DEFAULT (count() OVER ())
+result: ERROR 42809
+site: ParseFuncOrColumn#2 (parse_func.c)
+message: count(*) must be used to call a parameterless aggregate function
+changes: none
+
+== ex.window_within_group
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (ntile() WITHIN GROUP (ORDER BY 1) OVER ())
+result: ERROR 42809
+site: ParseFuncOrColumn (parse_func.c)
+message: window function ntile cannot have WITHIN GROUP
+changes: none
+
+== ex.window_without_over
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c bigint DEFAULT (row_number())
+result: ERROR 42809
+site: ParseFuncOrColumn (parse_func.c)
+message: window function row_number requires an OVER clause
+changes: none
+
+== ex.xml_attribute_twice
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c xml DEFAULT (XMLELEMENT(NAME a, XMLATTRIBUTES(1 AS b, 2 AS b)))
+result: ERROR 42601
+site: transformXmlExpr (parse_expr.c)
+message: XML attribute name "b" appears more than once
+changes: none
+
+== ex.xml_attribute_unnamed
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c xml DEFAULT (XMLELEMENT(NAME a, XMLATTRIBUTES(1)))
+result: ERROR 42601
+site: transformXmlExpr (parse_expr.c)
+message: unnamed XML attribute value must be a column reference
+changes: none
+
+== ex.xmlconcat_type
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c xml DEFAULT (XMLCONCAT(1, 2))
+result: ERROR 42804
+site: coerce_to_specific_type_typmod (parse_coerce.c)
+message: argument of XMLCONCAT must be type xml, not type integer
+changes: none
+
+== ex.xmlserialize_type
+-- 12 13 14 15 16 17 18
+   ALTER TABLE rel.t_plain ADD COLUMN c integer DEFAULT (XMLSERIALIZE(DOCUMENT '<a/>' AS integer))
+result: ERROR 42846
+site: transformXmlSerialize (parse_expr.c)
+message: cannot cast XMLSERIALIZE result to integer
+changes: none

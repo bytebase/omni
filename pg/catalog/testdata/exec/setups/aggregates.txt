@@ -1,0 +1,1775 @@
+# aggregates: what each setup changed from the baseline before its cases ran, on each release. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: CREATE AGGREGATE fn.agg_ag_direct (float8 ORDER BY float8) (SFUNC = float8_accum, STYPE = float8[], INITCOND = '{0,0,0}')
+-- 12 13
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_direct(double precision,double precision)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = w
+      aggfnoid = aggregate fn.agg_ag_direct(double precision,double precision)
+      agginitval = {0,0,0}
+      aggkind = o
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = w
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 1
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.float8_accum(double precision[],double precision)
+      aggtransspace = 0
+      aggtranstype = type double precision[]
++ pg_depend  aggregate fn.agg_ag_direct(double precision,double precision) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_direct(double precision,double precision)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_direct(double precision,double precision)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type double precision, type double precision]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_direct
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision[]
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_direct(double precision,double precision)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = w
+      aggfnoid = aggregate fn.agg_ag_direct(double precision,double precision)
+      agginitval = {0,0,0}
+      aggkind = o
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = w
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 1
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.float8_accum(double precision[],double precision)
+      aggtransspace = 0
+      aggtranstype = type double precision[]
++ pg_depend  aggregate fn.agg_ag_direct(double precision,double precision) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_direct(double precision,double precision)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_direct(double precision,double precision)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type double precision, type double precision]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_direct
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision[]
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE AGGREGATE fn.agg_ag_kind (numeric) (SFUNC = numeric_add, STYPE = numeric)
+-- 12 13
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_kind(numeric)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_kind(numeric)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.numeric_add(numeric,numeric)
+      aggtransspace = 0
+      aggtranstype = type numeric
++ pg_depend  aggregate fn.agg_ag_kind(numeric) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_kind(numeric)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_kind(numeric)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type numeric
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_kind
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_kind(numeric)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_kind(numeric)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.numeric_add(numeric,numeric)
+      aggtransspace = 0
+      aggtranstype = type numeric
++ pg_depend  aggregate fn.agg_ag_kind(numeric) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_kind(numeric)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_kind(numeric)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type numeric
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_kind
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE AGGREGATE fn.agg_ag_named (x integer) (SFUNC = int4pl, STYPE = integer)
+-- 12 13
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_named(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_named(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_named(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_named(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_named(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = {x}
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_named
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_named(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_named(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_named(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_named(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_named(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = {x}
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_named
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE AGGREGATE fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1(integer) (SFUNC = int4pl, STYPE = integer)
+-- 12 13
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE AGGREGATE fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1(integer) (SFUNC = int4pl, STYPE = integer)
+-- 12 13
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.int4pl(integer,integer)
+      aggtransspace = 0
+      aggtranstype = type integer
++ pg_depend  aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_old_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE AGGREGATE fn.agg_ag_replace (numeric) (SFUNC = numeric_avg_accum, STYPE = internal, FINALFUNC = numeric_avg)
+-- 12 13
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_replace(numeric)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = function pg_catalog.numeric_avg(pg_catalog.internal)
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_replace(numeric)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.numeric_avg_accum(pg_catalog.internal,numeric)
+      aggtransspace = 0
+      aggtranstype = type pg_catalog.internal
++ pg_depend  aggregate fn.agg_ag_replace(numeric) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_replace(numeric)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_replace(numeric)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type numeric
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_replace
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_replace(numeric)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = function pg_catalog.numeric_avg(pg_catalog.internal)
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_replace(numeric)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.numeric_avg_accum(pg_catalog.internal,numeric)
+      aggtransspace = 0
+      aggtranstype = type pg_catalog.internal
++ pg_depend  aggregate fn.agg_ag_replace(numeric) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_replace(numeric)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_replace(numeric)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type numeric
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_replace
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE AGGREGATE fn.agg_ag_restype (numeric) (SFUNC = numeric_avg_accum, STYPE = internal, FINALFUNC = numeric_avg)
+-- 12 13
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_restype(numeric)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = function pg_catalog.numeric_avg(pg_catalog.internal)
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_restype(numeric)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.numeric_avg_accum(pg_catalog.internal,numeric)
+      aggtransspace = 0
+      aggtranstype = type pg_catalog.internal
++ pg_depend  aggregate fn.agg_ag_restype(numeric) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_restype(numeric)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_restype(numeric)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type numeric
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_restype
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_restype(numeric)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = function pg_catalog.numeric_avg(pg_catalog.internal)
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_restype(numeric)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.numeric_avg_accum(pg_catalog.internal,numeric)
+      aggtransspace = 0
+      aggtranstype = type pg_catalog.internal
++ pg_depend  aggregate fn.agg_ag_restype(numeric) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_restype(numeric)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_restype(numeric)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type numeric
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_restype
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE AGGREGATE fn.agg_ag_return (numeric) (SFUNC = numeric_add, STYPE = numeric)
+-- 12 13
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_return(numeric)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_return(numeric)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.numeric_add(numeric,numeric)
+      aggtransspace = 0
+      aggtranstype = type numeric
++ pg_depend  aggregate fn.agg_ag_return(numeric) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_return(numeric)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_return(numeric)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type numeric
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_return
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 3 rows
++ pg_aggregate  aggregate fn.agg_ag_return(numeric)
+      aggcombinefn = -
+      aggdeserialfn = -
+      aggfinalextra = false
+      aggfinalfn = -
+      aggfinalmodify = r
+      aggfnoid = aggregate fn.agg_ag_return(numeric)
+      agginitval = ∅
+      aggkind = n
+      aggmfinalextra = false
+      aggmfinalfn = -
+      aggmfinalmodify = r
+      aggminitval = ∅
+      aggminvtransfn = -
+      aggmtransfn = -
+      aggmtransspace = 0
+      aggmtranstype = -
+      aggnumdirectargs = 0
+      aggserialfn = -
+      aggsortop = -
+      aggtransfn = function pg_catalog.numeric_add(numeric,numeric)
+      aggtransspace = 0
+      aggtranstype = type numeric
++ pg_depend  aggregate fn.agg_ag_return(numeric) → schema fn (n)
+      deptype = n
+      object = aggregate fn.agg_ag_return(numeric)
+      referenced = schema fn
++ pg_proc  aggregate fn.agg_ag_return(numeric)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type numeric
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = a
+      prolang = language internal
+      proleakproof = false
+      proname = agg_ag_return
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type numeric
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = aggregate_dummy
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE FUNCTION fn.f_ag_combine_strict (internal, internal) RETURNS internal LANGUAGE internal STRICT AS 'numeric_avg_combine'
+-- 12 13
+changes: 2 rows
++ pg_depend  function fn.f_ag_combine_strict(pg_catalog.internal,pg_catalog.internal) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_combine_strict(pg_catalog.internal,pg_catalog.internal)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_combine_strict(pg_catalog.internal,pg_catalog.internal)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.internal]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_ag_combine_strict
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.internal
+      prorows = 0
+      prosecdef = false
+      prosrc = numeric_avg_combine
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function fn.f_ag_combine_strict(pg_catalog.internal,pg_catalog.internal) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_combine_strict(pg_catalog.internal,pg_catalog.internal)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_combine_strict(pg_catalog.internal,pg_catalog.internal)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.internal]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_ag_combine_strict
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.internal
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = numeric_avg_combine
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE FUNCTION fn.f_ag_compatible_multirange (anycompatible, anycompatiblemultirange) RETURNS anycompatible LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function fn.f_ag_compatible_multirange(pg_catalog.anycompatible,pg_catalog.anycompatiblemultirange) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_compatible_multirange(pg_catalog.anycompatible,pg_catalog.anycompatiblemultirange)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_compatible_multirange(pg_catalog.anycompatible,pg_catalog.anycompatiblemultirange)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.anycompatible, type pg_catalog.anycompatiblemultirange]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_compatible_multirange
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anycompatible
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT $1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE FUNCTION fn.f_ag_compatible_pair (anycompatible, anycompatible) RETURNS anycompatiblearray LANGUAGE sql IMMUTABLE AS 'SELECT ARRAY[$1, $2]'
+-- 13
+changes: 2 rows
++ pg_depend  function fn.f_ag_compatible_pair(pg_catalog.anycompatible,pg_catalog.anycompatible) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_compatible_pair(pg_catalog.anycompatible,pg_catalog.anycompatible)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_compatible_pair(pg_catalog.anycompatible,pg_catalog.anycompatible)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.anycompatible, type pg_catalog.anycompatible]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_compatible_pair
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anycompatiblearray
+      prorows = 0
+      prosecdef = false
+      prosrc = SELECT ARRAY[$1, $2]
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function fn.f_ag_compatible_pair(pg_catalog.anycompatible,pg_catalog.anycompatible) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_compatible_pair(pg_catalog.anycompatible,pg_catalog.anycompatible)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_compatible_pair(pg_catalog.anycompatible,pg_catalog.anycompatible)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.anycompatible, type pg_catalog.anycompatible]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_compatible_pair
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anycompatiblearray
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT ARRAY[$1, $2]
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE FUNCTION fn.f_ag_compatible_range (anycompatible, anycompatiblerange) RETURNS anycompatible LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+-- 13
+changes: 2 rows
++ pg_depend  function fn.f_ag_compatible_range(pg_catalog.anycompatible,pg_catalog.anycompatiblerange) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_compatible_range(pg_catalog.anycompatible,pg_catalog.anycompatiblerange)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_compatible_range(pg_catalog.anycompatible,pg_catalog.anycompatiblerange)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.anycompatible, type pg_catalog.anycompatiblerange]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_compatible_range
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anycompatible
+      prorows = 0
+      prosecdef = false
+      prosrc = SELECT $1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function fn.f_ag_compatible_range(pg_catalog.anycompatible,pg_catalog.anycompatiblerange) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_compatible_range(pg_catalog.anycompatible,pg_catalog.anycompatiblerange)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_compatible_range(pg_catalog.anycompatible,pg_catalog.anycompatiblerange)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.anycompatible, type pg_catalog.anycompatiblerange]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_compatible_range
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anycompatible
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT $1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE FUNCTION fn.f_ag_deserial_bytea (bytea, internal) RETURNS bytea LANGUAGE internal STRICT AS 'byteasend'
+-- 12 13
+changes: 2 rows
++ pg_depend  function fn.f_ag_deserial_bytea(pg_catalog.bytea,pg_catalog.internal) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_deserial_bytea(pg_catalog.bytea,pg_catalog.internal)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_deserial_bytea(pg_catalog.bytea,pg_catalog.internal)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.bytea, type pg_catalog.internal]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_ag_deserial_bytea
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.bytea
+      prorows = 0
+      prosecdef = false
+      prosrc = byteasend
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function fn.f_ag_deserial_bytea(pg_catalog.bytea,pg_catalog.internal) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_deserial_bytea(pg_catalog.bytea,pg_catalog.internal)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_deserial_bytea(pg_catalog.bytea,pg_catalog.internal)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.bytea, type pg_catalog.internal]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_ag_deserial_bytea
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.bytea
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = byteasend
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE FUNCTION fn.f_ag_element_array (anyelement, anyarray) RETURNS anyelement LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+-- 12 13
+changes: 2 rows
++ pg_depend  function fn.f_ag_element_array(pg_catalog.anyelement,pg_catalog.anyarray) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_element_array(pg_catalog.anyelement,pg_catalog.anyarray)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_element_array(pg_catalog.anyelement,pg_catalog.anyarray)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.anyelement, type pg_catalog.anyarray]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_element_array
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anyelement
+      prorows = 0
+      prosecdef = false
+      prosrc = SELECT $1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function fn.f_ag_element_array(pg_catalog.anyelement,pg_catalog.anyarray) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_element_array(pg_catalog.anyelement,pg_catalog.anyarray)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_element_array(pg_catalog.anyelement,pg_catalog.anyarray)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.anyelement, type pg_catalog.anyarray]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_element_array
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anyelement
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT $1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE FUNCTION fn.f_ag_element_multirange (anyelement, anymultirange) RETURNS anyelement LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function fn.f_ag_element_multirange(pg_catalog.anyelement,pg_catalog.anymultirange) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_element_multirange(pg_catalog.anyelement,pg_catalog.anymultirange)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_element_multirange(pg_catalog.anyelement,pg_catalog.anymultirange)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.anyelement, type pg_catalog.anymultirange]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_element_multirange
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anyelement
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT $1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE FUNCTION fn.f_ag_element_range (anyelement, anyrange) RETURNS anyelement LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+-- 12 13
+changes: 2 rows
++ pg_depend  function fn.f_ag_element_range(pg_catalog.anyelement,pg_catalog.anyrange) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_element_range(pg_catalog.anyelement,pg_catalog.anyrange)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_element_range(pg_catalog.anyelement,pg_catalog.anyrange)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.anyelement, type pg_catalog.anyrange]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_element_range
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anyelement
+      prorows = 0
+      prosecdef = false
+      prosrc = SELECT $1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function fn.f_ag_element_range(pg_catalog.anyelement,pg_catalog.anyrange) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_element_range(pg_catalog.anyelement,pg_catalog.anyrange)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_element_range(pg_catalog.anyelement,pg_catalog.anyrange)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.anyelement, type pg_catalog.anyrange]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_element_range
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anyelement
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT $1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE FUNCTION fn.f_ag_float8mi_lax (float8, float8) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT $1 - $2'
+-- 12 13
+changes: 2 rows
++ pg_depend  function fn.f_ag_float8mi_lax(double precision,double precision) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_float8mi_lax(double precision,double precision)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_float8mi_lax(double precision,double precision)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type double precision, type double precision]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_float8mi_lax
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosrc = SELECT $1 - $2
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function fn.f_ag_float8mi_lax(double precision,double precision) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_float8mi_lax(double precision,double precision)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_float8mi_lax(double precision,double precision)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type double precision, type double precision]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_float8mi_lax
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT $1 - $2
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE FUNCTION fn.f_ag_pair (anyelement, anyelement) RETURNS anyarray LANGUAGE sql IMMUTABLE AS 'SELECT ARRAY[$1, $2]'
+-- 12 13
+changes: 2 rows
++ pg_depend  function fn.f_ag_pair(pg_catalog.anyelement,pg_catalog.anyelement) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_pair(pg_catalog.anyelement,pg_catalog.anyelement)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_pair(pg_catalog.anyelement,pg_catalog.anyelement)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.anyelement, type pg_catalog.anyelement]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_pair
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anyarray
+      prorows = 0
+      prosecdef = false
+      prosrc = SELECT ARRAY[$1, $2]
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function fn.f_ag_pair(pg_catalog.anyelement,pg_catalog.anyelement) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_pair(pg_catalog.anyelement,pg_catalog.anyelement)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_pair(pg_catalog.anyelement,pg_catalog.anyelement)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.anyelement, type pg_catalog.anyelement]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_pair
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 2
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.anyarray
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT ARRAY[$1, $2]
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: CREATE FUNCTION fn.f_ag_replaced (integer) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+-- 12 13
+changes: 2 rows
++ pg_depend  function fn.f_ag_replaced(integer) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_replaced(integer)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_replaced(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_replaced
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = SELECT $1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function fn.f_ag_replaced(integer) → schema fn (n)
+      deptype = n
+      object = function fn.f_ag_replaced(integer)
+      referenced = schema fn
++ pg_proc  function fn.f_ag_replaced(integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type integer
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_ag_replaced
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT $1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = i
+
+== setup
+   setup: SET search_path = ''
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = fn
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = public
+-- 12 13 14 15 16 17 18
+changes: none

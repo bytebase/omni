@@ -1,0 +1,2598 @@
+# owner: what each release did with each case. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== own.aggregate
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.agg_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  aggregate fn.agg_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  aggregate fn.agg_plain(integer) → role owner_a (o)
+      deptype = o
+      object = aggregate fn.agg_plain(integer)
+      referenced = role owner_a
+
+== own.aggregate.missing
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.agg_own_missing(integer) OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: aggregate fn.agg_own_missing(integer) does not exist
+changes: none
+
+== own.aggregate.missing_schema
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE no_such_schema.agg_plain(integer) OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.aggregate.not_aggregate
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.f_plain(integer) OWNER TO owner_a
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: function fn.f_plain(integer) is not an aggregate
+changes: none
+
+== own.aggregate.procedure
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.p_plain(integer) OWNER TO owner_a
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: function fn.p_plain(integer) is not an aggregate
+changes: none
+
+== own.aggregate.star
+-- 12 13 14 15 16 17 18
+   setup: CREATE AGGREGATE fn.agg_own_star(*) (SFUNC = int8inc, STYPE = bigint, INITCOND = '0')
+   ALTER AGGREGATE fn.agg_own_star(*) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  aggregate fn.agg_own_star()
+      proowner: role postgres → role owner_a
++ pg_shdepend  aggregate fn.agg_own_star() → role owner_a (o)
+      deptype = o
+      object = aggregate fn.agg_own_star()
+      referenced = role owner_a
+
+== own.aggregate.star_missing
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.agg_plain(*) OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: aggregate fn.agg_plain(*) does not exist
+changes: none
+
+== own.aggregate.too_many_args
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.agg_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) OWNER TO owner_a
+result: ERROR 54023
+site: LookupFuncWithArgs (parse_func.c)
+message: functions cannot have more than 100 arguments
+changes: none
+
+== own.aggregate.unqualified
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn
+   ALTER AGGREGATE agg_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  aggregate fn.agg_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  aggregate fn.agg_plain(integer) → role owner_a (o)
+      deptype = o
+      object = aggregate fn.agg_plain(integer)
+      referenced = role owner_a
+
+== own.aggregate.window
+-- 12 13 14 15 16 17 18
+   ALTER AGGREGATE fn.w_plain(*) OWNER TO owner_a
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: function fn.w_plain() is not an aggregate
+changes: none
+
+== own.collation
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.coll_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_collation  collation ts.coll_plain
+      collowner: role postgres → role owner_a
++ pg_shdepend  collation ts.coll_plain → role owner_a (o)
+      deptype = o
+      object = collation ts.coll_plain
+      referenced = role owner_a
+
+== own.collation.icu
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.coll_icu OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_collation  collation ts.coll_icu
+      collowner: role postgres → role owner_a
++ pg_shdepend  collation ts.coll_icu → role owner_a (o)
+      deptype = o
+      object = collation ts.coll_icu
+      referenced = role owner_a
+
+== own.collation.icu/missing_schema:ts.coll_icu
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION no_such_schema.coll_icu OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.collation.icu/nameres:ts.coll_icu=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER COLLATION ddl_other_db.ts.coll_icu OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.coll_icu
+changes: none
+
+== own.collation.icu/nameres:ts.coll_icu=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER COLLATION coll_icu OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_collation  collation ts.coll_icu
+      collowner: role postgres → role owner_a
++ pg_shdepend  collation ts.coll_icu → role owner_a (o)
+      deptype = o
+      object = collation ts.coll_icu
+      referenced = role owner_a
+
+== own.collation.icu/nameres:ts.coll_icu=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER COLLATION coll_icu OWNER TO owner_a
+result: ERROR 42704
+site: get_collation_oid (namespace.c)
+message: collation "coll_icu" for encoding "UTF8" does not exist
+changes: none
+
+== own.collation.too_many_dots
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION a.b.c.d OWNER TO owner_a
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): a.b.c.d
+changes: none
+
+== own.collation/missing:ts.coll_plain
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.missing OWNER TO owner_a
+result: ERROR 42704
+site: get_collation_oid (namespace.c)
+message: collation "ts.missing" for encoding "UTF8" does not exist
+changes: none
+
+== own.collation/missing_schema:ts.coll_plain
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION no_such_schema.coll_plain OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.collation/nameres:ts.coll_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER COLLATION ddl_other_db.ts.coll_plain OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.coll_plain
+changes: none
+
+== own.collation/nameres:ts.coll_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER COLLATION coll_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_collation  collation ts.coll_plain
+      collowner: role postgres → role owner_a
++ pg_shdepend  collation ts.coll_plain → role owner_a (o)
+      deptype = o
+      object = collation ts.coll_plain
+      referenced = role owner_a
+
+== own.collation/nameres:ts.coll_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER COLLATION coll_plain OWNER TO owner_a
+result: ERROR 42704
+site: get_collation_oid (namespace.c)
+message: collation "coll_plain" for encoding "UTF8" does not exist
+changes: none
+
+== own.conversion
+-- 12 13 14 15 16 17 18
+   ALTER CONVERSION ts.conv_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_conversion  conversion ts.conv_plain
+      conowner: role postgres → role owner_a
++ pg_shdepend  conversion ts.conv_plain → role owner_a (o)
+      deptype = o
+      object = conversion ts.conv_plain
+      referenced = role owner_a
+
+== own.conversion/missing:ts.conv_plain
+-- 12 13 14 15 16 17 18
+   ALTER CONVERSION ts.missing OWNER TO owner_a
+result: ERROR 42704
+site: get_conversion_oid (namespace.c)
+message: conversion "ts.missing" does not exist
+changes: none
+
+== own.conversion/missing_schema:ts.conv_plain
+-- 12 13 14 15 16 17 18
+   ALTER CONVERSION no_such_schema.conv_plain OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.conversion/nameres:ts.conv_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER CONVERSION ddl_other_db.ts.conv_plain OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.conv_plain
+changes: none
+
+== own.conversion/nameres:ts.conv_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER CONVERSION conv_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_conversion  conversion ts.conv_plain
+      conowner: role postgres → role owner_a
++ pg_shdepend  conversion ts.conv_plain → role owner_a (o)
+      deptype = o
+      object = conversion ts.conv_plain
+      referenced = role owner_a
+
+== own.conversion/nameres:ts.conv_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER CONVERSION conv_plain OWNER TO owner_a
+result: ERROR 42704
+site: get_conversion_oid (namespace.c)
+message: conversion "conv_plain" does not exist
+changes: none
+
+== own.domain
+-- 12 13 14 15 16 17 18
+   ALTER DOMAIN ty.d_int OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.d_int → role owner_a (o)
+      deptype = o
+      object = type ty.d_int
+      referenced = role owner_a
+~ pg_type  type ty.d_int
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.d_int[]
+      typowner: role postgres → role owner_a
+
+== own.domain.missing_role
+-- 12 13 14 15 16 17 18
+   ALTER DOMAIN ty.d_int OWNER TO no_such_role
+result: ERROR 42704
+site: get_role_oid (acl.c)
+message: role "no_such_role" does not exist
+changes: none
+
+== own.domain.not_domain
+-- 12 13 14 15 16 17 18
+   ALTER DOMAIN ty.e_plain OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: ty.e_plain is not a domain
+changes: none
+
+== own.domain.public
+-- 12 13 14 15 16 17 18
+   ALTER DOMAIN ty.d_int OWNER TO public
+result: ERROR 42704
+site: get_rolespec_oid (acl.c)
+message: role "public" does not exist
+changes: none
+
+== own.domain/dependent:ty.d_int:column
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE ty.dep_table (c ty.d_int)
+   ALTER DOMAIN ty.d_int OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.d_int → role owner_a (o)
+      deptype = o
+      object = type ty.d_int
+      referenced = role owner_a
+~ pg_type  type ty.d_int
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.d_int[]
+      typowner: role postgres → role owner_a
+
+== own.domain/dependent:ty.d_int:domain
+-- 12 13 14 15 16 17 18
+   setup: CREATE DOMAIN ty.dep_domain AS ty.d_int
+   ALTER DOMAIN ty.d_int OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.d_int → role owner_a (o)
+      deptype = o
+      object = type ty.d_int
+      referenced = role owner_a
+~ pg_type  type ty.d_int
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.d_int[]
+      typowner: role postgres → role owner_a
+
+== own.domain/dependent:ty.d_int:function_argument
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION ty.dep_function(x ty.d_int) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+   ALTER DOMAIN ty.d_int OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.d_int → role owner_a (o)
+      deptype = o
+      object = type ty.d_int
+      referenced = role owner_a
+~ pg_type  type ty.d_int
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.d_int[]
+      typowner: role postgres → role owner_a
+
+== own.domain/kind:ty.d_int=ty.b_plain
+-- 12 13 14 15 16 17 18
+   ALTER DOMAIN ty.b_plain OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: ty.b_plain is not a domain
+changes: none
+
+== own.domain/kind:ty.d_int=ty.r_plain
+-- 12 13 14 15 16 17 18
+   ALTER DOMAIN ty.r_plain OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: ty.r_plain is not a domain
+changes: none
+
+== own.domain/kind:ty.d_int=ty.r_plain_multirange
+-- 14 15 16 17 18
+   ALTER DOMAIN ty.r_plain_multirange OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: ty.r_plain_multirange is not a domain
+changes: none
+
+== own.domain/kind:ty.d_int=ty.t_rowtype
+-- 12 13 14 15 16 17 18
+   ALTER DOMAIN ty.t_rowtype OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: ty.t_rowtype is not a domain
+changes: none
+
+== own.domain/kind:ty.d_int=ty.ty_comp
+-- 12 13 14 15 16 17 18
+   ALTER DOMAIN ty.ty_comp OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: ty.ty_comp is not a domain
+changes: none
+
+== own.domain/missing:ty.d_int
+-- 12 13 14 15 16 17 18
+   ALTER DOMAIN ty.missing OWNER TO owner_a
+result: ERROR 42704
+site: AlterTypeOwner (typecmds.c)
+message: type "ty.missing" does not exist
+changes: none
+
+== own.domain/missing_schema:ty.d_int
+-- 12 13 14 15 16 17 18
+   ALTER DOMAIN no_such_schema.d_int OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.domain/nameres:ty.d_int=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   ALTER DOMAIN ddl_other_db.ty.d_int OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ty.d_int
+changes: none
+
+== own.domain/nameres:ty.d_int=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   ALTER DOMAIN d_int OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.d_int → role owner_a (o)
+      deptype = o
+      object = type ty.d_int
+      referenced = role owner_a
+~ pg_type  type ty.d_int
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.d_int[]
+      typowner: role postgres → role owner_a
+
+== own.domain/nameres:ty.d_int=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER DOMAIN d_int OWNER TO owner_a
+result: ERROR 42704
+site: AlterTypeOwner (typecmds.c)
+message: type "d_int" does not exist
+changes: none
+
+== own.domain/system:ty.d_int=pg_catalog.int4
+-- 12 13 14 15 16 17 18
+   ALTER DOMAIN pg_catalog.int4 OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: integer is not a domain
+changes: none
+
+== own.fdw
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN DATA WRAPPER fdw_fd_plain OWNER TO CURRENT_USER
+result: ok
+changes: none
+
+== own.fdw.missing
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN DATA WRAPPER fdw_own_missing OWNER TO CURRENT_USER
+result: ERROR 42704
+site: AlterForeignDataWrapperOwner (foreigncmds.c)
+message: foreign-data wrapper "fdw_own_missing" does not exist
+changes: none
+
+== own.fdw.missing_role
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN DATA WRAPPER fdw_fd_plain OWNER TO no_such_role
+result: ERROR 42704
+site: get_role_oid (acl.c)
+message: role "no_such_role" does not exist
+changes: none
+
+== own.fdw.not_superuser
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN DATA WRAPPER fdw_fd_plain OWNER TO owner_a
+result: ERROR 42501
+site: AlterForeignDataWrapperOwner_internal#2 (foreigncmds.c)
+message: permission denied to change owner of foreign-data wrapper "fdw_fd_plain"
+hint: The owner of a foreign-data wrapper must be a superuser.
+changes: none
+
+== own.fdw.public
+-- 12 13 14 15 16 17 18
+   ALTER FOREIGN DATA WRAPPER fdw_fd_plain OWNER TO public
+result: ERROR 42704
+site: get_rolespec_oid (acl.c)
+message: role "public" does not exist
+changes: none
+
+== own.function
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+      deptype = o
+      object = function fn.f_plain(integer)
+      referenced = role owner_a
+
+== own.function.acl
+-- 12 13 14 15 16 17 18
+   setup: GRANT EXECUTE ON FUNCTION fn.f_plain(integer) TO owner_b
+   ALTER FUNCTION fn.f_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proacl: {=X/postgres,postgres=X/postgres,owner_b=X/postgres} → {=X/owner_a,owner_a=X/owner_a,owner_b=X/owner_a}
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+      deptype = o
+      object = function fn.f_plain(integer)
+      referenced = role owner_a
+
+== own.function.current_role
+-- 14 15 16 17 18
+   setup: ALTER FUNCTION fn.f_plain(integer) OWNER TO owner_a
+   ALTER FUNCTION fn.f_plain(integer) OWNER TO CURRENT_ROLE
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role owner_a → role postgres
+- pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+
+== own.function.current_user
+-- 12 13 14 15 16 17 18
+   setup: ALTER FUNCTION fn.f_plain(integer) OWNER TO owner_a
+   ALTER FUNCTION fn.f_plain(integer) OWNER TO CURRENT_USER
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role owner_a → role postgres
+- pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+
+== own.function.missing_role
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(integer) OWNER TO no_such_role
+result: ERROR 42704
+site: get_role_oid (acl.c)
+message: role "no_such_role" does not exist
+changes: none
+
+== own.function.missing_type
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(no_such_type) OWNER TO owner_a
+result: ERROR 42704
+site: LookupTypeNameOid (parse_type.c)
+message: type "no_such_type" does not exist
+changes: none
+
+== own.function.missing_unspecified
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_own_missing OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a function named "fn.f_own_missing"
+changes: none
+
+== own.function.not_function
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.p_plain(integer) OWNER TO owner_a
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.p_plain(integer) is not a function
+changes: none
+
+== own.function.not_unique
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_plain(text) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+   ALTER FUNCTION fn.f_plain OWNER TO owner_a
+result: ERROR 42725
+site: LookupFuncWithArgs (parse_func.c)
+message: function name "fn.f_plain" is not unique
+hint: Specify the argument list to select the function unambiguously.
+changes: none
+
+== own.function.public
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(integer) OWNER TO public
+result: ERROR 42704
+site: get_rolespec_oid (acl.c)
+message: role "public" does not exist
+changes: none
+
+== own.function.session_user
+-- 12 13 14 15 16 17 18
+   setup: ALTER FUNCTION fn.f_plain(integer) OWNER TO owner_a
+   ALTER FUNCTION fn.f_plain(integer) OWNER TO SESSION_USER
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role owner_a → role postgres
+- pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+
+== own.function.too_many_args
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) OWNER TO owner_a
+result: ERROR 54023
+site: LookupFuncWithArgs (parse_func.c)
+message: functions cannot have more than 100 arguments
+changes: none
+
+== own.function.too_many_dots
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION a.b.c.d(integer) OWNER TO owner_a
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): a.b.c.d
+changes: none
+
+== own.function.type_reference
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(rel.t_plain.a%TYPE) OWNER TO owner_a
+result: ok
+notice: 00000 type reference rel.t_plain.a%TYPE converted to integer
+  site: LookupTypeNameExtended (parse_type.c)
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+      deptype = o
+      object = function fn.f_plain(integer)
+      referenced = role owner_a
+
+== own.function.type_reference_cross_database
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(ddl_other_db.rel.t_plain.a%TYPE) OWNER TO owner_a
+result: ERROR 0A000
+site: RangeVarGetRelidExtended (namespace.c)
+message: cross-database references are not implemented: "ddl_other_db.rel.t_plain"
+changes: none
+
+== own.function.type_reference_missing_column
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(rel.t_plain.no_such%TYPE) OWNER TO owner_a
+result: ERROR 42703
+site: LookupTypeNameExtended (parse_type.c)
+message: column "no_such" of relation "t_plain" does not exist
+changes: none
+
+== own.function.type_reference_missing_relation
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(rel.t_own_missing.a%TYPE) OWNER TO owner_a
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "rel.t_own_missing" does not exist
+changes: none
+
+== own.function.type_reference_missing_unqualified
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(t_own_missing.a%TYPE) OWNER TO owner_a
+result: ERROR 42P01
+site: RangeVarGetRelidExtended (namespace.c)
+message: relation "t_own_missing" does not exist
+changes: none
+
+== own.function.type_reference_too_many
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(a.b.c.d.e%TYPE) OWNER TO owner_a
+result: ERROR 42601
+site: LookupTypeNameExtended (parse_type.c)
+message: improper %TYPE reference (too many dotted names): a.b.c.d.e
+changes: none
+
+== own.function.typmod_expression
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(numeric(1 + 1)) OWNER TO owner_a
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifiers must be simple constants or identifiers
+changes: none
+
+== own.function.typmod_not_allowed
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(int4(1)) OWNER TO owner_a
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifier is not allowed for type "int4"
+changes: none
+
+== own.function.typmod_shell
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(ty.ty_shell(1)) OWNER TO owner_a
+result: ERROR 42601
+site: typenameTypeMod (parse_type.c)
+message: type modifier cannot be specified for shell type "ty.ty_shell"
+changes: none
+
+== own.function.unchanged
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain(integer) OWNER TO CURRENT_USER
+result: ok
+changes: none
+
+== own.function.unspecified
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.f_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+      deptype = o
+      object = function fn.f_plain(integer)
+      referenced = role owner_a
+
+== own.function.unspecified/kind:fn.f_plain=fn.agg_plain
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.agg_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  aggregate fn.agg_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  aggregate fn.agg_plain(integer) → role owner_a (o)
+      deptype = o
+      object = aggregate fn.agg_plain(integer)
+      referenced = role owner_a
+
+== own.function.unspecified/kind:fn.f_plain=fn.p_plain
+-- 12 13
+   ALTER FUNCTION fn.p_plain OWNER TO owner_a
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.p_plain() is not a function
+changes: none
+-- 14 15 16 17 18
+   ALTER FUNCTION fn.p_plain OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a function named "fn.p_plain"
+changes: none
+
+== own.function.unspecified/kind:fn.f_plain=fn.w_plain
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.w_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.w_plain()
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.w_plain() → role owner_a (o)
+      deptype = o
+      object = function fn.w_plain()
+      referenced = role owner_a
+
+== own.function.unspecified/missing:fn.f_plain
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.missing OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a function named "fn.missing"
+changes: none
+
+== own.function.unspecified/missing_schema:fn.f_plain
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION no_such_schema.f_plain OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.function.unspecified/nameres:fn.f_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn
+   ALTER FUNCTION ddl_other_db.fn.f_plain OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.fn.f_plain
+changes: none
+
+== own.function.unspecified/nameres:fn.f_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn
+   ALTER FUNCTION f_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+      deptype = o
+      object = function fn.f_plain(integer)
+      referenced = role owner_a
+
+== own.function.unspecified/nameres:fn.f_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER FUNCTION f_plain OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a function named "f_plain"
+changes: none
+
+== own.function/dependent:fn.f_plain:default
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE fn.dep_table (c text DEFAULT fn.f_plain(NULL::integer)::text)
+   ALTER FUNCTION fn.f_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+      deptype = o
+      object = function fn.f_plain(integer)
+      referenced = role owner_a
+
+== own.function/dependent:fn.f_plain:policy
+-- 12 13 14 15 16 17 18
+   setup: CREATE POLICY dep_policy ON rel.t_plain USING (fn.f_plain(NULL::integer) IS NOT NULL)
+   ALTER FUNCTION fn.f_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+      deptype = o
+      object = function fn.f_plain(integer)
+      referenced = role owner_a
+
+== own.function/dependent:fn.f_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW fn.dep_view AS SELECT fn.f_plain(NULL::integer) AS c
+   ALTER FUNCTION fn.f_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+      deptype = o
+      object = function fn.f_plain(integer)
+      referenced = role owner_a
+
+== own.function/kind:fn.f_plain=fn.agg_plain
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.agg_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  aggregate fn.agg_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  aggregate fn.agg_plain(integer) → role owner_a (o)
+      deptype = o
+      object = aggregate fn.agg_plain(integer)
+      referenced = role owner_a
+
+== own.function/kind:fn.f_plain=fn.w_plain
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.w_plain() OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.w_plain()
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.w_plain() → role owner_a (o)
+      deptype = o
+      object = function fn.w_plain()
+      referenced = role owner_a
+
+== own.function/missing:fn.f_plain
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION fn.missing(integer) OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: function fn.missing(integer) does not exist
+changes: none
+
+== own.function/system:fn.f_plain=pg_catalog.now()
+-- 12 13 14 15 16 17 18
+   ALTER FUNCTION pg_catalog.now() OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function pg_catalog.now()
+      proowner: role postgres → role owner_a
++ pg_shdepend  function pg_catalog.now() → role owner_a (o)
+      deptype = o
+      object = function pg_catalog.now()
+      referenced = role owner_a
+
+== own.language
+-- 12 13 14 15 16 17 18
+   ALTER LANGUAGE lang_pm_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_language  language lang_pm_plain
+      lanowner: role postgres → role owner_a
++ pg_shdepend  language lang_pm_plain → role owner_a (o)
+      deptype = o
+      object = language lang_pm_plain
+      referenced = role owner_a
+
+== own.language.procedural
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURAL LANGUAGE lang_pm_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_language  language lang_pm_plain
+      lanowner: role postgres → role owner_a
++ pg_shdepend  language lang_pm_plain → role owner_a (o)
+      deptype = o
+      object = language lang_pm_plain
+      referenced = role owner_a
+
+== own.language/missing:lang_pm_plain
+-- 12 13 14 15 16 17 18
+   ALTER LANGUAGE missing OWNER TO owner_a
+result: ERROR 42704
+site: get_language_oid (proclang.c)
+message: language "missing" does not exist
+changes: none
+
+== own.large_object
+-- 12 13 14 15 16 17 18
+   setup: SELECT pg_catalog.lo_create(4242001)
+   ALTER LARGE OBJECT 4242001 OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_largeobject_metadata  lomowner=role postgres lomacl=∅
+      lomowner: role postgres → role owner_a
++ pg_shdepend  large object 4242001 → role owner_a (o)
+      deptype = o
+      object = large object 4242001
+      referenced = role owner_a
+
+== own.large_object.acl
+-- 12 13 14 15 16 17 18
+   setup: SELECT pg_catalog.lo_create(4242001); GRANT SELECT ON LARGE OBJECT 4242001 TO owner_b
+   ALTER LARGE OBJECT 4242001 OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_largeobject_metadata  lomowner=role postgres lomacl={postgres=rw/postgres,owner_b=r/postgres}
+      lomacl: {postgres=rw/postgres,owner_b=r/postgres} → {owner_a=rw/owner_a,owner_b=r/owner_a}
+      lomowner: role postgres → role owner_a
++ pg_shdepend  large object 4242001 → role owner_a (o)
+      deptype = o
+      object = large object 4242001
+      referenced = role owner_a
+
+== own.large_object.missing
+-- 12 13 14 15 16 17 18
+   ALTER LARGE OBJECT 4242002 OWNER TO owner_a
+result: ERROR 42704
+site: get_object_address (objectaddress.c)
+message: large object 4242002 does not exist
+changes: none
+
+== own.large_object.unchanged
+-- 12 13 14 15 16 17 18
+   setup: SELECT pg_catalog.lo_create(4242001)
+   ALTER LARGE OBJECT 4242001 OWNER TO CURRENT_USER
+result: ok
+changes: none
+
+== own.opclass
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS op.opc_plain USING btree OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_opclass  operator class op.opc_plain USING btree
+      opcowner: role postgres → role owner_a
++ pg_shdepend  operator class op.opc_plain USING btree → role owner_a (o)
+      deptype = o
+      object = operator class op.opc_plain USING btree
+      referenced = role owner_a
+
+== own.opclass.missing
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS op.opc_own_missing USING btree OWNER TO owner_a
+result: ERROR 42704
+site: OpClassCacheLookup (opclasscmds.c)
+message: operator class "op.opc_own_missing" does not exist for access method "btree"
+changes: none
+
+== own.opclass.missing_access_method
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS op.opc_plain USING no_such_am OWNER TO owner_a
+result: ERROR 42704
+site: get_am_type_oid (amcmds.c)
+message: access method "no_such_am" does not exist
+changes: none
+
+== own.opclass.missing_schema
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS no_such_schema.opc_plain USING btree OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.opclass.table_access_method
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR CLASS op.opc_plain USING heap OWNER TO owner_a
+result: ERROR 55000
+site: get_am_type_oid (amcmds.c)
+message: access method "heap" is not of type INDEX
+changes: none
+
+== own.opclass.unqualified
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = op
+   ALTER OPERATOR CLASS opc_plain USING btree OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_opclass  operator class op.opc_plain USING btree
+      opcowner: role postgres → role owner_a
++ pg_shdepend  operator class op.opc_plain USING btree → role owner_a (o)
+      deptype = o
+      object = operator class op.opc_plain USING btree
+      referenced = role owner_a
+
+== own.operator
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR op.=#= (integer, integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_operator  operator op.=#=(integer,integer)
+      oprowner: role postgres → role owner_a
++ pg_shdepend  operator op.=#=(integer,integer) → role owner_a (o)
+      deptype = o
+      object = operator op.=#=(integer,integer)
+      referenced = role owner_a
+
+== own.operator.cross_database
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR ddl_other_db.op.=#= (integer, integer) OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.op.=#=
+changes: none
+
+== own.operator.missing
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR op.=#= (text, text) OWNER TO owner_a
+result: ERROR 42883
+site: LookupOperName (parse_oper.c)
+message: operator does not exist: text op.=#= text
+changes: none
+
+== own.operator.missing_schema
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR no_such_schema.=#= (integer, integer) OWNER TO owner_a
+result: ERROR 42883
+site: LookupOperName (parse_oper.c)
+message: operator does not exist: integer no_such_schema.=#= integer
+changes: none
+
+== own.operator.missing_type
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR op.=#= (no_such_type, integer) OWNER TO owner_a
+result: ERROR 42704
+site: LookupTypeNameOid (parse_type.c)
+message: type "no_such_type" does not exist
+changes: none
+
+== own.operator.postfix
+-- 12 13
+   ALTER OPERATOR op.=#= (integer, NONE) OWNER TO owner_a
+result: ERROR 42883
+site: LookupOperName (parse_oper.c)
+message: operator does not exist: integer op.=#=
+changes: none
+-- 14 15 16 17 18
+   ALTER OPERATOR op.=#= (integer, NONE) OWNER TO owner_a
+result: ERROR 42601
+site: LookupOperName (parse_oper.c)
+message: postfix operators are not supported
+changes: none
+
+== own.operator.prefix
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR op.~## (NONE, integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_operator  operator op.~##(NONE,integer)
+      oprowner: role postgres → role owner_a
++ pg_shdepend  operator op.~##(NONE,integer) → role owner_a (o)
+      deptype = o
+      object = operator op.~##(NONE,integer)
+      referenced = role owner_a
+
+== own.operator.unqualified
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = op
+   ALTER OPERATOR =#= (integer, integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_operator  operator op.=#=(integer,integer)
+      oprowner: role postgres → role owner_a
++ pg_shdepend  operator op.=#=(integer,integer) → role owner_a (o)
+      deptype = o
+      object = operator op.=#=(integer,integer)
+      referenced = role owner_a
+
+== own.opfamily
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR FAMILY op.opf_plain USING btree OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_opfamily  operator family op.opf_plain USING btree
+      opfowner: role postgres → role owner_a
++ pg_shdepend  operator family op.opf_plain USING btree → role owner_a (o)
+      deptype = o
+      object = operator family op.opf_plain USING btree
+      referenced = role owner_a
+
+== own.opfamily.missing
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR FAMILY op.opf_own_missing USING btree OWNER TO owner_a
+result: ERROR 42704
+site: OpFamilyCacheLookup (opclasscmds.c)
+message: operator family "op.opf_own_missing" does not exist for access method "btree"
+changes: none
+
+== own.opfamily.missing_access_method
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR FAMILY op.opf_plain USING no_such_am OWNER TO owner_a
+result: ERROR 42704
+site: get_am_type_oid (amcmds.c)
+message: access method "no_such_am" does not exist
+changes: none
+
+== own.opfamily.missing_schema
+-- 12 13 14 15 16 17 18
+   ALTER OPERATOR FAMILY no_such_schema.opf_plain USING btree OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.opfamily.unqualified
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = op
+   ALTER OPERATOR FAMILY opf_plain USING btree OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_opfamily  operator family op.opf_plain USING btree
+      opfowner: role postgres → role owner_a
++ pg_shdepend  operator family op.opf_plain USING btree → role owner_a (o)
+      deptype = o
+      object = operator family op.opf_plain USING btree
+      referenced = role owner_a
+
+== own.procedure
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.p_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  procedure fn.p_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  procedure fn.p_plain(integer) → role owner_a (o)
+      deptype = o
+      object = procedure fn.p_plain(integer)
+      referenced = role owner_a
+
+== own.procedure.missing_unspecified
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.p_own_missing OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a procedure named "fn.p_own_missing"
+changes: none
+
+== own.procedure.not_procedure
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.f_plain(integer) OWNER TO owner_a
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.f_plain(integer) is not a procedure
+changes: none
+
+== own.procedure.not_unique
+-- 12 13 14 15 16 17 18
+   setup: CREATE PROCEDURE fn.p_plain(text) LANGUAGE sql AS 'SELECT 1'
+   ALTER PROCEDURE fn.p_plain OWNER TO owner_a
+result: ERROR 42725
+site: LookupFuncWithArgs (parse_func.c)
+message: procedure name "fn.p_plain" is not unique
+hint: Specify the argument list to select the procedure unambiguously.
+changes: none
+
+== own.procedure.too_many_args
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.p_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) OWNER TO owner_a
+result: ERROR 54023
+site: LookupFuncWithArgs (parse_func.c)
+message: procedures cannot have more than 100 arguments
+changes: none
+
+== own.procedure.unspecified
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.p_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  procedure fn.p_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  procedure fn.p_plain(integer) → role owner_a (o)
+      deptype = o
+      object = procedure fn.p_plain(integer)
+      referenced = role owner_a
+
+== own.procedure.unspecified/kind:fn.p_plain=fn.agg_plain
+-- 12 13
+   ALTER PROCEDURE fn.agg_plain OWNER TO owner_a
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.agg_plain() is not a procedure
+changes: none
+-- 14 15 16 17 18
+   ALTER PROCEDURE fn.agg_plain OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a procedure named "fn.agg_plain"
+changes: none
+
+== own.procedure.unspecified/kind:fn.p_plain=fn.f_plain
+-- 12 13
+   ALTER PROCEDURE fn.f_plain OWNER TO owner_a
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.f_plain() is not a procedure
+changes: none
+-- 14 15 16 17 18
+   ALTER PROCEDURE fn.f_plain OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a procedure named "fn.f_plain"
+changes: none
+
+== own.procedure.unspecified/kind:fn.p_plain=fn.w_plain
+-- 12 13
+   ALTER PROCEDURE fn.w_plain OWNER TO owner_a
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.w_plain() is not a procedure
+changes: none
+-- 14 15 16 17 18
+   ALTER PROCEDURE fn.w_plain OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a procedure named "fn.w_plain"
+changes: none
+
+== own.procedure.unspecified/missing:fn.p_plain
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.missing OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a procedure named "fn.missing"
+changes: none
+
+== own.procedure.unspecified/missing_schema:fn.p_plain
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE no_such_schema.p_plain OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.procedure.unspecified/nameres:fn.p_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn
+   ALTER PROCEDURE ddl_other_db.fn.p_plain OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.fn.p_plain
+changes: none
+
+== own.procedure.unspecified/nameres:fn.p_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = fn
+   ALTER PROCEDURE p_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  procedure fn.p_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  procedure fn.p_plain(integer) → role owner_a (o)
+      deptype = o
+      object = procedure fn.p_plain(integer)
+      referenced = role owner_a
+
+== own.procedure.unspecified/nameres:fn.p_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER PROCEDURE p_plain OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: could not find a procedure named "p_plain"
+changes: none
+
+== own.procedure/kind:fn.p_plain=fn.agg_plain
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.agg_plain(integer) OWNER TO owner_a
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.agg_plain(integer) is not a procedure
+changes: none
+
+== own.procedure/kind:fn.p_plain=fn.w_plain
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.w_plain() OWNER TO owner_a
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: fn.w_plain() is not a procedure
+changes: none
+
+== own.procedure/missing:fn.p_plain
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE fn.missing(integer) OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: procedure fn.missing(integer) does not exist
+changes: none
+
+== own.procedure/system:fn.p_plain=pg_catalog.now()
+-- 12 13 14 15 16 17 18
+   ALTER PROCEDURE pg_catalog.now() OWNER TO owner_a
+result: ERROR 42809
+site: LookupFuncWithArgs (parse_func.c)
+message: pg_catalog.now() is not a procedure
+changes: none
+
+== own.publication
+-- 12 13 14 15 16 17 18
+   ALTER PUBLICATION pub_pm_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_publication  publication pub_pm_plain
+      pubowner: role postgres → role owner_a
++ pg_shdepend  publication pub_pm_plain → role owner_a (o)
+      deptype = o
+      object = publication pub_pm_plain
+      referenced = role owner_a
+
+== own.publication.all_tables
+-- 12 13 14 15 16 17 18
+   setup: CREATE PUBLICATION pub_own_all FOR ALL TABLES
+   ALTER PUBLICATION pub_own_all OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_publication  publication pub_own_all
+      pubowner: role postgres → role owner_a
++ pg_shdepend  publication pub_own_all → role owner_a (o)
+      deptype = o
+      object = publication pub_own_all
+      referenced = role owner_a
+
+== own.publication.missing_role
+-- 12 13 14 15 16 17 18
+   ALTER PUBLICATION pub_pm_plain OWNER TO no_such_role
+result: ERROR 42704
+site: get_role_oid (acl.c)
+message: role "no_such_role" does not exist
+changes: none
+
+== own.publication.public
+-- 12 13 14 15 16 17 18
+   ALTER PUBLICATION pub_pm_plain OWNER TO public
+result: ERROR 42704
+site: get_rolespec_oid (acl.c)
+message: role "public" does not exist
+changes: none
+
+== own.publication.schema
+-- 15 16 17 18
+   setup: CREATE PUBLICATION pub_own_schema FOR TABLES IN SCHEMA sch_pm_plain
+   ALTER PUBLICATION pub_own_schema OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_publication  publication pub_own_schema
+      pubowner: role postgres → role owner_a
++ pg_shdepend  publication pub_own_schema → role owner_a (o)
+      deptype = o
+      object = publication pub_own_schema
+      referenced = role owner_a
+
+== own.publication.unchanged
+-- 12 13 14 15 16 17 18
+   ALTER PUBLICATION pub_pm_plain OWNER TO CURRENT_USER
+result: ok
+changes: none
+
+== own.publication/missing:pub_pm_plain
+-- 12 13 14 15 16 17 18
+   ALTER PUBLICATION missing OWNER TO owner_a
+result: ERROR 42704
+site: AlterPublicationOwner (publicationcmds.c)
+message: publication "missing" does not exist
+changes: none
+
+== own.routine
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.f_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+      deptype = o
+      object = function fn.f_plain(integer)
+      referenced = role owner_a
+
+== own.routine.aggregate
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.agg_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  aggregate fn.agg_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  aggregate fn.agg_plain(integer) → role owner_a (o)
+      deptype = o
+      object = aggregate fn.agg_plain(integer)
+      referenced = role owner_a
+
+== own.routine.aggregate/dependent:fn.agg_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW fn.dep_view AS SELECT fn.agg_plain(NULL::integer) AS c
+   ALTER ROUTINE fn.agg_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  aggregate fn.agg_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  aggregate fn.agg_plain(integer) → role owner_a (o)
+      deptype = o
+      object = aggregate fn.agg_plain(integer)
+      referenced = role owner_a
+
+== own.routine.not_unique
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION fn.f_plain(text) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT $1'
+   ALTER ROUTINE fn.f_plain OWNER TO owner_a
+result: ERROR 42725
+site: LookupFuncWithArgs (parse_func.c)
+message: routine name "fn.f_plain" is not unique
+hint: Specify the argument list to select the routine unambiguously.
+changes: none
+
+== own.routine.procedure
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.p_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  procedure fn.p_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  procedure fn.p_plain(integer) → role owner_a (o)
+      deptype = o
+      object = procedure fn.p_plain(integer)
+      referenced = role owner_a
+
+== own.routine/dependent:fn.f_plain:default
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE fn.dep_table (c text DEFAULT fn.f_plain(NULL::integer)::text)
+   ALTER ROUTINE fn.f_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+      deptype = o
+      object = function fn.f_plain(integer)
+      referenced = role owner_a
+
+== own.routine/dependent:fn.f_plain:policy
+-- 12 13 14 15 16 17 18
+   setup: CREATE POLICY dep_policy ON rel.t_plain USING (fn.f_plain(NULL::integer) IS NOT NULL)
+   ALTER ROUTINE fn.f_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+      deptype = o
+      object = function fn.f_plain(integer)
+      referenced = role owner_a
+
+== own.routine/dependent:fn.f_plain:view
+-- 12 13 14 15 16 17 18
+   setup: CREATE VIEW fn.dep_view AS SELECT fn.f_plain(NULL::integer) AS c
+   ALTER ROUTINE fn.f_plain(integer) OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.f_plain(integer)
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.f_plain(integer) → role owner_a (o)
+      deptype = o
+      object = function fn.f_plain(integer)
+      referenced = role owner_a
+
+== own.routine/kind:fn.f_plain=fn.w_plain
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.w_plain() OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function fn.w_plain()
+      proowner: role postgres → role owner_a
++ pg_shdepend  function fn.w_plain() → role owner_a (o)
+      deptype = o
+      object = function fn.w_plain()
+      referenced = role owner_a
+
+== own.routine/missing:fn.f_plain
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE fn.missing(integer) OWNER TO owner_a
+result: ERROR 42883
+site: LookupFuncWithArgs (parse_func.c)
+message: function fn.missing(integer) does not exist
+changes: none
+
+== own.routine/system:fn.f_plain=pg_catalog.now()
+-- 12 13 14 15 16 17 18
+   ALTER ROUTINE pg_catalog.now() OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_proc  function pg_catalog.now()
+      proowner: role postgres → role owner_a
++ pg_shdepend  function pg_catalog.now() → role owner_a (o)
+      deptype = o
+      object = function pg_catalog.now()
+      referenced = role owner_a
+
+== own.schema
+-- 12 13 14 15 16 17 18
+   ALTER SCHEMA sch_pm_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_namespace  schema sch_pm_plain
+      nspowner: role postgres → role owner_a
++ pg_shdepend  schema sch_pm_plain → role owner_a (o)
+      deptype = o
+      object = schema sch_pm_plain
+      referenced = role owner_a
+
+== own.schema.acl
+-- 12 13 14 15 16 17 18
+   setup: GRANT USAGE ON SCHEMA sch_pm_plain TO owner_b
+   ALTER SCHEMA sch_pm_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_namespace  schema sch_pm_plain
+      nspacl: {postgres=UC/postgres,owner_b=U/postgres} → {owner_a=UC/owner_a,owner_b=U/owner_a}
+      nspowner: role postgres → role owner_a
++ pg_shdepend  schema sch_pm_plain → role owner_a (o)
+      deptype = o
+      object = schema sch_pm_plain
+      referenced = role owner_a
+
+== own.schema.missing_role
+-- 12 13 14 15 16 17 18
+   ALTER SCHEMA sch_pm_plain OWNER TO no_such_role
+result: ERROR 42704
+site: get_role_oid (acl.c)
+message: role "no_such_role" does not exist
+changes: none
+
+== own.schema.public
+-- 12 13 14 15 16 17 18
+   ALTER SCHEMA sch_pm_plain OWNER TO public
+result: ERROR 42704
+site: get_rolespec_oid (acl.c)
+message: role "public" does not exist
+changes: none
+
+== own.schema.unchanged
+-- 12 13 14 15 16 17 18
+   ALTER SCHEMA sch_pm_plain OWNER TO CURRENT_USER
+result: ok
+changes: none
+
+== own.schema/missing:sch_pm_plain
+-- 12 13 14 15 16 17 18
+   ALTER SCHEMA missing OWNER TO owner_a
+result: ERROR 3F000
+site: AlterSchemaOwner (schemacmds.c)
+message: schema "missing" does not exist
+changes: none
+
+== own.schema/system:sch_pm_plain=pg_catalog
+-- 12 13 14 15 16 17 18
+   ALTER SCHEMA pg_catalog OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_namespace  schema pg_catalog
+      nspacl: {postgres=UC/postgres,=U/postgres} → {owner_a=UC/owner_a,=U/owner_a}
+      nspowner: role postgres → role owner_a
++ pg_shdepend  schema pg_catalog → role owner_a (o)
+      deptype = o
+      object = schema pg_catalog
+      referenced = role owner_a
+
+== own.schema/system:sch_pm_plain=public
+-- 12 13 14
+   ALTER SCHEMA public OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_namespace  schema public
+      nspacl: {postgres=UC/postgres,=UC/postgres} → {owner_a=UC/owner_a,=UC/owner_a}
+      nspowner: role postgres → role owner_a
++ pg_shdepend  schema public → role owner_a (o)
+      deptype = o
+      object = schema public
+      referenced = role owner_a
+-- 15 16 17 18
+   ALTER SCHEMA public OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_namespace  schema public
+      nspacl: {pg_database_owner=UC/pg_database_owner,=U/pg_database_owner} → {owner_a=UC/owner_a,=U/owner_a}
+      nspowner: role pg_database_owner → role owner_a
++ pg_shdepend  schema public → role owner_a (o)
+      deptype = o
+      object = schema public
+      referenced = role owner_a
+
+== own.server
+-- 12 13 14 15 16 17 18
+   ALTER SERVER srv_fd_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_foreign_server  server srv_fd_plain
+      srvowner: role postgres → role owner_a
++ pg_shdepend  server srv_fd_plain → role owner_a (o)
+      deptype = o
+      object = server srv_fd_plain
+      referenced = role owner_a
+
+== own.server.acl
+-- 12 13 14 15 16 17 18
+   setup: GRANT USAGE ON FOREIGN SERVER srv_fd_plain TO owner_b
+   ALTER SERVER srv_fd_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
+~ pg_foreign_server  server srv_fd_plain
+      srvacl: {postgres=U/postgres,owner_b=U/postgres} → {owner_a=U/owner_a,owner_b=U/owner_a}
+      srvowner: role postgres → role owner_a
++ pg_shdepend  server srv_fd_plain → role owner_a (o)
+      deptype = o
+      object = server srv_fd_plain
+      referenced = role owner_a
+
+== own.server.missing_role
+-- 12 13 14 15 16 17 18
+   ALTER SERVER srv_fd_plain OWNER TO no_such_role
+result: ERROR 42704
+site: get_role_oid (acl.c)
+message: role "no_such_role" does not exist
+changes: none
+
+== own.server.public
+-- 12 13 14 15 16 17 18
+   ALTER SERVER srv_fd_plain OWNER TO public
+result: ERROR 42704
+site: get_rolespec_oid (acl.c)
+message: role "public" does not exist
+changes: none
+
+== own.server.unchanged
+-- 12 13 14 15 16 17 18
+   ALTER SERVER srv_fd_plain OWNER TO CURRENT_USER
+result: ok
+changes: none
+
+== own.server/missing:srv_fd_plain
+-- 12 13 14 15 16 17 18
+   ALTER SERVER missing OWNER TO owner_a
+result: ERROR 42704
+site: AlterForeignServerOwner (foreigncmds.c)
+message: server "missing" does not exist
+changes: none
+
+== own.statistics
+-- 12 13 14 15 16 17 18
+   ALTER STATISTICS rel.st_vs_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
++ pg_shdepend  statistics object rel.st_vs_plain → role owner_a (o)
+      deptype = o
+      object = statistics object rel.st_vs_plain
+      referenced = role owner_a
+~ pg_statistic_ext  statistics object rel.st_vs_plain
+      stxowner: role postgres → role owner_a
+
+== own.statistics/missing:rel.st_vs_plain
+-- 12 13 14 15 16 17 18
+   ALTER STATISTICS rel.missing OWNER TO owner_a
+result: ERROR 42704
+site: get_statistics_object_oid (namespace.c)
+message: statistics object "rel.missing" does not exist
+changes: none
+
+== own.statistics/missing_schema:rel.st_vs_plain
+-- 12 13 14 15 16 17 18
+   ALTER STATISTICS no_such_schema.st_vs_plain OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.statistics/nameres:rel.st_vs_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER STATISTICS ddl_other_db.rel.st_vs_plain OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.rel.st_vs_plain
+changes: none
+
+== own.statistics/nameres:rel.st_vs_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = rel
+   ALTER STATISTICS st_vs_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
++ pg_shdepend  statistics object rel.st_vs_plain → role owner_a (o)
+      deptype = o
+      object = statistics object rel.st_vs_plain
+      referenced = role owner_a
+~ pg_statistic_ext  statistics object rel.st_vs_plain
+      stxowner: role postgres → role owner_a
+
+== own.statistics/nameres:rel.st_vs_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER STATISTICS st_vs_plain OWNER TO owner_a
+result: ERROR 42704
+site: get_statistics_object_oid (namespace.c)
+message: statistics object "st_vs_plain" does not exist
+changes: none
+
+== own.statistics/nameres:rel.st_vs_plain=shadowed
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = shadow, rel
+   ALTER STATISTICS st_vs_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
++ pg_shdepend  statistics object shadow.st_vs_plain → role owner_a (o)
+      deptype = o
+      object = statistics object shadow.st_vs_plain
+      referenced = role owner_a
+~ pg_statistic_ext  statistics object shadow.st_vs_plain
+      stxowner: role postgres → role owner_a
+
+== own.ts_configuration
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
++ pg_shdepend  text search configuration ts.tsc_plain → role owner_a (o)
+      deptype = o
+      object = text search configuration ts.tsc_plain
+      referenced = role owner_a
+~ pg_ts_config  text search configuration ts.tsc_plain
+      cfgowner: role postgres → role owner_a
+
+== own.ts_configuration/missing:ts.tsc_plain
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.missing OWNER TO owner_a
+result: ERROR 42704
+site: get_ts_config_oid (namespace.c)
+message: text search configuration "ts.missing" does not exist
+changes: none
+
+== own.ts_configuration/missing_schema:ts.tsc_plain
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION no_such_schema.tsc_plain OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.ts_configuration/nameres:ts.tsc_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ddl_other_db.ts.tsc_plain OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsc_plain
+changes: none
+
+== own.ts_configuration/nameres:ts.tsc_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION tsc_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
++ pg_shdepend  text search configuration ts.tsc_plain → role owner_a (o)
+      deptype = o
+      object = text search configuration ts.tsc_plain
+      referenced = role owner_a
+~ pg_ts_config  text search configuration ts.tsc_plain
+      cfgowner: role postgres → role owner_a
+
+== own.ts_configuration/nameres:ts.tsc_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH CONFIGURATION tsc_plain OWNER TO owner_a
+result: ERROR 42704
+site: get_ts_config_oid (namespace.c)
+message: text search configuration "tsc_plain" does not exist
+changes: none
+
+== own.ts_dictionary
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ts.tsd_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
++ pg_shdepend  text search dictionary ts.tsd_plain → role owner_a (o)
+      deptype = o
+      object = text search dictionary ts.tsd_plain
+      referenced = role owner_a
+~ pg_ts_dict  text search dictionary ts.tsd_plain
+      dictowner: role postgres → role owner_a
+
+== own.ts_dictionary/missing:ts.tsd_plain
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ts.missing OWNER TO owner_a
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "ts.missing" does not exist
+changes: none
+
+== own.ts_dictionary/missing_schema:ts.tsd_plain
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY no_such_schema.tsd_plain OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.ts_dictionary/nameres:ts.tsd_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH DICTIONARY ddl_other_db.ts.tsd_plain OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsd_plain
+changes: none
+
+== own.ts_dictionary/nameres:ts.tsd_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH DICTIONARY tsd_plain OWNER TO owner_a
+result: ok
+changes: 2 rows
++ pg_shdepend  text search dictionary ts.tsd_plain → role owner_a (o)
+      deptype = o
+      object = text search dictionary ts.tsd_plain
+      referenced = role owner_a
+~ pg_ts_dict  text search dictionary ts.tsd_plain
+      dictowner: role postgres → role owner_a
+
+== own.ts_dictionary/nameres:ts.tsd_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH DICTIONARY tsd_plain OWNER TO owner_a
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "tsd_plain" does not exist
+changes: none
+
+== own.type
+-- 12 13 14 15 16 17 18
+   ALTER TYPE ty.e_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.e_plain → role owner_a (o)
+      deptype = o
+      object = type ty.e_plain
+      referenced = role owner_a
+~ pg_type  type ty.e_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.e_plain[]
+      typowner: role postgres → role owner_a
+
+== own.type.acl
+-- 12 13 14 15 16 17 18
+   setup: GRANT USAGE ON TYPE ty.e_plain TO owner_b
+   ALTER TYPE ty.e_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.e_plain → role owner_a (o)
+      deptype = o
+      object = type ty.e_plain
+      referenced = role owner_a
+~ pg_type  type ty.e_plain
+      typacl: {=U/postgres,postgres=U/postgres,owner_b=U/postgres} → {=U/owner_a,owner_a=U/owner_a,owner_b=U/owner_a}
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.e_plain[]
+      typowner: role postgres → role owner_a
+
+== own.type.array
+-- 12 13 14 15 16 17 18
+   ALTER TYPE ty._e_plain OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: cannot alter array type ty.e_plain[]
+hint: You can alter type ty.e_plain, which will alter the array type as well.
+changes: none
+
+== own.type.base
+-- 12 13 14 15 16 17 18
+   ALTER TYPE ty.b_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.b_plain → role owner_a (o)
+      deptype = o
+      object = type ty.b_plain
+      referenced = role owner_a
+~ pg_type  type ty.b_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.b_plain[]
+      typowner: role postgres → role owner_a
+
+== own.type.base/dependent:ty.b_plain:column
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE ty.dep_table (c ty.b_plain)
+   ALTER TYPE ty.b_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.b_plain → role owner_a (o)
+      deptype = o
+      object = type ty.b_plain
+      referenced = role owner_a
+~ pg_type  type ty.b_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.b_plain[]
+      typowner: role postgres → role owner_a
+
+== own.type.base/dependent:ty.b_plain:domain
+-- 12 13 14 15 16 17 18
+   setup: CREATE DOMAIN ty.dep_domain AS ty.b_plain
+   ALTER TYPE ty.b_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.b_plain → role owner_a (o)
+      deptype = o
+      object = type ty.b_plain
+      referenced = role owner_a
+~ pg_type  type ty.b_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.b_plain[]
+      typowner: role postgres → role owner_a
+
+== own.type.base/dependent:ty.b_plain:function_argument
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION ty.dep_function(x ty.b_plain) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+   ALTER TYPE ty.b_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.b_plain → role owner_a (o)
+      deptype = o
+      object = type ty.b_plain
+      referenced = role owner_a
+~ pg_type  type ty.b_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.b_plain[]
+      typowner: role postgres → role owner_a
+
+== own.type.base/missing_schema:ty.b_plain
+-- 12 13 14 15 16 17 18
+   ALTER TYPE no_such_schema.b_plain OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.type.base/nameres:ty.b_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   ALTER TYPE ddl_other_db.ty.b_plain OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ty.b_plain
+changes: none
+
+== own.type.base/nameres:ty.b_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   ALTER TYPE b_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.b_plain → role owner_a (o)
+      deptype = o
+      object = type ty.b_plain
+      referenced = role owner_a
+~ pg_type  type ty.b_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.b_plain[]
+      typowner: role postgres → role owner_a
+
+== own.type.base/nameres:ty.b_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TYPE b_plain OWNER TO owner_a
+result: ERROR 42704
+site: AlterTypeOwner (typecmds.c)
+message: type "b_plain" does not exist
+changes: none
+
+== own.type.composite
+-- 12 13 14 15 16 17 18
+   ALTER TYPE ty.ty_comp OWNER TO owner_a
+result: ok
+changes: 4 rows
+~ pg_class  composite type ty.ty_comp
+      relowner: role postgres → role owner_a
++ pg_shdepend  type ty.ty_comp → role owner_a (o)
+      deptype = o
+      object = type ty.ty_comp
+      referenced = role owner_a
+~ pg_type  type ty.ty_comp
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.ty_comp[]
+      typowner: role postgres → role owner_a
+
+== own.type.composite/dependent:ty.ty_comp:column
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE ty.dep_table (c ty.ty_comp)
+   ALTER TYPE ty.ty_comp OWNER TO owner_a
+result: ok
+changes: 4 rows
+~ pg_class  composite type ty.ty_comp
+      relowner: role postgres → role owner_a
++ pg_shdepend  type ty.ty_comp → role owner_a (o)
+      deptype = o
+      object = type ty.ty_comp
+      referenced = role owner_a
+~ pg_type  type ty.ty_comp
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.ty_comp[]
+      typowner: role postgres → role owner_a
+
+== own.type.composite/dependent:ty.ty_comp:domain
+-- 12 13 14 15 16 17 18
+   setup: CREATE DOMAIN ty.dep_domain AS ty.ty_comp
+   ALTER TYPE ty.ty_comp OWNER TO owner_a
+result: ok
+changes: 4 rows
+~ pg_class  composite type ty.ty_comp
+      relowner: role postgres → role owner_a
++ pg_shdepend  type ty.ty_comp → role owner_a (o)
+      deptype = o
+      object = type ty.ty_comp
+      referenced = role owner_a
+~ pg_type  type ty.ty_comp
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.ty_comp[]
+      typowner: role postgres → role owner_a
+
+== own.type.composite/dependent:ty.ty_comp:function_argument
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION ty.dep_function(x ty.ty_comp) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+   ALTER TYPE ty.ty_comp OWNER TO owner_a
+result: ok
+changes: 4 rows
+~ pg_class  composite type ty.ty_comp
+      relowner: role postgres → role owner_a
++ pg_shdepend  type ty.ty_comp → role owner_a (o)
+      deptype = o
+      object = type ty.ty_comp
+      referenced = role owner_a
+~ pg_type  type ty.ty_comp
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.ty_comp[]
+      typowner: role postgres → role owner_a
+
+== own.type.composite/kind:ty.ty_comp=rel.ft_plain
+-- 12 13 14 15 16 17 18
+   ALTER TYPE rel.ft_plain OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: rel.ft_plain is a table's row type
+hint: Use ALTER TABLE instead.
+changes: none
+
+== own.type.composite/kind:ty.ty_comp=rel.i_plain
+-- 12 13 14 15 16 17 18
+   ALTER TYPE rel.i_plain OWNER TO owner_a
+result: ERROR 42704
+site: AlterTypeOwner (typecmds.c)
+message: type "rel.i_plain" does not exist
+changes: none
+
+== own.type.composite/kind:ty.ty_comp=rel.mv_plain
+-- 12 13 14 15 16 17 18
+   ALTER TYPE rel.mv_plain OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: rel.mv_plain is a table's row type
+hint: Use ALTER TABLE instead.
+changes: none
+
+== own.type.composite/kind:ty.ty_comp=rel.pi_plain
+-- 12 13 14 15 16 17 18
+   ALTER TYPE rel.pi_plain OWNER TO owner_a
+result: ERROR 42704
+site: AlterTypeOwner (typecmds.c)
+message: type "rel.pi_plain" does not exist
+changes: none
+
+== own.type.composite/kind:ty.ty_comp=rel.seq_plain
+-- 12 13
+   ALTER TYPE rel.seq_plain OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: rel.seq_plain is a table's row type
+hint: Use ALTER TABLE instead.
+changes: none
+-- 14 15 16 17 18
+   ALTER TYPE rel.seq_plain OWNER TO owner_a
+result: ERROR 42704
+site: AlterTypeOwner (typecmds.c)
+message: type "rel.seq_plain" does not exist
+changes: none
+
+== own.type.composite/kind:ty.ty_comp=rel.t_inh_child
+-- 12 13 14 15 16 17 18
+   ALTER TYPE rel.t_inh_child OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: rel.t_inh_child is a table's row type
+hint: Use ALTER TABLE instead.
+changes: none
+
+== own.type.composite/kind:ty.ty_comp=rel.t_inh_parent
+-- 12 13 14 15 16 17 18
+   ALTER TYPE rel.t_inh_parent OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: rel.t_inh_parent is a table's row type
+hint: Use ALTER TABLE instead.
+changes: none
+
+== own.type.composite/kind:ty.ty_comp=rel.t_partition
+-- 12 13 14 15 16 17 18
+   ALTER TYPE rel.t_partition OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: rel.t_partition is a table's row type
+hint: Use ALTER TABLE instead.
+changes: none
+
+== own.type.composite/kind:ty.ty_comp=rel.t_partitioned
+-- 12 13 14 15 16 17 18
+   ALTER TYPE rel.t_partitioned OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: rel.t_partitioned is a table's row type
+hint: Use ALTER TABLE instead.
+changes: none
+
+== own.type.composite/kind:ty.ty_comp=rel.t_plain
+-- 12 13 14 15 16 17 18
+   ALTER TYPE rel.t_plain OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: rel.t_plain is a table's row type
+hint: Use ALTER TABLE instead.
+changes: none
+
+== own.type.composite/kind:ty.ty_comp=rel.t_typed
+-- 12 13 14 15 16 17 18
+   ALTER TYPE rel.t_typed OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: rel.t_typed is a table's row type
+hint: Use ALTER TABLE instead.
+changes: none
+
+== own.type.composite/kind:ty.ty_comp=rel.v_plain
+-- 12 13 14 15 16 17 18
+   ALTER TYPE rel.v_plain OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: rel.v_plain is a table's row type
+hint: Use ALTER TABLE instead.
+changes: none
+
+== own.type.composite/missing_schema:ty.ty_comp
+-- 12 13 14 15 16 17 18
+   ALTER TYPE no_such_schema.ty_comp OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.type.composite/nameres:ty.ty_comp=catalog_pg_class
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = nameres
+   ALTER TYPE pg_class OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: pg_class is a table's row type
+hint: Use ALTER TABLE instead.
+changes: none
+
+== own.type.composite/nameres:ty.ty_comp=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   ALTER TYPE ddl_other_db.ty.ty_comp OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ty.ty_comp
+changes: none
+
+== own.type.composite/nameres:ty.ty_comp=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   ALTER TYPE ty_comp OWNER TO owner_a
+result: ok
+changes: 4 rows
+~ pg_class  composite type ty.ty_comp
+      relowner: role postgres → role owner_a
++ pg_shdepend  type ty.ty_comp → role owner_a (o)
+      deptype = o
+      object = type ty.ty_comp
+      referenced = role owner_a
+~ pg_type  type ty.ty_comp
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.ty_comp[]
+      typowner: role postgres → role owner_a
+
+== own.type.composite/nameres:ty.ty_comp=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TYPE ty_comp OWNER TO owner_a
+result: ERROR 42704
+site: AlterTypeOwner (typecmds.c)
+message: type "ty_comp" does not exist
+changes: none
+
+== own.type.composite/system:ty.ty_comp=pg_catalog.pg_class
+-- 12 13 14 15 16 17 18
+   ALTER TYPE pg_catalog.pg_class OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: pg_class is a table's row type
+hint: Use ALTER TABLE instead.
+changes: none
+
+== own.type.domain
+-- 12 13 14 15 16 17 18
+   ALTER TYPE ty.d_int OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.d_int → role owner_a (o)
+      deptype = o
+      object = type ty.d_int
+      referenced = role owner_a
+~ pg_type  type ty.d_int
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.d_int[]
+      typowner: role postgres → role owner_a
+
+== own.type.multirange
+-- 14 15 16
+   ALTER TYPE ty.r_plain_multirange OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.r_plain_multirange → role owner_a (o)
+      deptype = o
+      object = type ty.r_plain_multirange
+      referenced = role owner_a
+~ pg_type  type ty.r_plain_multirange
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain_multirange[]
+      typowner: role postgres → role owner_a
+-- 17 18
+   ALTER TYPE ty.r_plain_multirange OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: cannot alter multirange type ty.r_plain_multirange
+hint: You can alter type ty.r_plain, which will alter the multirange type as well.
+changes: none
+
+== own.type.range
+-- 12 13 14 15 16
+   ALTER TYPE ty.r_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.r_plain → role owner_a (o)
+      deptype = o
+      object = type ty.r_plain
+      referenced = role owner_a
+~ pg_type  type ty.r_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain[]
+      typowner: role postgres → role owner_a
+-- 17 18
+   ALTER TYPE ty.r_plain OWNER TO owner_a
+result: ok
+changes: 5 rows
++ pg_shdepend  type ty.r_plain → role owner_a (o)
+      deptype = o
+      object = type ty.r_plain
+      referenced = role owner_a
+~ pg_type  type ty.r_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain[]
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain_multirange
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain_multirange[]
+      typowner: role postgres → role owner_a
+
+== own.type.range/dependent:ty.r_plain:column
+-- 12 13 14 15 16
+   setup: CREATE TABLE ty.dep_table (c ty.r_plain)
+   ALTER TYPE ty.r_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.r_plain → role owner_a (o)
+      deptype = o
+      object = type ty.r_plain
+      referenced = role owner_a
+~ pg_type  type ty.r_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain[]
+      typowner: role postgres → role owner_a
+-- 17 18
+   setup: CREATE TABLE ty.dep_table (c ty.r_plain)
+   ALTER TYPE ty.r_plain OWNER TO owner_a
+result: ok
+changes: 5 rows
++ pg_shdepend  type ty.r_plain → role owner_a (o)
+      deptype = o
+      object = type ty.r_plain
+      referenced = role owner_a
+~ pg_type  type ty.r_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain[]
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain_multirange
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain_multirange[]
+      typowner: role postgres → role owner_a
+
+== own.type.range/dependent:ty.r_plain:domain
+-- 12 13 14 15 16
+   setup: CREATE DOMAIN ty.dep_domain AS ty.r_plain
+   ALTER TYPE ty.r_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.r_plain → role owner_a (o)
+      deptype = o
+      object = type ty.r_plain
+      referenced = role owner_a
+~ pg_type  type ty.r_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain[]
+      typowner: role postgres → role owner_a
+-- 17 18
+   setup: CREATE DOMAIN ty.dep_domain AS ty.r_plain
+   ALTER TYPE ty.r_plain OWNER TO owner_a
+result: ok
+changes: 5 rows
++ pg_shdepend  type ty.r_plain → role owner_a (o)
+      deptype = o
+      object = type ty.r_plain
+      referenced = role owner_a
+~ pg_type  type ty.r_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain[]
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain_multirange
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain_multirange[]
+      typowner: role postgres → role owner_a
+
+== own.type.range/dependent:ty.r_plain:function_argument
+-- 12 13 14 15 16
+   setup: CREATE FUNCTION ty.dep_function(x ty.r_plain) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+   ALTER TYPE ty.r_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.r_plain → role owner_a (o)
+      deptype = o
+      object = type ty.r_plain
+      referenced = role owner_a
+~ pg_type  type ty.r_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain[]
+      typowner: role postgres → role owner_a
+-- 17 18
+   setup: CREATE FUNCTION ty.dep_function(x ty.r_plain) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+   ALTER TYPE ty.r_plain OWNER TO owner_a
+result: ok
+changes: 5 rows
++ pg_shdepend  type ty.r_plain → role owner_a (o)
+      deptype = o
+      object = type ty.r_plain
+      referenced = role owner_a
+~ pg_type  type ty.r_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain[]
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain_multirange
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain_multirange[]
+      typowner: role postgres → role owner_a
+
+== own.type.range/missing_schema:ty.r_plain
+-- 12 13 14 15 16 17 18
+   ALTER TYPE no_such_schema.r_plain OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.type.range/nameres:ty.r_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   ALTER TYPE ddl_other_db.ty.r_plain OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ty.r_plain
+changes: none
+
+== own.type.range/nameres:ty.r_plain=found
+-- 12 13 14 15 16
+   setup: SET search_path = ty
+   ALTER TYPE r_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.r_plain → role owner_a (o)
+      deptype = o
+      object = type ty.r_plain
+      referenced = role owner_a
+~ pg_type  type ty.r_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain[]
+      typowner: role postgres → role owner_a
+-- 17 18
+   setup: SET search_path = ty
+   ALTER TYPE r_plain OWNER TO owner_a
+result: ok
+changes: 5 rows
++ pg_shdepend  type ty.r_plain → role owner_a (o)
+      deptype = o
+      object = type ty.r_plain
+      referenced = role owner_a
+~ pg_type  type ty.r_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain[]
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain_multirange
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.r_plain_multirange[]
+      typowner: role postgres → role owner_a
+
+== own.type.range/nameres:ty.r_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TYPE r_plain OWNER TO owner_a
+result: ERROR 42704
+site: AlterTypeOwner (typecmds.c)
+message: type "r_plain" does not exist
+changes: none
+
+== own.type.row_type
+-- 12 13 14 15 16 17 18
+   ALTER TYPE ty.t_rowtype OWNER TO owner_a
+result: ERROR 42809
+site: AlterTypeOwner (typecmds.c)
+message: ty.t_rowtype is a table's row type
+hint: Use ALTER TABLE instead.
+changes: none
+
+== own.type.shell
+-- 12 13 14 15 16 17 18
+   ALTER TYPE ty.ty_shell OWNER TO owner_a
+result: ok
+changes: 2 rows
++ pg_shdepend  type ty.ty_shell → role owner_a (o)
+      deptype = o
+      object = type ty.ty_shell
+      referenced = role owner_a
+~ pg_type  type ty.ty_shell
+      typowner: role postgres → role owner_a
+
+== own.type.too_many_dots
+-- 12 13 14 15 16 17 18
+   ALTER TYPE a.b.c.d OWNER TO owner_a
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): a.b.c.d
+changes: none
+
+== own.type.unchanged
+-- 12 13 14 15 16 17 18
+   ALTER TYPE ty.e_plain OWNER TO CURRENT_USER
+result: ok
+changes: none
+
+== own.type/dependent:ty.e_plain:column
+-- 12 13 14 15 16 17 18
+   setup: CREATE TABLE ty.dep_table (c ty.e_plain)
+   ALTER TYPE ty.e_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.e_plain → role owner_a (o)
+      deptype = o
+      object = type ty.e_plain
+      referenced = role owner_a
+~ pg_type  type ty.e_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.e_plain[]
+      typowner: role postgres → role owner_a
+
+== own.type/dependent:ty.e_plain:domain
+-- 12 13 14 15 16 17 18
+   setup: CREATE DOMAIN ty.dep_domain AS ty.e_plain
+   ALTER TYPE ty.e_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.e_plain → role owner_a (o)
+      deptype = o
+      object = type ty.e_plain
+      referenced = role owner_a
+~ pg_type  type ty.e_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.e_plain[]
+      typowner: role postgres → role owner_a
+
+== own.type/dependent:ty.e_plain:function_argument
+-- 12 13 14 15 16 17 18
+   setup: CREATE FUNCTION ty.dep_function(x ty.e_plain) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+   ALTER TYPE ty.e_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.e_plain → role owner_a (o)
+      deptype = o
+      object = type ty.e_plain
+      referenced = role owner_a
+~ pg_type  type ty.e_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.e_plain[]
+      typowner: role postgres → role owner_a
+
+== own.type/missing:ty.e_plain
+-- 12 13 14 15 16 17 18
+   ALTER TYPE ty.missing OWNER TO owner_a
+result: ERROR 42704
+site: AlterTypeOwner (typecmds.c)
+message: type "ty.missing" does not exist
+changes: none
+
+== own.type/missing_schema:ty.e_plain
+-- 12 13 14 15 16 17 18
+   ALTER TYPE no_such_schema.e_plain OWNER TO owner_a
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== own.type/nameres:ty.e_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   ALTER TYPE ddl_other_db.ty.e_plain OWNER TO owner_a
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ty.e_plain
+changes: none
+
+== own.type/nameres:ty.e_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ty
+   ALTER TYPE e_plain OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type ty.e_plain → role owner_a (o)
+      deptype = o
+      object = type ty.e_plain
+      referenced = role owner_a
+~ pg_type  type ty.e_plain
+      typowner: role postgres → role owner_a
+~ pg_type  type ty.e_plain[]
+      typowner: role postgres → role owner_a
+
+== own.type/nameres:ty.e_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TYPE e_plain OWNER TO owner_a
+result: ERROR 42704
+site: AlterTypeOwner (typecmds.c)
+message: type "e_plain" does not exist
+changes: none
+
+== own.type/system:ty.e_plain=pg_catalog.int4
+-- 12 13 14 15 16 17 18
+   ALTER TYPE pg_catalog.int4 OWNER TO owner_a
+result: ok
+changes: 3 rows
++ pg_shdepend  type integer → role owner_a (o)
+      deptype = o
+      object = type integer
+      referenced = role owner_a
+~ pg_type  type integer
+      typowner: role postgres → role owner_a
+~ pg_type  type integer[]
+      typowner: role postgres → role owner_a

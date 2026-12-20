@@ -1,0 +1,4223 @@
+# textsearch_collations: what each release did with each case. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== acoll.cross_database
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ddl_other_db.ts.coll_icu REFRESH VERSION
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.coll_icu
+changes: none
+
+== acoll.in_path
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER COLLATION coll_icu REFRESH VERSION
+result: ok
+notice: 00000 version has not changed
+  site: AlterCollation (collationcmds.c)
+changes: none
+
+== acoll.missing
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.no_such_collation REFRESH VERSION
+result: ERROR 42704
+site: get_collation_oid (namespace.c)
+message: collation "ts.no_such_collation" for encoding "UTF8" does not exist
+changes: none
+
+== acoll.missing_schema
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION no_such_schema.coll_icu REFRESH VERSION
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== acoll.not_in_path
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER COLLATION coll_icu REFRESH VERSION
+result: ERROR 42704
+site: get_collation_oid (namespace.c)
+message: collation "coll_icu" for encoding "UTF8" does not exist
+changes: none
+
+== acoll.refresh
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ts.coll_icu REFRESH VERSION
+result: ok
+notice: 00000 version has not changed
+  site: AlterCollation (collationcmds.c)
+changes: none
+
+== acoll.refresh.changed
+-- 12
+   setup: CREATE COLLATION ts.coll_acoll_old (PROVIDER = icu, LOCALE = 'und', VERSION = '1')
+   ALTER COLLATION ts.coll_acoll_old REFRESH VERSION
+result: ok
+notice: 00000 changing version from 1 to 153.121
+  site: AlterCollation (collationcmds.c)
+changes: none
+-- 13
+   setup: CREATE COLLATION ts.coll_acoll_old (PROVIDER = icu, LOCALE = 'und', VERSION = '1')
+   ALTER COLLATION ts.coll_acoll_old REFRESH VERSION
+result: ok
+notice: 00000 changing version from 1 to 153.128
+  site: AlterCollation (collationcmds.c)
+changes: none
+-- 14 15 16 17 18
+   setup: CREATE COLLATION ts.coll_acoll_old (PROVIDER = icu, LOCALE = 'und', VERSION = '1')
+   ALTER COLLATION ts.coll_acoll_old REFRESH VERSION
+result: ok
+notice: 00000 changing version from 1 to 153.136
+  site: AlterCollation (collationcmds.c)
+changes: none
+
+== acoll.refresh.default
+-- 12 13 14
+   ALTER COLLATION pg_catalog."default" REFRESH VERSION
+result: ok
+notice: 00000 version has not changed
+  site: AlterCollation (collationcmds.c)
+changes: none
+-- 15
+   ALTER COLLATION pg_catalog."default" REFRESH VERSION
+result: ERROR XX000
+site: AlterCollation (collationcmds.c)
+message: unexpected null in pg_collation
+changes: none
+-- 16 17 18
+   ALTER COLLATION pg_catalog."default" REFRESH VERSION
+result: ERROR XX000
+site: AlterCollation (collationcmds.c)
+message: cannot refresh version of default collation
+hint: Use ALTER DATABASE ... REFRESH COLLATION VERSION instead.
+changes: none
+
+== acoll.refresh.no_actual_version
+-- 12 13 14
+   setup: CREATE COLLATION ts.coll_acoll_versioned (LOCALE = 'C', VERSION = '1')
+   ALTER COLLATION ts.coll_acoll_versioned REFRESH VERSION
+result: ERROR XX000
+site: AlterCollation (collationcmds.c)
+message: invalid collation version change
+changes: none
+
+== acoll.too_many_dots
+-- 12 13 14 15 16 17 18
+   ALTER COLLATION ddl_other_db.ts.x.coll_icu REFRESH VERSION
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): ddl_other_db.ts.x.coll_icu
+changes: none
+
+== atsc.add_mapping
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR email, url WITH ts.tsd_map_alt, pg_catalog.simple
+result: ok
+changes: 5 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=4 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 4
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=4 mapseqno=2 mapdict=text search dictionary pg_catalog.simple
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary pg_catalog.simple
+      mapseqno = 2
+      maptokentype = 4
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=5 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 5
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=5 mapseqno=2 mapdict=text search dictionary pg_catalog.simple
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary pg_catalog.simple
+      mapseqno = 2
+      maptokentype = 5
+
+== atsc.add_mapping.mapped
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR word WITH simple
+result: ERROR 23505
+site: _bt_check_unique (nbtinsert.c)
+message: duplicate key value violates unique constraint "pg_ts_config_map_index"
+detail: Key (mapcfg, maptokentype, mapseqno)=({oid}, 2, 1) already exists.
+schema: pg_catalog
+table: pg_ts_config_map
+constraint: pg_ts_config_map_index
+changes: none
+
+== atsc.add_mapping.token_twice
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR email, email WITH simple
+result: ok
+changes: 1 rows
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=4 mapseqno=1 mapdict=text search dictionary pg_catalog.simple
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary pg_catalog.simple
+      mapseqno = 1
+      maptokentype = 4
+
+== atsc.add_mapping.unknown_token
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR no_such_token WITH simple
+result: ERROR 22023
+site: getTokenTypes (tsearchcmds.c)
+message: token type "no_such_token" does not exist
+changes: none
+
+== atsc.add_mapping/missing:ts.tsc_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.missing ADD MAPPING FOR email, url WITH ts.tsd_map_alt, pg_catalog.simple
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "ts.missing" does not exist
+changes: none
+
+== atsc.add_mapping/missing:ts.tsd_map_alt
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR email, url WITH ts.missing, pg_catalog.simple
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "ts.missing" does not exist
+changes: none
+
+== atsc.add_mapping/missing_schema:ts.tsc_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION no_such_schema.tsc_map ADD MAPPING FOR email, url WITH ts.tsd_map_alt, pg_catalog.simple
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "no_such_schema.tsc_map" does not exist
+changes: none
+
+== atsc.add_mapping/missing_schema:ts.tsd_map_alt
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR email, url WITH no_such_schema.tsd_map_alt, pg_catalog.simple
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== atsc.add_mapping/nameres:ts.tsc_map=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ddl_other_db.ts.tsc_map ADD MAPPING FOR email, url WITH ts.tsd_map_alt, pg_catalog.simple
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsc_map
+changes: none
+
+== atsc.add_mapping/nameres:ts.tsc_map=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION tsc_map ADD MAPPING FOR email, url WITH ts.tsd_map_alt, pg_catalog.simple
+result: ok
+changes: 5 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=4 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 4
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=4 mapseqno=2 mapdict=text search dictionary pg_catalog.simple
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary pg_catalog.simple
+      mapseqno = 2
+      maptokentype = 4
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=5 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 5
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=5 mapseqno=2 mapdict=text search dictionary pg_catalog.simple
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary pg_catalog.simple
+      mapseqno = 2
+      maptokentype = 5
+
+== atsc.add_mapping/nameres:ts.tsc_map=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH CONFIGURATION tsc_map ADD MAPPING FOR email, url WITH ts.tsd_map_alt, pg_catalog.simple
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "tsc_map" does not exist
+changes: none
+
+== atsc.add_mapping/nameres:ts.tsd_map_alt=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR email, url WITH ddl_other_db.ts.tsd_map_alt, pg_catalog.simple
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsd_map_alt
+changes: none
+
+== atsc.add_mapping/nameres:ts.tsd_map_alt=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR email, url WITH tsd_map_alt, pg_catalog.simple
+result: ok
+changes: 5 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=4 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 4
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=4 mapseqno=2 mapdict=text search dictionary pg_catalog.simple
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary pg_catalog.simple
+      mapseqno = 2
+      maptokentype = 4
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=5 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 5
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=5 mapseqno=2 mapdict=text search dictionary pg_catalog.simple
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary pg_catalog.simple
+      mapseqno = 2
+      maptokentype = 5
+
+== atsc.add_mapping/nameres:ts.tsd_map_alt=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR email, url WITH tsd_map_alt, pg_catalog.simple
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "tsd_map_alt" does not exist
+changes: none
+
+== atsc.alter_mapping
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR asciiword WITH ts.tsd_map_alt, pg_catalog.simple
+result: ok
+changes: 4 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 1
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=2 mapdict=text search dictionary pg_catalog.simple
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary pg_catalog.simple
+      mapseqno = 2
+      maptokentype = 1
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.alter_mapping.unknown_token
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR word, no_such_token WITH simple
+result: ERROR 22023
+site: getTokenTypes (tsearchcmds.c)
+message: token type "no_such_token" does not exist
+changes: none
+
+== atsc.alter_mapping.unmapped
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR email WITH simple
+result: ok
+changes: 1 rows
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=4 mapseqno=1 mapdict=text search dictionary pg_catalog.simple
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary pg_catalog.simple
+      mapseqno = 1
+      maptokentype = 4
+
+== atsc.alter_mapping/missing:ts.tsc_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.missing ALTER MAPPING FOR asciiword WITH ts.tsd_map_alt, pg_catalog.simple
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "ts.missing" does not exist
+changes: none
+
+== atsc.alter_mapping/missing:ts.tsd_map_alt
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR asciiword WITH ts.missing, pg_catalog.simple
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "ts.missing" does not exist
+changes: none
+
+== atsc.alter_mapping/missing_schema:ts.tsc_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION no_such_schema.tsc_map ALTER MAPPING FOR asciiword WITH ts.tsd_map_alt, pg_catalog.simple
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "no_such_schema.tsc_map" does not exist
+changes: none
+
+== atsc.alter_mapping/missing_schema:ts.tsd_map_alt
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR asciiword WITH no_such_schema.tsd_map_alt, pg_catalog.simple
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== atsc.alter_mapping/nameres:ts.tsc_map=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ddl_other_db.ts.tsc_map ALTER MAPPING FOR asciiword WITH ts.tsd_map_alt, pg_catalog.simple
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsc_map
+changes: none
+
+== atsc.alter_mapping/nameres:ts.tsc_map=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION tsc_map ALTER MAPPING FOR asciiword WITH ts.tsd_map_alt, pg_catalog.simple
+result: ok
+changes: 4 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 1
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=2 mapdict=text search dictionary pg_catalog.simple
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary pg_catalog.simple
+      mapseqno = 2
+      maptokentype = 1
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.alter_mapping/nameres:ts.tsc_map=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH CONFIGURATION tsc_map ALTER MAPPING FOR asciiword WITH ts.tsd_map_alt, pg_catalog.simple
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "tsc_map" does not exist
+changes: none
+
+== atsc.alter_mapping/nameres:ts.tsd_map_alt=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR asciiword WITH ddl_other_db.ts.tsd_map_alt, pg_catalog.simple
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsd_map_alt
+changes: none
+
+== atsc.alter_mapping/nameres:ts.tsd_map_alt=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR asciiword WITH tsd_map_alt, pg_catalog.simple
+result: ok
+changes: 4 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 1
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=2 mapdict=text search dictionary pg_catalog.simple
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary pg_catalog.simple
+      mapseqno = 2
+      maptokentype = 1
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.alter_mapping/nameres:ts.tsd_map_alt=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR asciiword WITH tsd_map_alt, pg_catalog.simple
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "tsd_map_alt" does not exist
+changes: none
+
+== atsc.dictionary_too_many_dots
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ADD MAPPING FOR email WITH ddl_other_db.ts.x.tsd_map
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): ddl_other_db.ts.x.tsd_map
+changes: none
+
+== atsc.drop_mapping
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map DROP MAPPING FOR word
+result: ok
+changes: 1 rows
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.drop_mapping.unknown_token
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map DROP MAPPING IF EXISTS FOR no_such_token
+result: ERROR 22023
+site: getTokenTypes (tsearchcmds.c)
+message: token type "no_such_token" does not exist
+changes: none
+
+== atsc.drop_mapping.unmapped
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map DROP MAPPING FOR email
+result: ERROR 42704
+site: DropConfigurationMapping (tsearchcmds.c)
+message: mapping for token type "email" does not exist
+changes: none
+
+== atsc.drop_mapping.unmapped_if_exists
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map DROP MAPPING IF EXISTS FOR email
+result: ok
+notice: 00000 mapping for token type "email" does not exist, skipping
+  site: DropConfigurationMapping (tsearchcmds.c)
+changes: none
+
+== atsc.drop_mapping/clauses_on
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map DROP MAPPING IF EXISTS FOR word
+result: ok
+changes: 1 rows
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.drop_mapping/missing:ts.tsc_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.missing DROP MAPPING FOR word
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "ts.missing" does not exist
+changes: none
+
+== atsc.drop_mapping/missing:ts.tsc_map+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.missing DROP MAPPING IF EXISTS FOR word
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "ts.missing" does not exist
+changes: none
+
+== atsc.drop_mapping/missing_schema:ts.tsc_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION no_such_schema.tsc_map DROP MAPPING FOR word
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "no_such_schema.tsc_map" does not exist
+changes: none
+
+== atsc.drop_mapping/missing_schema:ts.tsc_map+if_exists
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION no_such_schema.tsc_map DROP MAPPING IF EXISTS FOR word
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "no_such_schema.tsc_map" does not exist
+changes: none
+
+== atsc.drop_mapping/nameres:ts.tsc_map=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ddl_other_db.ts.tsc_map DROP MAPPING FOR word
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsc_map
+changes: none
+
+== atsc.drop_mapping/nameres:ts.tsc_map=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION tsc_map DROP MAPPING FOR word
+result: ok
+changes: 1 rows
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.drop_mapping/nameres:ts.tsc_map=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH CONFIGURATION tsc_map DROP MAPPING FOR word
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "tsc_map" does not exist
+changes: none
+
+== atsc.replace
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING REPLACE ts.tsd_map WITH ts.tsd_map_alt
+result: ok
+changes: 6 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
+- pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map (n)
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 1
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 2
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.replace.unused
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING REPLACE ts.tsd_map_alt WITH simple
+result: ok
+changes: none
+
+== atsc.replace/missing:ts.tsc_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.missing ALTER MAPPING REPLACE ts.tsd_map WITH ts.tsd_map_alt
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "ts.missing" does not exist
+changes: none
+
+== atsc.replace/missing:ts.tsd_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING REPLACE ts.missing WITH ts.tsd_map_alt
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "ts.missing" does not exist
+changes: none
+
+== atsc.replace/missing:ts.tsd_map_alt
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING REPLACE ts.tsd_map WITH ts.missing
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "ts.missing" does not exist
+changes: none
+
+== atsc.replace/missing_schema:ts.tsc_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION no_such_schema.tsc_map ALTER MAPPING REPLACE ts.tsd_map WITH ts.tsd_map_alt
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "no_such_schema.tsc_map" does not exist
+changes: none
+
+== atsc.replace/missing_schema:ts.tsd_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING REPLACE no_such_schema.tsd_map WITH ts.tsd_map_alt
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== atsc.replace/missing_schema:ts.tsd_map_alt
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING REPLACE ts.tsd_map WITH no_such_schema.tsd_map_alt
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== atsc.replace/nameres:ts.tsc_map=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ddl_other_db.ts.tsc_map ALTER MAPPING REPLACE ts.tsd_map WITH ts.tsd_map_alt
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsc_map
+changes: none
+
+== atsc.replace/nameres:ts.tsc_map=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION tsc_map ALTER MAPPING REPLACE ts.tsd_map WITH ts.tsd_map_alt
+result: ok
+changes: 6 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
+- pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map (n)
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 1
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 2
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.replace/nameres:ts.tsc_map=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH CONFIGURATION tsc_map ALTER MAPPING REPLACE ts.tsd_map WITH ts.tsd_map_alt
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "tsc_map" does not exist
+changes: none
+
+== atsc.replace/nameres:ts.tsd_map=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING REPLACE ddl_other_db.ts.tsd_map WITH ts.tsd_map_alt
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsd_map
+changes: none
+
+== atsc.replace/nameres:ts.tsd_map=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING REPLACE tsd_map WITH ts.tsd_map_alt
+result: ok
+changes: 6 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
+- pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map (n)
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 1
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 2
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.replace/nameres:ts.tsd_map=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING REPLACE tsd_map WITH ts.tsd_map_alt
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "tsd_map" does not exist
+changes: none
+
+== atsc.replace/nameres:ts.tsd_map_alt=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING REPLACE ts.tsd_map WITH ddl_other_db.ts.tsd_map_alt
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsd_map_alt
+changes: none
+
+== atsc.replace/nameres:ts.tsd_map_alt=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING REPLACE ts.tsd_map WITH tsd_map_alt
+result: ok
+changes: 6 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
+- pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map (n)
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 1
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 2
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.replace/nameres:ts.tsd_map_alt=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING REPLACE ts.tsd_map WITH tsd_map_alt
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "tsd_map_alt" does not exist
+changes: none
+
+== atsc.replace_for
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR word REPLACE ts.tsd_map WITH ts.tsd_map_alt
+result: ok
+changes: 3 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 2
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.replace_for.unknown_token
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR no_such_token REPLACE ts.tsd_map WITH simple
+result: ERROR 22023
+site: getTokenTypes (tsearchcmds.c)
+message: token type "no_such_token" does not exist
+changes: none
+
+== atsc.replace_for/missing:ts.tsc_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.missing ALTER MAPPING FOR word REPLACE ts.tsd_map WITH ts.tsd_map_alt
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "ts.missing" does not exist
+changes: none
+
+== atsc.replace_for/missing:ts.tsd_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR word REPLACE ts.missing WITH ts.tsd_map_alt
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "ts.missing" does not exist
+changes: none
+
+== atsc.replace_for/missing:ts.tsd_map_alt
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR word REPLACE ts.tsd_map WITH ts.missing
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "ts.missing" does not exist
+changes: none
+
+== atsc.replace_for/missing_schema:ts.tsc_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION no_such_schema.tsc_map ALTER MAPPING FOR word REPLACE ts.tsd_map WITH ts.tsd_map_alt
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "no_such_schema.tsc_map" does not exist
+changes: none
+
+== atsc.replace_for/missing_schema:ts.tsd_map
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR word REPLACE no_such_schema.tsd_map WITH ts.tsd_map_alt
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== atsc.replace_for/missing_schema:ts.tsd_map_alt
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR word REPLACE ts.tsd_map WITH no_such_schema.tsd_map_alt
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== atsc.replace_for/nameres:ts.tsc_map=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ddl_other_db.ts.tsc_map ALTER MAPPING FOR word REPLACE ts.tsd_map WITH ts.tsd_map_alt
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsc_map
+changes: none
+
+== atsc.replace_for/nameres:ts.tsc_map=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION tsc_map ALTER MAPPING FOR word REPLACE ts.tsd_map WITH ts.tsd_map_alt
+result: ok
+changes: 3 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 2
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.replace_for/nameres:ts.tsc_map=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH CONFIGURATION tsc_map ALTER MAPPING FOR word REPLACE ts.tsd_map WITH ts.tsd_map_alt
+result: ERROR 42704
+site: AlterTSConfiguration (tsearchcmds.c)
+message: text search configuration "tsc_map" does not exist
+changes: none
+
+== atsc.replace_for/nameres:ts.tsd_map=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR word REPLACE ddl_other_db.ts.tsd_map WITH ts.tsd_map_alt
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsd_map
+changes: none
+
+== atsc.replace_for/nameres:ts.tsd_map=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR word REPLACE tsd_map WITH ts.tsd_map_alt
+result: ok
+changes: 3 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 2
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.replace_for/nameres:ts.tsd_map=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR word REPLACE tsd_map WITH ts.tsd_map_alt
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "tsd_map" does not exist
+changes: none
+
+== atsc.replace_for/nameres:ts.tsd_map_alt=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR word REPLACE ts.tsd_map WITH ddl_other_db.ts.tsd_map_alt
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsd_map_alt
+changes: none
+
+== atsc.replace_for/nameres:ts.tsd_map_alt=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR word REPLACE ts.tsd_map WITH tsd_map_alt
+result: ok
+changes: 3 rows
++ pg_depend  text search configuration ts.tsc_map → text search dictionary ts.tsd_map_alt (n)
+      deptype = n
+      object = text search configuration ts.tsc_map
+      referenced = text search dictionary ts.tsd_map_alt
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map_alt
+      mapcfg = text search configuration ts.tsc_map
+      mapdict = text search dictionary ts.tsd_map_alt
+      mapseqno = 1
+      maptokentype = 2
+- pg_ts_config_map  mapcfg=text search configuration ts.tsc_map maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+
+== atsc.replace_for/nameres:ts.tsd_map_alt=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH CONFIGURATION ts.tsc_map ALTER MAPPING FOR word REPLACE ts.tsd_map WITH tsd_map_alt
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "tsd_map_alt" does not exist
+changes: none
+
+== atsc.too_many_dots
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH CONFIGURATION ddl_other_db.ts.x.tsc_map ADD MAPPING FOR email WITH simple
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): ddl_other_db.ts.x.tsc_map
+changes: none
+
+== atsd.add
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ts.tsd_map (StopWords = english)
+result: ok
+changes: 1 rows
+~ pg_ts_dict  text search dictionary ts.tsd_map
+      dictinitoption: ∅ → stopwords = 'english'
+
+== atsd.not_boolean
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ts.tsd_options (Accept = maybe)
+result: ERROR 42601
+site: defGetBoolean (define.c)
+message: accept requires a Boolean value
+changes: none
+
+== atsd.remove
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ts.tsd_options (StopWords)
+result: ok
+changes: 1 rows
+~ pg_ts_dict  text search dictionary ts.tsd_options
+      dictinitoption: stopwords = 'english', accept = 'false' → accept = 'false'
+
+== atsd.remove.absent
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ts.tsd_noinit (Accept)
+result: ok
+changes: none
+
+== atsd.set
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ts.tsd_options (Accept = true)
+result: ok
+changes: 1 rows
+~ pg_ts_dict  text search dictionary ts.tsd_options
+      dictinitoption: stopwords = 'english', accept = 'false' → stopwords = 'english', accept = 'true'
+
+== atsd.set/missing:ts.tsd_options
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ts.missing (Accept = true)
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "ts.missing" does not exist
+changes: none
+
+== atsd.set/missing_schema:ts.tsd_options
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY no_such_schema.tsd_options (Accept = true)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== atsd.set/nameres:ts.tsd_options=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH DICTIONARY ddl_other_db.ts.tsd_options (Accept = true)
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsd_options
+changes: none
+
+== atsd.set/nameres:ts.tsd_options=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   ALTER TEXT SEARCH DICTIONARY tsd_options (Accept = true)
+result: ok
+changes: 1 rows
+~ pg_ts_dict  text search dictionary ts.tsd_options
+      dictinitoption: stopwords = 'english', accept = 'false' → stopwords = 'english', accept = 'true'
+
+== atsd.set/nameres:ts.tsd_options=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   ALTER TEXT SEARCH DICTIONARY tsd_options (Accept = true)
+result: ERROR 42704
+site: get_ts_dict_oid (namespace.c)
+message: text search dictionary "tsd_options" does not exist
+changes: none
+
+== atsd.template_no_options
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ts.tsd_noinit (Accept = false)
+result: ERROR 42601
+site: verify_dictoptions (tsearchcmds.c)
+message: text search template "tst_noinit" does not accept options
+changes: none
+
+== atsd.too_many_dots
+-- 12 13 14 15 16 17 18
+   ALTER TEXT SEARCH DICTIONARY ddl_other_db.ts.x.tsd_options (Accept = true)
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): ddl_other_db.ts.x.tsd_options
+changes: none
+
+== coll.create
+-- 12 13 14
+   CREATE COLLATION ts.coll_new (LOCALE = 'C')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_new (LOCALE = 'C')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_new (LOCALE = 'C')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION ts.coll_new (LOCALE = 'C')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = ∅
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.builtin
+-- 17 18
+   CREATE COLLATION ts.coll_new (PROVIDER = builtin, LOCALE = 'C.UTF-8')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = C.UTF-8
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = b
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.builtin_no_locale
+-- 17 18
+   CREATE COLLATION ts.coll_new (PROVIDER = builtin)
+result: ERROR 42P17
+site: DefineCollation#1 (collationcmds.c)
+message: parameter "locale" must be specified
+changes: none
+
+== coll.create.cross_database
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ddl_other_db.ts.coll_new (LOCALE = 'C')
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.coll_new
+changes: none
+
+== coll.create.from
+-- 12 13 14
+   CREATE COLLATION ts.coll_new FROM ts.coll_plain
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_new FROM ts.coll_plain
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_new FROM ts.coll_plain
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION ts.coll_new FROM ts.coll_plain
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = ∅
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.from/clauses_on
+-- 12 13 14
+   CREATE COLLATION IF NOT EXISTS ts.coll_new FROM ts.coll_plain
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION IF NOT EXISTS ts.coll_new FROM ts.coll_plain
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION IF NOT EXISTS ts.coll_new FROM ts.coll_plain
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION IF NOT EXISTS ts.coll_new FROM ts.coll_plain
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = ∅
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.from/missing:ts.coll_plain
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_new FROM ts.missing
+result: ERROR 42704
+site: get_collation_oid (namespace.c)
+message: collation "ts.missing" for encoding "UTF8" does not exist
+changes: none
+
+== coll.create.from/missing_schema:ts.coll_plain
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_new FROM no_such_schema.coll_plain
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== coll.create.from/nameres:ts.coll_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   CREATE COLLATION ts.coll_new FROM ddl_other_db.ts.coll_plain
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.coll_plain
+changes: none
+
+== coll.create.from/nameres:ts.coll_plain=found
+-- 12 13 14
+   setup: SET search_path = ts
+   CREATE COLLATION ts.coll_new FROM coll_plain
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   setup: SET search_path = ts
+   CREATE COLLATION ts.coll_new FROM coll_plain
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   setup: SET search_path = ts
+   CREATE COLLATION ts.coll_new FROM coll_plain
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17 18
+   setup: SET search_path = ts
+   CREATE COLLATION ts.coll_new FROM coll_plain
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = ∅
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.from/nameres:ts.coll_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   CREATE COLLATION ts.coll_new FROM coll_plain
+result: ERROR 42704
+site: get_collation_oid (namespace.c)
+message: collation "coll_plain" for encoding "UTF8" does not exist
+changes: none
+
+== coll.create.from_and_locale
+-- 12 13 14
+   CREATE COLLATION ts.coll_new (FROM = "C", LOCALE = 'C')
+result: ERROR 42601
+site: DefineCollation (collationcmds.c)
+message: conflicting or redundant options
+changes: none
+-- 15 16 17 18
+   CREATE COLLATION ts.coll_new (FROM = "C", LOCALE = 'C')
+result: ERROR 42601
+site: DefineCollation#2 (collationcmds.c)
+message: conflicting or redundant options
+detail: FROM cannot be specified together with any other options.
+changes: none
+
+== coll.create.from_default
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_new FROM pg_catalog."default"
+result: ERROR 42P17
+site: DefineCollation (collationcmds.c)
+message: collation "default" cannot be copied
+changes: none
+
+== coll.create.from_icu
+-- 12 13 14
+   CREATE COLLATION ts.coll_new FROM pg_catalog."und-x-icu"
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = und
+      collctype = und
+      collencoding = -1
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_new FROM pg_catalog."und-x-icu"
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_new FROM pg_catalog."und-x-icu"
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION ts.coll_new FROM pg_catalog."und-x-icu"
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = und
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.from_no_value
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_new (FROM)
+result: ERROR 42601
+site: defGetQualifiedName (define.c)
+message: from requires a parameter
+changes: none
+
+== coll.create.from_not_a_name
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_new (FROM = 1)
+result: ERROR 42601
+site: defGetQualifiedName (define.c)
+message: argument of from must be a name
+changes: none
+
+== coll.create.icu
+-- 12 13 14
+   CREATE COLLATION ts.coll_icu_new (PROVIDER = icu, LOCALE = 'und')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new
+      collcollate = und
+      collctype = und
+      collencoding = -1
+      collisdeterministic = true
+      collname = coll_icu_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_icu_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_icu_new (PROVIDER = icu, LOCALE = 'und')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und
+      collisdeterministic = true
+      collname = coll_icu_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_icu_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_icu_new (PROVIDER = icu, LOCALE = 'und')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_icu_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_icu_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION ts.coll_icu_new (PROVIDER = icu, LOCALE = 'und')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = und
+      collname = coll_icu_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_icu_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new
+      referenced = schema ts
+
+== coll.create.icu/clauses_on
+-- 12 13 14
+   CREATE COLLATION IF NOT EXISTS ts.coll_icu_new (PROVIDER = icu, LOCALE = 'und')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new
+      collcollate = und
+      collctype = und
+      collencoding = -1
+      collisdeterministic = true
+      collname = coll_icu_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_icu_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION IF NOT EXISTS ts.coll_icu_new (PROVIDER = icu, LOCALE = 'und')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und
+      collisdeterministic = true
+      collname = coll_icu_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_icu_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION IF NOT EXISTS ts.coll_icu_new (PROVIDER = icu, LOCALE = 'und')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_icu_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_icu_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION IF NOT EXISTS ts.coll_icu_new (PROVIDER = icu, LOCALE = 'und')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = und
+      collname = coll_icu_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_icu_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new
+      referenced = schema ts
+
+== coll.create.icu/collision:coll_icu_new=icu
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_icu_taken (PROVIDER = icu, LOCALE = 'und')
+result: ERROR 42710
+site: CollationCreate (pg_collation.c)
+message: collation "coll_icu_taken" already exists
+changes: none
+
+== coll.create.icu/collision:coll_icu_new=icu+if_not_exists
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION IF NOT EXISTS ts.coll_icu_taken (PROVIDER = icu, LOCALE = 'und')
+result: ok
+notice: 42710 collation "coll_icu_taken" already exists, skipping
+  site: CollationCreate (pg_collation.c)
+changes: none
+
+== coll.create.icu/collision:coll_icu_new=libc
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_taken (PROVIDER = icu, LOCALE = 'und')
+result: ERROR 42710
+site: CollationCreate (pg_collation.c)
+message: collation "coll_taken" already exists
+changes: none
+
+== coll.create.icu/collision:coll_icu_new=libc+if_not_exists
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION IF NOT EXISTS ts.coll_taken (PROVIDER = icu, LOCALE = 'und')
+result: ok
+notice: 42710 collation "coll_taken" already exists, skipping
+  site: CollationCreate (pg_collation.c)
+changes: none
+
+== coll.create.icu/long:coll_icu_new
+-- 12 13 14
+   CREATE COLLATION ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (PROVIDER = icu, LOCALE = 'und')
+result: ok
+notice: 42622 identifier "coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = und
+      collctype = und
+      collencoding = -1
+      collisdeterministic = true
+      collname = coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (PROVIDER = icu, LOCALE = 'und')
+result: ok
+notice: 42622 identifier "coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und
+      collisdeterministic = true
+      collname = coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (PROVIDER = icu, LOCALE = 'und')
+result: ok
+notice: 42622 identifier "coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (PROVIDER = icu, LOCALE = 'und')
+result: ok
+notice: 42622 identifier "coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = und
+      collname = coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+
+== coll.create.icu/long:coll_icu_new=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE COLLATION ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (LOCALE = 'C')
+   CREATE COLLATION ts.coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2 (PROVIDER = icu, LOCALE = 'und')
+result: ERROR 42710
+site: CollationCreate (pg_collation.c)
+message: collation "coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists
+notice: 42622 identifier "coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "coll_icu_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== coll.create.icu_canonical
+-- 12 13 14
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'en_US')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = en_US
+      collctype = en_US
+      collencoding = -1
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'en_US')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = en_US
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'en_US')
+result: ok
+notice: 00000 using standard form "en-US" for ICU locale "en_US"
+  site: DefineCollation (collationcmds.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = en-US
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'en_US')
+result: ok
+notice: 00000 using standard form "en-US" for ICU locale "en_US"
+  site: DefineCollation (collationcmds.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = en-US
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.icu_lc
+-- 12 13 14
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LC_COLLATE = 'und', LC_CTYPE = 'und')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = und
+      collctype = und
+      collencoding = -1
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LC_COLLATE = 'und', LC_CTYPE = 'und')
+result: ERROR 42P17
+site: DefineCollation (collationcmds.c)
+message: parameter "locale" must be specified
+changes: none
+-- 16
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LC_COLLATE = 'und', LC_CTYPE = 'und')
+result: ERROR 42P17
+site: DefineCollation#3 (collationcmds.c)
+message: parameter "locale" must be specified
+changes: none
+-- 17 18
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LC_COLLATE = 'und', LC_CTYPE = 'und')
+result: ERROR 42P17
+site: DefineCollation#4 (collationcmds.c)
+message: parameter "locale" must be specified
+changes: none
+
+== coll.create.icu_no_locale
+-- 12 13 14
+   CREATE COLLATION ts.coll_new (PROVIDER = icu)
+result: ERROR 42P17
+site: DefineCollation (collationcmds.c)
+message: parameter "lc_collate" must be specified
+changes: none
+-- 15
+   CREATE COLLATION ts.coll_new (PROVIDER = icu)
+result: ERROR 42P17
+site: DefineCollation (collationcmds.c)
+message: parameter "locale" must be specified
+changes: none
+-- 16
+   CREATE COLLATION ts.coll_new (PROVIDER = icu)
+result: ERROR 42P17
+site: DefineCollation#3 (collationcmds.c)
+message: parameter "locale" must be specified
+changes: none
+-- 17 18
+   CREATE COLLATION ts.coll_new (PROVIDER = icu)
+result: ERROR 42P17
+site: DefineCollation#4 (collationcmds.c)
+message: parameter "locale" must be specified
+changes: none
+
+== coll.create.icu_nondeterministic
+-- 12 13 14
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und-u-ks-level2', DETERMINISTIC = false)
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = und-u-ks-level2
+      collctype = und-u-ks-level2
+      collencoding = -1
+      collisdeterministic = false
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und-u-ks-level2', DETERMINISTIC = false)
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und-u-ks-level2
+      collisdeterministic = false
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und-u-ks-level2', DETERMINISTIC = false)
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und-u-ks-level2
+      collicurules = ∅
+      collisdeterministic = false
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und-u-ks-level2', DETERMINISTIC = false)
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      collicurules = ∅
+      collisdeterministic = false
+      colllocale = und-u-ks-level2
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.icu_rules
+-- 16
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und', RULES = '&a < b')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und
+      collicurules = &a < b
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und', RULES = '&a < b')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      collicurules = &a < b
+      collisdeterministic = true
+      colllocale = und
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.icu_unknown_language
+-- 12 13 14
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'nonsense')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = nonsense
+      collctype = nonsense
+      collencoding = -1
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'nonsense')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = nonsense
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'nonsense')
+result: ok
+warning: 01000 ICU locale "nonsense" has unknown language "nonsense"
+  site: icu_validate_locale (pg_locale.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = nonsense
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'nonsense')
+result: ok
+warning: 01000 ICU locale "nonsense" has unknown language "nonsense"
+  site: icu_validate_locale (pg_locale.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = nonsense
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 18
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'nonsense')
+result: ok
+warning: 22023 ICU locale "nonsense" has unknown language "nonsense"
+  site: icu_validate_locale (pg_locale.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = nonsense
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.icu_version
+-- 12
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und', VERSION = '1')
+result: ok
+warning: 01000 collation "coll_new" has version mismatch
+  detail: The collation in the database was created using version 1, but the operating system provides version 153.121.
+  site: pg_newlocale_from_collation (pg_locale.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = und
+      collctype = und
+      collencoding = -1
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 13
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und', VERSION = '1')
+result: ok
+warning: 01000 collation "coll_new" has version mismatch
+  detail: The collation in the database was created using version 1, but the operating system provides version 153.128.
+  site: pg_newlocale_from_collation (pg_locale.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = und
+      collctype = und
+      collencoding = -1
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 14
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und', VERSION = '1')
+result: ok
+warning: 01000 collation "coll_new" has version mismatch
+  detail: The collation in the database was created using version 1, but the operating system provides version 153.136.
+  site: pg_newlocale_from_collation (pg_locale.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = und
+      collctype = und
+      collencoding = -1
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und', VERSION = '1')
+result: ok
+warning: 01000 collation "coll_new" has version mismatch
+  detail: The collation in the database was created using version 1, but the operating system provides version 153.136.
+  site: pg_newlocale_from_collation (pg_locale.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und', VERSION = '1')
+result: ok
+warning: 01000 collation "coll_new" has version mismatch
+  detail: The collation in the database was created using version 1, but the operating system provides version 153.136.
+  site: pg_newlocale_from_collation (pg_locale.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      colliculocale = und
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und', VERSION = '1')
+result: ok
+warning: 01000 collation "coll_new" has version mismatch
+  detail: The collation in the database was created using version 1, but the operating system provides version 153.136.
+  site: pg_newlocale_from_collation (pg_locale.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = und
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 18
+   CREATE COLLATION ts.coll_new (PROVIDER = icu, LOCALE = 'und', VERSION = '1')
+result: ok
+warning: 01000 collation "coll_new" has version mismatch
+  detail: The collation in the database was created using version 1, but the operating system provides version 153.136.
+  site: create_pg_locale (pg_locale.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = ∅
+      collctype = ∅
+      collencoding = -1
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = und
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = i
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.latin1_collate
+-- 12 13 14
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'en_US.ISO-8859-1', LC_CTYPE = 'C')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = en_US.ISO-8859-1
+      collctype = C
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'en_US.ISO-8859-1', LC_CTYPE = 'C')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = en_US.ISO-8859-1
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'en_US.ISO-8859-1', LC_CTYPE = 'C')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = en_US.ISO-8859-1
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'en_US.ISO-8859-1', LC_CTYPE = 'C')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = en_US.ISO-8859-1
+      collctype = C
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = ∅
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.latin1_ctype
+-- 12 13 14
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'C', LC_CTYPE = 'en_US.ISO-8859-1')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = en_US.ISO-8859-1
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'C', LC_CTYPE = 'en_US.ISO-8859-1')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = en_US.ISO-8859-1
+      collencoding = 6
+      colliculocale = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'C', LC_CTYPE = 'en_US.ISO-8859-1')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = en_US.ISO-8859-1
+      collencoding = 6
+      colliculocale = ∅
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'C', LC_CTYPE = 'en_US.ISO-8859-1')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = en_US.ISO-8859-1
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = ∅
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.lc
+-- 12 13 14
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'C', LC_CTYPE = 'POSIX')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = POSIX
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'C', LC_CTYPE = 'POSIX')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = POSIX
+      collencoding = 6
+      colliculocale = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'C', LC_CTYPE = 'POSIX')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = POSIX
+      collencoding = 6
+      colliculocale = ∅
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'C', LC_CTYPE = 'POSIX')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = POSIX
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = ∅
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.libc
+-- 12 13 14
+   CREATE COLLATION ts.coll_new (PROVIDER = libc, LOCALE = 'en_US.utf8', DETERMINISTIC = true)
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = en_US.utf8
+      collctype = en_US.utf8
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_new (PROVIDER = libc, LOCALE = 'en_US.utf8', DETERMINISTIC = true)
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = en_US.utf8
+      collctype = en_US.utf8
+      collencoding = 6
+      colliculocale = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_new (PROVIDER = libc, LOCALE = 'en_US.utf8', DETERMINISTIC = true)
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = en_US.utf8
+      collctype = en_US.utf8
+      collencoding = 6
+      colliculocale = ∅
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION ts.coll_new (PROVIDER = libc, LOCALE = 'en_US.utf8', DETERMINISTIC = true)
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = en_US.utf8
+      collctype = en_US.utf8
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = ∅
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create.locale_and_lc_collate
+-- 12 13 14
+   CREATE COLLATION ts.coll_new (LOCALE = 'C', LC_COLLATE = 'C')
+result: ERROR 42601
+site: DefineCollation (collationcmds.c)
+message: conflicting or redundant options
+changes: none
+-- 15 16 17 18
+   CREATE COLLATION ts.coll_new (LOCALE = 'C', LC_COLLATE = 'C')
+result: ERROR 42601
+site: DefineCollation#1 (collationcmds.c)
+message: conflicting or redundant options
+detail: LOCALE cannot be specified together with LC_COLLATE or LC_CTYPE.
+changes: none
+
+== coll.create.locale_no_value
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_new (LOCALE)
+result: ERROR 42601
+site: defGetString (define.c)
+message: locale requires a parameter
+changes: none
+
+== coll.create.locale_twice
+-- 12 13 14
+   CREATE COLLATION ts.coll_new (LOCALE = 'C', LOCALE = 'POSIX')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = POSIX
+      collctype = POSIX
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15 16 17 18
+   CREATE COLLATION ts.coll_new (LOCALE = 'C', LOCALE = 'POSIX')
+result: ERROR 42601
+site: errorConflictingDefElem (define.c)
+message: conflicting or redundant options
+position: 45
+changes: none
+
+== coll.create.missing_schema
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION no_such_schema.coll_new (LOCALE = 'C')
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== coll.create.no_lc_collate
+-- 12 13 14 15
+   CREATE COLLATION ts.coll_new (LC_CTYPE = 'C')
+result: ERROR 42P17
+site: DefineCollation (collationcmds.c)
+message: parameter "lc_collate" must be specified
+changes: none
+-- 16
+   CREATE COLLATION ts.coll_new (LC_CTYPE = 'C')
+result: ERROR 42P17
+site: DefineCollation#1 (collationcmds.c)
+message: parameter "lc_collate" must be specified
+changes: none
+-- 17 18
+   CREATE COLLATION ts.coll_new (LC_CTYPE = 'C')
+result: ERROR 42P17
+site: DefineCollation#2 (collationcmds.c)
+message: parameter "lc_collate" must be specified
+changes: none
+
+== coll.create.no_lc_ctype
+-- 12 13 14 15
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'C')
+result: ERROR 42P17
+site: DefineCollation (collationcmds.c)
+message: parameter "lc_ctype" must be specified
+changes: none
+-- 16
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'C')
+result: ERROR 42P17
+site: DefineCollation#2 (collationcmds.c)
+message: parameter "lc_ctype" must be specified
+changes: none
+-- 17 18
+   CREATE COLLATION ts.coll_new (LC_COLLATE = 'C')
+result: ERROR 42P17
+site: DefineCollation#3 (collationcmds.c)
+message: parameter "lc_ctype" must be specified
+changes: none
+
+== coll.create.no_schema
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ''
+   CREATE COLLATION coll_new (LOCALE = 'C')
+result: ERROR 3F000
+site: QualifiedNameGetCreationNamespace (namespace.c)
+message: no schema has been selected to create in
+changes: none
+
+== coll.create.nondeterministic_libc
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_new (LOCALE = 'C', DETERMINISTIC = false)
+result: ERROR 0A000
+site: DefineCollation (collationcmds.c)
+message: nondeterministic collations not supported with this provider
+changes: none
+
+== coll.create.not_boolean
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_new (LOCALE = 'C', DETERMINISTIC = maybe)
+result: ERROR 42601
+site: defGetBoolean (define.c)
+message: deterministic requires a Boolean value
+changes: none
+
+== coll.create.rules_libc
+-- 12 13 14 15
+   CREATE COLLATION ts.coll_new (LOCALE = 'C', RULES = '&a < b')
+result: ERROR 42601
+site: DefineCollation (collationcmds.c)
+message: collation attribute "rules" not recognized
+position: 45
+changes: none
+-- 16 17 18
+   CREATE COLLATION ts.coll_new (LOCALE = 'C', RULES = '&a < b')
+result: ERROR 42P17
+site: DefineCollation (collationcmds.c)
+message: ICU rules cannot be specified unless locale provider is ICU
+changes: none
+
+== coll.create.too_many_dots
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ddl_other_db.ts.x.coll_new (LOCALE = 'C')
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): ddl_other_db.ts.x.coll_new
+changes: none
+
+== coll.create.unknown_attribute
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_new (LOCALE = 'C', SORT = 'C')
+result: ERROR 42601
+site: DefineCollation (collationcmds.c)
+message: collation attribute "sort" not recognized
+position: 45
+changes: none
+
+== coll.create.unknown_provider
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_new (PROVIDER = no_such_provider, LOCALE = 'C')
+result: ERROR 42P17
+site: DefineCollation (collationcmds.c)
+message: unrecognized collation provider: no_such_provider
+changes: none
+
+== coll.create/clauses_on
+-- 12 13 14
+   CREATE COLLATION IF NOT EXISTS ts.coll_new (LOCALE = 'C')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 15
+   CREATE COLLATION IF NOT EXISTS ts.coll_new (LOCALE = 'C')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 16
+   CREATE COLLATION IF NOT EXISTS ts.coll_new (LOCALE = 'C')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION IF NOT EXISTS ts.coll_new (LOCALE = 'C')
+result: ok
+changes: 2 rows
++ pg_collation  collation ts.coll_new
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = ∅
+      collname = coll_new
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new
+      referenced = schema ts
+
+== coll.create/collision:coll_new=icu
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_icu_taken (LOCALE = 'C')
+result: ERROR 42710
+site: CollationCreate (pg_collation.c)
+message: collation "coll_icu_taken" already exists
+changes: none
+
+== coll.create/collision:coll_new=icu+if_not_exists
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION IF NOT EXISTS ts.coll_icu_taken (LOCALE = 'C')
+result: ok
+notice: 42710 collation "coll_icu_taken" already exists, skipping
+  site: CollationCreate (pg_collation.c)
+changes: none
+
+== coll.create/collision:coll_new=libc
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION ts.coll_taken (LOCALE = 'C')
+result: ERROR 42710
+site: CollationCreate (pg_collation.c)
+message: collation "coll_taken" for encoding "UTF8" already exists
+changes: none
+
+== coll.create/collision:coll_new=libc+if_not_exists
+-- 12 13 14 15 16 17 18
+   CREATE COLLATION IF NOT EXISTS ts.coll_taken (LOCALE = 'C')
+result: ok
+notice: 42710 collation "coll_taken" for encoding "UTF8" already exists, skipping
+  site: CollationCreate (pg_collation.c)
+changes: none
+
+== coll.create/long:coll_new
+-- 12 13 14
+   CREATE COLLATION ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (LOCALE = 'C')
+result: ok
+notice: 42622 identifier "coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collisdeterministic = true
+      collname = coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 15
+   CREATE COLLATION ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (LOCALE = 'C')
+result: ok
+notice: 42622 identifier "coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collisdeterministic = true
+      collname = coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 16
+   CREATE COLLATION ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (LOCALE = 'C')
+result: ok
+notice: 42622 identifier "coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      colliculocale = ∅
+      collicurules = ∅
+      collisdeterministic = true
+      collname = coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 17 18
+   CREATE COLLATION ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (LOCALE = 'C')
+result: ok
+notice: 42622 identifier "coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
++ pg_collation  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collcollate = C
+      collctype = C
+      collencoding = 6
+      collicurules = ∅
+      collisdeterministic = true
+      colllocale = ∅
+      collname = coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      collnamespace = schema ts
+      collowner = role postgres
+      collprovider = c
++ pg_depend  collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = collation ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+
+== coll.create/long:coll_new=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE COLLATION ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (LOCALE = 'C')
+   CREATE COLLATION ts.coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2 (LOCALE = 'C')
+result: ERROR 42710
+site: CollationCreate (pg_collation.c)
+message: collation "coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" for encoding "UTF8" already exists
+notice: 42622 identifier "coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "coll_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== conv.create
+-- 12 13
+   CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM pg_catalog.utf8_to_iso8859_1
+result: ok
+changes: 2 rows
++ pg_conversion  conversion ts.conv_new
+      condefault = false
+      conforencoding = 6
+      conname = conv_new
+      connamespace = schema ts
+      conowner = role postgres
+      conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer)
+      contoencoding = 8
++ pg_depend  conversion ts.conv_new → schema ts (n)
+      deptype = n
+      object = conversion ts.conv_new
+      referenced = schema ts
+-- 14 15 16 17 18
+   CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM pg_catalog.utf8_to_iso8859_1
+result: ok
+changes: 2 rows
++ pg_conversion  conversion ts.conv_new
+      condefault = false
+      conforencoding = 6
+      conname = conv_new
+      connamespace = schema ts
+      conowner = role postgres
+      conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer,boolean)
+      contoencoding = 8
++ pg_depend  conversion ts.conv_new → schema ts (n)
+      deptype = n
+      object = conversion ts.conv_new
+      referenced = schema ts
+
+== conv.create.cross_database
+-- 12 13 14 15 16 17 18
+   CREATE CONVERSION ddl_other_db.ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM utf8_to_iso8859_1
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.conv_new
+changes: none
+
+== conv.create.default
+-- 12 13
+   CREATE DEFAULT CONVERSION ts.conv_new FOR 'utf8' TO 'latin1' FROM utf8_to_iso8859_1
+result: ok
+changes: 2 rows
++ pg_conversion  conversion ts.conv_new
+      condefault = true
+      conforencoding = 6
+      conname = conv_new
+      connamespace = schema ts
+      conowner = role postgres
+      conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer)
+      contoencoding = 8
++ pg_depend  conversion ts.conv_new → schema ts (n)
+      deptype = n
+      object = conversion ts.conv_new
+      referenced = schema ts
+-- 14 15 16 17 18
+   CREATE DEFAULT CONVERSION ts.conv_new FOR 'utf8' TO 'latin1' FROM utf8_to_iso8859_1
+result: ok
+changes: 2 rows
++ pg_conversion  conversion ts.conv_new
+      condefault = true
+      conforencoding = 6
+      conname = conv_new
+      connamespace = schema ts
+      conowner = role postgres
+      conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer,boolean)
+      contoencoding = 8
++ pg_depend  conversion ts.conv_new → schema ts (n)
+      deptype = n
+      object = conversion ts.conv_new
+      referenced = schema ts
+
+== conv.create.default_exists
+-- 12 13 14 15 16 17 18
+   setup: CREATE DEFAULT CONVERSION ts.conv_cv_default FOR 'UTF8' TO 'LATIN1' FROM utf8_to_iso8859_1
+   CREATE DEFAULT CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM utf8_to_iso8859_1
+result: ERROR 42710
+site: ConversionCreate (pg_conversion.c)
+message: default conversion for UTF8 to LATIN1 already exists
+changes: none
+
+== conv.create.function_cross_database
+-- 12 13 14 15 16 17 18
+   CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM ddl_other_db.pg_catalog.utf8_to_iso8859_1
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.pg_catalog.utf8_to_iso8859_1
+changes: none
+
+== conv.create.function_schema_missing
+-- 12 13 14 15 16 17 18
+   CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM no_such_schema.utf8_to_iso8859_1
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== conv.create.missing_function
+-- 12 13
+   CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM ts.no_such_function
+result: ERROR 42883
+site: LookupFuncName (parse_func.c)
+message: function ts.no_such_function(integer, integer, cstring, internal, integer) does not exist
+changes: none
+-- 14 15 16 17 18
+   CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM ts.no_such_function
+result: ERROR 42883
+site: LookupFuncName (parse_func.c)
+message: function ts.no_such_function(integer, integer, cstring, internal, integer, boolean) does not exist
+changes: none
+
+== conv.create.missing_schema
+-- 12 13 14 15 16 17 18
+   CREATE CONVERSION no_such_schema.conv_new FOR 'UTF8' TO 'LATIN1' FROM utf8_to_iso8859_1
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== conv.create.no_destination
+-- 12 13 14 15 16 17 18
+   CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'NO_SUCH_ENCODING' FROM utf8_to_iso8859_1
+result: ERROR 42704
+site: CreateConversionCommand (conversioncmds.c)
+message: destination encoding "NO_SUCH_ENCODING" does not exist
+changes: none
+
+== conv.create.no_schema
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ''
+   CREATE CONVERSION conv_new FOR 'UTF8' TO 'LATIN1' FROM utf8_to_iso8859_1
+result: ERROR 3F000
+site: QualifiedNameGetCreationNamespace (namespace.c)
+message: no schema has been selected to create in
+changes: none
+
+== conv.create.no_source
+-- 12 13 14 15 16 17 18
+   CREATE CONVERSION ts.conv_new FOR 'NO_SUCH_ENCODING' TO 'LATIN1' FROM utf8_to_iso8859_1
+result: ERROR 42704
+site: CreateConversionCommand (conversioncmds.c)
+message: source encoding "NO_SUCH_ENCODING" does not exist
+changes: none
+
+== conv.create.nonzero_result
+-- 14 15 16 17 18
+   setup: CREATE FUNCTION ts.f_cv_nonzero(integer, integer, cstring, internal, integer, boolean) RETURNS integer LANGUAGE internal AS 'int4pl'
+   CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM ts.f_cv_nonzero
+result: ERROR 42P17
+site: CreateConversionCommand (conversioncmds.c)
+message: encoding conversion function ts.f_cv_nonzero returned incorrect result for empty input
+changes: none
+
+== conv.create.returns_boolean
+-- 14 15 16 17 18
+   setup: CREATE FUNCTION ts.f_cv_bool(integer, integer, cstring, internal, integer, boolean) RETURNS boolean LANGUAGE internal AS 'int4pl'
+   CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM ts.f_cv_bool
+result: ERROR 42P17
+site: CreateConversionCommand (conversioncmds.c)
+message: encoding conversion function ts.f_cv_bool must return type integer
+changes: none
+
+== conv.create.returns_integer
+-- 12 13
+   setup: CREATE FUNCTION ts.f_cv_int(integer, integer, cstring, internal, integer) RETURNS integer LANGUAGE internal AS 'int4pl'
+   CREATE CONVERSION ts.conv_new FOR 'UTF8' TO 'LATIN1' FROM ts.f_cv_int
+result: ERROR 42P17
+site: CreateConversionCommand (conversioncmds.c)
+message: encoding conversion function ts.f_cv_int must return type void
+changes: none
+
+== conv.create.sql_ascii
+-- 13 14 15 16 17 18
+   CREATE CONVERSION ts.conv_new FOR 'SQL_ASCII' TO 'LATIN1' FROM utf8_to_iso8859_1
+result: ERROR 42P17
+site: CreateConversionCommand (conversioncmds.c)
+message: encoding conversion to or from "SQL_ASCII" is not supported
+changes: none
+
+== conv.create.too_many_dots
+-- 12 13 14 15 16 17 18
+   CREATE CONVERSION ddl_other_db.ts.x.conv_new FOR 'UTF8' TO 'LATIN1' FROM utf8_to_iso8859_1
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): ddl_other_db.ts.x.conv_new
+changes: none
+
+== conv.create/collision:conv_new=conversion
+-- 12 13 14 15 16 17 18
+   CREATE CONVERSION ts.conv_taken FOR 'UTF8' TO 'LATIN1' FROM pg_catalog.utf8_to_iso8859_1
+result: ERROR 42710
+site: ConversionCreate (pg_conversion.c)
+message: conversion "conv_taken" already exists
+changes: none
+
+== conv.create/long:conv_new
+-- 12 13
+   CREATE CONVERSION ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx FOR 'UTF8' TO 'LATIN1' FROM pg_catalog.utf8_to_iso8859_1
+result: ok
+notice: 42622 identifier "conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
++ pg_conversion  conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      condefault = false
+      conforencoding = 6
+      conname = conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      connamespace = schema ts
+      conowner = role postgres
+      conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer)
+      contoencoding = 8
++ pg_depend  conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+-- 14 15 16 17 18
+   CREATE CONVERSION ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx FOR 'UTF8' TO 'LATIN1' FROM pg_catalog.utf8_to_iso8859_1
+result: ok
+notice: 42622 identifier "conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
++ pg_conversion  conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      condefault = false
+      conforencoding = 6
+      conname = conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      connamespace = schema ts
+      conowner = role postgres
+      conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer,boolean)
+      contoencoding = 8
++ pg_depend  conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
+
+== conv.create/long:conv_new=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE CONVERSION ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 FOR 'UTF8' TO 'LATIN1' FROM pg_catalog.utf8_to_iso8859_1
+   CREATE CONVERSION ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2 FOR 'UTF8' TO 'LATIN1' FROM pg_catalog.utf8_to_iso8859_1
+result: ERROR 42710
+site: ConversionCreate (pg_conversion.c)
+message: conversion "conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" already exists
+notice: 42622 identifier "conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== tsc.create
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (PARSER = ts.tsp_plain)
+result: ok
+changes: 3 rows
++ pg_depend  text search configuration ts.tsc_new → schema ts (n)
+      deptype = n
+      object = text search configuration ts.tsc_new
+      referenced = schema ts
++ pg_depend  text search configuration ts.tsc_new → text search parser ts.tsp_plain (n)
+      deptype = n
+      object = text search configuration ts.tsc_new
+      referenced = text search parser ts.tsp_plain
++ pg_ts_config  text search configuration ts.tsc_new
+      cfgname = tsc_new
+      cfgnamespace = schema ts
+      cfgowner = role postgres
+      cfgparser = text search parser ts.tsp_plain
+
+== tsc.create.copy
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (COPY = ts.tsc_map)
+result: ok
+changes: 5 rows
++ pg_depend  text search configuration ts.tsc_new → schema ts (n)
+      deptype = n
+      object = text search configuration ts.tsc_new
+      referenced = schema ts
++ pg_depend  text search configuration ts.tsc_new → text search dictionary ts.tsd_map (n)
+      deptype = n
+      object = text search configuration ts.tsc_new
+      referenced = text search dictionary ts.tsd_map
++ pg_ts_config  text search configuration ts.tsc_new
+      cfgname = tsc_new
+      cfgnamespace = schema ts
+      cfgowner = role postgres
+      cfgparser = text search parser pg_catalog."default"
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_new maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+      mapcfg = text search configuration ts.tsc_new
+      mapdict = text search dictionary ts.tsd_map
+      mapseqno = 1
+      maptokentype = 1
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_new maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+      mapcfg = text search configuration ts.tsc_new
+      mapdict = text search dictionary ts.tsd_map
+      mapseqno = 1
+      maptokentype = 2
+
+== tsc.create.copy/missing:ts.tsc_map
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (COPY = ts.missing)
+result: ERROR 42704
+site: get_ts_config_oid (namespace.c)
+message: text search configuration "ts.missing" does not exist
+changes: none
+
+== tsc.create.copy/missing_schema:ts.tsc_map
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (COPY = no_such_schema.tsc_map)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== tsc.create.copy/nameres:ts.tsc_map=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (COPY = ddl_other_db.ts.tsc_map)
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsc_map
+changes: none
+
+== tsc.create.copy/nameres:ts.tsc_map=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (COPY = tsc_map)
+result: ok
+changes: 5 rows
++ pg_depend  text search configuration ts.tsc_new → schema ts (n)
+      deptype = n
+      object = text search configuration ts.tsc_new
+      referenced = schema ts
++ pg_depend  text search configuration ts.tsc_new → text search dictionary ts.tsd_map (n)
+      deptype = n
+      object = text search configuration ts.tsc_new
+      referenced = text search dictionary ts.tsd_map
++ pg_ts_config  text search configuration ts.tsc_new
+      cfgname = tsc_new
+      cfgnamespace = schema ts
+      cfgowner = role postgres
+      cfgparser = text search parser pg_catalog."default"
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_new maptokentype=1 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+      mapcfg = text search configuration ts.tsc_new
+      mapdict = text search dictionary ts.tsd_map
+      mapseqno = 1
+      maptokentype = 1
++ pg_ts_config_map  mapcfg=text search configuration ts.tsc_new maptokentype=2 mapseqno=1 mapdict=text search dictionary ts.tsd_map
+      mapcfg = text search configuration ts.tsc_new
+      mapdict = text search dictionary ts.tsd_map
+      mapseqno = 1
+      maptokentype = 2
+
+== tsc.create.copy/nameres:ts.tsc_map=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (COPY = tsc_map)
+result: ERROR 42704
+site: get_ts_config_oid (namespace.c)
+message: text search configuration "tsc_map" does not exist
+changes: none
+
+== tsc.create.copy_not_a_name
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (COPY = 1)
+result: ERROR 42601
+site: defGetQualifiedName (define.c)
+message: argument of copy must be a name
+changes: none
+
+== tsc.create.cross_database
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ddl_other_db.ts.tsc_new (PARSER = "default")
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsc_new
+changes: none
+
+== tsc.create.missing_schema
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION no_such_schema.tsc_new (PARSER = "default")
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== tsc.create.no_schema
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ''
+   CREATE TEXT SEARCH CONFIGURATION tsc_new (PARSER = "default")
+result: ERROR 3F000
+site: QualifiedNameGetCreationNamespace (namespace.c)
+message: no schema has been selected to create in
+changes: none
+
+== tsc.create.parser_and_copy
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (PARSER = pg_catalog."default", COPY = pg_catalog.english)
+result: ERROR 42601
+site: DefineTSConfiguration (tsearchcmds.c)
+message: cannot specify both PARSER and COPY options
+changes: none
+
+== tsc.create.parser_no_value
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (PARSER)
+result: ERROR 42601
+site: defGetQualifiedName (define.c)
+message: parser requires a parameter
+changes: none
+
+== tsc.create.too_many_dots
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ddl_other_db.ts.x.tsc_new (PARSER = "default")
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): ddl_other_db.ts.x.tsc_new
+changes: none
+
+== tsc.create.unknown_parameter
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (PARSER = pg_catalog."default", TEMPLATE = pg_catalog.simple)
+result: ERROR 42601
+site: DefineTSConfiguration (tsearchcmds.c)
+message: text search configuration parameter "template" not recognized
+changes: none
+
+== tsc.create/collision:tsc_new=ts_config
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_taken (PARSER = ts.tsp_plain)
+result: ERROR 23505
+site: _bt_check_unique (nbtinsert.c)
+message: duplicate key value violates unique constraint "pg_ts_config_cfgname_index"
+detail: Key (cfgname, cfgnamespace)=(tsc_taken, {oid}) already exists.
+schema: pg_catalog
+table: pg_ts_config
+constraint: pg_ts_config_cfgname_index
+changes: none
+
+== tsc.create/long:tsc_new
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (PARSER = ts.tsp_plain)
+result: ok
+notice: 42622 identifier "tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 3 rows
++ pg_depend  text search configuration ts.tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = text search configuration ts.tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
++ pg_depend  text search configuration ts.tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → text search parser ts.tsp_plain (n)
+      deptype = n
+      object = text search configuration ts.tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = text search parser ts.tsp_plain
++ pg_ts_config  text search configuration ts.tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      cfgname = tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      cfgnamespace = schema ts
+      cfgowner = role postgres
+      cfgparser = text search parser ts.tsp_plain
+
+== tsc.create/long:tsc_new=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE TEXT SEARCH CONFIGURATION ts.tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (PARSER = pg_catalog."default")
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2 (PARSER = ts.tsp_plain)
+result: ERROR 23505
+site: _bt_check_unique (nbtinsert.c)
+message: duplicate key value violates unique constraint "pg_ts_config_cfgname_index"
+detail: Key (cfgname, cfgnamespace)=(tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, {oid}) already exists.
+schema: pg_catalog
+table: pg_ts_config
+constraint: pg_ts_config_cfgname_index
+notice: 42622 identifier "tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "tsc_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== tsc.create/missing:ts.tsp_plain
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (PARSER = ts.missing)
+result: ERROR 42704
+site: get_ts_parser_oid (namespace.c)
+message: text search parser "ts.missing" does not exist
+changes: none
+
+== tsc.create/missing_schema:ts.tsp_plain
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (PARSER = no_such_schema.tsp_plain)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== tsc.create/nameres:ts.tsp_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (PARSER = ddl_other_db.ts.tsp_plain)
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsp_plain
+changes: none
+
+== tsc.create/nameres:ts.tsp_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (PARSER = tsp_plain)
+result: ok
+changes: 3 rows
++ pg_depend  text search configuration ts.tsc_new → schema ts (n)
+      deptype = n
+      object = text search configuration ts.tsc_new
+      referenced = schema ts
++ pg_depend  text search configuration ts.tsc_new → text search parser ts.tsp_plain (n)
+      deptype = n
+      object = text search configuration ts.tsc_new
+      referenced = text search parser ts.tsp_plain
++ pg_ts_config  text search configuration ts.tsc_new
+      cfgname = tsc_new
+      cfgnamespace = schema ts
+      cfgowner = role postgres
+      cfgparser = text search parser ts.tsp_plain
+
+== tsc.create/nameres:ts.tsp_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   CREATE TEXT SEARCH CONFIGURATION ts.tsc_new (PARSER = tsp_plain)
+result: ERROR 42704
+site: get_ts_parser_oid (namespace.c)
+message: text search parser "tsp_plain" does not exist
+changes: none
+
+== tsd.create
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = ts.tst_plain)
+result: ok
+changes: 3 rows
++ pg_depend  text search dictionary ts.tsd_new → schema ts (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = schema ts
++ pg_depend  text search dictionary ts.tsd_new → text search template ts.tst_plain (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = text search template ts.tst_plain
++ pg_ts_dict  text search dictionary ts.tsd_new
+      dictinitoption = ∅
+      dictname = tsd_new
+      dictnamespace = schema ts
+      dictowner = role postgres
+      dicttemplate = text search template ts.tst_plain
+
+== tsd.create.cross_database
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ddl_other_db.ts.tsd_new (TEMPLATE = simple)
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsd_new
+changes: none
+
+== tsd.create.integer_option
+-- 12
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = ts.tst_plain, Accept = 0)
+result: ok
+changes: 3 rows
++ pg_depend  text search dictionary ts.tsd_new → schema ts (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = schema ts
++ pg_depend  text search dictionary ts.tsd_new → text search template ts.tst_plain (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = text search template ts.tst_plain
++ pg_ts_dict  text search dictionary ts.tsd_new
+      dictinitoption = accept = '0'
+      dictname = tsd_new
+      dictnamespace = schema ts
+      dictowner = role postgres
+      dicttemplate = text search template ts.tst_plain
+-- 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = ts.tst_plain, Accept = 0)
+result: ok
+changes: 3 rows
++ pg_depend  text search dictionary ts.tsd_new → schema ts (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = schema ts
++ pg_depend  text search dictionary ts.tsd_new → text search template ts.tst_plain (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = text search template ts.tst_plain
++ pg_ts_dict  text search dictionary ts.tsd_new
+      dictinitoption = accept = 0
+      dictname = tsd_new
+      dictnamespace = schema ts
+      dictowner = role postgres
+      dicttemplate = text search template ts.tst_plain
+
+== tsd.create.ispell
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = ispell, DictFile = ispell_sample, AffFile = ispell_sample, StopWords = english)
+result: ok
+changes: 2 rows
++ pg_depend  text search dictionary ts.tsd_new → schema ts (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = schema ts
++ pg_ts_dict  text search dictionary ts.tsd_new
+      dictinitoption = dictfile = 'ispell_sample', afffile = 'ispell_sample', stopwords = 'english'
+      dictname = tsd_new
+      dictnamespace = schema ts
+      dictowner = role postgres
+      dicttemplate = text search template pg_catalog.ispell
+
+== tsd.create.missing_schema
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY no_such_schema.tsd_new (TEMPLATE = simple)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== tsd.create.no_schema
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ''
+   CREATE TEXT SEARCH DICTIONARY tsd_new (TEMPLATE = simple)
+result: ERROR 3F000
+site: QualifiedNameGetCreationNamespace (namespace.c)
+message: no schema has been selected to create in
+changes: none
+
+== tsd.create.no_template
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (StopWords = english)
+result: ERROR 42P17
+site: DefineTSDictionary (tsearchcmds.c)
+message: text search template is required
+changes: none
+
+== tsd.create.option_no_value
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = pg_catalog.simple, StopWords)
+result: ERROR 42601
+site: defGetString (define.c)
+message: stopwords requires a parameter
+changes: none
+
+== tsd.create.option_not_boolean
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = pg_catalog.simple, Accept = maybe)
+result: ERROR 42601
+site: defGetBoolean (define.c)
+message: accept requires a Boolean value
+changes: none
+
+== tsd.create.options
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = pg_catalog.simple, StopWords = english, Accept = false)
+result: ok
+changes: 2 rows
++ pg_depend  text search dictionary ts.tsd_new → schema ts (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = schema ts
++ pg_ts_dict  text search dictionary ts.tsd_new
+      dictinitoption = stopwords = 'english', accept = 'false'
+      dictname = tsd_new
+      dictnamespace = schema ts
+      dictowner = role postgres
+      dicttemplate = text search template pg_catalog.simple
+
+== tsd.create.snowball
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = snowball, Language = english, StopWords = english)
+result: ok
+changes: 3 rows
++ pg_depend  text search dictionary ts.tsd_new → schema ts (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = schema ts
++ pg_depend  text search dictionary ts.tsd_new → text search template pg_catalog.snowball (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = text search template pg_catalog.snowball
++ pg_ts_dict  text search dictionary ts.tsd_new
+      dictinitoption = language = 'english', stopwords = 'english'
+      dictname = tsd_new
+      dictnamespace = schema ts
+      dictowner = role postgres
+      dicttemplate = text search template pg_catalog.snowball
+
+== tsd.create.synonym
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = synonym, SYNONYMS = synonym_sample, CaseSensitive = true)
+result: ok
+changes: 2 rows
++ pg_depend  text search dictionary ts.tsd_new → schema ts (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = schema ts
++ pg_ts_dict  text search dictionary ts.tsd_new
+      dictinitoption = synonyms = 'synonym_sample', casesensitive = 'true'
+      dictname = tsd_new
+      dictnamespace = schema ts
+      dictowner = role postgres
+      dicttemplate = text search template pg_catalog.synonym
+
+== tsd.create.template_no_options
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = ts.tst_noinit, Accept = false)
+result: ERROR 42601
+site: verify_dictoptions (tsearchcmds.c)
+message: text search template "tst_noinit" does not accept options
+changes: none
+
+== tsd.create.template_no_value
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE)
+result: ERROR 42601
+site: defGetQualifiedName (define.c)
+message: template requires a parameter
+changes: none
+
+== tsd.create.template_not_a_name
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = 1)
+result: ERROR 42601
+site: defGetQualifiedName (define.c)
+message: argument of template must be a name
+changes: none
+
+== tsd.create.thesaurus
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = thesaurus, DictFile = thesaurus_sample, Dictionary = english_stem)
+result: ok
+changes: 2 rows
++ pg_depend  text search dictionary ts.tsd_new → schema ts (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = schema ts
++ pg_ts_dict  text search dictionary ts.tsd_new
+      dictinitoption = dictfile = 'thesaurus_sample', dictionary = 'english_stem'
+      dictname = tsd_new
+      dictnamespace = schema ts
+      dictowner = role postgres
+      dicttemplate = text search template pg_catalog.thesaurus
+
+== tsd.create.too_many_dots
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ddl_other_db.ts.x.tsd_new (TEMPLATE = simple)
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): ddl_other_db.ts.x.tsd_new
+changes: none
+
+== tsd.create/collision:tsd_new=ts_dictionary
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_taken (TEMPLATE = ts.tst_plain)
+result: ERROR 23505
+site: _bt_check_unique (nbtinsert.c)
+message: duplicate key value violates unique constraint "pg_ts_dict_dictname_index"
+detail: Key (dictname, dictnamespace)=(tsd_taken, {oid}) already exists.
+schema: pg_catalog
+table: pg_ts_dict
+constraint: pg_ts_dict_dictname_index
+changes: none
+
+== tsd.create/long:tsd_new
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (TEMPLATE = ts.tst_plain)
+result: ok
+notice: 42622 identifier "tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 3 rows
++ pg_depend  text search dictionary ts.tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
++ pg_depend  text search dictionary ts.tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → text search template ts.tst_plain (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = text search template ts.tst_plain
++ pg_ts_dict  text search dictionary ts.tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      dictinitoption = ∅
+      dictname = tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      dictnamespace = schema ts
+      dictowner = role postgres
+      dicttemplate = text search template ts.tst_plain
+
+== tsd.create/long:tsd_new=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE TEXT SEARCH DICTIONARY ts.tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (TEMPLATE = pg_catalog.simple)
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2 (TEMPLATE = ts.tst_plain)
+result: ERROR 23505
+site: _bt_check_unique (nbtinsert.c)
+message: duplicate key value violates unique constraint "pg_ts_dict_dictname_index"
+detail: Key (dictname, dictnamespace)=(tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, {oid}) already exists.
+schema: pg_catalog
+table: pg_ts_dict
+constraint: pg_ts_dict_dictname_index
+notice: 42622 identifier "tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "tsd_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== tsd.create/missing:ts.tst_plain
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = ts.missing)
+result: ERROR 42704
+site: get_ts_template_oid (namespace.c)
+message: text search template "ts.missing" does not exist
+changes: none
+
+== tsd.create/missing_schema:ts.tst_plain
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = no_such_schema.tst_plain)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== tsd.create/nameres:ts.tst_plain=cross_database
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = ddl_other_db.ts.tst_plain)
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tst_plain
+changes: none
+
+== tsd.create/nameres:ts.tst_plain=found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ts
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = tst_plain)
+result: ok
+changes: 3 rows
++ pg_depend  text search dictionary ts.tsd_new → schema ts (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = schema ts
++ pg_depend  text search dictionary ts.tsd_new → text search template ts.tst_plain (n)
+      deptype = n
+      object = text search dictionary ts.tsd_new
+      referenced = text search template ts.tst_plain
++ pg_ts_dict  text search dictionary ts.tsd_new
+      dictinitoption = ∅
+      dictname = tsd_new
+      dictnamespace = schema ts
+      dictowner = role postgres
+      dicttemplate = text search template ts.tst_plain
+
+== tsd.create/nameres:ts.tst_plain=not_found
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = public
+   CREATE TEXT SEARCH DICTIONARY ts.tsd_new (TEMPLATE = tst_plain)
+result: ERROR 42704
+site: get_ts_template_oid (namespace.c)
+message: text search template "tst_plain" does not exist
+changes: none
+
+== tsp.create
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype, HEADLINE = prsd_headline)
+result: ok
+changes: 2 rows
++ pg_depend  text search parser ts.tsp_new → schema ts (n)
+      deptype = n
+      object = text search parser ts.tsp_new
+      referenced = schema ts
++ pg_ts_parser  text search parser ts.tsp_new
+      prsend = function pg_catalog.prsd_end(pg_catalog.internal)
+      prsheadline = function pg_catalog.prsd_headline(pg_catalog.internal,pg_catalog.internal,pg_catalog.tsquery)
+      prslextype = function pg_catalog.prsd_lextype(pg_catalog.internal)
+      prsname = tsp_new
+      prsnamespace = schema ts
+      prsstart = function pg_catalog.prsd_start(pg_catalog.internal,integer)
+      prstoken = function pg_catalog.prsd_nexttoken(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+
+== tsp.create.cross_database
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ddl_other_db.ts.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tsp_new
+changes: none
+
+== tsp.create.function_cross_database
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (START = ddl_other_db.pg_catalog.prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.pg_catalog.prsd_start
+changes: none
+
+== tsp.create.function_schema_missing
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (START = no_such_schema.prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== tsp.create.missing_function
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (START = ts.no_such_function, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+result: ERROR 42883
+site: LookupFuncName (parse_func.c)
+message: function ts.no_such_function(internal, integer) does not exist
+changes: none
+
+== tsp.create.missing_schema
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER no_such_schema.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== tsp.create.no_end
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, LEXTYPES = prsd_lextype)
+result: ERROR 42P17
+site: DefineTSParser (tsearchcmds.c)
+message: text search parser end method is required
+changes: none
+
+== tsp.create.no_gettoken
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (START = prsd_start, END = prsd_end, LEXTYPES = prsd_lextype)
+result: ERROR 42P17
+site: DefineTSParser (tsearchcmds.c)
+message: text search parser gettoken method is required
+changes: none
+
+== tsp.create.no_headline
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (START = pg_catalog.prsd_start, GETTOKEN = pg_catalog.prsd_nexttoken, END = pg_catalog.prsd_end, LEXTYPES = pg_catalog.prsd_lextype)
+result: ok
+changes: 2 rows
++ pg_depend  text search parser ts.tsp_new → schema ts (n)
+      deptype = n
+      object = text search parser ts.tsp_new
+      referenced = schema ts
++ pg_ts_parser  text search parser ts.tsp_new
+      prsend = function pg_catalog.prsd_end(pg_catalog.internal)
+      prsheadline = -
+      prslextype = function pg_catalog.prsd_lextype(pg_catalog.internal)
+      prsname = tsp_new
+      prsnamespace = schema ts
+      prsstart = function pg_catalog.prsd_start(pg_catalog.internal,integer)
+      prstoken = function pg_catalog.prsd_nexttoken(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+
+== tsp.create.no_lextypes
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, HEADLINE = prsd_headline)
+result: ERROR 42P17
+site: DefineTSParser (tsearchcmds.c)
+message: text search parser lextypes method is required
+changes: none
+
+== tsp.create.no_schema
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ''
+   CREATE TEXT SEARCH PARSER tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+result: ERROR 3F000
+site: QualifiedNameGetCreationNamespace (namespace.c)
+message: no schema has been selected to create in
+changes: none
+
+== tsp.create.no_start
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+result: ERROR 42P17
+site: DefineTSParser (tsearchcmds.c)
+message: text search parser start method is required
+changes: none
+
+== tsp.create.no_value
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (START, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+result: ERROR 42601
+site: defGetQualifiedName (define.c)
+message: start requires a parameter
+changes: none
+
+== tsp.create.not_a_name
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (START = 1, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+result: ERROR 42601
+site: defGetQualifiedName (define.c)
+message: argument of start must be a name
+changes: none
+
+== tsp.create.too_many_dots
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ddl_other_db.ts.x.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): ddl_other_db.ts.x.tsp_new
+changes: none
+
+== tsp.create.unknown_parameter
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype, LEXIZE = dsimple_lexize)
+result: ERROR 42601
+site: DefineTSParser (tsearchcmds.c)
+message: text search parser parameter "lexize" not recognized
+changes: none
+
+== tsp.create.wrong_arguments
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (START = prsd_end, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+result: ERROR 42883
+site: LookupFuncName (parse_func.c)
+message: function prsd_end(internal, integer) does not exist
+changes: none
+
+== tsp.create.wrong_return
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_lextype, LEXTYPES = prsd_lextype)
+result: ERROR 42P17
+site: get_ts_parser_func (tsearchcmds.c)
+message: function prsd_lextype(internal) should return type void
+changes: none
+
+== tsp.create/collision:tsp_new=ts_parser
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_taken (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype, HEADLINE = prsd_headline)
+result: ERROR 23505
+site: _bt_check_unique (nbtinsert.c)
+message: duplicate key value violates unique constraint "pg_ts_parser_prsname_index"
+detail: Key (prsname, prsnamespace)=(tsp_taken, {oid}) already exists.
+schema: pg_catalog
+table: pg_ts_parser
+constraint: pg_ts_parser_prsname_index
+changes: none
+
+== tsp.create/long:tsp_new
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH PARSER ts.tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype, HEADLINE = prsd_headline)
+result: ok
+notice: 42622 identifier "tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
++ pg_depend  text search parser ts.tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = text search parser ts.tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
++ pg_ts_parser  text search parser ts.tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      prsend = function pg_catalog.prsd_end(pg_catalog.internal)
+      prsheadline = function pg_catalog.prsd_headline(pg_catalog.internal,pg_catalog.internal,pg_catalog.tsquery)
+      prslextype = function pg_catalog.prsd_lextype(pg_catalog.internal)
+      prsname = tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      prsnamespace = schema ts
+      prsstart = function pg_catalog.prsd_start(pg_catalog.internal,integer)
+      prstoken = function pg_catalog.prsd_nexttoken(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+
+== tsp.create/long:tsp_new=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE TEXT SEARCH PARSER ts.tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+   CREATE TEXT SEARCH PARSER ts.tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2 (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype, HEADLINE = prsd_headline)
+result: ERROR 23505
+site: _bt_check_unique (nbtinsert.c)
+message: duplicate key value violates unique constraint "pg_ts_parser_prsname_index"
+detail: Key (prsname, prsnamespace)=(tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, {oid}) already exists.
+schema: pg_catalog
+table: pg_ts_parser
+constraint: pg_ts_parser_prsname_index
+notice: 42622 identifier "tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "tsp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none
+
+== tst.create
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ts.tst_new (INIT = dsimple_init, LEXIZE = dsimple_lexize)
+result: ok
+changes: 2 rows
++ pg_depend  text search template ts.tst_new → schema ts (n)
+      deptype = n
+      object = text search template ts.tst_new
+      referenced = schema ts
++ pg_ts_template  text search template ts.tst_new
+      tmplinit = function pg_catalog.dsimple_init(pg_catalog.internal)
+      tmpllexize = function pg_catalog.dsimple_lexize(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+      tmplname = tst_new
+      tmplnamespace = schema ts
+
+== tst.create.cross_database
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ddl_other_db.ts.tst_new (LEXIZE = dsimple_lexize)
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.ts.tst_new
+changes: none
+
+== tst.create.function_cross_database
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = ddl_other_db.pg_catalog.dsimple_lexize)
+result: ERROR 0A000
+site: DeconstructQualifiedName (namespace.c)
+message: cross-database references are not implemented: ddl_other_db.pg_catalog.dsimple_lexize
+changes: none
+
+== tst.create.function_schema_missing
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = no_such_schema.dsimple_lexize)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== tst.create.init_wrong_return
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ts.tst_new (INIT = prsd_end, LEXIZE = dsimple_lexize)
+result: ERROR 42P17
+site: get_ts_template_func (tsearchcmds.c)
+message: function prsd_end(internal) should return type internal
+changes: none
+
+== tst.create.lexize_wrong_return
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = brin_minmax_add_value)
+result: ERROR 42P17
+site: get_ts_template_func (tsearchcmds.c)
+message: function brin_minmax_add_value(internal, internal, internal, internal) should return type internal
+changes: none
+
+== tst.create.missing_function
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = ts.no_such_function)
+result: ERROR 42883
+site: LookupFuncName (parse_func.c)
+message: function ts.no_such_function(internal, internal, internal, internal) does not exist
+changes: none
+
+== tst.create.missing_schema
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE no_such_schema.tst_new (LEXIZE = dsimple_lexize)
+result: ERROR 3F000
+site: get_namespace_oid (namespace.c)
+message: schema "no_such_schema" does not exist
+changes: none
+
+== tst.create.no_init
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = pg_catalog.dsimple_lexize)
+result: ok
+changes: 2 rows
++ pg_depend  text search template ts.tst_new → schema ts (n)
+      deptype = n
+      object = text search template ts.tst_new
+      referenced = schema ts
++ pg_ts_template  text search template ts.tst_new
+      tmplinit = -
+      tmpllexize = function pg_catalog.dsimple_lexize(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+      tmplname = tst_new
+      tmplnamespace = schema ts
+
+== tst.create.no_lexize
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ts.tst_new (INIT = dsimple_init)
+result: ERROR 42P17
+site: DefineTSTemplate (tsearchcmds.c)
+message: text search template lexize method is required
+changes: none
+
+== tst.create.no_schema
+-- 12 13 14 15 16 17 18
+   setup: SET search_path = ''
+   CREATE TEXT SEARCH TEMPLATE tst_new (LEXIZE = dsimple_lexize)
+result: ERROR 3F000
+site: QualifiedNameGetCreationNamespace (namespace.c)
+message: no schema has been selected to create in
+changes: none
+
+== tst.create.no_value
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE)
+result: ERROR 42601
+site: defGetQualifiedName (define.c)
+message: lexize requires a parameter
+changes: none
+
+== tst.create.not_a_name
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = 1)
+result: ERROR 42601
+site: defGetQualifiedName (define.c)
+message: argument of lexize must be a name
+changes: none
+
+== tst.create.too_many_dots
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ddl_other_db.ts.x.tst_new (LEXIZE = dsimple_lexize)
+result: ERROR 42601
+site: DeconstructQualifiedName (namespace.c)
+message: improper qualified name (too many dotted names): ddl_other_db.ts.x.tst_new
+changes: none
+
+== tst.create.unknown_parameter
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ts.tst_new (LEXIZE = dsimple_lexize, START = prsd_start)
+result: ERROR 42601
+site: DefineTSTemplate (tsearchcmds.c)
+message: text search template parameter "start" not recognized
+changes: none
+
+== tst.create/collision:tst_new=ts_template
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ts.tst_taken (INIT = dsimple_init, LEXIZE = dsimple_lexize)
+result: ERROR 23505
+site: _bt_check_unique (nbtinsert.c)
+message: duplicate key value violates unique constraint "pg_ts_template_tmplname_index"
+detail: Key (tmplname, tmplnamespace)=(tst_taken, {oid}) already exists.
+schema: pg_catalog
+table: pg_ts_template
+constraint: pg_ts_template_tmplname_index
+changes: none
+
+== tst.create/long:tst_new
+-- 12 13 14 15 16 17 18
+   CREATE TEXT SEARCH TEMPLATE ts.tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (INIT = dsimple_init, LEXIZE = dsimple_lexize)
+result: ok
+notice: 42622 identifier "tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" will be truncated to "tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: 2 rows
++ pg_depend  text search template ts.tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → schema ts (n)
+      deptype = n
+      object = text search template ts.tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      referenced = schema ts
++ pg_ts_template  text search template ts.tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      tmplinit = function pg_catalog.dsimple_init(pg_catalog.internal)
+      tmpllexize = function pg_catalog.dsimple_lexize(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+      tmplname = tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      tmplnamespace = schema ts
+
+== tst.create/long:tst_new=truncated_equal
+-- 12 13 14 15 16 17 18
+   setup: CREATE TEXT SEARCH TEMPLATE ts.tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 (LEXIZE = dsimple_lexize)
+   CREATE TEXT SEARCH TEMPLATE ts.tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2 (INIT = dsimple_init, LEXIZE = dsimple_lexize)
+result: ERROR 23505
+site: _bt_check_unique (nbtinsert.c)
+message: duplicate key value violates unique constraint "pg_ts_template_tmplname_index"
+detail: Key (tmplname, tmplnamespace)=(tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, {oid}) already exists.
+schema: pg_catalog
+table: pg_ts_template
+constraint: pg_ts_template_tmplname_index
+notice: 42622 identifier "tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2" will be truncated to "tst_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  site: truncate_identifier (scansup.c)
+changes: none

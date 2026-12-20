@@ -1,0 +1,178 @@
+# Storage operations of ALTER TABLE and its keywords: SET LOGGED and SET
+# UNLOGGED, SET ACCESS METHOD, a relation's storage parameters (SET and
+# RESET), a foreign table's options and SET WITHOUT OIDS. A success template
+# each, which the generator mutates (design §5.3), a case for each
+# precondition a mutation does not reach, and a refusal under each keyword
+# that does not admit the subcommand.
+# columns: id, op, intent, releases, setup, statement
+at.set_unlogged	AlterTable TABLE AT_SetUnLogged	success			ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} SET UNLOGGED
+at.set_logged	AlterTable TABLE AT_SetLogged	success			ALTER TABLE rel.t_unlogged SET LOGGED
+at.set_logged.clauses	AlterTable TABLE AT_SetLogged	success			ALTER TABLE IF EXISTS ONLY rel.t_unlogged SET LOGGED
+at.set_logged.already	AlterTable TABLE AT_SetLogged	skip			ALTER TABLE rel.t_plain SET LOGGED
+at.set_logged.missing	AlterTable TABLE AT_SetLogged	relation "%s.%s" does not exist			ALTER TABLE rel.missing SET LOGGED
+at.set_logged.missing_unqualified	AlterTable TABLE AT_SetLogged	relation "%s" does not exist			ALTER TABLE missing SET LOGGED
+at.set_logged.if_exists_missing	AlterTable TABLE AT_SetLogged	skip			ALTER TABLE IF EXISTS rel.missing SET LOGGED
+at.set_logged.missing_schema	AlterTable TABLE AT_SetLogged	schema "%s" does not exist			ALTER TABLE no_such_schema.t_unlogged SET LOGGED
+at.set_logged.cross_database	AlterTable TABLE AT_SetLogged	cross-database references are not implemented: "%s.%s.%s"			ALTER TABLE no_such_db.rel.t_unlogged SET LOGGED
+at.set_logged.composite	AlterTable TABLE AT_SetLogged	"%s" is a composite type			ALTER TABLE ty.ty_comp SET LOGGED
+at.set_logged.system	AlterTable TABLE AT_SetLogged	permission denied: "%s" is a system catalog			ALTER TABLE pg_catalog.pg_class SET LOGGED
+at.set_logged.table_view	AlterTable TABLE AT_SetLogged	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER TABLE rel.v_plain SET LOGGED
+at.set_unlogged.already	AlterTable TABLE AT_SetUnLogged	skip			ALTER TABLE rel.t_unlogged SET UNLOGGED
+at.set_logged.temporary	AlterTable TABLE AT_SetLogged	cannot change logged status of table "%s" because it is temporary		CREATE TEMPORARY TABLE t_temp (a integer)	ALTER TABLE pg_temp.t_temp SET LOGGED
+at.set_unlogged.temporary	AlterTable TABLE AT_SetUnLogged	cannot change logged status of table "%s" because it is temporary		CREATE TEMPORARY TABLE t_temp (a integer)	ALTER TABLE pg_temp.t_temp SET UNLOGGED
+at.set_unlogged.publication	AlterTable TABLE AT_SetUnLogged	cannot change table "%s" to unlogged because it is part of a publication		CREATE PUBLICATION p_storage FOR TABLE rel.t_plain	ALTER TABLE rel.t_plain SET UNLOGGED
+at.set_unlogged.publication_all	AlterTable TABLE AT_SetUnLogged	success		CREATE PUBLICATION p_storage FOR ALL TABLES	ALTER TABLE rel.t_plain SET UNLOGGED
+at.set_logged.references_unlogged	AlterTable TABLE AT_SetLogged	could not change table "%s" to logged because it references unlogged table "%s"		ALTER TABLE rel.t_unlogged ADD CONSTRAINT t_unlogged_a_key UNIQUE (a); CREATE UNLOGGED TABLE rel.t_unlogged_referencing (a integer REFERENCES rel.t_unlogged (a))	ALTER TABLE rel.t_unlogged_referencing SET LOGGED
+at.set_logged.referenced_by_unlogged	AlterTable TABLE AT_SetLogged	success		ALTER TABLE rel.t_unlogged ADD CONSTRAINT t_unlogged_a_key UNIQUE (a); CREATE UNLOGGED TABLE rel.t_unlogged_referencing (a integer REFERENCES rel.t_unlogged (a))	ALTER TABLE rel.t_unlogged SET LOGGED
+at.set_unlogged.referenced_by_logged	AlterTable TABLE AT_SetUnLogged	could not change table "%s" to unlogged because it references logged table "%s"		ALTER TABLE rel.t_plain ADD CONSTRAINT t_plain_a_key UNIQUE (a); CREATE TABLE rel.t_plain_referencing (a integer REFERENCES rel.t_plain (a))	ALTER TABLE rel.t_plain SET UNLOGGED
+at.set_unlogged.references_logged	AlterTable TABLE AT_SetUnLogged	success		CREATE TABLE rel.t_fk_logged_source (a integer REFERENCES rel.t_fk_target (a))	ALTER TABLE rel.t_fk_logged_source SET UNLOGGED
+at.set_unlogged.self_reference	AlterTable TABLE AT_SetUnLogged	success		ALTER TABLE rel.t_plain ADD CONSTRAINT t_plain_a_key UNIQUE (a); ALTER TABLE rel.t_plain ADD CONSTRAINT t_plain_self FOREIGN KEY (a) REFERENCES rel.t_plain (a)	ALTER TABLE rel.t_plain SET UNLOGGED
+at.set_logged.self_reference	AlterTable TABLE AT_SetLogged	success		ALTER TABLE rel.t_unlogged ADD CONSTRAINT t_unlogged_a_key UNIQUE (a); ALTER TABLE rel.t_unlogged ADD CONSTRAINT t_unlogged_self FOREIGN KEY (a) REFERENCES rel.t_unlogged (a)	ALTER TABLE rel.t_unlogged SET LOGGED
+at.set_unlogged.twice	AlterTable TABLE AT_SetUnLogged + AlterTable TABLE AT_SetLogged	12 success | 13+ cannot change persistence setting twice			ALTER TABLE rel.t_plain SET UNLOGGED, SET LOGGED
+at.set_logged.twice	AlterTable TABLE AT_SetLogged + AlterTable TABLE AT_SetUnLogged	12 success | 13+ cannot change persistence setting twice			ALTER TABLE rel.t_unlogged SET LOGGED, SET UNLOGGED
+at.set_unlogged.partitioned	AlterTable TABLE AT_SetUnLogged	12-17 skip | 18+ ALTER action %s cannot be performed on relation "%s"			ALTER TABLE rel.t_partitioned SET UNLOGGED
+at.set_logged.partitioned	AlterTable TABLE AT_SetLogged	12-17 skip | 18+ ALTER action %s cannot be performed on relation "%s"			ALTER TABLE rel.t_partitioned SET LOGGED
+at.set_unlogged.identity	AlterTable TABLE AT_SetUnLogged	success		CREATE TABLE rel.t_identity (a integer GENERATED ALWAYS AS IDENTITY, b text)	ALTER TABLE rel.t_identity SET UNLOGGED
+at.set_unlogged.serial	AlterTable TABLE AT_SetUnLogged	success		CREATE TABLE rel.t_serial (a serial, b text)	ALTER TABLE rel.t_serial SET UNLOGGED
+at.set_logged.identity	AlterTable TABLE AT_SetLogged	success		CREATE UNLOGGED TABLE rel.t_unlogged_identity (a integer GENERATED ALWAYS AS IDENTITY, b text)	ALTER TABLE rel.t_unlogged_identity SET LOGGED
+at.set_unlogged.sequence	AlterTable SEQUENCE AT_SetUnLogged	success	15+		ALTER SEQUENCE [IF EXISTS] {rel.seq_plain} SET UNLOGGED
+at.set_logged.sequence	AlterTable SEQUENCE AT_SetLogged	success	15+		ALTER SEQUENCE [IF EXISTS] {rel.seq_unlogged} SET LOGGED
+at.set_unlogged.sequence.before_15	AlterTable SEQUENCE AT_SetUnLogged	"%s" is not a table	12-14		ALTER SEQUENCE rel.seq_plain SET UNLOGGED
+at.set_logged.sequence.before_15	AlterTable SEQUENCE AT_SetLogged	"%s" is not a table	12-14		ALTER SEQUENCE rel.seq_plain SET LOGGED
+at.set_logged.sequence.already	AlterTable SEQUENCE AT_SetLogged	skip	15+		ALTER SEQUENCE rel.seq_plain SET LOGGED
+at.set_unlogged.sequence.identity	AlterTable SEQUENCE AT_SetUnLogged	success	15+	CREATE TABLE rel.t_identity (a integer GENERATED ALWAYS AS IDENTITY, b text)	ALTER SEQUENCE rel.t_identity_a_seq SET UNLOGGED
+at.set_unlogged.sequence.not_sequence	AlterTable SEQUENCE AT_SetUnLogged	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain SET UNLOGGED
+at.set_logged.sequence.not_sequence	AlterTable SEQUENCE AT_SetLogged	"%s" is not a sequence			ALTER SEQUENCE rel.t_unlogged SET LOGGED
+at.set_unlogged.table_sequence	AlterTable TABLE AT_SetUnLogged	12-14 "%s" is not a table | 15+ success			ALTER TABLE rel.seq_plain SET UNLOGGED
+at.set_unlogged.view	AlterTable VIEW AT_SetUnLogged	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain SET UNLOGGED
+at.set_unlogged.view.not_view	AlterTable VIEW AT_SetUnLogged	"%s" is not a view			ALTER VIEW rel.t_plain SET UNLOGGED
+at.set_logged.view	AlterTable VIEW AT_SetLogged	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain SET LOGGED
+at.set_logged.view.not_view	AlterTable VIEW AT_SetLogged	"%s" is not a view			ALTER VIEW rel.t_plain SET LOGGED
+at.set_unlogged.matview	AlterTable MATVIEW AT_SetUnLogged	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain SET UNLOGGED
+at.set_unlogged.matview.not_matview	AlterTable MATVIEW AT_SetUnLogged	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain SET UNLOGGED
+at.set_logged.matview	AlterTable MATVIEW AT_SetLogged	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain SET LOGGED
+at.set_logged.matview.not_matview	AlterTable MATVIEW AT_SetLogged	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain SET LOGGED
+at.set_unlogged.index	AlterTable INDEX AT_SetUnLogged	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain SET UNLOGGED
+at.set_unlogged.index.not_index	AlterTable INDEX AT_SetUnLogged	"%s" is not an index			ALTER INDEX rel.t_plain SET UNLOGGED
+at.set_logged.index	AlterTable INDEX AT_SetLogged	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain SET LOGGED
+at.set_logged.index.not_index	AlterTable INDEX AT_SetLogged	"%s" is not an index			ALTER INDEX rel.t_plain SET LOGGED
+at.set_unlogged.foreign	AlterTable FOREIGN_TABLE AT_SetUnLogged	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain SET UNLOGGED
+at.set_unlogged.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_SetUnLogged	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain SET UNLOGGED
+at.set_logged.foreign	AlterTable FOREIGN_TABLE AT_SetLogged	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain SET LOGGED
+at.set_logged.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_SetLogged	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain SET LOGGED
+at.set_access_method	AlterTable TABLE AT_SetAccessMethod	success	15+		ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} SET ACCESS METHOD tam_heap2
+at.set_access_method.same	AlterTable TABLE AT_SetAccessMethod	skip	15+		ALTER TABLE rel.t_plain SET ACCESS METHOD heap
+at.set_access_method.back	AlterTable TABLE AT_SetAccessMethod	success	15+	ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2	ALTER TABLE rel.t_plain SET ACCESS METHOD heap
+at.set_access_method.default	AlterTable TABLE AT_SetAccessMethod	success	17+	ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2	ALTER TABLE rel.t_plain SET ACCESS METHOD DEFAULT
+at.set_access_method.default_same	AlterTable TABLE AT_SetAccessMethod	skip	17+		ALTER TABLE rel.t_plain SET ACCESS METHOD DEFAULT
+at.set_access_method.partitioned	AlterTable TABLE AT_SetAccessMethod	15-16 cannot change access method of a partitioned table | 17+ success	15+		ALTER TABLE rel.t_partitioned SET ACCESS METHOD tam_heap2
+at.set_access_method.partitioned_heap	AlterTable TABLE AT_SetAccessMethod	success	17+		ALTER TABLE rel.t_partitioned SET ACCESS METHOD heap
+at.set_access_method.partitioned_default	AlterTable TABLE AT_SetAccessMethod	success	17+	ALTER TABLE rel.t_partitioned SET ACCESS METHOD tam_heap2	ALTER TABLE rel.t_partitioned SET ACCESS METHOD DEFAULT
+at.set_access_method.partitioned_default_same	AlterTable TABLE AT_SetAccessMethod	skip	17+		ALTER TABLE rel.t_partitioned SET ACCESS METHOD DEFAULT
+at.set_access_method.missing	AlterTable TABLE AT_SetAccessMethod	access method "%s" does not exist	15+		ALTER TABLE rel.t_plain SET ACCESS METHOD no_such_am
+at.set_access_method.index_am	AlterTable TABLE AT_SetAccessMethod	access method "%s" is not of type %s	15+		ALTER TABLE rel.t_plain SET ACCESS METHOD btree
+at.set_access_method.twice	AlterTable TABLE AT_SetAccessMethod + AlterTable TABLE AT_SetAccessMethod	cannot have multiple SET ACCESS METHOD subcommands	15+		ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2, SET ACCESS METHOD tam_heap2
+at.set_access_method.rewrite_user_catalog	AlterTable TABLE AT_SetAccessMethod	cannot rewrite table "%s" used as a catalog table	15+	ALTER TABLE rel.t_plain SET (user_catalog_table = true)	ALTER TABLE rel.t_plain SET ACCESS METHOD tam_heap2
+at.set_access_method.matview	AlterTable MATVIEW AT_SetAccessMethod	success	15+		ALTER MATERIALIZED VIEW [IF EXISTS] {rel.mv_plain} SET ACCESS METHOD tam_heap2
+at.set_access_method.view	AlterTable VIEW AT_SetAccessMethod	ALTER action %s cannot be performed on relation "%s"	15+		ALTER VIEW rel.v_plain SET ACCESS METHOD heap
+at.set_access_method.view.not_view	AlterTable VIEW AT_SetAccessMethod	"%s" is not a view	15+		ALTER VIEW rel.t_plain SET ACCESS METHOD heap
+at.set_access_method.index	AlterTable INDEX AT_SetAccessMethod	ALTER action %s cannot be performed on relation "%s"	15+		ALTER INDEX rel.i_plain SET ACCESS METHOD heap
+at.set_access_method.index.not_index	AlterTable INDEX AT_SetAccessMethod	"%s" is not an index	15+		ALTER INDEX rel.t_plain SET ACCESS METHOD heap
+at.set_access_method.sequence	AlterTable SEQUENCE AT_SetAccessMethod	ALTER action %s cannot be performed on relation "%s"	15+		ALTER SEQUENCE rel.seq_plain SET ACCESS METHOD heap
+at.set_access_method.sequence.not_sequence	AlterTable SEQUENCE AT_SetAccessMethod	"%s" is not a sequence	15+		ALTER SEQUENCE rel.t_plain SET ACCESS METHOD heap
+at.set_access_method.foreign	AlterTable FOREIGN_TABLE AT_SetAccessMethod	ALTER action %s cannot be performed on relation "%s"	15+		ALTER FOREIGN TABLE rel.ft_plain SET ACCESS METHOD heap
+at.set_access_method.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_SetAccessMethod	"%s" is not a foreign table	15+		ALTER FOREIGN TABLE rel.t_plain SET ACCESS METHOD heap
+at.set_unlogged.rewrite_user_catalog	AlterTable TABLE AT_SetUnLogged	cannot rewrite table "%s" used as a catalog table		ALTER TABLE rel.t_plain SET (user_catalog_table = true)	ALTER TABLE rel.t_plain SET UNLOGGED
+at.set_unlogged.row_type_used	AlterTable TABLE AT_SetUnLogged	12-13 cannot alter table "%s" because column "%s.%s" uses its row type | 14+ success		CREATE TABLE rel.t_row_type_user (c rel.t_plain)	ALTER TABLE rel.t_plain SET UNLOGGED
+at.set_unlogged.not_null_not_valid	AlterTable TABLE AT_SetUnLogged	success	18+	INSERT INTO rel.t_plain VALUES (NULL, 'x'); ALTER TABLE rel.t_plain ADD CONSTRAINT t_plain_a_not_null NOT NULL a NOT VALID	ALTER TABLE rel.t_plain SET UNLOGGED
+at.set_unlogged.check_not_valid	AlterTable TABLE AT_SetUnLogged	success		INSERT INTO rel.t_plain VALUES (-1, 'x'); ALTER TABLE rel.t_plain ADD CONSTRAINT t_plain_a_check CHECK (a > 0) NOT VALID	ALTER TABLE rel.t_plain SET UNLOGGED
+at.set_logged.rewrite_user_catalog	AlterTable TABLE AT_SetLogged	cannot rewrite table "%s" used as a catalog table		ALTER TABLE rel.t_unlogged SET (user_catalog_table = true)	ALTER TABLE rel.t_unlogged SET LOGGED
+at.set_logged.row_type_used	AlterTable TABLE AT_SetLogged	12-13 cannot alter table "%s" because column "%s.%s" uses its row type | 14+ success		CREATE TABLE rel.t_row_type_user (c rel.t_unlogged)	ALTER TABLE rel.t_unlogged SET LOGGED
+at.set_options_rel	AlterTable TABLE AT_SetRelOptions	success			ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} SET ({opts:fillfactor = 70})
+at.reset_options_rel	AlterTable TABLE AT_ResetRelOptions	success		ALTER TABLE rel.t_plain SET (fillfactor = 70)	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} RESET (fillfactor)
+at.reset_options_rel.unset	AlterTable TABLE AT_ResetRelOptions	skip			ALTER TABLE rel.t_plain RESET (fillfactor)
+at.reset_options_rel.unknown	AlterTable TABLE AT_ResetRelOptions	skip			ALTER TABLE rel.t_plain RESET (no_such_option)
+at.reset_options_rel.value	AlterTable TABLE AT_ResetRelOptions	RESET must not include values for parameters			ALTER TABLE rel.t_plain RESET (fillfactor = 70)
+at.set_options_rel.toast	AlterTable TABLE AT_SetRelOptions	success			ALTER TABLE rel.t_plain SET (toast.autovacuum_enabled = false)
+at.reset_options_rel.toast	AlterTable TABLE AT_ResetRelOptions	success		ALTER TABLE rel.t_plain SET (toast.autovacuum_enabled = false)	ALTER TABLE rel.t_plain RESET (toast.autovacuum_enabled)
+at.set_options_rel.toast_unknown	AlterTable TABLE AT_SetRelOptions	unrecognized parameter "%s"			ALTER TABLE rel.t_plain SET (toast.fillfactor = 70)
+at.set_options_rel.namespace	AlterTable TABLE AT_SetRelOptions	unrecognized parameter namespace "%s"			ALTER TABLE rel.t_plain SET (no_such_namespace.fillfactor = 70)
+at.set_options_rel.equals	AlterTable TABLE AT_SetRelOptions	12 unrecognized parameter "%s" | 13+ invalid option name "%s": must not contain "="			ALTER TABLE rel.t_plain SET ("fill=factor" = 70)
+at.set_options_rel.twice	AlterTable TABLE AT_SetRelOptions	parameter "%s" specified more than once			ALTER TABLE rel.t_plain SET (fillfactor = 70, fillfactor = 80)
+at.set_options_rel.not_integer	AlterTable TABLE AT_SetRelOptions	invalid value for integer option "%s": %s			ALTER TABLE rel.t_plain SET (fillfactor = 'abc')
+at.set_options_rel.no_value	AlterTable TABLE AT_SetRelOptions	invalid value for integer option "%s": %s			ALTER TABLE rel.t_plain SET (fillfactor)
+at.set_options_rel.boolean_no_value	AlterTable TABLE AT_SetRelOptions	success			ALTER TABLE rel.t_plain SET (autovacuum_enabled)
+at.set_options_rel.not_boolean	AlterTable TABLE AT_SetRelOptions	invalid value for boolean option "%s": %s			ALTER TABLE rel.t_plain SET (autovacuum_enabled = maybe)
+at.set_options_rel.not_float	AlterTable TABLE AT_SetRelOptions	invalid value for floating point option "%s": %s			ALTER TABLE rel.t_plain SET (autovacuum_vacuum_scale_factor = 'abc')
+at.set_options_rel.float_out_of_bounds	AlterTable TABLE AT_SetRelOptions	value %s out of bounds for option "%s"			ALTER TABLE rel.t_plain SET (autovacuum_vacuum_scale_factor = 1000)
+at.set_options_rel.oids	AlterTable TABLE AT_SetRelOptions	unrecognized parameter "%s"			ALTER TABLE rel.t_plain SET (oids = false)
+at.set_options_rel.user_catalog	AlterTable TABLE AT_SetRelOptions	success			ALTER TABLE rel.t_plain SET (user_catalog_table = true)
+at.set_options_rel.partitioned	AlterTable TABLE AT_SetRelOptions	12-15 unrecognized parameter "%s" | 16+ cannot specify storage parameters for a partitioned table			ALTER TABLE rel.t_partitioned SET (fillfactor = 70)
+at.reset_options_rel.partitioned	AlterTable TABLE AT_ResetRelOptions	skip			ALTER TABLE rel.t_partitioned RESET (fillfactor)
+at.set_options_rel.table_view	AlterTable TABLE AT_SetRelOptions	success			ALTER TABLE rel.v_plain SET (security_barrier = true)
+at.set_options_rel.view	AlterTable VIEW AT_SetRelOptions	success			ALTER VIEW [IF EXISTS] {rel.v_plain} SET ({opts:security_barrier = true})
+at.reset_options_rel.view	AlterTable VIEW AT_ResetRelOptions	success		ALTER VIEW rel.v_plain SET (security_barrier = true)	ALTER VIEW [IF EXISTS] {rel.v_plain} RESET (security_barrier)
+at.set_options_rel.view_check_option	AlterTable VIEW AT_SetRelOptions	success			ALTER VIEW rel.v_plain SET (check_option = cascaded)
+at.set_options_rel.view_check_option_value	AlterTable VIEW AT_SetRelOptions	12 invalid value for "check_option" option | 13+ invalid value for enum option "%s": %s			ALTER VIEW rel.v_plain SET (check_option = everywhere)
+at.set_options_rel.view_not_updatable	AlterTable VIEW AT_SetRelOptions	WITH CHECK OPTION is supported only on automatically updatable views		CREATE VIEW rel.v_not_updatable AS SELECT count(*) AS n FROM rel.t_view_base	ALTER VIEW rel.v_not_updatable SET (check_option = local)
+at.set_options_rel.view_invoker	AlterTable VIEW AT_SetRelOptions	12-14 unrecognized parameter "%s" | 15+ success			ALTER VIEW rel.v_plain SET (security_invoker = true)
+at.set_options_rel.matview	AlterTable MATVIEW AT_SetRelOptions	success			ALTER MATERIALIZED VIEW [IF EXISTS] {rel.mv_plain} SET ({opts:fillfactor = 70})
+at.reset_options_rel.matview	AlterTable MATVIEW AT_ResetRelOptions	success		ALTER MATERIALIZED VIEW rel.mv_plain SET (fillfactor = 70)	ALTER MATERIALIZED VIEW [IF EXISTS] {rel.mv_plain} RESET (fillfactor)
+at.set_options_rel.index	AlterTable INDEX AT_SetRelOptions	success			ALTER INDEX [IF EXISTS] {rel.i_plain} SET ({opts:fillfactor = 70})
+at.reset_options_rel.index	AlterTable INDEX AT_ResetRelOptions	success		ALTER INDEX rel.i_plain SET (fillfactor = 70)	ALTER INDEX [IF EXISTS] {rel.i_plain} RESET (fillfactor)
+at.set_options_rel.index_deduplicate	AlterTable INDEX AT_SetRelOptions	12 unrecognized parameter "%s" | 13+ success			ALTER INDEX rel.i_plain SET (deduplicate_items = off)
+at.set_options_rel.index_other_am	AlterTable INDEX AT_SetRelOptions	unrecognized parameter "%s"			ALTER INDEX rel.i_plain SET (fastupdate = off)
+at.set_options_rel.table_index	AlterTable TABLE AT_SetRelOptions	success			ALTER TABLE rel.i_plain SET (fillfactor = 70)
+at.set_options_rel.matview.not_matview	AlterTable MATVIEW AT_SetRelOptions	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain SET (fillfactor = 70)
+at.set_options_rel.index.not_index	AlterTable INDEX AT_SetRelOptions	"%s" is not an index			ALTER INDEX rel.t_plain SET (fillfactor = 70)
+at.set_options_rel.sequence	AlterTable SEQUENCE AT_SetRelOptions	12-14 "%s" is not a table, view, materialized view, or index | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain SET (fillfactor = 70)
+at.set_options_rel.sequence.not_sequence	AlterTable SEQUENCE AT_SetRelOptions	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain SET (fillfactor = 70)
+at.reset_options_rel.sequence	AlterTable SEQUENCE AT_ResetRelOptions	12-14 "%s" is not a table, view, materialized view, or index | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain RESET (fillfactor)
+at.reset_options_rel.sequence.not_sequence	AlterTable SEQUENCE AT_ResetRelOptions	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain RESET (fillfactor)
+at.set_options_rel.foreign	AlterTable FOREIGN_TABLE AT_SetRelOptions	12-14 "%s" is not a table, view, materialized view, or index | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain SET (fillfactor = 70)
+at.set_options_rel.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_SetRelOptions	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain SET (fillfactor = 70)
+at.reset_options_rel.foreign	AlterTable FOREIGN_TABLE AT_ResetRelOptions	12-14 "%s" is not a table, view, materialized view, or index | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain RESET (fillfactor)
+at.reset_options_rel.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_ResetRelOptions	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain RESET (fillfactor)
+at.generic_options	AlterTable FOREIGN_TABLE AT_GenericOptions	success			ALTER FOREIGN TABLE [IF EXISTS] [ONLY] {rel.ft_plain} OPTIONS (ADD x 'y')
+at.generic_options.unspecified	AlterTable FOREIGN_TABLE AT_GenericOptions	success			ALTER FOREIGN TABLE rel.ft_plain OPTIONS (x 'y')
+at.generic_options.set	AlterTable FOREIGN_TABLE AT_GenericOptions	success		ALTER FOREIGN TABLE rel.ft_plain OPTIONS (ADD x 'y')	ALTER FOREIGN TABLE rel.ft_plain OPTIONS (SET x 'z')
+at.generic_options.drop	AlterTable FOREIGN_TABLE AT_GenericOptions	success		ALTER FOREIGN TABLE rel.ft_plain OPTIONS (ADD x 'y')	ALTER FOREIGN TABLE rel.ft_plain OPTIONS (DROP x)
+at.generic_options.drop_missing	AlterTable FOREIGN_TABLE AT_GenericOptions	option "%s" not found			ALTER FOREIGN TABLE rel.ft_plain OPTIONS (DROP x)
+at.generic_options.set_missing	AlterTable FOREIGN_TABLE AT_GenericOptions	option "%s" not found			ALTER FOREIGN TABLE rel.ft_plain OPTIONS (SET x 'z')
+at.generic_options.add_twice	AlterTable FOREIGN_TABLE AT_GenericOptions	option "%s" provided more than once		ALTER FOREIGN TABLE rel.ft_plain OPTIONS (ADD x 'y')	ALTER FOREIGN TABLE rel.ft_plain OPTIONS (ADD x 'z')
+at.generic_options.twice_in_list	AlterTable FOREIGN_TABLE AT_GenericOptions	option "%s" provided more than once			ALTER FOREIGN TABLE rel.ft_plain OPTIONS (x 'y', x 'z')
+at.generic_options.equals	AlterTable FOREIGN_TABLE AT_GenericOptions	12 success | 13+ invalid option name "%s": must not contain "="			ALTER FOREIGN TABLE rel.ft_plain OPTIONS (ADD "a=b" 'c')
+at.generic_options.table	AlterTable TABLE AT_GenericOptions	success			ALTER TABLE [IF EXISTS] [ONLY] {rel.ft_plain} OPTIONS (ADD x 'y')
+at.generic_options.table.not_foreign	AlterTable TABLE AT_GenericOptions	12-14 "%s" is not a foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER TABLE rel.t_plain OPTIONS (ADD x 'y')
+at.generic_options.view	AlterTable VIEW AT_GenericOptions	12-14 "%s" is not a foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain OPTIONS (ADD x 'y')
+at.generic_options.view.not_view	AlterTable VIEW AT_GenericOptions	"%s" is not a view			ALTER VIEW rel.t_plain OPTIONS (ADD x 'y')
+at.generic_options.matview	AlterTable MATVIEW AT_GenericOptions	12-14 "%s" is not a foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain OPTIONS (ADD x 'y')
+at.generic_options.matview.not_matview	AlterTable MATVIEW AT_GenericOptions	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain OPTIONS (ADD x 'y')
+at.generic_options.index	AlterTable INDEX AT_GenericOptions	12-14 "%s" is not a foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain OPTIONS (ADD x 'y')
+at.generic_options.index.not_index	AlterTable INDEX AT_GenericOptions	"%s" is not an index			ALTER INDEX rel.t_plain OPTIONS (ADD x 'y')
+at.generic_options.sequence	AlterTable SEQUENCE AT_GenericOptions	12-14 "%s" is not a foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain OPTIONS (ADD x 'y')
+at.generic_options.sequence.not_sequence	AlterTable SEQUENCE AT_GenericOptions	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain OPTIONS (ADD x 'y')
+at.generic_options.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_GenericOptions	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain OPTIONS (ADD x 'y')
+at.drop_oids	AlterTable TABLE AT_DropOids	skip			ALTER TABLE rel.t_plain SET WITHOUT OIDS
+at.drop_oids.clauses	AlterTable TABLE AT_DropOids	skip			ALTER TABLE IF EXISTS ONLY rel.t_plain SET WITHOUT OIDS
+at.drop_oids.if_exists_missing	AlterTable TABLE AT_DropOids	skip			ALTER TABLE IF EXISTS rel.missing SET WITHOUT OIDS
+at.drop_oids.missing	AlterTable TABLE AT_DropOids	relation "%s.%s" does not exist			ALTER TABLE rel.missing SET WITHOUT OIDS
+at.drop_oids.missing_unqualified	AlterTable TABLE AT_DropOids	relation "%s" does not exist			ALTER TABLE missing SET WITHOUT OIDS
+at.drop_oids.missing_schema	AlterTable TABLE AT_DropOids	schema "%s" does not exist			ALTER TABLE no_such_schema.t_plain SET WITHOUT OIDS
+at.drop_oids.cross_database	AlterTable TABLE AT_DropOids	cross-database references are not implemented: "%s.%s.%s"			ALTER TABLE no_such_db.rel.t_plain SET WITHOUT OIDS
+at.drop_oids.partitioned	AlterTable TABLE AT_DropOids	skip			ALTER TABLE rel.t_partitioned SET WITHOUT OIDS
+at.drop_oids.table_foreign	AlterTable TABLE AT_DropOids	skip			ALTER TABLE rel.ft_plain SET WITHOUT OIDS
+at.drop_oids.composite	AlterTable TABLE AT_DropOids	"%s" is a composite type			ALTER TABLE ty.ty_comp SET WITHOUT OIDS
+at.drop_oids.table_view	AlterTable TABLE AT_DropOids	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER TABLE rel.v_plain SET WITHOUT OIDS
+at.drop_oids.system	AlterTable TABLE AT_DropOids	permission denied: "%s" is a system catalog			ALTER TABLE pg_catalog.pg_class SET WITHOUT OIDS
+at.drop_oids.foreign	AlterTable FOREIGN_TABLE AT_DropOids	skip			ALTER FOREIGN TABLE rel.ft_plain SET WITHOUT OIDS
+at.drop_oids.foreign.clauses	AlterTable FOREIGN_TABLE AT_DropOids	skip			ALTER FOREIGN TABLE IF EXISTS ONLY rel.ft_plain SET WITHOUT OIDS
+at.drop_oids.view	AlterTable VIEW AT_DropOids	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain SET WITHOUT OIDS
+at.drop_oids.view.not_view	AlterTable VIEW AT_DropOids	"%s" is not a view			ALTER VIEW rel.t_plain SET WITHOUT OIDS
+at.drop_oids.matview	AlterTable MATVIEW AT_DropOids	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain SET WITHOUT OIDS
+at.drop_oids.matview.not_matview	AlterTable MATVIEW AT_DropOids	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain SET WITHOUT OIDS
+at.drop_oids.index	AlterTable INDEX AT_DropOids	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain SET WITHOUT OIDS
+at.drop_oids.index.not_index	AlterTable INDEX AT_DropOids	"%s" is not an index			ALTER INDEX rel.t_plain SET WITHOUT OIDS
+at.drop_oids.sequence	AlterTable SEQUENCE AT_DropOids	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain SET WITHOUT OIDS
+at.drop_oids.sequence.not_sequence	AlterTable SEQUENCE AT_DropOids	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain SET WITHOUT OIDS
+at.drop_oids.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_DropOids	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain SET WITHOUT OIDS

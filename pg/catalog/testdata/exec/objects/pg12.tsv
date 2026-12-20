@@ -1,0 +1,718 @@
+# The fixture's objects on this release, which cases are generated against.
+# columns: kind, path, detail
+access_method	am_op_btree	i
+access_method	am_op_plain	i
+schema	cmt	
+function	cmt.f_cmt_trigger	f cmt.f_cmt_trigger()
+relation	cmt.t_cmt_plain	r
+type	cmt.t_cmt_plain	c rowtype
+column	cmt.t_cmt_plain.a	integer
+column	cmt.t_cmt_plain.b	text
+policy	cmt.t_cmt_plain.pol_cmt_plain	
+rule	cmt.t_cmt_plain.r_cmt_plain	
+trigger	cmt.t_cmt_plain.trg_cmt_plain	
+schema	drp	
+function	drp.f_dr_event	f drp.f_dr_event()
+function	drp.f_dr_trigger	f drp.f_dr_trigger()
+relation	drp.t_dr_hold	r
+type	drp.t_dr_hold	c rowtype
+column	drp.t_dr_hold.a	integer
+column	drp.t_dr_hold.b	text
+policy	drp.t_dr_hold.pol_dr_plain	
+rule	drp.t_dr_hold.r_dr_plain	
+trigger	drp.t_dr_hold.trg_dr_plain	
+schema	ext	
+function	ext.akeys	f ext.akeys(ext.hstore)
+function	ext.avals	f ext.avals(ext.hstore)
+function	ext.connectby	f ext.connectby(text,text,text,text,integer)
+function	ext.connectby	f ext.connectby(text,text,text,text,integer,text)
+function	ext.connectby	f ext.connectby(text,text,text,text,text,integer)
+function	ext.connectby	f ext.connectby(text,text,text,text,text,integer,text)
+function	ext.crosstab	f ext.crosstab(text)
+function	ext.crosstab	f ext.crosstab(text,integer)
+function	ext.crosstab	f ext.crosstab(text,text)
+function	ext.crosstab2	f ext.crosstab2(text)
+function	ext.crosstab3	f ext.crosstab3(text)
+function	ext.crosstab4	f ext.crosstab4(text)
+function	ext.defined	f ext.defined(ext.hstore,text)
+function	ext.delete	f ext.delete(ext.hstore,ext.hstore)
+function	ext.delete	f ext.delete(ext.hstore,text)
+function	ext.delete	f ext.delete(ext.hstore,text[])
+function	ext.difference	f ext.difference(text,text)
+function	ext.dmetaphone	f ext.dmetaphone(text)
+function	ext.dmetaphone_alt	f ext.dmetaphone_alt(text)
+function	ext.each	f ext.each(ext.hstore)
+function	ext.exist	f ext.exist(ext.hstore,text)
+function	ext.exists_all	f ext.exists_all(ext.hstore,text[])
+function	ext.exists_any	f ext.exists_any(ext.hstore,text[])
+function	ext.fetchval	f ext.fetchval(ext.hstore,text)
+type	ext.ghstore	b
+function	ext.ghstore_compress	f ext.ghstore_compress(internal)
+function	ext.ghstore_consistent	f ext.ghstore_consistent(internal,ext.hstore,smallint,oid,internal)
+function	ext.ghstore_decompress	f ext.ghstore_decompress(internal)
+function	ext.ghstore_in	f ext.ghstore_in(cstring)
+function	ext.ghstore_out	f ext.ghstore_out(ext.ghstore)
+function	ext.ghstore_penalty	f ext.ghstore_penalty(internal,internal,internal)
+function	ext.ghstore_picksplit	f ext.ghstore_picksplit(internal,internal)
+function	ext.ghstore_same	f ext.ghstore_same(ext.ghstore,ext.ghstore,internal)
+function	ext.ghstore_union	f ext.ghstore_union(internal,internal)
+function	ext.gin_consistent_hstore	f ext.gin_consistent_hstore(internal,smallint,ext.hstore,integer,internal,internal)
+function	ext.gin_extract_hstore	f ext.gin_extract_hstore(ext.hstore,internal)
+function	ext.gin_extract_hstore_query	f ext.gin_extract_hstore_query(ext.hstore,internal,smallint,internal,internal)
+function	ext.gseg_consistent	f ext.gseg_consistent(internal,ext.seg,smallint,oid,internal)
+function	ext.gseg_penalty	f ext.gseg_penalty(internal,internal,internal)
+function	ext.gseg_picksplit	f ext.gseg_picksplit(internal,internal)
+function	ext.gseg_same	f ext.gseg_same(ext.seg,ext.seg,internal)
+function	ext.gseg_union	f ext.gseg_union(internal,internal)
+function	ext.hs_concat	f ext.hs_concat(ext.hstore,ext.hstore)
+function	ext.hs_contained	f ext.hs_contained(ext.hstore,ext.hstore)
+function	ext.hs_contains	f ext.hs_contains(ext.hstore,ext.hstore)
+function	ext.hstore	f ext.hstore(record)
+function	ext.hstore	f ext.hstore(text,text)
+function	ext.hstore	f ext.hstore(text[])
+function	ext.hstore	f ext.hstore(text[],text[])
+type	ext.hstore	b
+function	ext.hstore_cmp	f ext.hstore_cmp(ext.hstore,ext.hstore)
+function	ext.hstore_eq	f ext.hstore_eq(ext.hstore,ext.hstore)
+function	ext.hstore_ge	f ext.hstore_ge(ext.hstore,ext.hstore)
+function	ext.hstore_gt	f ext.hstore_gt(ext.hstore,ext.hstore)
+function	ext.hstore_hash	f ext.hstore_hash(ext.hstore)
+function	ext.hstore_in	f ext.hstore_in(cstring)
+function	ext.hstore_le	f ext.hstore_le(ext.hstore,ext.hstore)
+function	ext.hstore_lt	f ext.hstore_lt(ext.hstore,ext.hstore)
+function	ext.hstore_ne	f ext.hstore_ne(ext.hstore,ext.hstore)
+function	ext.hstore_out	f ext.hstore_out(ext.hstore)
+function	ext.hstore_recv	f ext.hstore_recv(internal)
+function	ext.hstore_send	f ext.hstore_send(ext.hstore)
+function	ext.hstore_to_array	f ext.hstore_to_array(ext.hstore)
+function	ext.hstore_to_json	f ext.hstore_to_json(ext.hstore)
+function	ext.hstore_to_json_loose	f ext.hstore_to_json_loose(ext.hstore)
+function	ext.hstore_to_jsonb	f ext.hstore_to_jsonb(ext.hstore)
+function	ext.hstore_to_jsonb_loose	f ext.hstore_to_jsonb_loose(ext.hstore)
+function	ext.hstore_to_matrix	f ext.hstore_to_matrix(ext.hstore)
+function	ext.hstore_version_diag	f ext.hstore_version_diag(ext.hstore)
+function	ext.isdefined	f ext.isdefined(ext.hstore,text)
+function	ext.isexists	f ext.isexists(ext.hstore,text)
+function	ext.levenshtein	f ext.levenshtein(text,text)
+function	ext.levenshtein	f ext.levenshtein(text,text,integer,integer,integer)
+function	ext.levenshtein_less_equal	f ext.levenshtein_less_equal(text,text,integer)
+function	ext.levenshtein_less_equal	f ext.levenshtein_less_equal(text,text,integer,integer,integer,integer)
+function	ext.metaphone	f ext.metaphone(text,integer)
+function	ext.normal_rand	f ext.normal_rand(integer,double precision,double precision)
+function	ext.populate_record	f ext.populate_record(anyelement,ext.hstore)
+type	ext.seg	b
+function	ext.seg_center	f ext.seg_center(ext.seg)
+function	ext.seg_cmp	f ext.seg_cmp(ext.seg,ext.seg)
+function	ext.seg_contained	f ext.seg_contained(ext.seg,ext.seg)
+function	ext.seg_contains	f ext.seg_contains(ext.seg,ext.seg)
+function	ext.seg_different	f ext.seg_different(ext.seg,ext.seg)
+function	ext.seg_ge	f ext.seg_ge(ext.seg,ext.seg)
+function	ext.seg_gt	f ext.seg_gt(ext.seg,ext.seg)
+function	ext.seg_in	f ext.seg_in(cstring)
+function	ext.seg_inter	f ext.seg_inter(ext.seg,ext.seg)
+function	ext.seg_le	f ext.seg_le(ext.seg,ext.seg)
+function	ext.seg_left	f ext.seg_left(ext.seg,ext.seg)
+function	ext.seg_lower	f ext.seg_lower(ext.seg)
+function	ext.seg_lt	f ext.seg_lt(ext.seg,ext.seg)
+function	ext.seg_out	f ext.seg_out(ext.seg)
+function	ext.seg_over_left	f ext.seg_over_left(ext.seg,ext.seg)
+function	ext.seg_over_right	f ext.seg_over_right(ext.seg,ext.seg)
+function	ext.seg_overlap	f ext.seg_overlap(ext.seg,ext.seg)
+function	ext.seg_right	f ext.seg_right(ext.seg,ext.seg)
+function	ext.seg_same	f ext.seg_same(ext.seg,ext.seg)
+function	ext.seg_size	f ext.seg_size(ext.seg)
+function	ext.seg_union	f ext.seg_union(ext.seg,ext.seg)
+function	ext.seg_upper	f ext.seg_upper(ext.seg)
+function	ext.skeys	f ext.skeys(ext.hstore)
+function	ext.slice	f ext.slice(ext.hstore,text[])
+function	ext.slice_array	f ext.slice_array(ext.hstore,text[])
+function	ext.soundex	f ext.soundex(text)
+function	ext.svals	f ext.svals(ext.hstore)
+relation	ext.tablefunc_crosstab_2	c
+type	ext.tablefunc_crosstab_2	c rowtype
+column	ext.tablefunc_crosstab_2.category_1	text
+column	ext.tablefunc_crosstab_2.category_2	text
+column	ext.tablefunc_crosstab_2.row_name	text
+relation	ext.tablefunc_crosstab_3	c
+type	ext.tablefunc_crosstab_3	c rowtype
+column	ext.tablefunc_crosstab_3.category_1	text
+column	ext.tablefunc_crosstab_3.category_2	text
+column	ext.tablefunc_crosstab_3.category_3	text
+column	ext.tablefunc_crosstab_3.row_name	text
+relation	ext.tablefunc_crosstab_4	c
+type	ext.tablefunc_crosstab_4	c rowtype
+column	ext.tablefunc_crosstab_4.category_1	text
+column	ext.tablefunc_crosstab_4.category_2	text
+column	ext.tablefunc_crosstab_4.category_3	text
+column	ext.tablefunc_crosstab_4.category_4	text
+column	ext.tablefunc_crosstab_4.row_name	text
+function	ext.tconvert	f ext.tconvert(text,text)
+function	ext.text_soundex	f ext.text_soundex(text)
+schema	ext_dest	
+schema	fdw	
+function	fdw.file_fdw_handler	f fdw.file_fdw_handler()
+function	fdw.file_fdw_validator	f fdw.file_fdw_validator(text[],oid)
+function	fdw.postgres_fdw_handler	f fdw.postgres_fdw_handler()
+function	fdw.postgres_fdw_validator	f fdw.postgres_fdw_validator(text[],oid)
+fdw	fdw_fd_alter	
+fdw	fdw_fd_base	
+fdw	fdw_fd_handled	
+fdw	fdw_fd_plain	
+fdw	fdw_plain	
+schema	fdw_remote	
+relation	fdw_remote.t_fd_import_a	r
+type	fdw_remote.t_fd_import_a	c rowtype
+column	fdw_remote.t_fd_import_a.a	integer
+column	fdw_remote.t_fd_import_a.b	text
+relation	fdw_remote.t_fd_import_b	r
+type	fdw_remote.t_fd_import_b	c rowtype
+column	fdw_remote.t_fd_import_b.a	integer
+extension	file_fdw	
+fdw	file_fdw	
+schema	fn	
+function	fn.agg_ag_taken	a fn.agg_ag_taken(integer)
+function	fn.agg_ex_any	a fn.agg_ex_any("any")
+function	fn.agg_ex_named	a fn.agg_ex_named(integer)
+function	fn.agg_ex_os	a fn.agg_ex_os(double precision,"any")
+function	fn.agg_ex_osv	a fn.agg_ex_osv("any")
+function	fn.agg_plain	a fn.agg_plain(integer)
+function	fn.f_ag_add	f fn.f_ag_add(integer,integer)
+function	fn.f_ag_final_extra	f fn.f_ag_final_extra(double precision,double precision)
+function	fn.f_ag_taken	f fn.f_ag_taken(integer)
+function	fn.f_ag_variadic	f fn.f_ag_variadic(integer,integer[])
+function	fn.f_cp_trigger	f fn.f_cp_trigger()
+function	fn.f_ex_agg_sfunc	f fn.f_ex_agg_sfunc(integer,integer)
+function	fn.f_ex_ambiguous	f fn.f_ex_ambiguous(bigint,integer)
+function	fn.f_ex_ambiguous	f fn.f_ex_ambiguous(integer,bigint)
+function	fn.f_ex_cat_a_in	f fn.f_ex_cat_a_in(cstring)
+function	fn.f_ex_cat_a_out	f fn.f_ex_cat_a_out(ty.ty_ex_cat_a)
+function	fn.f_ex_cat_s_in	f fn.f_ex_cat_s_in(cstring)
+function	fn.f_ex_cat_s_out	f fn.f_ex_cat_s_out(ty.ty_ex_cat_s)
+function	fn.f_ex_eq_int	f fn.f_ex_eq_int(ty.d_ex_eq_int,ty.d_ex_eq_int)
+function	fn.f_ex_eq_srf	f fn.f_ex_eq_srf(ty.d_ex_eq_srf,ty.d_ex_eq_srf)
+function	fn.f_ex_poly_array	f fn.f_ex_poly_array(anyarray,anyarray)
+function	fn.f_ex_poly_array_elem	f fn.f_ex_poly_array_elem(anyelement,anyarray)
+function	fn.f_ex_poly_elem	f fn.f_ex_poly_elem(anyelement,anyelement)
+function	fn.f_ex_poly_elem_array	f fn.f_ex_poly_elem_array(anyelement,anyarray)
+function	fn.f_ex_poly_elem_range	f fn.f_ex_poly_elem_range(anyelement,anyrange)
+function	fn.f_ex_poly_range	f fn.f_ex_poly_range(anyrange,anyrange)
+function	fn.f_ex_poly_range_elem	f fn.f_ex_poly_range_elem(anyelement,anyrange)
+function	fn.f_ex_poly_unknown_nonarray	f fn.f_ex_poly_unknown_nonarray(anynonarray,anyelement)
+function	fn.f_ex_variadic	f fn.f_ex_variadic(anyarray)
+function	fn.f_ex_window_set	w fn.f_ex_window_set()
+function	fn.f_fx_srf	f fn.f_fx_srf()
+function	fn.f_plain	f fn.f_plain(integer)
+function	fn.f_trigger	f fn.f_trigger()
+function	fn.p_ex_ambiguous	p fn.p_ex_ambiguous(bigint,integer)
+function	fn.p_ex_ambiguous	p fn.p_ex_ambiguous(integer,bigint)
+function	fn.p_ex_proc	p fn.p_ex_proc()
+function	fn.p_plain	p fn.p_plain(integer)
+function	fn.w_plain	w fn.w_plain()
+extension	fuzzystrmatch	
+extension	hstore	
+language	lang_pm_plain	
+language	lang_pm_taken	
+schema	nameres	
+relation	nameres.pg_class	r
+type	nameres.pg_class	c rowtype
+column	nameres.pg_class.a	integer
+column	nameres.pg_class.b	text
+schema	op	
+extension	postgres_fdw	
+fdw	postgres_fdw	
+schema	pub	
+type	pub.b_pm_cast	b
+function	pub.b_pm_cast_in	f pub.b_pm_cast_in(cstring)
+function	pub.b_pm_cast_out	f pub.b_pm_cast_out(pub.b_pm_cast)
+type	pub.b_pm_trf	b
+function	pub.b_pm_trf_in	f pub.b_pm_trf_in(cstring)
+function	pub.b_pm_trf_out	f pub.b_pm_trf_out(pub.b_pm_trf)
+function	pub.f_pm_cast	f pub.f_pm_cast(pub.b_pm_cast)
+function	pub.f_pm_from_sql	f pub.f_pm_from_sql(internal)
+function	pub.f_pm_handler	f pub.f_pm_handler()
+function	pub.f_pm_inline	f pub.f_pm_inline(internal)
+function	pub.f_pm_to_sql	f pub.f_pm_to_sql(internal)
+function	pub.f_pm_validator	f pub.f_pm_validator(oid)
+relation	pub.t_pm_member	r
+type	pub.t_pm_member	c rowtype
+column	pub.t_pm_member.a	integer
+column	pub.t_pm_member.b	text
+publication	pub_pm_alter	
+publication	pub_pm_plain	
+publication	pub_pm_taken	
+schema	public	
+schema	rel	
+relation	rel.ex_a	i
+column	rel.ex_a.a	integer
+relation	rel.ft_attach	f
+type	rel.ft_attach	c rowtype
+column	rel.ft_attach.a	integer
+column	rel.ft_attach.b	text
+column	rel.ft_attach.k	integer
+relation	rel.ft_check	f
+type	rel.ft_check	c rowtype
+column	rel.ft_check.a	integer
+column	rel.ft_check.b	text
+constraint	rel.ft_check.ck_a	c
+constraint	rel.ft_check.ck_nv	c
+relation	rel.ft_plain	f
+type	rel.ft_plain	c rowtype
+column	rel.ft_plain.a	integer
+column	rel.ft_plain.b	text
+relation	rel.i_cp_parent_b	I
+column	rel.i_cp_parent_b.b	text
+relation	rel.i_ct_like	i
+column	rel.i_ct_like.b	text
+relation	rel.i_pidx_part	i
+column	rel.i_pidx_part.a	integer
+relation	rel.i_plain	i
+column	rel.i_plain.a	integer
+relation	rel.mv_plain	m
+type	rel.mv_plain	c rowtype
+column	rel.mv_plain.a	integer
+column	rel.mv_plain.b	text
+relation	rel.pi_only	I
+column	rel.pi_only.a	integer
+relation	rel.pi_plain	I
+column	rel.pi_plain.a	integer
+relation	rel.pk_a	i
+column	rel.pk_a.a	integer
+relation	rel.seq_plain	S
+type	rel.seq_plain	c rowtype
+column	rel.seq_plain.is_called	boolean
+column	rel.seq_plain.last_value	bigint
+column	rel.seq_plain.log_cnt	bigint
+statistics	rel.st_ct_like	
+statistics	rel.st_vs_plain	
+relation	rel.t_attach	r
+type	rel.t_attach	c rowtype
+column	rel.t_attach.a	integer
+column	rel.t_attach.b	text
+column	rel.t_attach.k	integer
+relation	rel.t_check	r
+type	rel.t_check	c rowtype
+column	rel.t_check.a	integer
+column	rel.t_check.b	text
+constraint	rel.t_check.ck_a	c
+relation	rel.t_check_child	r child
+type	rel.t_check_child	c rowtype
+column	rel.t_check_child.a	integer
+column	rel.t_check_child.b	text
+constraint	rel.t_check_child.ck_a	c
+constraint	rel.t_check_child.ck_nv	c
+relation	rel.t_check_parent	r parent
+type	rel.t_check_parent	c rowtype
+column	rel.t_check_parent.a	integer
+column	rel.t_check_parent.b	text
+constraint	rel.t_check_parent.ck_a	c
+constraint	rel.t_check_parent.ck_nv	c
+relation	rel.t_check_partition	r partition
+type	rel.t_check_partition	c rowtype
+column	rel.t_check_partition.a	integer
+column	rel.t_check_partition.b	text
+constraint	rel.t_check_partition.ck_a	c
+constraint	rel.t_check_partition.fk_a	f
+column	rel.t_check_partition.k	integer
+relation	rel.t_check_partitioned	p parent
+type	rel.t_check_partitioned	c rowtype
+column	rel.t_check_partitioned.a	integer
+column	rel.t_check_partitioned.b	text
+constraint	rel.t_check_partitioned.ck_a	c
+constraint	rel.t_check_partitioned.fk_a	f
+column	rel.t_check_partitioned.k	integer
+relation	rel.t_comp_attach	r
+type	rel.t_comp_attach	c rowtype
+column	rel.t_comp_attach.c	ty.ty_comp_key
+column	rel.t_comp_attach.k	integer
+relation	rel.t_comp_parted	p
+type	rel.t_comp_parted	c rowtype
+column	rel.t_comp_parted.c	ty.ty_comp_key
+column	rel.t_comp_parted.k	integer
+relation	rel.t_cp_expr	p
+type	rel.t_cp_expr	c rowtype
+column	rel.t_cp_expr.a	integer
+column	rel.t_cp_expr.b	text
+column	rel.t_cp_expr.k	integer
+relation	rel.t_cp_fk_target	r
+type	rel.t_cp_fk_target	c rowtype
+column	rel.t_cp_fk_target.a	integer
+constraint	rel.t_cp_fk_target.t_cp_fk_target_pkey	p
+relation	rel.t_cp_fk_target_pkey	i
+column	rel.t_cp_fk_target_pkey.a	integer
+relation	rel.t_cp_hash	p parent
+type	rel.t_cp_hash	c rowtype
+column	rel.t_cp_hash.a	integer
+column	rel.t_cp_hash.b	text
+column	rel.t_cp_hash.k	integer
+relation	rel.t_cp_hash_1	r partition
+type	rel.t_cp_hash_1	c rowtype
+column	rel.t_cp_hash_1.a	integer
+column	rel.t_cp_hash_1.b	text
+column	rel.t_cp_hash_1.k	integer
+relation	rel.t_cp_list	p parent
+type	rel.t_cp_list	c rowtype
+column	rel.t_cp_list.a	integer
+column	rel.t_cp_list.b	text
+column	rel.t_cp_list.k	integer
+relation	rel.t_cp_list_1	r partition
+type	rel.t_cp_list_1	c rowtype
+column	rel.t_cp_list_1.a	integer
+column	rel.t_cp_list_1.b	text
+column	rel.t_cp_list_1.k	integer
+relation	rel.t_cp_parent	p
+type	rel.t_cp_parent	c rowtype
+column	rel.t_cp_parent.a	integer
+column	rel.t_cp_parent.b	text
+constraint	rel.t_cp_parent.ck_cp_b	c
+constraint	rel.t_cp_parent.fk_cp_a	f
+column	rel.t_cp_parent.k	integer
+trigger	rel.t_cp_parent.trg_cp_parent	
+constraint	rel.t_cp_parent.uq_cp_ak	u
+relation	rel.t_cp_range	p parent
+type	rel.t_cp_range	c rowtype
+column	rel.t_cp_range.a	integer
+column	rel.t_cp_range.b	text
+column	rel.t_cp_range.k	integer
+relation	rel.t_cp_range_1	r partition
+type	rel.t_cp_range_1	c rowtype
+column	rel.t_cp_range_1.a	integer
+column	rel.t_cp_range_1.b	text
+column	rel.t_cp_range_1.k	integer
+relation	rel.t_ct_like	r
+type	rel.t_ct_like	c rowtype
+column	rel.t_ct_like.a	integer
+column	rel.t_ct_like.b	text
+column	rel.t_ct_like.c	integer
+constraint	rel.t_ct_like.ck_ct_like	c
+column	rel.t_ct_like.d	text
+relation	rel.t_ct_like_a_seq	S
+type	rel.t_ct_like_a_seq	c rowtype
+column	rel.t_ct_like_a_seq.is_called	boolean
+column	rel.t_ct_like_a_seq.last_value	bigint
+column	rel.t_ct_like_a_seq.log_cnt	bigint
+relation	rel.t_default	r
+type	rel.t_default	c rowtype
+column	rel.t_default.a	integer
+column	rel.t_default.b	text
+relation	rel.t_default_part	r partition
+type	rel.t_default_part	c rowtype
+column	rel.t_default_part.a	integer
+column	rel.t_default_part.b	text
+column	rel.t_default_part.k	integer
+relation	rel.t_default_parted	p parent
+type	rel.t_default_parted	c rowtype
+column	rel.t_default_parted.a	integer
+column	rel.t_default_parted.b	text
+column	rel.t_default_parted.k	integer
+relation	rel.t_default_parted_1	r partition
+type	rel.t_default_parted_1	c rowtype
+column	rel.t_default_parted_1.a	integer
+column	rel.t_default_parted_1.b	text
+column	rel.t_default_parted_1.k	integer
+relation	rel.t_exclude	r
+type	rel.t_exclude	c rowtype
+column	rel.t_exclude.a	integer
+column	rel.t_exclude.b	text
+constraint	rel.t_exclude.ex_a	x
+relation	rel.t_fk	r
+type	rel.t_fk	c rowtype
+column	rel.t_fk.a	integer
+column	rel.t_fk.b	text
+constraint	rel.t_fk.fk_a	f
+relation	rel.t_fk_partition	r partition
+type	rel.t_fk_partition	c rowtype
+column	rel.t_fk_partition.a	integer
+column	rel.t_fk_partition.b	text
+constraint	rel.t_fk_partition.fk_a	f
+column	rel.t_fk_partition.k	integer
+relation	rel.t_fk_partitioned	p parent
+type	rel.t_fk_partitioned	c rowtype
+column	rel.t_fk_partitioned.a	integer
+column	rel.t_fk_partitioned.b	text
+constraint	rel.t_fk_partitioned.fk_a	f
+column	rel.t_fk_partitioned.k	integer
+relation	rel.t_fk_pk_target	r
+type	rel.t_fk_pk_target	c rowtype
+column	rel.t_fk_pk_target.a	integer
+column	rel.t_fk_pk_target.b	text
+constraint	rel.t_fk_pk_target.t_fk_pk_target_pkey	p
+relation	rel.t_fk_pk_target_pkey	i
+column	rel.t_fk_pk_target_pkey.a	integer
+relation	rel.t_fk_referenced	r
+type	rel.t_fk_referenced	c rowtype
+column	rel.t_fk_referenced.a	integer
+constraint	rel.t_fk_referenced.t_fk_referenced_pkey	p
+relation	rel.t_fk_referenced_pkey	i
+column	rel.t_fk_referenced_pkey.a	integer
+relation	rel.t_fk_source	r
+type	rel.t_fk_source	c rowtype
+column	rel.t_fk_source.a	integer
+column	rel.t_fk_source.b	text
+constraint	rel.t_fk_source.ck_a	c
+constraint	rel.t_fk_source.fk_a	f
+relation	rel.t_fk_target	r
+type	rel.t_fk_target	c rowtype
+column	rel.t_fk_target.a	integer
+column	rel.t_fk_target.b	text
+column	rel.t_fk_target.c	integer
+constraint	rel.t_fk_target.t_fk_target_a_key	u
+constraint	rel.t_fk_target.t_fk_target_b_key	u
+relation	rel.t_fk_target_a_key	i
+column	rel.t_fk_target_a_key.a	integer
+relation	rel.t_fk_target_b_key	i
+column	rel.t_fk_target_b_key.b	text
+relation	rel.t_hash_part	r partition
+type	rel.t_hash_part	c rowtype
+column	rel.t_hash_part.a	integer
+column	rel.t_hash_part.b	text
+column	rel.t_hash_part.k	integer
+relation	rel.t_hash_parted	p parent
+type	rel.t_hash_parted	c rowtype
+column	rel.t_hash_parted.a	integer
+column	rel.t_hash_parted.b	text
+column	rel.t_hash_parted.k	integer
+relation	rel.t_index_base	r
+type	rel.t_index_base	c rowtype
+column	rel.t_index_base.a	integer
+column	rel.t_index_base.b	text
+relation	rel.t_inh_child	r child
+type	rel.t_inh_child	c rowtype
+column	rel.t_inh_child.a	integer
+column	rel.t_inh_child.b	text
+relation	rel.t_inh_parent	r parent
+type	rel.t_inh_parent	c rowtype
+column	rel.t_inh_parent.a	integer
+column	rel.t_inh_parent.b	text
+relation	rel.t_ix_types	r
+type	rel.t_ix_types	c rowtype
+column	rel.t_ix_types.a	integer
+column	rel.t_ix_types.arr	integer[]
+column	rel.t_ix_types.b	text
+column	rel.t_ix_types.bx	box
+column	rel.t_ix_types.ch	character(3)
+column	rel.t_ix_types.p	point
+column	rel.t_ix_types.r	int4range
+column	rel.t_ix_types.tm	time without time zone
+column	rel.t_ix_types.v	tsvector
+relation	rel.t_list_part	r partition
+type	rel.t_list_part	c rowtype
+column	rel.t_list_part.a	integer
+column	rel.t_list_part.b	text
+column	rel.t_list_part.k	integer
+relation	rel.t_list_parted	p parent
+type	rel.t_list_parted	c rowtype
+column	rel.t_list_parted.a	integer
+column	rel.t_list_parted.b	text
+column	rel.t_list_parted.k	integer
+relation	rel.t_mv_base	r
+type	rel.t_mv_base	c rowtype
+column	rel.t_mv_base.a	integer
+column	rel.t_mv_base.b	text
+relation	rel.t_not_null	r
+type	rel.t_not_null	c rowtype
+column	rel.t_not_null.a	integer
+column	rel.t_not_null.b	text
+relation	rel.t_not_valid	r
+type	rel.t_not_valid	c rowtype
+column	rel.t_not_valid.a	integer
+column	rel.t_not_valid.b	text
+constraint	rel.t_not_valid.ck_a	c
+constraint	rel.t_not_valid.fk_a	f
+relation	rel.t_partition	r partition
+type	rel.t_partition	c rowtype
+column	rel.t_partition.a	integer
+column	rel.t_partition.b	text
+column	rel.t_partition.k	integer
+relation	rel.t_partitioned	p parent
+type	rel.t_partitioned	c rowtype
+column	rel.t_partitioned.a	integer
+column	rel.t_partitioned.b	text
+column	rel.t_partitioned.k	integer
+relation	rel.t_pidx_part	r partition
+type	rel.t_pidx_part	c rowtype
+column	rel.t_pidx_part.a	integer
+column	rel.t_pidx_part.b	text
+column	rel.t_pidx_part.k	integer
+relation	rel.t_pidx_parted	p parent
+type	rel.t_pidx_parted	c rowtype
+column	rel.t_pidx_parted.a	integer
+column	rel.t_pidx_parted.b	text
+column	rel.t_pidx_parted.k	integer
+relation	rel.t_pindex_base	p
+type	rel.t_pindex_base	c rowtype
+column	rel.t_pindex_base.a	integer
+column	rel.t_pindex_base.b	text
+column	rel.t_pindex_base.k	integer
+relation	rel.t_pk	r
+type	rel.t_pk	c rowtype
+column	rel.t_pk.a	integer
+column	rel.t_pk.b	text
+constraint	rel.t_pk.pk_a	p
+relation	rel.t_plain	r
+type	rel.t_plain	c rowtype
+column	rel.t_plain.a	integer
+column	rel.t_plain.b	text
+relation	rel.t_sq_identity	r
+type	rel.t_sq_identity	c rowtype
+column	rel.t_sq_identity.a	integer
+column	rel.t_sq_identity.b	text
+relation	rel.t_sq_identity_a_seq	S
+type	rel.t_sq_identity_a_seq	c rowtype
+column	rel.t_sq_identity_a_seq.is_called	boolean
+column	rel.t_sq_identity_a_seq.last_value	bigint
+column	rel.t_sq_identity_a_seq.log_cnt	bigint
+relation	rel.t_tr_log	r
+type	rel.t_tr_log	c rowtype
+column	rel.t_tr_log.a	integer
+column	rel.t_tr_log.b	text
+relation	rel.t_typed	r typed
+type	rel.t_typed	c rowtype
+column	rel.t_typed.a	integer
+column	rel.t_typed.b	text
+relation	rel.t_unique	r
+type	rel.t_unique	c rowtype
+column	rel.t_unique.a	integer
+column	rel.t_unique.b	text
+constraint	rel.t_unique.uq_a	u
+relation	rel.t_unlogged	r
+type	rel.t_unlogged	c rowtype
+column	rel.t_unlogged.a	integer
+column	rel.t_unlogged.b	text
+relation	rel.t_view_base	r
+type	rel.t_view_base	c rowtype
+column	rel.t_view_base.a	integer
+column	rel.t_view_base.b	text
+relation	rel.t_vs_base	r
+type	rel.t_vs_base	c rowtype
+column	rel.t_vs_base.a	integer
+column	rel.t_vs_base.b	text
+column	rel.t_vs_base.c	text
+column	rel.t_vs_base.d	text
+relation	rel.t_vs_stats	r
+type	rel.t_vs_stats	c rowtype
+column	rel.t_vs_stats.a	integer
+column	rel.t_vs_stats.b	text
+column	rel.t_vs_stats.c	integer
+column	rel.t_vs_stats.p	point
+type	rel.ty_ct_taken	e
+relation	rel.uq_a	i
+column	rel.uq_a.a	integer
+relation	rel.uq_cp_ak	I
+column	rel.uq_cp_ak.a	integer
+column	rel.uq_cp_ak.k	integer
+relation	rel.v_plain	v
+type	rel.v_plain	c rowtype
+column	rel.v_plain.a	integer
+column	rel.v_plain.b	text
+relation	rel.v_vs_collision	v
+type	rel.v_vs_collision	c rowtype
+column	rel.v_vs_collision.a	integer
+column	rel.v_vs_collision.b	text
+relation	rel.v_vs_readonly	v
+type	rel.v_vs_readonly	c rowtype
+column	rel.v_vs_readonly.a	integer
+column	rel.v_vs_readonly.b	text
+relation	rel.v_vs_replace	v
+type	rel.v_vs_replace	c rowtype
+column	rel.v_vs_replace.a	integer
+column	rel.v_vs_replace.b	text
+column	rel.v_vs_replace.c	text
+relation	rel.v_vs_updatable	v
+type	rel.v_vs_updatable	c rowtype
+column	rel.v_vs_updatable.a	integer
+column	rel.v_vs_updatable.b	text
+schema	sch_pm_plain	
+schema	sch_pm_taken	
+extension	seg	
+schema	shadow	
+type	shadow.d_dm_checked	d
+statistics	shadow.st_vs_plain	
+relation	shadow.t_plain	r
+type	shadow.t_plain	c rowtype
+column	shadow.t_plain.a	integer
+column	shadow.t_plain.b	text
+server	srv_fd_alter	
+server	srv_fd_file	
+server	srv_fd_loopback	
+server	srv_fd_mapped	
+server	srv_fd_plain	
+server	srv_fd_unmapped	
+server	srv_plain	
+schema	ssc_dest	
+extension	tablefunc	
+access_method	tam_heap2	t
+schema	ts	
+collation	ts.coll_icu	i
+collation	ts.coll_icu_taken	i
+collation	ts.coll_plain	c
+collation	ts.coll_taken	c
+conversion	ts.conv_plain	
+conversion	ts.conv_taken	
+ts_config	ts.tsc_map	
+ts_config	ts.tsc_plain	
+ts_config	ts.tsc_taken	
+ts_dictionary	ts.tsd_map	
+ts_dictionary	ts.tsd_map_alt	
+ts_dictionary	ts.tsd_noinit	
+ts_dictionary	ts.tsd_options	
+ts_dictionary	ts.tsd_plain	
+ts_dictionary	ts.tsd_taken	
+ts_parser	ts.tsp_plain	
+ts_parser	ts.tsp_taken	
+ts_template	ts.tst_noinit	
+ts_template	ts.tst_plain	
+ts_template	ts.tst_taken	
+schema	ty	
+type	ty.b_plain	b
+function	ty.b_plain_in	f ty.b_plain_in(cstring)
+function	ty.b_plain_out	f ty.b_plain_out(ty.b_plain)
+type	ty.b_tb_shell	p
+function	ty.b_tb_shell_in	f ty.b_tb_shell_in(cstring)
+function	ty.b_tb_shell_out	f ty.b_tb_shell_out(ty.b_tb_shell)
+function	ty.b_tb_shell_recv	f ty.b_tb_shell_recv(internal)
+function	ty.b_tb_shell_send	f ty.b_tb_shell_send(ty.b_tb_shell)
+type	ty.b_tc_var	b
+function	ty.b_tc_var_in	f ty.b_tc_var_in(cstring)
+function	ty.b_tc_var_out	f ty.b_tc_var_out(ty.b_tc_var)
+function	ty.b_tc_var_recv	f ty.b_tc_var_recv(internal)
+function	ty.b_tc_var_send	f ty.b_tc_var_send(ty.b_tc_var)
+type	ty.d_dm_checked	d
+constraint	ty.d_dm_checked.ck_dm	c
+type	ty.d_dm_default	d
+type	ty.d_dm_not_null	d
+type	ty.d_dm_not_valid	d
+constraint	ty.d_dm_not_valid.ck_dm_not_valid	c
+type	ty.d_dm_pair	d
+type	ty.d_dm_taken	d
+type	ty.d_ex_eq_int	d
+type	ty.d_ex_eq_srf	d
+type	ty.d_int	d
+type	ty.e_plain	e
+function	ty.r_plain	f ty.r_plain(integer,integer)
+function	ty.r_plain	f ty.r_plain(integer,integer,text)
+type	ty.r_plain	r
+type	ty.r_tb_canon	p
+function	ty.r_tb_canon_fn	f ty.r_tb_canon_fn(ty.r_tb_canon)
+relation	ty.t_rowtype	r
+type	ty.t_rowtype	c rowtype
+column	ty.t_rowtype.a	integer
+column	ty.t_rowtype.b	text
+relation	ty.ty_comp	c
+type	ty.ty_comp	c rowtype
+column	ty.ty_comp.a	integer
+column	ty.ty_comp.b	text
+relation	ty.ty_comp_key	c
+type	ty.ty_comp_key	c rowtype
+column	ty.ty_comp_key.a	integer
+column	ty.ty_comp_key.b	text
+relation	ty.ty_comp_other	c
+type	ty.ty_comp_other	c rowtype
+column	ty.ty_comp_other.a	integer
+column	ty.ty_comp_other.b	text
+relation	ty.ty_dm_pair	c
+type	ty.ty_dm_pair	c rowtype
+column	ty.ty_dm_pair.a	integer
+column	ty.ty_dm_pair.b	text
+type	ty.ty_ex_cat_a	b
+type	ty.ty_ex_cat_s	b
+type	ty.ty_shell	p

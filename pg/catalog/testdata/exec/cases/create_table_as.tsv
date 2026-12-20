@@ -1,0 +1,153 @@
+# CREATE TABLE AS, CREATE TABLE ... AS EXECUTE, SELECT ... INTO and CREATE
+# MATERIALIZED VIEW: one operation, CreateTableAs, which makes a table (or a
+# materialized view) from a query's columns through DefineRelation, without
+# the query's rows (WITH NO DATA, and a materialized view from 17, before it
+# fills it through REFRESH's code) or with them (intorel_startup).
+# A success template each, which the generator mutates (design §5.3), and a
+# case for each precondition CREATE TABLE AS itself checks: the new
+# relation's name, columns, persistence, ON COMMIT, storage options,
+# tablespace and access method, the prepared statement EXECUTE runs and its
+# parameters, and the materialized view's query. What the query's analysis
+# checks is @transformExpr's, and the query's relations are not marked:
+# parse analysis opens them before the statement reaches CREATE TABLE AS's
+# code, so their missing and kind cases reach none of its sites.
+# columns: id, op, intent, releases, setup, statement
+ctas.create_table_as	CreateTableAs	success			CREATE TABLE [IF NOT EXISTS] rel.{new.table:t_ctas_new} AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.options	CreateTableAs	success			CREATE TABLE rel.{new.table:t_ctas_new} WITH ({opts:fillfactor=70}) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.columns	CreateTableAs	success			CREATE TABLE rel.t_ctas_new (x, y) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.fewer_columns	CreateTableAs	success			CREATE TABLE rel.t_ctas_new (x) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.with_data	CreateTableAs	success			CREATE TABLE rel.t_ctas_new AS SELECT a, b FROM rel.t_plain WITH DATA
+ctas.create_table_as.with_no_data	CreateTableAs	success			CREATE TABLE rel.t_ctas_new (x, y) AS SELECT a, b FROM rel.t_plain WITH NO DATA
+ctas.create_table_as.rows	CreateTableAs	success		INSERT INTO rel.t_plain VALUES (1, 'x'), (2, 'y')	CREATE TABLE rel.t_ctas_new AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.using	CreateTableAs	success			CREATE TABLE rel.t_ctas_new USING heap AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.using_other	CreateTableAs	success			CREATE TABLE rel.t_ctas_new USING tam_heap2 AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.tablespace	CreateTableAs	success			CREATE TABLE rel.t_ctas_new TABLESPACE pg_default AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.toast_options	CreateTableAs	success			CREATE TABLE rel.t_ctas_new WITH (toast.autovacuum_enabled = false, autovacuum_enabled) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.without_oids	CreateTableAs	success			CREATE TABLE rel.t_ctas_new WITHOUT OIDS AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.unlogged	CreateTableAs	success			CREATE UNLOGGED TABLE rel.t_ctas_new AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.temp	CreateTableAs	success			CREATE TEMP TABLE t_ctas_temp AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.temp_preserve	CreateTableAs	success			CREATE TEMPORARY TABLE t_ctas_temp ON COMMIT PRESERVE ROWS AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.temp_delete	CreateTableAs	success			CREATE LOCAL TEMP TABLE t_ctas_temp ON COMMIT DELETE ROWS AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.temp_drop	CreateTableAs	success			CREATE TEMP TABLE t_ctas_temp ON COMMIT DROP AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.temp_schema	CreateTableAs	success			CREATE TABLE pg_temp.t_ctas_temp AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.view	CreateTableAs	success			CREATE TABLE rel.t_ctas_new AS SELECT a, b FROM rel.v_plain
+ctas.create_table_as.matview_source	CreateTableAs	success			CREATE TABLE rel.t_ctas_new AS SELECT a, b FROM rel.mv_plain
+ctas.create_table_as.values	CreateTableAs	success			CREATE TABLE rel.t_ctas_new AS VALUES (1, 'x'), (2, NULL)
+ctas.create_table_as.unknown_literal	CreateTableAs	success			CREATE TABLE rel.t_ctas_new AS SELECT 'x' AS s, NULL AS n
+ctas.create_table_as.typmod	CreateTableAs	success			CREATE TABLE rel.t_ctas_new AS SELECT 'x'::varchar(10) AS v, 1.5::numeric(5, 2) AS n, 'y'::text COLLATE "C" AS c
+ctas.create_table_as.domain	CreateTableAs	success			CREATE TABLE rel.t_ctas_new AS SELECT 1::ty.d_int AS d, ROW(1, 'x')::ty.ty_comp AS r
+ctas.create_table_as.data_modifying_with	CreateTableAs	success			CREATE TABLE rel.t_ctas_new AS WITH w AS (INSERT INTO rel.t_plain VALUES (1, 'x') RETURNING a, b) SELECT a, b FROM w
+ctas.create_table_as.recursive_search	CreateTableAs	success	14+		CREATE TABLE rel.t_ctas_new AS WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SEARCH DEPTH FIRST BY n SET ord SELECT n FROM r
+ctas.create_table_as.array_type_name	CreateTableAs	success			CREATE TABLE rel._t_plain AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.exists_if_not_exists	CreateTableAs	skip			CREATE TABLE IF NOT EXISTS rel.t_plain AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.exists	CreateTableAs	12-13 heap_create_with_catalog: relation "%s" already exists | 14+ CreateTableAsRelExists: relation "%s" already exists			CREATE TABLE rel.t_plain AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.exists_view	CreateTableAs	12-13 heap_create_with_catalog: relation "%s" already exists | 14+ CreateTableAsRelExists: relation "%s" already exists			CREATE TABLE rel.v_plain AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.type_exists	CreateTableAs	type "%s" already exists			CREATE TABLE ty.d_int AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.missing_schema	CreateTableAs	schema "%s" does not exist			CREATE TABLE no_such_schema.t_ctas_new AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.cross_database	CreateTableAs	cross-database references are not implemented: "%s.%s.%s"			CREATE TABLE ddl_other_db.rel.t_ctas_new AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.cross_database_if_not_exists	CreateTableAs	cross-database references are not implemented: "%s.%s.%s"			CREATE TABLE IF NOT EXISTS ddl_other_db.rel.t_ctas_new AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.system_schema	CreateTableAs	heap_create: permission denied to create "%s.%s"			CREATE TABLE pg_catalog.t_ctas_new AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.search_subquery	CreateTableAs	rewriteSearchAndCycle: with a SEARCH or CYCLE clause, the recursive reference to WITH query "%s" must be at the top level of its right-hand SELECT	14+		CREATE TABLE rel.t_ctas_new AS WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT s.n + 1 FROM (SELECT n FROM r) s WHERE s.n < 3) SEARCH DEPTH FIRST BY n SET ord SELECT n FROM r
+ctas.create_table_as.no_schema	CreateTableAs	no schema has been selected to create in		SET search_path = ''	CREATE TABLE t_ctas_new AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.temp_qualified	CreateTableAs	cannot create temporary relation in non-temporary schema			CREATE TEMP TABLE rel.t_ctas_new AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.unlogged_temp_schema	CreateTableAs	only temporary relations may be created in temporary schemas			CREATE UNLOGGED TABLE pg_temp.t_ctas_temp AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.on_commit_permanent	CreateTableAs	ON COMMIT can only be used on temporary tables			CREATE TABLE rel.t_ctas_new ON COMMIT DELETE ROWS AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.on_commit_unlogged	CreateTableAs	ON COMMIT can only be used on temporary tables			CREATE UNLOGGED TABLE rel.t_ctas_new ON COMMIT DROP AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.duplicate_column	CreateTableAs	MergeAttributes: column "%s" specified more than once			CREATE TABLE rel.t_ctas_new AS SELECT 1 AS a, 2 AS a
+ctas.create_table_as.duplicate_column_name	CreateTableAs	MergeAttributes: column "%s" specified more than once			CREATE TABLE rel.t_ctas_new (x, x) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.system_column_name	CreateTableAs	column name "%s" conflicts with a system column name			CREATE TABLE rel.t_ctas_new AS SELECT 1 AS ctid
+ctas.create_table_as.system_column_list	CreateTableAs	column name "%s" conflicts with a system column name			CREATE TABLE rel.t_ctas_new (xmin) AS SELECT a, b FROM rel.t_plain WITH NO DATA
+ctas.create_table_as.pseudo_type	CreateTableAs	column "%s" has pseudo-type %s			CREATE TABLE rel.t_ctas_new AS SELECT ROW(1, 2) AS r
+ctas.create_table_as.pseudo_type_no_data	CreateTableAs	column "%s" has pseudo-type %s			CREATE TABLE rel.t_ctas_new AS SELECT ROW(1, 2) AS r WITH NO DATA
+ctas.create_table_as.too_many_columns	CreateTableAs	MergeAttributes: tables can have at most %d columns			CREATE TABLE rel.t_ctas_new AS WITH w AS (SELECT 1 AS c1, 1 AS c2, 1 AS c3, 1 AS c4, 1 AS c5, 1 AS c6, 1 AS c7, 1 AS c8, 1 AS c9, 1 AS c10, 1 AS c11, 1 AS c12, 1 AS c13, 1 AS c14, 1 AS c15, 1 AS c16, 1 AS c17, 1 AS c18, 1 AS c19, 1 AS c20, 1 AS c21, 1 AS c22, 1 AS c23, 1 AS c24, 1 AS c25, 1 AS c26, 1 AS c27, 1 AS c28, 1 AS c29, 1 AS c30, 1 AS c31, 1 AS c32, 1 AS c33, 1 AS c34, 1 AS c35, 1 AS c36, 1 AS c37, 1 AS c38, 1 AS c39, 1 AS c40) SELECT * FROM w w1, w w2, w w3, w w4, w w5, w w6, w w7, w w8, w w9, w w10, w w11, w w12, w w13, w w14, w w15, w w16, w w17, w w18, w w19, w w20, w w21, w w22, w w23, w w24, w w25, w w26, w w27, w w28, w w29, w w30, w w31, w w32, w w33, w w34, w w35, w w36, w w37, w w38, w w39, w w40, w w41 WITH NO DATA
+ctas.create_table_as.too_many_column_names	CreateTableAs	intorel_startup: too many column names were specified			CREATE TABLE rel.t_ctas_new (x, y, z) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.too_many_column_names_no_data	CreateTableAs	create_ctas_nodata: too many column names were specified			CREATE TABLE rel.t_ctas_new (x, y, z) AS SELECT a, b FROM rel.t_plain WITH NO DATA
+ctas.create_table_as.no_collation	CreateTableAs	intorel_startup: no collation was derived for column "%s" with collatable type %s		CREATE TABLE rel.t_ctas_c (b text COLLATE "C"); CREATE TABLE rel.t_ctas_posix (b text COLLATE "POSIX")	CREATE TABLE rel.t_ctas_new AS SELECT b FROM rel.t_ctas_c UNION ALL SELECT b FROM rel.t_ctas_posix
+ctas.create_table_as.no_collation_no_data	CreateTableAs	create_ctas_nodata: no collation was derived for column "%s" with collatable type %s		CREATE TABLE rel.t_ctas_c (b text COLLATE "C"); CREATE TABLE rel.t_ctas_posix (b text COLLATE "POSIX")	CREATE TABLE rel.t_ctas_new AS SELECT b FROM rel.t_ctas_c UNION ALL SELECT b FROM rel.t_ctas_posix WITH NO DATA
+ctas.create_table_as.recursive_view	CreateTableAs	infinite recursion detected in rules for relation "%s"		CREATE VIEW rel.v_ctas_loop1 AS SELECT 1 AS a; CREATE VIEW rel.v_ctas_loop2 AS SELECT a FROM rel.v_ctas_loop1; CREATE OR REPLACE VIEW rel.v_ctas_loop1 AS SELECT a FROM rel.v_ctas_loop2	CREATE TABLE rel.t_ctas_new AS SELECT a FROM rel.v_ctas_loop1
+ctas.create_table_as.restricted_view	CreateTableAs	ApplyRetrieveRule: access to non-system view "%s" is restricted		SET restrict_nonsystem_relation_kind = 'view'	CREATE TABLE rel.t_ctas_new AS SELECT a, b FROM rel.v_plain
+ctas.create_table_as.tablespace_missing	CreateTableAs	tablespace "%s" does not exist			CREATE TABLE rel.t_ctas_new TABLESPACE no_such_tablespace AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.tablespace_global	CreateTableAs	only shared relations can be placed in pg_global tablespace			CREATE TABLE rel.t_ctas_new TABLESPACE pg_global AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.default_tablespace_global	CreateTableAs	only shared relations can be placed in pg_global tablespace		SET default_tablespace = pg_global	CREATE TABLE rel.t_ctas_new AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.access_method_missing	CreateTableAs	access method "%s" does not exist			CREATE TABLE rel.t_ctas_new USING no_such_am AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.access_method_index	CreateTableAs	access method "%s" is not of type %s			CREATE TABLE rel.t_ctas_new USING btree AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.options_namespace	CreateTableAs	unrecognized parameter namespace "%s"			CREATE TABLE rel.t_ctas_new WITH (foo.fillfactor = 70) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.options_oids	CreateTableAs	tables declared WITH OIDS are not supported			CREATE TABLE rel.t_ctas_new WITH (oids = true) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.options_oids_boolean	CreateTableAs	%s requires a Boolean value			CREATE TABLE rel.t_ctas_new WITH (oids = 'maybe') AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.options_oids_false	CreateTableAs	success			CREATE TABLE rel.t_ctas_new WITH (oids = false) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.options_twice	CreateTableAs	parameter "%s" specified more than once			CREATE TABLE rel.t_ctas_new WITH (fillfactor = 70, fillfactor = 80) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.options_boolean	CreateTableAs	invalid value for boolean option "%s": %s			CREATE TABLE rel.t_ctas_new WITH (autovacuum_enabled = 'maybe') AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.options_integer	CreateTableAs	invalid value for integer option "%s": %s			CREATE TABLE rel.t_ctas_new WITH (fillfactor = 'x') AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.options_integer_range	CreateTableAs	value %s out of bounds for option "%s"			CREATE TABLE rel.t_ctas_new WITH (toast_tuple_target = 1) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.options_real	CreateTableAs	invalid value for floating point option "%s": %s			CREATE TABLE rel.t_ctas_new WITH (autovacuum_vacuum_scale_factor = 'x') AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.options_real_range	CreateTableAs	value %s out of bounds for option "%s"			CREATE TABLE rel.t_ctas_new WITH (autovacuum_vacuum_scale_factor = 1000) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.options_enum	CreateTableAs	13 invalid value for boolean option "%s": %s | 14+ invalid value for enum option "%s": %s	13+		CREATE TABLE rel.t_ctas_new WITH (vacuum_index_cleanup = 'x') AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.options_equals	CreateTableAs	invalid option name "%s": must not contain "="	13+		CREATE TABLE rel.t_ctas_new WITH ("a=b" = 1) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.toast_options_unknown	CreateTableAs	unrecognized parameter "%s"			CREATE TABLE rel.t_ctas_new WITH (toast.fillfactor = 70) AS SELECT a, b FROM rel.t_plain
+ctas.create_table_as.toast_options_range	CreateTableAs	value %s out of bounds for option "%s"			CREATE TABLE rel.t_ctas_new WITH (toast.autovacuum_vacuum_scale_factor = 1000) AS SELECT a, b FROM rel.t_plain
+ctas.execute	CreateTableAs	success		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TABLE [IF NOT EXISTS] rel.{new.table:t_ctas_new} AS EXECUTE p_ctas ({expr:1})
+ctas.execute.no_parameters	CreateTableAs	success		PREPARE p_ctas_none AS SELECT a, b FROM rel.t_plain	CREATE TABLE rel.t_ctas_new (x, y) AS EXECUTE p_ctas_none WITH NO DATA
+ctas.execute.temp	CreateTableAs	success		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TEMP TABLE t_ctas_temp ON COMMIT DELETE ROWS AS EXECUTE p_ctas (1)
+ctas.execute.coerced	CreateTableAs	success		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas ('1')
+ctas.execute.missing	CreateTableAs	prepared statement "%s" does not exist			CREATE TABLE rel.t_ctas_new AS EXECUTE no_such_statement
+ctas.execute.not_select	CreateTableAs	prepared statement is not a SELECT		PREPARE p_ctas_insert AS INSERT INTO rel.t_plain VALUES (1, 'x')	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas_insert
+ctas.execute.returning	CreateTableAs	prepared statement is not a SELECT		PREPARE p_ctas_insert AS INSERT INTO rel.t_plain VALUES (1, 'x') RETURNING a, b	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas_insert
+ctas.execute.values	CreateTableAs	success		PREPARE p_ctas_values AS VALUES (1)	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas_values
+ctas.execute.rule_actions	CreateTableAs	ExecuteQuery: prepared statement is not a SELECT		CREATE TABLE rel.t_ctas_rule (a integer); CREATE RULE r_ctas_rule AS ON INSERT TO rel.t_ctas_rule DO ALSO NOTIFY ctas; PREPARE p_ctas_rule AS INSERT INTO rel.t_ctas_rule VALUES (1)	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas_rule
+ctas.execute.too_many_parameters	CreateTableAs	wrong number of parameters for prepared statement "%s"		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas (1, 2)
+ctas.execute.too_few_parameters	CreateTableAs	wrong number of parameters for prepared statement "%s"		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas
+ctas.execute.parameter_type	CreateTableAs	parameter $%d of type %s cannot be coerced to the expected type %s		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas (DATE '2020-01-01')
+ctas.execute.parameter_subquery	CreateTableAs	cannot use subquery in EXECUTE parameter		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas ((SELECT 1))
+ctas.execute.parameter_aggregate	CreateTableAs	aggregate functions are not allowed in EXECUTE parameters		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas (pg_catalog.count(*))
+ctas.execute.parameter_grouping	CreateTableAs	grouping operations are not allowed in EXECUTE parameters		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas (GROUPING(1))
+ctas.execute.parameter_window	CreateTableAs	window functions are not allowed in EXECUTE parameters		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas (pg_catalog.row_number() OVER ())
+ctas.execute.parameter_srf	CreateTableAs	set-returning functions are not allowed in EXECUTE parameters		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas (pg_catalog.generate_series(1, 2))
+ctas.execute.parameter_column	CreateTableAs	column "%s" does not exist		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas (a)
+ctas.execute.record_not_row	CreateTableAs	cannot cast type %s to %s		PREPARE p_ctas_comp (ty.ty_comp) AS SELECT $1 AS c	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas_comp (pg_catalog.pg_control_system())
+ctas.execute.record_too_few	CreateTableAs	cannot cast type %s to %s		PREPARE p_ctas_comp (ty.ty_comp) AS SELECT $1 AS c	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas_comp (ROW(1))
+ctas.execute.record_column	CreateTableAs	cannot cast type %s to %s		PREPARE p_ctas_comp (ty.ty_comp) AS SELECT $1 AS c	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas_comp (ROW(DATE '2020-01-01', 'x'))
+ctas.execute.record_too_many	CreateTableAs	cannot cast type %s to %s		PREPARE p_ctas_comp (ty.ty_comp) AS SELECT $1 AS c	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas_comp (ROW(1, 'x', 3))
+ctas.execute.record	CreateTableAs	success		PREPARE p_ctas_comp (ty.ty_comp) AS SELECT $1 AS c	CREATE TABLE rel.t_ctas_new AS EXECUTE p_ctas_comp (ROW(1, 'x'))
+ctas.execute.too_many_column_names	CreateTableAs	intorel_startup: too many column names were specified		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TABLE rel.t_ctas_new (x, y, z) AS EXECUTE p_ctas (1)
+ctas.execute.exists	CreateTableAs	12-13 heap_create_with_catalog: relation "%s" already exists | 14+ CreateTableAsRelExists: relation "%s" already exists		PREPARE p_ctas (integer) AS SELECT a, b FROM rel.t_plain WHERE a > $1	CREATE TABLE rel.t_plain AS EXECUTE p_ctas (1)
+ctas.select_into	CreateTableAs	success			SELECT a, b INTO rel.{new.table:t_ctas_new} FROM rel.t_plain
+ctas.select_into.table	CreateTableAs	success			SELECT a, b INTO TABLE rel.t_ctas_new FROM rel.t_plain
+ctas.select_into.temp	CreateTableAs	success			SELECT a, b INTO TEMP t_ctas_temp FROM rel.t_plain
+ctas.select_into.temporary_table	CreateTableAs	success			SELECT a, b INTO TEMPORARY TABLE t_ctas_temp FROM rel.t_plain
+ctas.select_into.local_temp	CreateTableAs	success			SELECT a, b INTO LOCAL TEMP t_ctas_temp FROM rel.t_plain
+ctas.select_into.unlogged	CreateTableAs	success			SELECT a, b INTO UNLOGGED rel.t_ctas_new FROM rel.t_plain
+ctas.select_into.union	CreateTableAs	success			SELECT a INTO rel.t_ctas_new FROM rel.t_plain UNION SELECT 1
+ctas.select_into.exists	CreateTableAs	12-13 heap_create_with_catalog: relation "%s" already exists | 14+ CreateTableAsRelExists: relation "%s" already exists			SELECT a, b INTO rel.t_plain FROM rel.t_plain
+ctas.select_into.duplicate_column	CreateTableAs	MergeAttributes: column "%s" specified more than once			SELECT 1 AS a, 2 AS a INTO rel.t_ctas_new
+ctas.select_into.pseudo_type	CreateTableAs	column "%s" has pseudo-type %s			SELECT ROW(1, 2) AS r INTO rel.t_ctas_new
+ctas.select_into.temp_qualified	CreateTableAs	cannot create temporary relation in non-temporary schema			SELECT a, b INTO TEMP rel.t_ctas_new FROM rel.t_plain
+ctas.select_into.system_schema	CreateTableAs	heap_create: permission denied to create "%s.%s"			SELECT a, b INTO pg_catalog.t_ctas_new FROM rel.t_plain
+cmv.create_matview	CreateTableAs	success			CREATE MATERIALIZED VIEW [IF NOT EXISTS] rel.{new.table:mv_ctas_new} AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.options	CreateTableAs	success			CREATE MATERIALIZED VIEW rel.{new.table:mv_ctas_new} WITH ({opts:fillfactor=70}) AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.columns	CreateTableAs	success			CREATE MATERIALIZED VIEW rel.mv_ctas_new (x, y) AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.with_data	CreateTableAs	success			CREATE MATERIALIZED VIEW rel.mv_ctas_new AS SELECT a, b FROM rel.t_plain WITH DATA
+cmv.create_matview.with_no_data	CreateTableAs	success			CREATE MATERIALIZED VIEW rel.mv_ctas_new AS SELECT a, b FROM rel.t_plain WITH NO DATA
+cmv.create_matview.rows	CreateTableAs	success		INSERT INTO rel.t_plain VALUES (1, 'x'), (2, 'y')	CREATE MATERIALIZED VIEW rel.mv_ctas_new AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.using	CreateTableAs	success			CREATE MATERIALIZED VIEW rel.mv_ctas_new USING heap AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.tablespace	CreateTableAs	success			CREATE MATERIALIZED VIEW rel.mv_ctas_new TABLESPACE pg_default AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.view_source	CreateTableAs	success			CREATE MATERIALIZED VIEW rel.mv_ctas_new AS SELECT a, b FROM rel.v_plain
+cmv.create_matview.function	CreateTableAs	success			CREATE MATERIALIZED VIEW rel.mv_ctas_new AS SELECT pg_catalog.upper(b) AS u, pg_catalog.now() AS t FROM rel.t_plain
+cmv.create_matview.exists	CreateTableAs	12-13 heap_create_with_catalog: relation "%s" already exists | 14+ CreateTableAsRelExists: relation "%s" already exists			CREATE MATERIALIZED VIEW rel.mv_plain AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.exists_if_not_exists	CreateTableAs	skip			CREATE MATERIALIZED VIEW IF NOT EXISTS rel.mv_plain AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.unlogged	CreateTableAs	materialized views cannot be unlogged			CREATE UNLOGGED MATERIALIZED VIEW rel.mv_ctas_new AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.temp_table	CreateTableAs	materialized views must not use temporary tables or views		CREATE TEMP TABLE t_ctas_temp (a integer)	CREATE MATERIALIZED VIEW rel.mv_ctas_new AS SELECT a FROM pg_temp.t_ctas_temp
+cmv.create_matview.data_modifying_with	CreateTableAs	materialized views must not use data-modifying statements in WITH			CREATE MATERIALIZED VIEW rel.mv_ctas_new AS WITH w AS (INSERT INTO rel.t_plain VALUES (1, 'x') RETURNING a) SELECT a FROM w
+cmv.create_matview.regrole_constant	CreateTableAs	constant of the type %s cannot be used here			CREATE MATERIALIZED VIEW rel.mv_ctas_new AS SELECT 'postgres'::regrole AS r
+cmv.create_matview.duplicate_column	CreateTableAs	MergeAttributes: column "%s" specified more than once			CREATE MATERIALIZED VIEW rel.mv_ctas_new AS SELECT 1 AS a, 2 AS a
+cmv.create_matview.pseudo_type	CreateTableAs	column "%s" has pseudo-type %s			CREATE MATERIALIZED VIEW rel.mv_ctas_new AS SELECT ROW(1, 2) AS r
+cmv.create_matview.too_many_column_names	CreateTableAs	12-16 intorel_startup: too many column names were specified | 17+ create_ctas_nodata: too many column names were specified			CREATE MATERIALIZED VIEW rel.mv_ctas_new (x, y, z) AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.no_collation	CreateTableAs	12-16 intorel_startup: no collation was derived for column "%s" with collatable type %s | 17+ create_ctas_nodata: no collation was derived for column "%s" with collatable type %s		CREATE TABLE rel.t_ctas_c (b text COLLATE "C"); CREATE TABLE rel.t_ctas_posix (b text COLLATE "POSIX")	CREATE MATERIALIZED VIEW rel.mv_ctas_new AS SELECT b FROM rel.t_ctas_c UNION ALL SELECT b FROM rel.t_ctas_posix
+cmv.create_matview.recursive_view	CreateTableAs	infinite recursion detected in rules for relation "%s"		CREATE VIEW rel.v_ctas_loop1 AS SELECT 1 AS a; CREATE VIEW rel.v_ctas_loop2 AS SELECT a FROM rel.v_ctas_loop1; CREATE OR REPLACE VIEW rel.v_ctas_loop1 AS SELECT a FROM rel.v_ctas_loop2	CREATE MATERIALIZED VIEW rel.mv_ctas_new AS SELECT a FROM rel.v_ctas_loop1
+cmv.create_matview.restricted_view	CreateTableAs	ApplyRetrieveRule: access to non-system view "%s" is restricted		SET restrict_nonsystem_relation_kind = 'view'	CREATE MATERIALIZED VIEW rel.mv_ctas_new AS SELECT a, b FROM rel.v_plain
+cmv.create_matview.temp_schema	CreateTableAs	12-16 DefineRelation: cannot create temporary table within security-restricted operation | 17+ success			CREATE MATERIALIZED VIEW pg_temp.mv_ctas_temp AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.options_unknown	CreateTableAs	unrecognized parameter "%s"			CREATE MATERIALIZED VIEW rel.mv_ctas_new WITH (check_option = local) AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.tablespace_global	CreateTableAs	only shared relations can be placed in pg_global tablespace			CREATE MATERIALIZED VIEW rel.mv_ctas_new TABLESPACE pg_global AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.access_method_missing	CreateTableAs	access method "%s" does not exist			CREATE MATERIALIZED VIEW rel.mv_ctas_new USING no_such_am AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.missing_schema	CreateTableAs	schema "%s" does not exist			CREATE MATERIALIZED VIEW no_such_schema.mv_ctas_new AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.system_schema	CreateTableAs	heap_create: permission denied to create "%s.%s"			CREATE MATERIALIZED VIEW pg_catalog.mv_ctas_new AS SELECT a, b FROM rel.t_plain
+cmv.create_matview.too_many_columns	CreateTableAs	MergeAttributes: tables can have at most %d columns			CREATE MATERIALIZED VIEW rel.mv_ctas_new AS WITH w AS (SELECT 1 AS c1, 1 AS c2, 1 AS c3, 1 AS c4, 1 AS c5, 1 AS c6, 1 AS c7, 1 AS c8, 1 AS c9, 1 AS c10, 1 AS c11, 1 AS c12, 1 AS c13, 1 AS c14, 1 AS c15, 1 AS c16, 1 AS c17, 1 AS c18, 1 AS c19, 1 AS c20, 1 AS c21, 1 AS c22, 1 AS c23, 1 AS c24, 1 AS c25, 1 AS c26, 1 AS c27, 1 AS c28, 1 AS c29, 1 AS c30, 1 AS c31, 1 AS c32, 1 AS c33, 1 AS c34, 1 AS c35, 1 AS c36, 1 AS c37, 1 AS c38, 1 AS c39, 1 AS c40) SELECT * FROM w w1, w w2, w w3, w w4, w w5, w w6, w w7, w w8, w w9, w w10, w w11, w w12, w w13, w w14, w w15, w w16, w w17, w w18, w w19, w w20, w w21, w w22, w w23, w w24, w w25, w w26, w w27, w w28, w w29, w w30, w w31, w w32, w w33, w w34, w w35, w w36, w w37, w w38, w w39, w w40, w w41 WITH NO DATA

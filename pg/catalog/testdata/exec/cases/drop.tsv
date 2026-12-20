@@ -1,0 +1,242 @@
+# DROP of every kind RemoveRelations and RemoveObjects take: DROP TABLE, VIEW,
+# MATERIALIZED VIEW, SEQUENCE and FOREIGN TABLE (the Drop FOREIGN_TABLE group),
+# DROP INDEX with and without CONCURRENTLY (Drop INDEX), and every other kind
+# (Drop default): types, domains, routines, operators, operator classes and
+# families, access methods, casts, transforms, collations, conversions,
+# statistics, the text search objects, schemas, extensions, foreign-data
+# wrappers, servers, languages, publications, event triggers, triggers, rules
+# and policies. A success template for each kind, which the generator mutates
+# (design §5.3), and a case for each precondition a mutation does not reach.
+# What a refused or cascading DROP lists is built by the case's setup, never
+# read from another share's objects. The trigger, rule and policy DROP names
+# are on drp.t_dr_hold (fixture/84-drop.sql); an event trigger is made by its
+# case's setup. DROP USER MAPPING is foreign_data.tsv's; DROP DATABASE, ROLE,
+# TABLESPACE, SUBSCRIPTION and OWNED are out of scope.
+# columns: id, op, intent, releases, setup, statement
+dr.drop_table	Drop TABLE	success			DROP TABLE [IF EXISTS] {rel.t_plain} [CASCADE]
+dr.drop_table.restrict	Drop TABLE	success			DROP TABLE rel.t_plain RESTRICT
+dr.drop_table.several	Drop TABLE	success			DROP TABLE rel.t_plain, rel.t_fk_target
+dr.drop_table.parent_and_child	Drop TABLE	success			DROP TABLE rel.t_inh_parent, rel.t_inh_child
+dr.drop_table.several_if_exists	Drop TABLE	success			DROP TABLE IF EXISTS rel.t_plain, rel.t_dr_missing
+dr.drop_table.owned_sequence	Drop TABLE	success		CREATE TABLE rel.t_dr_serial (a serial, b integer GENERATED ALWAYS AS IDENTITY)	DROP TABLE rel.t_dr_serial
+dr.drop_table.referenced_partition	Drop TABLE	cannot drop %s because other objects depend on it		CREATE TABLE rel.t_dr_pk (a integer PRIMARY KEY) PARTITION BY RANGE (a); CREATE TABLE rel.t_dr_pk_1 PARTITION OF rel.t_dr_pk FOR VALUES FROM (0) TO (10); CREATE TABLE rel.t_dr_fk (a integer REFERENCES rel.t_dr_pk)	DROP TABLE rel.t_dr_pk_1
+dr.drop_table.several_dependents	Drop TABLE	cannot drop desired object(s) because other objects depend on them		CREATE VIEW rel.v_dr_several AS SELECT a FROM rel.t_plain	DROP TABLE rel.t_plain, rel.t_fk_target
+dr.drop_table.several_dependents_cascade	Drop TABLE	success		CREATE VIEW rel.v_dr_several AS SELECT a FROM rel.t_plain	DROP TABLE rel.t_plain, rel.t_fk_target CASCADE
+dr.drop_table.too_many_names	Drop TABLE	improper relation name (too many dotted names): %s			DROP TABLE a.b.rel.t_plain
+dr.drop_table.extension_member	Drop TABLE	findDependentObjects: cannot drop %s because %s requires it		ALTER EXTENSION tablefunc ADD TABLE rel.t_plain	DROP TABLE rel.t_plain
+dr.drop_table.pinned	Drop TABLE	cannot drop %s because it is required by the database system	13+	SET allow_system_table_mods = on	DROP TABLE pg_catalog.pg_class
+dr.drop_view	Drop VIEW	success			DROP VIEW [IF EXISTS] {rel.v_plain} [CASCADE]
+dr.drop_view.dependent	Drop VIEW	cannot drop %s because other objects depend on it		CREATE VIEW rel.v_dr_on_view AS SELECT a FROM rel.v_plain	DROP VIEW rel.v_plain
+dr.drop_view.dependent_cascade	Drop VIEW	success		CREATE VIEW rel.v_dr_on_view AS SELECT a FROM rel.v_plain	DROP VIEW rel.v_plain CASCADE
+dr.drop_view.extension_member	Drop VIEW	findDependentObjects: cannot drop %s because %s requires it		ALTER EXTENSION tablefunc ADD VIEW rel.v_plain	DROP VIEW rel.v_plain
+dr.drop_matview	Drop MATVIEW	success			DROP MATERIALIZED VIEW [IF EXISTS] {rel.mv_plain} [CASCADE]
+dr.drop_matview.dependent	Drop MATVIEW	cannot drop %s because other objects depend on it		CREATE VIEW rel.v_dr_on_matview AS SELECT a FROM rel.mv_plain	DROP MATERIALIZED VIEW rel.mv_plain
+dr.drop_matview.dependent_cascade	Drop MATVIEW	success		CREATE VIEW rel.v_dr_on_matview AS SELECT a FROM rel.mv_plain	DROP MATERIALIZED VIEW rel.mv_plain CASCADE
+dr.drop_sequence	Drop SEQUENCE	success			DROP SEQUENCE [IF EXISTS] {rel.seq_plain} [CASCADE]
+dr.drop_sequence.default	Drop SEQUENCE	cannot drop %s because other objects depend on it		CREATE TABLE rel.t_dr_seq_default (a bigint DEFAULT nextval('rel.seq_plain'))	DROP SEQUENCE rel.seq_plain
+dr.drop_sequence.default_cascade	Drop SEQUENCE	success		CREATE TABLE rel.t_dr_seq_default (a bigint DEFAULT nextval('rel.seq_plain'))	DROP SEQUENCE rel.seq_plain CASCADE
+dr.drop_sequence.owned	Drop SEQUENCE	success		ALTER SEQUENCE rel.seq_plain OWNED BY rel.t_plain.a	DROP SEQUENCE rel.seq_plain
+dr.drop_sequence.serial	Drop SEQUENCE	cannot drop %s because other objects depend on it		CREATE TABLE rel.t_dr_serial (a serial)	DROP SEQUENCE rel.t_dr_serial_a_seq
+dr.drop_sequence.identity	Drop SEQUENCE	findDependentObjects: cannot drop %s because %s requires it		CREATE TABLE rel.t_dr_identity (a integer GENERATED ALWAYS AS IDENTITY)	DROP SEQUENCE rel.t_dr_identity_a_seq
+dr.drop_foreign_table	Drop FOREIGN_TABLE	success			DROP FOREIGN TABLE [IF EXISTS] {rel.ft_plain} [CASCADE]
+dr.drop_foreign_table.dependent	Drop FOREIGN_TABLE	cannot drop %s because other objects depend on it		CREATE VIEW rel.v_dr_on_foreign AS SELECT a FROM rel.ft_plain	DROP FOREIGN TABLE rel.ft_plain
+dr.drop_foreign_table.dependent_cascade	Drop FOREIGN_TABLE	success		CREATE VIEW rel.v_dr_on_foreign AS SELECT a FROM rel.ft_plain	DROP FOREIGN TABLE rel.ft_plain CASCADE
+dr.drop_foreign_table.partition	Drop FOREIGN_TABLE	success		CREATE FOREIGN TABLE rel.ft_dr_partition PARTITION OF rel.t_partitioned FOR VALUES FROM (100) TO (200) SERVER srv_plain	DROP FOREIGN TABLE rel.ft_dr_partition
+dr.drop_index	Drop INDEX	success			DROP INDEX [IF EXISTS] {rel.i_plain} [CASCADE]
+dr.drop_index.concurrently	Drop INDEX	success			DROP INDEX CONCURRENTLY [IF EXISTS] {rel.i_plain}
+dr.drop_index.concurrently_cascade	Drop INDEX	DROP INDEX CONCURRENTLY does not support CASCADE			DROP INDEX CONCURRENTLY rel.i_plain CASCADE
+dr.drop_index.concurrently_several	Drop INDEX	DROP INDEX CONCURRENTLY does not support dropping multiple objects			DROP INDEX CONCURRENTLY rel.i_plain, rel.pi_plain
+dr.drop_index.concurrently_partitioned	Drop INDEX	cannot drop partitioned index "%s" concurrently			DROP INDEX CONCURRENTLY rel.pi_plain
+dr.drop_index.partition_index	Drop INDEX	reportDependentObjects: cannot drop %s because %s requires it		CREATE INDEX i_dr_parted ON rel.t_partitioned (a)	DROP INDEX rel.t_partition_a_idx
+dr.drop_index.partitioned_with_partition	Drop INDEX	success		CREATE INDEX i_dr_parted ON rel.t_partitioned (a)	DROP INDEX rel.i_dr_parted
+dr.drop_index.constraint	Drop INDEX	findDependentObjects: cannot drop %s because %s requires it			DROP INDEX rel.t_fk_target_a_key
+dr.drop_index.foreign_key	Drop INDEX	cannot drop %s because other objects depend on it		CREATE UNIQUE INDEX i_dr_unique ON rel.t_plain (a); CREATE TABLE rel.t_dr_referencing (a integer REFERENCES rel.t_plain (a))	DROP INDEX rel.i_dr_unique
+dr.drop_index.foreign_key_cascade	Drop INDEX	success		CREATE UNIQUE INDEX i_dr_unique ON rel.t_plain (a); CREATE TABLE rel.t_dr_referencing (a integer REFERENCES rel.t_plain (a))	DROP INDEX rel.i_dr_unique CASCADE
+dr.drop_index.several_dependents	Drop INDEX	cannot drop desired object(s) because other objects depend on them		CREATE UNIQUE INDEX i_dr_unique ON rel.t_plain (a); CREATE TABLE rel.t_dr_referencing (a integer REFERENCES rel.t_plain (a))	DROP INDEX rel.i_dr_unique, rel.i_plain
+dr.drop_index.too_many_names	Drop INDEX	improper relation name (too many dotted names): %s			DROP INDEX a.b.rel.i_plain
+dr.drop_index.pinned	Drop INDEX	cannot drop %s because it is required by the database system	13+	SET allow_system_table_mods = on	DROP INDEX pg_catalog.pg_class_oid_index
+dr.drop_index.system_catalog	Drop INDEX	permission denied: "%s" is a system catalog			DROP INDEX pg_catalog.pg_class_oid_index
+dr.drop_type	Drop default	success			DROP TYPE [IF EXISTS] {ty.e_plain} [CASCADE]
+dr.drop_type.shell	Drop default	success			DROP TYPE ty.ty_shell
+dr.drop_type.several	Drop default	success			DROP TYPE ty.e_plain, ty.ty_shell
+dr.drop_type.several_dependents	Drop default	cannot drop desired object(s) because other objects depend on them		CREATE TABLE ty.t_dr_enum_user (c ty.e_plain)	DROP TYPE ty.e_plain, ty.ty_shell
+dr.drop_type.array	Drop default	findDependentObjects: cannot drop %s because %s requires it			DROP TYPE ty._e_plain
+dr.drop_type.array_syntax	Drop default	findDependentObjects: cannot drop %s because %s requires it			DROP TYPE ty.e_plain[]
+dr.drop_type.row_type	Drop default	findDependentObjects: cannot drop %s because %s requires it			DROP TYPE ty.t_rowtype
+dr.drop_type.typmod	Drop default	type modifier is not allowed for type "%s"			DROP TYPE ty.e_plain(1)
+dr.drop_type.shell_typmod	Drop default	type modifier cannot be specified for shell type "%s"			DROP TYPE ty.ty_shell(1)
+dr.drop_type.typmod_expression	Drop default	type modifiers must be simple constants or identifiers			DROP TYPE pg_catalog.numeric(1 + 1)
+dr.drop_domain	Drop default	success			DROP DOMAIN [IF EXISTS] {ty.d_int} [CASCADE]
+dr.drop_domain.not_domain	Drop default	"%s" is not a domain			DROP DOMAIN ty.e_plain
+dr.drop_domain.constraint	Drop default	success		ALTER DOMAIN ty.d_int ADD CONSTRAINT ck_dr_positive CHECK (VALUE > 0)	DROP DOMAIN ty.d_int
+dr.drop_function	Drop default	success			DROP FUNCTION [IF EXISTS] {fn.f_plain:sig} [CASCADE]
+dr.drop_function.no_args	Drop default	success			DROP FUNCTION fn.f_plain
+dr.drop_function.no_args_ambiguous	Drop default	function name "%s" is not unique		CREATE FUNCTION fn.f_plain(text) RETURNS integer LANGUAGE sql AS 'SELECT 1'	DROP FUNCTION fn.f_plain
+dr.drop_function.no_args_missing	Drop default	could not find a function named "%s"			DROP FUNCTION fn.f_dr_missing
+dr.drop_function.aggregate	Drop default	"%s" is an aggregate function			DROP FUNCTION fn.agg_plain(integer)
+dr.drop_function.procedure	Drop default	%s is not a function			DROP FUNCTION fn.p_plain(integer)
+dr.drop_function.argument_name	Drop default	success			DROP FUNCTION fn.f_plain(IN x integer)
+dr.drop_function.out_argument	Drop default	success			DROP FUNCTION fn.f_plain(integer, OUT integer)
+dr.drop_function.type_reference	Drop default	success			DROP FUNCTION fn.f_plain(rel.t_plain.a%TYPE)
+dr.drop_function.type_reference_column	Drop default	column "%s" of relation "%s" does not exist			DROP FUNCTION fn.f_plain(rel.t_plain.no_such%TYPE)
+dr.drop_function.type_reference_relation	Drop default	relation "%s.%s" does not exist			DROP FUNCTION fn.f_plain(rel.no_such.a%TYPE)
+dr.drop_function.type_reference_unqualified	Drop default	relation "%s" does not exist			DROP FUNCTION fn.f_plain(no_such.a%TYPE)
+dr.drop_function.type_reference_too_many	Drop default	improper %%TYPE reference (too many dotted names): %s			DROP FUNCTION fn.f_plain(a.b.c.d.e%TYPE)
+dr.drop_function.type_reference_cross_database	Drop default	cross-database references are not implemented: "%s.%s.%s"			DROP FUNCTION fn.f_plain(ddl_other_db.rel.t_plain.a%TYPE)
+dr.drop_function.missing_type	Drop default	LookupTypeNameOid: type "%s" does not exist			DROP FUNCTION fn.f_plain(no_such_type)
+dr.drop_function.missing_type_if_exists	Drop default	skip			DROP FUNCTION IF EXISTS fn.f_plain(no_such_type)
+dr.drop_function.typmod	Drop default	type modifier is not allowed for type "%s"			DROP FUNCTION fn.f_plain(ty.e_plain(1))
+dr.drop_function.several	Drop default	success			DROP FUNCTION fn.f_plain(integer), fn.w_plain()
+dr.drop_function.extension_member	Drop default	findDependentObjects: cannot drop %s because %s requires it			DROP FUNCTION ext.normal_rand(integer, double precision, double precision)
+dr.drop_function.too_many_names	Drop default	improper qualified name (too many dotted names): %s			DROP FUNCTION a.b.fn.f_plain(integer)
+dr.drop_function.cross_database	Drop default	cross-database references are not implemented: %s			DROP FUNCTION ddl_other_db.fn.f_plain(integer)
+dr.drop_function.too_many_arguments	Drop default	functions cannot have more than %d arguments			DROP FUNCTION fn.f_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer)
+dr.drop_function.unqualified	Drop default	success		SET search_path = fn	DROP FUNCTION f_plain(integer)
+dr.drop_function.trigger_function	Drop default	cannot drop %s because other objects depend on it			DROP FUNCTION drp.f_dr_trigger()
+dr.drop_function.trigger_function_cascade	Drop default	success			DROP FUNCTION drp.f_dr_trigger() CASCADE
+dr.drop_procedure	Drop default	success			DROP PROCEDURE [IF EXISTS] {fn.p_plain:sig} [CASCADE]
+dr.drop_procedure.no_args	Drop default	success			DROP PROCEDURE fn.p_plain
+dr.drop_procedure.no_args_ambiguous	Drop default	procedure name "%s" is not unique		CREATE PROCEDURE fn.p_plain(text) LANGUAGE sql AS 'SELECT 1'	DROP PROCEDURE fn.p_plain
+dr.drop_procedure.no_args_missing	Drop default	could not find a procedure named "%s"			DROP PROCEDURE fn.p_dr_missing
+dr.drop_procedure.function	Drop default	%s is not a procedure			DROP PROCEDURE fn.f_plain(integer)
+dr.drop_procedure.too_many_arguments	Drop default	procedures cannot have more than %d arguments			DROP PROCEDURE fn.p_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer)
+dr.drop_routine	Drop default	success			DROP ROUTINE [IF EXISTS] {fn.f_plain:sig} [CASCADE]
+dr.drop_routine.procedure	Drop default	success			DROP ROUTINE fn.p_plain(integer)
+dr.drop_routine.aggregate	Drop default	success			DROP ROUTINE fn.agg_plain(integer)
+dr.drop_routine.no_args	Drop default	success			DROP ROUTINE fn.w_plain
+dr.drop_routine.no_args_ambiguous	Drop default	routine name "%s" is not unique		CREATE PROCEDURE fn.f_plain(text) LANGUAGE sql AS 'SELECT 1'	DROP ROUTINE fn.f_plain
+dr.drop_routine.no_args_missing	Drop default	could not find a function named "%s"			DROP ROUTINE fn.f_dr_missing
+dr.drop_aggregate	Drop default	success			DROP AGGREGATE [IF EXISTS] fn.agg_plain(integer) [CASCADE]
+dr.drop_aggregate.missing	Drop default	aggregate %s does not exist			DROP AGGREGATE fn.agg_dr_missing(integer)
+dr.drop_aggregate.missing_if_exists	Drop default	skip			DROP AGGREGATE IF EXISTS fn.agg_dr_missing(integer)
+dr.drop_aggregate.missing_schema	Drop default	schema "%s" does not exist			DROP AGGREGATE no_such_schema.agg_plain(integer)
+dr.drop_aggregate.missing_schema_if_exists	Drop default	skip			DROP AGGREGATE IF EXISTS no_such_schema.agg_plain(integer)
+dr.drop_aggregate.procedure	Drop default	function %s is not an aggregate			DROP AGGREGATE fn.p_plain(integer)
+dr.drop_aggregate.system	Drop default	cannot drop %s because it is required by the database system			DROP AGGREGATE pg_catalog.count(*)
+dr.drop_aggregate.unqualified	Drop default	success		SET search_path = fn	DROP AGGREGATE agg_plain(integer)
+dr.drop_aggregate.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE VIEW drp.v_dr_aggregate AS SELECT fn.agg_plain(a) AS c FROM rel.t_plain	DROP AGGREGATE fn.agg_plain(integer)
+dr.drop_aggregate.dependent_cascade	Drop default	success		CREATE VIEW drp.v_dr_aggregate AS SELECT fn.agg_plain(a) AS c FROM rel.t_plain	DROP AGGREGATE fn.agg_plain(integer) CASCADE
+dr.drop_aggregate.not_aggregate	Drop default	function %s is not an aggregate			DROP AGGREGATE fn.f_plain(integer)
+dr.drop_aggregate.star_missing	Drop default	aggregate %s(*) does not exist			DROP AGGREGATE fn.agg_plain(*)
+dr.drop_aggregate.star	Drop default	success		CREATE AGGREGATE fn.agg_dr_star(*) (SFUNC = int8inc, STYPE = bigint, INITCOND = '0')	DROP AGGREGATE fn.agg_dr_star(*)
+dr.drop_aggregate.ordered	Drop default	success		CREATE AGGREGATE fn.agg_dr_ordered(double precision ORDER BY anyelement) (SFUNC = ordered_set_transition, STYPE = internal, FINALFUNC = percentile_disc_final, FINALFUNC_EXTRA)	DROP AGGREGATE fn.agg_dr_ordered(double precision ORDER BY anyelement)
+dr.drop_operator	Drop default	success			DROP OPERATOR [IF EXISTS] op.=#= (integer, integer) [CASCADE]
+dr.drop_operator.missing	Drop default	operator does not exist: %s			DROP OPERATOR op.=#= (integer, text)
+dr.drop_operator.missing_if_exists	Drop default	skip			DROP OPERATOR IF EXISTS op.=#= (integer, text)
+dr.drop_operator.missing_schema	Drop default	operator does not exist: %s			DROP OPERATOR no_such_schema.=#= (integer, integer)
+dr.drop_operator.missing_schema_if_exists	Drop default	skip			DROP OPERATOR IF EXISTS no_such_schema.=#= (integer, integer)
+dr.drop_operator.missing_type	Drop default	LookupTypeNameOid: type "%s" does not exist			DROP OPERATOR op.=#= (integer, no_such_type)
+dr.drop_operator.prefix	Drop default	success			DROP OPERATOR op.~## (NONE, integer)
+dr.drop_operator.postfix	Drop default	12-13 operator does not exist: %s | 14+ postfix operators are not supported			DROP OPERATOR op.=#= (integer, NONE)
+dr.drop_operator.cross_database	Drop default	cross-database references are not implemented: %s			DROP OPERATOR ddl_other_db.op.=#= (integer, integer)
+dr.drop_operator.too_many_names	Drop default	improper qualified name (too many dotted names): %s			DROP OPERATOR a.b.op.=#= (integer, integer)
+dr.drop_operator.system	Drop default	cannot drop %s because it is required by the database system			DROP OPERATOR pg_catalog.= (integer, integer)
+dr.drop_operator.unqualified	Drop default	success		SET search_path = op	DROP OPERATOR =#= (integer, integer)
+dr.drop_operator.several	Drop default	success			DROP OPERATOR op.=#= (integer, integer), op.~## (NONE, integer)
+dr.drop_operator.negator	Drop default	success			DROP OPERATOR op.!=# (integer, integer)
+dr.drop_operator.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE VIEW drp.v_dr_operator AS SELECT 1 OPERATOR(op.=#=) 1 AS c	DROP OPERATOR op.=#= (integer, integer)
+dr.drop_operator.dependent_cascade	Drop default	success		CREATE VIEW drp.v_dr_operator AS SELECT 1 OPERATOR(op.=#=) 1 AS c	DROP OPERATOR op.=#= (integer, integer) CASCADE
+dr.drop_opclass	Drop default	success			DROP OPERATOR CLASS [IF EXISTS] op.opc_plain USING btree [CASCADE]
+dr.drop_opclass.missing	Drop default	operator class "%s" does not exist for access method "%s"			DROP OPERATOR CLASS op.opc_dr_missing USING btree
+dr.drop_opclass.missing_if_exists	Drop default	skip			DROP OPERATOR CLASS IF EXISTS op.opc_dr_missing USING btree
+dr.drop_opclass.missing_schema	Drop default	get_namespace_oid: schema "%s" does not exist			DROP OPERATOR CLASS no_such_schema.opc_plain USING btree
+dr.drop_opclass.missing_schema_if_exists	Drop default	skip			DROP OPERATOR CLASS IF EXISTS no_such_schema.opc_plain USING btree
+dr.drop_opclass.missing_access_method	Drop default	access method "%s" does not exist			DROP OPERATOR CLASS op.opc_plain USING am_dr_missing
+dr.drop_opclass.table_access_method	Drop default	access method "%s" is not of type %s			DROP OPERATOR CLASS op.opc_plain USING heap
+dr.drop_opclass.other_access_method	Drop default	operator class "%s" does not exist for access method "%s"			DROP OPERATOR CLASS op.opc_plain USING hash
+dr.drop_opclass.cross_database	Drop default	cross-database references are not implemented: %s			DROP OPERATOR CLASS ddl_other_db.op.opc_plain USING btree
+dr.drop_opclass.too_many_names	Drop default	improper qualified name (too many dotted names): %s			DROP OPERATOR CLASS a.b.op.opc_plain USING btree
+dr.drop_opclass.unqualified	Drop default	success		SET search_path = op	DROP OPERATOR CLASS opc_plain USING btree
+dr.drop_opclass.unqualified_not_found	Drop default	operator class "%s" does not exist for access method "%s"		SET search_path = public	DROP OPERATOR CLASS opc_plain USING btree
+dr.drop_opclass.system	Drop default	cannot drop %s because it is required by the database system			DROP OPERATOR CLASS pg_catalog.int4_ops USING btree
+dr.drop_opclass.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE INDEX i_dr_opclass ON rel.t_plain (a op.opc_plain)	DROP OPERATOR CLASS op.opc_plain USING btree
+dr.drop_opclass.dependent_cascade	Drop default	success		CREATE INDEX i_dr_opclass ON rel.t_plain (a op.opc_plain)	DROP OPERATOR CLASS op.opc_plain USING btree CASCADE
+dr.drop_opfamily	Drop default	success			DROP OPERATOR FAMILY [IF EXISTS] op.opf_plain USING btree [CASCADE]
+dr.drop_opfamily.with_class	Drop default	success			DROP OPERATOR FAMILY op.opf_opc_plain USING btree
+dr.drop_opfamily.missing	Drop default	operator family "%s" does not exist for access method "%s"			DROP OPERATOR FAMILY op.opf_dr_missing USING btree
+dr.drop_opfamily.missing_if_exists	Drop default	skip			DROP OPERATOR FAMILY IF EXISTS op.opf_dr_missing USING btree
+dr.drop_opfamily.missing_schema	Drop default	get_namespace_oid: schema "%s" does not exist			DROP OPERATOR FAMILY no_such_schema.opf_plain USING btree
+dr.drop_opfamily.missing_access_method	Drop default	access method "%s" does not exist			DROP OPERATOR FAMILY op.opf_plain USING am_dr_missing
+dr.drop_opfamily.table_access_method	Drop default	access method "%s" is not of type %s			DROP OPERATOR FAMILY op.opf_plain USING heap
+dr.drop_opfamily.system	Drop default	cannot drop %s because it is required by the database system			DROP OPERATOR FAMILY pg_catalog.integer_ops USING btree
+dr.drop_opfamily.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE INDEX i_dr_opfamily ON rel.t_plain (a op.opc_plain)	DROP OPERATOR FAMILY op.opf_opc_plain USING btree
+dr.drop_access_method	Drop default	success			DROP ACCESS METHOD [IF EXISTS] {am_op_plain} [CASCADE]
+dr.drop_access_method.table	Drop default	success			DROP ACCESS METHOD tam_heap2
+dr.drop_access_method.system	Drop default	cannot drop %s because it is required by the database system			DROP ACCESS METHOD btree
+dr.drop_access_method.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE TABLE drp.t_dr_heap2 (a integer) USING tam_heap2	DROP ACCESS METHOD tam_heap2
+dr.drop_access_method.dependent_cascade	Drop default	success		CREATE TABLE drp.t_dr_heap2 (a integer) USING tam_heap2	DROP ACCESS METHOD tam_heap2 CASCADE
+dr.drop_access_method.family	Drop default	success		CREATE OPERATOR FAMILY drp.opf_dr_am USING am_op_plain	DROP ACCESS METHOD am_op_plain
+dr.drop_cast	Drop default	success			DROP CAST [IF EXISTS] (pub.b_pm_cast AS bigint) [CASCADE]
+dr.drop_cast.missing	Drop default	cast from type %s to type %s does not exist			DROP CAST (pub.b_pm_cast AS integer)
+dr.drop_cast.missing_if_exists	Drop default	skip			DROP CAST IF EXISTS (pub.b_pm_cast AS integer)
+dr.drop_cast.missing_type	Drop default	LookupTypeNameOid: type "%s" does not exist			DROP CAST (no_such_type AS integer)
+dr.drop_cast.missing_type_if_exists	Drop default	skip			DROP CAST IF EXISTS (no_such_type AS integer)
+dr.drop_cast.shell	Drop default	cast from type %s to type %s does not exist			DROP CAST (ty.ty_shell AS integer)
+dr.drop_cast.system	Drop default	cannot drop %s because it is required by the database system			DROP CAST (integer AS bigint)
+dr.drop_transform	Drop default	success			DROP TRANSFORM [IF EXISTS] FOR pub.b_pm_trf LANGUAGE sql [CASCADE]
+dr.drop_transform.missing	Drop default	transform for type %s language "%s" does not exist			DROP TRANSFORM FOR pub.b_pm_cast LANGUAGE sql
+dr.drop_transform.missing_if_exists	Drop default	skip			DROP TRANSFORM IF EXISTS FOR pub.b_pm_cast LANGUAGE sql
+dr.drop_transform.missing_language	Drop default	language "%s" does not exist			DROP TRANSFORM FOR pub.b_pm_trf LANGUAGE lang_dr_missing
+dr.drop_transform.missing_type	Drop default	LookupTypeNameOid: type "%s" does not exist			DROP TRANSFORM FOR no_such_type LANGUAGE sql
+dr.drop_collation	Drop default	success			DROP COLLATION [IF EXISTS] {ts.coll_plain} [CASCADE]
+dr.drop_collation.icu	Drop default	success			DROP COLLATION ts.coll_icu
+dr.drop_collation.system	Drop default	cannot drop %s because it is required by the database system			DROP COLLATION pg_catalog."C"
+dr.drop_collation.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE TABLE drp.t_dr_collated (c text COLLATE ts.coll_plain)	DROP COLLATION ts.coll_plain
+dr.drop_collation.dependent_cascade	Drop default	success		CREATE TABLE drp.t_dr_collated (c text COLLATE ts.coll_plain)	DROP COLLATION ts.coll_plain CASCADE
+dr.drop_conversion	Drop default	success			DROP CONVERSION [IF EXISTS] {ts.conv_plain} [CASCADE]
+dr.drop_conversion.system	Drop default	cannot drop %s because it is required by the database system			DROP CONVERSION pg_catalog.utf8_to_iso_8859_1
+dr.drop_statistics	Drop default	success			DROP STATISTICS [IF EXISTS] {rel.st_vs_plain} [CASCADE]
+dr.drop_ts_parser	Drop default	success			DROP TEXT SEARCH PARSER [IF EXISTS] {ts.tsp_plain} [CASCADE]
+dr.drop_ts_parser.system	Drop default	cannot drop %s because it is required by the database system			DROP TEXT SEARCH PARSER pg_catalog."default"
+dr.drop_ts_parser.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE TEXT SEARCH CONFIGURATION drp.tsc_dr_parser (PARSER = ts.tsp_plain)	DROP TEXT SEARCH PARSER ts.tsp_plain
+dr.drop_ts_parser.dependent_cascade	Drop default	success		CREATE TEXT SEARCH CONFIGURATION drp.tsc_dr_parser (PARSER = ts.tsp_plain)	DROP TEXT SEARCH PARSER ts.tsp_plain CASCADE
+dr.drop_ts_template	Drop default	success			DROP TEXT SEARCH TEMPLATE [IF EXISTS] {ts.tst_plain} [CASCADE]
+dr.drop_ts_template.system	Drop default	cannot drop %s because it is required by the database system			DROP TEXT SEARCH TEMPLATE pg_catalog.simple
+dr.drop_ts_template.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE TEXT SEARCH DICTIONARY drp.tsd_dr_template (TEMPLATE = ts.tst_plain)	DROP TEXT SEARCH TEMPLATE ts.tst_plain
+dr.drop_ts_dictionary	Drop default	success			DROP TEXT SEARCH DICTIONARY [IF EXISTS] {ts.tsd_plain} [CASCADE]
+dr.drop_ts_dictionary.system	Drop default	cannot drop %s because it is required by the database system			DROP TEXT SEARCH DICTIONARY pg_catalog.simple
+dr.drop_ts_dictionary.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE TEXT SEARCH CONFIGURATION drp.tsc_dr_dictionary (PARSER = pg_catalog."default"); ALTER TEXT SEARCH CONFIGURATION drp.tsc_dr_dictionary ADD MAPPING FOR word WITH ts.tsd_plain	DROP TEXT SEARCH DICTIONARY ts.tsd_plain
+dr.drop_ts_config	Drop default	success			DROP TEXT SEARCH CONFIGURATION [IF EXISTS] {ts.tsc_plain} [CASCADE]
+dr.drop_ts_config.system	Drop default	cannot drop %s because it is required by the database system			DROP TEXT SEARCH CONFIGURATION pg_catalog.simple
+dr.drop_ts_config.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE INDEX i_dr_ts_config ON rel.t_plain (to_tsvector('ts.tsc_plain'::regconfig, b))	DROP TEXT SEARCH CONFIGURATION ts.tsc_plain
+dr.drop_schema	Drop default	success			DROP SCHEMA [IF EXISTS] {sch_pm_plain} [CASCADE]
+dr.drop_schema.several	Drop default	success			DROP SCHEMA sch_pm_plain, sch_pm_taken
+dr.drop_schema.not_empty	Drop default	cannot drop %s because other objects depend on it		CREATE SCHEMA sch_dr_full; CREATE TABLE sch_dr_full.t_dr_member (a integer)	DROP SCHEMA sch_dr_full
+dr.drop_schema.not_empty_cascade	Drop default	success		CREATE SCHEMA sch_dr_full; CREATE TABLE sch_dr_full.t_dr_member (a integer)	DROP SCHEMA sch_dr_full CASCADE
+dr.drop_schema.several_not_empty	Drop default	cannot drop desired object(s) because other objects depend on them		CREATE SCHEMA sch_dr_full; CREATE TABLE sch_dr_full.t_dr_member (a integer)	DROP SCHEMA sch_dr_full, sch_pm_plain
+dr.drop_extension	Drop default	success			DROP EXTENSION [IF EXISTS] {tablefunc} [CASCADE]
+dr.drop_extension.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE VIEW drp.v_dr_extension AS SELECT ext.normal_rand(1, 0, 1) AS c	DROP EXTENSION tablefunc
+dr.drop_extension.dependent_cascade	Drop default	success		CREATE VIEW drp.v_dr_extension AS SELECT ext.normal_rand(1, 0, 1) AS c	DROP EXTENSION tablefunc CASCADE
+dr.drop_fdw	Drop default	success			DROP FOREIGN DATA WRAPPER [IF EXISTS] {fdw_fd_plain} [CASCADE]
+dr.drop_fdw.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE SERVER srv_dr_dependent FOREIGN DATA WRAPPER fdw_fd_plain	DROP FOREIGN DATA WRAPPER fdw_fd_plain
+dr.drop_fdw.dependent_cascade	Drop default	success		CREATE SERVER srv_dr_dependent FOREIGN DATA WRAPPER fdw_fd_plain	DROP FOREIGN DATA WRAPPER fdw_fd_plain CASCADE
+dr.drop_fdw.extension_member	Drop default	findDependentObjects: cannot drop %s because %s requires it			DROP FOREIGN DATA WRAPPER postgres_fdw
+dr.drop_server	Drop default	success			DROP SERVER [IF EXISTS] {srv_fd_plain} [CASCADE]
+dr.drop_server.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE FOREIGN TABLE drp.ft_dr_dependent (a integer) SERVER srv_fd_plain	DROP SERVER srv_fd_plain
+dr.drop_server.dependent_cascade	Drop default	success		CREATE FOREIGN TABLE drp.ft_dr_dependent (a integer) SERVER srv_fd_plain	DROP SERVER srv_fd_plain CASCADE
+dr.drop_server.user_mapping	Drop default	cannot drop %s because other objects depend on it		CREATE USER MAPPING FOR PUBLIC SERVER srv_fd_plain	DROP SERVER srv_fd_plain
+dr.drop_language	Drop default	success			DROP LANGUAGE [IF EXISTS] {lang_pm_plain} [CASCADE]
+dr.drop_language.procedural	Drop default	success			DROP PROCEDURAL LANGUAGE lang_pm_plain
+dr.drop_language.system	Drop default	cannot drop %s because it is required by the database system			DROP LANGUAGE sql
+dr.drop_language.extension_member	Drop default	findDependentObjects: cannot drop %s because %s requires it			DROP LANGUAGE plpgsql
+dr.drop_language.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE FUNCTION drp.f_dr_language() RETURNS integer LANGUAGE lang_pm_plain AS 'BEGIN RETURN 1; END'	DROP LANGUAGE lang_pm_plain
+dr.drop_language.dependent_cascade	Drop default	success		CREATE FUNCTION drp.f_dr_language() RETURNS integer LANGUAGE lang_pm_plain AS 'BEGIN RETURN 1; END'	DROP LANGUAGE lang_pm_plain CASCADE
+dr.drop_publication	Drop default	success			DROP PUBLICATION [IF EXISTS] {pub_pm_plain} [CASCADE]
+dr.drop_publication.with_table	Drop default	success			DROP PUBLICATION pub_pm_alter
+dr.drop_event_trigger	Drop default	success		CREATE EVENT TRIGGER evt_dr_plain ON ddl_command_start EXECUTE FUNCTION drp.f_dr_event()	DROP EVENT TRIGGER [IF EXISTS] evt_dr_plain [CASCADE]
+dr.drop_event_trigger.missing	Drop default	event trigger "%s" does not exist			DROP EVENT TRIGGER evt_dr_missing
+dr.drop_event_trigger.missing_if_exists	Drop default	skip			DROP EVENT TRIGGER IF EXISTS evt_dr_missing
+dr.drop_trigger	Drop default	success			DROP TRIGGER [IF EXISTS] {drp.t_dr_hold.trg_dr_plain} ON {drp.t_dr_hold} [CASCADE]
+dr.drop_trigger.on_index	Drop default	12-15 "%s" is an index | 16+ cannot open relation "%s"			DROP TRIGGER trg_dr_plain ON rel.i_plain
+dr.drop_trigger.on_composite	Drop default	12-15 "%s" is a composite type | 16+ cannot open relation "%s"			DROP TRIGGER trg_dr_plain ON ty.ty_comp
+dr.drop_trigger.too_many_names	Drop default	improper relation name (too many dotted names): %s			DROP TRIGGER trg_dr_plain ON a.b.drp.t_dr_hold
+dr.drop_trigger.on_view	Drop default	trigger "%s" for table "%s" does not exist			DROP TRIGGER trg_dr_plain ON rel.v_plain
+dr.drop_trigger.partition_clone	Drop default	reportDependentObjects: cannot drop %s because %s requires it		CREATE TRIGGER trg_dr_cloned AFTER INSERT ON rel.t_partitioned FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	DROP TRIGGER trg_dr_cloned ON rel.t_partition
+dr.drop_trigger.partitioned	Drop default	success		CREATE TRIGGER trg_dr_cloned AFTER INSERT ON rel.t_partitioned FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	DROP TRIGGER trg_dr_cloned ON rel.t_partitioned
+dr.drop_trigger.constraint_trigger	Drop default	success		CREATE CONSTRAINT TRIGGER trg_dr_constraint AFTER INSERT ON drp.t_dr_hold FOR EACH ROW EXECUTE FUNCTION drp.f_dr_trigger()	DROP TRIGGER trg_dr_constraint ON drp.t_dr_hold
+dr.drop_rule	Drop default	success			DROP RULE [IF EXISTS] {drp.t_dr_hold.r_dr_plain} ON {drp.t_dr_hold} [CASCADE]
+dr.drop_rule.view_select	Drop default	findDependentObjects: cannot drop %s because %s requires it			DROP RULE "_RETURN" ON rel.v_plain
+dr.drop_rule.view	Drop default	success		CREATE RULE r_dr_view AS ON INSERT TO rel.v_plain DO INSTEAD NOTHING	DROP RULE r_dr_view ON rel.v_plain
+dr.drop_rule.on_index	Drop default	12-15 "%s" is an index | 16+ cannot open relation "%s"			DROP RULE r_dr_plain ON rel.i_plain
+dr.drop_policy	Drop default	success			DROP POLICY [IF EXISTS] {drp.t_dr_hold.pol_dr_plain} ON {drp.t_dr_hold} [CASCADE]
+dr.drop_policy.on_index	Drop default	12-15 "%s" is an index | 16+ cannot open relation "%s"			DROP POLICY pol_dr_plain ON rel.i_plain

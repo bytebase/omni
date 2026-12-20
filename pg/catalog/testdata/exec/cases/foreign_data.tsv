@@ -1,0 +1,121 @@
+# Foreign data: CREATE and ALTER FOREIGN DATA WRAPPER (CreateFdw, AlterFdw),
+# CREATE and ALTER SERVER (CreateForeignServer, AlterForeignServer), CREATE,
+# ALTER and DROP USER MAPPING (CreateUserMapping, AlterUserMapping,
+# DropUserMapping) and IMPORT FOREIGN SCHEMA (ImportForeignSchema): a success
+# template for each form, which the generator mutates (design §5.3), and a
+# case for each precondition a mutation does not reach. A wrapper a case
+# creates is fdw_fd_new and a server srv_fd_new; the fixture's are in
+# 71-foreign-data.sql. Options go through a validator only where the case
+# says so (postgres_fdw's): a validator's refusal is raised in contrib, which
+# is outside the inventory.
+# columns: id, op, intent, releases, setup, statement
+# CREATE FOREIGN DATA WRAPPER (CreateFdw)
+cfdw.create	CreateFdw	success			CREATE FOREIGN DATA WRAPPER {new.fdw:fdw_fd_new} OPTIONS (a '1', b '2')
+cfdw.create.handler	CreateFdw	success			CREATE FOREIGN DATA WRAPPER fdw_fd_new HANDLER {fdw.postgres_fdw_handler}
+cfdw.create.validator	CreateFdw	success			CREATE FOREIGN DATA WRAPPER fdw_fd_new VALIDATOR {fdw.postgres_fdw_validator}
+cfdw.create.handler_validator	CreateFdw	success			CREATE FOREIGN DATA WRAPPER fdw_fd_new HANDLER fdw.file_fdw_handler VALIDATOR fdw.file_fdw_validator
+cfdw.create.no_handler_no_validator	CreateFdw	success			CREATE FOREIGN DATA WRAPPER fdw_fd_new NO HANDLER NO VALIDATOR
+cfdw.create.handler_return_type	CreateFdw	function %s must return type %s			CREATE FOREIGN DATA WRAPPER fdw_fd_new HANDLER now
+cfdw.create.handler_arguments	CreateFdw	function %s does not exist			CREATE FOREIGN DATA WRAPPER fdw_fd_new HANDLER fdw.postgres_fdw_validator
+cfdw.create.validator_arguments	CreateFdw	function %s does not exist			CREATE FOREIGN DATA WRAPPER fdw_fd_new VALIDATOR fdw.postgres_fdw_handler
+cfdw.create.handler_twice	CreateFdw	conflicting or redundant options			CREATE FOREIGN DATA WRAPPER fdw_fd_new HANDLER fdw.postgres_fdw_handler NO HANDLER
+cfdw.create.validator_twice	CreateFdw	conflicting or redundant options			CREATE FOREIGN DATA WRAPPER fdw_fd_new VALIDATOR fdw.postgres_fdw_validator VALIDATOR fdw.file_fdw_validator
+cfdw.create.handler_dotted	CreateFdw	improper qualified name (too many dotted names): %s			CREATE FOREIGN DATA WRAPPER fdw_fd_new HANDLER a.b.c.d
+cfdw.create.option_twice	CreateFdw	option "%s" provided more than once			CREATE FOREIGN DATA WRAPPER fdw_fd_new OPTIONS (a '1', a '2')
+cfdw.create.option_equals	CreateFdw	12 success | 13+ invalid option name "%s": must not contain "="			CREATE FOREIGN DATA WRAPPER fdw_fd_new OPTIONS ("a=b" '1')
+# ALTER FOREIGN DATA WRAPPER (AlterFdw)
+afdw.alter.add_option	AlterFdw	success			ALTER FOREIGN DATA WRAPPER {fdw_fd_alter} OPTIONS (ADD b '2')
+afdw.alter.set_option	AlterFdw	success			ALTER FOREIGN DATA WRAPPER fdw_fd_alter OPTIONS (SET a '2')
+afdw.alter.drop_option	AlterFdw	success			ALTER FOREIGN DATA WRAPPER fdw_fd_alter OPTIONS (DROP a)
+afdw.alter.option	AlterFdw	success			ALTER FOREIGN DATA WRAPPER fdw_fd_alter OPTIONS (b '2')
+afdw.alter.handler	AlterFdw	success			ALTER FOREIGN DATA WRAPPER fdw_fd_alter HANDLER {fdw.postgres_fdw_handler}
+afdw.alter.validator	AlterFdw	success			ALTER FOREIGN DATA WRAPPER fdw_fd_alter VALIDATOR {fdw.postgres_fdw_validator}
+afdw.alter.no_handler	AlterFdw	success			ALTER FOREIGN DATA WRAPPER {fdw_fd_handled} NO HANDLER
+afdw.alter.no_validator	AlterFdw	success			ALTER FOREIGN DATA WRAPPER fdw_fd_handled NO VALIDATOR
+afdw.alter.validator_options	AlterFdw	success			ALTER FOREIGN DATA WRAPPER fdw_fd_alter NO VALIDATOR OPTIONS (SET a '2', DROP a)
+afdw.alter.drop_missing_option	AlterFdw	option "%s" not found			ALTER FOREIGN DATA WRAPPER fdw_fd_alter OPTIONS (DROP b)
+afdw.alter.set_missing_option	AlterFdw	option "%s" not found			ALTER FOREIGN DATA WRAPPER fdw_fd_alter OPTIONS (SET b '2')
+afdw.alter.add_existing_option	AlterFdw	option "%s" provided more than once			ALTER FOREIGN DATA WRAPPER fdw_fd_alter OPTIONS (ADD a '2')
+afdw.alter.existing_option	AlterFdw	option "%s" provided more than once			ALTER FOREIGN DATA WRAPPER fdw_fd_alter OPTIONS (a '2')
+afdw.alter.option_equals	AlterFdw	12 success | 13+ invalid option name "%s": must not contain "="			ALTER FOREIGN DATA WRAPPER fdw_fd_alter OPTIONS (ADD "b=c" '1')
+afdw.alter.handler_return_type	AlterFdw	function %s must return type %s			ALTER FOREIGN DATA WRAPPER fdw_fd_alter HANDLER now
+afdw.alter.validator_arguments	AlterFdw	function %s does not exist			ALTER FOREIGN DATA WRAPPER fdw_fd_alter VALIDATOR fdw.postgres_fdw_handler
+afdw.alter.handler_twice	AlterFdw	conflicting or redundant options			ALTER FOREIGN DATA WRAPPER fdw_fd_alter HANDLER fdw.postgres_fdw_handler NO HANDLER
+afdw.alter.validator_twice	AlterFdw	conflicting or redundant options			ALTER FOREIGN DATA WRAPPER fdw_fd_alter NO VALIDATOR VALIDATOR fdw.postgres_fdw_validator
+afdw.alter.handler_dotted	AlterFdw	improper qualified name (too many dotted names): %s			ALTER FOREIGN DATA WRAPPER fdw_fd_alter HANDLER a.b.c.d
+# CREATE SERVER (CreateForeignServer)
+csrv.create	CreateForeignServer	success			CREATE SERVER [IF NOT EXISTS] {new.server:srv_fd_new} FOREIGN DATA WRAPPER {fdw_fd_base}
+csrv.create.type_version_options	CreateForeignServer	success			CREATE SERVER srv_fd_new TYPE 'remote' VERSION '1.0' FOREIGN DATA WRAPPER fdw_fd_base OPTIONS (a '1', b '2')
+csrv.create.version_null	CreateForeignServer	success			CREATE SERVER srv_fd_new VERSION NULL FOREIGN DATA WRAPPER fdw_fd_base
+csrv.create.validated	CreateForeignServer	success			CREATE SERVER srv_fd_new FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', port '5432', dbname 'postgres')
+csrv.create.option_twice	CreateForeignServer	option "%s" provided more than once			CREATE SERVER srv_fd_new FOREIGN DATA WRAPPER fdw_fd_base OPTIONS (a '1', a '2')
+csrv.create.option_equals	CreateForeignServer	12 success | 13+ invalid option name "%s": must not contain "="			CREATE SERVER srv_fd_new FOREIGN DATA WRAPPER fdw_fd_base OPTIONS ("a=b" '1')
+# ALTER SERVER (AlterForeignServer)
+asrv.alter.version	AlterForeignServer	success			ALTER SERVER {srv_fd_alter} VERSION '2.0'
+asrv.alter.version_null	AlterForeignServer	success			ALTER SERVER srv_fd_alter VERSION NULL
+asrv.alter.add_option	AlterForeignServer	success			ALTER SERVER {srv_fd_alter} OPTIONS (ADD b '2')
+asrv.alter.set_option	AlterForeignServer	success			ALTER SERVER srv_fd_alter OPTIONS (SET a '2')
+asrv.alter.drop_option	AlterForeignServer	success			ALTER SERVER srv_fd_alter OPTIONS (DROP a)
+asrv.alter.option	AlterForeignServer	success			ALTER SERVER srv_fd_alter OPTIONS (b '2')
+asrv.alter.version_options	AlterForeignServer	success			ALTER SERVER srv_fd_alter VERSION '2.0' OPTIONS (SET a '2')
+asrv.alter.validated	AlterForeignServer	success			ALTER SERVER srv_fd_loopback OPTIONS (ADD port '5432')
+asrv.alter.drop_missing_option	AlterForeignServer	option "%s" not found			ALTER SERVER srv_fd_alter OPTIONS (DROP b)
+asrv.alter.set_missing_option	AlterForeignServer	option "%s" not found			ALTER SERVER srv_fd_alter OPTIONS (SET b '2')
+asrv.alter.add_existing_option	AlterForeignServer	option "%s" provided more than once			ALTER SERVER srv_fd_alter OPTIONS (ADD a '2')
+asrv.alter.option_equals	AlterForeignServer	12 success | 13+ invalid option name "%s": must not contain "="			ALTER SERVER srv_fd_alter OPTIONS (ADD "b=c" '1')
+# CREATE USER MAPPING (CreateUserMapping)
+cum.create	CreateUserMapping	success			CREATE USER MAPPING [IF NOT EXISTS] FOR owner_a SERVER {srv_fd_mapped} OPTIONS (a '1')
+cum.create.current_user	CreateUserMapping	success			CREATE USER MAPPING FOR CURRENT_USER SERVER {srv_fd_unmapped}
+cum.create.user	CreateUserMapping	success			CREATE USER MAPPING FOR USER SERVER srv_fd_unmapped
+cum.create.session_user	CreateUserMapping	success			CREATE USER MAPPING FOR SESSION_USER SERVER srv_fd_unmapped
+cum.create.current_role	CreateUserMapping	success	14+		CREATE USER MAPPING FOR CURRENT_ROLE SERVER srv_fd_unmapped
+cum.create.public	CreateUserMapping	success			CREATE USER MAPPING FOR PUBLIC SERVER srv_fd_unmapped
+cum.create.validated	CreateUserMapping	success			CREATE USER MAPPING FOR owner_a SERVER srv_fd_loopback OPTIONS (user 'owner_a', password 'secret')
+cum.create.exists	CreateUserMapping	user mapping for "%s" already exists for server "%s"			CREATE USER MAPPING FOR fx_owner SERVER srv_fd_mapped
+cum.create.exists_current_user	CreateUserMapping	user mapping for "%s" already exists for server "%s"			CREATE USER MAPPING FOR CURRENT_USER SERVER srv_fd_mapped
+cum.create.exists_public	CreateUserMapping	user mapping for "%s" already exists for server "%s"			CREATE USER MAPPING FOR PUBLIC SERVER srv_fd_mapped
+cum.create.exists_if_not_exists	CreateUserMapping	skip			CREATE USER MAPPING IF NOT EXISTS FOR fx_owner SERVER srv_fd_mapped OPTIONS (b '2')
+cum.create.no_role	CreateUserMapping	role "%s" does not exist			CREATE USER MAPPING FOR no_such_role SERVER srv_fd_unmapped
+cum.create.role_none	CreateUserMapping	role name "%s" is reserved			CREATE USER MAPPING FOR none SERVER srv_fd_unmapped
+cum.create.option_twice	CreateUserMapping	option "%s" provided more than once			CREATE USER MAPPING FOR owner_a SERVER srv_fd_unmapped OPTIONS (a '1', a '2')
+cum.create.option_equals	CreateUserMapping	12 success | 13+ invalid option name "%s": must not contain "="			CREATE USER MAPPING FOR owner_a SERVER srv_fd_unmapped OPTIONS ("a=b" '1')
+# ALTER USER MAPPING (AlterUserMapping)
+aum.alter	AlterUserMapping	success			ALTER USER MAPPING FOR fx_owner SERVER {srv_fd_mapped} OPTIONS (SET a '2')
+aum.alter.add_option	AlterUserMapping	success			ALTER USER MAPPING FOR fx_owner SERVER srv_fd_mapped OPTIONS (ADD b '2')
+aum.alter.drop_option	AlterUserMapping	success			ALTER USER MAPPING FOR fx_owner SERVER srv_fd_mapped OPTIONS (DROP a)
+aum.alter.option	AlterUserMapping	success			ALTER USER MAPPING FOR fx_owner SERVER srv_fd_mapped OPTIONS (b '2')
+aum.alter.public	AlterUserMapping	success			ALTER USER MAPPING FOR PUBLIC SERVER srv_fd_mapped OPTIONS (SET a '2')
+aum.alter.current_user	AlterUserMapping	success			ALTER USER MAPPING FOR CURRENT_USER SERVER srv_fd_mapped OPTIONS (SET a '2')
+aum.alter.user	AlterUserMapping	success			ALTER USER MAPPING FOR USER SERVER srv_fd_mapped OPTIONS (SET a '2')
+aum.alter.session_user	AlterUserMapping	success			ALTER USER MAPPING FOR SESSION_USER SERVER srv_fd_mapped OPTIONS (SET a '2')
+aum.alter.current_role	AlterUserMapping	success	14+		ALTER USER MAPPING FOR CURRENT_ROLE SERVER srv_fd_mapped OPTIONS (SET a '2')
+aum.alter.validated	AlterUserMapping	success			ALTER USER MAPPING FOR CURRENT_USER SERVER srv_fd_loopback OPTIONS (ADD user 'postgres')
+aum.alter.missing	AlterUserMapping	user mapping for "%s" does not exist for server "%s"			ALTER USER MAPPING FOR owner_a SERVER srv_fd_mapped OPTIONS (a '1')
+aum.alter.missing_public	AlterUserMapping	user mapping for "%s" does not exist for server "%s"			ALTER USER MAPPING FOR PUBLIC SERVER srv_fd_unmapped OPTIONS (a '1')
+aum.alter.no_role	AlterUserMapping	role "%s" does not exist			ALTER USER MAPPING FOR no_such_role SERVER srv_fd_mapped OPTIONS (a '1')
+aum.alter.drop_missing_option	AlterUserMapping	option "%s" not found			ALTER USER MAPPING FOR fx_owner SERVER srv_fd_mapped OPTIONS (DROP b)
+aum.alter.set_missing_option	AlterUserMapping	option "%s" not found			ALTER USER MAPPING FOR fx_owner SERVER srv_fd_mapped OPTIONS (SET b '2')
+aum.alter.add_existing_option	AlterUserMapping	option "%s" provided more than once			ALTER USER MAPPING FOR fx_owner SERVER srv_fd_mapped OPTIONS (ADD a '2')
+aum.alter.option_equals	AlterUserMapping	12 success | 13+ invalid option name "%s": must not contain "="			ALTER USER MAPPING FOR fx_owner SERVER srv_fd_mapped OPTIONS (ADD "b=c" '1')
+# DROP USER MAPPING (DropUserMapping)
+dum.drop	DropUserMapping	success			DROP USER MAPPING [IF EXISTS] FOR fx_owner SERVER {srv_fd_mapped}
+dum.drop.public	DropUserMapping	success			DROP USER MAPPING FOR PUBLIC SERVER srv_fd_mapped
+dum.drop.current_user	DropUserMapping	success			DROP USER MAPPING FOR CURRENT_USER SERVER srv_fd_mapped
+dum.drop.user	DropUserMapping	success			DROP USER MAPPING FOR USER SERVER srv_fd_mapped
+dum.drop.session_user	DropUserMapping	success			DROP USER MAPPING FOR SESSION_USER SERVER srv_fd_mapped
+dum.drop.current_role	DropUserMapping	success	14+		DROP USER MAPPING FOR CURRENT_ROLE SERVER srv_fd_mapped
+dum.drop.missing	DropUserMapping	user mapping for "%s" does not exist for server "%s"			DROP USER MAPPING FOR owner_a SERVER srv_fd_mapped
+dum.drop.missing_public	DropUserMapping	user mapping for "%s" does not exist for server "%s"			DROP USER MAPPING FOR PUBLIC SERVER srv_fd_unmapped
+dum.drop.missing_if_exists	DropUserMapping	skip			DROP USER MAPPING IF EXISTS FOR owner_a SERVER srv_fd_mapped
+dum.drop.no_role	DropUserMapping	role "%s" does not exist			DROP USER MAPPING FOR no_such_role SERVER srv_fd_mapped
+dum.drop.no_role_if_exists	DropUserMapping	skip			DROP USER MAPPING IF EXISTS FOR no_such_role SERVER srv_fd_mapped
+# IMPORT FOREIGN SCHEMA (ImportForeignSchema), through postgres_fdw back into the clone: the setup points srv_fd_loopback at it
+ifs.import	ImportForeignSchema	success		DO $$BEGIN EXECUTE format('ALTER SERVER srv_fd_loopback OPTIONS (ADD dbname %L)', current_database()); END$$	IMPORT FOREIGN SCHEMA fdw_remote FROM SERVER {srv_fd_loopback} INTO {fdw}
+ifs.import.limit_to	ImportForeignSchema	success		DO $$BEGIN EXECUTE format('ALTER SERVER srv_fd_loopback OPTIONS (ADD dbname %L)', current_database()); END$$	IMPORT FOREIGN SCHEMA fdw_remote LIMIT TO (t_fd_import_a) FROM SERVER srv_fd_loopback INTO fdw
+ifs.import.except	ImportForeignSchema	success		DO $$BEGIN EXECUTE format('ALTER SERVER srv_fd_loopback OPTIONS (ADD dbname %L)', current_database()); END$$	IMPORT FOREIGN SCHEMA fdw_remote EXCEPT (t_fd_import_a) FROM SERVER srv_fd_loopback INTO fdw
+ifs.import.options	ImportForeignSchema	success		DO $$BEGIN EXECUTE format('ALTER SERVER srv_fd_loopback OPTIONS (ADD dbname %L)', current_database()); END$$	IMPORT FOREIGN SCHEMA fdw_remote LIMIT TO (t_fd_import_a) FROM SERVER srv_fd_loopback INTO fdw OPTIONS (import_default 'true')
+ifs.import.exists	ImportForeignSchema	relation "%s" already exists		DO $$BEGIN EXECUTE format('ALTER SERVER srv_fd_loopback OPTIONS (ADD dbname %L)', current_database()); END$$; CREATE TABLE fdw.t_fd_import_b (a integer)	IMPORT FOREIGN SCHEMA fdw_remote LIMIT TO (t_fd_import_b) FROM SERVER srv_fd_loopback INTO fdw
+ifs.import.temp	ImportForeignSchema	success		DO $$BEGIN EXECUTE format('ALTER SERVER srv_fd_loopback OPTIONS (ADD dbname %L)', current_database()); END$$	IMPORT FOREIGN SCHEMA fdw_remote LIMIT TO (t_fd_import_b) FROM SERVER srv_fd_loopback INTO pg_temp
+ifs.import.limit_to_missing	ImportForeignSchema	skip		DO $$BEGIN EXECUTE format('ALTER SERVER srv_fd_loopback OPTIONS (ADD dbname %L)', current_database()); END$$	IMPORT FOREIGN SCHEMA fdw_remote LIMIT TO (t_fd_no_such) FROM SERVER srv_fd_loopback INTO fdw
+ifs.import.no_handler	ImportForeignSchema	foreign-data wrapper "%s" has no handler			IMPORT FOREIGN SCHEMA fdw_remote FROM SERVER srv_fd_plain INTO fdw
+ifs.import.no_import	ImportForeignSchema	foreign-data wrapper "%s" does not support IMPORT FOREIGN SCHEMA			IMPORT FOREIGN SCHEMA fdw_remote FROM SERVER srv_fd_file INTO fdw

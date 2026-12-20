@@ -1,0 +1,1197 @@
+# operators: what each setup changed from the baseline before its cases ran, on each release. Recorded by pg/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: CREATE ACCESS METHOD am_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 TYPE INDEX HANDLER bthandler
+-- 12 13 14 15 16 17 18
+changes: 1 rows
++ pg_am  access method am_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      amhandler = function pg_catalog.bthandler(pg_catalog.internal)
+      amname = am_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      amtype = i
+
+== setup
+   setup: CREATE DOMAIN op.d_copc_default AS integer
+-- 12 13
+changes: 4 rows
++ pg_depend  type op.d_copc_default → schema op (n)
+      deptype = n
+      object = type op.d_copc_default
+      referenced = schema op
++ pg_depend  type op.d_copc_default[] → type op.d_copc_default (i)
+      deptype = i
+      object = type op.d_copc_default[]
+      referenced = type op.d_copc_default
++ pg_type  type op.d_copc_default
+      typacl = ∅
+      typalign = i
+      typanalyze = -
+      typarray = type op.d_copc_default[]
+      typbasetype = type integer
+      typbyval = true
+      typcategory = N
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.domain_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = 4
+      typmodin = -
+      typmodout = -
+      typname = d_copc_default
+      typnamespace = schema op
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.int4out(integer)
+      typowner = role postgres
+      typreceive = function pg_catalog.domain_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.int4send(integer)
+      typstorage = p
+      typtype = d
+      typtypmod = -1
++ pg_type  type op.d_copc_default[]
+      typacl = ∅
+      typalign = i
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type op.d_copc_default
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _d_copc_default
+      typnamespace = schema op
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 14 15 16 17 18
+changes: 4 rows
++ pg_depend  type op.d_copc_default → schema op (n)
+      deptype = n
+      object = type op.d_copc_default
+      referenced = schema op
++ pg_depend  type op.d_copc_default[] → type op.d_copc_default (i)
+      deptype = i
+      object = type op.d_copc_default[]
+      referenced = type op.d_copc_default
++ pg_type  type op.d_copc_default
+      typacl = ∅
+      typalign = i
+      typanalyze = -
+      typarray = type op.d_copc_default[]
+      typbasetype = type integer
+      typbyval = true
+      typcategory = N
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.domain_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = 4
+      typmodin = -
+      typmodout = -
+      typname = d_copc_default
+      typnamespace = schema op
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.int4out(integer)
+      typowner = role postgres
+      typreceive = function pg_catalog.domain_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.int4send(integer)
+      typstorage = p
+      typsubscript = -
+      typtype = d
+      typtypmod = -1
++ pg_type  type op.d_copc_default[]
+      typacl = ∅
+      typalign = i
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type op.d_copc_default
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _d_copc_default
+      typnamespace = schema op
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+
+== setup
+   setup: CREATE FUNCTION op.f_aop_join_int(internal, oid, internal, smallint, internal) RETURNS integer LANGUAGE internal STRICT AS 'int4abs'
+-- 12 13
+changes: 2 rows
++ pg_depend  function op.f_aop_join_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal) → schema op (n)
+      deptype = n
+      object = function op.f_aop_join_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      referenced = schema op
++ pg_proc  function op.f_aop_join_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint, type pg_catalog.internal]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_aop_join_int
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 5
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = int4abs
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function op.f_aop_join_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal) → schema op (n)
+      deptype = n
+      object = function op.f_aop_join_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      referenced = schema op
++ pg_proc  function op.f_aop_join_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint, type pg_catalog.internal]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_aop_join_int
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 5
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = int4abs
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE FUNCTION op.f_aop_join_two(internal, oid, internal, smallint, internal) RETURNS double precision LANGUAGE internal STRICT AS 'eqjoinsel'; CREATE FUNCTION op.f_aop_join_two(internal, oid, internal, smallint) RETURNS double precision LANGUAGE internal STRICT AS 'eqjoinsel'
+-- 12 13
+changes: 4 rows
++ pg_depend  function op.f_aop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint) → schema op (n)
+      deptype = n
+      object = function op.f_aop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint)
+      referenced = schema op
++ pg_depend  function op.f_aop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal) → schema op (n)
+      deptype = n
+      object = function op.f_aop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      referenced = schema op
++ pg_proc  function op.f_aop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_aop_join_two
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 4
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosrc = eqjoinsel
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
++ pg_proc  function op.f_aop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint, type pg_catalog.internal]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_aop_join_two
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 5
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosrc = eqjoinsel
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 4 rows
++ pg_depend  function op.f_aop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint) → schema op (n)
+      deptype = n
+      object = function op.f_aop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint)
+      referenced = schema op
++ pg_depend  function op.f_aop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal) → schema op (n)
+      deptype = n
+      object = function op.f_aop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      referenced = schema op
++ pg_proc  function op.f_aop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_aop_join_two
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 4
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = eqjoinsel
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
++ pg_proc  function op.f_aop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint, type pg_catalog.internal]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_aop_join_two
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 5
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = eqjoinsel
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE FUNCTION op.f_aop_restrict_int(internal, oid, internal, integer) RETURNS integer LANGUAGE internal STRICT AS 'int4abs'
+-- 12 13
+changes: 2 rows
++ pg_depend  function op.f_aop_restrict_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,integer) → schema op (n)
+      deptype = n
+      object = function op.f_aop_restrict_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,integer)
+      referenced = schema op
++ pg_proc  function op.f_aop_restrict_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type integer]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_aop_restrict_int
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 4
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = int4abs
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function op.f_aop_restrict_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,integer) → schema op (n)
+      deptype = n
+      object = function op.f_aop_restrict_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,integer)
+      referenced = schema op
++ pg_proc  function op.f_aop_restrict_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type integer]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_aop_restrict_int
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 4
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = int4abs
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE FUNCTION op.f_aopf_in_range_int(integer, integer, integer, boolean, boolean) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+-- 12 13
+changes: 2 rows
++ pg_depend  function op.f_aopf_in_range_int(integer,integer,integer,boolean,boolean) → schema op (n)
+      deptype = n
+      object = function op.f_aopf_in_range_int(integer,integer,integer,boolean,boolean)
+      referenced = schema op
++ pg_proc  function op.f_aopf_in_range_int(integer,integer,integer,boolean,boolean)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type integer, type integer, type integer, type boolean, type boolean]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_aopf_in_range_int
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 5
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = SELECT 1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function op.f_aopf_in_range_int(integer,integer,integer,boolean,boolean) → schema op (n)
+      deptype = n
+      object = function op.f_aopf_in_range_int(integer,integer,integer,boolean,boolean)
+      referenced = schema op
++ pg_proc  function op.f_aopf_in_range_int(integer,integer,integer,boolean,boolean)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type integer, type integer, type integer, type boolean, type boolean]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_aopf_in_range_int
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 5
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT 1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE FUNCTION op.f_cop_join_int(internal, oid, internal, smallint, internal) RETURNS integer LANGUAGE internal STRICT AS 'int4abs'
+-- 12 13
+changes: 2 rows
++ pg_depend  function op.f_cop_join_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal) → schema op (n)
+      deptype = n
+      object = function op.f_cop_join_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      referenced = schema op
++ pg_proc  function op.f_cop_join_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint, type pg_catalog.internal]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_cop_join_int
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 5
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = int4abs
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function op.f_cop_join_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal) → schema op (n)
+      deptype = n
+      object = function op.f_cop_join_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      referenced = schema op
++ pg_proc  function op.f_cop_join_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint, type pg_catalog.internal]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_cop_join_int
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 5
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = int4abs
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE FUNCTION op.f_cop_join_old(internal, oid, internal, smallint) RETURNS double precision LANGUAGE internal STRICT AS 'eqjoinsel'
+-- 12 13
+changes: 2 rows
++ pg_depend  function op.f_cop_join_old(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint) → schema op (n)
+      deptype = n
+      object = function op.f_cop_join_old(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint)
+      referenced = schema op
++ pg_proc  function op.f_cop_join_old(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_cop_join_old
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 4
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosrc = eqjoinsel
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function op.f_cop_join_old(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint) → schema op (n)
+      deptype = n
+      object = function op.f_cop_join_old(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint)
+      referenced = schema op
++ pg_proc  function op.f_cop_join_old(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_cop_join_old
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 4
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = eqjoinsel
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE FUNCTION op.f_cop_join_two(internal, oid, internal, smallint, internal) RETURNS double precision LANGUAGE internal STRICT AS 'eqjoinsel'; CREATE FUNCTION op.f_cop_join_two(internal, oid, internal, smallint) RETURNS double precision LANGUAGE internal STRICT AS 'eqjoinsel'
+-- 12 13
+changes: 4 rows
++ pg_depend  function op.f_cop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint) → schema op (n)
+      deptype = n
+      object = function op.f_cop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint)
+      referenced = schema op
++ pg_depend  function op.f_cop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal) → schema op (n)
+      deptype = n
+      object = function op.f_cop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      referenced = schema op
++ pg_proc  function op.f_cop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_cop_join_two
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 4
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosrc = eqjoinsel
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
++ pg_proc  function op.f_cop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint, type pg_catalog.internal]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_cop_join_two
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 5
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosrc = eqjoinsel
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 4 rows
++ pg_depend  function op.f_cop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint) → schema op (n)
+      deptype = n
+      object = function op.f_cop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint)
+      referenced = schema op
++ pg_depend  function op.f_cop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal) → schema op (n)
+      deptype = n
+      object = function op.f_cop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      referenced = schema op
++ pg_proc  function op.f_cop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_cop_join_two
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 4
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = eqjoinsel
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
++ pg_proc  function op.f_cop_join_two(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,smallint,pg_catalog.internal)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type smallint, type pg_catalog.internal]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_cop_join_two
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 5
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type double precision
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = eqjoinsel
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE FUNCTION op.f_cop_restrict_int(internal, oid, internal, integer) RETURNS integer LANGUAGE internal STRICT AS 'int4abs'
+-- 12 13
+changes: 2 rows
++ pg_depend  function op.f_cop_restrict_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,integer) → schema op (n)
+      deptype = n
+      object = function op.f_cop_restrict_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,integer)
+      referenced = schema op
++ pg_proc  function op.f_cop_restrict_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type integer]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_cop_restrict_int
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 4
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = int4abs
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function op.f_cop_restrict_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,integer) → schema op (n)
+      deptype = n
+      object = function op.f_cop_restrict_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,integer)
+      referenced = schema op
++ pg_proc  function op.f_cop_restrict_int(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,integer)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type pg_catalog.internal, type pg_catalog.oid, type pg_catalog.internal, type integer]
+      probin = ∅
+      proconfig = ∅
+      procost = 1
+      proisstrict = true
+      prokind = f
+      prolang = language internal
+      proleakproof = false
+      proname = f_cop_restrict_int
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 4
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = int4abs
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE FUNCTION op.f_copc_in_range_int(integer, integer, integer, boolean, boolean) RETURNS integer LANGUAGE sql AS 'SELECT 1'
+-- 12 13
+changes: 2 rows
++ pg_depend  function op.f_copc_in_range_int(integer,integer,integer,boolean,boolean) → schema op (n)
+      deptype = n
+      object = function op.f_copc_in_range_int(integer,integer,integer,boolean,boolean)
+      referenced = schema op
++ pg_proc  function op.f_copc_in_range_int(integer,integer,integer,boolean,boolean)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type integer, type integer, type integer, type boolean, type boolean]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_copc_in_range_int
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 5
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = SELECT 1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 2 rows
++ pg_depend  function op.f_copc_in_range_int(integer,integer,integer,boolean,boolean) → schema op (n)
+      deptype = n
+      object = function op.f_copc_in_range_int(integer,integer,integer,boolean,boolean)
+      referenced = schema op
++ pg_proc  function op.f_copc_in_range_int(integer,integer,integer,boolean,boolean)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = [type integer, type integer, type integer, type boolean, type boolean]
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_copc_in_range_int
+      pronamespace = schema op
+      pronargdefaults = 0
+      pronargs = 5
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT 1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
+   setup: CREATE OPERATOR CLASS op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 FOR TYPE integer USING btree AS OPERATOR 1 <
+-- 12 13 14 15 16 17 18
+changes: 7 rows
++ pg_amop  operator of access method operator 1 (integer, integer) of op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      amopfamily = operator family op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      amoplefttype = type integer
+      amopmethod = access method btree
+      amopopr = operator pg_catalog.<(integer,integer)
+      amoppurpose = s
+      amoprighttype = type integer
+      amopsortfamily = -
+      amopstrategy = 1
++ pg_depend  operator class op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree → operator family op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree (a)
+      deptype = a
+      object = operator class op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      referenced = operator family op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
++ pg_depend  operator class op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree → schema op (n)
+      deptype = n
+      object = operator class op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      referenced = schema op
++ pg_depend  operator family op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree → schema op (n)
+      deptype = n
+      object = operator family op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      referenced = schema op
++ pg_depend  operator of access method operator 1 (integer, integer) of op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree → operator class op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree (i)
+      deptype = i
+      object = operator of access method operator 1 (integer, integer) of op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      referenced = operator class op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
++ pg_opclass  operator class op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      opcdefault = false
+      opcfamily = operator family op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      opcintype = type integer
+      opckeytype = -
+      opcmethod = access method btree
+      opcname = opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      opcnamespace = schema op
+      opcowner = role postgres
++ pg_opfamily  operator family op.opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      opfmethod = access method btree
+      opfname = opc_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      opfnamespace = schema op
+      opfowner = role postgres
+
+== setup
+   setup: CREATE OPERATOR FAMILY op.opf_aopf_am USING am_op_btree
+-- 12 13 14 15 16 17 18
+changes: 3 rows
++ pg_depend  operator family op.opf_aopf_am USING am_op_btree → access method am_op_btree (a)
+      deptype = a
+      object = operator family op.opf_aopf_am USING am_op_btree
+      referenced = access method am_op_btree
++ pg_depend  operator family op.opf_aopf_am USING am_op_btree → schema op (n)
+      deptype = n
+      object = operator family op.opf_aopf_am USING am_op_btree
+      referenced = schema op
++ pg_opfamily  operator family op.opf_aopf_am USING am_op_btree
+      opfmethod = access method am_op_btree
+      opfname = opf_aopf_am
+      opfnamespace = schema op
+      opfowner = role postgres
+
+== setup
+   setup: CREATE OPERATOR FAMILY op.opf_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1 USING btree
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  operator family op.opf_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree → schema op (n)
+      deptype = n
+      object = operator family op.opf_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      referenced = schema op
++ pg_opfamily  operator family op.opf_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx USING btree
+      opfmethod = access method btree
+      opfname = opf_op_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      opfnamespace = schema op
+      opfowner = role postgres
+
+== setup
+   setup: CREATE OPERATOR op.<%< (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4lt, COMMUTATOR = OPERATOR(op.>%>))
+-- 12 13 14 15 16 17 18
+changes: 4 rows
++ pg_depend  operator op.<%<(integer,integer) → schema op (n)
+      deptype = n
+      object = operator op.<%<(integer,integer)
+      referenced = schema op
++ pg_depend  operator op.>%>(integer,integer) → schema op (n)
+      deptype = n
+      object = operator op.>%>(integer,integer)
+      referenced = schema op
++ pg_operator  operator op.<%<(integer,integer)
+      oprcanhash = false
+      oprcanmerge = false
+      oprcode = function pg_catalog.int4lt(integer,integer)
+      oprcom = operator op.>%>(integer,integer)
+      oprjoin = -
+      oprkind = b
+      oprleft = type integer
+      oprname = <%<
+      oprnamespace = schema op
+      oprnegate = -
+      oprowner = role postgres
+      oprrest = -
+      oprresult = type boolean
+      oprright = type integer
++ pg_operator  operator op.>%>(integer,integer)
+      oprcanhash = false
+      oprcanmerge = false
+      oprcode = -
+      oprcom = operator op.<%<(integer,integer)
+      oprjoin = -
+      oprkind = b
+      oprleft = type integer
+      oprname = >%>
+      oprnamespace = schema op
+      oprnegate = -
+      oprowner = role postgres
+      oprrest = -
+      oprresult = -
+      oprright = type integer
+
+== setup
+   setup: CREATE OPERATOR op.<%< (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4lt, NEGATOR = OPERATOR(op.>%>))
+-- 12 13 14 15 16 17 18
+changes: 4 rows
++ pg_depend  operator op.<%<(integer,integer) → schema op (n)
+      deptype = n
+      object = operator op.<%<(integer,integer)
+      referenced = schema op
++ pg_depend  operator op.>%>(integer,integer) → schema op (n)
+      deptype = n
+      object = operator op.>%>(integer,integer)
+      referenced = schema op
++ pg_operator  operator op.<%<(integer,integer)
+      oprcanhash = false
+      oprcanmerge = false
+      oprcode = function pg_catalog.int4lt(integer,integer)
+      oprcom = -
+      oprjoin = -
+      oprkind = b
+      oprleft = type integer
+      oprname = <%<
+      oprnamespace = schema op
+      oprnegate = operator op.>%>(integer,integer)
+      oprowner = role postgres
+      oprrest = -
+      oprresult = type boolean
+      oprright = type integer
++ pg_operator  operator op.>%>(integer,integer)
+      oprcanhash = false
+      oprcanmerge = false
+      oprcode = -
+      oprcom = -
+      oprjoin = -
+      oprkind = b
+      oprleft = type integer
+      oprname = >%>
+      oprnamespace = schema op
+      oprnegate = operator op.<%<(integer,integer)
+      oprowner = role postgres
+      oprrest = -
+      oprresult = -
+      oprright = type integer
+
+== setup
+   setup: CREATE OPERATOR op.?## (RIGHTARG = integer, FUNCTION = bool, RESTRICT = eqsel)
+-- 12 13 14 15 16 17 18
+changes: 2 rows
++ pg_depend  operator op.?##(NONE,integer) → schema op (n)
+      deptype = n
+      object = operator op.?##(NONE,integer)
+      referenced = schema op
++ pg_operator  operator op.?##(NONE,integer)
+      oprcanhash = false
+      oprcanmerge = false
+      oprcode = function pg_catalog.bool(integer)
+      oprcom = -
+      oprjoin = -
+      oprkind = l
+      oprleft = -
+      oprname = ?##
+      oprnamespace = schema op
+      oprnegate = -
+      oprowner = role postgres
+      oprrest = function pg_catalog.eqsel(pg_catalog.internal,pg_catalog.oid,pg_catalog.internal,integer)
+      oprresult = type boolean
+      oprright = type integer
+
+== setup
+   setup: SET search_path = ''
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = fn
+-- 12 13 14 15 16 17 18
+changes: none
+
+== setup
+   setup: SET search_path = public
+-- 12 13 14 15 16 17 18
+changes: none

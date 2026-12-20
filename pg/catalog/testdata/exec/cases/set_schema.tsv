@@ -1,0 +1,161 @@
+# ALTER ... SET SCHEMA of every kind but an extension (AlterObjectSchema: through the generic
+# path, aggregates, collations, conversions, functions, procedures, routines, operators,
+# operator classes and families, statistics objects and text search objects; types and
+# domains; tables, foreign tables, views, materialized views and sequences), and ALTER
+# FUNCTION, PROCEDURE, ROUTINE, TRIGGER, MATERIALIZED VIEW and INDEX ... [NO] DEPENDS ON
+# EXTENSION (AlterObjectDepends): a success template for each kind, which the generator
+# mutates (design §5.3), and a case for each precondition a mutation does not reach. A
+# case moves an object into ssc_dest (fixture/82-set-schema.sql), which is empty; one
+# that needs a name taken there creates it in its setup.
+# columns: id, op, intent, releases, setup, statement
+ssch.aggregate	AlterObjectSchema AGGREGATE	success			ALTER AGGREGATE fn.agg_plain(integer) SET SCHEMA {ssc_dest}
+ssch.aggregate.missing	AlterObjectSchema AGGREGATE	aggregate %s does not exist			ALTER AGGREGATE fn.agg_ssc_missing(integer) SET SCHEMA ssc_dest
+ssch.aggregate.star_missing	AlterObjectSchema AGGREGATE	aggregate %s(*) does not exist			ALTER AGGREGATE fn.agg_plain(*) SET SCHEMA ssc_dest
+ssch.aggregate.not_aggregate	AlterObjectSchema AGGREGATE	function %s is not an aggregate			ALTER AGGREGATE fn.f_plain(integer) SET SCHEMA ssc_dest
+ssch.aggregate.exists	AlterObjectSchema AGGREGATE	function %s already exists in schema "%s"		CREATE AGGREGATE ssc_dest.agg_plain(integer) (SFUNC = int4pl, STYPE = integer)	ALTER AGGREGATE fn.agg_plain(integer) SET SCHEMA ssc_dest
+ssch.aggregate.too_many_args	AlterObjectSchema AGGREGATE	functions cannot have more than %d arguments			ALTER AGGREGATE fn.agg_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) SET SCHEMA ssc_dest
+ssch.collation	AlterObjectSchema COLLATION	success			ALTER COLLATION {ts.coll_plain} SET SCHEMA {ssc_dest}
+ssch.collation.icu	AlterObjectSchema COLLATION	success			ALTER COLLATION ts.coll_icu SET SCHEMA ssc_dest
+ssch.collation.exists_encoding	AlterObjectSchema COLLATION	collation "%s" for encoding "%s" already exists in schema "%s"		CREATE COLLATION ssc_dest.coll_plain (LOCALE = 'C')	ALTER COLLATION ts.coll_plain SET SCHEMA ssc_dest
+ssch.collation.exists_any_encoding	AlterObjectSchema COLLATION	collation "%s" already exists in schema "%s"		CREATE COLLATION ssc_dest.coll_plain (PROVIDER = icu, LOCALE = 'und')	ALTER COLLATION ts.coll_plain SET SCHEMA ssc_dest
+ssch.collation.icu_exists_libc	AlterObjectSchema COLLATION	collation "%s" for encoding "%s" already exists in schema "%s"		CREATE COLLATION ssc_dest.coll_icu (LOCALE = 'C')	ALTER COLLATION ts.coll_icu SET SCHEMA ssc_dest
+ssch.conversion	AlterObjectSchema CONVERSION	success			ALTER CONVERSION {ts.conv_plain} SET SCHEMA {ssc_dest}
+ssch.conversion.exists	AlterObjectSchema CONVERSION	conversion "%s" already exists in schema "%s"		CREATE CONVERSION ssc_dest.conv_plain FOR 'UTF8' TO 'LATIN1' FROM pg_catalog.utf8_to_iso8859_1	ALTER CONVERSION ts.conv_plain SET SCHEMA ssc_dest
+ssch.function	AlterObjectSchema FUNCTION	success			ALTER FUNCTION {fn.f_plain:sig} SET SCHEMA {ssc_dest}
+ssch.function.no_args	AlterObjectSchema FUNCTION	success			ALTER FUNCTION fn.f_plain SET SCHEMA ssc_dest
+ssch.function.pct_type	AlterObjectSchema FUNCTION	success			ALTER FUNCTION fn.f_plain(rel.t_plain.a%TYPE) SET SCHEMA ssc_dest
+ssch.function.same_schema	AlterObjectSchema FUNCTION	skip			ALTER FUNCTION fn.f_plain(integer) SET SCHEMA fn
+ssch.function.temp_schema	AlterObjectSchema FUNCTION	cannot move objects into or out of temporary schemas			ALTER FUNCTION fn.f_plain(integer) SET SCHEMA pg_temp
+ssch.function.toast_schema	AlterObjectSchema FUNCTION	cannot move objects into or out of TOAST schema			ALTER FUNCTION fn.f_plain(integer) SET SCHEMA pg_toast
+ssch.function.exists	AlterObjectSchema FUNCTION	function %s already exists in schema "%s"		CREATE FUNCTION ssc_dest.f_plain(integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'	ALTER FUNCTION fn.f_plain(integer) SET SCHEMA ssc_dest
+ssch.function.other_args	AlterObjectSchema FUNCTION	success		CREATE FUNCTION ssc_dest.f_plain(text) RETURNS integer LANGUAGE sql AS 'SELECT 1'	ALTER FUNCTION fn.f_plain(integer) SET SCHEMA ssc_dest
+ssch.function.no_args_missing	AlterObjectSchema FUNCTION	could not find a function named "%s"			ALTER FUNCTION fn.f_ssc_missing SET SCHEMA ssc_dest
+ssch.function.not_unique	AlterObjectSchema FUNCTION	function name "%s" is not unique		CREATE FUNCTION fn.f_ssc_overloaded(integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'; CREATE FUNCTION fn.f_ssc_overloaded(text) RETURNS integer LANGUAGE sql AS 'SELECT 1'	ALTER FUNCTION fn.f_ssc_overloaded SET SCHEMA ssc_dest
+ssch.function.too_many_args	AlterObjectSchema FUNCTION	functions cannot have more than %d arguments			ALTER FUNCTION fn.f_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) SET SCHEMA ssc_dest
+ssch.function.missing_type	AlterObjectSchema FUNCTION	type "%s" does not exist			ALTER FUNCTION fn.f_plain(ty_ssc_missing) SET SCHEMA ssc_dest
+ssch.function.pct_type_missing_column	AlterObjectSchema FUNCTION	column "%s" of relation "%s" does not exist			ALTER FUNCTION fn.f_plain(rel.t_plain.no_such_column%TYPE) SET SCHEMA ssc_dest
+ssch.function.pct_type_too_many_dots	AlterObjectSchema FUNCTION	improper %%TYPE reference (too many dotted names): %s			ALTER FUNCTION fn.f_plain(ddl_other_db.rel.t_plain.a.b%TYPE) SET SCHEMA ssc_dest
+ssch.function.pct_type_missing_relation	AlterObjectSchema FUNCTION	relation "%s.%s" does not exist			ALTER FUNCTION fn.f_plain(rel.t_ssc_missing.a%TYPE) SET SCHEMA ssc_dest
+ssch.function.pct_type_missing_relation_unqualified	AlterObjectSchema FUNCTION	relation "%s" does not exist			ALTER FUNCTION fn.f_plain(t_ssc_missing.a%TYPE) SET SCHEMA ssc_dest
+ssch.function.pct_type_cross_database	AlterObjectSchema FUNCTION	cross-database references are not implemented: "%s.%s.%s"			ALTER FUNCTION fn.f_plain(ddl_other_db.rel.t_plain.a%TYPE) SET SCHEMA ssc_dest
+ssch.function.typmod_expression	AlterObjectSchema FUNCTION	type modifiers must be simple constants or identifiers			ALTER FUNCTION fn.f_plain(numeric(1 + 1)) SET SCHEMA ssc_dest
+ssch.function.typmod_not_allowed	AlterObjectSchema FUNCTION	type modifier is not allowed for type "%s"			ALTER FUNCTION fn.f_plain(pg_catalog.int4(3)) SET SCHEMA ssc_dest
+ssch.function.typmod_shell	AlterObjectSchema FUNCTION	type modifier cannot be specified for shell type "%s"			ALTER FUNCTION fn.f_plain(ty.ty_shell(1)) SET SCHEMA ssc_dest
+ssch.function.cross_database	AlterObjectSchema FUNCTION	cross-database references are not implemented: %s			ALTER FUNCTION ddl_other_db.fn.f_plain(integer) SET SCHEMA ssc_dest
+ssch.function.too_many_dots	AlterObjectSchema FUNCTION	improper qualified name (too many dotted names): %s			ALTER FUNCTION ddl_other_db.fn.f_plain.x(integer) SET SCHEMA ssc_dest
+ssch.operator	AlterObjectSchema OPERATOR	success			ALTER OPERATOR op.=#= (integer, integer) SET SCHEMA {ssc_dest}
+ssch.operator.prefix	AlterObjectSchema OPERATOR	success			ALTER OPERATOR op.~## (NONE, integer) SET SCHEMA ssc_dest
+ssch.operator.missing	AlterObjectSchema OPERATOR	operator does not exist: %s			ALTER OPERATOR op.=#= (integer, text) SET SCHEMA ssc_dest
+ssch.operator.missing_type	AlterObjectSchema OPERATOR	type "%s" does not exist			ALTER OPERATOR op.=#= (integer, ty_ssc_missing) SET SCHEMA ssc_dest
+ssch.operator.postfix	AlterObjectSchema OPERATOR	12-13 operator does not exist: %s | 14+ postfix operators are not supported			ALTER OPERATOR op.~## (integer, NONE) SET SCHEMA ssc_dest
+ssch.operator.exists	AlterObjectSchema OPERATOR	duplicate key value violates unique constraint "%s"		CREATE OPERATOR ssc_dest.=#= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq)	ALTER OPERATOR op.=#= (integer, integer) SET SCHEMA ssc_dest
+ssch.opclass	AlterObjectSchema OPCLASS	success			ALTER OPERATOR CLASS op.opc_plain USING btree SET SCHEMA {ssc_dest}
+ssch.opclass.missing	AlterObjectSchema OPCLASS	operator class "%s" does not exist for access method "%s"			ALTER OPERATOR CLASS op.opc_ssc_missing USING btree SET SCHEMA ssc_dest
+ssch.opclass.missing_schema	AlterObjectSchema OPCLASS	schema "%s" does not exist			ALTER OPERATOR CLASS no_such_schema.opc_plain USING btree SET SCHEMA ssc_dest
+ssch.opclass.missing_method	AlterObjectSchema OPCLASS	access method "%s" does not exist			ALTER OPERATOR CLASS op.opc_plain USING am_ssc_missing SET SCHEMA ssc_dest
+ssch.opclass.table_method	AlterObjectSchema OPCLASS	access method "%s" is not of type %s			ALTER OPERATOR CLASS op.opc_plain USING heap SET SCHEMA ssc_dest
+ssch.opclass.exists	AlterObjectSchema OPCLASS	operator class "%s" for access method "%s" already exists in schema "%s"		CREATE OPERATOR CLASS ssc_dest.opc_plain FOR TYPE integer USING btree AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 btint4cmp(integer, integer)	ALTER OPERATOR CLASS op.opc_plain USING btree SET SCHEMA ssc_dest
+ssch.opfamily	AlterObjectSchema OPFAMILY	success			ALTER OPERATOR FAMILY op.opf_plain USING btree SET SCHEMA {ssc_dest}
+ssch.opfamily.missing	AlterObjectSchema OPFAMILY	operator family "%s" does not exist for access method "%s"			ALTER OPERATOR FAMILY op.opf_ssc_missing USING btree SET SCHEMA ssc_dest
+ssch.opfamily.missing_method	AlterObjectSchema OPFAMILY	access method "%s" does not exist			ALTER OPERATOR FAMILY op.opf_plain USING am_ssc_missing SET SCHEMA ssc_dest
+ssch.opfamily.exists	AlterObjectSchema OPFAMILY	operator family "%s" for access method "%s" already exists in schema "%s"		CREATE OPERATOR FAMILY ssc_dest.opf_plain USING btree	ALTER OPERATOR FAMILY op.opf_plain USING btree SET SCHEMA ssc_dest
+ssch.opfamily.exists_other_method	AlterObjectSchema OPFAMILY	success		CREATE OPERATOR FAMILY ssc_dest.opf_plain USING hash	ALTER OPERATOR FAMILY op.opf_plain USING btree SET SCHEMA ssc_dest
+ssch.procedure	AlterObjectSchema PROCEDURE	success			ALTER PROCEDURE {fn.p_plain:sig} SET SCHEMA {ssc_dest}
+ssch.procedure.no_args	AlterObjectSchema PROCEDURE	success			ALTER PROCEDURE fn.p_plain SET SCHEMA ssc_dest
+ssch.procedure.not_procedure	AlterObjectSchema PROCEDURE	%s is not a procedure			ALTER PROCEDURE fn.f_plain(integer) SET SCHEMA ssc_dest
+ssch.procedure.no_args_missing	AlterObjectSchema PROCEDURE	could not find a procedure named "%s"			ALTER PROCEDURE fn.p_ssc_missing SET SCHEMA ssc_dest
+ssch.procedure.not_unique	AlterObjectSchema PROCEDURE	procedure name "%s" is not unique		CREATE PROCEDURE fn.p_ssc_overloaded(integer) LANGUAGE sql AS 'SELECT 1'; CREATE PROCEDURE fn.p_ssc_overloaded(text) LANGUAGE sql AS 'SELECT 1'	ALTER PROCEDURE fn.p_ssc_overloaded SET SCHEMA ssc_dest
+ssch.procedure.too_many_args	AlterObjectSchema PROCEDURE	procedures cannot have more than %d arguments			ALTER PROCEDURE fn.p_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) SET SCHEMA ssc_dest
+ssch.procedure.exists	AlterObjectSchema PROCEDURE	function %s already exists in schema "%s"		CREATE PROCEDURE ssc_dest.p_plain(integer) LANGUAGE sql AS 'SELECT 1'	ALTER PROCEDURE fn.p_plain(integer) SET SCHEMA ssc_dest
+ssch.routine	AlterObjectSchema ROUTINE	success			ALTER ROUTINE {fn.f_plain:sig} SET SCHEMA {ssc_dest}
+ssch.routine.no_args	AlterObjectSchema ROUTINE	success			ALTER ROUTINE fn.p_plain SET SCHEMA ssc_dest
+ssch.routine.no_args_missing	AlterObjectSchema ROUTINE	could not find a function named "%s"			ALTER ROUTINE fn.r_ssc_missing SET SCHEMA ssc_dest
+ssch.routine.not_unique	AlterObjectSchema ROUTINE	routine name "%s" is not unique		CREATE FUNCTION fn.r_ssc_overloaded(integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'; CREATE PROCEDURE fn.r_ssc_overloaded(text) LANGUAGE sql AS 'SELECT 1'	ALTER ROUTINE fn.r_ssc_overloaded SET SCHEMA ssc_dest
+ssch.statistics	AlterObjectSchema STATISTIC_EXT	success			ALTER STATISTICS {rel.st_vs_plain} SET SCHEMA {ssc_dest}
+ssch.statistics.exists	AlterObjectSchema STATISTIC_EXT	statistics object "%s" already exists in schema "%s"			ALTER STATISTICS rel.st_vs_plain SET SCHEMA shadow
+ssch.ts_config	AlterObjectSchema TSCONFIGURATION	success			ALTER TEXT SEARCH CONFIGURATION {ts.tsc_plain} SET SCHEMA {ssc_dest}
+ssch.ts_config.exists	AlterObjectSchema TSCONFIGURATION	text search configuration "%s" already exists in schema "%s"		CREATE TEXT SEARCH CONFIGURATION ssc_dest.tsc_plain (PARSER = pg_catalog."default")	ALTER TEXT SEARCH CONFIGURATION ts.tsc_plain SET SCHEMA ssc_dest
+ssch.ts_dictionary	AlterObjectSchema TSDICTIONARY	success			ALTER TEXT SEARCH DICTIONARY {ts.tsd_plain} SET SCHEMA {ssc_dest}
+ssch.ts_dictionary.exists	AlterObjectSchema TSDICTIONARY	text search dictionary "%s" already exists in schema "%s"		CREATE TEXT SEARCH DICTIONARY ssc_dest.tsd_plain (TEMPLATE = pg_catalog.simple)	ALTER TEXT SEARCH DICTIONARY ts.tsd_plain SET SCHEMA ssc_dest
+ssch.ts_parser	AlterObjectSchema TSPARSER	success			ALTER TEXT SEARCH PARSER {ts.tsp_plain} SET SCHEMA {ssc_dest}
+ssch.ts_parser.exists	AlterObjectSchema TSPARSER	text search parser "%s" already exists in schema "%s"		CREATE TEXT SEARCH PARSER ssc_dest.tsp_plain (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)	ALTER TEXT SEARCH PARSER ts.tsp_plain SET SCHEMA ssc_dest
+ssch.ts_template	AlterObjectSchema TSTEMPLATE	success			ALTER TEXT SEARCH TEMPLATE {ts.tst_plain} SET SCHEMA {ssc_dest}
+ssch.ts_template.exists	AlterObjectSchema TSTEMPLATE	text search template "%s" already exists in schema "%s"		CREATE TEXT SEARCH TEMPLATE ssc_dest.tst_plain (LEXIZE = dsimple_lexize)	ALTER TEXT SEARCH TEMPLATE ts.tst_plain SET SCHEMA ssc_dest
+ssch.domain	AlterObjectSchema DOMAIN	success			ALTER DOMAIN {ty.d_int} SET SCHEMA {ssc_dest}
+ssch.domain.constraint	AlterObjectSchema DOMAIN	success			ALTER DOMAIN ty.d_dm_checked SET SCHEMA ssc_dest
+ssch.domain.not_domain	AlterObjectSchema DOMAIN	%s is not a domain			ALTER DOMAIN ty.e_plain SET SCHEMA ssc_dest
+ssch.type	AlterObjectSchema TYPE	success			ALTER TYPE {ty.ty_comp} SET SCHEMA {ssc_dest}
+ssch.type.same_schema	AlterObjectSchema TYPE	skip			ALTER TYPE ty.e_plain SET SCHEMA ty
+ssch.type.array	AlterObjectSchema TYPE	cannot alter array type %s			ALTER TYPE ty._e_plain SET SCHEMA ssc_dest
+ssch.type.rowtype	AlterObjectSchema TYPE	%s is a table's row type			ALTER TYPE rel.t_plain SET SCHEMA ssc_dest
+ssch.type.shell	AlterObjectSchema TYPE	type "%s" is only a shell			ALTER TYPE ty.ty_shell SET SCHEMA ssc_dest
+ssch.type.temp_schema	AlterObjectSchema TYPE	cannot move objects into or out of temporary schemas			ALTER TYPE ty.e_plain SET SCHEMA pg_temp
+ssch.type.toast_schema	AlterObjectSchema TYPE	cannot move objects into or out of TOAST schema			ALTER TYPE ty.e_plain SET SCHEMA pg_toast
+ssch.type.exists	AlterObjectSchema TYPE	type "%s" already exists in schema "%s"		CREATE TYPE ssc_dest.e_plain AS ENUM ('a')	ALTER TYPE ty.e_plain SET SCHEMA ssc_dest
+ssch.type.array_exists	AlterObjectSchema TYPE	type "%s" already exists in schema "%s"		CREATE TYPE ssc_dest._e_plain AS ENUM ('a')	ALTER TYPE ty.e_plain SET SCHEMA ssc_dest
+ssch.type.too_many_dots	AlterObjectSchema TYPE	improper qualified name (too many dotted names): %s			ALTER TYPE ddl_other_db.ty.e_plain.x SET SCHEMA ssc_dest
+ssch.type.composite_relation_exists	AlterObjectSchema TYPE	relation "%s" already exists in schema "%s"		CREATE TABLE ssc_dest.t_ssc_index_base (a integer); CREATE INDEX ty_comp ON ssc_dest.t_ssc_index_base (a)	ALTER TYPE ty.ty_comp SET SCHEMA ssc_dest
+ssch.table	AlterObjectSchema TABLE	success			ALTER TABLE [IF EXISTS] {rel.t_plain} SET SCHEMA {ssc_dest}
+ssch.table.dependents	AlterObjectSchema TABLE	success		CREATE TABLE rel.t_ssc_moved (a serial PRIMARY KEY, b text UNIQUE, c integer GENERATED ALWAYS AS IDENTITY, d integer CHECK (d > 0)); CREATE INDEX i_ssc_moved ON rel.t_ssc_moved (d)	ALTER TABLE rel.t_ssc_moved SET SCHEMA ssc_dest
+ssch.table.same_schema	AlterObjectSchema TABLE	skip			ALTER TABLE rel.t_plain SET SCHEMA rel
+ssch.table.view	AlterObjectSchema TABLE	success			ALTER TABLE rel.v_plain SET SCHEMA ssc_dest
+ssch.table.index	AlterObjectSchema TABLE	12-14 "%s" is not a table, view, materialized view, sequence, or foreign table | 15+ cannot change schema of index "%s"			ALTER TABLE rel.i_plain SET SCHEMA ssc_dest
+ssch.table.composite	AlterObjectSchema TABLE	"%s" is a composite type			ALTER TABLE ty.ty_comp SET SCHEMA ssc_dest
+ssch.table.system	AlterObjectSchema TABLE	permission denied: "%s" is a system catalog			ALTER TABLE pg_catalog.pg_class SET SCHEMA ssc_dest
+ssch.table.temp_schema	AlterObjectSchema TABLE	cannot move objects into or out of temporary schemas			ALTER TABLE rel.t_plain SET SCHEMA pg_temp
+ssch.table.toast_schema	AlterObjectSchema TABLE	cannot move objects into or out of TOAST schema			ALTER TABLE rel.t_plain SET SCHEMA pg_toast
+ssch.table.toast	AlterObjectSchema TABLE	13-14 "%s" is not a table, view, materialized view, sequence, or foreign table | 15+ cannot change schema of TOAST table "%s"	13+	CREATE TABLE rel.t_ssc_toasted (a text); SET allow_system_table_mods = on; DO $$BEGIN EXECUTE format('ALTER TABLE pg_toast.%I RENAME TO pg_toast_ssc', (SELECT t.relname FROM pg_class c JOIN pg_class t ON t.oid = c.reltoastrelid WHERE c.oid = 'rel.t_ssc_toasted'::regclass)); END$$	ALTER TABLE pg_toast.pg_toast_ssc SET SCHEMA ssc_dest
+ssch.table.exists	AlterObjectSchema TABLE	relation "%s" already exists in schema "%s"			ALTER TABLE rel.t_plain SET SCHEMA shadow
+ssch.table.index_exists	AlterObjectSchema TABLE	relation "%s" already exists in schema "%s"		CREATE TABLE rel.t_ssc_moved (a integer); CREATE INDEX i_ssc_moved ON rel.t_ssc_moved (a); CREATE TABLE ssc_dest.t_ssc_other (a integer); CREATE INDEX i_ssc_moved ON ssc_dest.t_ssc_other (a)	ALTER TABLE rel.t_ssc_moved SET SCHEMA ssc_dest
+ssch.table.sequence_exists	AlterObjectSchema TABLE	relation "%s" already exists in schema "%s"		CREATE TABLE rel.t_ssc_moved (a serial); CREATE SEQUENCE ssc_dest.t_ssc_moved_a_seq	ALTER TABLE rel.t_ssc_moved SET SCHEMA ssc_dest
+ssch.table.rowtype_exists	AlterObjectSchema TABLE	type "%s" already exists in schema "%s"		CREATE TYPE ssc_dest.t_plain AS ENUM ('a')	ALTER TABLE rel.t_plain SET SCHEMA ssc_dest
+ssch.foreign_table	AlterObjectSchema FOREIGN_TABLE	success			ALTER FOREIGN TABLE [IF EXISTS] {rel.ft_plain} SET SCHEMA {ssc_dest}
+ssch.foreign_table.not_foreign_table	AlterObjectSchema FOREIGN_TABLE	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain SET SCHEMA ssc_dest
+ssch.matview	AlterObjectSchema MATVIEW	success			ALTER MATERIALIZED VIEW [IF EXISTS] {rel.mv_plain} SET SCHEMA {ssc_dest}
+ssch.matview.not_matview	AlterObjectSchema MATVIEW	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain SET SCHEMA ssc_dest
+ssch.sequence	AlterObjectSchema SEQUENCE	success			ALTER SEQUENCE [IF EXISTS] {rel.seq_plain} SET SCHEMA {ssc_dest}
+ssch.sequence.not_sequence	AlterObjectSchema SEQUENCE	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain SET SCHEMA ssc_dest
+ssch.sequence.owned	AlterObjectSchema SEQUENCE	cannot move an owned sequence into another schema		ALTER SEQUENCE rel.seq_plain OWNED BY rel.t_plain.a	ALTER SEQUENCE rel.seq_plain SET SCHEMA ssc_dest
+ssch.sequence.identity	AlterObjectSchema SEQUENCE	cannot move an owned sequence into another schema		CREATE TABLE rel.t_ssc_identity (a integer GENERATED ALWAYS AS IDENTITY)	ALTER SEQUENCE rel.t_ssc_identity_a_seq SET SCHEMA ssc_dest
+ssch.view	AlterObjectSchema VIEW	success			ALTER VIEW [IF EXISTS] {rel.v_plain} SET SCHEMA {ssc_dest}
+ssch.view.not_view	AlterObjectSchema VIEW	"%s" is not a view			ALTER VIEW rel.t_plain SET SCHEMA ssc_dest
+odep.function	AlterObjectDepends	success			ALTER FUNCTION {fn.f_plain:sig} DEPENDS ON EXTENSION {tablefunc}
+odep.function.no	AlterObjectDepends	success	13+	ALTER FUNCTION fn.f_plain(integer) DEPENDS ON EXTENSION tablefunc	ALTER FUNCTION {fn.f_plain:sig} NO DEPENDS ON EXTENSION {tablefunc}
+odep.function.no_without	AlterObjectDepends	skip	13+		ALTER FUNCTION fn.f_plain(integer) NO DEPENDS ON EXTENSION tablefunc
+odep.function.twice	AlterObjectDepends	skip		ALTER FUNCTION fn.f_plain(integer) DEPENDS ON EXTENSION tablefunc	ALTER FUNCTION fn.f_plain(integer) DEPENDS ON EXTENSION tablefunc
+odep.function.no_args	AlterObjectDepends	success			ALTER FUNCTION fn.f_plain DEPENDS ON EXTENSION tablefunc
+odep.function.not_function	AlterObjectDepends	%s is not a function			ALTER FUNCTION fn.p_plain(integer) DEPENDS ON EXTENSION tablefunc
+odep.function.no_args_missing	AlterObjectDepends	could not find a function named "%s"			ALTER FUNCTION fn.f_ssc_missing DEPENDS ON EXTENSION tablefunc
+odep.function.not_unique	AlterObjectDepends	function name "%s" is not unique		CREATE FUNCTION fn.f_ssc_overloaded(integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'; CREATE FUNCTION fn.f_ssc_overloaded(text) RETURNS integer LANGUAGE sql AS 'SELECT 1'	ALTER FUNCTION fn.f_ssc_overloaded DEPENDS ON EXTENSION tablefunc
+odep.function.too_many_args	AlterObjectDepends	functions cannot have more than %d arguments			ALTER FUNCTION fn.f_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) DEPENDS ON EXTENSION tablefunc
+odep.function.missing_type	AlterObjectDepends	type "%s" does not exist			ALTER FUNCTION fn.f_plain(ty_ssc_missing) DEPENDS ON EXTENSION tablefunc
+odep.function.pct_type_missing_column	AlterObjectDepends	column "%s" of relation "%s" does not exist			ALTER FUNCTION fn.f_plain(rel.t_plain.no_such_column%TYPE) DEPENDS ON EXTENSION tablefunc
+odep.function.pct_type_too_many_dots	AlterObjectDepends	improper %%TYPE reference (too many dotted names): %s			ALTER FUNCTION fn.f_plain(ddl_other_db.rel.t_plain.a.b%TYPE) DEPENDS ON EXTENSION tablefunc
+odep.function.pct_type_missing_relation	AlterObjectDepends	relation "%s.%s" does not exist			ALTER FUNCTION fn.f_plain(rel.t_ssc_missing.a%TYPE) DEPENDS ON EXTENSION tablefunc
+odep.function.pct_type_missing_relation_unqualified	AlterObjectDepends	relation "%s" does not exist			ALTER FUNCTION fn.f_plain(t_ssc_missing.a%TYPE) DEPENDS ON EXTENSION tablefunc
+odep.function.pct_type_cross_database	AlterObjectDepends	cross-database references are not implemented: "%s.%s.%s"			ALTER FUNCTION fn.f_plain(ddl_other_db.rel.t_plain.a%TYPE) DEPENDS ON EXTENSION tablefunc
+odep.function.typmod_expression	AlterObjectDepends	type modifiers must be simple constants or identifiers			ALTER FUNCTION fn.f_plain(numeric(1 + 1)) DEPENDS ON EXTENSION tablefunc
+odep.function.typmod_not_allowed	AlterObjectDepends	type modifier is not allowed for type "%s"			ALTER FUNCTION fn.f_plain(pg_catalog.int4(3)) DEPENDS ON EXTENSION tablefunc
+odep.function.typmod_shell	AlterObjectDepends	type modifier cannot be specified for shell type "%s"			ALTER FUNCTION fn.f_plain(ty.ty_shell(1)) DEPENDS ON EXTENSION tablefunc
+odep.function.cross_database	AlterObjectDepends	cross-database references are not implemented: %s			ALTER FUNCTION ddl_other_db.fn.f_plain(integer) DEPENDS ON EXTENSION tablefunc
+odep.function.too_many_dots	AlterObjectDepends	improper qualified name (too many dotted names): %s			ALTER FUNCTION ddl_other_db.fn.f_plain.x(integer) DEPENDS ON EXTENSION tablefunc
+odep.procedure	AlterObjectDepends	success			ALTER PROCEDURE {fn.p_plain:sig} DEPENDS ON EXTENSION {tablefunc}
+odep.procedure.not_procedure	AlterObjectDepends	%s is not a procedure			ALTER PROCEDURE fn.f_plain(integer) DEPENDS ON EXTENSION tablefunc
+odep.procedure.no_args_missing	AlterObjectDepends	could not find a procedure named "%s"			ALTER PROCEDURE fn.p_ssc_missing DEPENDS ON EXTENSION tablefunc
+odep.procedure.not_unique	AlterObjectDepends	procedure name "%s" is not unique		CREATE PROCEDURE fn.p_ssc_overloaded(integer) LANGUAGE sql AS 'SELECT 1'; CREATE PROCEDURE fn.p_ssc_overloaded(text) LANGUAGE sql AS 'SELECT 1'	ALTER PROCEDURE fn.p_ssc_overloaded DEPENDS ON EXTENSION tablefunc
+odep.procedure.too_many_args	AlterObjectDepends	procedures cannot have more than %d arguments			ALTER PROCEDURE fn.p_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer) DEPENDS ON EXTENSION tablefunc
+odep.routine	AlterObjectDepends	success			ALTER ROUTINE {fn.f_plain:sig} DEPENDS ON EXTENSION {tablefunc}
+odep.routine.not_unique	AlterObjectDepends	routine name "%s" is not unique		CREATE FUNCTION fn.r_ssc_overloaded(integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'; CREATE PROCEDURE fn.r_ssc_overloaded(text) LANGUAGE sql AS 'SELECT 1'	ALTER ROUTINE fn.r_ssc_overloaded DEPENDS ON EXTENSION tablefunc
+odep.trigger	AlterObjectDepends	success			ALTER TRIGGER {rel.t_cp_parent.trg_cp_parent} ON {rel.t_cp_parent} DEPENDS ON EXTENSION {tablefunc}
+odep.trigger.no	AlterObjectDepends	success	13+	ALTER TRIGGER trg_cp_parent ON rel.t_cp_parent DEPENDS ON EXTENSION tablefunc	ALTER TRIGGER trg_cp_parent ON rel.t_cp_parent NO DEPENDS ON EXTENSION tablefunc
+odep.trigger.missing	AlterObjectDepends	trigger "%s" for table "%s" does not exist			ALTER TRIGGER trg_ssc_missing ON rel.t_plain DEPENDS ON EXTENSION tablefunc
+odep.trigger.index	AlterObjectDepends	12-15 table_openrv_extended: "%s" is an index | 16+ cannot open relation "%s"			ALTER TRIGGER trg_cp_parent ON rel.i_plain DEPENDS ON EXTENSION tablefunc
+odep.trigger.composite	AlterObjectDepends	12-15 table_openrv_extended: "%s" is a composite type | 16+ cannot open relation "%s"			ALTER TRIGGER trg_cp_parent ON ty.ty_comp DEPENDS ON EXTENSION tablefunc
+odep.trigger.cross_database	AlterObjectDepends	cross-database references are not implemented: "%s.%s.%s"			ALTER TRIGGER trg_cp_parent ON ddl_other_db.rel.t_cp_parent DEPENDS ON EXTENSION tablefunc
+odep.matview	AlterObjectDepends	success			ALTER MATERIALIZED VIEW {rel.mv_plain} DEPENDS ON EXTENSION {tablefunc}
+odep.matview.not_matview	AlterObjectDepends	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.v_plain DEPENDS ON EXTENSION tablefunc
+odep.index	AlterObjectDepends	success			ALTER INDEX {rel.i_plain} DEPENDS ON EXTENSION {tablefunc}
+odep.index.no	AlterObjectDepends	success	13+	ALTER INDEX rel.i_plain DEPENDS ON EXTENSION tablefunc	ALTER INDEX rel.i_plain NO DEPENDS ON EXTENSION tablefunc
+odep.index.not_index	AlterObjectDepends	"%s" is not an index			ALTER INDEX rel.t_plain DEPENDS ON EXTENSION tablefunc
+odep.index.cross_database	AlterObjectDepends	cross-database references are not implemented: "%s.%s.%s"			ALTER INDEX ddl_other_db.rel.i_plain DEPENDS ON EXTENSION tablefunc
+odep.extension.missing	AlterObjectDepends	extension "%s" does not exist			ALTER FUNCTION fn.f_plain(integer) DEPENDS ON EXTENSION ext_ssc_missing

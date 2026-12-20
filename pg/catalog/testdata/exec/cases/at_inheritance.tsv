@@ -1,0 +1,277 @@
+# ALTER TABLE's inheritance, typed table, trigger, rule and row security
+# operations: INHERIT and NO INHERIT, OF and NOT OF, ENABLE and DISABLE
+# TRIGGER and RULE in each of their forms, ENABLE and DISABLE ROW LEVEL
+# SECURITY, FORCE and NO FORCE ROW LEVEL SECURITY. A success template each,
+# which the generator mutates (design §5.3), a case for each precondition a
+# mutation does not reach, and the refusal of each keyword that does not
+# admit the subcommand.
+# columns: id, op, intent, releases, setup, statement
+at.inherit	AlterTable TABLE AT_AddInherit	success			ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} INHERIT {rel.t_inh_parent}
+at.inherit.second_parent	AlterTable TABLE AT_AddInherit	success		CREATE TABLE rel.t_second_parent (a integer, b text)	ALTER TABLE rel.t_inh_child INHERIT rel.t_second_parent
+at.inherit.extra_column	AlterTable TABLE AT_AddInherit	success		CREATE TABLE rel.t_wide (a integer, b text, c integer)	ALTER TABLE rel.t_wide INHERIT rel.t_inh_parent
+at.inherit.column_order	AlterTable TABLE AT_AddInherit	success		CREATE TABLE rel.t_reordered (b text, a integer)	ALTER TABLE rel.t_reordered INHERIT rel.t_inh_parent
+at.inherit.dropped_parent_column	AlterTable TABLE AT_AddInherit	success		CREATE TABLE rel.t_dropped_parent (a integer, c integer, b text); ALTER TABLE rel.t_dropped_parent DROP COLUMN c	ALTER TABLE rel.t_plain INHERIT rel.t_dropped_parent
+at.inherit.not_null	AlterTable TABLE AT_AddInherit	success		CREATE TABLE rel.t_nn_parent (a integer NOT NULL, b text); ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL	ALTER TABLE rel.t_plain INHERIT rel.t_nn_parent
+at.inherit.not_null_no_inherit	AlterTable TABLE AT_AddInherit	success	18+	CREATE TABLE rel.t_nn_parent (a integer NOT NULL NO INHERIT, b text)	ALTER TABLE rel.t_plain INHERIT rel.t_nn_parent
+at.inherit.check	AlterTable TABLE AT_AddInherit	success		CREATE TABLE rel.t_inh_check_parent (a integer CONSTRAINT ck_a CHECK (a > 0), b text); ALTER TABLE rel.t_plain ADD CONSTRAINT ck_a CHECK (a > 0)	ALTER TABLE rel.t_plain INHERIT rel.t_inh_check_parent
+at.inherit.check_no_inherit_parent	AlterTable TABLE AT_AddInherit	success		CREATE TABLE rel.t_inh_check_parent (a integer CONSTRAINT ck_a CHECK (a > 0) NO INHERIT, b text)	ALTER TABLE rel.t_plain INHERIT rel.t_inh_check_parent
+at.inherit.check_not_valid_parent	AlterTable TABLE AT_AddInherit	success		CREATE TABLE rel.t_inh_check_parent (a integer, b text); ALTER TABLE rel.t_inh_check_parent ADD CONSTRAINT ck_a CHECK (a > 0) NOT VALID; ALTER TABLE rel.t_plain ADD CONSTRAINT ck_a CHECK (a > 0) NOT VALID	ALTER TABLE rel.t_plain INHERIT rel.t_inh_check_parent
+at.inherit.generated	AlterTable TABLE AT_AddInherit	success		CREATE TABLE rel.t_gen_parent (a integer, b text GENERATED ALWAYS AS ('x') STORED); CREATE TABLE rel.t_gen_child (a integer, b text GENERATED ALWAYS AS ('x') STORED)	ALTER TABLE rel.t_gen_child INHERIT rel.t_gen_parent
+at.inherit.generated_other_expression	AlterTable TABLE AT_AddInherit	12-15 column "%s" in child table has a conflicting generation expression | 16+ success		CREATE TABLE rel.t_gen_parent (a integer, b text GENERATED ALWAYS AS ('x') STORED); CREATE TABLE rel.t_gen_child (a integer, b text GENERATED ALWAYS AS ('y') STORED)	ALTER TABLE rel.t_gen_child INHERIT rel.t_gen_parent
+at.inherit.generated_child_only	AlterTable TABLE AT_AddInherit	12-15 success | 16+ column "%s" in child table must not be a generated column		CREATE TABLE rel.t_gen_child (a integer, b text GENERATED ALWAYS AS ('x') STORED)	ALTER TABLE rel.t_gen_child INHERIT rel.t_inh_parent
+at.inherit.generated_parent_only	AlterTable TABLE AT_AddInherit	column "%s" in child table must be a generated column		CREATE TABLE rel.t_gen_parent (a integer, b text GENERATED ALWAYS AS ('x') STORED)	ALTER TABLE rel.t_plain INHERIT rel.t_gen_parent
+at.inherit.generated_kind	AlterTable TABLE AT_AddInherit	column "%s" inherits from generated column of different kind	18+	CREATE TABLE rel.t_gen_parent (a integer, b text GENERATED ALWAYS AS ('x') STORED); CREATE TABLE rel.t_gen_child (a integer, b text GENERATED ALWAYS AS ('x') VIRTUAL)	ALTER TABLE rel.t_gen_child INHERIT rel.t_gen_parent
+at.inherit.temp	AlterTable TABLE AT_AddInherit	success		CREATE TEMP TABLE t_temp_parent (a integer, b text); CREATE TEMP TABLE t_temp_child (a integer, b text)	ALTER TABLE pg_temp.t_temp_child INHERIT pg_temp.t_temp_parent
+at.inherit.temp_child	AlterTable TABLE AT_AddInherit	success		CREATE TEMP TABLE t_temp_child (a integer, b text)	ALTER TABLE pg_temp.t_temp_child INHERIT rel.t_inh_parent
+at.inherit.temp_parent	AlterTable TABLE AT_AddInherit	cannot inherit from temporary relation "%s"		CREATE TEMP TABLE t_temp_parent (a integer, b text)	ALTER TABLE rel.t_plain INHERIT pg_temp.t_temp_parent
+at.inherit.typed	AlterTable TABLE AT_AddInherit	cannot change inheritance of typed table			ALTER TABLE rel.t_typed INHERIT rel.t_inh_parent
+at.inherit.partition	AlterTable TABLE AT_AddInherit	ATPrepAddInherit: cannot change inheritance of a partition			ALTER TABLE rel.t_partition INHERIT rel.t_inh_parent
+at.inherit.partitioned	AlterTable TABLE AT_AddInherit	cannot change inheritance of partitioned table			ALTER TABLE rel.t_partitioned INHERIT rel.t_inh_parent
+at.inherit.partitioned_parent	AlterTable TABLE AT_AddInherit	cannot inherit from partitioned table "%s"			ALTER TABLE rel.t_plain INHERIT rel.t_partitioned
+at.inherit.partition_parent	AlterTable TABLE AT_AddInherit	cannot inherit from a partition			ALTER TABLE rel.t_plain INHERIT rel.t_partition
+at.inherit.self	AlterTable TABLE AT_AddInherit	circular inheritance not allowed			ALTER TABLE rel.t_plain INHERIT rel.t_plain
+at.inherit.circular	AlterTable TABLE AT_AddInherit	circular inheritance not allowed			ALTER TABLE rel.t_inh_parent INHERIT rel.t_inh_child
+at.inherit.circular_grandchild	AlterTable TABLE AT_AddInherit	circular inheritance not allowed		CREATE TABLE rel.t_grandchild () INHERITS (rel.t_inh_child)	ALTER TABLE rel.t_inh_parent INHERIT rel.t_grandchild
+at.inherit.twice	AlterTable TABLE AT_AddInherit	relation "%s" would be inherited from more than once			ALTER TABLE rel.t_inh_child INHERIT rel.t_inh_parent
+at.inherit.transition_trigger	AlterTable TABLE AT_AddInherit	trigger "%s" prevents table "%s" from becoming an inheritance child		CREATE TRIGGER trg_transition AFTER INSERT ON rel.t_plain REFERENCING NEW TABLE AS new_rows FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE rel.t_plain INHERIT rel.t_inh_parent
+at.inherit.statement_transition_trigger	AlterTable TABLE AT_AddInherit	12 trigger "%s" prevents table "%s" from becoming an inheritance child | 13+ success		CREATE TRIGGER trg_transition AFTER INSERT ON rel.t_plain REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE rel.t_plain INHERIT rel.t_inh_parent
+at.inherit.missing_column	AlterTable TABLE AT_AddInherit	child table is missing column "%s"		CREATE TABLE rel.t_narrow (a integer)	ALTER TABLE rel.t_narrow INHERIT rel.t_inh_parent
+at.inherit.different_type	AlterTable TABLE AT_AddInherit	child table "%s" has different type for column "%s"		CREATE TABLE rel.t_other_type (a bigint, b text)	ALTER TABLE rel.t_other_type INHERIT rel.t_inh_parent
+at.inherit.different_typmod	AlterTable TABLE AT_AddInherit	child table "%s" has different type for column "%s"		CREATE TABLE rel.t_typmod_parent (a integer, b varchar(10)); CREATE TABLE rel.t_typmod_child (a integer, b varchar(20))	ALTER TABLE rel.t_typmod_child INHERIT rel.t_typmod_parent
+at.inherit.different_collation	AlterTable TABLE AT_AddInherit	child table "%s" has different collation for column "%s"		CREATE TABLE rel.t_other_collation (a integer, b text COLLATE "C")	ALTER TABLE rel.t_other_collation INHERIT rel.t_inh_parent
+at.inherit.not_null_missing	AlterTable TABLE AT_AddInherit	12-17 column "%s" in child table must be marked NOT NULL | 18+ MergeAttributesIntoExisting: column "%s" in child table "%s" must be marked NOT NULL		CREATE TABLE rel.t_nn_parent (a integer NOT NULL, b text)	ALTER TABLE rel.t_plain INHERIT rel.t_nn_parent
+at.inherit.not_null_primary_key_child	AlterTable TABLE AT_AddInherit	success		CREATE TABLE rel.t_nn_parent (a integer NOT NULL, b text); ALTER TABLE rel.t_plain ADD PRIMARY KEY (a)	ALTER TABLE rel.t_plain INHERIT rel.t_nn_parent
+at.inherit.not_null_no_inherit_child	AlterTable TABLE AT_AddInherit	constraint "%s" conflicts with non-inherited constraint on child table "%s"	18+	CREATE TABLE rel.t_nn_parent (a integer NOT NULL, b text); CREATE TABLE rel.t_nn_child (a integer NOT NULL NO INHERIT, b text)	ALTER TABLE rel.t_nn_child INHERIT rel.t_nn_parent
+at.inherit.not_null_not_valid_child	AlterTable TABLE AT_AddInherit	constraint "%s" conflicts with NOT VALID constraint on child table "%s"	18+	CREATE TABLE rel.t_nn_parent (a integer NOT NULL, b text); ALTER TABLE rel.t_plain ADD CONSTRAINT nn_a NOT NULL a NOT VALID	ALTER TABLE rel.t_plain INHERIT rel.t_nn_parent
+at.inherit.not_null_not_valid_parent	AlterTable TABLE AT_AddInherit	success	18+	CREATE TABLE rel.t_nn_parent (a integer, b text); ALTER TABLE rel.t_nn_parent ADD CONSTRAINT nn_a NOT NULL a NOT VALID; ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL	ALTER TABLE rel.t_plain INHERIT rel.t_nn_parent
+at.inherit.check_missing	AlterTable TABLE AT_AddInherit	child table is missing constraint "%s"		CREATE TABLE rel.t_inh_check_parent (a integer CONSTRAINT ck_a CHECK (a > 0), b text)	ALTER TABLE rel.t_plain INHERIT rel.t_inh_check_parent
+at.inherit.check_different	AlterTable TABLE AT_AddInherit	child table "%s" has different definition for check constraint "%s"		CREATE TABLE rel.t_inh_check_parent (a integer CONSTRAINT ck_a CHECK (a > 0), b text); ALTER TABLE rel.t_plain ADD CONSTRAINT ck_a CHECK (a > 1)	ALTER TABLE rel.t_plain INHERIT rel.t_inh_check_parent
+at.inherit.check_no_inherit_child	AlterTable TABLE AT_AddInherit	constraint "%s" conflicts with non-inherited constraint on child table "%s"		CREATE TABLE rel.t_inh_check_parent (a integer CONSTRAINT ck_a CHECK (a > 0), b text); ALTER TABLE rel.t_plain ADD CONSTRAINT ck_a CHECK (a > 0) NO INHERIT	ALTER TABLE rel.t_plain INHERIT rel.t_inh_check_parent
+at.inherit.check_not_valid_child	AlterTable TABLE AT_AddInherit	constraint "%s" conflicts with NOT VALID constraint on child table "%s"		CREATE TABLE rel.t_inh_check_parent (a integer CONSTRAINT ck_a CHECK (a > 0), b text); ALTER TABLE rel.t_plain ADD CONSTRAINT ck_a CHECK (a > 0) NOT VALID	ALTER TABLE rel.t_plain INHERIT rel.t_inh_check_parent
+at.inherit.check_not_enforced_child	AlterTable TABLE AT_AddInherit	constraint "%s" conflicts with NOT ENFORCED constraint on child table "%s"	18+	CREATE TABLE rel.t_inh_check_parent (a integer CONSTRAINT ck_a CHECK (a > 0), b text); ALTER TABLE rel.t_plain ADD CONSTRAINT ck_a CHECK (a > 0) NOT ENFORCED	ALTER TABLE rel.t_plain INHERIT rel.t_inh_check_parent
+at.inherit.check_not_enforced_parent	AlterTable TABLE AT_AddInherit	success	18+	CREATE TABLE rel.t_inh_check_parent (a integer CONSTRAINT ck_a CHECK (a > 0) NOT ENFORCED, b text); ALTER TABLE rel.t_plain ADD CONSTRAINT ck_a CHECK (a > 0)	ALTER TABLE rel.t_plain INHERIT rel.t_inh_check_parent
+at.inherit.foreign	AlterTable FOREIGN_TABLE AT_AddInherit	success			ALTER FOREIGN TABLE [IF EXISTS] [ONLY] {rel.ft_plain} INHERIT {rel.t_inh_parent}
+at.inherit.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_AddInherit	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain INHERIT rel.t_inh_parent
+at.inherit.view	AlterTable VIEW AT_AddInherit	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain INHERIT rel.t_inh_parent
+at.inherit.view.not_view	AlterTable VIEW AT_AddInherit	"%s" is not a view			ALTER VIEW rel.t_plain INHERIT rel.t_inh_parent
+at.inherit.matview	AlterTable MATVIEW AT_AddInherit	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain INHERIT rel.t_inh_parent
+at.inherit.matview.not_matview	AlterTable MATVIEW AT_AddInherit	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain INHERIT rel.t_inh_parent
+at.inherit.sequence	AlterTable SEQUENCE AT_AddInherit	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain INHERIT rel.t_inh_parent
+at.inherit.sequence.not_sequence	AlterTable SEQUENCE AT_AddInherit	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain INHERIT rel.t_inh_parent
+at.inherit.index	AlterTable INDEX AT_AddInherit	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain INHERIT rel.t_inh_parent
+at.inherit.index.not_index	AlterTable INDEX AT_AddInherit	"%s" is not an index			ALTER INDEX rel.t_plain INHERIT rel.t_inh_parent
+at.no_inherit	AlterTable TABLE AT_DropInherit	success			ALTER TABLE [IF EXISTS] [ONLY] {rel.t_inh_child} NO INHERIT {rel.t_inh_parent}
+at.no_inherit.second_parent	AlterTable TABLE AT_DropInherit	success		CREATE TABLE rel.t_second_parent (a integer, b text); ALTER TABLE rel.t_inh_child INHERIT rel.t_second_parent	ALTER TABLE rel.t_inh_child NO INHERIT rel.t_second_parent
+at.no_inherit.check	AlterTable TABLE AT_DropInherit	success		CREATE TABLE rel.t_inh_check_parent (a integer CONSTRAINT ck_a CHECK (a > 0), b text); CREATE TABLE rel.t_inh_check_child () INHERITS (rel.t_inh_check_parent)	ALTER TABLE rel.t_inh_check_child NO INHERIT rel.t_inh_check_parent
+at.no_inherit.not_null	AlterTable TABLE AT_DropInherit	success		CREATE TABLE rel.t_nn_parent (a integer NOT NULL, b text); CREATE TABLE rel.t_nn_child () INHERITS (rel.t_nn_parent)	ALTER TABLE rel.t_nn_child NO INHERIT rel.t_nn_parent
+at.no_inherit.not_parent	AlterTable TABLE AT_DropInherit	relation "%s" is not a parent of relation "%s"			ALTER TABLE rel.t_plain NO INHERIT rel.t_inh_parent
+at.no_inherit.grandparent	AlterTable TABLE AT_DropInherit	relation "%s" is not a parent of relation "%s"		CREATE TABLE rel.t_grandchild () INHERITS (rel.t_inh_child)	ALTER TABLE rel.t_grandchild NO INHERIT rel.t_inh_parent
+at.no_inherit.partition	AlterTable TABLE AT_DropInherit	ATExecDropInherit: cannot change inheritance of a partition			ALTER TABLE rel.t_partition NO INHERIT rel.t_partitioned
+at.no_inherit.not_partition	AlterTable TABLE AT_DropInherit	RemoveInheritance: relation "%s" is not a partition of relation "%s"			ALTER TABLE rel.t_plain NO INHERIT rel.t_partitioned
+at.no_inherit.foreign	AlterTable FOREIGN_TABLE AT_DropInherit	success		ALTER FOREIGN TABLE rel.ft_plain INHERIT rel.t_inh_parent	ALTER FOREIGN TABLE [IF EXISTS] [ONLY] {rel.ft_plain} NO INHERIT rel.t_inh_parent
+at.no_inherit.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_DropInherit	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_inh_child NO INHERIT rel.t_inh_parent
+at.no_inherit.view	AlterTable VIEW AT_DropInherit	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain NO INHERIT rel.t_inh_parent
+at.no_inherit.view.not_view	AlterTable VIEW AT_DropInherit	"%s" is not a view			ALTER VIEW rel.t_inh_child NO INHERIT rel.t_inh_parent
+at.no_inherit.matview	AlterTable MATVIEW AT_DropInherit	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain NO INHERIT rel.t_inh_parent
+at.no_inherit.matview.not_matview	AlterTable MATVIEW AT_DropInherit	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_inh_child NO INHERIT rel.t_inh_parent
+at.no_inherit.sequence	AlterTable SEQUENCE AT_DropInherit	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain NO INHERIT rel.t_inh_parent
+at.no_inherit.sequence.not_sequence	AlterTable SEQUENCE AT_DropInherit	"%s" is not a sequence			ALTER SEQUENCE rel.t_inh_child NO INHERIT rel.t_inh_parent
+at.no_inherit.index	AlterTable INDEX AT_DropInherit	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain NO INHERIT rel.t_inh_parent
+at.no_inherit.index.not_index	AlterTable INDEX AT_DropInherit	"%s" is not an index			ALTER INDEX rel.t_inh_child NO INHERIT rel.t_inh_parent
+at.of	AlterTable TABLE AT_AddOf	success			ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} OF {ty.ty_comp}
+at.of.retype	AlterTable TABLE AT_AddOf	success			ALTER TABLE rel.t_typed OF ty.ty_comp_other
+at.of.same_type	AlterTable TABLE AT_AddOf	skip			ALTER TABLE rel.t_typed OF ty.ty_comp
+at.of.dropped_column	AlterTable TABLE AT_AddOf	success		CREATE TABLE rel.t_dropped (a integer, c integer, b text); ALTER TABLE rel.t_dropped DROP COLUMN c	ALTER TABLE rel.t_dropped OF ty.ty_comp
+at.of.dropped_attribute	AlterTable TABLE AT_AddOf	success		CREATE TYPE ty.ty_dropped AS (a integer, c integer, b text); ALTER TYPE ty.ty_dropped DROP ATTRIBUTE c	ALTER TABLE rel.t_plain OF ty.ty_dropped
+at.of.not_null	AlterTable TABLE AT_AddOf	success		ALTER TABLE rel.t_plain ALTER COLUMN a SET NOT NULL	ALTER TABLE rel.t_plain OF ty.ty_comp
+at.of.partitioned	AlterTable TABLE AT_AddOf	success		CREATE TABLE rel.t_ab_partitioned (a integer, b text) PARTITION BY LIST (a)	ALTER TABLE rel.t_ab_partitioned OF ty.ty_comp
+at.of.inherited	AlterTable TABLE AT_AddOf	typed tables cannot inherit			ALTER TABLE rel.t_inh_child OF ty.ty_comp
+at.of.partition	AlterTable TABLE AT_AddOf	typed tables cannot inherit		CREATE TABLE rel.t_ab_partitioned (a integer, b text) PARTITION BY LIST (a); CREATE TABLE rel.t_ab_partition PARTITION OF rel.t_ab_partitioned FOR VALUES IN (1)	ALTER TABLE rel.t_ab_partition OF ty.ty_comp
+at.of.parent	AlterTable TABLE AT_AddOf	success			ALTER TABLE rel.t_inh_parent OF ty.ty_comp
+at.of.missing_column	AlterTable TABLE AT_AddOf	table is missing column "%s"		CREATE TABLE rel.t_narrow (a integer)	ALTER TABLE rel.t_narrow OF ty.ty_comp
+at.of.extra_column	AlterTable TABLE AT_AddOf	table has extra column "%s"		CREATE TABLE rel.t_wide (a integer, b text, c integer)	ALTER TABLE rel.t_wide OF ty.ty_comp
+at.of.column_order	AlterTable TABLE AT_AddOf	table has column "%s" where type requires "%s"		CREATE TABLE rel.t_reordered (b text, a integer)	ALTER TABLE rel.t_reordered OF ty.ty_comp
+at.of.different_type	AlterTable TABLE AT_AddOf	table "%s" has different type for column "%s"		CREATE TABLE rel.t_other_type (a bigint, b text)	ALTER TABLE rel.t_other_type OF ty.ty_comp
+at.of.different_typmod	AlterTable TABLE AT_AddOf	table "%s" has different type for column "%s"		CREATE TYPE ty.ty_typmod AS (a integer, b varchar(10)); CREATE TABLE rel.t_typmod (a integer, b varchar(20))	ALTER TABLE rel.t_typmod OF ty.ty_typmod
+at.of.different_collation	AlterTable TABLE AT_AddOf	table "%s" has different type for column "%s"		CREATE TABLE rel.t_other_collation (a integer, b text COLLATE "C")	ALTER TABLE rel.t_other_collation OF ty.ty_comp
+at.of.row_type	AlterTable TABLE AT_AddOf	12-17 type %s is not a composite type | 18+ type %s is the row type of another table			ALTER TABLE rel.t_plain OF rel.t_inh_parent
+at.of.not_composite	AlterTable TABLE AT_AddOf	type %s is not a composite type			ALTER TABLE rel.t_plain OF int4
+at.of.sql_type_name	AlterTable TABLE AT_AddOf	type "%s" does not exist			ALTER TABLE rel.t_plain OF integer
+at.of.domain	AlterTable TABLE AT_AddOf	type %s is not a composite type			ALTER TABLE rel.t_plain OF ty.d_int
+at.of.pseudo	AlterTable TABLE AT_AddOf	type %s is not a composite type			ALTER TABLE rel.t_plain OF anyelement
+at.of.shell	AlterTable TABLE AT_AddOf	type "%s" is only a shell			ALTER TABLE rel.t_plain OF ty.ty_shell
+at.of.missing	AlterTable TABLE AT_AddOf	type "%s" does not exist			ALTER TABLE rel.t_plain OF ty.no_such_type
+at.of.too_many_dots	AlterTable TABLE AT_AddOf	improper qualified name (too many dotted names): %s			ALTER TABLE rel.t_plain OF a.b.c.d
+at.of.foreign	AlterTable FOREIGN_TABLE AT_AddOf	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain OF ty.ty_comp
+at.of.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_AddOf	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain OF ty.ty_comp
+at.of.view	AlterTable VIEW AT_AddOf	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain OF ty.ty_comp
+at.of.view.not_view	AlterTable VIEW AT_AddOf	"%s" is not a view			ALTER VIEW rel.t_plain OF ty.ty_comp
+at.of.matview	AlterTable MATVIEW AT_AddOf	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain OF ty.ty_comp
+at.of.matview.not_matview	AlterTable MATVIEW AT_AddOf	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain OF ty.ty_comp
+at.of.sequence	AlterTable SEQUENCE AT_AddOf	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain OF ty.ty_comp
+at.of.sequence.not_sequence	AlterTable SEQUENCE AT_AddOf	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain OF ty.ty_comp
+at.of.index	AlterTable INDEX AT_AddOf	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain OF ty.ty_comp
+at.of.index.not_index	AlterTable INDEX AT_AddOf	"%s" is not an index			ALTER INDEX rel.t_plain OF ty.ty_comp
+at.not_of	AlterTable TABLE AT_DropOf	success			ALTER TABLE [IF EXISTS] [ONLY] {rel.t_typed} NOT OF
+at.not_of.partitioned	AlterTable TABLE AT_DropOf	success		CREATE TABLE rel.t_typed_partitioned OF ty.ty_comp PARTITION BY LIST (a)	ALTER TABLE rel.t_typed_partitioned NOT OF
+at.not_of.not_typed	AlterTable TABLE AT_DropOf	"%s" is not a typed table			ALTER TABLE rel.t_plain NOT OF
+at.not_of.foreign	AlterTable FOREIGN_TABLE AT_DropOf	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain NOT OF
+at.not_of.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_DropOf	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_typed NOT OF
+at.not_of.view	AlterTable VIEW AT_DropOf	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain NOT OF
+at.not_of.view.not_view	AlterTable VIEW AT_DropOf	"%s" is not a view			ALTER VIEW rel.t_typed NOT OF
+at.not_of.matview	AlterTable MATVIEW AT_DropOf	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain NOT OF
+at.not_of.matview.not_matview	AlterTable MATVIEW AT_DropOf	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_typed NOT OF
+at.not_of.sequence	AlterTable SEQUENCE AT_DropOf	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain NOT OF
+at.not_of.sequence.not_sequence	AlterTable SEQUENCE AT_DropOf	"%s" is not a sequence			ALTER SEQUENCE rel.t_typed NOT OF
+at.not_of.index	AlterTable INDEX AT_DropOf	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain NOT OF
+at.not_of.index.not_index	AlterTable INDEX AT_DropOf	"%s" is not an index			ALTER INDEX rel.t_typed NOT OF
+at.enable_trigger	AlterTable TABLE AT_EnableTrig	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger(); ALTER TABLE rel.t_plain DISABLE TRIGGER trg_a	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} ENABLE TRIGGER trg_a
+at.enable_trigger.foreign	AlterTable FOREIGN_TABLE AT_EnableTrig	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.ft_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger(); ALTER FOREIGN TABLE rel.ft_plain DISABLE TRIGGER trg_a	ALTER FOREIGN TABLE [IF EXISTS] [ONLY] {rel.ft_plain} ENABLE TRIGGER trg_a
+at.enable_trigger.missing	AlterTable TABLE AT_EnableTrig	trigger "%s" for table "%s" does not exist			ALTER TABLE rel.t_plain ENABLE TRIGGER no_such_trigger
+at.enable_always_trigger	AlterTable TABLE AT_EnableAlwaysTrig	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} ENABLE ALWAYS TRIGGER trg_a
+at.enable_always_trigger.foreign	AlterTable FOREIGN_TABLE AT_EnableAlwaysTrig	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.ft_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER FOREIGN TABLE [IF EXISTS] [ONLY] {rel.ft_plain} ENABLE ALWAYS TRIGGER trg_a
+at.enable_always_trigger.missing	AlterTable TABLE AT_EnableAlwaysTrig	trigger "%s" for table "%s" does not exist			ALTER TABLE rel.t_plain ENABLE ALWAYS TRIGGER no_such_trigger
+at.enable_replica_trigger	AlterTable TABLE AT_EnableReplicaTrig	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} ENABLE REPLICA TRIGGER trg_a
+at.enable_replica_trigger.foreign	AlterTable FOREIGN_TABLE AT_EnableReplicaTrig	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.ft_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER FOREIGN TABLE [IF EXISTS] [ONLY] {rel.ft_plain} ENABLE REPLICA TRIGGER trg_a
+at.enable_replica_trigger.missing	AlterTable TABLE AT_EnableReplicaTrig	trigger "%s" for table "%s" does not exist			ALTER TABLE rel.t_plain ENABLE REPLICA TRIGGER no_such_trigger
+at.enable_trigger_all	AlterTable TABLE AT_EnableTrigAll	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger(); ALTER TABLE rel.t_plain DISABLE TRIGGER trg_a	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} ENABLE TRIGGER ALL
+at.enable_trigger_all.foreign	AlterTable FOREIGN_TABLE AT_EnableTrigAll	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.ft_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger(); ALTER FOREIGN TABLE rel.ft_plain DISABLE TRIGGER trg_a	ALTER FOREIGN TABLE [IF EXISTS] [ONLY] {rel.ft_plain} ENABLE TRIGGER ALL
+at.enable_trigger_user	AlterTable TABLE AT_EnableTrigUser	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger(); ALTER TABLE rel.t_plain DISABLE TRIGGER trg_a	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} ENABLE TRIGGER USER
+at.enable_trigger_user.foreign	AlterTable FOREIGN_TABLE AT_EnableTrigUser	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.ft_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger(); ALTER FOREIGN TABLE rel.ft_plain DISABLE TRIGGER trg_a	ALTER FOREIGN TABLE [IF EXISTS] [ONLY] {rel.ft_plain} ENABLE TRIGGER USER
+at.disable_trigger	AlterTable TABLE AT_DisableTrig	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} DISABLE TRIGGER trg_a
+at.disable_trigger.foreign	AlterTable FOREIGN_TABLE AT_DisableTrig	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.ft_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER FOREIGN TABLE [IF EXISTS] [ONLY] {rel.ft_plain} DISABLE TRIGGER trg_a
+at.disable_trigger.missing	AlterTable TABLE AT_DisableTrig	trigger "%s" for table "%s" does not exist			ALTER TABLE rel.t_plain DISABLE TRIGGER no_such_trigger
+at.disable_trigger_all	AlterTable TABLE AT_DisableTrigAll	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} DISABLE TRIGGER ALL
+at.disable_trigger_all.foreign	AlterTable FOREIGN_TABLE AT_DisableTrigAll	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.ft_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER FOREIGN TABLE [IF EXISTS] [ONLY] {rel.ft_plain} DISABLE TRIGGER ALL
+at.disable_trigger_user	AlterTable TABLE AT_DisableTrigUser	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} DISABLE TRIGGER USER
+at.disable_trigger_user.foreign	AlterTable FOREIGN_TABLE AT_DisableTrigUser	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.ft_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER FOREIGN TABLE [IF EXISTS] [ONLY] {rel.ft_plain} DISABLE TRIGGER USER
+at.enable_trigger.enabled	AlterTable TABLE AT_EnableTrig	skip		CREATE TRIGGER trg_a BEFORE INSERT ON rel.t_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE rel.t_plain ENABLE TRIGGER trg_a
+at.disable_trigger_all.none	AlterTable TABLE AT_DisableTrigAll	skip			ALTER TABLE rel.t_plain DISABLE TRIGGER ALL
+at.disable_trigger_all.internal	AlterTable TABLE AT_DisableTrigAll	success		ALTER TABLE rel.t_plain ADD CONSTRAINT u_a UNIQUE (a) DEFERRABLE	ALTER TABLE rel.t_plain DISABLE TRIGGER ALL
+at.disable_trigger_user.internal	AlterTable TABLE AT_DisableTrigUser	skip		ALTER TABLE rel.t_plain ADD CONSTRAINT u_a UNIQUE (a) DEFERRABLE	ALTER TABLE rel.t_plain DISABLE TRIGGER USER
+at.enable_trigger_all.internal	AlterTable TABLE AT_EnableTrigAll	success		ALTER TABLE rel.t_plain ADD CONSTRAINT u_a UNIQUE (a) DEFERRABLE; ALTER TABLE rel.t_plain DISABLE TRIGGER ALL	ALTER TABLE rel.t_plain ENABLE TRIGGER ALL
+at.disable_trigger.partitioned	AlterTable TABLE AT_DisableTrig	success		CREATE TRIGGER trg_a AFTER INSERT ON rel.t_partitioned FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE rel.t_partitioned DISABLE TRIGGER trg_a
+at.disable_trigger.partitioned_only	AlterTable TABLE AT_DisableTrig	success		CREATE TRIGGER trg_a AFTER INSERT ON rel.t_partitioned FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE ONLY rel.t_partitioned DISABLE TRIGGER trg_a
+at.disable_trigger.partition	AlterTable TABLE AT_DisableTrig	success		CREATE TRIGGER trg_a AFTER INSERT ON rel.t_partitioned FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE rel.t_partition DISABLE TRIGGER trg_a
+at.disable_trigger_all.partitioned	AlterTable TABLE AT_DisableTrigAll	success		CREATE TRIGGER trg_a AFTER INSERT ON rel.t_partitioned FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE rel.t_partitioned DISABLE TRIGGER ALL
+at.disable_trigger.partitioned_statement	AlterTable TABLE AT_DisableTrig	success		CREATE TRIGGER trg_a AFTER INSERT ON rel.t_partitioned FOR EACH STATEMENT EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE rel.t_partitioned DISABLE TRIGGER trg_a
+at.disable_trigger.inheritance_parent	AlterTable TABLE AT_DisableTrig	success		CREATE TRIGGER trg_a BEFORE INSERT ON rel.t_inh_parent FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE rel.t_inh_parent DISABLE TRIGGER trg_a
+at.disable_trigger.view_by_table	AlterTable TABLE AT_DisableTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"		CREATE TRIGGER trg_a INSTEAD OF INSERT ON rel.v_plain FOR EACH ROW EXECUTE FUNCTION fn.f_trigger()	ALTER TABLE rel.v_plain DISABLE TRIGGER trg_a
+at.enable_trigger.view	AlterTable VIEW AT_EnableTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain ENABLE TRIGGER trg_a
+at.enable_trigger.matview	AlterTable MATVIEW AT_EnableTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain ENABLE TRIGGER trg_a
+at.enable_trigger.sequence	AlterTable SEQUENCE AT_EnableTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain ENABLE TRIGGER trg_a
+at.enable_trigger.index	AlterTable INDEX AT_EnableTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain ENABLE TRIGGER trg_a
+at.enable_always_trigger.view	AlterTable VIEW AT_EnableAlwaysTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain ENABLE ALWAYS TRIGGER trg_a
+at.enable_always_trigger.matview	AlterTable MATVIEW AT_EnableAlwaysTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain ENABLE ALWAYS TRIGGER trg_a
+at.enable_always_trigger.sequence	AlterTable SEQUENCE AT_EnableAlwaysTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain ENABLE ALWAYS TRIGGER trg_a
+at.enable_always_trigger.index	AlterTable INDEX AT_EnableAlwaysTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain ENABLE ALWAYS TRIGGER trg_a
+at.enable_replica_trigger.view	AlterTable VIEW AT_EnableReplicaTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain ENABLE REPLICA TRIGGER trg_a
+at.enable_replica_trigger.matview	AlterTable MATVIEW AT_EnableReplicaTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain ENABLE REPLICA TRIGGER trg_a
+at.enable_replica_trigger.sequence	AlterTable SEQUENCE AT_EnableReplicaTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain ENABLE REPLICA TRIGGER trg_a
+at.enable_replica_trigger.index	AlterTable INDEX AT_EnableReplicaTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain ENABLE REPLICA TRIGGER trg_a
+at.enable_trigger_all.view	AlterTable VIEW AT_EnableTrigAll	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain ENABLE TRIGGER ALL
+at.enable_trigger_all.matview	AlterTable MATVIEW AT_EnableTrigAll	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain ENABLE TRIGGER ALL
+at.enable_trigger_all.sequence	AlterTable SEQUENCE AT_EnableTrigAll	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain ENABLE TRIGGER ALL
+at.enable_trigger_all.index	AlterTable INDEX AT_EnableTrigAll	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain ENABLE TRIGGER ALL
+at.enable_trigger_user.view	AlterTable VIEW AT_EnableTrigUser	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain ENABLE TRIGGER USER
+at.enable_trigger_user.matview	AlterTable MATVIEW AT_EnableTrigUser	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain ENABLE TRIGGER USER
+at.enable_trigger_user.sequence	AlterTable SEQUENCE AT_EnableTrigUser	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain ENABLE TRIGGER USER
+at.enable_trigger_user.index	AlterTable INDEX AT_EnableTrigUser	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain ENABLE TRIGGER USER
+at.disable_trigger.view	AlterTable VIEW AT_DisableTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain DISABLE TRIGGER trg_a
+at.disable_trigger.view.not_view	AlterTable VIEW AT_DisableTrig	"%s" is not a view			ALTER VIEW rel.t_plain DISABLE TRIGGER trg_a
+at.disable_trigger.matview	AlterTable MATVIEW AT_DisableTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain DISABLE TRIGGER trg_a
+at.disable_trigger.matview.not_matview	AlterTable MATVIEW AT_DisableTrig	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain DISABLE TRIGGER trg_a
+at.disable_trigger.sequence	AlterTable SEQUENCE AT_DisableTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain DISABLE TRIGGER trg_a
+at.disable_trigger.sequence.not_sequence	AlterTable SEQUENCE AT_DisableTrig	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain DISABLE TRIGGER trg_a
+at.disable_trigger.index	AlterTable INDEX AT_DisableTrig	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain DISABLE TRIGGER trg_a
+at.disable_trigger.index.not_index	AlterTable INDEX AT_DisableTrig	"%s" is not an index			ALTER INDEX rel.t_plain DISABLE TRIGGER trg_a
+at.disable_trigger_all.view	AlterTable VIEW AT_DisableTrigAll	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain DISABLE TRIGGER ALL
+at.disable_trigger_all.matview	AlterTable MATVIEW AT_DisableTrigAll	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain DISABLE TRIGGER ALL
+at.disable_trigger_all.sequence	AlterTable SEQUENCE AT_DisableTrigAll	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain DISABLE TRIGGER ALL
+at.disable_trigger_all.index	AlterTable INDEX AT_DisableTrigAll	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain DISABLE TRIGGER ALL
+at.disable_trigger_user.view	AlterTable VIEW AT_DisableTrigUser	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain DISABLE TRIGGER USER
+at.disable_trigger_user.matview	AlterTable MATVIEW AT_DisableTrigUser	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain DISABLE TRIGGER USER
+at.disable_trigger_user.sequence	AlterTable SEQUENCE AT_DisableTrigUser	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain DISABLE TRIGGER USER
+at.disable_trigger_user.index	AlterTable INDEX AT_DisableTrigUser	12-14 "%s" is not a table or foreign table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain DISABLE TRIGGER USER
+at.enable_rule	AlterTable TABLE AT_EnableRule	success		CREATE RULE r_a AS ON UPDATE TO rel.t_plain DO INSTEAD NOTHING; ALTER TABLE rel.t_plain DISABLE RULE r_a	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} ENABLE RULE r_a
+at.enable_rule.missing	AlterTable TABLE AT_EnableRule	rule "%s" for relation "%s" does not exist			ALTER TABLE rel.t_plain ENABLE RULE no_such_rule
+at.enable_always_rule	AlterTable TABLE AT_EnableAlwaysRule	success		CREATE RULE r_a AS ON UPDATE TO rel.t_plain DO INSTEAD NOTHING	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} ENABLE ALWAYS RULE r_a
+at.enable_always_rule.missing	AlterTable TABLE AT_EnableAlwaysRule	rule "%s" for relation "%s" does not exist			ALTER TABLE rel.t_plain ENABLE ALWAYS RULE no_such_rule
+at.enable_replica_rule	AlterTable TABLE AT_EnableReplicaRule	success		CREATE RULE r_a AS ON UPDATE TO rel.t_plain DO INSTEAD NOTHING	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} ENABLE REPLICA RULE r_a
+at.enable_replica_rule.missing	AlterTable TABLE AT_EnableReplicaRule	rule "%s" for relation "%s" does not exist			ALTER TABLE rel.t_plain ENABLE REPLICA RULE no_such_rule
+at.disable_rule	AlterTable TABLE AT_DisableRule	success		CREATE RULE r_a AS ON UPDATE TO rel.t_plain DO INSTEAD NOTHING	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} DISABLE RULE r_a
+at.disable_rule.missing	AlterTable TABLE AT_DisableRule	rule "%s" for relation "%s" does not exist			ALTER TABLE rel.t_plain DISABLE RULE no_such_rule
+at.enable_rule.enabled	AlterTable TABLE AT_EnableRule	skip		CREATE RULE r_a AS ON UPDATE TO rel.t_plain DO INSTEAD NOTHING	ALTER TABLE rel.t_plain ENABLE RULE r_a
+at.disable_rule.partitioned	AlterTable TABLE AT_DisableRule	success		CREATE RULE r_a AS ON UPDATE TO rel.t_partitioned DO INSTEAD NOTHING	ALTER TABLE rel.t_partitioned DISABLE RULE r_a
+at.disable_rule.view_by_table	AlterTable TABLE AT_DisableRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"		CREATE RULE r_a AS ON UPDATE TO rel.v_plain DO INSTEAD NOTHING	ALTER TABLE rel.v_plain DISABLE RULE r_a
+at.enable_rule.foreign	AlterTable FOREIGN_TABLE AT_EnableRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain ENABLE RULE r_a
+at.enable_rule.view	AlterTable VIEW AT_EnableRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain ENABLE RULE r_a
+at.enable_rule.matview	AlterTable MATVIEW AT_EnableRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain ENABLE RULE r_a
+at.enable_rule.sequence	AlterTable SEQUENCE AT_EnableRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain ENABLE RULE r_a
+at.enable_rule.index	AlterTable INDEX AT_EnableRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain ENABLE RULE r_a
+at.enable_always_rule.foreign	AlterTable FOREIGN_TABLE AT_EnableAlwaysRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain ENABLE ALWAYS RULE r_a
+at.enable_always_rule.view	AlterTable VIEW AT_EnableAlwaysRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain ENABLE ALWAYS RULE r_a
+at.enable_always_rule.matview	AlterTable MATVIEW AT_EnableAlwaysRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain ENABLE ALWAYS RULE r_a
+at.enable_always_rule.sequence	AlterTable SEQUENCE AT_EnableAlwaysRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain ENABLE ALWAYS RULE r_a
+at.enable_always_rule.index	AlterTable INDEX AT_EnableAlwaysRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain ENABLE ALWAYS RULE r_a
+at.enable_replica_rule.foreign	AlterTable FOREIGN_TABLE AT_EnableReplicaRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain ENABLE REPLICA RULE r_a
+at.enable_replica_rule.view	AlterTable VIEW AT_EnableReplicaRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain ENABLE REPLICA RULE r_a
+at.enable_replica_rule.matview	AlterTable MATVIEW AT_EnableReplicaRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain ENABLE REPLICA RULE r_a
+at.enable_replica_rule.sequence	AlterTable SEQUENCE AT_EnableReplicaRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain ENABLE REPLICA RULE r_a
+at.enable_replica_rule.index	AlterTable INDEX AT_EnableReplicaRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain ENABLE REPLICA RULE r_a
+at.disable_rule.foreign	AlterTable FOREIGN_TABLE AT_DisableRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain DISABLE RULE r_a
+at.disable_rule.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_DisableRule	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain DISABLE RULE r_a
+at.disable_rule.view	AlterTable VIEW AT_DisableRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain DISABLE RULE r_a
+at.disable_rule.view.not_view	AlterTable VIEW AT_DisableRule	"%s" is not a view			ALTER VIEW rel.t_plain DISABLE RULE r_a
+at.disable_rule.matview	AlterTable MATVIEW AT_DisableRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain DISABLE RULE r_a
+at.disable_rule.matview.not_matview	AlterTable MATVIEW AT_DisableRule	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain DISABLE RULE r_a
+at.disable_rule.sequence	AlterTable SEQUENCE AT_DisableRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain DISABLE RULE r_a
+at.disable_rule.sequence.not_sequence	AlterTable SEQUENCE AT_DisableRule	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain DISABLE RULE r_a
+at.disable_rule.index	AlterTable INDEX AT_DisableRule	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain DISABLE RULE r_a
+at.disable_rule.index.not_index	AlterTable INDEX AT_DisableRule	"%s" is not an index			ALTER INDEX rel.t_plain DISABLE RULE r_a
+at.row_security.enable	AlterTable TABLE AT_EnableRowSecurity	success			ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} ENABLE ROW LEVEL SECURITY
+at.row_security.enable.policy	AlterTable TABLE AT_EnableRowSecurity	success		CREATE POLICY p_a ON rel.t_plain USING (a > 0)	ALTER TABLE rel.t_plain ENABLE ROW LEVEL SECURITY
+at.row_security.enable.enabled	AlterTable TABLE AT_EnableRowSecurity	skip		ALTER TABLE rel.t_plain ENABLE ROW LEVEL SECURITY	ALTER TABLE rel.t_plain ENABLE ROW LEVEL SECURITY
+at.row_security.enable.partitioned	AlterTable TABLE AT_EnableRowSecurity	success			ALTER TABLE rel.t_partitioned ENABLE ROW LEVEL SECURITY
+at.row_security.disable	AlterTable TABLE AT_DisableRowSecurity	success		ALTER TABLE rel.t_plain ENABLE ROW LEVEL SECURITY	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} DISABLE ROW LEVEL SECURITY
+at.row_security.disable.disabled	AlterTable TABLE AT_DisableRowSecurity	skip			ALTER TABLE rel.t_plain DISABLE ROW LEVEL SECURITY
+at.row_security.enable.foreign	AlterTable FOREIGN_TABLE AT_EnableRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain ENABLE ROW LEVEL SECURITY
+at.row_security.enable.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_EnableRowSecurity	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain ENABLE ROW LEVEL SECURITY
+at.row_security.enable.view	AlterTable VIEW AT_EnableRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain ENABLE ROW LEVEL SECURITY
+at.row_security.enable.view.not_view	AlterTable VIEW AT_EnableRowSecurity	"%s" is not a view			ALTER VIEW rel.t_plain ENABLE ROW LEVEL SECURITY
+at.row_security.enable.matview	AlterTable MATVIEW AT_EnableRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain ENABLE ROW LEVEL SECURITY
+at.row_security.enable.matview.not_matview	AlterTable MATVIEW AT_EnableRowSecurity	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain ENABLE ROW LEVEL SECURITY
+at.row_security.enable.sequence	AlterTable SEQUENCE AT_EnableRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain ENABLE ROW LEVEL SECURITY
+at.row_security.enable.sequence.not_sequence	AlterTable SEQUENCE AT_EnableRowSecurity	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain ENABLE ROW LEVEL SECURITY
+at.row_security.enable.index	AlterTable INDEX AT_EnableRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain ENABLE ROW LEVEL SECURITY
+at.row_security.enable.index.not_index	AlterTable INDEX AT_EnableRowSecurity	"%s" is not an index			ALTER INDEX rel.t_plain ENABLE ROW LEVEL SECURITY
+at.row_security.disable.foreign	AlterTable FOREIGN_TABLE AT_DisableRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain DISABLE ROW LEVEL SECURITY
+at.row_security.disable.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_DisableRowSecurity	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain DISABLE ROW LEVEL SECURITY
+at.row_security.disable.view	AlterTable VIEW AT_DisableRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain DISABLE ROW LEVEL SECURITY
+at.row_security.disable.view.not_view	AlterTable VIEW AT_DisableRowSecurity	"%s" is not a view			ALTER VIEW rel.t_plain DISABLE ROW LEVEL SECURITY
+at.row_security.disable.matview	AlterTable MATVIEW AT_DisableRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain DISABLE ROW LEVEL SECURITY
+at.row_security.disable.matview.not_matview	AlterTable MATVIEW AT_DisableRowSecurity	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain DISABLE ROW LEVEL SECURITY
+at.row_security.disable.sequence	AlterTable SEQUENCE AT_DisableRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain DISABLE ROW LEVEL SECURITY
+at.row_security.disable.sequence.not_sequence	AlterTable SEQUENCE AT_DisableRowSecurity	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain DISABLE ROW LEVEL SECURITY
+at.row_security.disable.index	AlterTable INDEX AT_DisableRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain DISABLE ROW LEVEL SECURITY
+at.row_security.disable.index.not_index	AlterTable INDEX AT_DisableRowSecurity	"%s" is not an index			ALTER INDEX rel.t_plain DISABLE ROW LEVEL SECURITY
+at.force_row_security.force	AlterTable TABLE AT_ForceRowSecurity	success			ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} FORCE ROW LEVEL SECURITY
+at.force_row_security.force.forced	AlterTable TABLE AT_ForceRowSecurity	skip		ALTER TABLE rel.t_plain FORCE ROW LEVEL SECURITY	ALTER TABLE rel.t_plain FORCE ROW LEVEL SECURITY
+at.force_row_security.force.partitioned	AlterTable TABLE AT_ForceRowSecurity	success			ALTER TABLE rel.t_partitioned FORCE ROW LEVEL SECURITY
+at.force_row_security.no_force	AlterTable TABLE AT_NoForceRowSecurity	success		ALTER TABLE rel.t_plain FORCE ROW LEVEL SECURITY	ALTER TABLE [IF EXISTS] [ONLY] {rel.t_plain} NO FORCE ROW LEVEL SECURITY
+at.force_row_security.no_force.not_forced	AlterTable TABLE AT_NoForceRowSecurity	skip			ALTER TABLE rel.t_plain NO FORCE ROW LEVEL SECURITY
+at.force_row_security.force.foreign	AlterTable FOREIGN_TABLE AT_ForceRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain FORCE ROW LEVEL SECURITY
+at.force_row_security.force.foreign.not_foreign	AlterTable FOREIGN_TABLE AT_ForceRowSecurity	"%s" is not a foreign table			ALTER FOREIGN TABLE rel.t_plain FORCE ROW LEVEL SECURITY
+at.force_row_security.force.view	AlterTable VIEW AT_ForceRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain FORCE ROW LEVEL SECURITY
+at.force_row_security.force.view.not_view	AlterTable VIEW AT_ForceRowSecurity	"%s" is not a view			ALTER VIEW rel.t_plain FORCE ROW LEVEL SECURITY
+at.force_row_security.force.matview	AlterTable MATVIEW AT_ForceRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain FORCE ROW LEVEL SECURITY
+at.force_row_security.force.matview.not_matview	AlterTable MATVIEW AT_ForceRowSecurity	"%s" is not a materialized view			ALTER MATERIALIZED VIEW rel.t_plain FORCE ROW LEVEL SECURITY
+at.force_row_security.force.sequence	AlterTable SEQUENCE AT_ForceRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain FORCE ROW LEVEL SECURITY
+at.force_row_security.force.sequence.not_sequence	AlterTable SEQUENCE AT_ForceRowSecurity	"%s" is not a sequence			ALTER SEQUENCE rel.t_plain FORCE ROW LEVEL SECURITY
+at.force_row_security.force.index	AlterTable INDEX AT_ForceRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain FORCE ROW LEVEL SECURITY
+at.force_row_security.force.index.not_index	AlterTable INDEX AT_ForceRowSecurity	"%s" is not an index			ALTER INDEX rel.t_plain FORCE ROW LEVEL SECURITY
+at.force_row_security.no_force.foreign	AlterTable FOREIGN_TABLE AT_NoForceRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER FOREIGN TABLE rel.ft_plain NO FORCE ROW LEVEL SECURITY
+at.force_row_security.no_force.view	AlterTable VIEW AT_NoForceRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER VIEW rel.v_plain NO FORCE ROW LEVEL SECURITY
+at.force_row_security.no_force.matview	AlterTable MATVIEW AT_NoForceRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER MATERIALIZED VIEW rel.mv_plain NO FORCE ROW LEVEL SECURITY
+at.force_row_security.no_force.sequence	AlterTable SEQUENCE AT_NoForceRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER SEQUENCE rel.seq_plain NO FORCE ROW LEVEL SECURITY
+at.force_row_security.no_force.index	AlterTable INDEX AT_NoForceRowSecurity	12-14 "%s" is not a table | 15+ ALTER action %s cannot be performed on relation "%s"			ALTER INDEX rel.i_plain NO FORCE ROW LEVEL SECURITY

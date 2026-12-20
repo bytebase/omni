@@ -1,0 +1,171 @@
+# Extensions: CREATE EXTENSION, ALTER EXTENSION UPDATE, ALTER EXTENSION ADD
+# and DROP of each kind of member, and ALTER EXTENSION SET SCHEMA. The
+# fixture's extensions are in 70-extensions.sql: tablefunc (the
+# representative, which no case alters), hstore at 1.4 (UPDATE), fuzzystrmatch
+# (SET SCHEMA) and seg (ADD and DROP), all in ext. A case that needs another
+# contrib extension creates it; one that needs an object of a kind the
+# fixture has none of makes it in its setup.
+# columns: id, op, intent, releases, setup, statement
+cext.create	CreateExtension	success			CREATE EXTENSION [IF NOT EXISTS] {new.extension:pg_trgm} SCHEMA {ext} [CASCADE]
+cext.create.with_version	CreateExtension	success			CREATE EXTENSION pg_trgm WITH SCHEMA ext VERSION '1.3'
+cext.create.update_path	CreateExtension	success			CREATE EXTENSION pg_trgm SCHEMA ext VERSION '1.4'
+cext.create.default_schema	CreateExtension	success			CREATE EXTENSION pg_trgm
+cext.create.cascade	CreateExtension	success			CREATE EXTENSION earthdistance SCHEMA ext CASCADE
+cext.create.exists	CreateExtension	extension "%s" already exists			CREATE EXTENSION hstore SCHEMA ext
+cext.create.if_not_exists_exists	CreateExtension	skip			CREATE EXTENSION IF NOT EXISTS hstore SCHEMA ext
+cext.create.not_available	CreateExtension	12-14 could not open extension control file "%s": %m | 15+ extension "%s" is not available			CREATE EXTENSION no_such_extension
+cext.create.name_double_dash	CreateExtension	check_valid_extension_name: invalid extension name: "%s"			CREATE EXTENSION "pg--trgm"
+cext.create.name_leading_dash	CreateExtension	check_valid_extension_name: invalid extension name: "%s"			CREATE EXTENSION "-pg_trgm"
+cext.create.name_trailing_dash	CreateExtension	check_valid_extension_name: invalid extension name: "%s"			CREATE EXTENSION "pg_trgm-"
+cext.create.name_separator	CreateExtension	check_valid_extension_name: invalid extension name: "%s"			CREATE EXTENSION "../pg_trgm"
+cext.create.version_empty	CreateExtension	check_valid_version_name: invalid extension version name: "%s"			CREATE EXTENSION pg_trgm SCHEMA ext VERSION ''
+cext.create.version_double_dash	CreateExtension	check_valid_version_name: invalid extension version name: "%s"			CREATE EXTENSION pg_trgm SCHEMA ext VERSION '1--3'
+cext.create.version_dash	CreateExtension	check_valid_version_name: invalid extension version name: "%s"			CREATE EXTENSION pg_trgm SCHEMA ext VERSION '-1.3'
+cext.create.version_separator	CreateExtension	check_valid_version_name: invalid extension version name: "%s"			CREATE EXTENSION pg_trgm SCHEMA ext VERSION '../1.3'
+cext.create.version_missing	CreateExtension	extension "%s" has no installation script nor update path for version "%s"			CREATE EXTENSION pg_trgm SCHEMA ext VERSION '9.9'
+cext.create.missing_schema	CreateExtension	schema "%s" does not exist			CREATE EXTENSION pg_trgm SCHEMA no_such_schema
+cext.create.no_schema	CreateExtension	CreateExtensionInternal: no schema has been selected to create in		SET search_path = no_such_schema	CREATE EXTENSION pg_trgm
+cext.create.required_missing	CreateExtension	required extension "%s" is not installed			CREATE EXTENSION earthdistance SCHEMA ext
+cext.create.fixed_schema	CreateExtension	extension "%s" must be installed in schema "%s"			CREATE EXTENSION plperl SCHEMA ext
+cext.create.conflicting_schema	CreateExtension	conflicting or redundant options			CREATE EXTENSION pg_trgm SCHEMA ext SCHEMA ext_dest
+cext.create.conflicting_version	CreateExtension	conflicting or redundant options			CREATE EXTENSION pg_trgm VERSION '1.3' VERSION '1.4'
+cext.create.conflicting_cascade	CreateExtension	conflicting or redundant options			CREATE EXTENSION pg_trgm CASCADE CASCADE
+cext.create.from_same	CreateExtension	12 FROM version must be different from installation target version "%s" | 13+ CREATE EXTENSION ... FROM is no longer supported			CREATE EXTENSION pg_trgm SCHEMA ext VERSION '1.3' FROM '1.3'
+cext.create.from_no_path	CreateExtension	12 extension "%s" has no update path from version "%s" to version "%s" | 13+ CREATE EXTENSION ... FROM is no longer supported			CREATE EXTENSION pg_trgm SCHEMA ext VERSION '1.4' FROM '0.9'
+cext.create.conflicting_from	CreateExtension	12 conflicting or redundant options | 13+ CREATE EXTENSION ... FROM is no longer supported			CREATE EXTENSION pg_trgm FROM '1.0' FROM '1.1'
+cext.create.substitution_quote_unpackaged	CreateExtension	invalid character in extension "%s" schema: must not contain any of "%s"	12	CREATE SCHEMA "ext$xml"	CREATE EXTENSION xml2 SCHEMA "ext$xml" VERSION '1.0' FROM unpackaged
+cext.create.nested	CreateExtension	nested CREATE EXTENSION is not supported		CREATE FUNCTION ext.f_ext_nested_create() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN CREATE EXTENSION isn SCHEMA ext; END $$; CREATE EVENT TRIGGER evt_ext_nested_create ON ddl_command_end WHEN TAG IN ('CREATE FUNCTION') EXECUTE FUNCTION ext.f_ext_nested_create()	CREATE EXTENSION pg_trgm SCHEMA ext
+cext.create.search_path_user	CreateExtension	12-13 LookupFuncName: function %s does not exist | 14+ unacceptable extension schema name "%s"		CREATE SCHEMA "$user"	CREATE EXTENSION pg_trgm SCHEMA "$user"
+cext.create.substitution_quote	CreateExtension	check_substitution_name: invalid character in extension "%s" schema: must not contain any of "%s"	16+	CREATE SCHEMA "ext$cube"; CREATE EXTENSION cube SCHEMA "ext$cube"	CREATE EXTENSION earthdistance SCHEMA ext
+cext.create.substitution_comment	CreateExtension	check_substitution_name: invalid string in extension "%s" schema: must not contain newline, carriage return, "--", "/*", or "*/"	16+	CREATE SCHEMA "ext--cube"; CREATE EXTENSION cube SCHEMA "ext--cube"	CREATE EXTENSION earthdistance SCHEMA ext
+cext.create.substitution_token	CreateExtension	check_substitution_name: invalid string in extension "%s" schema: must not contain "@extowner@", "@extschema", or "MODULE_PATHNAME"	16+	CREATE SCHEMA "ext@extschema"; CREATE EXTENSION cube SCHEMA "ext@extschema"	CREATE EXTENSION earthdistance SCHEMA ext
+cext.create.control_path_relative	CreateExtension	component in parameter "%s" is not an absolute path	18+	SET extension_control_path = 'relative/path'	CREATE EXTENSION pg_trgm SCHEMA ext
+cext.create.control_path_elsewhere	CreateExtension	extension "%s" is not available	18+	SET extension_control_path = '/nonexistent'	CREATE EXTENSION pg_trgm SCHEMA ext
+aext.update	AlterExtension	success			ALTER EXTENSION {hstore} UPDATE TO '1.5'
+aext.update.default	AlterExtension	success			ALTER EXTENSION {hstore} UPDATE
+aext.update.current	AlterExtension	skip			ALTER EXTENSION hstore UPDATE TO '1.4'
+aext.update.no_path	AlterExtension	extension "%s" has no update path from version "%s" to version "%s"			ALTER EXTENSION hstore UPDATE TO '9.9'
+aext.update.downgrade	AlterExtension	extension "%s" has no update path from version "%s" to version "%s"			ALTER EXTENSION hstore UPDATE TO '1.3'
+aext.update.version_empty	AlterExtension	check_valid_version_name: invalid extension version name: "%s"			ALTER EXTENSION hstore UPDATE TO ''
+aext.update.version_double_dash	AlterExtension	check_valid_version_name: invalid extension version name: "%s"			ALTER EXTENSION hstore UPDATE TO '1--5'
+aext.update.version_dash	AlterExtension	check_valid_version_name: invalid extension version name: "%s"			ALTER EXTENSION hstore UPDATE TO '1.5-'
+aext.update.version_separator	AlterExtension	check_valid_version_name: invalid extension version name: "%s"			ALTER EXTENSION hstore UPDATE TO '../1.5'
+aext.update.conflicting	AlterExtension	conflicting or redundant options			ALTER EXTENSION hstore UPDATE TO '1.5' TO '1.6'
+aext.update.nested	AlterExtension	nested ALTER EXTENSION is not supported		CREATE FUNCTION ext.f_ext_nested_alter() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN ALTER EXTENSION seg UPDATE; END $$; CREATE EVENT TRIGGER evt_ext_nested_alter ON ddl_command_end WHEN TAG IN ('ALTER OPERATOR') EXECUTE FUNCTION ext.f_ext_nested_alter()	ALTER EXTENSION hstore UPDATE TO '1.5'
+sext.set_schema	AlterObjectSchema EXTENSION	success			ALTER EXTENSION {fuzzystrmatch} SET SCHEMA {ext_dest}
+sext.set_schema.same	AlterObjectSchema EXTENSION	skip			ALTER EXTENSION fuzzystrmatch SET SCHEMA ext
+sext.set_schema.not_relocatable	AlterObjectSchema EXTENSION	AlterExtensionNamespace: extension "%s" does not support SET SCHEMA			ALTER EXTENSION plpgsql SET SCHEMA ext
+sext.set_schema.member_elsewhere	AlterObjectSchema EXTENSION	AlterExtensionNamespace: extension "%s" does not support SET SCHEMA		CREATE TABLE ext_dest.t_ext_member_elsewhere (a integer); ALTER EXTENSION fuzzystrmatch ADD TABLE ext_dest.t_ext_member_elsewhere	ALTER EXTENSION fuzzystrmatch SET SCHEMA ext_dest
+sext.set_schema.member_schema	AlterObjectSchema EXTENSION	cannot move extension "%s" into schema "%s" because the extension contains the schema		CREATE SCHEMA ext_member_schema; ALTER EXTENSION fuzzystrmatch ADD SCHEMA ext_member_schema	ALTER EXTENSION fuzzystrmatch SET SCHEMA ext_member_schema
+sext.set_schema.missing_schema	AlterObjectSchema EXTENSION	schema "%s" does not exist			ALTER EXTENSION fuzzystrmatch SET SCHEMA no_such_schema
+sext.set_schema.temp_schema	AlterObjectSchema EXTENSION	cannot move objects into or out of temporary schemas			ALTER EXTENSION fuzzystrmatch SET SCHEMA pg_temp
+sext.set_schema.toast_schema	AlterObjectSchema EXTENSION	cannot move objects into or out of TOAST schema			ALTER EXTENSION fuzzystrmatch SET SCHEMA pg_toast
+sext.set_schema.required	AlterObjectSchema EXTENSION	success		CREATE EXTENSION cube SCHEMA ext; CREATE EXTENSION earthdistance SCHEMA ext	ALTER EXTENSION cube SET SCHEMA ext_dest
+aextc.add_table	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD TABLE {rel.t_plain}
+aextc.add_sequence	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD SEQUENCE {rel.seq_plain}
+aextc.add_view	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD VIEW {rel.v_plain}
+aextc.add_matview	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD MATERIALIZED VIEW {rel.mv_plain}
+aextc.add_foreign_table	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD FOREIGN TABLE {rel.ft_plain}
+aextc.add_type	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD TYPE {ty.e_plain}
+aextc.add_domain	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD DOMAIN {ty.d_int}
+aextc.add_function	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD FUNCTION {fn.f_plain:sig}
+aextc.add_procedure	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD PROCEDURE {fn.p_plain:sig}
+aextc.add_routine	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD ROUTINE {fn.f_plain:sig}
+aextc.add_aggregate	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD AGGREGATE fn.agg_plain(integer)
+aextc.add_schema	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD SCHEMA {ext_dest}
+aextc.add_access_method	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD ACCESS METHOD {tam_heap2}
+aextc.add_fdw	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD FOREIGN DATA WRAPPER {fdw_plain}
+aextc.add_server	AlterExtensionContents	success			ALTER EXTENSION {seg} ADD SERVER {srv_plain}
+aextc.add_operator	AlterExtensionContents	success		CREATE OPERATOR ext.<#> (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq)	ALTER EXTENSION seg ADD OPERATOR ext.<#> (integer, integer)
+aextc.add_operator_class	AlterExtensionContents	success		CREATE OPERATOR CLASS ext.opc_ext_add FOR TYPE integer USING btree AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 btint4cmp(integer, integer)	ALTER EXTENSION seg ADD OPERATOR CLASS ext.opc_ext_add USING btree
+aextc.add_operator_family	AlterExtensionContents	success		CREATE OPERATOR FAMILY ext.opf_ext_add USING btree	ALTER EXTENSION seg ADD OPERATOR FAMILY ext.opf_ext_add USING btree
+aextc.add_cast	AlterExtensionContents	success		CREATE CAST (ty.e_plain AS integer) WITH INOUT	ALTER EXTENSION seg ADD CAST (ty.e_plain AS integer)
+aextc.add_collation	AlterExtensionContents	success		CREATE COLLATION ext.coll_ext_add FROM "C"	ALTER EXTENSION seg ADD COLLATION ext.coll_ext_add
+aextc.add_conversion	AlterExtensionContents	success		CREATE CONVERSION ext.conv_ext_add FOR 'LATIN1' TO 'UTF8' FROM iso8859_1_to_utf8	ALTER EXTENSION seg ADD CONVERSION ext.conv_ext_add
+aextc.add_ts_parser	AlterExtensionContents	success		CREATE TEXT SEARCH PARSER ext.tsp_ext_add (START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)	ALTER EXTENSION seg ADD TEXT SEARCH PARSER ext.tsp_ext_add
+aextc.add_ts_dictionary	AlterExtensionContents	success		CREATE TEXT SEARCH DICTIONARY ext.tsd_ext_add (TEMPLATE = simple)	ALTER EXTENSION seg ADD TEXT SEARCH DICTIONARY ext.tsd_ext_add
+aextc.add_ts_template	AlterExtensionContents	success		CREATE TEXT SEARCH TEMPLATE ext.tst_ext_add (LEXIZE = dsimple_lexize)	ALTER EXTENSION seg ADD TEXT SEARCH TEMPLATE ext.tst_ext_add
+aextc.add_ts_configuration	AlterExtensionContents	success		CREATE TEXT SEARCH CONFIGURATION ext.tsc_ext_add (COPY = simple)	ALTER EXTENSION seg ADD TEXT SEARCH CONFIGURATION ext.tsc_ext_add
+aextc.add_language	AlterExtensionContents	success		CREATE LANGUAGE lang_ext_add HANDLER plpgsql_call_handler	ALTER EXTENSION seg ADD LANGUAGE lang_ext_add
+aextc.add_procedural_language	AlterExtensionContents	success		CREATE LANGUAGE lang_ext_add HANDLER plpgsql_call_handler	ALTER EXTENSION seg ADD PROCEDURAL LANGUAGE lang_ext_add
+aextc.add_event_trigger	AlterExtensionContents	success		CREATE FUNCTION ext.f_ext_evt() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN END $$; CREATE EVENT TRIGGER evt_ext_add ON sql_drop EXECUTE FUNCTION ext.f_ext_evt()	ALTER EXTENSION seg ADD EVENT TRIGGER evt_ext_add
+aextc.add_transform	AlterExtensionContents	success		CREATE TRANSFORM FOR ty.e_plain LANGUAGE sql (FROM SQL WITH FUNCTION brin_minmax_opcinfo(internal))	ALTER EXTENSION seg ADD TRANSFORM FOR ty.e_plain LANGUAGE sql
+aextc.drop_function	AlterExtensionContents	success			ALTER EXTENSION {seg} DROP FUNCTION {ext.seg_size:sig}
+aextc.drop_type	AlterExtensionContents	success			ALTER EXTENSION seg DROP TYPE ext.seg
+aextc.drop_table	AlterExtensionContents	success		ALTER EXTENSION seg ADD TABLE rel.t_plain	ALTER EXTENSION seg DROP TABLE rel.t_plain
+aextc.drop_operator_class	AlterExtensionContents	success			ALTER EXTENSION seg DROP OPERATOR CLASS ext.seg_ops USING btree
+aext.update.search_path_user	AlterExtension	12-13 LookupFuncName: function %s does not exist | 14+ unacceptable extension schema name "%s"		CREATE SCHEMA ext_user; CREATE EXTENSION pg_trgm SCHEMA ext_user VERSION '1.3'; ALTER SCHEMA ext_user RENAME TO "$user"	ALTER EXTENSION pg_trgm UPDATE TO '1.4'
+aext.update.substitution_quote	AlterExtension	check_substitution_name: invalid character in extension "%s" schema: must not contain any of "%s"	16+	CREATE SCHEMA "ext$cube"; CREATE EXTENSION cube SCHEMA ext_dest; CREATE EXTENSION earthdistance SCHEMA ext VERSION '1.1'; ALTER EXTENSION cube SET SCHEMA "ext$cube"	ALTER EXTENSION earthdistance UPDATE TO '1.2'
+aext.update.substitution_comment	AlterExtension	check_substitution_name: invalid string in extension "%s" schema: must not contain newline, carriage return, "--", "/*", or "*/"	16+	CREATE SCHEMA "ext--cube"; CREATE EXTENSION cube SCHEMA ext_dest; CREATE EXTENSION earthdistance SCHEMA ext VERSION '1.1'; ALTER EXTENSION cube SET SCHEMA "ext--cube"	ALTER EXTENSION earthdistance UPDATE TO '1.2'
+aext.update.substitution_token	AlterExtension	check_substitution_name: invalid string in extension "%s" schema: must not contain "@extowner@", "@extschema", or "MODULE_PATHNAME"	16+	CREATE SCHEMA "ext@extschema"; CREATE EXTENSION cube SCHEMA ext_dest; CREATE EXTENSION earthdistance SCHEMA ext VERSION '1.1'; ALTER EXTENSION cube SET SCHEMA "ext@extschema"	ALTER EXTENSION earthdistance UPDATE TO '1.2'
+aext.update.control_path_relative	AlterExtension	component in parameter "%s" is not an absolute path	18+	SET extension_control_path = 'relative/path'	ALTER EXTENSION hstore UPDATE TO '1.5'
+aext.update.control_path_elsewhere	AlterExtension	extension "%s" is not available	18+	SET extension_control_path = '/nonexistent'	ALTER EXTENSION hstore UPDATE TO '1.5'
+sext.set_schema.control_path_relative	AlterObjectSchema EXTENSION	component in parameter "%s" is not an absolute path	18+	CREATE EXTENSION cube SCHEMA ext; CREATE EXTENSION earthdistance SCHEMA ext; SET extension_control_path = 'relative/path'	ALTER EXTENSION cube SET SCHEMA ext_dest
+sext.set_schema.control_path_elsewhere	AlterObjectSchema EXTENSION	extension "%s" is not available	18+	CREATE EXTENSION cube SCHEMA ext; CREATE EXTENSION earthdistance SCHEMA ext; SET extension_control_path = '/nonexistent'	ALTER EXTENSION cube SET SCHEMA ext_dest
+sext.set_schema.relation_exists	AlterObjectSchema EXTENSION	relation "%s" already exists in schema "%s"		CREATE TABLE ext.t_ext_moved (a integer); ALTER EXTENSION fuzzystrmatch ADD TABLE ext.t_ext_moved; CREATE TABLE ext_dest.t_ext_moved (a integer)	ALTER EXTENSION fuzzystrmatch SET SCHEMA ext_dest
+sext.set_schema.type_exists	AlterObjectSchema EXTENSION	type "%s" already exists in schema "%s"		CREATE TYPE ext.e_ext_moved AS ENUM ('a'); ALTER EXTENSION fuzzystrmatch ADD TYPE ext.e_ext_moved; CREATE TYPE ext_dest.e_ext_moved AS ENUM ('a')	ALTER EXTENSION fuzzystrmatch SET SCHEMA ext_dest
+sext.set_schema.function_exists	AlterObjectSchema EXTENSION	function %s already exists in schema "%s"		CREATE FUNCTION ext_dest.soundex(text) RETURNS text LANGUAGE sql AS 'SELECT $1'	ALTER EXTENSION fuzzystrmatch SET SCHEMA ext_dest
+sext.set_schema.collation_exists	AlterObjectSchema EXTENSION	collation "%s" already exists in schema "%s"		CREATE COLLATION ext.coll_ext_moved FROM "C"; ALTER EXTENSION fuzzystrmatch ADD COLLATION ext.coll_ext_moved; CREATE COLLATION ext_dest.coll_ext_moved FROM "C"	ALTER EXTENSION fuzzystrmatch SET SCHEMA ext_dest
+sext.set_schema.collation_exists_encoding	AlterObjectSchema EXTENSION	collation "%s" for encoding "%s" already exists in schema "%s"		CREATE COLLATION ext.coll_ext_moved FROM "C"; ALTER EXTENSION fuzzystrmatch ADD COLLATION ext.coll_ext_moved; CREATE COLLATION ext_dest.coll_ext_moved (locale = 'C')	ALTER EXTENSION fuzzystrmatch SET SCHEMA ext_dest
+sext.set_schema.opclass_exists	AlterObjectSchema EXTENSION	operator class "%s" for access method "%s" already exists in schema "%s"		CREATE OPERATOR CLASS ext.opc_ext_moved FOR TYPE integer USING btree AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 btint4cmp(integer, integer); ALTER EXTENSION fuzzystrmatch ADD OPERATOR CLASS ext.opc_ext_moved USING btree; CREATE OPERATOR CLASS ext_dest.opc_ext_moved FOR TYPE integer USING btree AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 btint4cmp(integer, integer)	ALTER EXTENSION fuzzystrmatch SET SCHEMA ext_dest
+sext.set_schema.opfamily_exists	AlterObjectSchema EXTENSION	operator family "%s" for access method "%s" already exists in schema "%s"		CREATE OPERATOR FAMILY ext.opf_ext_moved USING btree; ALTER EXTENSION fuzzystrmatch ADD OPERATOR FAMILY ext.opf_ext_moved USING btree; CREATE OPERATOR FAMILY ext_dest.opf_ext_moved USING btree	ALTER EXTENSION fuzzystrmatch SET SCHEMA ext_dest
+sext.set_schema.conversion_exists	AlterObjectSchema EXTENSION	conversion "%s" already exists in schema "%s"		CREATE CONVERSION ext.conv_ext_moved FOR 'LATIN1' TO 'UTF8' FROM iso8859_1_to_utf8; ALTER EXTENSION fuzzystrmatch ADD CONVERSION ext.conv_ext_moved; CREATE CONVERSION ext_dest.conv_ext_moved FOR 'LATIN1' TO 'UTF8' FROM iso8859_1_to_utf8	ALTER EXTENSION fuzzystrmatch SET SCHEMA ext_dest
+sext.set_schema.array_member	AlterObjectSchema EXTENSION	12-16 cannot alter array type %s | 17+ success		CREATE TYPE ext.e_ext_arr AS ENUM ('a'); ALTER EXTENSION fuzzystrmatch ADD TYPE ext.e_ext_arr[]	ALTER EXTENSION fuzzystrmatch SET SCHEMA ext_dest
+sext.set_schema.rowtype_member	AlterObjectSchema EXTENSION	12-16 %s is a table's row type | 17+ success		CREATE TABLE ext.t_ext_rowtype (a integer); ALTER EXTENSION fuzzystrmatch ADD TYPE ext.t_ext_rowtype	ALTER EXTENSION fuzzystrmatch SET SCHEMA ext_dest
+aextc.add_extension	AlterExtensionContents	cannot add an object of this type to an extension	14+		ALTER EXTENSION seg ADD EXTENSION tablefunc
+aextc.add_index	AlterExtensionContents	cannot add an object of this type to an extension	14+		ALTER EXTENSION seg ADD INDEX rel.i_plain
+aextc.add_publication	AlterExtensionContents	cannot add an object of this type to an extension	14+		ALTER EXTENSION seg ADD PUBLICATION pub_ext_none
+aextc.add_statistics	AlterExtensionContents	cannot add an object of this type to an extension	14+		ALTER EXTENSION seg ADD STATISTICS rel.st_ext_none
+aextc.add_database	AlterExtensionContents	cannot add an object of this type to an extension	14+		ALTER EXTENSION seg ADD DATABASE postgres
+aextc.add_role	AlterExtensionContents	cannot add an object of this type to an extension	14+		ALTER EXTENSION seg ADD ROLE fx_owner
+aextc.add_subscription	AlterExtensionContents	cannot add an object of this type to an extension	14+		ALTER EXTENSION seg ADD SUBSCRIPTION sub_ext_none
+aextc.add_tablespace	AlterExtensionContents	cannot add an object of this type to an extension	14+		ALTER EXTENSION seg ADD TABLESPACE pg_default
+aextc.add.already_member	AlterExtensionContents	12-16 ExecAlterExtensionContentsStmt: %s is already a member of extension "%s" | 17+ ExecAlterExtensionContentsRecurse: %s is already a member of extension "%s"			ALTER EXTENSION seg ADD FUNCTION ext.levenshtein(text, text)
+aextc.add.own_member	AlterExtensionContents	12-16 ExecAlterExtensionContentsStmt: %s is already a member of extension "%s" | 17+ ExecAlterExtensionContentsRecurse: %s is already a member of extension "%s"			ALTER EXTENSION seg ADD TYPE ext.seg
+aextc.add.schema_contains	AlterExtensionContents	cannot add schema "%s" to extension "%s" because the schema contains the extension			ALTER EXTENSION seg ADD SCHEMA ext
+aextc.drop.not_member	AlterExtensionContents	12-16 ExecAlterExtensionContentsStmt: %s is not a member of extension "%s" | 17+ ExecAlterExtensionContentsRecurse: %s is not a member of extension "%s"			ALTER EXTENSION seg DROP FUNCTION fn.f_plain(integer)
+aextc.drop.other_member	AlterExtensionContents	12-16 ExecAlterExtensionContentsStmt: %s is not a member of extension "%s" | 17+ ExecAlterExtensionContentsRecurse: %s is not a member of extension "%s"			ALTER EXTENSION seg DROP FUNCTION ext.levenshtein(text, text)
+aextc.add_function.procedure	AlterExtensionContents	%s is not a function			ALTER EXTENSION seg ADD FUNCTION fn.p_plain(integer)
+aextc.add_procedure.function	AlterExtensionContents	%s is not a procedure			ALTER EXTENSION seg ADD PROCEDURE fn.f_plain(integer)
+aextc.add_aggregate.function	AlterExtensionContents	function %s is not an aggregate			ALTER EXTENSION seg ADD AGGREGATE fn.f_plain(integer)
+aextc.add_aggregate.missing	AlterExtensionContents	aggregate %s does not exist			ALTER EXTENSION seg ADD AGGREGATE fn.no_such_aggregate(integer)
+aextc.add_aggregate.missing_star	AlterExtensionContents	aggregate %s(*) does not exist			ALTER EXTENSION seg ADD AGGREGATE fn.no_such_aggregate(*)
+aextc.add_function.unnamed_missing	AlterExtensionContents	could not find a function named "%s"			ALTER EXTENSION seg ADD FUNCTION fn.no_such_function
+aextc.add_procedure.unnamed_missing	AlterExtensionContents	could not find a procedure named "%s"			ALTER EXTENSION seg ADD PROCEDURE fn.no_such_procedure
+aextc.add_routine.unnamed_missing	AlterExtensionContents	could not find a function named "%s"			ALTER EXTENSION seg ADD ROUTINE fn.no_such_routine
+aextc.add_function.not_unique	AlterExtensionContents	function name "%s" is not unique		CREATE FUNCTION ext.f_ext_twice(integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'; CREATE FUNCTION ext.f_ext_twice(text) RETURNS integer LANGUAGE sql AS 'SELECT 1'	ALTER EXTENSION seg ADD FUNCTION ext.f_ext_twice
+aextc.add_routine.not_unique	AlterExtensionContents	routine name "%s" is not unique		CREATE FUNCTION ext.f_ext_twice(integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'; CREATE FUNCTION ext.f_ext_twice(text) RETURNS integer LANGUAGE sql AS 'SELECT 1'	ALTER EXTENSION seg ADD ROUTINE ext.f_ext_twice
+aextc.add_procedure.not_unique	AlterExtensionContents	procedure name "%s" is not unique		CREATE PROCEDURE ext.p_ext_twice(integer) LANGUAGE sql AS ''; CREATE PROCEDURE ext.p_ext_twice(text) LANGUAGE sql AS ''	ALTER EXTENSION seg ADD PROCEDURE ext.p_ext_twice
+aextc.add_function.too_many_arguments	AlterExtensionContents	functions cannot have more than %d arguments			ALTER EXTENSION seg ADD FUNCTION fn.f_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer)
+aextc.add_procedure.too_many_arguments	AlterExtensionContents	procedures cannot have more than %d arguments			ALTER EXTENSION seg ADD PROCEDURE fn.p_plain(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer)
+aextc.add_function.pct_type_column	AlterExtensionContents	column "%s" of relation "%s" does not exist			ALTER EXTENSION seg ADD FUNCTION fn.f_plain(rel.t_plain.no_such_column%TYPE)
+aextc.add_function.pct_type_dotted	AlterExtensionContents	improper %%TYPE reference (too many dotted names): %s			ALTER EXTENSION seg ADD FUNCTION fn.f_plain(a.b.c.d.e%TYPE)
+aextc.add_type.typmod_not_allowed	AlterExtensionContents	type modifier is not allowed for type "%s"			ALTER EXTENSION seg ADD TYPE ty.e_plain(1)
+aextc.add_type.typmod_shell	AlterExtensionContents	type modifier cannot be specified for shell type "%s"			ALTER EXTENSION seg ADD TYPE ty.ty_shell(1)
+aextc.add_type.typmod_expression	AlterExtensionContents	type modifiers must be simple constants or identifiers			ALTER EXTENSION seg ADD TYPE numeric(1 + 1)
+aextc.add_type.not_domain	AlterExtensionContents	"%s" is not a domain			ALTER EXTENSION seg ADD DOMAIN ty.e_plain
+aextc.add_cast.missing_type	AlterExtensionContents	LookupTypeNameOid: type "%s" does not exist			ALTER EXTENSION seg ADD CAST (ty.no_such_type AS integer)
+aextc.add_cast.missing	AlterExtensionContents	cast from type %s to type %s does not exist			ALTER EXTENSION seg ADD CAST (ty.e_plain AS integer)
+aextc.add_transform.missing	AlterExtensionContents	transform for type %s language "%s" does not exist			ALTER EXTENSION seg ADD TRANSFORM FOR integer LANGUAGE sql
+aextc.add_transform.missing_type	AlterExtensionContents	LookupTypeNameOid: type "%s" does not exist			ALTER EXTENSION seg ADD TRANSFORM FOR ty.no_such_type LANGUAGE sql
+aextc.add_transform.missing_language	AlterExtensionContents	language "%s" does not exist			ALTER EXTENSION seg ADD TRANSFORM FOR integer LANGUAGE no_such_language
+aextc.add_collation.missing	AlterExtensionContents	collation "%s" for encoding "%s" does not exist			ALTER EXTENSION seg ADD COLLATION ext.no_such_collation
+aextc.add_collation.dotted	AlterExtensionContents	improper qualified name (too many dotted names): %s			ALTER EXTENSION seg ADD COLLATION a.b.c.d
+aextc.add_conversion.missing	AlterExtensionContents	conversion "%s" does not exist			ALTER EXTENSION seg ADD CONVERSION ext.no_such_conversion
+aextc.add_language.missing	AlterExtensionContents	language "%s" does not exist			ALTER EXTENSION seg ADD LANGUAGE no_such_language
+aextc.add_language.member	AlterExtensionContents	12-16 ExecAlterExtensionContentsStmt: %s is already a member of extension "%s" | 17+ ExecAlterExtensionContentsRecurse: %s is already a member of extension "%s"			ALTER EXTENSION seg ADD LANGUAGE plpgsql
+aextc.add_ts_parser.missing	AlterExtensionContents	text search parser "%s" does not exist			ALTER EXTENSION seg ADD TEXT SEARCH PARSER ext.no_such_parser
+aextc.add_ts_dictionary.missing	AlterExtensionContents	text search dictionary "%s" does not exist			ALTER EXTENSION seg ADD TEXT SEARCH DICTIONARY ext.no_such_dictionary
+aextc.add_ts_template.missing	AlterExtensionContents	text search template "%s" does not exist			ALTER EXTENSION seg ADD TEXT SEARCH TEMPLATE ext.no_such_template
+aextc.add_ts_configuration.missing	AlterExtensionContents	text search configuration "%s" does not exist			ALTER EXTENSION seg ADD TEXT SEARCH CONFIGURATION ext.no_such_configuration
+aextc.add_event_trigger.missing	AlterExtensionContents	event trigger "%s" does not exist			ALTER EXTENSION seg ADD EVENT TRIGGER no_such_event_trigger
+aextc.add_operator_class.missing	AlterExtensionContents	operator class "%s" does not exist for access method "%s"			ALTER EXTENSION seg ADD OPERATOR CLASS ext.no_such_opclass USING btree
+aextc.add_operator_family.missing	AlterExtensionContents	operator family "%s" does not exist for access method "%s"			ALTER EXTENSION seg ADD OPERATOR FAMILY ext.no_such_opfamily USING btree
+aextc.add_operator_class.table_am	AlterExtensionContents	access method "%s" is not of type %s			ALTER EXTENSION seg ADD OPERATOR CLASS ext.seg_ops USING heap
+aextc.add_operator_class.missing_am	AlterExtensionContents	access method "%s" does not exist			ALTER EXTENSION seg ADD OPERATOR CLASS ext.seg_ops USING no_such_am
+aextc.add_operator.missing	AlterExtensionContents	LookupOperName: operator does not exist: %s			ALTER EXTENSION seg ADD OPERATOR ext.<#> (integer, integer)
+aextc.add_operator.postfix	AlterExtensionContents	12-13 LookupOperName: operator does not exist: %s | 14+ postfix operators are not supported			ALTER EXTENSION seg ADD OPERATOR ext.<#> (integer, NONE)
+aextc.add_table.dotted	AlterExtensionContents	improper relation name (too many dotted names): %s			ALTER EXTENSION seg ADD TABLE a.b.c.d
+aextc.add_schema.missing	AlterExtensionContents	schema "%s" does not exist			ALTER EXTENSION seg ADD SCHEMA no_such_schema
+aextc.add_server.missing	AlterExtensionContents	server "%s" does not exist			ALTER EXTENSION seg ADD SERVER no_such_server
+aextc.drop_range	AlterExtensionContents	success	14+	ALTER EXTENSION seg ADD TYPE ty.r_plain	ALTER EXTENSION seg DROP TYPE ty.r_plain

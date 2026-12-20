@@ -1,0 +1,297 @@
+# Operators, operator classes and families, and access methods: CREATE
+# OPERATOR (Define OPERATOR), ALTER OPERATOR ... SET (AlterOperator), CREATE
+# OPERATOR CLASS (CreateOpClass), CREATE OPERATOR FAMILY (CreateOpFamily),
+# ALTER OPERATOR FAMILY ... ADD and DROP (AlterOpFamily) and CREATE ACCESS
+# METHOD (CreateAm). A success template for each form, which the generator
+# mutates (design §5.3), and a case for each precondition a mutation does not
+# reach. Their objects are in schema op (fixture/72-operators.sql); an
+# operator's name has no marker, so the operator cases are fixed text. A name
+# a case creates is op.<operator>, op.opc_copc_*, op.opf_copf_*, am_cam_*, and
+# a function a setup makes for its case alone op.f_<case prefix>_*.
+# columns: id, op, intent, releases, setup, statement
+cop.create	Define OPERATOR	success			CREATE OPERATOR {op}.=%= (LEFTARG = {type:integer}, RIGHTARG = {type:integer}, FUNCTION = int4eq)
+cop.create.prefix	Define OPERATOR	success			CREATE OPERATOR {op}.#%# (RIGHTARG = {type:integer}, FUNCTION = {fn.f_plain})
+cop.create.links	Define OPERATOR	success			CREATE OPERATOR op.<%> (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4lt, COMMUTATOR = OPERATOR(op.>%<), NEGATOR = OPERATOR(op.>=%), RESTRICT = scalarltsel, JOIN = scalarltjoinsel)
+cop.create.hashes_merges	Define OPERATOR	success			CREATE OPERATOR op.=%% (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, COMMUTATOR = OPERATOR(op.=%%), HASHES, MERGES)
+cop.create.procedure	Define OPERATOR	success			CREATE OPERATOR op.=%& (LEFTARG = integer, RIGHTARG = integer, PROCEDURE = int4eq)
+cop.create.fill_shell	Define OPERATOR	success		CREATE OPERATOR op.<%< (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4lt, COMMUTATOR = OPERATOR(op.>%>))	CREATE OPERATOR op.>%> (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4gt, COMMUTATOR = OPERATOR(op.<%<))
+cop.create.obsolete_sort_options	Define OPERATOR	success			CREATE OPERATOR op.=%~ (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, SORT1 = <, SORT2 = <, LTCMP = <, GTCMP = >)
+cop.create.unknown_attribute	Define OPERATOR	success			CREATE OPERATOR op.=%! (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, NO_SUCH = 1)
+cop.create.quoted_names	Define OPERATOR	success			CREATE OPERATOR op.=%? (LEFTARG = 'int4', RIGHTARG = 'int4', FUNCTION = 'int4eq')
+cop.create.boolean_values	Define OPERATOR	success			CREATE OPERATOR op.=%@ (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, HASHES = false, MERGES = 1)
+cop.create.typmod	Define OPERATOR	success			CREATE OPERATOR op.=%| (LEFTARG = numeric(10, 2), RIGHTARG = numeric, FUNCTION = numeric_eq)
+cop.create.column_type	Define OPERATOR	success			CREATE OPERATOR op.=%^ (LEFTARG = rel.t_plain.a%TYPE, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.setof_left	Define OPERATOR	SETOF type not allowed for operator argument			CREATE OPERATOR op.=%= (LEFTARG = SETOF integer, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.setof_right	Define OPERATOR	SETOF type not allowed for operator argument			CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = SETOF integer, FUNCTION = int4eq)
+cop.create.no_function	Define OPERATOR	operator function must be specified			CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer)
+cop.create.no_arguments	Define OPERATOR	12-13 at least one of leftarg or rightarg must be specified | 14+ operator argument types must be specified			CREATE OPERATOR op.=%= (FUNCTION = int4eq)
+cop.create.postfix	Define OPERATOR	12-13 success | 14+ operator right argument type must be specified			CREATE OPERATOR op.=%= (LEFTARG = integer, FUNCTION = int4um)
+cop.create.function_missing	Define OPERATOR	function %s does not exist			CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = op.f_no_such)
+cop.create.function_wrong_arguments	Define OPERATOR	function %s does not exist			CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int8eq)
+cop.create.exists	Define OPERATOR	operator %s already exists			CREATE OPERATOR op.=#= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.self_negator	Define OPERATOR	12-13 operator cannot be its own negator or sort operator | 14+ OperatorCreate: operator cannot be its own negator			CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, NEGATOR = OPERATOR(op.=%=))
+cop.create.invalid_commutator_name	Define OPERATOR	"%s" is not a valid operator name			CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, COMMUTATOR = '+-')
+cop.create.invalid_negator_name	Define OPERATOR	"%s" is not a valid operator name			CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, NEGATOR = '!=')
+cop.create.commutator_no_schema	Define OPERATOR	no schema has been selected to create in		SET search_path = ''	CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, COMMUTATOR = =%<)
+cop.create.no_schema	Define OPERATOR	no schema has been selected to create in		SET search_path = ''	CREATE OPERATOR =%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.cross_database	Define OPERATOR	cross-database references are not implemented: %s			CREATE OPERATOR ddl_other_db.op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.too_many_dotted	Define OPERATOR	improper qualified name (too many dotted names): %s			CREATE OPERATOR a.b.c.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.schema_missing	Define OPERATOR	schema "%s" does not exist			CREATE OPERATOR op_no_such.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.fill_shell_other_commutator	Define OPERATOR	12-13 success | 14+ OperatorCreate: commutator operator %s is already the commutator of operator %s		CREATE OPERATOR op.<%< (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4lt, COMMUTATOR = OPERATOR(op.>%>))	CREATE OPERATOR op.>%> (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4gt, COMMUTATOR = OPERATOR(op.<%=))
+cop.create.fill_shell_other_negator	Define OPERATOR	12-13 success | 14+ OperatorCreate: negator operator %s is already the negator of operator %s		CREATE OPERATOR op.<%< (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4lt, NEGATOR = OPERATOR(op.>%>))	CREATE OPERATOR op.>%> (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4gt, NEGATOR = OPERATOR(op.<%=))
+cop.create.fill_shell_self_negator	Define OPERATOR	12-13 success | 14+ OperatorCreate: operator cannot be its own negator		CREATE OPERATOR op.<%< (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4lt, COMMUTATOR = OPERATOR(op.>%>))	CREATE OPERATOR op.>%> (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4gt, NEGATOR = OPERATOR(op.>%>))
+cop.create.commutator_taken	Define OPERATOR	12-13 success | 14+ UpdateOperatorLinks: commutator operator %s is already the commutator of operator %s			CREATE OPERATOR op.<%> (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4lt, COMMUTATOR = OPERATOR(op.==#))
+cop.create.negator_taken	Define OPERATOR	12-13 success | 14+ UpdateOperatorLinks: negator operator %s is already the negator of operator %s			CREATE OPERATOR op.<%> (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4lt, NEGATOR = OPERATOR(op.==#))
+cop.create.commutator_result	Define OPERATOR	12-13 success | 14+ commutator operator %s does not return the same data type as operator %s			CREATE OPERATOR op.+%+ (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4pl, COMMUTATOR = OPERATOR(op.=##))
+cop.create.negator_result	Define OPERATOR	12-13 success | 14+ negator operator %s does not return the same data type as operator %s			CREATE OPERATOR op.<%> (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4lt, NEGATOR = OPERATOR(op.+##))
+cop.create.prefix_commutator	Define OPERATOR	only binary operators can have commutators			CREATE OPERATOR op.#%# (RIGHTARG = integer, FUNCTION = int4um, COMMUTATOR = OPERATOR(op.#%#))
+cop.create.prefix_join	Define OPERATOR	only binary operators can have join selectivity			CREATE OPERATOR op.#%# (RIGHTARG = integer, FUNCTION = int4um, JOIN = eqjoinsel)
+cop.create.prefix_merges	Define OPERATOR	only binary operators can merge join			CREATE OPERATOR op.#%# (RIGHTARG = integer, FUNCTION = int4um, MERGES)
+cop.create.prefix_hashes	Define OPERATOR	only binary operators can hash			CREATE OPERATOR op.#%# (RIGHTARG = integer, FUNCTION = int4um, HASHES)
+cop.create.integer_negator	Define OPERATOR	only boolean operators can have negators			CREATE OPERATOR op.+%+ (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4pl, NEGATOR = OPERATOR(op.-%+))
+cop.create.integer_restrict	Define OPERATOR	only boolean operators can have restriction selectivity			CREATE OPERATOR op.+%+ (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4pl, RESTRICT = eqsel)
+cop.create.integer_join	Define OPERATOR	only boolean operators can have join selectivity			CREATE OPERATOR op.+%+ (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4pl, JOIN = eqjoinsel)
+cop.create.integer_merges	Define OPERATOR	only boolean operators can merge join			CREATE OPERATOR op.+%+ (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4pl, MERGES)
+cop.create.integer_hashes	Define OPERATOR	only boolean operators can hash			CREATE OPERATOR op.+%+ (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4pl, HASHES)
+cop.create.restrict_missing	Define OPERATOR	function %s does not exist			CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, RESTRICT = op.f_no_such)
+cop.create.restrict_result	Define OPERATOR	restriction estimator function %s must return type %s		CREATE FUNCTION op.f_cop_restrict_int(internal, oid, internal, integer) RETURNS integer LANGUAGE internal STRICT AS 'int4abs'	CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, RESTRICT = op.f_cop_restrict_int)
+cop.create.join_missing	Define OPERATOR	function %s does not exist			CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, JOIN = op.f_no_such)
+cop.create.join_result	Define OPERATOR	join estimator function %s must return type %s		CREATE FUNCTION op.f_cop_join_int(internal, oid, internal, smallint, internal) RETURNS integer LANGUAGE internal STRICT AS 'int4abs'	CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, JOIN = op.f_cop_join_int)
+cop.create.join_four_arguments	Define OPERATOR	success		CREATE FUNCTION op.f_cop_join_old(internal, oid, internal, smallint) RETURNS double precision LANGUAGE internal STRICT AS 'eqjoinsel'	CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, JOIN = op.f_cop_join_old)
+cop.create.join_ambiguous	Define OPERATOR	join estimator function %s has multiple matches		CREATE FUNCTION op.f_cop_join_two(internal, oid, internal, smallint, internal) RETURNS double precision LANGUAGE internal STRICT AS 'eqjoinsel'; CREATE FUNCTION op.f_cop_join_two(internal, oid, internal, smallint) RETURNS double precision LANGUAGE internal STRICT AS 'eqjoinsel'	CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, JOIN = op.f_cop_join_two)
+cop.create.hashes_not_boolean	Define OPERATOR	%s requires a Boolean value			CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, HASHES = 2)
+cop.create.merges_not_boolean	Define OPERATOR	%s requires a Boolean value			CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, MERGES = maybe)
+cop.create.function_no_value	Define OPERATOR	defGetQualifiedName: %s requires a parameter			CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION)
+cop.create.function_number	Define OPERATOR	argument of %s must be a name			CREATE OPERATOR op.=%= (LEFTARG = integer, RIGHTARG = integer, FUNCTION = 1)
+cop.create.leftarg_no_value	Define OPERATOR	defGetTypeName: %s requires a parameter			CREATE OPERATOR op.=%= (LEFTARG, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.leftarg_number	Define OPERATOR	argument of %s must be a type name			CREATE OPERATOR op.=%= (LEFTARG = 1, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.type_missing	Define OPERATOR	type "%s" does not exist			CREATE OPERATOR op.=%= (LEFTARG = op.no_such_type, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.typmod_not_allowed	Define OPERATOR	type modifier is not allowed for type "%s"			CREATE OPERATOR op.=%= (LEFTARG = int4(3), RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.typmod_shell	Define OPERATOR	type modifier cannot be specified for shell type "%s"			CREATE OPERATOR op.=%= (LEFTARG = ty.ty_shell(3), RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.typmod_expression	Define OPERATOR	type modifiers must be simple constants or identifiers			CREATE OPERATOR op.=%= (LEFTARG = numeric(1 + 1), RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.column_type_missing_column	Define OPERATOR	column "%s" of relation "%s" does not exist			CREATE OPERATOR op.=%= (LEFTARG = rel.t_plain.no_such%TYPE, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.column_type_missing_relation	Define OPERATOR	relation "%s" does not exist			CREATE OPERATOR op.=%= (LEFTARG = t_no_such.a%TYPE, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.column_type_missing_qualified_relation	Define OPERATOR	relation "%s.%s" does not exist			CREATE OPERATOR op.=%= (LEFTARG = rel.t_no_such.a%TYPE, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.column_type_cross_database	Define OPERATOR	cross-database references are not implemented: "%s.%s.%s"			CREATE OPERATOR op.=%= (LEFTARG = ddl_other_db.rel.t_plain.a%TYPE, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.column_type_too_many_dotted	Define OPERATOR	improper %%TYPE reference (too many dotted names): %s			CREATE OPERATOR op.=%= (LEFTARG = a.b.c.d.e%TYPE, RIGHTARG = integer, FUNCTION = int4eq)
+cop.create.column_type_missing_schema	Define OPERATOR	schema "%s" does not exist			CREATE OPERATOR op.=%= (LEFTARG = op_no_such.t.a%TYPE, RIGHTARG = integer, FUNCTION = int4eq)
+aop.set_restrict	AlterOperator	success			ALTER OPERATOR op.=##(integer, integer) SET (RESTRICT = scalarltsel)
+aop.set_restrict_none	AlterOperator	success			ALTER OPERATOR op.=##(integer, integer) SET (RESTRICT = NONE)
+aop.set_restrict_bare	AlterOperator	success	17+		ALTER OPERATOR op.=##(integer, integer) SET (RESTRICT)
+aop.set_join	AlterOperator	success			ALTER OPERATOR op.=##(integer, integer) SET (JOIN = scalarltjoinsel)
+aop.set_join_none	AlterOperator	success			ALTER OPERATOR op.=##(integer, integer) SET (JOIN = NONE)
+aop.set_restrict_same	AlterOperator	skip			ALTER OPERATOR op.=##(integer, integer) SET (RESTRICT = eqsel)
+aop.set_commutator	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ success			ALTER OPERATOR op.=##(integer, integer) SET (COMMUTATOR = OPERATOR(op.=##))
+aop.set_negator	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ success			ALTER OPERATOR op.=##(integer, integer) SET (NEGATOR = OPERATOR(op.!##))
+aop.set_merges	AlterOperator	success	17+		ALTER OPERATOR op.=##(integer, integer) SET (MERGES)
+aop.set_merges_true	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ success			ALTER OPERATOR op.=##(integer, integer) SET (MERGES = true)
+aop.set_hashes	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ success			ALTER OPERATOR op.=##(integer, integer) SET (HASHES = true)
+aop.set_merges_false	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ skip			ALTER OPERATOR op.=##(integer, integer) SET (MERGES = false)
+aop.set_prefix	AlterOperator	success		CREATE OPERATOR op.?## (RIGHTARG = integer, FUNCTION = bool, RESTRICT = eqsel)	ALTER OPERATOR op.?##(NONE, integer) SET (RESTRICT = NONE)
+aop.set.missing	AlterOperator	LookupOperName: operator does not exist: %s			ALTER OPERATOR op.=%=(integer, integer) SET (RESTRICT = eqsel)
+aop.set.missing_schema	AlterOperator	LookupOperName: operator does not exist: %s			ALTER OPERATOR op_no_such.=##(integer, integer) SET (RESTRICT = eqsel)
+aop.set.type_missing	AlterOperator	type "%s" does not exist			ALTER OPERATOR op.=##(op.no_such_type, integer) SET (RESTRICT = eqsel)
+aop.set.postfix	AlterOperator	12-13 LookupOperName: operator does not exist: %s | 14+ postfix operators are not supported			ALTER OPERATOR op.=##(integer, NONE) SET (RESTRICT = eqsel)
+aop.set.type_missing_schema	AlterOperator	schema "%s" does not exist			ALTER OPERATOR op.=##(op_no_such.t, integer) SET (RESTRICT = eqsel)
+aop.set.cross_database	AlterOperator	cross-database references are not implemented: %s			ALTER OPERATOR ddl_other_db.op.=##(integer, integer) SET (RESTRICT = eqsel)
+aop.set.too_many_dotted	AlterOperator	improper qualified name (too many dotted names): %s			ALTER OPERATOR a.b.c.=##(integer, integer) SET (RESTRICT = eqsel)
+aop.set.typmod_not_allowed	AlterOperator	type modifier is not allowed for type "%s"			ALTER OPERATOR op.=##(int4(3), integer) SET (RESTRICT = eqsel)
+aop.set.typmod_shell	AlterOperator	type modifier cannot be specified for shell type "%s"			ALTER OPERATOR op.=##(ty.ty_shell(3), integer) SET (RESTRICT = eqsel)
+aop.set.typmod_expression	AlterOperator	type modifiers must be simple constants or identifiers			ALTER OPERATOR op.=##(numeric(1 + 1), integer) SET (RESTRICT = eqsel)
+aop.set.leftarg	AlterOperator	operator attribute "%s" cannot be changed			ALTER OPERATOR op.=##(integer, integer) SET (LEFTARG = bigint)
+aop.set.function	AlterOperator	operator attribute "%s" cannot be changed			ALTER OPERATOR op.=##(integer, integer) SET (FUNCTION = int4ne)
+aop.set.unknown	AlterOperator	AlterOperator: operator attribute "%s" not recognized			ALTER OPERATOR op.=##(integer, integer) SET (NO_SUCH = foo)
+aop.set.restrict_number	AlterOperator	argument of %s must be a name			ALTER OPERATOR op.=##(integer, integer) SET (RESTRICT = 1)
+aop.set.restrict_missing	AlterOperator	function %s does not exist			ALTER OPERATOR op.=##(integer, integer) SET (RESTRICT = op.f_no_such)
+aop.set.restrict_result	AlterOperator	restriction estimator function %s must return type %s		CREATE FUNCTION op.f_aop_restrict_int(internal, oid, internal, integer) RETURNS integer LANGUAGE internal STRICT AS 'int4abs'	ALTER OPERATOR op.=##(integer, integer) SET (RESTRICT = op.f_aop_restrict_int)
+aop.set.join_result	AlterOperator	join estimator function %s must return type %s		CREATE FUNCTION op.f_aop_join_int(internal, oid, internal, smallint, internal) RETURNS integer LANGUAGE internal STRICT AS 'int4abs'	ALTER OPERATOR op.=##(integer, integer) SET (JOIN = op.f_aop_join_int)
+aop.set.join_ambiguous	AlterOperator	join estimator function %s has multiple matches		CREATE FUNCTION op.f_aop_join_two(internal, oid, internal, smallint, internal) RETURNS double precision LANGUAGE internal STRICT AS 'eqjoinsel'; CREATE FUNCTION op.f_aop_join_two(internal, oid, internal, smallint) RETURNS double precision LANGUAGE internal STRICT AS 'eqjoinsel'	ALTER OPERATOR op.=##(integer, integer) SET (JOIN = op.f_aop_join_two)
+aop.set.prefix_join	AlterOperator	only binary operators can have join selectivity			ALTER OPERATOR op.~##(NONE, integer) SET (JOIN = eqjoinsel)
+aop.set.prefix_merges	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ only binary operators can merge join			ALTER OPERATOR op.~##(NONE, integer) SET (MERGES = true)
+aop.set.prefix_hashes	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ only binary operators can hash			ALTER OPERATOR op.~##(NONE, integer) SET (HASHES = true)
+aop.set.integer_restrict	AlterOperator	only boolean operators can have restriction selectivity			ALTER OPERATOR op.+##(integer, integer) SET (RESTRICT = eqsel)
+aop.set.integer_join	AlterOperator	only boolean operators can have join selectivity			ALTER OPERATOR op.+##(integer, integer) SET (JOIN = eqjoinsel)
+aop.set.integer_negator	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ only boolean operators can have negators			ALTER OPERATOR op.+##(integer, integer) SET (NEGATOR = +)
+aop.set.integer_merges	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ only boolean operators can merge join			ALTER OPERATOR op.+##(integer, integer) SET (MERGES = true)
+aop.set.integer_hashes	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ only boolean operators can hash			ALTER OPERATOR op.+##(integer, integer) SET (HASHES = true)
+aop.set.self_negator	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ AlterOperator: operator cannot be its own negator			ALTER OPERATOR op.=##(integer, integer) SET (NEGATOR = OPERATOR(op.=##))
+aop.set.commutator_already_set	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ operator attribute "%s" cannot be changed if it has already been set			ALTER OPERATOR op.==#(integer, integer) SET (COMMUTATOR = OPERATOR(op.=##))
+aop.set.negator_already_set	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ operator attribute "%s" cannot be changed if it has already been set			ALTER OPERATOR op.==#(integer, integer) SET (NEGATOR = OPERATOR(op.!##))
+aop.set.merges_already_set	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ operator attribute "%s" cannot be changed if it has already been set			ALTER OPERATOR op.==#(integer, integer) SET (MERGES = false)
+aop.set.hashes_already_set	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ operator attribute "%s" cannot be changed if it has already been set			ALTER OPERATOR op.==#(integer, integer) SET (HASHES = false)
+aop.set.commutator_same	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ skip			ALTER OPERATOR op.==#(integer, integer) SET (COMMUTATOR = OPERATOR(op.==#), MERGES = true, HASHES = true)
+aop.set.commutator_missing	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ ValidateOperatorReference: operator does not exist: %s			ALTER OPERATOR op.=##(integer, integer) SET (COMMUTATOR = OPERATOR(op.=%=))
+aop.set.commutator_shell	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ operator is only a shell: %s		CREATE OPERATOR op.<%< (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4lt, COMMUTATOR = OPERATOR(op.>%>))	ALTER OPERATOR op.=##(integer, integer) SET (COMMUTATOR = OPERATOR(op.>%>))
+aop.set.commutator_no_value	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ defGetQualifiedName: %s requires a parameter			ALTER OPERATOR op.=##(integer, integer) SET (COMMUTATOR = NONE)
+aop.set.hashes_not_boolean	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ %s requires a Boolean value			ALTER OPERATOR op.=##(integer, integer) SET (HASHES = maybe)
+aop.set.hashes_number	AlterOperator	argument of %s must be a name			ALTER OPERATOR op.=##(integer, integer) SET (HASHES = 2)
+aop.set.missing_argument	AlterOperator	missing argument			ALTER OPERATOR op.=##(integer) SET (RESTRICT = eqsel)
+aop.set.commutator_taken	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ UpdateOperatorLinks: commutator operator %s is already the commutator of operator %s			ALTER OPERATOR op.=##(integer, integer) SET (COMMUTATOR = OPERATOR(op.==#))
+aop.set.negator_taken	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ UpdateOperatorLinks: negator operator %s is already the negator of operator %s			ALTER OPERATOR op.=##(integer, integer) SET (NEGATOR = OPERATOR(op.==#))
+aop.set.commutator_result	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ commutator operator %s does not return the same data type as operator %s			ALTER OPERATOR op.+##(integer, integer) SET (COMMUTATOR = OPERATOR(op.=##))
+aop.set.negator_result	AlterOperator	12-16 operator attribute "%s" cannot be changed | 17+ negator operator %s does not return the same data type as operator %s			ALTER OPERATOR op.=##(integer, integer) SET (NEGATOR = OPERATOR(op.+##))
+copc.create	CreateOpClass	success			CREATE OPERATOR CLASS {op}.{new.opclass:opc_op_new} FOR TYPE {type:integer} USING btree AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 btint4cmp(integer, integer)
+copc.create.default	CreateOpClass	success		CREATE DOMAIN op.d_copc_default AS integer	CREATE OPERATOR CLASS op.opc_copc_default DEFAULT FOR TYPE op.d_copc_default USING btree AS OPERATOR 1 < (integer, integer), FUNCTION 1 (op.d_copc_default, op.d_copc_default) btint4cmp(integer, integer)
+copc.create.family	CreateOpClass	success			CREATE OPERATOR CLASS op.opc_copc_family FOR TYPE integer USING btree FAMILY op.opf_copc AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 btint4cmp(integer, integer)
+copc.create.access_method	CreateOpClass	success			CREATE OPERATOR CLASS op.opc_copc_am FOR TYPE integer USING {am_op_btree} AS OPERATOR 1 < (integer, integer) FOR SEARCH, FUNCTION 1 btint4cmp(integer, integer)
+copc.create.order_by	CreateOpClass	success			CREATE OPERATOR CLASS op.opc_copc_order FOR TYPE point USING gist AS OPERATOR 15 <-> (point, point) FOR ORDER BY pg_catalog.float_ops
+copc.create.storage	CreateOpClass	success			CREATE OPERATOR CLASS op.opc_copc_storage FOR TYPE integer USING gist AS OPERATOR 3 =, STORAGE bigint
+copc.create.storage_same	CreateOpClass	success			CREATE OPERATOR CLASS op.opc_copc_storage FOR TYPE integer USING btree AS OPERATOR 1 <, STORAGE integer
+copc.create.function_types	CreateOpClass	success			CREATE OPERATOR CLASS op.opc_copc_types FOR TYPE integer USING btree AS OPERATOR 1 <, FUNCTION 1 (integer, integer) btint4cmp(integer, integer), FUNCTION 2 btint4sortsupport
+copc.create.hash	CreateOpClass	success			CREATE OPERATOR CLASS op.opc_copc_hash FOR TYPE integer USING hash AS OPERATOR 1 =, FUNCTION 1 hashint4(integer), FUNCTION 2 hashint4extended(integer, bigint)
+copc.create.existing_family_name	CreateOpClass	success			CREATE OPERATOR CLASS op.opf_copc FOR TYPE bigint USING btree AS OPERATOR 1 <, FUNCTION 1 btint8cmp(bigint, bigint)
+copc.create.function_column_type	CreateOpClass	success			CREATE OPERATOR CLASS op.opc_copc_column_type FOR TYPE integer USING btree AS OPERATOR 1 <, FUNCTION 1 btint4cmp(rel.t_plain.a%TYPE, integer)
+copc.create.access_method_missing	CreateOpClass	DefineOpClass: access method "%s" does not exist			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING am_no_such AS OPERATOR 1 <
+copc.create.exists	CreateOpClass	operator class "%s" for access method "%s" already exists			CREATE OPERATOR CLASS op.opc_plain FOR TYPE integer USING btree AS OPERATOR 1 <
+copc.create.default_taken	CreateOpClass	could not make operator class "%s" be default for type %s			CREATE OPERATOR CLASS op.opc_copc_new DEFAULT FOR TYPE integer USING btree AS OPERATOR 1 <
+copc.create.no_schema	CreateOpClass	no schema has been selected to create in		SET search_path = ''	CREATE OPERATOR CLASS opc_copc_new FOR TYPE integer USING btree AS OPERATOR 1 <
+copc.create.cross_database	CreateOpClass	cross-database references are not implemented: %s			CREATE OPERATOR CLASS ddl_other_db.op.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 1 <
+copc.create.too_many_dotted	CreateOpClass	improper qualified name (too many dotted names): %s			CREATE OPERATOR CLASS a.b.c.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 1 <
+copc.create.type_typmod	CreateOpClass	type modifier is not allowed for type "%s"			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE int4(3) USING btree AS OPERATOR 1 <
+copc.create.family_missing	CreateOpClass	operator family "%s" does not exist for access method "%s"			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree FAMILY op.opf_no_such AS OPERATOR 1 <
+copc.create.family_other_access_method	CreateOpClass	operator family "%s" does not exist for access method "%s"			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree FAMILY op.opf_aopf_hash AS OPERATOR 1 <
+copc.create.family_missing_schema	CreateOpClass	schema "%s" does not exist			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree FAMILY op_no_such.opf AS OPERATOR 1 <
+copc.create.family_duplicate_member	CreateOpClass	duplicate key value violates unique constraint "%s"			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree FAMILY op.opf_aopf AS OPERATOR 1 <
+copc.create.operator_number_zero	CreateOpClass	invalid operator number %d, must be between 1 and %d			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 0 <
+copc.create.operator_number_high	CreateOpClass	invalid operator number %d, must be between 1 and %d			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 6 <
+copc.create.function_number_high	CreateOpClass	invalid function number %d, must be between 1 and %d			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 99 btint4cmp(integer, integer)
+copc.create.storage_twice	CreateOpClass	storage type specified more than once			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING gist AS OPERATOR 3 =, STORAGE bigint, STORAGE bigint
+copc.create.storage_not_supported	CreateOpClass	storage type cannot be different from data type for access method "%s"			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 1 <, STORAGE bigint
+copc.create.operator_missing	CreateOpClass	LookupOperName: operator does not exist: %s			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 1 <<<
+copc.create.operator_args_missing	CreateOpClass	LookupOperName: operator does not exist: %s			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 1 < (integer, text)
+copc.create.operator_type_missing	CreateOpClass	type "%s" does not exist			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 1 < (op.no_such_type, integer)
+copc.create.operator_postfix	CreateOpClass	12-13 LookupOperName: operator does not exist: %s | 14+ postfix operators are not supported			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 1 < (integer, NONE)
+copc.create.operator_prefix	CreateOpClass	index operators must be binary			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 1 - (NONE, integer)
+copc.create.operator_not_boolean	CreateOpClass	index search operators must return boolean			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 1 +
+copc.create.order_by_btree	CreateOpClass	access method "%s" does not support ordering operators			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 1 < FOR ORDER BY integer_ops
+copc.create.order_by_family_missing	CreateOpClass	operator family "%s" does not exist for access method "%s"			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE point USING gist AS OPERATOR 15 <-> (point, point) FOR ORDER BY op.opf_no_such
+copc.create.operator_twice	CreateOpClass	operator number %d for (%s,%s) appears more than once			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 1 <, OPERATOR 1 <
+copc.create.function_twice	CreateOpClass	function number %d for (%s,%s) appears more than once			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 1 btint4cmp(integer, integer), FUNCTION 1 btint4cmp(integer, integer)
+copc.create.function_missing	CreateOpClass	function %s does not exist			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 1 op.f_no_such(integer, integer)
+copc.create.function_name_missing	CreateOpClass	could not find a function named "%s"			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 1 op.f_no_such
+copc.create.function_name_not_unique	CreateOpClass	function name "%s" is not unique			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 1 int4
+copc.create.function_is_procedure	CreateOpClass	%s is not a function			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 1 fn.p_plain(integer)
+copc.create.operator_missing_argument	CreateOpClass	missing argument			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS OPERATOR 1 < (integer)
+copc.create.function_too_many_arguments	CreateOpClass	functions cannot have more than %d arguments			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 1 btint4cmp(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer)
+copc.create.function_three_types	CreateOpClass	one or two argument types must be specified			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 1 (integer, integer, integer) btint4cmp(integer, integer)
+copc.create.function_type_missing_relation	CreateOpClass	relation "%s.%s" does not exist			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 1 btint4cmp(rel.t_no_such.a%TYPE, integer)
+copc.create.function_type_missing_column	CreateOpClass	column "%s" of relation "%s" does not exist			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 1 btint4cmp(rel.t_plain.no_such%TYPE, integer)
+copc.create.function_type_too_many_dotted	CreateOpClass	improper %%TYPE reference (too many dotted names): %s			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 1 btint4cmp(a.b.c.d.e%TYPE, integer)
+copc.create.function_type_cross_database	CreateOpClass	cross-database references are not implemented: "%s.%s.%s"			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 1 btint4cmp(ddl_other_db.rel.t_plain.a%TYPE, integer)
+copc.create.type_shell_typmod	CreateOpClass	type modifier cannot be specified for shell type "%s"			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE ty.ty_shell(1) USING btree AS OPERATOR 1 <
+copc.create.type_typmod_expression	CreateOpClass	type modifiers must be simple constants or identifiers			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE numeric(1 + 1) USING btree AS OPERATOR 1 <
+copc.create.btree_comparison_arguments	CreateOpClass	12-17 btree comparison functions must have two arguments | 18+ ordering comparison functions must have two arguments			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 1 int4abs(integer)
+copc.create.btree_comparison_result	CreateOpClass	12-17 btree comparison functions must return integer | 18+ ordering comparison functions must return integer			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 1 int4eq(integer, integer)
+copc.create.btree_sortsupport_argument	CreateOpClass	12-17 btree sort support functions must accept type "internal" | 18+ ordering sort support functions must accept type "internal"			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 2 btint4cmp(integer, integer)
+copc.create.btree_sortsupport_result	CreateOpClass	12-17 btree sort support functions must return void | 18+ ordering sort support functions must return void			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 2 int4recv(internal)
+copc.create.btree_in_range_arguments	CreateOpClass	12-17 btree in_range functions must have five arguments | 18+ ordering in_range functions must have five arguments			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 3 btint4cmp(integer, integer)
+copc.create.btree_in_range_result	CreateOpClass	12-17 btree in_range functions must return boolean | 18+ ordering in_range functions must return boolean		CREATE FUNCTION op.f_copc_in_range_int(integer, integer, integer, boolean, boolean) RETURNS integer LANGUAGE sql AS 'SELECT 1'	CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 3 op.f_copc_in_range_int(integer, integer, integer, boolean, boolean)
+copc.create.btree_equal_image_arguments	CreateOpClass	12 invalid function number %d, must be between 1 and %d | 13-17 btree equal image functions must have one argument | 18+ ordering equal image functions must have one argument			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 4 btint4cmp(integer, integer)
+copc.create.btree_equal_image_result	CreateOpClass	12 invalid function number %d, must be between 1 and %d | 13-17 btree equal image functions must return boolean | 18+ ordering equal image functions must return boolean			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 4 int4abs(integer)
+copc.create.btree_equal_image_cross_type	CreateOpClass	12 invalid function number %d, must be between 1 and %d | 13-17 btree equal image functions must not be cross-type | 18+ ordering equal image functions must not be cross-type			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 4 (integer, bigint) btequalimage(oid)
+copc.create.options_types	CreateOpClass	12 invalid function number %d, must be between 1 and %d | 13+ associated data types for operator class options parsing functions must match opclass input type			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 5 (bigint, bigint) btint4cmp(integer, integer)
+copc.create.options_signature	CreateOpClass	12 invalid function number %d, must be between 1 and %d | 13+ invalid operator class options parsing function			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 5 btint4cmp(integer, integer)
+copc.create.btree_skip_support_argument	CreateOpClass	12-17 invalid function number %d, must be between 1 and %d | 18+ btree skip support functions must accept type "internal"			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 6 btint4cmp(integer, integer)
+copc.create.btree_skip_support_result	CreateOpClass	12-17 invalid function number %d, must be between 1 and %d | 18+ btree skip support functions must return void			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 6 int4recv(internal)
+copc.create.btree_skip_support_cross_type	CreateOpClass	btree skip support functions must not be cross-type	18+		CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING btree AS FUNCTION 6 (integer, bigint) btint4skipsupport(internal)
+copc.create.hash_standard_arguments	CreateOpClass	hash function 1 must have one argument			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING hash AS FUNCTION 1 btint4cmp(integer, integer)
+copc.create.hash_standard_result	CreateOpClass	hash function 1 must return integer			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING hash AS FUNCTION 1 int8(integer)
+copc.create.hash_extended_arguments	CreateOpClass	hash function 2 must have two arguments			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING hash AS FUNCTION 2 hashint4(integer)
+copc.create.hash_extended_result	CreateOpClass	hash function 2 must return bigint			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING hash AS FUNCTION 2 btint4cmp(integer, integer)
+copf.create	CreateOpFamily	success			CREATE OPERATOR FAMILY {op}.{new.opfamily:opf_op_new} USING btree
+copf.create.access_method	CreateOpFamily	success			CREATE OPERATOR FAMILY op.opf_copf_am USING {am_op_btree}
+copf.create.exists	CreateOpFamily	operator family "%s" for access method "%s" already exists			CREATE OPERATOR FAMILY op.opf_plain USING btree
+copf.create.access_method_missing	CreateOpFamily	get_am_type_oid: access method "%s" does not exist			CREATE OPERATOR FAMILY op.opf_copf_new USING am_no_such
+copf.create.table_access_method	CreateOpFamily	access method "%s" is not of type %s			CREATE OPERATOR FAMILY op.opf_copf_new USING heap
+copf.create.no_schema	CreateOpFamily	no schema has been selected to create in		SET search_path = ''	CREATE OPERATOR FAMILY opf_copf_new USING btree
+copf.create.cross_database	CreateOpFamily	cross-database references are not implemented: %s			CREATE OPERATOR FAMILY ddl_other_db.op.opf_copf_new USING btree
+copf.create.too_many_dotted	CreateOpFamily	improper qualified name (too many dotted names): %s			CREATE OPERATOR FAMILY a.b.c.opf_copf_new USING btree
+aopf.add_operator	AlterOpFamily	success			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 2 <= (integer, integer)
+aopf.add_operator_search	AlterOpFamily	success			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 3 = (integer, integer) FOR SEARCH
+aopf.add_operator_order_by	AlterOpFamily	success			ALTER OPERATOR FAMILY op.opf_aopf_gist USING gist ADD OPERATOR 15 <-> (point, point) FOR ORDER BY pg_catalog.float_ops
+aopf.add_operator_cross_type	AlterOpFamily	success			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 1 < (integer, bigint)
+aopf.add_function	AlterOpFamily	success			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 btint48cmp(integer, bigint)
+aopf.add_function_types	AlterOpFamily	success			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 2 (integer, integer) btint4sortsupport(internal)
+aopf.add_function_hash	AlterOpFamily	success			ALTER OPERATOR FAMILY op.opf_aopf_hash USING hash ADD FUNCTION 1 hashint4(integer)
+aopf.add_access_method	AlterOpFamily	success		CREATE OPERATOR FAMILY op.opf_aopf_am USING am_op_btree	ALTER OPERATOR FAMILY op.opf_aopf_am USING {am_op_btree} ADD OPERATOR 1 < (integer, integer)
+aopf.drop_operator	AlterOpFamily	success			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP OPERATOR 1 (integer, integer)
+aopf.drop_operator_one_type	AlterOpFamily	success			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP OPERATOR 1 (integer)
+aopf.drop_function	AlterOpFamily	success			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP FUNCTION 1 (integer, integer)
+aopf.add.access_method_missing	AlterOpFamily	AlterOpFamily: access method "%s" does not exist			ALTER OPERATOR FAMILY op.opf_aopf USING am_no_such ADD OPERATOR 2 <= (integer, integer)
+aopf.add.family_missing	AlterOpFamily	operator family "%s" does not exist for access method "%s"			ALTER OPERATOR FAMILY op.opf_no_such USING btree ADD OPERATOR 2 <= (integer, integer)
+aopf.add.family_other_access_method	AlterOpFamily	operator family "%s" does not exist for access method "%s"			ALTER OPERATOR FAMILY op.opf_aopf USING hash ADD OPERATOR 1 = (integer, integer)
+aopf.add.family_missing_schema	AlterOpFamily	schema "%s" does not exist			ALTER OPERATOR FAMILY op_no_such.opf_aopf USING btree ADD OPERATOR 2 <= (integer, integer)
+aopf.add.storage	AlterOpFamily	STORAGE cannot be specified in ALTER OPERATOR FAMILY			ALTER OPERATOR FAMILY op.opf_aopf_gist USING gist ADD STORAGE bigint
+aopf.add.operator_number_zero	AlterOpFamily	AlterOpFamilyAdd: invalid operator number %d, must be between 1 and %d			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 0 <= (integer, integer)
+aopf.add.function_number_high	AlterOpFamily	AlterOpFamilyAdd: invalid function number %d, must be between 1 and %d			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 99 btint4cmp(integer, integer)
+aopf.add.operator_no_types	AlterOpFamily	operator argument types must be specified in ALTER OPERATOR FAMILY			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 2 <=
+aopf.add.operator_missing	AlterOpFamily	LookupOperName: operator does not exist: %s			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 2 <<< (integer, integer)
+aopf.add.operator_type_missing	AlterOpFamily	type "%s" does not exist			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 2 <= (op.no_such_type, integer)
+aopf.add.operator_postfix	AlterOpFamily	12-13 LookupOperName: operator does not exist: %s | 14+ postfix operators are not supported			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 2 <= (integer, NONE)
+aopf.add.operator_missing_argument	AlterOpFamily	missing argument			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 2 <= (integer)
+aopf.add.operator_prefix	AlterOpFamily	index operators must be binary			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 2 - (NONE, integer)
+aopf.add.operator_not_boolean	AlterOpFamily	index search operators must return boolean			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 2 + (integer, integer)
+aopf.add.order_by_btree	AlterOpFamily	access method "%s" does not support ordering operators			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 2 <= (integer, integer) FOR ORDER BY integer_ops
+aopf.add.order_by_family_missing	AlterOpFamily	operator family "%s" does not exist for access method "%s"			ALTER OPERATOR FAMILY op.opf_aopf_gist USING gist ADD OPERATOR 15 <-> (point, point) FOR ORDER BY op.opf_no_such
+aopf.add.operator_twice	AlterOpFamily	operator number %d for (%s,%s) appears more than once			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 2 <= (integer, integer), OPERATOR 2 <= (integer, integer)
+aopf.add.function_twice	AlterOpFamily	function number %d for (%s,%s) appears more than once			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 btint48cmp(integer, bigint), FUNCTION 1 btint48cmp(integer, bigint)
+aopf.add.operator_exists	AlterOpFamily	operator %d(%s,%s) already exists in operator family "%s"			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD OPERATOR 1 < (integer, integer)
+aopf.add.function_exists	AlterOpFamily	function %d(%s,%s) already exists in operator family "%s"			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 btint4cmp(integer, integer)
+aopf.add.function_missing	AlterOpFamily	function %s does not exist			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 op.f_no_such(integer, integer)
+aopf.add.function_name_missing	AlterOpFamily	could not find a function named "%s"			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 op.f_no_such
+aopf.add.function_too_many_arguments	AlterOpFamily	functions cannot have more than %d arguments			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 btint4cmp(integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer)
+aopf.add.function_three_types	AlterOpFamily	one or two argument types must be specified			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 (integer, integer, integer) btint48cmp(integer, bigint)
+aopf.add.function_types_unknown	AlterOpFamily	associated data types must be specified for index support function			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 2 btint4sortsupport(internal)
+aopf.add.gist_function_types_unknown	AlterOpFamily	associated data types must be specified for index support function			ALTER OPERATOR FAMILY op.opf_aopf_gist USING gist ADD FUNCTION 1 gist_point_consistent(internal, point, smallint, oid, internal)
+aopf.add.cross_database	AlterOpFamily	cross-database references are not implemented: %s			ALTER OPERATOR FAMILY ddl_other_db.op.opf_aopf USING btree ADD OPERATOR 2 <= (integer, integer)
+aopf.add.too_many_dotted	AlterOpFamily	improper qualified name (too many dotted names): %s			ALTER OPERATOR FAMILY a.b.c.opf_aopf USING btree ADD OPERATOR 2 <= (integer, integer)
+aopf.add.function_type_missing_column	AlterOpFamily	column "%s" of relation "%s" does not exist			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 btint48cmp(rel.t_plain.no_such%TYPE, bigint)
+aopf.add.function_type_too_many_dotted	AlterOpFamily	improper %%TYPE reference (too many dotted names): %s			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 btint48cmp(a.b.c.d.e%TYPE, bigint)
+aopf.add.function_type_cross_database	AlterOpFamily	cross-database references are not implemented: "%s.%s.%s"			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 btint48cmp(ddl_other_db.rel.t_plain.a%TYPE, bigint)
+aopf.add.function_type_missing_relation	AlterOpFamily	relation "%s" does not exist			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 btint48cmp(t_no_such.a%TYPE, bigint)
+aopf.add.function_type_missing_qualified_relation	AlterOpFamily	relation "%s.%s" does not exist			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 btint48cmp(rel.t_no_such.a%TYPE, bigint)
+aopf.add.function_column_type	AlterOpFamily	success			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 btint48cmp(rel.t_plain.a%TYPE, bigint)
+aopf.add.btree_comparison_arguments	AlterOpFamily	12-17 btree comparison functions must have two arguments | 18+ ordering comparison functions must have two arguments			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 int4abs(integer)
+aopf.add.btree_comparison_result	AlterOpFamily	12-17 btree comparison functions must return integer | 18+ ordering comparison functions must return integer			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 1 int4eq(integer, integer)
+aopf.add.btree_sortsupport_argument	AlterOpFamily	12-17 btree sort support functions must accept type "internal" | 18+ ordering sort support functions must accept type "internal"			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 2 btint4cmp(integer, integer)
+aopf.add.btree_sortsupport_result	AlterOpFamily	12-17 btree sort support functions must return void | 18+ ordering sort support functions must return void			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 2 int4recv(internal)
+aopf.add.btree_in_range_arguments	AlterOpFamily	12-17 btree in_range functions must have five arguments | 18+ ordering in_range functions must have five arguments			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 3 btint4cmp(integer, integer)
+aopf.add.btree_in_range_result	AlterOpFamily	12-17 btree in_range functions must return boolean | 18+ ordering in_range functions must return boolean		CREATE FUNCTION op.f_aopf_in_range_int(integer, integer, integer, boolean, boolean) RETURNS integer LANGUAGE sql AS 'SELECT 1'	ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 3 op.f_aopf_in_range_int(integer, integer, integer, boolean, boolean)
+aopf.add.btree_equal_image_arguments	AlterOpFamily	12 AlterOpFamilyAdd: invalid function number %d, must be between 1 and %d | 13-17 btree equal image functions must have one argument | 18+ ordering equal image functions must have one argument			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 4 (integer, integer) btint4cmp(integer, integer)
+aopf.add.btree_equal_image_result	AlterOpFamily	12 AlterOpFamilyAdd: invalid function number %d, must be between 1 and %d | 13-17 btree equal image functions must return boolean | 18+ ordering equal image functions must return boolean			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 4 (integer, integer) int4abs(integer)
+aopf.add.btree_equal_image_cross_type	AlterOpFamily	12 AlterOpFamilyAdd: invalid function number %d, must be between 1 and %d | 13-17 btree equal image functions must not be cross-type | 18+ ordering equal image functions must not be cross-type			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 4 (integer, bigint) btequalimage(oid)
+aopf.add.options_types	AlterOpFamily	12 AlterOpFamilyAdd: invalid function number %d, must be between 1 and %d | 13+ left and right associated data types for operator class options parsing functions must match			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 5 (integer, bigint) btint4cmp(integer, integer)
+aopf.add.options_signature	AlterOpFamily	12 AlterOpFamilyAdd: invalid function number %d, must be between 1 and %d | 13+ invalid operator class options parsing function			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 5 (integer, integer) btint4cmp(integer, integer)
+aopf.add.btree_skip_support_argument	AlterOpFamily	12-17 AlterOpFamilyAdd: invalid function number %d, must be between 1 and %d | 18+ btree skip support functions must accept type "internal"			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 6 (integer, integer) btint4cmp(integer, integer)
+aopf.add.btree_skip_support_result	AlterOpFamily	12-17 AlterOpFamilyAdd: invalid function number %d, must be between 1 and %d | 18+ btree skip support functions must return void			ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 6 (integer, integer) int4recv(internal)
+aopf.add.btree_skip_support_cross_type	AlterOpFamily	btree skip support functions must not be cross-type	18+		ALTER OPERATOR FAMILY op.opf_aopf USING btree ADD FUNCTION 6 (integer, bigint) btint4skipsupport(internal)
+aopf.add.hash_standard_arguments	AlterOpFamily	hash function 1 must have one argument			ALTER OPERATOR FAMILY op.opf_aopf_hash USING hash ADD FUNCTION 1 btint4cmp(integer, integer)
+aopf.add.hash_standard_result	AlterOpFamily	hash function 1 must return integer			ALTER OPERATOR FAMILY op.opf_aopf_hash USING hash ADD FUNCTION 1 int8(integer)
+aopf.add.hash_extended_arguments	AlterOpFamily	hash function 2 must have two arguments			ALTER OPERATOR FAMILY op.opf_aopf_hash USING hash ADD FUNCTION 2 hashint4(integer)
+aopf.add.hash_extended_result	AlterOpFamily	hash function 2 must return bigint			ALTER OPERATOR FAMILY op.opf_aopf_hash USING hash ADD FUNCTION 2 btint4cmp(integer, integer)
+aopf.drop.operator_number_high	AlterOpFamily	AlterOpFamilyDrop: invalid operator number %d, must be between 1 and %d			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP OPERATOR 6 (integer, integer)
+aopf.drop.function_number_zero	AlterOpFamily	AlterOpFamilyDrop: invalid function number %d, must be between 1 and %d			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP FUNCTION 0 (integer, integer)
+aopf.drop.operator_missing	AlterOpFamily	operator %d(%s,%s) does not exist in operator family "%s"			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP OPERATOR 2 (integer, integer)
+aopf.drop.function_missing	AlterOpFamily	function %d(%s,%s) does not exist in operator family "%s"			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP FUNCTION 2 (integer, integer)
+aopf.drop.operator_twice	AlterOpFamily	operator number %d for (%s,%s) appears more than once			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP OPERATOR 1 (integer, integer), OPERATOR 1 (integer, integer)
+aopf.drop.function_twice	AlterOpFamily	function number %d for (%s,%s) appears more than once			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP FUNCTION 1 (integer, integer), FUNCTION 1 (integer)
+aopf.drop.three_types	AlterOpFamily	one or two argument types must be specified			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP OPERATOR 1 (integer, integer, integer)
+aopf.drop.type_missing	AlterOpFamily	type "%s" does not exist			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP OPERATOR 1 (op.no_such_type, integer)
+aopf.drop.type_shell	AlterOpFamily	type "%s" is only a shell			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP OPERATOR 1 (ty.ty_shell, integer)
+aopf.drop.typmod_not_allowed	AlterOpFamily	type modifier is not allowed for type "%s"			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP OPERATOR 1 (int4(3), integer)
+aopf.drop.typmod_shell	AlterOpFamily	type modifier cannot be specified for shell type "%s"			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP OPERATOR 1 (ty.ty_shell(3), integer)
+aopf.drop.typmod_expression	AlterOpFamily	type modifiers must be simple constants or identifiers			ALTER OPERATOR FAMILY op.opf_aopf USING btree DROP OPERATOR 1 (numeric(1 + 1), integer)
+aopf.drop.class_member	AlterOpFamily	findDependentObjects: cannot drop %s because %s requires it			ALTER OPERATOR FAMILY op.opf_opc_plain USING btree DROP OPERATOR 1 (integer, integer)
+aopf.drop.system_member	AlterOpFamily	cannot drop %s because it is required by the database system			ALTER OPERATOR FAMILY integer_ops USING btree DROP OPERATOR 1 (integer, integer)
+cam.create	CreateAm	success			CREATE ACCESS METHOD {new.access_method:am_op_new} TYPE INDEX HANDLER bthandler
+cam.create.table	CreateAm	success			CREATE ACCESS METHOD am_cam_table TYPE TABLE HANDLER heap_tableam_handler
+cam.create.exists	CreateAm	access method "%s" already exists			CREATE ACCESS METHOD am_op_plain TYPE INDEX HANDLER bthandler
+cam.create.handler_missing	CreateAm	function %s does not exist			CREATE ACCESS METHOD am_cam_new TYPE INDEX HANDLER op.f_no_such
+cam.create.handler_wrong_arguments	CreateAm	function %s does not exist			CREATE ACCESS METHOD am_cam_new TYPE INDEX HANDLER int4abs
+cam.create.handler_missing_schema	CreateAm	schema "%s" does not exist			CREATE ACCESS METHOD am_cam_new TYPE INDEX HANDLER op_no_such.bthandler
+cam.create.handler_cross_database	CreateAm	cross-database references are not implemented: %s			CREATE ACCESS METHOD am_cam_new TYPE INDEX HANDLER ddl_other_db.pg_catalog.bthandler
+cam.create.handler_too_many_dotted	CreateAm	improper qualified name (too many dotted names): %s			CREATE ACCESS METHOD am_cam_new TYPE INDEX HANDLER a.b.c.bthandler
+cam.create.index_handler_table	CreateAm	function %s must return type %s			CREATE ACCESS METHOD am_cam_new TYPE INDEX HANDLER heap_tableam_handler
+cam.create.table_handler_index	CreateAm	function %s must return type %s			CREATE ACCESS METHOD am_cam_new TYPE TABLE HANDLER bthandler
+copc.create.table_access_method	CreateOpClass	access method "%s" is not of type %s			CREATE OPERATOR CLASS op.opc_copc_new FOR TYPE integer USING heap AS OPERATOR 1 <
+aopf.add.table_access_method	AlterOpFamily	access method "%s" is not of type %s			ALTER OPERATOR FAMILY op.opf_aopf USING heap ADD OPERATOR 2 <= (integer, integer)

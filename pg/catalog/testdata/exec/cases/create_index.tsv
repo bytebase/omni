@@ -1,0 +1,5 @@
+# CREATE INDEX.
+# columns: id, op, intent, releases, setup, statement
+ci.create_index	Index	success			CREATE INDEX [IF NOT EXISTS] {new.index:i_new} ON [ONLY] {rel.t_plain} ({rel.t_plain.a})
+ci.create_index.unnamed	Index	success			CREATE INDEX ON rel.t_plain (a)
+ci.create_index.unnamed_taken	Index	success		CREATE INDEX t_plain_a_idx ON rel.t_plain (b)	CREATE INDEX ON rel.t_plain (a)

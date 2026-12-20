@@ -1,0 +1,233 @@
+# CREATE INDEX and the index build every index-making statement shares
+# (@DefineIndex: CREATE INDEX, and UNIQUE, PRIMARY KEY and EXCLUDE under
+# ALTER TABLE), CREATE SEQUENCE and ALTER SEQUENCE with the sequence
+# options they share (@init_params). The fixture's rel.t_ix_types has a
+# column for each core access method's default operator classes, and
+# rel.t_sq_identity an identity column whose sequence ALTER SEQUENCE names.
+# columns: id, op, intent, releases, setup, statement
+ix.create_index	Index	success			CREATE INDEX [IF NOT EXISTS] {new.index:ix_new} ON [ONLY] {rel.t_ix_types} USING btree ({rel.t_ix_types.a} DESC NULLS LAST, {rel.t_ix_types.b} COLLATE "C" text_pattern_ops ASC NULLS FIRST)
+ix.create_index.unique	Index	success			CREATE UNIQUE INDEX ix_new ON rel.t_ix_types (a)
+ix.create_index.unique_nulls_not_distinct	Index	success	15+		CREATE UNIQUE INDEX ix_new ON rel.t_ix_types (a) NULLS NOT DISTINCT
+ix.create_index.unique_nulls_distinct	Index	success	15+		CREATE UNIQUE INDEX ix_new ON rel.t_ix_types (a) NULLS DISTINCT
+ix.create_index.concurrently	Index	success			CREATE INDEX CONCURRENTLY ix_new ON rel.t_ix_types (a)
+ix.create_index.unique_concurrently	Index	success			CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS ix_new ON rel.t_ix_types (a)
+ix.create_index.include	Index	success			CREATE INDEX ix_new ON rel.t_ix_types (a) INCLUDE (b, r)
+ix.create_index.where	Index	success			CREATE INDEX ix_new ON rel.t_ix_types (a) WHERE ({expr:a > 0})
+ix.create_index.expression	Index	success			CREATE INDEX ix_new ON rel.t_ix_types (({expr:a + 1}))
+ix.create_index.function	Index	success			CREATE INDEX ix_new ON rel.t_ix_types (lower(b))
+ix.create_index.with	Index	success			CREATE INDEX ix_new ON rel.t_ix_types (a) WITH ({opts:fillfactor = 70})
+ix.create_index.tablespace	Index	success			CREATE INDEX ix_new ON rel.t_ix_types (a) TABLESPACE pg_default
+ix.create_index.unnamed	Index	success			CREATE INDEX ON rel.t_ix_types (a, b)
+ix.create_index.hash	Index	success			CREATE INDEX ix_new ON rel.t_ix_types USING hash (a)
+ix.create_index.gist	Index	success			CREATE INDEX ix_new ON rel.t_ix_types USING gist (r, p) INCLUDE (a)
+ix.create_index.spgist	Index	success			CREATE INDEX ix_new ON rel.t_ix_types USING spgist (p)
+ix.create_index.spgist_include	Index	success	14+		CREATE INDEX ix_new ON rel.t_ix_types USING spgist (p) INCLUDE (a)
+ix.create_index.gin	Index	success			CREATE INDEX ix_new ON rel.t_ix_types USING gin (arr, v)
+ix.create_index.brin	Index	success			CREATE INDEX ix_new ON rel.t_ix_types USING brin (a, b) WITH (pages_per_range = 16)
+ix.create_index.rtree	Index	success			CREATE INDEX ix_new ON rel.t_ix_types USING rtree (r)
+ix.create_index.opclass_options	Index	success	13+		CREATE INDEX ix_new ON rel.t_ix_types USING gist (v tsvector_ops (siglen = 100))
+ix.create_index.opclass_options_brin	Index	success	14+		CREATE INDEX ix_new ON rel.t_ix_types USING brin (a int4_minmax_multi_ops (values_per_range = 16), b text_bloom_ops (n_distinct_per_range = 100, false_positive_rate = 0.05))
+ix.create_index.qualified_opclass	Index	success			CREATE INDEX ix_new ON rel.t_ix_types (b COLLATE pg_catalog."POSIX" pg_catalog.text_ops)
+ix.create_index.partitioned	Index	success			CREATE UNIQUE INDEX ix_new ON rel.t_partitioned (k, a)
+ix.create_index.partitioned_only	Index	success			CREATE INDEX ix_new ON ONLY rel.t_partitioned (a)
+ix.create_index.partitioned_attach	Index	success		CREATE INDEX ix_part ON rel.t_partition (a)	CREATE INDEX ix_new ON rel.t_partitioned (a)
+ix.create_index.matview	Index	success			CREATE UNIQUE INDEX ix_new ON rel.mv_plain (a)
+ix.create_index.temporary	Index	success		CREATE TEMP TABLE t_ix_temp (a integer)	CREATE INDEX ix_new ON pg_temp.t_ix_temp (a)
+ix.create_index.foreign	Index	12-14 cannot create index on foreign table "%s" | 15+ cannot create index on relation "%s"			CREATE INDEX ix_new ON rel.ft_plain (a)
+ix.create_index.view	Index	12-14 "%s" is not a table or materialized view | 15+ cannot create index on relation "%s"			CREATE INDEX ix_new ON rel.v_plain (a)
+ix.create_index.unique_partitioned_other_am	Index	12-17 cannot match partition key to an index using access method "%s" | 18+ success		CREATE ACCESS METHOD am_ix_btree2 TYPE INDEX HANDLER bthandler; CREATE OPERATOR CLASS opc_ix_int4 DEFAULT FOR TYPE integer USING am_ix_btree2 AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 btint4cmp(integer, integer)	CREATE UNIQUE INDEX ix_new ON rel.t_partitioned USING am_ix_btree2 (k)
+ix.create_index.unique_foreign_partition	Index	ProcessUtilitySlow: cannot create unique index on partitioned table "%s"		CREATE TABLE rel.t_ix_ft_parted (a integer, b text, k integer) PARTITION BY RANGE (k); CREATE FOREIGN TABLE rel.ft_ix_ft_part PARTITION OF rel.t_ix_ft_parted FOR VALUES FROM (0) TO (100) SERVER srv_plain	CREATE UNIQUE INDEX ix_new ON rel.t_ix_ft_parted (k)
+ix.create_index.foreign_partition	Index	success		CREATE TABLE rel.t_ix_ft_parted (a integer, b text, k integer) PARTITION BY RANGE (k); CREATE FOREIGN TABLE rel.ft_ix_ft_part PARTITION OF rel.t_ix_ft_parted FOR VALUES FROM (0) TO (100) SERVER srv_plain	CREATE INDEX ix_new ON rel.t_ix_ft_parted (k)
+ix.create_index.access_method_missing	Index	access method "%s" does not exist			CREATE INDEX ix_new ON rel.t_ix_types USING no_such_am (a)
+ix.create_index.unique_hash	Index	access method "%s" does not support unique indexes			CREATE UNIQUE INDEX ix_new ON rel.t_ix_types USING hash (a)
+ix.create_index.include_hash	Index	access method "%s" does not support included columns			CREATE INDEX ix_new ON rel.t_ix_types USING hash (a) INCLUDE (b)
+ix.create_index.multicolumn_hash	Index	access method "%s" does not support multicolumn indexes			CREATE INDEX ix_new ON rel.t_ix_types USING hash (a, b)
+ix.add_constraint.exclude_gin	AlterTable TABLE AT_AddConstraint	access method "%s" does not support exclusion constraints			ALTER TABLE rel.t_ix_types ADD CONSTRAINT ex_new EXCLUDE USING gin (arr WITH &&)
+ix.create_index.order_hash	Index	access method "%s" does not support ASC/DESC options			CREATE INDEX ix_new ON rel.t_ix_types USING hash (a DESC)
+ix.create_index.nulls_order_hash	Index	access method "%s" does not support NULLS FIRST/LAST options			CREATE INDEX ix_new ON rel.t_ix_types USING hash (a NULLS FIRST)
+ix.create_index.system_catalog	Index	permission denied: "%s" is a system catalog			CREATE INDEX ix_new ON pg_catalog.pg_class (relname)
+ix.create_index.on_index	Index	12-15 "%s" is an index | 16+ cannot open relation "%s"			CREATE INDEX ix_new ON rel.i_plain (a)
+ix.create_index.on_composite_type	Index	12-15 "%s" is a composite type | 16+ cannot open relation "%s"			CREATE INDEX ix_new ON ty.ty_comp (a)
+ix.create_index.too_many_columns	Index	cannot use more than %d columns in an index			CREATE INDEX ix_new ON rel.t_ix_types (a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a)
+ix.create_index.system_column	Index	index creation on system columns is not supported			CREATE INDEX ix_new ON rel.t_ix_types (ctid)
+ix.create_index.system_column_expression	Index	index creation on system columns is not supported			CREATE INDEX ix_new ON rel.t_ix_types ((xmin::text::integer))
+ix.create_index.system_column_predicate	Index	index creation on system columns is not supported			CREATE INDEX ix_new ON rel.t_ix_types (a) WHERE xmin <> '0'::xid
+ix.create_index.collation_integer	Index	collations are not supported by type %s			CREATE INDEX ix_new ON rel.t_ix_types (a COLLATE "C")
+ix.create_index.collation_missing	Index	collation "%s" for encoding "%s" does not exist			CREATE INDEX ix_new ON rel.t_ix_types (b COLLATE no_such_collation)
+ix.create_index.collation_cross_database	Index	cross-database references are not implemented: %s			CREATE INDEX ix_new ON rel.t_ix_types (b COLLATE ddl_other_db.pg_catalog."C")
+ix.create_index.collation_too_many_names	Index	improper qualified name (too many dotted names): %s			CREATE INDEX ix_new ON rel.t_ix_types (b COLLATE a.b.c."C")
+ix.create_index.collation_indeterminate	Index	could not determine which collation to use for index expression		CREATE TABLE rel.t_ix_colls (x text COLLATE "C", y text COLLATE "POSIX")	CREATE INDEX ix_new ON rel.t_ix_colls ((x || y))
+ix.create_index.collation_nondeterministic	Index	nondeterministic collations are not supported for operator class "%s"		CREATE COLLATION rel.coll_ix_nd (provider = icu, locale = 'und', deterministic = false)	CREATE INDEX ix_new ON rel.t_ix_types (b COLLATE rel.coll_ix_nd text_pattern_ops)
+ix.create_index.collation_nondeterministic_default	Index	success		CREATE COLLATION rel.coll_ix_nd (provider = icu, locale = 'und', deterministic = false)	CREATE INDEX ix_new ON rel.t_ix_types (b COLLATE rel.coll_ix_nd)
+ix.create_index.volatile_expression	Index	functions in index expression must be marked IMMUTABLE			CREATE INDEX ix_new ON rel.t_ix_types ((a + (random() * 0)::integer))
+ix.create_index.volatile_predicate	Index	functions in index predicate must be marked IMMUTABLE			CREATE INDEX ix_new ON rel.t_ix_types (a) WHERE random() > 0
+ix.create_index.pseudo_type_expression	Index	column "%s" has pseudo-type %s			CREATE INDEX ix_new ON rel.t_ix_types ((ROW(a, b)))
+ix.create_index.whole_row	Index	success			CREATE INDEX ix_new ON rel.t_ix_types ((t_ix_types))
+ix.create_index.shared_object_constant	Index	constant of the type %s cannot be used here			CREATE INDEX ix_new ON rel.t_ix_types (a) WHERE a::oid <> 'pg_monitor'::regrole
+ix.create_index.subquery_predicate	Index	cannot use subquery in index predicate			CREATE INDEX ix_new ON rel.t_ix_types (a) WHERE EXISTS (SELECT 1)
+ix.create_index.include_expression	Index	expressions are not supported in included columns			CREATE INDEX ix_new ON rel.t_ix_types (a) INCLUDE ((a + 1))
+ix.create_index.include_collation	Index	including column does not support a collation			CREATE INDEX ix_new ON rel.t_ix_types (a) INCLUDE (b COLLATE "C")
+ix.create_index.include_opclass	Index	including column does not support an operator class			CREATE INDEX ix_new ON rel.t_ix_types (a) INCLUDE (b text_ops)
+ix.create_index.include_order	Index	including column does not support ASC/DESC options			CREATE INDEX ix_new ON rel.t_ix_types (a) INCLUDE (b DESC)
+ix.create_index.include_nulls_order	Index	including column does not support NULLS FIRST/LAST options			CREATE INDEX ix_new ON rel.t_ix_types (a) INCLUDE (b NULLS FIRST)
+ix.create_index.no_default_opclass	Index	data type %s has no default operator class for access method "%s"			CREATE INDEX ix_new ON rel.t_ix_types USING gin (a)
+ix.create_index.opclass_type	Index	operator class "%s" does not accept data type %s			CREATE INDEX ix_new ON rel.t_ix_types (a text_ops)
+ix.create_index.opclass_missing	Index	ResolveOpClass: operator class "%s" does not exist for access method "%s"			CREATE INDEX ix_new ON rel.t_ix_types (a no_such_ops)
+ix.create_index.opclass_missing_qualified	Index	ResolveOpClass: operator class "%s" does not exist for access method "%s"			CREATE INDEX ix_new ON rel.t_ix_types (a pg_catalog.no_such_ops)
+ix.create_index.opclass_missing_schema	Index	schema "%s" does not exist			CREATE INDEX ix_new ON rel.t_ix_types (a no_such_schema.int4_ops)
+ix.create_index.opclass_other_am	Index	ResolveOpClass: operator class "%s" does not exist for access method "%s"			CREATE INDEX ix_new ON rel.t_ix_types USING hash (a int4_minmax_ops)
+ix.create_index.opclass_no_options	Index	operator class %s has no options	13+		CREATE INDEX ix_new ON rel.t_ix_types (a int4_ops (no_such_option = 1))
+ix.create_index.opclass_option_unknown	Index	unrecognized parameter "%s"	13+		CREATE INDEX ix_new ON rel.t_ix_types USING gist (v tsvector_ops (no_such_option = 1))
+ix.create_index.opclass_option_range	Index	value %s out of bounds for option "%s"	13+		CREATE INDEX ix_new ON rel.t_ix_types USING gist (v tsvector_ops (siglen = 0))
+ix.create_index.opclass_option_integer	Index	invalid value for integer option "%s": %s	13+		CREATE INDEX ix_new ON rel.t_ix_types USING gist (v tsvector_ops (siglen = 'many'))
+ix.create_index.opclass_option_real	Index	invalid value for floating point option "%s": %s	14+		CREATE INDEX ix_new ON rel.t_ix_types USING brin (b text_bloom_ops (false_positive_rate = 'low'))
+ix.create_index.opclass_option_real_range	Index	value %s out of bounds for option "%s"	14+		CREATE INDEX ix_new ON rel.t_ix_types USING brin (b text_bloom_ops (false_positive_rate = 0.5))
+ix.create_index.opclass_option_twice	Index	parameter "%s" specified more than once	13+		CREATE INDEX ix_new ON rel.t_ix_types USING gist (v tsvector_ops (siglen = 100, siglen = 200))
+ix.create_index.option_boolean	Index	invalid value for boolean option "%s": %s	13+		CREATE INDEX ix_new ON rel.t_ix_types (a) WITH (deduplicate_items = maybe)
+ix.create_index.option_enum	Index	invalid value for enum option "%s": %s	13+		CREATE INDEX ix_new ON rel.t_ix_types USING gist (r) WITH (buffering = maybe)
+ix.create_index.option_integer	Index	invalid value for integer option "%s": %s			CREATE INDEX ix_new ON rel.t_ix_types (a) WITH (fillfactor = 'full')
+ix.create_index.option_real	Index	invalid value for floating point option "%s": %s			CREATE INDEX ix_new ON rel.t_ix_types (a) WITH (vacuum_cleanup_index_scale_factor = 'low')
+ix.create_index.option_real_range	Index	value %s out of bounds for option "%s"			CREATE INDEX ix_new ON rel.t_ix_types (a) WITH (vacuum_cleanup_index_scale_factor = 1e11)
+ix.create_index.option_twice	Index	parameter "%s" specified more than once			CREATE INDEX ix_new ON rel.t_ix_types (a) WITH (fillfactor = 70, fillfactor = 80)
+ix.create_index.option_namespace	Index	unrecognized parameter namespace "%s"			CREATE INDEX ix_new ON rel.t_ix_types (a) WITH (toast.fillfactor = 70)
+ix.create_index.option_equals_sign	Index	invalid option name "%s": must not contain "="	13+		CREATE INDEX ix_new ON rel.t_ix_types (a) WITH ("fill=factor" = 70)
+ix.create_index.option_other_am	Index	unrecognized parameter "%s"			CREATE INDEX ix_new ON rel.t_ix_types USING hash (a) WITH (pages_per_range = 16)
+ix.create_index.tablespace_missing	Index	tablespace "%s" does not exist			CREATE INDEX ix_new ON rel.t_ix_types (a) TABLESPACE no_such_tablespace
+ix.create_index.tablespace_global	Index	only shared relations can be placed in pg_global tablespace			CREATE INDEX ix_new ON rel.t_ix_types (a) TABLESPACE pg_global
+ix.create_index.tablespace_global_default	Index	only shared relations can be placed in pg_global tablespace		SET default_tablespace = pg_global	CREATE INDEX ix_new ON rel.t_ix_types (a)
+ix.create_index.partitioned_tablespace	Index	DefineIndex: cannot specify default tablespace for partitioned relations			CREATE INDEX ix_new ON rel.t_partitioned (a) TABLESPACE pg_default
+ix.create_index.partitioned_default_tablespace	Index	GetDefaultTablespace: cannot specify default tablespace for partitioned relations		SET default_tablespace = pg_default	CREATE INDEX ix_new ON rel.t_partitioned (a)
+ix.create_index.partitioned_concurrently	Index	cannot create index on partitioned table "%s" concurrently			CREATE INDEX CONCURRENTLY ix_new ON rel.t_partitioned (a)
+ix.create_index.partitioned_unique_key	Index	unique constraint on partitioned table must include all partitioning columns			CREATE UNIQUE INDEX ix_new ON rel.t_partitioned (a)
+ix.create_index.partitioned_unique_expression_key	Index	unsupported %s constraint with partition key definition		CREATE TABLE rel.t_ix_expr_parted (a integer, b text) PARTITION BY RANGE ((a + 0))	CREATE UNIQUE INDEX ix_new ON rel.t_ix_expr_parted (a)
+ix.create_index.partitioned_unique_collation	Index	unique constraint on partitioned table must include all partitioning columns		CREATE TABLE rel.t_ix_text_parted (a integer, b text COLLATE "C") PARTITION BY LIST (b)	CREATE UNIQUE INDEX ix_new ON rel.t_ix_text_parted (b COLLATE "POSIX")
+ix.create_index.partitioned_unique_no_equality	Index	12-17 unique constraint on partitioned table must include all partitioning columns | 18+ could not identify an equality operator for type %s		CREATE OPERATOR CLASS opc_ix_int4_noeq FOR TYPE integer USING btree AS OPERATOR 1 <, OPERATOR 5 >, FUNCTION 1 btint4cmp(integer, integer)	CREATE UNIQUE INDEX ix_new ON rel.t_partitioned (k opc_ix_int4_noeq)
+ix.add_constraint.exclude_partitioned_non_equal	AlterTable TABLE AT_AddConstraint	12-16 exclusion constraints are not supported on partitioned tables | 17+ cannot match partition key to index on column "%s" using non-equal operator "%s"		CREATE TABLE rel.t_ix_range_parted (r int4range, b text) PARTITION BY RANGE (r)	ALTER TABLE rel.t_ix_range_parted ADD CONSTRAINT ex_new EXCLUDE USING gist (r WITH &&)
+ix.create_table.like_exclude_partitioned	Create	12-16 cannot create exclusion constraints on partitioned table "%s" | 17+ success			CREATE TABLE rel.t_ix_like_parted (LIKE rel.t_exclude INCLUDING INDEXES) PARTITION BY RANGE (a)
+ix.create_table.like_exclude_partitioned_non_equal	Create	12-16 cannot create exclusion constraints on partitioned table "%s" | 17+ cannot match partition key to index on column "%s" using non-equal operator "%s"		CREATE TABLE rel.t_ix_range_excl (r int4range, b text, CONSTRAINT ex_r EXCLUDE USING gist (r WITH &&))	CREATE TABLE rel.t_ix_like_parted (LIKE rel.t_ix_range_excl INCLUDING INDEXES) PARTITION BY RANGE (r)
+ix.add_constraint.unique_foreign_partition	AlterTable TABLE AT_AddConstraint	DefineIndex: cannot create unique index on partitioned table "%s"		CREATE TABLE rel.t_ix_ft_parted (a integer, b text, k integer) PARTITION BY RANGE (k); CREATE FOREIGN TABLE rel.ft_ix_ft_part PARTITION OF rel.t_ix_ft_parted FOR VALUES FROM (0) TO (100) SERVER srv_plain	ALTER TABLE rel.t_ix_ft_parted ADD CONSTRAINT uq_new UNIQUE (k)
+ix.create_index.partitioned_whole_row	Index	cannot convert whole-row table reference			CREATE INDEX ix_new ON rel.t_partitioned ((t_partitioned))
+ix.create_index.partitioned_whole_row_predicate	Index	cannot convert whole-row table reference			CREATE INDEX ix_new ON rel.t_partitioned (a) WHERE t_partitioned IS NOT NULL
+ix.create_index.virtual_column	Index	indexes on virtual generated columns are not supported	18+	ALTER TABLE rel.t_ix_types ADD COLUMN g integer GENERATED ALWAYS AS (a * 2) VIRTUAL	CREATE INDEX ix_new ON rel.t_ix_types (g)
+ix.create_index.virtual_column_expression	Index	indexes on virtual generated columns are not supported	18+	ALTER TABLE rel.t_ix_types ADD COLUMN g integer GENERATED ALWAYS AS (a * 2) VIRTUAL	CREATE INDEX ix_new ON rel.t_ix_types ((g + 1))
+ix.add_constraint.unique_virtual_expression	AlterTable TABLE AT_AddConstraint	unique constraints on virtual generated columns are not supported	18+	ALTER TABLE rel.t_ix_types ADD COLUMN g integer GENERATED ALWAYS AS (a * 2) VIRTUAL	ALTER TABLE rel.t_ix_types ADD CONSTRAINT ex_new EXCLUDE USING btree (a WITH =) WHERE (g > 0)
+ix.add_constraint.primary_key_virtual	AlterTable TABLE AT_AddConstraint	primary keys on virtual generated columns are not supported	18+	ALTER TABLE rel.t_ix_types ADD COLUMN g integer GENERATED ALWAYS AS (a * 2) VIRTUAL	ALTER TABLE rel.t_ix_types ADD CONSTRAINT pk_new PRIMARY KEY (g)
+ix.create_table.without_overlaps_no_equality	Create	GetOperatorFromCompareType: could not identify an equality operator for type %s	18+		CREATE TABLE rel.t_ix_wo_tsvector (v tsvector, r int4range, CONSTRAINT pk_ix_wo_tsvector PRIMARY KEY (v, r WITHOUT OVERLAPS))
+ix.create_table.without_overlaps_no_equality_member	Create	could not identify an equality operator for type %s	18+		CREATE TABLE rel.t_ix_wo_box (bx box, r int4range, CONSTRAINT pk_ix_wo_box PRIMARY KEY (bx, r WITHOUT OVERLAPS))
+ix.add_constraint.unique_column_missing	AlterTable TABLE AT_AddConstraint	column "%s" named in key does not exist			ALTER TABLE rel.t_ix_types ADD CONSTRAINT uq_new UNIQUE (no_such_column)
+ix.add_constraint.exclude_not_commutative	AlterTable TABLE AT_AddConstraint	operator %s is not commutative			ALTER TABLE rel.t_ix_types ADD CONSTRAINT ex_new EXCLUDE USING btree (a WITH <)
+ix.add_constraint.exclude_not_member	AlterTable TABLE AT_AddConstraint	operator %s is not a member of operator family "%s"			ALTER TABLE rel.t_ix_types ADD CONSTRAINT ex_new EXCLUDE USING btree (a WITH <>)
+ix.add_constraint.exclude_operator_missing	AlterTable TABLE AT_AddConstraint	operator does not exist: %s			ALTER TABLE rel.t_ix_types ADD CONSTRAINT ex_new EXCLUDE USING btree (a WITH ===)
+ix.add_constraint.exclude_runtime_coercion	AlterTable TABLE AT_AddConstraint	operator requires run-time type coercion: %s			ALTER TABLE rel.t_ix_types ADD CONSTRAINT ex_new EXCLUDE USING btree (ch WITH ~~)
+ix.add_constraint.exclude_operator_ambiguous	AlterTable TABLE AT_AddConstraint	operator is not unique: %s			ALTER TABLE rel.t_ix_types ADD CONSTRAINT ex_new EXCLUDE USING btree (tm WITH +)
+ix.add_constraint.exclude_gist	AlterTable TABLE AT_AddConstraint	success			ALTER TABLE rel.t_ix_types ADD CONSTRAINT ex_new EXCLUDE USING gist (r WITH &&, p WITH ~=)
+ix.add_constraint.primary_key_nulls_not_distinct	AlterTable TABLE AT_AddConstraint	15 success | 16+ primary keys cannot use NULLS NOT DISTINCT indexes	15+	CREATE UNIQUE INDEX ix_ix_nnd ON rel.t_ix_types (a) NULLS NOT DISTINCT	ALTER TABLE rel.t_ix_types ADD CONSTRAINT pk_new PRIMARY KEY USING INDEX ix_ix_nnd
+seq.create_sequence	CreateSeq	success			CREATE SEQUENCE [IF NOT EXISTS] rel.{new.sequence:sq_new}
+seq.create_sequence.options	CreateSeq	success			CREATE SEQUENCE rel.sq_new AS smallint INCREMENT BY 2 MINVALUE 10 MAXVALUE 1000 START WITH 20 CACHE 5 CYCLE
+seq.create_sequence.no_options	CreateSeq	success			CREATE SEQUENCE rel.sq_new AS integer INCREMENT -1 NO MINVALUE NO MAXVALUE START -5 RESTART -3 NO CYCLE
+seq.create_sequence.restart_default	CreateSeq	success			CREATE SEQUENCE rel.sq_new START 10 RESTART
+seq.create_sequence.owned_by	CreateSeq	success			CREATE SEQUENCE rel.sq_new OWNED BY {rel.t_plain}.{rel.t_plain.a}
+seq.create_sequence.owned_by_none	CreateSeq	success			CREATE SEQUENCE rel.sq_new OWNED BY NONE
+seq.create_sequence.owned_by_view	CreateSeq	success			CREATE SEQUENCE rel.sq_new OWNED BY rel.v_plain.a
+seq.create_sequence.owned_by_foreign	CreateSeq	success			CREATE SEQUENCE rel.sq_new OWNED BY rel.ft_plain.a
+seq.create_sequence.temporary	CreateSeq	success			CREATE TEMPORARY SEQUENCE sq_new
+seq.create_sequence.temporary_pg_temp	CreateSeq	success			CREATE SEQUENCE pg_temp.sq_new
+seq.create_sequence.unlogged	CreateSeq	12-14 unlogged sequences are not supported | 15+ success			CREATE UNLOGGED SEQUENCE rel.sq_new
+seq.create_sequence.unqualified	CreateSeq	success		SET search_path = rel	CREATE SEQUENCE sq_new
+seq.create_sequence.bigint_bounds	CreateSeq	success			CREATE SEQUENCE rel.sq_new AS bigint MINVALUE -9223372036854775808 MAXVALUE 9223372036854775807 START 0
+seq.create_sequence.exists	CreateSeq	relation "%s" already exists			CREATE SEQUENCE rel.seq_plain
+seq.create_sequence.exists_if_not_exists	CreateSeq	skip			CREATE SEQUENCE IF NOT EXISTS rel.seq_plain
+seq.create_sequence.exists_table	CreateSeq	relation "%s" already exists			CREATE SEQUENCE rel.t_plain
+seq.create_sequence.exists_table_if_not_exists	CreateSeq	skip			CREATE SEQUENCE IF NOT EXISTS rel.t_plain
+seq.create_sequence.type_exists	CreateSeq	type "%s" already exists			CREATE SEQUENCE ty.d_int
+seq.create_sequence.long_names_equal	CreateSeq	relation "%s" already exists		CREATE SEQUENCE rel.sq_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1	CREATE SEQUENCE rel.sq_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx2
+seq.create_sequence.missing_schema	CreateSeq	schema "%s" does not exist			CREATE SEQUENCE no_such_schema.sq_new
+seq.create_sequence.missing_schema_if_not_exists	CreateSeq	schema "%s" does not exist			CREATE SEQUENCE IF NOT EXISTS no_such_schema.sq_new
+seq.create_sequence.cross_database	CreateSeq	cross-database references are not implemented: "%s.%s.%s"			CREATE SEQUENCE ddl_other_db.rel.sq_new
+seq.create_sequence.cross_database_if_not_exists	CreateSeq	cross-database references are not implemented: "%s.%s.%s"			CREATE SEQUENCE IF NOT EXISTS ddl_other_db.rel.sq_new
+seq.create_sequence.no_schema	CreateSeq	no schema has been selected to create in		SET search_path = ''	CREATE SEQUENCE sq_new
+seq.create_sequence.pg_catalog	CreateSeq	permission denied to create "%s.%s"			CREATE SEQUENCE pg_catalog.sq_new
+seq.create_sequence.temporary_permanent_schema	CreateSeq	cannot create temporary relation in non-temporary schema			CREATE TEMPORARY SEQUENCE rel.sq_new
+seq.create_sequence.unlogged_temp_schema	CreateSeq	only temporary relations may be created in temporary schemas	15+		CREATE UNLOGGED SEQUENCE pg_temp.sq_new
+seq.create_sequence.global_tablespace	CreateSeq	only shared relations can be placed in pg_global tablespace		SET default_tablespace = pg_global	CREATE SEQUENCE rel.sq_new
+seq.create_sequence.owned_by_invalid	CreateSeq	invalid OWNED BY option			CREATE SEQUENCE rel.sq_new OWNED BY t_plain
+seq.create_sequence.owned_by_column_missing	CreateSeq	column "%s" of relation "%s" does not exist			CREATE SEQUENCE rel.sq_new OWNED BY rel.t_plain.no_such_column
+seq.create_sequence.owned_by_relation_missing	CreateSeq	relation "%s" does not exist			CREATE SEQUENCE rel.sq_new OWNED BY no_such_table.a
+seq.create_sequence.owned_by_kind	CreateSeq	12-14 referenced relation "%s" is not a table or foreign table | 15+ sequence cannot be owned by relation "%s"			CREATE SEQUENCE rel.sq_new OWNED BY rel.mv_plain.a
+seq.create_sequence.owned_by_other_schema	CreateSeq	sequence must be in same schema as table it is linked to			CREATE SEQUENCE rel.sq_new OWNED BY shadow.t_plain.a
+seq.create_sequence.owned_by_other_owner	CreateSeq	sequence must have same owner as table it is linked to		ALTER TABLE rel.t_plain OWNER TO owner_a	CREATE SEQUENCE rel.sq_new OWNED BY rel.t_plain.a
+seq.create_sequence.owned_by_too_many_names	CreateSeq	improper relation name (too many dotted names): %s			CREATE SEQUENCE rel.sq_new OWNED BY a.b.c.d.e
+seq.create_sequence.owned_by_cross_database	CreateSeq	cross-database references are not implemented: "%s.%s.%s"			CREATE SEQUENCE rel.sq_new OWNED BY ddl_other_db.rel.t_plain.a
+seq.create_sequence.type_missing	CreateSeq	type "%s" does not exist			CREATE SEQUENCE rel.sq_new AS no_such_type
+seq.create_sequence.type_shell	CreateSeq	type "%s" is only a shell			CREATE SEQUENCE rel.sq_new AS ty.ty_shell
+seq.create_sequence.type_pseudo	CreateSeq	sequence type must be smallint, integer, or bigint			CREATE SEQUENCE rel.sq_new AS anyelement
+seq.create_sequence.type_domain	CreateSeq	sequence type must be smallint, integer, or bigint			CREATE SEQUENCE rel.sq_new AS ty.d_int
+seq.create_sequence.array_names_exhausted	CreateSeq	12-15 could not form array type name for type "%s" | 16+ success		CREATE DOMAIN rel.d_sq_arr AS integer; DO $$BEGIN FOR i IN 1..62 LOOP EXECUTE format('CREATE TYPE rel.%I', left(repeat('_', i) || '_d_sq_arr', 63)); END LOOP; END$$	CREATE SEQUENCE rel._d_sq_arr
+seq.create_sequence.type_text	CreateSeq	sequence type must be smallint, integer, or bigint			CREATE SEQUENCE rel.sq_new AS text
+seq.create_sequence.type_typmod	CreateSeq	type modifier is not allowed for type "%s"			CREATE SEQUENCE rel.sq_new AS pg_catalog.int4(5)
+seq.create_sequence.type_typmod_shell	CreateSeq	type modifier cannot be specified for shell type "%s"			CREATE SEQUENCE rel.sq_new AS ty.ty_shell(1)
+seq.create_sequence.type_typmod_expression	CreateSeq	type modifiers must be simple constants or identifiers			CREATE SEQUENCE rel.sq_new AS pg_catalog.varchar(1 + 1)
+seq.create_sequence.type_cross_database	CreateSeq	cross-database references are not implemented: %s			CREATE SEQUENCE rel.sq_new AS ddl_other_db.pg_catalog.int4
+seq.create_sequence.type_too_many_names	CreateSeq	improper qualified name (too many dotted names): %s			CREATE SEQUENCE rel.sq_new AS a.b.c.int4
+seq.create_sequence.increment_zero	CreateSeq	INCREMENT must not be zero			CREATE SEQUENCE rel.sq_new INCREMENT 0
+seq.create_sequence.cache_zero	CreateSeq	12-14 CACHE (%s) must be greater than zero | 15-17 CACHE (%lld) must be greater than zero | 18+ CACHE (%ld) must be greater than zero			CREATE SEQUENCE rel.sq_new CACHE 0
+seq.create_sequence.maxvalue_range	CreateSeq	12-14 MAXVALUE (%s) is out of range for sequence data type %s | 15-17 MAXVALUE (%lld) is out of range for sequence data type %s | 18+ MAXVALUE (%ld) is out of range for sequence data type %s			CREATE SEQUENCE rel.sq_new AS smallint MAXVALUE 100000
+seq.create_sequence.minvalue_range	CreateSeq	12-14 MINVALUE (%s) is out of range for sequence data type %s | 15-17 MINVALUE (%lld) is out of range for sequence data type %s | 18+ MINVALUE (%ld) is out of range for sequence data type %s			CREATE SEQUENCE rel.sq_new AS integer MINVALUE -3000000000
+seq.create_sequence.minvalue_maxvalue	CreateSeq	12-14 MINVALUE (%s) must be less than MAXVALUE (%s) | 15-17 MINVALUE (%lld) must be less than MAXVALUE (%lld) | 18+ MINVALUE (%ld) must be less than MAXVALUE (%ld)			CREATE SEQUENCE rel.sq_new MINVALUE 10 MAXVALUE 10
+seq.create_sequence.start_below	CreateSeq	12-14 START value (%s) cannot be less than MINVALUE (%s) | 15-17 START value (%lld) cannot be less than MINVALUE (%lld) | 18+ START value (%ld) cannot be less than MINVALUE (%ld)			CREATE SEQUENCE rel.sq_new MINVALUE 5 START 1
+seq.create_sequence.start_above	CreateSeq	12-14 START value (%s) cannot be greater than MAXVALUE (%s) | 15-17 START value (%lld) cannot be greater than MAXVALUE (%lld) | 18+ START value (%ld) cannot be greater than MAXVALUE (%ld)			CREATE SEQUENCE rel.sq_new MAXVALUE 10 START 20
+seq.create_sequence.restart_below	CreateSeq	12-14 RESTART value (%s) cannot be less than MINVALUE (%s) | 15-17 RESTART value (%lld) cannot be less than MINVALUE (%lld) | 18+ RESTART value (%ld) cannot be less than MINVALUE (%ld)			CREATE SEQUENCE rel.sq_new MINVALUE 5 RESTART 1
+seq.create_sequence.restart_above	CreateSeq	12-14 RESTART value (%s) cannot be greater than MAXVALUE (%s) | 15-17 RESTART value (%lld) cannot be greater than MAXVALUE (%lld) | 18+ RESTART value (%ld) cannot be greater than MAXVALUE (%ld)			CREATE SEQUENCE rel.sq_new MAXVALUE 10 RESTART 20
+seq.create_sequence.descending_start	CreateSeq	12-14 START value (%s) cannot be greater than MAXVALUE (%s) | 15-17 START value (%lld) cannot be greater than MAXVALUE (%lld) | 18+ START value (%ld) cannot be greater than MAXVALUE (%ld)			CREATE SEQUENCE rel.sq_new INCREMENT -1 START 1
+seq.create_sequence.sequence_name	CreateSeq	invalid sequence option SEQUENCE NAME			CREATE SEQUENCE rel.sq_new SEQUENCE NAME rel.sq_other
+seq.create_sequence.logged_option	CreateSeq	option "%s" not recognized	15+		CREATE SEQUENCE rel.sq_new LOGGED
+seq.create_sequence.unlogged_option	CreateSeq	option "%s" not recognized	15+		CREATE SEQUENCE rel.sq_new UNLOGGED
+seq.create_sequence.redundant_as	CreateSeq	12-14 init_params: conflicting or redundant options | 15+ errorConflictingDefElem: conflicting or redundant options			CREATE SEQUENCE rel.sq_new AS integer AS bigint
+seq.create_sequence.redundant_increment	CreateSeq	12-14 init_params: conflicting or redundant options | 15+ errorConflictingDefElem: conflicting or redundant options			CREATE SEQUENCE rel.sq_new INCREMENT 1 INCREMENT 2
+seq.create_sequence.redundant_start	CreateSeq	12-14 init_params: conflicting or redundant options | 15+ errorConflictingDefElem: conflicting or redundant options			CREATE SEQUENCE rel.sq_new START 1 START 2
+seq.create_sequence.redundant_restart	CreateSeq	12-14 init_params: conflicting or redundant options | 15+ errorConflictingDefElem: conflicting or redundant options			CREATE SEQUENCE rel.sq_new RESTART 1 RESTART 2
+seq.create_sequence.redundant_maxvalue	CreateSeq	12-14 init_params: conflicting or redundant options | 15+ errorConflictingDefElem: conflicting or redundant options			CREATE SEQUENCE rel.sq_new MAXVALUE 10 NO MAXVALUE
+seq.create_sequence.redundant_minvalue	CreateSeq	12-14 init_params: conflicting or redundant options | 15+ errorConflictingDefElem: conflicting or redundant options			CREATE SEQUENCE rel.sq_new NO MINVALUE MINVALUE 1
+seq.create_sequence.redundant_cache	CreateSeq	12-14 init_params: conflicting or redundant options | 15+ errorConflictingDefElem: conflicting or redundant options			CREATE SEQUENCE rel.sq_new CACHE 1 CACHE 2
+seq.create_sequence.redundant_cycle	CreateSeq	12-14 init_params: conflicting or redundant options | 15+ errorConflictingDefElem: conflicting or redundant options			CREATE SEQUENCE rel.sq_new CYCLE NO CYCLE
+seq.create_sequence.redundant_owned_by	CreateSeq	12-14 init_params: conflicting or redundant options | 15+ errorConflictingDefElem: conflicting or redundant options			CREATE SEQUENCE rel.sq_new OWNED BY NONE OWNED BY rel.t_plain.a
+aseq.alter_sequence	AlterSeq	success			ALTER SEQUENCE [IF EXISTS] {rel.seq_plain} AS integer INCREMENT BY 2 MINVALUE 1 MAXVALUE 1000 START WITH 5 RESTART WITH 10 CACHE 3 CYCLE
+aseq.alter_sequence.no_options	AlterSeq	success			ALTER SEQUENCE rel.seq_plain INCREMENT -1 NO MINVALUE NO MAXVALUE START -1 RESTART NO CYCLE
+aseq.alter_sequence.type	AlterSeq	success			ALTER SEQUENCE rel.seq_plain AS smallint
+aseq.alter_sequence.owned_by	AlterSeq	success			ALTER SEQUENCE rel.seq_plain OWNED BY {rel.t_plain}.{rel.t_plain.a}
+aseq.alter_sequence.owned_by_none	AlterSeq	success		ALTER SEQUENCE rel.seq_plain OWNED BY rel.t_plain.a	ALTER SEQUENCE rel.seq_plain OWNED BY NONE
+aseq.alter_sequence.identity	AlterSeq	success			ALTER SEQUENCE rel.t_sq_identity_a_seq RESTART WITH 100 INCREMENT BY 5
+aseq.alter_sequence.unlogged	AlterSeq	success	15+		ALTER SEQUENCE rel.seq_unlogged MAXVALUE 100
+aseq.alter_sequence.restart_only	AlterSeq	success			ALTER SEQUENCE rel.seq_plain RESTART
+aseq.alter_sequence.type_resets_bounds	AlterSeq	success		CREATE SEQUENCE rel.sq_small AS smallint	ALTER SEQUENCE rel.sq_small AS bigint
+aseq.alter_sequence.type_keeps_bounds	AlterSeq	12-14 MAXVALUE (%s) is out of range for sequence data type %s | 15-17 MAXVALUE (%lld) is out of range for sequence data type %s | 18+ MAXVALUE (%ld) is out of range for sequence data type %s		CREATE SEQUENCE rel.sq_bounded MAXVALUE 100000	ALTER SEQUENCE rel.sq_bounded AS smallint
+aseq.alter_sequence.missing_if_exists	AlterSeq	skip			ALTER SEQUENCE IF EXISTS rel.no_such_sequence RESTART
+aseq.alter_sequence.not_sequence	AlterSeq	12-16 "%s" is not a sequence | 17+ cannot open relation "%s"			ALTER SEQUENCE rel.t_plain RESTART
+aseq.alter_sequence.identity_owned_by	AlterSeq	cannot change ownership of identity sequence			ALTER SEQUENCE rel.t_sq_identity_a_seq OWNED BY NONE
+aseq.alter_sequence.identity_owned_by_column	AlterSeq	cannot change ownership of identity sequence			ALTER SEQUENCE rel.t_sq_identity_a_seq OWNED BY rel.t_sq_identity.b
+aseq.alter_sequence.owned_by_invalid	AlterSeq	invalid OWNED BY option			ALTER SEQUENCE rel.seq_plain OWNED BY t_plain
+aseq.alter_sequence.owned_by_column_missing	AlterSeq	column "%s" of relation "%s" does not exist			ALTER SEQUENCE rel.seq_plain OWNED BY rel.t_plain.no_such_column
+aseq.alter_sequence.owned_by_kind	AlterSeq	12-14 referenced relation "%s" is not a table or foreign table | 15+ sequence cannot be owned by relation "%s"			ALTER SEQUENCE rel.seq_plain OWNED BY rel.i_plain.a
+aseq.alter_sequence.owned_by_other_schema	AlterSeq	sequence must be in same schema as table it is linked to			ALTER SEQUENCE rel.seq_plain OWNED BY shadow.t_plain.a
+aseq.alter_sequence.owned_by_other_owner	AlterSeq	sequence must have same owner as table it is linked to		ALTER TABLE rel.t_plain OWNER TO owner_a	ALTER SEQUENCE rel.seq_plain OWNED BY rel.t_plain.a
+aseq.alter_sequence.owned_by_too_many_names	AlterSeq	improper relation name (too many dotted names): %s			ALTER SEQUENCE rel.seq_plain OWNED BY a.b.c.d.e
+aseq.alter_sequence.type_text	AlterSeq	sequence type must be smallint, integer, or bigint			ALTER SEQUENCE rel.seq_plain AS text
+aseq.alter_sequence.increment_zero	AlterSeq	INCREMENT must not be zero			ALTER SEQUENCE rel.seq_plain INCREMENT BY 0
+aseq.alter_sequence.cache_zero	AlterSeq	12-14 CACHE (%s) must be greater than zero | 15-17 CACHE (%lld) must be greater than zero | 18+ CACHE (%ld) must be greater than zero			ALTER SEQUENCE rel.seq_plain CACHE 0
+aseq.alter_sequence.minvalue_maxvalue	AlterSeq	12-14 MINVALUE (%s) must be less than MAXVALUE (%s) | 15-17 MINVALUE (%lld) must be less than MAXVALUE (%lld) | 18+ MINVALUE (%ld) must be less than MAXVALUE (%ld)			ALTER SEQUENCE rel.seq_plain MAXVALUE 0
+aseq.alter_sequence.start_below	AlterSeq	12-14 START value (%s) cannot be less than MINVALUE (%s) | 15-17 START value (%lld) cannot be less than MINVALUE (%lld) | 18+ START value (%ld) cannot be less than MINVALUE (%ld)			ALTER SEQUENCE rel.seq_plain START 0
+aseq.alter_sequence.start_above	AlterSeq	12-14 START value (%s) cannot be greater than MAXVALUE (%s) | 15-17 START value (%lld) cannot be greater than MAXVALUE (%lld) | 18+ START value (%ld) cannot be greater than MAXVALUE (%ld)			ALTER SEQUENCE rel.seq_plain MAXVALUE 100 START 200
+aseq.alter_sequence.restart_below	AlterSeq	12-14 RESTART value (%s) cannot be less than MINVALUE (%s) | 15-17 RESTART value (%lld) cannot be less than MINVALUE (%lld) | 18+ RESTART value (%ld) cannot be less than MINVALUE (%ld)			ALTER SEQUENCE rel.seq_plain RESTART 0
+aseq.alter_sequence.restart_above	AlterSeq	12-14 RESTART value (%s) cannot be greater than MAXVALUE (%s) | 15-17 RESTART value (%lld) cannot be greater than MAXVALUE (%lld) | 18+ RESTART value (%ld) cannot be greater than MAXVALUE (%ld)			ALTER SEQUENCE rel.seq_plain MAXVALUE 100 RESTART 200
+aseq.alter_sequence.current_above	AlterSeq	12-14 RESTART value (%s) cannot be greater than MAXVALUE (%s) | 15-17 RESTART value (%lld) cannot be greater than MAXVALUE (%lld) | 18+ RESTART value (%ld) cannot be greater than MAXVALUE (%ld)		SELECT setval('rel.seq_plain', 50)	ALTER SEQUENCE rel.seq_plain MAXVALUE 10
+aseq.alter_sequence.current_below	AlterSeq	12-14 RESTART value (%s) cannot be less than MINVALUE (%s) | 15-17 RESTART value (%lld) cannot be less than MINVALUE (%lld) | 18+ RESTART value (%ld) cannot be less than MINVALUE (%ld)			ALTER SEQUENCE rel.seq_plain MINVALUE 10 START 10
+aseq.alter_sequence.minvalue_range	AlterSeq	12-14 MINVALUE (%s) is out of range for sequence data type %s | 15-17 MINVALUE (%lld) is out of range for sequence data type %s | 18+ MINVALUE (%ld) is out of range for sequence data type %s			ALTER SEQUENCE rel.seq_plain AS smallint MINVALUE -100000
+aseq.alter_sequence.sequence_name	AlterSeq	invalid sequence option SEQUENCE NAME			ALTER SEQUENCE rel.seq_plain SEQUENCE NAME rel.sq_other
+aseq.alter_sequence.logged_option	AlterSeq	option "%s" not recognized	15+		ALTER SEQUENCE rel.seq_plain LOGGED
+aseq.alter_sequence.unlogged_option	AlterSeq	option "%s" not recognized	15+		ALTER SEQUENCE rel.seq_plain UNLOGGED
+aseq.alter_sequence.redundant	AlterSeq	12-14 init_params: conflicting or redundant options | 15+ errorConflictingDefElem: conflicting or redundant options			ALTER SEQUENCE rel.seq_plain RESTART 5 RESTART
+ix.add_constraint.without_overlaps_no_equality	AlterTable TABLE AT_AddConstraint	GetOperatorFromCompareType: could not identify an equality operator for type %s	18+	CREATE TABLE rel.t_ix_wo_tsvector_at (v tsvector, r int4range)	ALTER TABLE rel.t_ix_wo_tsvector_at ADD CONSTRAINT pk_ix_wo_tsvector_at PRIMARY KEY (v, r WITHOUT OVERLAPS)
+ix.add_constraint.without_overlaps_no_equality_member	AlterTable TABLE AT_AddConstraint	could not identify an equality operator for type %s	18+	CREATE TABLE rel.t_ix_wo_box_at (bx box, r int4range)	ALTER TABLE rel.t_ix_wo_box_at ADD CONSTRAINT pk_ix_wo_box_at PRIMARY KEY (bx, r WITHOUT OVERLAPS)
+ix.alter_column_type.without_overlaps_no_equality	AlterTable TABLE AT_AlterColumnType	could not identify an equality operator for type %s	18+	CREATE TABLE rel.t_ix_wo_retype (a int4range, r int4range, CONSTRAINT pk_ix_wo_retype PRIMARY KEY (a, r WITHOUT OVERLAPS))	ALTER TABLE rel.t_ix_wo_retype ALTER COLUMN a TYPE tsvector USING to_tsvector('x')
+ix.alter_column_type.without_overlaps_no_equality_member	AlterTable TABLE AT_AlterColumnType	could not identify an equality operator for type %s	18+	CREATE TABLE rel.t_ix_wo_retype_box (a int4range, r int4range, CONSTRAINT pk_ix_wo_retype_box PRIMARY KEY (a, r WITHOUT OVERLAPS))	ALTER TABLE rel.t_ix_wo_retype_box ALTER COLUMN a TYPE box USING box(point(0, 0), point(1, 1))
+ix.create_index.table_access_method	Index	index access method handler function %u did not return an IndexAmRoutine struct			CREATE INDEX ix_new ON rel.t_ix_types USING heap (a)

@@ -1,10 +1,11 @@
 // Command compatcheck fails a change to committed engine answers that only a
 // recording may make. It compares each compat.tsv, simulate.tsv and span.tsv the
 // commits since <base> change with the file at their merge base (see
-// compat.Guard), and fails a pin bump that also changes non-test Go code: a
-// pin bump's diff must be what the release changed, so omni's fixes go in
-// later changes. A pin bump is a file recorded at a new pin, as its # pin:
-// line shows; an edit to pins.tsv alone bumps nothing.
+// compat.Guard), fails a change to a recorded corpus's answers that touches
+// nothing a recording reads (recorded), and fails a pin bump that also changes
+// non-test Go code: a pin bump's diff must be what the release changed, so
+// omni's fixes go in later changes. A pin bump is a file recorded at a new
+// pin, as its # pin: line shows; an edit to pins.tsv alone bumps nothing.
 //
 // CI runs it on every pull request. From the repo root:
 //
@@ -68,6 +69,7 @@ func main() {
 			strings.Join(code, ", ")))
 	}
 	problems = append(problems, guarded...)
+	problems = append(problems, unrecorded(changed)...)
 	if len(problems) > 0 {
 		fmt.Fprintf(os.Stderr, "compatcheck: %d problems:\n%s\n", len(problems), strings.Join(problems, "\n"))
 		os.Exit(1)
@@ -111,6 +113,67 @@ var guards = map[string]func(beforeName string, before []byte, afterName string,
 		}
 		return span.Guard(b, a), span.PinChanged(b, a), nil
 	},
+}
+
+// recorded holds each corpus whose answers a recording writes whole, by the
+// directories of those answers, and what a recording reads: the change that
+// moves an answer touches one of these too, or the answer was edited by hand.
+// A verify run (OMNI_RECORD=verify) is what checks the answers against the
+// servers; this checks only that a change gives a recording a reason.
+var recorded = []struct {
+	answers []string
+	inputs  []string
+}{{
+	// pg/catalog's DDL corpus: docs/specs/2026-12-17-pg-ddl-behavior-across-releases-design.md, section 7.
+	answers: []string{
+		"pg/catalog/testdata/exec/answers/",
+		"pg/catalog/testdata/exec/setups/",
+		"pg/catalog/testdata/exec/baseline/",
+		"pg/catalog/testdata/exec/objects/",
+		"pg/catalog/testdata/exec/index.tsv",
+	},
+	inputs: []string{
+		"pg/catalog/testdata/exec/cases/",
+		"pg/catalog/testdata/exec/fixture/",
+		"pg/catalog/testdata/exec/kinds.tsv",
+		"pg/catalog/testdata/exec/dependents.tsv",
+		"pg/catalog/testdata/exec/swaps.tsv",
+		"pg/internal/ddlcorpus/",
+		"pg/internal/testcontainer/",
+		"pg/testdata/pins.tsv",
+	},
+}}
+
+// unrecorded fails an answer that changes with none of its recording's inputs.
+func unrecorded(changed []string) []string {
+	var problems []string
+	for _, c := range recorded {
+		var moved []string
+		input := false
+		for _, f := range changed {
+			if under(f, c.answers) {
+				moved = append(moved, f)
+			}
+			if under(f, c.inputs) {
+				input = true
+			}
+		}
+		if len(moved) > 0 && !input {
+			problems = append(problems, fmt.Sprintf("%s change with none of what a recording reads (%s); record them again rather than editing them",
+				strings.Join(moved, ", "), strings.Join(c.inputs, ", ")))
+		}
+	}
+	return problems
+}
+
+// under reports whether a repo path is one of paths or inside one of them.
+func under(f string, paths []string) bool {
+	for _, p := range paths {
+		if f == p || strings.HasSuffix(p, "/") && strings.HasPrefix(f, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // top returns the top-level directory of a repo path: its engine.
