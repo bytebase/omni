@@ -2,8 +2,8 @@
 # Fails when the github.com/bytebase/omni module zip grows past its budget. Go
 # refuses to download a module whose files pass 500 MB (524288000 bytes), so a
 # module over that cannot be pinned by anyone. The zip holds every tracked file
-# outside a directory with its own go.mod (the tapes directories, nested
-# modules); the budget leaves room below Go's cap.
+# outside a directory with its own go.mod (the tapes and other test data
+# directories, nested modules); the budget leaves room below Go's cap.
 #
 # Usage: scripts/module-size.sh [<ref>]
 set -euo pipefail

@@ -740,12 +740,12 @@ The batch's driver merges the drafts, owns the fixture and the tables the genera
 
 - **D1. Scope.** Decided: objects inside a database. Cluster objects follow.
 - **D2. Permissions.** Decided: deferred, and every case runs as a superuser. Two roles exist to own objects in OWNER TO cases, and a third owns the fixture database. Ownership never refuses first then. The system catalog check needs a superuser anyway: PostgreSQL checks ownership first, so a non-owner never reaches it.
-- **D3. Where it lives.** Recommended:
+- **D3. Where it lives.** Decided:
   - cases, fixture and answers in `pg/catalog/testdata/exec/`, by family;
   - the operation table under `pg/testdata/ddl/`;
   - the recorder and generator in `pg/internal/ddlcorpus`, the table's reader in `pg/internal/pgsource`, and the test in `pg/catalog` (`TestDDLCorpus`), recording under `OMNI_RECORD=1`, and checking cases against answers without a server otherwise (§7).
 
-  The answers are the recording's output, and no replay reaches a server, so no tape of the catalog reads is kept. Taped, those reads would be gigabytes. The recorded files come to about 76 MB, and committing them is recommended, as `compat.tsv` is committed. The `simulate.tsv` suites stay until D4 replaces their judge.
+  The answers are the recording's output, and no replay reaches a server, so no tape of the catalog reads is kept. Taped, those reads would be gigabytes. The recorded files come to about 76 MB, and they are committed, as `compat.tsv` is. A `go.mod` in `pg/catalog/testdata/exec/` and in `pg/testdata/ddl/` keeps them and the operation tables out of the module zip Bytebase downloads, as the tapes' does. The `simulate.tsv` suites stay until D4 replaces their judge.
 - **D4. Holding omni to the answers.** Open. Omni would write its catalog state as the same rows, for the columns it models, and a column list would mask the rest. The prototype classified 336 columns of the 27 core catalogs:
 
   | Class | Columns |

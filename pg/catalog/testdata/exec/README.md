@@ -17,7 +17,7 @@ What PostgreSQL 12 to 18 do with each DDL statement, recorded and replayed witho
 | `answers/<family>.txt`, `setups/<family>.txt`, `index.tsv`, `objects/`, `baseline/` | The recorded answers | A recording |
 | `differences.txt` | The differences between neighboring releases | `-update-differences` |
 
-Never edit a recorded file by hand.
+Never edit a recorded file by hand. The `go.mod` here holds no code: it keeps the corpus out of the module zip that Bytebase downloads, as `testdata/tapes/go.mod` does.
 
 ## Writing cases
 
