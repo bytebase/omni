@@ -385,6 +385,106 @@ type release struct {
 	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionBoundValue
 	partitionBoundCollationChecked bool
 
+	// indexColumnOptions (12): ALTER INDEX ... ALTER COLUMN SET and RESET
+	// set an index column's options as a table column's. From 13 ATPrepCmd
+	// takes them on no index (42809).
+	//
+	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_SetOptions, AT_ResetOptions)
+	indexColumnOptions bool
+
+	// alterForeignTableByRelKind (13): ALTER TABLE transforms a foreign
+	// table's subcommands as a foreign table's whichever keyword names it,
+	// so a key, unique or exclusion constraint or a foreign key is refused
+	// as one a foreign table cannot have (0A000). Before, a foreign table is
+	// one only under ALTER FOREIGN TABLE: under ALTER TABLE a key, unique or
+	// exclusion constraint becomes an index, which ATPrepCmd refuses on a
+	// foreign table, and ATAddForeignKeyConstraint refuses a foreign key
+	// (42809 both).
+	//
+	// pg: src/backend/parser/parse_utilcmd.c — transformAlterTableStmt
+	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_AddIndex), addFkRecurseReferencing
+	alterForeignTableByRelKind bool
+
+	// rowTypeUsesWidened (14): changing a row type or domain is refused
+	// also for a foreign table's column of it, whose statistics hold values
+	// of it, and for an index expression yielding it. Before, the foreign
+	// table's own row type is looked through instead, and index expressions
+	// are not read.
+	//
+	// pg: src/backend/commands/tablecmds.c — check_composite_type_dependency, find_missing_composite_type_dependencies (14)
+	// pg: src/backend/commands/tablecmds.c — find_composite_type_dependencies (13)
+	rowTypeUsesWidened bool
+
+	// usingIndexChecksCollation (13): a key or unique constraint USING
+	// INDEX refuses an index whose column collation is not its column's
+	// (42809), as it refuses a non-default operator class or ordering.
+	// Before, the collation is not compared.
+	//
+	// pg: src/backend/parser/parse_utilcmd.c — transformIndexConstraint
+	usingIndexChecksCollation bool
+
+	// partitionedIdentity (17): a partitioned table's identity column is
+	// its partitions' too. ADD, SET and DROP IDENTITY reach every
+	// partition, and refuse ONLY on a partitioned table and a partition on
+	// its own (42P16), and PARTITION OF copies it. Before, each table's
+	// identity is its own.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATExecAddIdentity, ATExecSetIdentity, ATExecDropIdentity, MergeAttributes
+	partitionedIdentity bool
+
+	// persistenceChangedOnce (13): ALTER TABLE refuses a second SET LOGGED
+	// or SET UNLOGGED after one that changes the table's persistence
+	// (0A000). Before, the last one wins.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_SetLogged, AT_SetUnLogged)
+	persistenceChangedOnce bool
+
+	// statementTransitionTablesInherit (13): a table whose statement
+	// trigger has transition tables may become an inheritance child or a
+	// partition. Before, any trigger with transition tables prevents it
+	// (0A000), as a row trigger's still does.
+	//
+	// pg: src/backend/commands/trigger.c — FindTriggerIncompatibleWithInheritance
+	statementTransitionTablesInherit bool
+
+	// primaryKeyRefusesNullsNotDistinct (16): ADD PRIMARY KEY USING INDEX
+	// refuses a NULLS NOT DISTINCT index (42P16). Before, 15 takes one.
+	//
+	// pg: src/backend/catalog/index.c — index_check_primary_key
+	primaryKeyRefusesNullsNotDistinct bool
+
+	// childUsingReread (13): ALTER COLUMN TYPE reads its USING expression
+	// again for each child table it reaches, against the child under the
+	// child's name, as ATParseTransformCmd transforms the subcommand for
+	// each table. Before, the expression read against the table ALTER names
+	// is mapped to the child's columns, so that table's name still reads it.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_AlterColumnType), ATParseTransformCmd
+	// pg: src/backend/tcop/utility.c — ProcessUtilitySlow (12: transformAlterTableStmt)
+	childUsingReread bool
+
+	// partitionedDropOnlyRefused (12): ALTER TABLE ONLY on a partitioned
+	// table that has partitions refuses DROP NOT NULL and the drop of a
+	// CHECK constraint the partitions inherit (42P16). From 18, ONLY leaves
+	// the partitions' copies as their own.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATPrepDropNotNull, ATExecDropConstraint
+	partitionedDropOnlyRefused bool
+
+	// arrayDimensionsLimited (16): a column's type takes at most 32767
+	// array bounds, as attndims holds them (54000). Before, any number is
+	// taken.
+	//
+	// pg: src/backend/commands/tablecmds.c — BuildDescForRelation, ATExecAlterColumnType
+	arrayDimensionsLimited bool
+
+	// rewriteChecksRowTypeUses (12): every table rewrite, SET LOGGED and SET
+	// UNLOGGED's too, refuses a table whose row type a stored column holds.
+	// From 14 only a rewrite that changes column values does.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATRewriteTables
+	rewriteChecksRowTypeUses bool
+
 	// partitionCmdTransformedFirst (12): ALTER TABLE transforms ATTACH and
 	// DETACH PARTITION before it checks the kind of relation it alters, so
 	// an index that is not partitioned is refused as one (42P17), and ALTER
@@ -484,9 +584,10 @@ type release struct {
 
 	// partitionedAccessMethod (17): a partitioned table takes a table access
 	// method, which its partitions inherit. Before, DefineRelation refuses
-	// USING on one (0A000).
+	// USING on one (0A000), and ALTER TABLE its SET ACCESS METHOD (42809).
 	//
 	// pg: src/backend/commands/tablecmds.c:845 (REL_12_22) — DefineRelation
+	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_SetAccessMethod)
 	partitionedAccessMethod bool
 
 	// unloggedPartitionedRefused (18): DefineRelation refuses an UNLOGGED
@@ -530,55 +631,67 @@ type release struct {
 // newRelease returns what release v does.
 func newRelease(v Version) release {
 	r := release{
-		notNullConstraints:               v >= PG18,
-		domainNotNullOnce:                v >= PG18,
-		partitionCmdsCheckRelKind:        v >= PG18,
-		alterConstraintClauses:           v >= PG18,
-		notEnforcedConstraints:           v >= PG18,
-		notValidPartitionedForeignKeys:   v >= PG18,
-		partitionForeignKeyNumberedNames: v >= PG18,
-		returningOldNew:                  v >= PG18,
-		publishGeneratedColumns:          v >= PG18,
-		publicationSetChecksColumnLists:  v >= PG18,
-		publishPartitionedTables:         v >= PG13,
-		dependentTypesExtensionMembers:   v >= PG17,
-		addColumnTransformedAtRun:        v >= PG13,
-		polymorphicFamilies:              v >= PG13,
-		internalCallsRefused:             v >= PG14,
-		aggregateArgLimit:                v >= PG14,
-		mergeAction:                      v >= PG17,
-		addColumnRefusesSetof:            v >= PG17,
-		arrayNameSuffixes:                v >= PG16,
-		matviewCreatedRestricted:         v < PG17,
-		unloggedSequences:                v >= PG15,
-		partitionedBeforeRowTriggers:     v >= PG13,
-		wholeRowTriggerWhenCloned:        v >= PG13,
-		sqlFunctionResultCoerced:         v >= PG13,
-		foreignTableTruncateTriggers:     v >= PG16,
-		partitionBoundCollationChecked:   v < PG14,
-		partitionCmdTransformedFirst:     v < PG13,
-		attachRefusesIdentity:            v >= PG17,
-		childGeneratedIffParent:          v >= PG16,
-		generationExpressionsInternal:    v >= PG15,
-		postfixOperators:                 v < PG14,
-		operatorLinkChecks:               v >= PG14,
-		alterOperatorLinks:               v >= PG17,
-		funcLookupByKind:                 v >= PG14,
-		statisticsExpressions:            v >= PG14,
-		multirangeOwnerFollowsRange:      v >= PG17,
-		multirangeConstructors:           v >= PG14,
-		renameRuleRefusesReturn:          v >= PG14,
-		baseTypeShellRequired:            v >= PG13,
-		typeSubscripting:                 v >= PG14,
-		partitionGenerationExpressions:   v >= PG16,
-		selfReferencingKeysCloned:        v >= PG13,
-		partitionedExclusion:             v >= PG17,
-		partitionedAccessMethod:          v >= PG17,
-		unloggedPartitionedRefused:       v >= PG18,
-		foreignTableLike:                 v >= PG18,
-		partitionedRelOptionsRefused:     v >= PG16,
-		binaryCastRefusesRanges:          v >= PG17,
-		systemRelations:                  systemRelations17,
+		notNullConstraints:                v >= PG18,
+		domainNotNullOnce:                 v >= PG18,
+		partitionCmdsCheckRelKind:         v >= PG18,
+		alterConstraintClauses:            v >= PG18,
+		notEnforcedConstraints:            v >= PG18,
+		notValidPartitionedForeignKeys:    v >= PG18,
+		partitionForeignKeyNumberedNames:  v >= PG18,
+		returningOldNew:                   v >= PG18,
+		publishGeneratedColumns:           v >= PG18,
+		publicationSetChecksColumnLists:   v >= PG18,
+		publishPartitionedTables:          v >= PG13,
+		dependentTypesExtensionMembers:    v >= PG17,
+		addColumnTransformedAtRun:         v >= PG13,
+		polymorphicFamilies:               v >= PG13,
+		internalCallsRefused:              v >= PG14,
+		aggregateArgLimit:                 v >= PG14,
+		mergeAction:                       v >= PG17,
+		addColumnRefusesSetof:             v >= PG17,
+		arrayNameSuffixes:                 v >= PG16,
+		matviewCreatedRestricted:          v < PG17,
+		unloggedSequences:                 v >= PG15,
+		partitionedBeforeRowTriggers:      v >= PG13,
+		wholeRowTriggerWhenCloned:         v >= PG13,
+		sqlFunctionResultCoerced:          v >= PG13,
+		foreignTableTruncateTriggers:      v >= PG16,
+		partitionBoundCollationChecked:    v < PG14,
+		partitionCmdTransformedFirst:      v < PG13,
+		attachRefusesIdentity:             v >= PG17,
+		childGeneratedIffParent:           v >= PG16,
+		generationExpressionsInternal:     v >= PG15,
+		postfixOperators:                  v < PG14,
+		operatorLinkChecks:                v >= PG14,
+		alterOperatorLinks:                v >= PG17,
+		funcLookupByKind:                  v >= PG14,
+		statisticsExpressions:             v >= PG14,
+		multirangeOwnerFollowsRange:       v >= PG17,
+		multirangeConstructors:            v >= PG14,
+		renameRuleRefusesReturn:           v >= PG14,
+		baseTypeShellRequired:             v >= PG13,
+		typeSubscripting:                  v >= PG14,
+		partitionGenerationExpressions:    v >= PG16,
+		selfReferencingKeysCloned:         v >= PG13,
+		partitionedExclusion:              v >= PG17,
+		partitionedAccessMethod:           v >= PG17,
+		unloggedPartitionedRefused:        v >= PG18,
+		foreignTableLike:                  v >= PG18,
+		partitionedRelOptionsRefused:      v >= PG16,
+		binaryCastRefusesRanges:           v >= PG17,
+		indexColumnOptions:                v < PG13,
+		alterForeignTableByRelKind:        v >= PG13,
+		rowTypeUsesWidened:                v >= PG14,
+		partitionedIdentity:               v >= PG17,
+		usingIndexChecksCollation:         v >= PG13,
+		rewriteChecksRowTypeUses:          v < PG14,
+		arrayDimensionsLimited:            v >= PG16,
+		persistenceChangedOnce:            v >= PG13,
+		partitionedDropOnlyRefused:        v < PG18,
+		statementTransitionTablesInherit:  v >= PG13,
+		childUsingReread:                  v >= PG13,
+		primaryKeyRefusesNullsNotDistinct: v >= PG16,
+		systemRelations:                   systemRelations17,
 	}
 	if v < PG15 {
 		r.systemRelations = systemRelations14
@@ -590,9 +703,9 @@ func newRelease(v Version) release {
 	}
 
 	r.amPropertySupportChecks = v >= PG18
-	bt := indexAMRoutine{strategies: 5, support: 6, optsProc: 5, canOrder: true, adjust: amAdjustBtree}
+	bt := indexAMRoutine{strategies: 5, support: 6, optsProc: 5, canOrder: true, clusterable: true, adjust: amAdjustBtree}
 	hash := indexAMRoutine{strategies: 1, support: 3, optsProc: 3, canHash: true, adjust: amAdjustHash}
-	gist := indexAMRoutine{support: 12, optsProc: 10, canOrderByOp: true, storage: true, adjust: amAdjustGist}
+	gist := indexAMRoutine{support: 12, optsProc: 10, canOrderByOp: true, clusterable: true, storage: true, adjust: amAdjustGist}
 	gin := indexAMRoutine{support: 7, optsProc: 7, storage: true, adjust: amAdjustGin}
 	spgist := indexAMRoutine{support: 7, optsProc: 7, canOrderByOp: true, storage: true, adjust: amAdjustSpgist}
 	brin := indexAMRoutine{support: 15, optsProc: 5, storage: true}
