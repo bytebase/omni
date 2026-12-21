@@ -422,15 +422,17 @@ func (p *Parser) parseCreateForeignTableStmt() (nodes.Node, error) {
 			return nil, err
 		}
 		inhRv := makeRangeVarFromNames(inhNames, nodes.Loc{Start: inhStart, End: p.prev.End})
+		// A partition's list is OptTypedTableElementList, as CREATE TABLE
+		// ... PARTITION OF's is: column options and table constraints, never
+		// a column with a type, and never empty inside its parentheses
+		// (gram.y:5713 and 5735).
 		var tableElts *nodes.List
 		if p.cur.Type == '(' {
 			p.advance()
-			if p.cur.Type != ')' {
-				var err error
-				tableElts, err = p.parseOptTableElementList()
-				if err != nil {
-					return nil, err
-				}
+			var err error
+			tableElts, err = p.parseTypedTableElementList()
+			if err != nil {
+				return nil, err
 			}
 			if _, err := p.expect(')'); err != nil {
 				return nil, err
