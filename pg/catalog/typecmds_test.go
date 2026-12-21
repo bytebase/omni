@@ -48,8 +48,8 @@ func TestRangeCollationNonCollatableError(t *testing.T) {
 		}},
 	}
 	err := c.DefineRange(stmt)
-	assertCode(t, err, CodeDatatypeMismatch)
-	if !strings.Contains(err.Error(), "collations are not supported by type") {
+	assertCode(t, err, CodeWrongObjectType)
+	if !strings.Contains(err.Error(), "range collation specified but subtype does not support collation") {
 		t.Errorf("unexpected message: %s", err)
 	}
 }
@@ -99,7 +99,7 @@ func TestRangeDuplicateSubtypeError(t *testing.T) {
 		}},
 	}
 	err := c.DefineRange(stmt)
-	assertCode(t, err, CodeInvalidParameterValue)
+	assertCode(t, err, CodeSyntaxError)
 	if !strings.Contains(err.Error(), "conflicting or redundant") {
 		t.Errorf("unexpected message: %s", err)
 	}
@@ -127,7 +127,7 @@ func TestRangeDuplicateCollationError(t *testing.T) {
 		}},
 	}
 	err := c.DefineRange(stmt)
-	assertCode(t, err, CodeInvalidParameterValue)
+	assertCode(t, err, CodeSyntaxError)
 	if !strings.Contains(err.Error(), "conflicting or redundant") {
 		t.Errorf("unexpected message: %s", err)
 	}

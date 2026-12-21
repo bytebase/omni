@@ -769,7 +769,7 @@ func TestDryRunValidation_Range(t *testing.T) {
 		// PG requires SUBTYPE; we pass a non-subtype param to test the check.
 		dryRunExpectError(t, "",
 			`CREATE TYPE r AS RANGE (COLLATION = "C")`,
-			CodeInvalidParameterValue, "")
+			CodeSyntaxError, "")
 	})
 
 	t.Run("PseudoTypeSubtype", func(t *testing.T) {
@@ -781,13 +781,13 @@ func TestDryRunValidation_Range(t *testing.T) {
 	t.Run("DuplicateParam", func(t *testing.T) {
 		dryRunExpectError(t, "",
 			"CREATE TYPE r AS RANGE (SUBTYPE = int4, SUBTYPE = int4)",
-			CodeInvalidParameterValue, "")
+			CodeSyntaxError, "")
 	})
 
 	t.Run("CollationOnNonCollatable", func(t *testing.T) {
 		dryRunExpectError(t, "",
 			`CREATE TYPE r AS RANGE (SUBTYPE = int4, COLLATION = "C")`,
-			CodeDatatypeMismatch, "")
+			CodeWrongObjectType, "")
 	})
 }
 
