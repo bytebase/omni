@@ -188,6 +188,9 @@ func TestArrayTypeNames(t *testing.T) {
 				err := execSQLErr(c, tt.sql)
 				if r.want == nil {
 					assertCode(t, err, tt.code)
+					// A refused statement leaves nothing behind, so it is
+					// refused again the same way.
+					assertCode(t, execSQLErr(c, tt.sql), tt.code)
 					return
 				}
 				if err != nil {
@@ -219,6 +222,19 @@ func TestRefusedStatementRenamesArraysBack(t *testing.T) {
 		{"an enum with a label twice", "CREATE TYPE _e AS ENUM ('b', 'b')", CodeUniqueViolation},
 		{"a range whose multirange takes its name", "CREATE TYPE _e AS RANGE (SUBTYPE = int4, MULTIRANGE_TYPE_NAME = _e)", CodeUniqueViolation},
 		{"a table checking a column it lacks", "CREATE TABLE _e (a int, CHECK (b > 0))", CodeUndefinedColumn},
+	}
+	// A table that fills a shell and is refused leaves the shell.
+	for _, v := range []Version{PG15, PG16} {
+		t.Run(fmt.Sprintf("a table that fills a shell/%d", v), func(t *testing.T) {
+			c := NewWithVersion(v)
+			execSQL(t, c, "CREATE TYPE s;")
+			shell := c.typeByName[typeKey{ns: c.schemaByName["public"].OID, name: "s"}]
+			assertCode(t, execSQLErr(c, "CREATE TABLE s (a int, CHECK (b > 0))"), CodeUndefinedColumn)
+			if got := c.typeByName[typeKey{ns: shell.Namespace, name: "s"}]; got != shell || c.typeByOID[shell.OID] != shell {
+				t.Fatalf("shell s: got %v", got)
+			}
+			execSQL(t, c, "CREATE TABLE s (a int);")
+		})
 	}
 	for _, tt := range tests {
 		for _, v := range []Version{PG15, PG16} {

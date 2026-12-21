@@ -64,6 +64,12 @@ func (c *Catalog) DefineEnum(stmt *nodes.CreateEnumStmt) error {
 	if err != nil {
 		return err
 	}
+	// The array is named before the type is registered, so that a refusal
+	// leaves no part of the type behind.
+	arrayTypeName, err := c.newArrayTypeName(name, schema.OID, createdTypeName(name, shell)...)
+	if err != nil {
+		return err
+	}
 	arrayOID := c.oidGen.Next()
 
 	// Create enum values.
@@ -100,11 +106,6 @@ func (c *Catalog) DefineEnum(stmt *nodes.CreateEnumStmt) error {
 	}
 	c.typeByOID[typeOID] = enumType
 	c.typeByName[typeKey{ns: schema.OID, name: name}] = enumType
-
-	arrayTypeName, err := c.newArrayTypeName(name, schema.OID, createdTypeName(name, shell)...)
-	if err != nil {
-		return err
-	}
 
 	// Register array type.
 	arrayType := &BuiltinType{
@@ -485,6 +486,12 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 	if err != nil {
 		return err
 	}
+	// The array is named before the type is registered, so that a refusal
+	// leaves no part of the type behind.
+	arrayTypeName, err := c.newArrayTypeName(name, schema.OID, createdTypeName(name, shell)...)
+	if err != nil {
+		return err
+	}
 	arrayOID := c.oidGen.Next()
 	if domUserCollOID != 0 {
 		c.recordDependency('t', typeOID, 0, 'L', domUserCollOID, 0, DepNormal)
@@ -527,11 +534,6 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 
 	c.typeByOID[typeOID] = domType
 	c.typeByName[typeKey{ns: schema.OID, name: name}] = domType
-
-	arrayTypeName, err := c.newArrayTypeName(name, schema.OID, createdTypeName(name, shell)...)
-	if err != nil {
-		return err
-	}
 
 	// Register array type.
 	arrayType := &BuiltinType{

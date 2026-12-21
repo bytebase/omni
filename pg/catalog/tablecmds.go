@@ -1022,6 +1022,13 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	}
 	rel.PartitionInfo = partInfo
 	rollbackRelation := func() {
+		if shell != nil {
+			// The row type fills the shell under its OID; the statement's
+			// rollback leaves the shell as it was.
+			rel.RowTypeOID = 0
+			c.typeByOID[shell.OID] = shell
+			c.typeByName[typeKey{ns: schema.OID, name: relName}] = shell
+		}
 		c.removeRelation(schema, relName, rel)
 		cleanupCreatedSeqs()
 	}
