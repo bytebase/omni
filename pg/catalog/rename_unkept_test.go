@@ -33,6 +33,9 @@ CREATE TYPE s.comp AS (a int);`
 		{sql: "ALTER TEXT SEARCH DICTIONARY s.tsd RENAME TO tsd2"},
 		{sql: "ALTER TEXT SEARCH PARSER s.tsp RENAME TO tsp2"},
 		{sql: "ALTER TEXT SEARCH TEMPLATE nosuch.tst RENAME TO tst2", code: CodeUndefinedSchema},
+		{sql: "ALTER CONVERSION app.s.conv RENAME TO conv2"},
+		{sql: "ALTER CONVERSION app.nosuch.conv RENAME TO conv2", code: CodeUndefinedSchema},
+		{sql: "ALTER STATISTICS app.nosuch.st RENAME TO st2", code: CodeUndefinedSchema},
 		{sql: "ALTER INDEX s.t RENAME TO t2"},
 		{sql: "ALTER INDEX s.v RENAME TO v2"},
 		{sql: "ALTER INDEX s.mv RENAME TO mv2"},
@@ -46,6 +49,7 @@ CREATE TYPE s.comp AS (a int);`
 		for _, v := range []Version{PG12, PG18} {
 			t.Run(fmt.Sprintf("%s/%d", tt.sql, v), func(t *testing.T) {
 				c := NewWithVersion(v)
+				c.databaseName = "app"
 				execSQL(t, c, setup)
 				err := execSQLErr(c, tt.sql)
 				if tt.code == "" {

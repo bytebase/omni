@@ -2172,9 +2172,11 @@ func (c *Catalog) ExecRenameStmt(stmt *nodes.RenameStmt) error {
 		// name gives, which the lookup resolves first.
 		// pg: src/backend/commands/alter.c — ExecRenameStmt, AlterObjectRename_internal
 		// pg: src/backend/catalog/namespace.c — DeconstructQualifiedName, LookupExplicitNamespace
-		if names, ok := stmt.Object.(*nodes.List); ok && len(names.Items) == 2 {
-			if _, err := c.resolveTargetSchema(stringVal(names.Items[0])); err != nil {
-				return err
+		if names, ok := stmt.Object.(*nodes.List); ok {
+			if schemaName, _ := qualifiedName(names); schemaName != "" {
+				if _, err := c.resolveTargetSchema(schemaName); err != nil {
+					return err
+				}
 			}
 		}
 		return nil
