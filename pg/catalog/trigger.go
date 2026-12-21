@@ -206,7 +206,7 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 	if stmt.WhenClause != nil {
 		analyzed, err := c.AnalyzeTriggerWhenExpr(stmt.WhenClause, rel)
 		if err == nil {
-			err = checkTriggerWhenVars(analyzed, forEachRow, events)
+			err = checkTriggerWhenVars(analyzed, forEachRow, events, timing == TriggerBefore)
 		}
 		if err == nil {
 			whenAnalyzed = analyzed
@@ -311,7 +311,7 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 	// Resolve UPDATE OF columns.
 	var cols []int16
 	if len(columnNames) > 0 {
-		cols, err = c.resolveColumnNames(rel, columnNames)
+		cols, err = c.resolveColumnNames(rel, columnNames, "")
 		if err != nil {
 			return err
 		}
@@ -628,10 +628,11 @@ func (c *Catalog) TriggersOf(relOID uint32) []*Trigger {
 
 // checkTriggerWhenVars refuses a WHEN condition that reads a row the
 // trigger does not have: any row in a statement trigger, OLD in an INSERT
-// trigger, NEW in a DELETE one.
+// trigger, NEW in a DELETE one; and one of a BEFORE trigger that reads a
+// system column of NEW, which the row does not have yet.
 //
 // pg: src/backend/commands/trigger.c — CreateTrigger (pull_var_clause over whenClause)
-func checkTriggerWhenVars(when AnalyzedExpr, forEachRow bool, events TriggerEvent) error {
+func checkTriggerWhenVars(when AnalyzedExpr, forEachRow bool, events TriggerEvent, before bool) error {
 	var err error
 	WalkAnalyzedExpr(when, func(e AnalyzedExpr) bool {
 		v, ok := e.(*VarExpr)
@@ -646,6 +647,8 @@ func checkTriggerWhenVars(when AnalyzedExpr, forEachRow bool, events TriggerEven
 			err = errInvalidObjectDefinition("INSERT trigger's WHEN condition cannot reference OLD values")
 		case !isOld && events&TriggerEventDelete != 0:
 			err = errInvalidObjectDefinition("DELETE trigger's WHEN condition cannot reference NEW values")
+		case !isOld && v.AttNum < 0 && before:
+			err = &Error{Code: CodeFeatureNotSupported, Message: "BEFORE trigger's WHEN condition cannot reference NEW system columns"}
 		}
 		return err == nil
 	})

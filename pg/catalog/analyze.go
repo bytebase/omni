@@ -2579,15 +2579,66 @@ var systemColumns = []struct {
 //
 // pg: src/backend/catalog/heap.c — AddNewAttributeTuples
 func hasSystemColumn(rel *Relation, name string) bool {
+	return systemColumnAttNum(rel, name) < 0
+}
+
+// systemColumnAttNum returns the attribute number of rel's system column
+// name, below zero, or 0 when rel has no system column of the name.
+func systemColumnAttNum(rel *Relation, name string) int16 {
 	if rel == nil || rel.RelKind == 'v' || rel.RelKind == 'c' {
-		return false
+		return 0
 	}
+	for i, sc := range systemColumns {
+		if sc.name == name {
+			return int16(-(i + 1))
+		}
+	}
+	return 0
+}
+
+// isSystemColumnName reports whether name is the name of a system column.
+func isSystemColumnName(name string) bool {
 	for _, sc := range systemColumns {
 		if sc.name == name {
 			return true
 		}
 	}
 	return false
+}
+
+// A systemColumnRefusal is the message a command refuses a system column
+// with, where PostgreSQL's attribute lookup finds one (its number is below
+// zero); %q, where the message has it, is the column's name.
+type systemColumnRefusal string
+
+const (
+	refuseAlterSystemColumn      systemColumnRefusal = "cannot alter system column %q"
+	refuseDropSystemColumn       systemColumnRefusal = "cannot drop system column %q"
+	refuseRenameSystemColumn     systemColumnRefusal = "cannot rename system column %q"
+	refuseIndexSystemColumn      systemColumnRefusal = "index creation on system columns is not supported"
+	refuseForeignKeySystemColumn systemColumnRefusal = "system columns cannot be used in foreign keys"
+	refuseNotNullSystemColumn    systemColumnRefusal = "cannot add not-null constraint on system column %q"
+)
+
+func (r systemColumnRefusal) error(name string) error {
+	msg := string(r)
+	if strings.Contains(msg, "%q") {
+		msg = fmt.Sprintf(msg, name)
+	}
+	return &Error{Code: CodeFeatureNotSupported, Message: msg}
+}
+
+// columnNotFound is the error of a command that looked up column name of
+// rel and found none of rel's columns: a system column of rel is refused
+// with refusal, and with no refusal, or for any other name, the column is
+// missing.
+//
+// pg: src/backend/utils/cache/syscache.c — SearchSysCacheAttName
+func columnNotFound(rel *Relation, name string, refusal systemColumnRefusal) error {
+	if refusal != "" && hasSystemColumn(rel, name) {
+		return refusal.error(name)
+	}
+	return errUndefinedColumn(name)
 }
 
 // SystemColumnName is the name of system column attNum, a negative
@@ -6645,7 +6696,8 @@ func (c *Catalog) AnalyzeExprNoContext(expr nodes.Node) (AnalyzedExpr, error) {
 }
 
 // AnalyzeTriggerWhenExpr analyzes a trigger WHEN clause in the context of
-// OLD (varno=1) and NEW (varno=2) pseudo-relations.
+// OLD (varno=1) and NEW (varno=2) pseudo-relations, whose system columns
+// resolve.
 //
 // pg: src/backend/commands/trigger.c — CreateTrigger (WHEN clause setup)
 func (c *Catalog) AnalyzeTriggerWhenExpr(expr nodes.Node, rel *Relation) (AnalyzedExpr, error) {
@@ -6657,8 +6709,9 @@ func (c *Catalog) AnalyzeTriggerWhenExpr(expr nodes.Node, rel *Relation) (Analyz
 	newRTE := c.buildRelationRTE(rel)
 	newRTE.ERef = "new"
 	ac := &analyzeCtx{
-		catalog: c,
-		query:   &Query{RangeTable: []*RangeTableEntry{oldRTE, newRTE}},
+		catalog:       c,
+		query:         &Query{RangeTable: []*RangeTableEntry{oldRTE, newRTE}},
+		systemColumns: true,
 	}
 	return ac.transformExpr(expr)
 }
@@ -6681,6 +6734,32 @@ func (c *Catalog) AnalyzeStandaloneExpr(expr nodes.Node, rel *Relation) (Analyze
 		query:   &Query{RangeTable: rtes},
 	}
 	return ac.transformExpr(expr)
+}
+
+// analyzeIndexExpr analyzes an index expression or predicate against rel's
+// columns, its system columns among them, which DefineIndex then refuses.
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformIndexStmt
+func (c *Catalog) analyzeIndexExpr(expr nodes.Node, rel *Relation) (AnalyzedExpr, error) {
+	ac := &analyzeCtx{
+		catalog:       c,
+		query:         &Query{RangeTable: []*RangeTableEntry{c.buildRelationRTE(rel)}},
+		systemColumns: true,
+	}
+	return ac.transformExpr(expr)
+}
+
+// readsSystemColumn reports whether expr reads a system column of the
+// relation it was analyzed against.
+func readsSystemColumn(expr AnalyzedExpr) bool {
+	found := false
+	WalkAnalyzedExpr(expr, func(e AnalyzedExpr) bool {
+		if v, ok := e.(*VarExpr); ok && v.LevelsUp == 0 && v.AttNum < 0 {
+			found = true
+		}
+		return !found
+	})
+	return found
 }
 
 // analyzeAlterColumnTransform analyzes the USING expression of ALTER COLUMN

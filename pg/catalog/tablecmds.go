@@ -1183,7 +1183,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					// The key's columns, then what it asks of WITHOUT
 					// OVERLAPS, then its INCLUDE columns.
 					// pg: src/backend/parser/parse_utilcmd.c:2777 (REL_18_7) — transformIndexConstraint
-					if _, err := c.resolveColumnNames(rel, cd.Columns); err != nil {
+					if _, err := resolveKeyColumnNames(rel, cd.Columns); err != nil {
 						rollbackRelation()
 						return err
 					}
@@ -1198,7 +1198,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			case ConstraintExclude:
 				names = cd.IncludeColumns
 			}
-			if _, err := c.resolveColumnNames(rel, names); err != nil {
+			if _, err := resolveKeyColumnNames(rel, names); err != nil {
 				rollbackRelation()
 				return err
 			}

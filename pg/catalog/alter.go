@@ -1673,7 +1673,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		}
 		idx, exists := rel.colByName[atc.Name]
 		if !exists {
-			return errUndefinedColumn(atc.Name)
+			return columnNotFound(rel, atc.Name, refuseAlterSystemColumn)
 		}
 		// ANALYZE skips a virtual column, so it has no statistics target.
 		// pg: src/backend/commands/tablecmds.c:9597 (REL_18_7) — ATExecSetStatistics
@@ -1688,7 +1688,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 	case nodes.AT_SetStorage:
 		idx, exists := rel.colByName[atc.Name]
 		if !exists {
-			return errUndefinedColumn(atc.Name)
+			return columnNotFound(rel, atc.Name, refuseAlterSystemColumn)
 		}
 		col := rel.Columns[idx]
 		storageName := ""
@@ -1849,7 +1849,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 
 	case nodes.AT_SetOptions, nodes.AT_ResetOptions:
 		if _, exists := rel.colByName[atc.Name]; !exists {
-			return errUndefinedColumn(atc.Name)
+			return columnNotFound(rel, atc.Name, refuseAlterSystemColumn)
 		}
 		opts, _ := atc.Def.(*nodes.List)
 		return c.validateAttributeRelOptions(opts, nodes.AlterTableType(atc.Subtype) == nodes.AT_ResetOptions)
@@ -1873,7 +1873,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		}
 		idx, exists := rel.colByName[atc.Name]
 		if !exists {
-			return errUndefinedColumn(atc.Name)
+			return columnNotFound(rel, atc.Name, refuseAlterSystemColumn)
 		}
 		if opts, ok := atc.Def.(*nodes.List); ok && opts != nil {
 			updated, err := applyForeignOptionChanges(rel.Columns[idx].ForeignOptions, opts)
@@ -3064,6 +3064,11 @@ func (c *Catalog) atDropColumn(schema *Schema, rel *Relation, colName string, ca
 func (c *Catalog) atDropColumnWithParentNotNull(schema *Schema, rel *Relation, colName string, cascade, ifExists, recursing, parentNotNull bool) error {
 	idx, exists := rel.colByName[colName]
 	if !exists {
+		// The lookup finds a system column, IF EXISTS or not.
+		// pg: src/backend/commands/tablecmds.c — ATExecDropColumn
+		if hasSystemColumn(rel, colName) {
+			return refuseDropSystemColumn.error(colName)
+		}
 		if ifExists {
 			return nil
 		}
@@ -3357,7 +3362,7 @@ func (c *Catalog) renameColumnTree(rel *Relation, oldName, newName string, recur
 	for _, t := range targets {
 		idx, exists := t.rel.colByName[oldName]
 		if !exists {
-			return errUndefinedColumn(oldName)
+			return columnNotFound(t.rel, oldName, refuseRenameSystemColumn)
 		}
 		if int(t.rel.Columns[idx].InhCount) > t.expectedParents {
 			return &Error{Code: CodeInvalidTableDefinition,
@@ -3378,7 +3383,7 @@ func (c *Catalog) renameColumnTree(rel *Relation, oldName, newName string, recur
 func (c *Catalog) atRenameColumn(rel *Relation, oldName, newName string) error {
 	idx, exists := rel.colByName[oldName]
 	if !exists {
-		return errUndefinedColumn(oldName)
+		return columnNotFound(rel, oldName, refuseRenameSystemColumn)
 	}
 	// pg: src/backend/commands/tablecmds.c — renameatt_internal → check_for_column_name_collision
 	if _, dup := rel.colByName[newName]; dup {
@@ -3407,7 +3412,7 @@ func (c *Catalog) atRenameIndexColumn(idx *Index, oldName, newName string) error
 func (c *Catalog) atSetNotNull(rel *Relation, colName string) error {
 	idx, exists := rel.colByName[colName]
 	if !exists {
-		return errUndefinedColumn(colName)
+		return columnNotFound(rel, colName, refuseAlterSystemColumn)
 	}
 	rel.Columns[idx].NotNull = true
 	c.ensureNotNullConstraint(rel.Schema, rel, rel.Columns[idx], "")
@@ -3417,7 +3422,7 @@ func (c *Catalog) atSetNotNull(rel *Relation, colName string) error {
 func (c *Catalog) atDropNotNull(rel *Relation, colName string) error {
 	idx, exists := rel.colByName[colName]
 	if !exists {
-		return errUndefinedColumn(colName)
+		return columnNotFound(rel, colName, refuseAlterSystemColumn)
 	}
 
 	// Cannot drop NOT NULL on identity columns.
@@ -3565,7 +3570,7 @@ func (c *Catalog) setNotNullTree(rel *Relation, colName string, propagate, recur
 func (c *Catalog) setNotNullTreeNamed(rel *Relation, colName, inheritedName string, propagate, recursing bool) error {
 	idx, exists := rel.colByName[colName]
 	if !exists {
-		return errUndefinedColumn(colName)
+		return columnNotFound(rel, colName, refuseAlterSystemColumn)
 	}
 	col := rel.Columns[idx]
 	wasNotNull := col.NotNull
@@ -3675,7 +3680,7 @@ func (c *Catalog) decrementNotNullInheritance(rel *Relation, attnum int16) {
 func (c *Catalog) dropNotNullConstraintTree(rel *Relation, colName string, propagate, recursing bool) error {
 	idx, exists := rel.colByName[colName]
 	if !exists {
-		return errUndefinedColumn(colName)
+		return columnNotFound(rel, colName, refuseAlterSystemColumn)
 	}
 	col := rel.Columns[idx]
 	if !col.NotNull {
@@ -3754,7 +3759,7 @@ func (c *Catalog) atSetDefault(rel *Relation, colName, expr string) error {
 func (c *Catalog) columnDefaultTarget(rel *Relation, colName string) (int, *Column, error) {
 	idx, exists := rel.colByName[colName]
 	if !exists {
-		return 0, nil, errUndefinedColumn(colName)
+		return 0, nil, columnNotFound(rel, colName, refuseAlterSystemColumn)
 	}
 	col := rel.Columns[idx]
 
@@ -3781,7 +3786,7 @@ func (c *Catalog) columnDefaultTarget(rel *Relation, colName string) (int, *Colu
 func (c *Catalog) atDropDefault(rel *Relation, colName string) error {
 	idx, exists := rel.colByName[colName]
 	if !exists {
-		return errUndefinedColumn(colName)
+		return columnNotFound(rel, colName, refuseAlterSystemColumn)
 	}
 	col := rel.Columns[idx]
 
@@ -3944,7 +3949,7 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 	newType := convertTypeNameToInternal(cd.TypeName)
 	idx, exists := rel.colByName[colName]
 	if !exists {
-		return errUndefinedColumn(colName)
+		return columnNotFound(rel, colName, refuseAlterSystemColumn)
 	}
 
 	col := rel.Columns[idx]
@@ -4176,6 +4181,13 @@ func (c *Catalog) atAddIdentity(schema *Schema, rel *Relation, relName, colName 
 
 	idx, exists := rel.colByName[colName]
 	if !exists {
+		// A system column is found, and the sequence made for it refuses
+		// its type, which no system column's is.
+		// pg: src/backend/parser/parse_utilcmd.c — transformAlterTableStmt (AT_AddIdentity)
+		// pg: src/backend/commands/sequence.c — init_params
+		if hasSystemColumn(rel, colName) {
+			return errInvalidParameterValue("identity column type must be smallint, integer, or bigint")
+		}
 		return errUndefinedColumn(colName)
 	}
 	col := rel.Columns[idx]
@@ -4268,7 +4280,7 @@ func (c *Catalog) atSetIdentity(rel *Relation, colName string, def nodes.Node, r
 
 	idx, exists := rel.colByName[colName]
 	if !exists {
-		return errUndefinedColumn(colName)
+		return columnNotFound(rel, colName, refuseAlterSystemColumn)
 	}
 	col := rel.Columns[idx]
 	if col.Identity == 0 {
@@ -4325,7 +4337,7 @@ func (c *Catalog) atDropIdentity(rel *Relation, colName string, ifExists, recurs
 
 	idx, exists := rel.colByName[colName]
 	if !exists {
-		return errUndefinedColumn(colName)
+		return columnNotFound(rel, colName, refuseAlterSystemColumn)
 	}
 	col := rel.Columns[idx]
 
@@ -6005,7 +6017,7 @@ func (c *Catalog) atReplicaIdentity(rel *Relation, atc *nodes.AlterTableCmd) err
 func (c *Catalog) atSetCompression(rel *Relation, colName, compName string) error {
 	idx, exists := rel.colByName[colName]
 	if !exists {
-		return errUndefinedColumn(colName)
+		return columnNotFound(rel, colName, refuseAlterSystemColumn)
 	}
 	col := rel.Columns[idx]
 	method, err := c.resolveColumnCompression(c.typeByOID[col.TypeOID], compName)
@@ -6071,7 +6083,7 @@ func (c *Catalog) atDropOf(rel *Relation) error {
 func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node) error {
 	idx, exists := rel.colByName[colName]
 	if !exists {
-		return errUndefinedColumn(colName)
+		return columnNotFound(rel, colName, refuseAlterSystemColumn)
 	}
 	col := rel.Columns[idx]
 	if col.Generated == 0 {
@@ -6128,7 +6140,7 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 func (c *Catalog) atDropExpression(rel *Relation, colName string, ifExists bool) error {
 	idx, exists := rel.colByName[colName]
 	if !exists {
-		return errUndefinedColumn(colName)
+		return columnNotFound(rel, colName, refuseAlterSystemColumn)
 	}
 	col := rel.Columns[idx]
 	// Even with IF EXISTS: dropping a virtual column's expression would have

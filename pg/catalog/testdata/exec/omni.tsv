@@ -1558,7 +1558,7 @@ at.add_column.foreign_key/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.add_column.foreign_key/nameres:rel.t_plain=found	12-18	ok	ok
 at.add_column.foreign_key/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.add_column.foreign_key/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.add_column.foreign_key/system:rel.t_fk_target.a=ctid	12-18	0A000	42703
+at.add_column.foreign_key/system:rel.t_fk_target.a=ctid	12-18	0A000	0A000
 at.add_column.foreign_key/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.add_column.foreign_key_match_full	12-18	ok	ok
 at.add_column.foreign_key_match_partial	12-18	0A000	syntax
@@ -1823,7 +1823,7 @@ at.add_constraint.exclude/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.add_constraint.exclude/nameres:rel.t_plain=found	12-18	ok	ok
 at.add_constraint.exclude/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.add_constraint.exclude/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.add_constraint.exclude/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.add_constraint.exclude/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.add_constraint.exclude/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.add_constraint.exclude_collation_cross_database	12-18	0A000	0A000
 at.add_constraint.exclude_collation_too_many_dots	12-18	42601	42601
@@ -1836,7 +1836,7 @@ at.add_constraint.exclude_expression/expr:grouping	12-18	42803	ok
 at.add_constraint.exclude_expression/expr:parameter	12-18	42P02	ok
 at.add_constraint.exclude_expression/expr:set_returning	12-18	0A000	ok
 at.add_constraint.exclude_expression/expr:subquery	12-18	0A000	ok
-at.add_constraint.exclude_expression/expr:system_column	12-18	42704	42703
+at.add_constraint.exclude_expression/expr:system_column	12-18	42704	0A000
 at.add_constraint.exclude_expression/expr:volatile	12-18	42P17	ok
 at.add_constraint.exclude_expression/expr:window	12-18	42P20	ok
 at.add_constraint.exclude_no_access_method	12-18	42704	42704
@@ -1956,8 +1956,8 @@ at.add_constraint.foreign_key/nameres:rel.t_plain=cross_database	12-18	0A000	0A0
 at.add_constraint.foreign_key/nameres:rel.t_plain=found	12-18	ok	ok
 at.add_constraint.foreign_key/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.add_constraint.foreign_key/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.add_constraint.foreign_key/system:rel.t_fk_pk_target.a=ctid	12-18	0A000	42703
-at.add_constraint.foreign_key/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.add_constraint.foreign_key/system:rel.t_fk_pk_target.a=ctid	12-18	0A000	0A000
+at.add_constraint.foreign_key/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.add_constraint.foreign_key/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.add_constraint.foreign_key_cascade	12-18	ok	ok
 at.add_constraint.foreign_key_collation	12-17	ok	ok
@@ -2074,7 +2074,7 @@ at.add_constraint.not_null/nameres:rel.t_plain=cross_database	18	0A000	0A000
 at.add_constraint.not_null/nameres:rel.t_plain=found	18	ok	ok
 at.add_constraint.not_null/nameres:rel.t_plain=not_found	18	42P01	42P01
 at.add_constraint.not_null/nameres:rel.t_plain=shadowed	18	ok	ok
-at.add_constraint.not_null/system:rel.t_plain.a=ctid	18	0A000	42703
+at.add_constraint.not_null/system:rel.t_plain.a=ctid	18	0A000	0A000
 at.add_constraint.not_null/system:rel.t_plain=pg_catalog.pg_class	18	42501	42501
 at.add_constraint.not_null_again	18	ok	ok
 at.add_constraint.not_null_change_no_inherit	18	55000	55000
@@ -2130,7 +2130,7 @@ at.add_constraint.primary_key/nameres:rel.t_plain=cross_database	12-18	0A000	0A0
 at.add_constraint.primary_key/nameres:rel.t_plain=found	12-18	ok	ok
 at.add_constraint.primary_key/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.add_constraint.primary_key/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.add_constraint.primary_key/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.add_constraint.primary_key/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.add_constraint.primary_key/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.add_constraint.primary_key_column_twice	12-18	42701	42701
 at.add_constraint.primary_key_not_null_no_inherit	18	55000	55000
@@ -2188,7 +2188,7 @@ at.add_constraint.unique/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.add_constraint.unique/nameres:rel.t_plain=found	12-18	ok	ok
 at.add_constraint.unique/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.add_constraint.unique/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.add_constraint.unique/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.add_constraint.unique/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.add_constraint.unique/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.add_constraint.unique_column_twice	12-18	42701	42701
 at.add_constraint.unique_deferrable	12-18	ok	ok
@@ -2302,7 +2302,7 @@ at.add_identity.foreign/nameres:rel.ft_plain=catalog_pg_class	12-18	42501	42501
 at.add_identity.foreign/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.add_identity.foreign/nameres:rel.ft_plain=found	12-18	ok	ok
 at.add_identity.foreign/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.add_identity.foreign/system:rel.ft_plain.a=ctid	12-18	22023	42703
+at.add_identity.foreign/system:rel.ft_plain.a=ctid	12-18	22023	22023
 at.add_identity.foreign/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.add_identity.foreign_as	12-18	42601	42601
 at.add_identity.foreign_logged	15-18	ok	ok
@@ -2393,7 +2393,7 @@ at.add_identity/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.add_identity/nameres:rel.t_plain=found	12-18	ok	ok
 at.add_identity/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.add_identity/nameres:rel.t_plain=shadowed	12-18	55000	55000
-at.add_identity/system:rel.t_plain.a=ctid	12-18	22023	42703
+at.add_identity/system:rel.t_plain.a=ctid	12-18	22023	22023
 at.add_identity/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.alter_attribute	12-18	ok	ok
 at.alter_attribute.collate	12-18	ok	ok
@@ -2486,7 +2486,7 @@ at.alter_column_options.table_foreign/nameres:rel.ft_plain=catalog_pg_class	12-1
 at.alter_column_options.table_foreign/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.alter_column_options.table_foreign/nameres:rel.ft_plain=found	12-18	ok	ok
 at.alter_column_options.table_foreign/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.alter_column_options.table_foreign/system:rel.ft_plain.a=ctid	12-18	0A000	42703
+at.alter_column_options.table_foreign/system:rel.ft_plain.a=ctid	12-18	0A000	0A000
 at.alter_column_options.table_foreign/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.alter_column_options.view	12-18	42809	42809
 at.alter_column_options.view.not_view	12-18	42809	42809
@@ -2520,7 +2520,7 @@ at.alter_column_options/nameres:rel.ft_plain=catalog_pg_class	12-18	42501	42501
 at.alter_column_options/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.alter_column_options/nameres:rel.ft_plain=found	12-18	ok	ok
 at.alter_column_options/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.alter_column_options/system:rel.ft_plain.a=ctid	12-18	0A000	42703
+at.alter_column_options/system:rel.ft_plain.a=ctid	12-18	0A000	0A000
 at.alter_column_options/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.alter_column_type	12-18	ok	ok
 at.alter_column_type.check_aggregate	12-18	42803	ok
@@ -2578,7 +2578,7 @@ at.alter_column_type.foreign/nameres:rel.ft_plain=catalog_pg_class	12-18	42501	4
 at.alter_column_type.foreign/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.alter_column_type.foreign/nameres:rel.ft_plain=found	12-18	ok	ok
 at.alter_column_type.foreign/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.alter_column_type.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	42703
+at.alter_column_type.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	0A000
 at.alter_column_type.foreign/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.alter_column_type.foreign/type:array	12-18	ok	42804
 at.alter_column_type.foreign/type:domain	12-18	ok	ok
@@ -2691,7 +2691,7 @@ at.alter_column_type.using/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.alter_column_type.using/nameres:rel.t_plain=found	12-18	ok	ok
 at.alter_column_type.using/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.alter_column_type.using/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.alter_column_type.using/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.alter_column_type.using/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.alter_column_type.using/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.alter_column_type.using_no_cast	12-18	42804	42804
 at.alter_column_type.using_record	12-18	42846	42804
@@ -2745,7 +2745,7 @@ at.alter_column_type/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.alter_column_type/nameres:rel.t_plain=found	12-18	ok	ok
 at.alter_column_type/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.alter_column_type/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.alter_column_type/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.alter_column_type/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.alter_column_type/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.alter_column_type/type:array	12-18	42804	42804
 at.alter_column_type/type:domain	12-18	ok	ok
@@ -3136,7 +3136,7 @@ at.column_default.drop/missing_schema:rel.t_default+if_exists	12-18	ok	ok
 at.column_default.drop/nameres:rel.t_default=cross_database	12-18	0A000	0A000
 at.column_default.drop/nameres:rel.t_default=found	12-18	ok	ok
 at.column_default.drop/nameres:rel.t_default=not_found	12-18	42P01	42P01
-at.column_default.drop/system:rel.t_default.b=ctid	12-18	0A000	42703
+at.column_default.drop/system:rel.t_default.b=ctid	12-18	0A000	0A000
 at.column_default.foreign	12-18	ok	ok
 at.column_default.foreign.not_foreign	12-18	42809	42809
 at.column_default.foreign/clauses_on	12-18	ok	ok
@@ -3169,7 +3169,7 @@ at.column_default.foreign/nameres:rel.ft_plain=catalog_pg_class	12-18	42501	4250
 at.column_default.foreign/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.column_default.foreign/nameres:rel.ft_plain=found	12-18	ok	ok
 at.column_default.foreign/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.column_default.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	42703
+at.column_default.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	0A000
 at.column_default.foreign/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.column_default.generated	12-18	42601	42601
 at.column_default.generated_drop	12-18	42601	42601
@@ -3211,7 +3211,7 @@ at.column_default.inherited/nameres:rel.t_inh_parent=catalog_pg_class	12-18	4250
 at.column_default.inherited/nameres:rel.t_inh_parent=cross_database	12-18	0A000	0A000
 at.column_default.inherited/nameres:rel.t_inh_parent=found	12-18	ok	ok
 at.column_default.inherited/nameres:rel.t_inh_parent=not_found	12-18	42P01	42P01
-at.column_default.inherited/system:rel.t_inh_parent.b=ctid	12-18	0A000	42703
+at.column_default.inherited/system:rel.t_inh_parent.b=ctid	12-18	0A000	0A000
 at.column_default.inherited/system:rel.t_inh_parent=pg_catalog.pg_class	12-18	42501	42501
 at.column_default.matview	12-18	42809	42809
 at.column_default.matview.not_matview	12-18	42809	42809
@@ -3231,7 +3231,7 @@ at.column_default.partitioned/missing_schema:rel.t_partitioned	12-18	3F000	3F000
 at.column_default.partitioned/nameres:rel.t_partitioned=cross_database	12-18	0A000	0A000
 at.column_default.partitioned/nameres:rel.t_partitioned=found	12-18	ok	ok
 at.column_default.partitioned/nameres:rel.t_partitioned=not_found	12-18	42P01	42P01
-at.column_default.partitioned/system:rel.t_partitioned.b=ctid	12-18	0A000	42703
+at.column_default.partitioned/system:rel.t_partitioned.b=ctid	12-18	0A000	0A000
 at.column_default.record	12-18	42846	42804
 at.column_default.regrole_constant	12-18	0A000	ok
 at.column_default.row_column_type	12-18	42846	42804
@@ -3326,7 +3326,7 @@ at.column_default/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.column_default/nameres:rel.t_plain=found	12-18	ok	ok
 at.column_default/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.column_default/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.column_default/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.column_default/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.column_default/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.detach_partition	12-18	ok	ok
 at.detach_partition.beside_default	12-18	ok	ok
@@ -3857,7 +3857,7 @@ at.drop_column.foreign/nameres:rel.ft_plain=catalog_pg_class	12-18	42501	42501
 at.drop_column.foreign/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.drop_column.foreign/nameres:rel.ft_plain=found	12-18	ok	ok
 at.drop_column.foreign/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.drop_column.foreign/system:rel.ft_plain.b=ctid	12-18	0A000	42703
+at.drop_column.foreign/system:rel.ft_plain.b=ctid	12-18	0A000	0A000
 at.drop_column.foreign/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.drop_column.if_exists	12-18	ok	ok
 at.drop_column.index	12-18	42809	42809
@@ -3870,7 +3870,7 @@ at.drop_column.only_partitioned	12-18	42P16	42P16
 at.drop_column.partition_key	12-18	42P16	42P16
 at.drop_column.sequence	12-18	42809	42809
 at.drop_column.sequence.not_sequence	12-18	42809	42809
-at.drop_column.system	12-18	0A000	42703
+at.drop_column.system	12-18	0A000	0A000
 at.drop_column.typed	12-18	42809	ok
 at.drop_column.view	12-18	42809	42809
 at.drop_column.view.not_view	12-18	42809	42809
@@ -4043,7 +4043,7 @@ at.drop_expression.parent_only	13-18	0A000	ok
 at.drop_expression.partitioned	13-18	ok	ok
 at.drop_expression.sequence	13-18	42809	42809
 at.drop_expression.sequence.not_sequence	13-18	42809	42809
-at.drop_expression.system	13-18	0A000	42703
+at.drop_expression.system	13-18	0A000	0A000
 at.drop_expression.view	13-18	42809	42809
 at.drop_expression.view.not_view	13-18	42809	42809
 at.drop_expression.virtual	18	0A000	0A000
@@ -4112,7 +4112,7 @@ at.drop_identity.foreign/nameres:rel.ft_plain=catalog_pg_class	12-18	42501	42501
 at.drop_identity.foreign/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.drop_identity.foreign/nameres:rel.ft_plain=found	12-18	ok	ok
 at.drop_identity.foreign/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.drop_identity.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	42703
+at.drop_identity.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	0A000
 at.drop_identity.foreign/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.drop_identity.foreign_if_exists	12-18	ok	ok
 at.drop_identity.if_exists	12-18	ok	ok
@@ -4173,7 +4173,7 @@ at.drop_identity/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.drop_identity/nameres:rel.t_plain=found	12-18	ok	ok
 at.drop_identity/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.drop_identity/nameres:rel.t_plain=shadowed	12-18	55000	55000
-at.drop_identity/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.drop_identity/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.drop_identity/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.drop_not_null	12-18	ok	ok
 at.drop_not_null.child_identity	12-17	42601	42P17
@@ -4211,7 +4211,7 @@ at.drop_not_null.foreign/nameres:rel.ft_plain=catalog_pg_class	12-18	42501	42501
 at.drop_not_null.foreign/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.drop_not_null.foreign/nameres:rel.ft_plain=found	12-18	ok	ok
 at.drop_not_null.foreign/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.drop_not_null.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	42703
+at.drop_not_null.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	0A000
 at.drop_not_null.foreign/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.drop_not_null.identity	12-18	42601	42P17
 at.drop_not_null.index	12-18	42809	42809
@@ -4273,7 +4273,7 @@ at.drop_not_null/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.drop_not_null/nameres:rel.t_plain=found	12-18	ok	ok
 at.drop_not_null/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.drop_not_null/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.drop_not_null/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.drop_not_null/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.drop_not_null/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.drop_oids	12-18	ok	ok
 at.drop_oids.clauses	12-18	ok	ok
@@ -5433,7 +5433,7 @@ at.rename_column/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.rename_column/nameres:rel.t_plain=found	12-18	ok	ok
 at.rename_column/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.rename_column/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.rename_column/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.rename_column/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.rename_column/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.replica_identity	12-18	ok	ok
 at.replica_identity.default	12-18	ok	ok
@@ -5548,7 +5548,7 @@ at.reset_options.foreign/nameres:rel.ft_plain=catalog_pg_class	12-18	42501	42501
 at.reset_options.foreign/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.reset_options.foreign/nameres:rel.ft_plain=found	12-18	ok	ok
 at.reset_options.foreign/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.reset_options.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	42703
+at.reset_options.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	0A000
 at.reset_options.foreign/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.reset_options.matview	12-18	ok	ok
 at.reset_options.matview/clauses_on	12-18	ok	ok
@@ -5577,7 +5577,7 @@ at.reset_options.matview/nameres:rel.mv_plain=catalog_pg_class	12-18	42501	42501
 at.reset_options.matview/nameres:rel.mv_plain=cross_database	12-18	0A000	0A000
 at.reset_options.matview/nameres:rel.mv_plain=found	12-18	ok	ok
 at.reset_options.matview/nameres:rel.mv_plain=not_found	12-18	42P01	42P01
-at.reset_options.matview/system:rel.mv_plain.a=ctid	12-18	0A000	42703
+at.reset_options.matview/system:rel.mv_plain.a=ctid	12-18	0A000	0A000
 at.reset_options.matview/system:rel.mv_plain=pg_catalog.pg_class	12-18	42501	42501
 at.reset_options.sequence	12-18	42809	42809
 at.reset_options.sequence.not_sequence	12-18	42809	42809
@@ -5626,7 +5626,7 @@ at.reset_options/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.reset_options/nameres:rel.t_plain=found	12-18	ok	ok
 at.reset_options/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.reset_options/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.reset_options/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.reset_options/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.reset_options/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.reset_options_rel	12-18	ok	ok
 at.reset_options_rel.foreign	12-18	42809	42809
@@ -5933,7 +5933,7 @@ at.set_compression.matview/nameres:rel.mv_plain=catalog_pg_class	14-18	42501	425
 at.set_compression.matview/nameres:rel.mv_plain=cross_database	14-18	0A000	0A000
 at.set_compression.matview/nameres:rel.mv_plain=found	14-18	ok	ok
 at.set_compression.matview/nameres:rel.mv_plain=not_found	14-18	42P01	42P01
-at.set_compression.matview/system:rel.mv_plain.b=ctid	14-18	0A000	42703
+at.set_compression.matview/system:rel.mv_plain.b=ctid	14-18	0A000	0A000
 at.set_compression.matview/system:rel.mv_plain=pg_catalog.pg_class	14-18	42501	42501
 at.set_compression.not_supported	14-18	0A000	0A000
 at.set_compression.partitioned	14-18	ok	ok
@@ -5980,7 +5980,7 @@ at.set_compression/nameres:rel.t_plain=cross_database	14-18	0A000	0A000
 at.set_compression/nameres:rel.t_plain=found	14-18	ok	ok
 at.set_compression/nameres:rel.t_plain=not_found	14-18	42P01	42P01
 at.set_compression/nameres:rel.t_plain=shadowed	14-18	ok	ok
-at.set_compression/system:rel.t_plain.b=ctid	14-18	0A000	42703
+at.set_compression/system:rel.t_plain.b=ctid	14-18	0A000	0A000
 at.set_compression/system:rel.t_plain=pg_catalog.pg_class	14-18	42501	42501
 at.set_expression	17-18	ok	ok
 at.set_expression.check_rows	17-18	23514	ok
@@ -6037,7 +6037,7 @@ at.set_expression.rowtype_column	17-18	0A000	ok
 at.set_expression.rowtype_partition_key	17-18	0A000	ok
 at.set_expression.sequence	17-18	42809	42809
 at.set_expression.sequence.not_sequence	17-18	42809	42809
-at.set_expression.system	17-18	0A000	42703
+at.set_expression.system	17-18	0A000	0A000
 at.set_expression.type_mismatch	17-18	42804	42804
 at.set_expression.unique_rows	17-18	23505	ok
 at.set_expression.uses_generated	17-18	42P17	42P17
@@ -6129,7 +6129,7 @@ at.set_identity.foreign/nameres:rel.ft_plain=catalog_pg_class	12-18	42501	42501
 at.set_identity.foreign/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.set_identity.foreign/nameres:rel.ft_plain=found	12-18	ok	ok
 at.set_identity.foreign/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.set_identity.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	42703
+at.set_identity.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	0A000
 at.set_identity.foreign/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_identity.foreign_as	12-18	42601	syntax
 at.set_identity.foreign_logged	15-18	XX000	XX000
@@ -6199,7 +6199,7 @@ at.set_identity/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.set_identity/nameres:rel.t_plain=found	12-18	ok	ok
 at.set_identity/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.set_identity/nameres:rel.t_plain=shadowed	12-18	55000	55000
-at.set_identity/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.set_identity/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.set_identity/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_logged	12-18	ok	ok
 at.set_logged.already	12-18	ok	ok
@@ -6280,7 +6280,7 @@ at.set_not_null.foreign/nameres:rel.ft_plain=catalog_pg_class	12-18	42501	42501
 at.set_not_null.foreign/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.set_not_null.foreign/nameres:rel.ft_plain=found	12-18	ok	ok
 at.set_not_null.foreign/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.set_not_null.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	42703
+at.set_not_null.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	0A000
 at.set_not_null.foreign/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_not_null.implied	12-18	ok	ok
 at.set_not_null.index	12-18	42809	42809
@@ -6343,7 +6343,7 @@ at.set_not_null/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.set_not_null/nameres:rel.t_plain=found	12-18	ok	ok
 at.set_not_null/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.set_not_null/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.set_not_null/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.set_not_null/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.set_not_null/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_options	12-18	ok	ok
 at.set_options.equals	12-18	22023	22023
@@ -6379,7 +6379,7 @@ at.set_options.foreign/nameres:rel.ft_plain=catalog_pg_class	12-18	42501	42501
 at.set_options.foreign/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.set_options.foreign/nameres:rel.ft_plain=found	12-18	ok	ok
 at.set_options.foreign/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.set_options.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	42703
+at.set_options.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	0A000
 at.set_options.foreign/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_options.index	12	ok	42809
 at.set_options.index	13-18	42809	42809
@@ -6411,7 +6411,7 @@ at.set_options.matview/nameres:rel.mv_plain=catalog_pg_class	12-18	42501	42501
 at.set_options.matview/nameres:rel.mv_plain=cross_database	12-18	0A000	0A000
 at.set_options.matview/nameres:rel.mv_plain=found	12-18	ok	ok
 at.set_options.matview/nameres:rel.mv_plain=not_found	12-18	42P01	42P01
-at.set_options.matview/system:rel.mv_plain.a=ctid	12-18	0A000	42703
+at.set_options.matview/system:rel.mv_plain.a=ctid	12-18	0A000	0A000
 at.set_options.matview/system:rel.mv_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_options.namespace	12-18	22023	22023
 at.set_options.not_float	12-18	22023	22023
@@ -6464,7 +6464,7 @@ at.set_options/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.set_options/nameres:rel.t_plain=shadowed	12-18	ok	ok
 at.set_options/opts:out_of_range	12-18	22023	22023
 at.set_options/opts:unknown	12-18	22023	22023
-at.set_options/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.set_options/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.set_options/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_options_rel	12-18	ok	ok
 at.set_options_rel.boolean_no_value	12-18	ok	ok
@@ -6637,7 +6637,7 @@ at.set_statistics.foreign/nameres:rel.ft_plain=catalog_pg_class	12-18	42501	4250
 at.set_statistics.foreign/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.set_statistics.foreign/nameres:rel.ft_plain=found	12-18	ok	ok
 at.set_statistics.foreign/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.set_statistics.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	42703
+at.set_statistics.foreign/system:rel.ft_plain.a=ctid	12-18	0A000	0A000
 at.set_statistics.foreign/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_statistics.foreign_by_number	12-18	0A000	0A000
 at.set_statistics.index	12-18	ok	ok
@@ -6677,7 +6677,7 @@ at.set_statistics.matview/nameres:rel.mv_plain=catalog_pg_class	12-18	42501	4250
 at.set_statistics.matview/nameres:rel.mv_plain=cross_database	12-18	0A000	0A000
 at.set_statistics.matview/nameres:rel.mv_plain=found	12-18	ok	ok
 at.set_statistics.matview/nameres:rel.mv_plain=not_found	12-18	42P01	42P01
-at.set_statistics.matview/system:rel.mv_plain.a=ctid	12-18	0A000	42703
+at.set_statistics.matview/system:rel.mv_plain.a=ctid	12-18	0A000	0A000
 at.set_statistics.matview/system:rel.mv_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_statistics.matview_by_number	12-18	0A000	0A000
 at.set_statistics.partitioned	12-18	ok	ok
@@ -6726,7 +6726,7 @@ at.set_statistics/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.set_statistics/nameres:rel.t_plain=found	12-18	ok	ok
 at.set_statistics/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.set_statistics/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.set_statistics/system:rel.t_plain.a=ctid	12-18	0A000	42703
+at.set_statistics/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 at.set_statistics/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_storage	12-18	ok	ok
 at.set_storage.default	16-18	ok	ok
@@ -6762,7 +6762,7 @@ at.set_storage.foreign/nameres:rel.ft_plain=catalog_pg_class	12-18	42501	42501
 at.set_storage.foreign/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 at.set_storage.foreign/nameres:rel.ft_plain=found	12-18	ok	ok
 at.set_storage.foreign/nameres:rel.ft_plain=not_found	12-18	42P01	42P01
-at.set_storage.foreign/system:rel.ft_plain.b=ctid	12-18	0A000	42703
+at.set_storage.foreign/system:rel.ft_plain.b=ctid	12-18	0A000	0A000
 at.set_storage.foreign/system:rel.ft_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_storage.index	12-18	42809	42809
 at.set_storage.index.not_index	12-18	42809	42809
@@ -6796,7 +6796,7 @@ at.set_storage.matview/nameres:rel.mv_plain=catalog_pg_class	12-18	42501	42501
 at.set_storage.matview/nameres:rel.mv_plain=cross_database	12-18	0A000	0A000
 at.set_storage.matview/nameres:rel.mv_plain=found	12-18	ok	ok
 at.set_storage.matview/nameres:rel.mv_plain=not_found	12-18	42P01	42P01
-at.set_storage.matview/system:rel.mv_plain.b=ctid	12-18	0A000	42703
+at.set_storage.matview/system:rel.mv_plain.b=ctid	12-18	0A000	0A000
 at.set_storage.matview/system:rel.mv_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_storage.plain_only	12-18	0A000	0A000
 at.set_storage.sequence	12-18	42809	42809
@@ -6842,7 +6842,7 @@ at.set_storage/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 at.set_storage/nameres:rel.t_plain=found	12-18	ok	ok
 at.set_storage/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 at.set_storage/nameres:rel.t_plain=shadowed	12-18	ok	ok
-at.set_storage/system:rel.t_plain.b=ctid	12-18	0A000	42703
+at.set_storage/system:rel.t_plain.b=ctid	12-18	0A000	0A000
 at.set_storage/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_tablespace	12-18	ok	ok
 at.set_tablespace.composite	12-18	42809	42809
@@ -7551,7 +7551,7 @@ ci.create_index/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 ci.create_index/nameres:rel.t_plain=found	12-18	ok	ok
 ci.create_index/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 ci.create_index/nameres:rel.t_plain=shadowed	12-18	ok	ok
-ci.create_index/system:rel.t_plain.a=ctid	12-18	0A000	42703
+ci.create_index/system:rel.t_plain.a=ctid	12-18	0A000	0A000
 ci.create_index/system:rel.t_plain=pg_catalog.pg_class	12-18	42501	42501
 cmt.access_method	12-18	ok	ok
 cmt.access_method.table	12-18	ok	ok
@@ -8680,7 +8680,7 @@ ct.create.exclude_expression/expr:grouping	12-18	42803	ok
 ct.create.exclude_expression/expr:parameter	12-18	42P02	ok
 ct.create.exclude_expression/expr:set_returning	12-18	0A000	ok
 ct.create.exclude_expression/expr:subquery	12-18	0A000	ok
-ct.create.exclude_expression/expr:system_column	12-18	42704	42703
+ct.create.exclude_expression/expr:system_column	12-18	42704	0A000
 ct.create.exclude_expression/expr:volatile	12-18	42P17	ok
 ct.create.exclude_expression/expr:window	12-18	42P20	ok
 ct.create.exclude_gist	12-18	ok	ok
@@ -8721,7 +8721,7 @@ ct.create.foreign_key/missing_schema:rel.t_fk_target	12-18	3F000	3F000
 ct.create.foreign_key/nameres:rel.t_fk_target=cross_database	12-18	0A000	0A000
 ct.create.foreign_key/nameres:rel.t_fk_target=found	12-18	ok	ok
 ct.create.foreign_key/nameres:rel.t_fk_target=not_found	12-18	42P01	42P01
-ct.create.foreign_key/system:rel.t_fk_target.a=ctid	12-18	0A000	42703
+ct.create.foreign_key/system:rel.t_fk_target.a=ctid	12-18	0A000	0A000
 ct.create.foreign_key_cascade	12-18	ok	ok
 ct.create.foreign_key_collation	12-17	ok	ok
 ct.create.foreign_key_collation	18	42P21	ok
@@ -8770,7 +8770,7 @@ ct.create.foreign_key_set_null_columns	15-18	ok	ok
 ct.create.foreign_key_set_null_missing	15-18	42703	ok
 ct.create.foreign_key_set_null_not_in_key	15-18	42P10	ok
 ct.create.foreign_key_system_catalog	12-18	42501	42501
-ct.create.foreign_key_system_column	12-18	0A000	42703
+ct.create.foreign_key_system_column	12-18	0A000	0A000
 ct.create.foreign_key_table	12-18	ok	ok
 ct.create.foreign_key_table/dependent:rel.t_fk_pk_target.a:check	12-18	ok	ok
 ct.create.foreign_key_table/dependent:rel.t_fk_pk_target.a:foreign_key	12-18	ok	ok
@@ -8793,7 +8793,7 @@ ct.create.foreign_key_table/missing_schema:rel.t_fk_pk_target	12-18	3F000	3F000
 ct.create.foreign_key_table/nameres:rel.t_fk_pk_target=cross_database	12-18	0A000	0A000
 ct.create.foreign_key_table/nameres:rel.t_fk_pk_target=found	12-18	ok	ok
 ct.create.foreign_key_table/nameres:rel.t_fk_pk_target=not_found	12-18	42P01	42P01
-ct.create.foreign_key_table/system:rel.t_fk_pk_target.a=ctid	12-18	0A000	42703
+ct.create.foreign_key_table/system:rel.t_fk_pk_target.a=ctid	12-18	0A000	0A000
 ct.create.foreign_key_table_deferrable	12-18	ok	ok
 ct.create.foreign_key_temp	12-18	ok	3F000
 ct.create.foreign_key_temp_to_permanent	12-18	42P16	ok
@@ -9060,13 +9060,13 @@ ct.create.not_null_table/dependent:rel.t_plain.a:trigger_when	18	ok	ok
 ct.create.not_null_table/dependent:rel.t_plain.a:view	18	ok	ok
 ct.create.not_null_table/long:nn_ct	18	ok	ok
 ct.create.not_null_table/missing:rel.t_plain.a	18	42703	42703
-ct.create.not_null_table/system:rel.t_plain.a=ctid	18	0A000	42703
+ct.create.not_null_table/system:rel.t_plain.a=ctid	18	0A000	0A000
 ct.create.not_null_table_missing	18	42703	42703
 ct.create.not_null_table_name_taken	18	42710	42710
 ct.create.not_null_table_names	18	42601	42601
 ct.create.not_null_table_no_inherit	18	ok	ok
 ct.create.not_null_table_no_inherit_conflict	18	42601	42601
-ct.create.not_null_table_system	18	0A000	42703
+ct.create.not_null_table_system	18	0A000	0A000
 ct.create.not_null_table_twice	18	ok	ok
 ct.create.not_null_table_unnamed	18	ok	ok
 ct.create.null_identity	12-18	42601	ok
@@ -9093,7 +9093,7 @@ ct.create.primary_key_missing_column	12-18	42703	42703
 ct.create.primary_key_not_null_no_inherit	18	42601	42601
 ct.create.primary_key_nullable_column	12-18	ok	ok
 ct.create.primary_key_options	12-18	ok	ok
-ct.create.primary_key_system_column	12-18	0A000	42703
+ct.create.primary_key_system_column	12-18	0A000	0A000
 ct.create.primary_key_table	12-18	ok	ok
 ct.create.primary_key_table/long:pk_ct	12-18	ok	ok
 ct.create.primary_key_twice	12-18	42P16	42P16
@@ -9170,13 +9170,13 @@ ct.create.typmod_shell	12-18	42601	42601
 ct.create.unique	12-18	ok	ok
 ct.create.unique_column_twice	12-18	42701	42701
 ct.create.unique_include_missing_column	12-18	42703	42703
-ct.create.unique_include_system_column	12-18	0A000	42703
+ct.create.unique_include_system_column	12-18	0A000	0A000
 ct.create.unique_name_relation	12-18	42P07	42P07
 ct.create.unique_nulls_not_distinct	15-18	ok	ok
 ct.create.unique_options	12-18	ok	ok
 ct.create.unique_options/opts:out_of_range	12-18	22023	22023
 ct.create.unique_options/opts:unknown	12-18	22023	22023
-ct.create.unique_system_column	12-18	0A000	42703
+ct.create.unique_system_column	12-18	0A000	0A000
 ct.create.unique_table	12-18	ok	ok
 ct.create.unique_table/long:uq_ct	12-18	ok	ok
 ct.create.unique_table_nulls_not_distinct	15-18	ok	ok
@@ -11296,7 +11296,7 @@ ix.create_index.expression/expr:grouping	12-18	42803	ok
 ix.create_index.expression/expr:parameter	12-18	42P02	ok
 ix.create_index.expression/expr:set_returning	12-18	0A000	ok
 ix.create_index.expression/expr:subquery	12-18	0A000	ok
-ix.create_index.expression/expr:system_column	12-18	42704	42703
+ix.create_index.expression/expr:system_column	12-18	42704	0A000
 ix.create_index.expression/expr:volatile	12-18	42P17	42P17
 ix.create_index.expression/expr:window	12-18	42P20	ok
 ix.create_index.foreign	12-18	42809	42809
@@ -11365,9 +11365,9 @@ ix.create_index.spgist	12-18	ok	ok
 ix.create_index.spgist_include	14-18	ok	ok
 ix.create_index.subquery_predicate	12-18	0A000	ok
 ix.create_index.system_catalog	12-18	42501	42501
-ix.create_index.system_column	12-18	0A000	42703
-ix.create_index.system_column_expression	12-18	0A000	42703
-ix.create_index.system_column_predicate	12-18	0A000	42703
+ix.create_index.system_column	12-18	0A000	0A000
+ix.create_index.system_column_expression	12-18	0A000	0A000
+ix.create_index.system_column_predicate	12-18	0A000	0A000
 ix.create_index.table_access_method	12-18	XX000	XX000
 ix.create_index.tablespace	12-18	ok	ok
 ix.create_index.tablespace_global	12-18	22023	22023
@@ -11396,7 +11396,7 @@ ix.create_index.where/expr:grouping	12-18	42803	42804
 ix.create_index.where/expr:parameter	12-18	42P02	ok
 ix.create_index.where/expr:set_returning	12-18	0A000	42804
 ix.create_index.where/expr:subquery	12-18	0A000	42804
-ix.create_index.where/expr:system_column	12-18	42804	42703
+ix.create_index.where/expr:system_column	12-18	42804	42804
 ix.create_index.where/expr:volatile	12-18	42804	42804
 ix.create_index.where/expr:window	12-18	42P20	42804
 ix.create_index.whole_row	12-18	ok	ok
@@ -11440,8 +11440,8 @@ ix.create_index/missing_schema:rel.t_ix_types	12-18	3F000	3F000
 ix.create_index/nameres:rel.t_ix_types=cross_database	12-18	0A000	0A000
 ix.create_index/nameres:rel.t_ix_types=found	12-18	ok	ok
 ix.create_index/nameres:rel.t_ix_types=not_found	12-18	42P01	42P01
-ix.create_index/system:rel.t_ix_types.a=ctid	12-18	0A000	42703
-ix.create_index/system:rel.t_ix_types.b=ctid	12-18	42804	42703
+ix.create_index/system:rel.t_ix_types.a=ctid	12-18	0A000	0A000
+ix.create_index/system:rel.t_ix_types.b=ctid	12-18	42804	42804
 ix.create_table.like_exclude_partitioned	12-16	0A000	ok
 ix.create_table.like_exclude_partitioned	17-18	ok	ok
 ix.create_table.like_exclude_partitioned_non_equal	12-18	0A000	ok
@@ -13400,22 +13400,22 @@ trig.create.when/expr:grouping	12-18	42803	ok
 trig.create.when/expr:parameter	12-18	42P02	ok
 trig.create.when/expr:set_returning	12-18	0A000	ok
 trig.create.when/expr:subquery	12-18	0A000	ok
-trig.create.when/expr:system_column	12-18	42702	42703
+trig.create.when/expr:system_column	12-18	42702	42702
 trig.create.when/expr:volatile	12-18	42804	ok
 trig.create.when/expr:window	12-18	42P20	ok
 trig.create.when_after_generated	12-18	ok	ok
-trig.create.when_after_system_column	12-18	ok	42703
+trig.create.when_after_system_column	12-18	ok	ok
 trig.create.when_before_generated_column	12-18	42P17	ok
 trig.create.when_before_generated_row	12-18	42P17	ok
 trig.create.when_before_old_generated	12-18	ok	ok
-trig.create.when_before_system_column	12-18	0A000	42703
+trig.create.when_before_system_column	12-18	0A000	0A000
 trig.create.when_before_virtual_column	18	42P17	ok
 trig.create.when_before_virtual_row	18	42P17	ok
 trig.create.when_delete_new	12-18	42P17	42P17
 trig.create.when_function	12-18	ok	ok
 trig.create.when_insert_old	12-18	42P17	42P17
 trig.create.when_instead	12-18	0A000	42P17
-trig.create.when_old_system_column	12-18	ok	42703
+trig.create.when_old_system_column	12-18	ok	ok
 trig.create.when_regrole	12-18	0A000	ok
 trig.create.when_statement_new	12-18	42P17	42P17
 trig.create.when_statement_old	12-18	42P17	42P17

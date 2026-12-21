@@ -203,6 +203,9 @@ func mergeNotNullSpecs(specs []notNullSpec, colDefs []ColumnDef, colIndex map[st
 				// not exist.
 				continue
 			}
+			if isSystemColumnName(spec.column) {
+				return order, refuseNotNullSystemColumn.error(spec.column)
+			}
 			return order, &Error{Code: CodeUndefinedColumn,
 				Message: fmt.Sprintf("column %q of relation %q does not exist", spec.column, relName)}
 		}
@@ -297,6 +300,9 @@ func (c *Catalog) atAddNotNullConstraint(rel *Relation, con *nodes.Constraint, r
 	colName := notNullColumn(con)
 	idx, ok := rel.colByName[colName]
 	if !ok {
+		if hasSystemColumn(rel, colName) {
+			return refuseNotNullSystemColumn.error(colName)
+		}
 		return &Error{Code: CodeUndefinedColumn,
 			Message: fmt.Sprintf("column %q of relation %q does not exist", colName, rel.Name)}
 	}

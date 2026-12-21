@@ -185,12 +185,15 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 			seenInc[incName] = true
 		}
 		var err error
-		includeAttnums, err = c.resolveColumnNames(rel, def.IncludeColumns)
+		includeAttnums, err = resolveKeyColumnNames(rel, def.IncludeColumns)
 		if err != nil {
 			return err
 		}
 	} else if existingIdx != nil && existingIdx.NKeyColumns > 0 && existingIdx.NKeyColumns < len(existingIdx.Columns) {
 		includeAttnums = append([]int16(nil), existingIdx.Columns[existingIdx.NKeyColumns:]...)
+	}
+	if err := refuseSystemKeyColumns(refuseIndexSystemColumn, attnums, includeAttnums); err != nil {
+		return err
 	}
 	if existingIdx == nil && !c.installingSnapshot {
 		if err := virtualIndexRefusal(rel, slices.Concat(attnums, includeAttnums), nil, typ == ConstraintPK, true); err != nil {
@@ -340,7 +343,10 @@ func (c *Catalog) resolveIndexConstraintAttnums(schema *Schema, rel *Relation, d
 		var attnums []int16
 		if def.Type == ConstraintPK {
 			var err error
-			if attnums, err = c.resolveColumnNames(rel, def.Columns); err != nil {
+			if attnums, err = resolveKeyColumnNames(rel, def.Columns); err != nil {
+				return nil, nil, err
+			}
+			if err := refuseSystemKeyColumns(refuseAlterSystemColumn, attnums); err != nil {
 				return nil, nil, err
 			}
 		}
@@ -363,7 +369,7 @@ func (c *Catalog) resolveIndexConstraintAttnums(schema *Schema, rel *Relation, d
 		if attnums != nil {
 			return attnums, nil, nil
 		}
-		attnums, err := c.resolveColumnNames(rel, def.Columns)
+		attnums, err := resolveKeyColumnNames(rel, def.Columns)
 		return attnums, nil, err
 	}
 
@@ -562,7 +568,7 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 	}
 
 	// Resolve local columns.
-	localAttnums, err := c.resolveColumnNames(rel, def.Columns)
+	localAttnums, err := c.resolveColumnNames(rel, def.Columns, refuseForeignKeySystemColumn)
 	if err != nil {
 		return err
 	}
@@ -630,7 +636,7 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 			return errInvalidFK("number of referencing and referenced columns for foreign key disagree")
 		}
 	} else {
-		refAttnums, err = c.resolveColumnNames(refRel, def.RefColumns)
+		refAttnums, err = c.resolveColumnNames(refRel, def.RefColumns, refuseForeignKeySystemColumn)
 		if err != nil {
 			return err
 		}
@@ -1084,16 +1090,19 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		return err
 	}
 
-	attnums, err := c.resolveColumnNames(rel, def.Columns)
+	attnums, err := resolveKeyColumnNames(rel, def.Columns)
 	if err != nil {
 		return err
 	}
 	var includeAttnums []int16
 	if len(def.IncludeColumns) > 0 {
-		includeAttnums, err = c.resolveColumnNames(rel, def.IncludeColumns)
+		includeAttnums, err = resolveKeyColumnNames(rel, def.IncludeColumns)
 		if err != nil {
 			return err
 		}
+	}
+	if err := refuseSystemKeyColumns(refuseIndexSystemColumn, attnums, includeAttnums); err != nil {
+		return err
 	}
 
 	// Validate exclusion operator classes and operators before registering the

@@ -629,12 +629,11 @@ func TestDryRunValidation_CreateIndex(t *testing.T) {
 	})
 
 	t.Run("SystemColumn", func(t *testing.T) {
-		// pgddl doesn't track system columns, so ctid appears as undefined column.
-		// PG would return 0A000, pgddl returns 42703.
+		// pg: src/backend/commands/indexcmds.c — DefineIndex
 		dryRunExpectError(t,
 			"CREATE TABLE t(id int)",
 			"CREATE INDEX idx ON t(ctid)",
-			CodeUndefinedColumn, "")
+			CodeFeatureNotSupported, "index creation on system columns is not supported")
 	})
 
 	t.Run("UniquePartitionedMissingKey", func(t *testing.T) {
