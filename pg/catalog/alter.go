@@ -2164,6 +2164,26 @@ func (c *Catalog) ExecRenameStmt(stmt *nodes.RenameStmt) error {
 		return c.renameDomainConstraint(stmt)
 	case nodes.OBJECT_ATTRIBUTE:
 		return c.renameAttribute(stmt)
+	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT, nodes.OBJECT_TSCONFIGURATION,
+		nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE:
+		// The catalog keeps no conversion, extended statistics or text
+		// search object, so it cannot tell whether the one named exists or
+		// whether the new name is free; it checks the schema a qualified
+		// name gives, which the lookup resolves first.
+		// pg: src/backend/commands/alter.c — ExecRenameStmt, AlterObjectRename_internal
+		// pg: src/backend/catalog/namespace.c — DeconstructQualifiedName, LookupExplicitNamespace
+		if names, ok := stmt.Object.(*nodes.List); ok {
+			if schemaName, _ := qualifiedName(names); schemaName != "" {
+				if _, err := c.resolveTargetSchema(schemaName); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	case nodes.OBJECT_LANGUAGE, nodes.OBJECT_PUBLICATION, nodes.OBJECT_SUBSCRIPTION:
+		// The catalog keeps none of these, so it cannot check the rename.
+		// pg: src/backend/commands/alter.c — ExecRenameStmt
+		return nil
 	}
 
 	// Relation-based renames (TABLE, VIEW, MATVIEW, COLUMN).
@@ -2421,21 +2441,16 @@ func (c *Catalog) renameIndex(stmt *nodes.RenameStmt) error {
 
 	schema, idx, err := c.findIndexRelation(schemaName, idxName)
 	if err != nil {
-		// PostgreSQL checks the rename target's name before it reports that
-		// the source is another kind: ALTER INDEX a RENAME TO a on table a
-		// is 42P07, not 42809.
-		if !missingObject(err) && newName != "" {
-			if s, rel, relErr := c.findRelation(schemaName, idxName); relErr == nil && s != nil && rel != nil && rel.RelKind != 'c' {
-				if _, held := relationNamespaceKind(s, newName); held {
-					return errDuplicateTable(newName)
-				}
-			} else if seq, seqErr := c.findSequence(schemaName, idxName); seqErr == nil && seq != nil {
-				if _, held := relationNamespaceKind(seq.Schema, newName); held {
-					return errDuplicateTable(newName)
-				}
-			}
+		// ALTER INDEX renames any other relation but a composite type, as
+		// ALTER TABLE does: RENAME is the one ALTER INDEX that does not
+		// insist on an index.
+		// pg: src/backend/commands/tablecmds.c — RangeVarCallbackForAlterRelation
+		if !missingObject(err) {
+			asTable := *stmt
+			asTable.RenameType = nodes.OBJECT_TABLE
+			return c.ExecRenameStmt(&asTable)
 		}
-		if stmt.MissingOk && missingObject(err) {
+		if stmt.MissingOk {
 			return nil
 		}
 		return err
