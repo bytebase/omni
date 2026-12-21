@@ -282,6 +282,15 @@ type release struct {
 	// pg: src/backend/commands/typecmds.c — AlterTypeOwner
 	multirangeOwnerFollowsRange bool
 
+	// multirangeConstructors (14): CREATE TYPE AS RANGE makes, beside the
+	// range's two constructor functions, its multirange's three, named for
+	// the multirange and put in the range's schema, which a routine of that
+	// name and argument types there refuses (42723). Before, there is no
+	// multirange.
+	//
+	// pg: src/backend/commands/typecmds.c — DefineRange, makeMultirangeConstructors
+	multirangeConstructors bool
+
 	// baseTypeShellRequired (13): a CREATE TYPE that defines a base type
 	// fills the shell type its I/O functions were made for, and refuses a
 	// missing one (42710), and each of the input, output, receive and send
@@ -560,6 +569,7 @@ func newRelease(v Version) release {
 		alterOperatorLinks:               v >= PG17,
 		funcLookupByKind:                 v >= PG14,
 		multirangeOwnerFollowsRange:      v >= PG17,
+		multirangeConstructors:           v >= PG14,
 		renameRuleRefusesReturn:          v >= PG14,
 		baseTypeShellRequired:            v >= PG13,
 		typeSubscripting:                 v >= PG14,

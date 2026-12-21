@@ -634,6 +634,13 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			Message: "ROWS is not applicable when function does not return a set"}
 	}
 
+	// ProcedureCreate checks the signature before it looks for a routine
+	// to replace.
+	// pg: src/backend/catalog/pg_proc.c:156 (REL_18_7) — ProcedureCreate
+	if err := c.checkRoutineSignature(retOID, argOIDs, allArgTypes, allArgModes); err != nil {
+		return err
+	}
+
 	kind := byte('f')
 	if isProcedure {
 		kind = 'p'
@@ -687,8 +694,24 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	argDefaults, argDefaultExprs := c.paramDefaults(stmt.Parameters, len(argOIDs), int(nArgDefaults))
 	defaultTypes := c.paramDefaultTypes(stmt.Parameters, argOIDs, int(nArgDefaults))
 
-	// Check for existing function with same signature.
-	existing := c.findExactProc(schema, name, argOIDs)
+	// PG convention: proargnames is NULL when no parameter has a name, and
+	// proargmodes and proallargtypes are NULL when all params are IN.
+	// pg: interpret_function_parameter_list — if (!have_names) *parameterNames = NIL
+	// pg: interpret_function_parameter_list (line 467)
+	if !slices.ContainsFunc(allArgNames, func(n string) bool { return n != "" }) {
+		allArgNames = nil
+	}
+	var storedArgModes []byte
+	var storedAllArgTypes []uint32
+	if outCount > 0 || varCount > 0 || hasTableParams {
+		storedArgModes = allArgModes
+		storedAllArgTypes = allArgTypes
+	}
+
+	// Check for an existing routine of the name and input argument types in
+	// the schema, a built-in one among them.
+	// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (PROCNAMEARGSNSP)
+	existing := c.procWithArgs(schema.OID, name, argOIDs)
 	if existing != nil {
 		if !orReplace {
 			return errDuplicateFunction(name)
@@ -699,11 +722,34 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		}
 		// OrReplace: verify return type and setof flag match.
 		if existing.RetType != retOID || existing.RetSet != returnSet {
+			if isProcedure {
+				return errInvalidFunctionDefinition("cannot change whether a procedure has output parameters")
+			}
+			return errInvalidFunctionDefinition(fmt.Sprintf(
+				"cannot change return type of existing function %q", name))
+		}
+		up := c.userProcs[existing.OID]
+		if up == nil {
+			// A built-in routine is not the catalog's to rewrite. Its
+			// argument names, defaults and output arguments are those of
+			// the latest release, which an older one need not share, so
+			// they are not compared.
+			if err := c.checkFunctionReferences(stmt.Parameters, allArgTypes, parsedBody); err != nil {
+				return err
+			}
+			return validateBody()
+		}
+		// A RECORD result may not change the row type its output arguments
+		// make.
+		// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (build_function_result_tupdesc_t)
+		if retOID == RECORDOID && !slices.EqualFunc(
+			outArgRowType(existing.Kind, existing.AllArgTypes, existing.ArgModes, existing.ArgNames),
+			outArgRowType(kind, storedAllArgTypes, storedArgModes, allArgNames),
+			func(a, b outArgColumn) bool { return a == b }) {
 			return errInvalidFunctionDefinition(fmt.Sprintf(
 				"cannot change return type of existing function %q", name))
 		}
 		// Replace the body and attributes.
-		up := c.userProcs[existing.OID]
 		if up != nil {
 			// A replacement may not rename an input parameter.
 			// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (proargnames)
@@ -773,7 +819,9 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			up.LinkSymbol = linkSymbol
 			up.HasSqlBody = sqlStandardBody
 			up.sqlBody = parsedBody
+			up.ArgNames, up.ArgModes, up.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes
 		}
+		existing.ArgNames, existing.ArgModes, existing.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes
 		existing.Volatile = volatile
 		existing.Parallel = parallel
 		existing.IsStrict = isStrict
@@ -813,28 +861,6 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	c.procByOID[procOID] = bp
 	c.procByName[name] = append(c.procByName[name], bp)
 
-	// PG convention: proargnames is NULL when no parameter has a name.
-	// pg: interpret_function_parameter_list — if (!have_names) *parameterNames = NIL
-	hasNames := false
-	for _, n := range allArgNames {
-		if n != "" {
-			hasNames = true
-			break
-		}
-	}
-	if !hasNames {
-		allArgNames = nil
-	}
-
-	// PG convention: proargmodes and proallargtypes are NULL when all params are IN.
-	// pg: interpret_function_parameter_list (line 467)
-	hasNonInParam := outCount > 0 || varCount > 0 || hasTableParams
-	var storedArgModes []byte
-	var storedAllArgTypes []uint32
-	if hasNonInParam {
-		storedArgModes = allArgModes
-		storedAllArgTypes = allArgTypes
-	}
 	bp.ArgNames = allArgNames
 	bp.ArgModes = storedArgModes
 	bp.AllArgTypes = storedAllArgTypes
@@ -883,6 +909,88 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		return err
 	}
 	return nil
+}
+
+// checkRoutineSignature refuses a routine signature ProcedureCreate refuses:
+// more than FUNC_MAX_ARGS input arguments (54023), output arguments not
+// counted; or a result or output argument of a polymorphic type the input
+// arguments do not settle, or of type internal with no input argument of
+// type internal (42P13).
+//
+// pg: src/backend/catalog/pg_proc.c:156 (REL_18_7) — ProcedureCreate
+// pg: src/backend/catalog/pg_proc.c:182 (REL_12_22) — ProcedureCreate
+func (c *Catalog) checkRoutineSignature(retType uint32, argTypes, allArgTypes []uint32, argModes []byte) error {
+	if len(argTypes) > funcMaxArgs {
+		return &Error{Code: CodeTooManyArguments, Message: fmt.Sprintf("functions cannot have more than %d arguments", funcMaxArgs)}
+	}
+	check := func(t uint32) error {
+		if !c.routineResultSettles(t, argTypes) {
+			return errInvalidFunctionDefinition("cannot determine result data type")
+		}
+		if t == INTERNALOID && !slices.Contains(argTypes, INTERNALOID) {
+			return errInvalidFunctionDefinition(`unsafe use of pseudo-type "internal"`)
+		}
+		return nil
+	}
+	if err := check(retType); err != nil {
+		return err
+	}
+	for i, mode := range argModes {
+		if mode == 'o' || mode == 'b' || mode == 't' {
+			if err := check(allArgTypes[i]); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// routineResultSettles reports whether a routine of argument types args
+// settles a result, or output argument, of type ret as ProcedureCreate
+// wants: before 13, any polymorphic argument settles any polymorphic result
+// but anyrange, which only an anyrange argument settles.
+//
+// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (12: anyrangeInParam)
+// pg: src/backend/parser/parse_coerce.c — check_valid_polymorphic_signature
+func (c *Catalog) routineResultSettles(ret uint32, args []uint32) bool {
+	if !c.release.polymorphicFamilies && ret == ANYRANGEOID && !slices.Contains(args, ANYRANGEOID) {
+		return false
+	}
+	return c.polymorphicResultSettles(ret, args)
+}
+
+// outArgColumn is a column of the row type a routine's output arguments
+// make.
+type outArgColumn struct {
+	name string
+	typ  uint32
+}
+
+// outArgRowType is the row type the output arguments of a routine of kind
+// make, as pg_proc stores them, or nil when they make none: a function's
+// make one of two or more, a procedure's of one or more. An unnamed
+// argument's column is named column<n>, for its place among them.
+//
+// pg: src/backend/utils/fmgr/funcapi.c — build_function_result_tupdesc_d
+func outArgRowType(kind byte, allArgTypes []uint32, modes []byte, names []string) []outArgColumn {
+	var cols []outArgColumn
+	for i, mode := range modes {
+		if mode == 'i' || mode == 'v' || i >= len(allArgTypes) {
+			continue
+		}
+		name := ""
+		if i < len(names) {
+			name = names[i]
+		}
+		if name == "" {
+			name = fmt.Sprintf("column%d", len(cols)+1)
+		}
+		cols = append(cols, outArgColumn{name: name, typ: allArgTypes[i]})
+	}
+	if len(cols) == 0 || len(cols) < 2 && kind != PROKIND_PROCEDURE {
+		return nil
+	}
+	return cols
 }
 
 // checkFunctionReferences refuses the parameter defaults and SQL-standard

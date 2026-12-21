@@ -11113,7 +11113,7 @@ func.create.options_d	12-18	ok	ok
 func.create.or_replace	12-18	ok	ok
 func.create.or_replace.add_default	12-18	ok	ok
 func.create.or_replace.default_type	12-18	42P13	42P13
-func.create.or_replace.out_row_type	12-18	42P13	ok
+func.create.or_replace.out_row_type	12-18	42P13	42P13
 func.create.or_replace.parameter_name	12-18	42P13	42P13
 func.create.or_replace.remove_default	12-18	42P13	42P13
 func.create.or_replace.return_type	12-18	42P13	42P13
@@ -11125,7 +11125,7 @@ func.create.or_replace/kind:fn.f_plain=fn.agg_plain	12-18	42809	42809
 func.create.or_replace/kind:fn.f_plain=fn.p_plain	12-18	42809	42809
 func.create.or_replace/kind:fn.f_plain=fn.w_plain	12-18	42809	42809
 func.create.or_replace/missing:fn.f_plain	12-18	ok	ok
-func.create.or_replace/system:fn.f_plain=pg_catalog.now()	12-18	42P13	ok
+func.create.or_replace/system:fn.f_plain=pg_catalog.now()	12-18	42P13	42P13
 func.create.out_default	12-18	42P13	42P13
 func.create.out_return	12-18	42P13	42P13
 func.create.parallel_invalid	12-18	42601	42601
@@ -11140,14 +11140,14 @@ func.create.procedure.or_replace/kind:fn.p_plain=fn.agg_plain	12-18	42809	42809
 func.create.procedure.or_replace/kind:fn.p_plain=fn.f_plain	12-18	42809	42809
 func.create.procedure.or_replace/kind:fn.p_plain=fn.w_plain	12-18	42809	42809
 func.create.procedure.or_replace/missing:fn.p_plain	12-18	ok	ok
-func.create.procedure.or_replace/system:fn.p_plain=pg_catalog.now()	12-18	42809	ok
+func.create.procedure.or_replace/system:fn.p_plain=pg_catalog.now()	12-18	42809	42809
 func.create.procedure.out	12-13	0A000	ok
 func.create.procedure.out	14-18	ok	ok
 func.create.procedure.out_after_default	12-13	0A000	42P13
 func.create.procedure.out_after_default	14-18	42P13	42P13
 func.create.procedure.setof_argument	12-18	42P13	42P13
 func.create.procedure.strict	12-18	42P13	42P13
-func.create.procedure.too_many_arguments	12-18	54023	ok
+func.create.procedure.too_many_arguments	12-18	54023	54023
 func.create.procedure.variadic_before_out	12-13	0A000	42P13
 func.create.procedure.variadic_before_out	14-18	42P13	42P13
 func.create.procedure.volatility	12-18	42P13	42P13
@@ -11170,11 +11170,11 @@ func.create.procedure/type:multirange	12-13	42704	ok
 func.create.procedure/type:multirange	14-18	ok	ok
 func.create.procedure/type:pseudo	12-18	ok	ok
 func.create.procedure/type:shell	12-18	42P13	42P13
-func.create.return_anyrange	12-18	42P13	ok
+func.create.return_anyrange	12-18	42P13	42P13
 func.create.return_body	14-18	ok	ok
-func.create.return_internal	12-18	42P13	ok
-func.create.return_internal_out	12-18	42P13	ok
-func.create.return_polymorphic_out	12-18	42P13	ok
+func.create.return_internal	12-18	42P13	42P13
+func.create.return_internal_out	12-18	42P13	42P13
+func.create.return_polymorphic_out	12-18	42P13	42P13
 func.create.return_shell_sql	12-18	42P13	42P13
 func.create.return_typmod_new_shell	12-13	42601	ok
 func.create.return_typmod_new_shell	14-18	42704	ok
@@ -11190,7 +11190,7 @@ func.create.returns/type:domain	12-18	ok	ok
 func.create.returns/type:missing	12-18	42704	42704
 func.create.returns/type:multirange	12-13	42704	ok
 func.create.returns/type:multirange	14-18	ok	ok
-func.create.returns/type:pseudo	12-18	42P13	ok
+func.create.returns/type:pseudo	12-18	42P13	42P13
 func.create.returns/type:shell	12-18	42P13	42P13
 func.create.returns_table	12-18	ok	ok
 func.create.returns_table_out	12-18	42601	42P13
@@ -11206,7 +11206,7 @@ func.create.support	12-18	ok	ok
 func.create.support_missing	12-18	42883	42883
 func.create.support_return	12-18	42P17	42P17
 func.create.temp	12-18	ok	ok
-func.create.too_many_arguments	12-18	54023	ok
+func.create.too_many_arguments	12-18	54023	54023
 func.create.too_many_dots	12-18	42601	42601
 func.create.transform	12-18	ok	ok
 func.create.transform_missing	12-18	42704	ok
@@ -11896,7 +11896,7 @@ range.create.conflicting_collation	12-18	42601	22023
 range.create.conflicting_multirange_type_name	14-18	42601	22023
 range.create.conflicting_opclass	12-18	42601	22023
 range.create.conflicting_subtype_diff	12-18	42601	22023
-range.create.constructor_taken	12-18	42723	ok
+range.create.constructor_taken	12-18	42723	42723
 range.create.cross_database	12-18	0A000	0A000
 range.create.exists	12-18	42710	42710
 range.create.exists_composite	12-18	42710	42710
@@ -11906,7 +11906,7 @@ range.create.multirange_array_shell	14-18	XX000	XX000
 range.create.multirange_array_taken	14-18	42710	42710
 range.create.multirange_auto_name_range	14-18	ok	ok
 range.create.multirange_auto_name_taken	14-18	42710	42710
-range.create.multirange_constructor_taken	14-18	42723	ok
+range.create.multirange_constructor_taken	14-18	42723	42723
 range.create.multirange_exists	14-18	42710	42710
 range.create.multirange_missing_schema	14-18	3F000	3F000
 range.create.multirange_other_schema	14-18	ok	ok
