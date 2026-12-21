@@ -2,8 +2,10 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestUtilityExprKinds holds the expressions of utility statements to
@@ -572,6 +574,189 @@ CREATE FUNCTION f(d date) RETURNS int IMMUTABLE LANGUAGE sql AS 'SELECT CASE d W
 					t.Fatal(err)
 				}
 			})
+		}
+	}
+}
+
+// TestCoercedWhenValues holds a simple CASE whose WHEN value is NULL cast to
+// the type its = takes to PostgreSQL 12.22's and 18.7's answers: the arm is
+// dropped only when the cast value folds to NULL, which a cast called on NULL
+// input need not answer.
+func TestCoercedWhenValues(t *testing.T) {
+	const setup = `CREATE TABLE t (a int);
+CREATE TYPE e AS ENUM ('x', 'y');
+CREATE TYPE e2 AS ENUM ('x', 'y');
+CREATE TYPE e3 AS ENUM ('x', 'y');
+CREATE FUNCTION e_int(e) RETURNS int VOLATILE CALLED ON NULL INPUT LANGUAGE plpgsql AS 'begin return (random()*10)::int; end';
+CREATE CAST (e AS int) WITH FUNCTION e_int(e) AS IMPLICIT;
+CREATE FUNCTION e2_int(e2) RETURNS int VOLATILE STRICT LANGUAGE plpgsql AS 'begin return (random()*10)::int; end';
+CREATE CAST (e2 AS int) WITH FUNCTION e2_int(e2) AS IMPLICIT;
+CREATE FUNCTION e3_int(e3) RETURNS int IMMUTABLE CALLED ON NULL INPUT LANGUAGE plpgsql AS 'begin return 1; end';
+CREATE CAST (e3 AS int) WITH FUNCTION e3_int(e3) AS IMPLICIT;
+CREATE FUNCTION fnull(x int) RETURNS int VOLATILE LANGUAGE sql AS 'SELECT CASE x WHEN NULL::public.e THEN 1 ELSE 0 END';
+CREATE FUNCTION fnull2(x int) RETURNS int VOLATILE LANGUAGE sql AS 'SELECT CASE x WHEN NULL::public.e2 THEN 1 ELSE 0 END';
+CREATE FUNCTION fnull3(x int) RETURNS float8 VOLATILE LANGUAGE sql AS 'SELECT CASE 1 WHEN NULL::public.e3 THEN random() ELSE x END';
+CREATE FUNCTION fnull4(x int) RETURNS int VOLATILE LANGUAGE sql AS 'SELECT CASE 1 WHEN NULL::public.e THEN 1 ELSE x END';`
+	const refused = CodeInvalidObjectDefinition
+	tests := []struct {
+		name, sql, code string
+	}{
+		{"column beside NULL by a volatile cast called on NULL", "CREATE INDEX ON t ((fnull(a)))", refused},
+		{"column beside NULL by a strict volatile cast", "CREATE INDEX ON t ((fnull2(a)))", ""},
+		{"constant beside NULL by an immutable cast called on NULL", "CREATE INDEX ON t ((fnull3(a)))", refused},
+		{"constant beside NULL by a volatile cast called on NULL", "CREATE INDEX ON t ((fnull4(a)))", refused},
+		{"NULL by a volatile cast called on NULL in a CASE beside a column", "CREATE INDEX ON t ((COALESCE(CASE 1 WHEN NULL::e THEN 1 END, a)))", refused},
+		{"NULL by a strict volatile cast in a CASE folding to NULL", "CREATE INDEX ON t ((COALESCE(CASE 1 WHEN NULL::e2 THEN 1 END, a)))", ""},
+	}
+	for _, tt := range tests {
+		for _, v := range []Version{PG12, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, tt.sql)
+				if tt.code != "" {
+					assertCode(t, err, tt.code)
+				} else if err != nil {
+					t.Fatal(err)
+				}
+			})
+		}
+	}
+}
+
+// TestRepeatedArgumentCost holds an argument a SQL function's body reads
+// twice to PostgreSQL 12.22's and 18.7's answers: the planner inlines the
+// call only when what the argument calls costs at most ten operators, a
+// scalar array comparison costing its operator for half the elements of its
+// array, an I/O coercion its two I/O functions, and GREATEST one operator.
+func TestRepeatedArgumentCost(t *testing.T) {
+	const setup = `CREATE TABLE t (a int, c int[]);
+CREATE FUNCTION twice(x boolean) RETURNS boolean VOLATILE LANGUAGE sql AS 'SELECT x OR x';`
+	const refused = CodeInvalidObjectDefinition
+	ints := func(from, to int) string {
+		var s []string
+		for i := from; i <= to; i++ {
+			s = append(s, fmt.Sprint(i))
+		}
+		return strings.Join(s, ",")
+	}
+	repeat := func(s, sep string, n int) string {
+		return strings.Join(slices.Repeat([]string{s}, n), sep)
+	}
+	var greatest []string
+	for i := 1; i <= 6; i++ {
+		greatest = append(greatest, fmt.Sprintf("GREATEST(a, %d)", i))
+	}
+	tests := []struct {
+		name, arg, code string
+	}{
+		{"ARRAY of 16", "a = ANY(ARRAY[" + ints(1, 16) + "])", ""},
+		{"ARRAY of 20", "a = ANY(ARRAY[" + ints(1, 20) + "])", ""},
+		{"ARRAY of 21", "a = ANY(ARRAY[" + ints(1, 21) + "])", refused},
+		{"ARRAY of 32", "a = ANY(ARRAY[" + ints(1, 32) + "])", refused},
+		{"array literal of 20", "a = ANY('{" + ints(1, 20) + "}'::int[])", ""},
+		{"array literal of 22", "a = ANY('{" + ints(1, 22) + "}'::int[])", refused},
+		{"IN list of 22", "a IN (" + ints(1, 22) + ")", refused},
+		{"array column", "a = ANY(c)", ""},
+		{"NULL array", "a = ANY(NULL::int[])", ""},
+		{"two-dimensional ARRAY of 22", "a = ANY(ARRAY[[" + ints(1, 11) + "],[" + ints(12, 22) + "]])", refused},
+		{"ARRAY of 20 reading a column", "a = ANY(ARRAY[a," + ints(2, 20) + "])", ""},
+		{"ARRAY of 22 reading a column", "a = ANY(ARRAY[a," + ints(2, 22) + "])", refused},
+		{"ARRAY of 10 read twice inlined", "twice(a = ANY(ARRAY[" + ints(1, 10) + "]))", ""},
+		{"row comparison of 10", "ROW(" + repeat("a", ",", 10) + ") < ROW(" + repeat("1", ",", 10) + ")", ""},
+		{"row comparison of 11", "ROW(" + repeat("a", ",", 11) + ") < ROW(" + repeat("1", ",", 11) + ")", refused},
+		{"IS DISTINCT FROM 10 times", repeat("a IS DISTINCT FROM 1", " AND ", 10), ""},
+		{"IS DISTINCT FROM 11 times", repeat("a IS DISTINCT FROM 1", " AND ", 11), refused},
+		{"NULLIF 10 times", repeat("NULLIF(a, 1) IS NULL", " AND ", 10), ""},
+		{"NULLIF 11 times", repeat("NULLIF(a, 1) IS NULL", " AND ", 11), refused},
+		{"I/O coercions costing 10", "a::text::int + a::text::int > 0", ""},
+		{"I/O coercions costing 11", "a::text::int + a::text::int + 0 > 0", refused},
+		{"GREATEST 5 times", strings.Join(greatest[:5], " + ") + " > 0", ""},
+		{"GREATEST 6 times", strings.Join(greatest, " + ") + " > 0", refused},
+	}
+	for _, tt := range tests {
+		for _, v := range []Version{PG12, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, "CREATE INDEX ON t ((twice("+tt.arg+")))")
+				if tt.code != "" {
+					assertCode(t, err, tt.code)
+				} else if err != nil {
+					t.Fatal(err)
+				}
+			})
+		}
+	}
+}
+
+// TestNestedBooleanFolding holds calls of a SQL function whose body reads its
+// boolean parameter twice, nested thirty deep around a constant, to
+// PostgreSQL 12.22's and 18.7's answers, which fold them at once: the check
+// reads each inlined body once, where reading each parameter's argument
+// again doubles the work at every level.
+func TestNestedBooleanFolding(t *testing.T) {
+	const setup = `CREATE TABLE t (a int);
+CREATE FUNCTION f(x boolean) RETURNS boolean VOLATILE LANGUAGE sql AS 'SELECT x AND x';`
+	const refused = CodeInvalidObjectDefinition
+	nest := func(inner string) string {
+		return strings.Repeat("f(", 30) + inner + strings.Repeat(")", 30)
+	}
+	tests := []struct {
+		name, sql, code string
+	}{
+		{"TRUE taking a column arm", "CREATE INDEX ON t ((CASE WHEN " + nest("true") + " THEN a END))", ""},
+		{"FALSE dropping a volatile arm", "CREATE INDEX ON t ((CASE WHEN " + nest("false") + " THEN random() ELSE a END))", ""},
+		{"TRUE taking a volatile arm", "CREATE INDEX ON t ((CASE WHEN " + nest("true") + " THEN random() ELSE a END))", refused},
+	}
+	for _, tt := range tests {
+		for _, v := range []Version{PG12, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				done := make(chan error, 1)
+				go func() { done <- execSQLErr(c, tt.sql) }()
+				var err error
+				select {
+				case err = <-done:
+				case <-time.After(5 * time.Second):
+					t.Fatal("the check did not finish in 5 seconds")
+				}
+				if tt.code != "" {
+					assertCode(t, err, tt.code)
+				} else if err != nil {
+					t.Fatal(err)
+				}
+			})
+		}
+	}
+}
+
+// TestArrayLiteralItems holds the count of an array constant's elements to
+// what array_in reads of its text.
+func TestArrayLiteralItems(t *testing.T) {
+	tests := []struct {
+		text string
+		n    float64
+		ok   bool
+	}{
+		{"{}", 0, true},
+		{"{ }", 0, true},
+		{"{1,2,3}", 3, true},
+		{"{{1,2},{3,4}}", 4, true},
+		{`{"a,b",c}`, 2, true},
+		{`{a\,b,c}`, 2, true},
+		{`{"a\"b", "c"}`, 2, true},
+		{"[1:2]={1,2}", 2, true},
+		{"{NULL,1}", 2, true},
+		{"1,2", 0, false},
+		{"{1,2", 0, false},
+		{"{1}x", 0, false},
+	}
+	for _, tt := range tests {
+		n, ok := arrayLiteralItems(tt.text)
+		if ok != tt.ok || ok && n != tt.n {
+			t.Errorf("arrayLiteralItems(%q) = %v, %v; want %v, %v", tt.text, n, ok, tt.n, tt.ok)
 		}
 	}
 }
