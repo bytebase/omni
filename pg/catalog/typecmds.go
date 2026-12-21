@@ -542,6 +542,13 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		if err != nil && !c.installingSnapshot {
 			return err
 		}
+		// It must cast to the base type by assignment.
+		// pg: src/backend/catalog/heap.c — cookDefault
+		if err == nil && analyzed != nil && !c.installingSnapshot {
+			if _, err := c.coerceToTargetTypeWithFormat(analyzed, analyzed.exprType(), baseOID, 'a', 'i'); err != nil {
+				return err
+			}
+		}
 		defaultAnalyzed = analyzed
 	}
 

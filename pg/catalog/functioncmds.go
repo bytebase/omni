@@ -481,7 +481,12 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 				// pg: interpret_function_parameter_list — transformExpr
 				// (EXPR_KIND_FUNCTION_DEFAULT)
 				if !c.installingSnapshot {
-					if _, err := c.AnalyzeExprNoContext(fp.Defexpr); err != nil {
+					analyzed, err := c.AnalyzeExprNoContext(fp.Defexpr)
+					if err != nil {
+						return err
+					}
+					// pg: src/backend/parser/parse_coerce.c — coerce_to_specific_type
+					if err := c.checkParamDefault(analyzed, toid); err != nil {
 						return err
 					}
 				}
@@ -1140,6 +1145,25 @@ func (c *Catalog) paramDefaults(params *nodes.List, nInputArgs, nDefaults int) (
 		inputIdx++
 	}
 	return defaults, exprs
+}
+
+// checkParamDefault checks that a parameter's DEFAULT casts to its type by
+// assignment. A polymorphic type takes any value the call resolves.
+//
+// pg: src/backend/parser/parse_coerce.c — coerce_to_specific_type_typmod
+func (c *Catalog) checkParamDefault(def AnalyzedExpr, typ uint32) error {
+	if def == nil || typ == 0 || isPolymorphic(typ) {
+		return nil
+	}
+	from := def.exprType()
+	if from == typ || from == 0 {
+		return nil
+	}
+	if from != UNKNOWNOID && !c.CanCoerce(from, typ, 'a') {
+		return errDatatypeMismatch(fmt.Sprintf("argument of DEFAULT must be type %s, not type %s", c.formatType(typ, -1), c.formatType(from, -1)))
+	}
+	_, err := c.coerceToTargetTypeWithFormat(def, from, typ, 'a', 'i')
+	return err
 }
 
 func createFunctionStmtIsProcedure(stmt *nodes.CreateFunctionStmt) bool {
