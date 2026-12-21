@@ -157,14 +157,28 @@ type mutability struct {
 	// mutability keeps.
 	restricted bool
 	err        error
+	// inlinedBodies counts, in the outermost mutability, the bodies the
+	// check has put in place of calls.
+	inlinedBodies int
+}
+
+// maxInlinedBodies bounds the SQL function bodies one check puts in place
+// of calls. The planner inlines each call on its own, so a body that calls
+// a function twice whose body does the same doubles the work at every level
+// (PostgreSQL 18.7 takes 7 seconds on 18 levels); past the bound the check
+// reads a call as calling nothing mutable, as it cannot tell.
+const maxInlinedBodies = 1000
+
+func (m *mutability) root() *mutability {
+	for m.outer != nil {
+		m = m.outer
+	}
+	return m
 }
 
 // fail keeps err as the failure of the whole check, unless one came first.
 func (m *mutability) fail(err error) {
-	for m.outer != nil {
-		m = m.outer
-	}
-	if m.err == nil {
+	if m = m.root(); m.err == nil {
 		m.err = err
 	}
 }
@@ -390,6 +404,11 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mu
 		if o.fn == fn {
 			return false, false
 		}
+	}
+	if root := m.root(); root.inlinedBodies < maxInlinedBodies {
+		root.inlinedBodies++
+	} else {
+		return false, true
 	}
 	body, err := c.inlinableBody(up, params, retType, m.restricted)
 	if err != nil {

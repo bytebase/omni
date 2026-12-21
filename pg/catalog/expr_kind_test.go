@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -192,6 +193,25 @@ CREATE FUNCTION poly(anyelement) RETURNS anyelement LANGUAGE sql VOLATILE AS 'SE
 				}
 			})
 		}
+	}
+}
+
+// TestInlinedSQLFunctionChain holds the mutability check to a bound on the
+// bodies it inlines: each level of this chain calls the one below twice,
+// which PostgreSQL 18.7 expands 2^n times (7 seconds at 18 levels) and
+// accepts. Without the bound, 40 levels would not finish.
+func TestInlinedSQLFunctionChain(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("CREATE TABLE t (a int);\nCREATE FUNCTION f0(x int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT x';\n")
+	for i := 1; i <= 40; i++ {
+		fmt.Fprintf(&b, "CREATE FUNCTION f%d(x int) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT public.f%d(x) + public.f%d(x)';\n", i, i-1, i-1)
+	}
+	for _, v := range []Version{PG12, PG18} {
+		t.Run(fmt.Sprint(v), func(t *testing.T) {
+			c := NewWithVersion(v)
+			execSQL(t, c, b.String())
+			execSQL(t, c, "CREATE INDEX ON t ((f6(a)));\nCREATE INDEX ON t ((f40(a)));\nCREATE TABLE g (a int, b int GENERATED ALWAYS AS (f40(a)) STORED)")
+		})
 	}
 }
 
