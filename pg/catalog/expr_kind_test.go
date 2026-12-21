@@ -417,6 +417,10 @@ CREATE FUNCTION twice(int) RETURNS int VOLATILE LANGUAGE sql AS 'SELECT $1 + $1'
 CREATE TYPE pair AS (x int, y float8);
 CREATE FUNCTION fx(p pair) RETURNS int VOLATILE LANGUAGE sql AS 'SELECT (p).x';
 CREATE FUNCTION fy(p pair) RETURNS float8 VOLATILE LANGUAGE sql AS 'SELECT (p).y';
+CREATE FUNCTION costly(int) RETURNS int IMMUTABLE LANGUAGE sql COST 100 AS 'SELECT $1';
+CREATE FUNCTION yes() RETURNS boolean LANGUAGE sql VOLATILE AS 'SELECT true';
+CREATE FUNCTION no() RETURNS boolean LANGUAGE sql VOLATILE AS 'SELECT false';
+CREATE FUNCTION one() RETURNS int LANGUAGE sql VOLATILE AS 'SELECT 1';
 CREATE TABLE t (a int, b e);`
 	const refused = CodeInvalidObjectDefinition
 	tests := []struct {
@@ -429,6 +433,11 @@ CREATE TABLE t (a int, b e);`
 		{"costly call of constants in an argument read twice", "CREATE TABLE g (a int, c int GENERATED ALWAYS AS (twice(length(to_tsvector('english'::regconfig, 'x')) + a)) STORED)", ""},
 		{"field of a row argument beside a volatile one", "CREATE TABLE g (a int, c int GENERATED ALWAYS AS (fx(ROW(a, random())::pair)) STORED)", ""},
 		{"volatile field of a row argument", "CREATE TABLE g (a int, c float8 GENERATED ALWAYS AS (fy(ROW(a, random())::pair)) STORED)", refused},
+		{"costly SQL call inlined in an argument read twice", "CREATE TABLE g (a int, c int GENERATED ALWAYS AS (twice(costly(a))) STORED)", ""},
+		{"CASE taking a column arm by an inlined TRUE", "CREATE TABLE g (a int, c float8 GENERATED ALWAYS AS (CASE WHEN yes() THEN a::float8 ELSE random() END) STORED)", ""},
+		{"CASE dropping a volatile arm by an inlined FALSE", "CREATE TABLE g (a int, c float8 GENERATED ALWAYS AS (CASE WHEN no() THEN random() ELSE a::float8 END) STORED)", ""},
+		{"CASE taking a volatile arm by an inlined TRUE", "CREATE TABLE g (a int, c float8 GENERATED ALWAYS AS (CASE WHEN yes() THEN random() ELSE a::float8 END) STORED)", refused},
+		{"COALESCE ended by an inlined constant", "CREATE TABLE g (a int, c int GENERATED ALWAYS AS (COALESCE(one(), random()::int) + a) STORED)", ""},
 	}
 	for _, tt := range tests {
 		for _, v := range []Version{PG12, PG18} {
@@ -443,6 +452,20 @@ CREATE TABLE t (a int, b e);`
 				}
 			})
 		}
+	}
+}
+
+// TestSyncedPartitionKeyKept holds that a partition key installed from a
+// synced snapshot is not checked for mutability: the server holding it
+// accepted it, and one the check cannot fold, as COALESCE(abs(1), ...),
+// which PostgreSQL accepts, would otherwise lose the table.
+func TestSyncedPartitionKeyKept(t *testing.T) {
+	c := New()
+	c.installingSnapshot = true
+	execSQL(t, c, "CREATE TABLE k (a int) PARTITION BY RANGE ((a + COALESCE(abs(1), random()::int)))")
+	c.installingSnapshot = false
+	if rel := c.GetRelation("public", "k"); rel == nil || rel.RelKind != 'p' {
+		t.Fatalf("synced partitioned table: got %+v", rel)
 	}
 }
 

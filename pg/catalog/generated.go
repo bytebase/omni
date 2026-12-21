@@ -448,6 +448,30 @@ func (m *mutability) inlinedFoldsToNull(call AnalyzedExpr, fn uint32, args []Ana
 	return r.body != nil && r.inner.foldsToNull(r.body)
 }
 
+// inlinedIn returns the body the planner puts in place of e, a call of a
+// SQL function or of an operator calling one, with the context the body is
+// read in, or nil when e is no call the planner inlines.
+func (m *mutability) inlinedIn(e AnalyzedExpr) (AnalyzedExpr, *mutability) {
+	var fn uint32
+	var args []AnalyzedExpr
+	switch v := e.(type) {
+	case *FuncCallExpr:
+		fn, args = v.FuncOID, v.Args
+	case *OpExpr:
+		fn, args = m.c.operatorFunction(v.OpOID), operands(v)
+	default:
+		return nil, nil
+	}
+	if m.c.userProcs[fn] == nil {
+		return nil, nil
+	}
+	r := m.inline(e, fn, args, e.exprType())
+	if r.body == nil {
+		return nil, nil
+	}
+	return r.body, r.inner
+}
+
 // inlining is what the planner puts in place of one call of a SQL function:
 // the body, read in inner, or none when it keeps the call. failed is set
 // when analyzing the body failed the check.
@@ -1375,7 +1399,8 @@ func isNullConst(e AnalyzedExpr) bool {
 // foldsToValue reports whether planning folds e to a constant other than
 // NULL: one written so, or one coerced by a built-in cast, an immutable
 // strict function that answers a value for a value. A parameter of an
-// inlined body is read as the argument it stands for.
+// inlined body is read as the argument it stands for, and a call the
+// planner inlines as its body.
 func (m *mutability) foldsToValue(e AnalyzedExpr) bool {
 	switch v := e.(type) {
 	case *ConstExpr:
@@ -1387,6 +1412,9 @@ func (m *mutability) foldsToValue(e AnalyzedExpr) bool {
 	case *RelabelExpr:
 		return m.foldsToValue(v.Arg)
 	case *FuncCallExpr:
+		if body, in := m.inlinedIn(v); body != nil {
+			return in.foldsToValue(body)
+		}
 		return v.CoerceFormat != 0 && v.FuncOID < FirstNormalObjectId && m.strictCall(v.FuncOID) &&
 			!m.c.isProcMutable(v.FuncOID) && len(v.Args) > 0 && !slices.ContainsFunc(v.Args, func(arg AnalyzedExpr) bool { return !m.foldsToValue(arg) })
 	}
@@ -1397,7 +1425,8 @@ func (m *mutability) foldsToValue(e AnalyzedExpr) bool {
 // known when e is such a constant, a built-in immutable = or <> of two
 // constants constsEqual decides, an ordering of two integer constants, or
 // NOT, AND or OR of what is known. A parameter of an inlined body is read
-// as the argument it stands for.
+// as the argument it stands for, and a call the planner inlines as its
+// body.
 //
 // pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator
 func (m *mutability) foldedBool(e AnalyzedExpr) (value, ok bool) {
@@ -1410,7 +1439,14 @@ func (m *mutability) foldedBool(e AnalyzedExpr) (value, ok bool) {
 		if arg := m.arg(v); arg != nil {
 			return m.outer.foldedBool(arg)
 		}
+	case *FuncCallExpr:
+		if body, in := m.inlinedIn(v); body != nil {
+			return in.foldedBool(body)
+		}
 	case *OpExpr:
+		if body, in := m.inlinedIn(v); body != nil {
+			return in.foldedBool(body)
+		}
 		o := m.c.operByOID[v.OpOID]
 		if o == nil || v.Left == nil || !m.builtinImmutable(v.OpOID) {
 			return false, false
@@ -1493,6 +1529,10 @@ func (c *Catalog) checkPartitionKeyExpr(rel *Relation, expr AnalyzedExpr) error 
 		}
 	}
 	if v, ok := expr.(*VarExpr); ok && v.AttNum > 0 {
+		return nil
+	}
+	if c.installingSnapshot {
+		// A synced key was accepted by the server that holds it.
 		return nil
 	}
 	if mutable, err := c.plannedMutable(expr); err != nil {
