@@ -3580,15 +3580,15 @@ func (c *Catalog) prepareAggSort(aggOrder []*AggSortBy) error {
 // element type can be sorted. The catalog does not hold the classes
 // PostgreSQL ships, so the built-in types whose < and > are not btree members
 // are listed in builtinTypesWithoutBtreeOrder; a user-defined type with < is
-// accepted, as is one with a default btree class CREATE OPERATOR CLASS made,
-// which orders it by its members whatever they are named.
+// accepted, as is one whose default btree class CREATE OPERATOR CLASS made
+// has op's strategy in its family, whatever the member is named.
 //
 // pg: src/backend/utils/cache/typcache.c — lookup_type_cache (TYPECACHE_LT_OPR, TYPECACHE_GT_OPR)
 func (c *Catalog) hasOrderingOp(typ uint32, op string) bool {
 	if t := c.typeByOID[typ]; t != nil && t.Category == 'A' && t.Elem != 0 {
 		return c.hasOrderingOp(t.Elem, op)
 	}
-	if c.hasMadeDefaultBtreeOpClass(typ) {
+	if c.hasMadeDefaultBtreeOrder(typ, op) {
 		return true
 	}
 	if builtinTypesWithoutBtreeOrder[typ] {
@@ -3601,13 +3601,14 @@ func (c *Catalog) hasOrderingOp(typ uint32, op string) bool {
 	return err == nil
 }
 
-// hasMadeDefaultBtreeOpClass reports whether a type, or the type a domain is
-// over, has a default btree operator class CREATE OPERATOR CLASS made, or is
-// an extension's type, which may have one the extension's modeled script
-// leaves out.
+// hasMadeDefaultBtreeOrder reports whether a type, or the type a domain is
+// over, has a default btree operator class CREATE OPERATOR CLASS made whose
+// family holds op's strategy for the class's type, the operator the type
+// cache reads, or is an extension's type, which may have one the extension's
+// modeled script leaves out.
 //
-// pg: src/backend/commands/indexcmds.c — GetDefaultOpClass
-func (c *Catalog) hasMadeDefaultBtreeOpClass(typ uint32) bool {
+// pg: src/backend/utils/cache/typcache.c — lookup_type_cache (get_opfamily_member)
+func (c *Catalog) hasMadeDefaultBtreeOrder(typ uint32, op string) bool {
 	base := c.getBaseType(typ)
 	if base >= FirstNormalObjectId && c.isExtensionMember(base) {
 		return true
@@ -3616,7 +3617,20 @@ func (c *Catalog) hasMadeDefaultBtreeOpClass(typ uint32) bool {
 	if am == nil {
 		return false
 	}
-	return c.opClassByKey[opClassKey{amOID: am.OID, typeOID: typ}] != nil || c.opClassByKey[opClassKey{amOID: am.OID, typeOID: base}] != nil
+	// pg: src/include/access/stratnum.h — BTLessStrategyNumber, BTEqualStrategyNumber, BTGreaterStrategyNumber
+	strategy := map[string]int{"<": 1, "=": 3, ">": 5}[op]
+	for _, t := range []uint32{typ, base} {
+		opc := c.opClassByKey[opClassKey{amOID: am.OID, typeOID: t}]
+		if opc == nil {
+			continue
+		}
+		if fam := c.opFamilies[opc.FamilyOID]; fam != nil && slices.ContainsFunc(fam.Members, func(m OpFamilyMember) bool {
+			return !m.IsFunction && m.Number == strategy && m.Left == opc.TypeOID && m.Right == opc.TypeOID
+		}) {
+			return true
+		}
+	}
+	return false
 }
 
 func errNoOrderingOp(typ string) error {
@@ -6786,7 +6800,8 @@ func convertSetOpType(op nodes.SetOperation) SetOpType {
 }
 
 // exprEqual reports whether two analyzed expressions are the same. As in
-// equal(), how a coercion or a row was written does not count.
+// equal(), how a coercion, a row or a function call was written (funcformat's
+// COERCE_SQL_SYNTAX) does not count.
 //
 // pg: src/backend/nodes/equalfuncs.c — equal
 func exprEqual(a, b AnalyzedExpr) bool {
@@ -6821,7 +6836,7 @@ func equalNodes(a, b reflect.Value) bool {
 		return true
 	case reflect.Struct:
 		for i := range a.NumField() {
-			if f := a.Type().Field(i); f.Type.Kind() == reflect.Uint8 && strings.HasSuffix(f.Name, "Format") {
+			if f := a.Type().Field(i); f.Type.Kind() == reflect.Uint8 && strings.HasSuffix(f.Name, "Format") || f.Name == "SQLSyntax" {
 				continue
 			}
 			if !equalNodes(a.Field(i), b.Field(i)) {

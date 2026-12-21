@@ -123,3 +123,43 @@ CREATE OPERATOR CLASS s.point_ops DEFAULT FOR TYPE point USING btree AS OPERATOR
 		}
 	}
 }
+
+// TestCreateStatisticsBtreeStrategyAndSyntax holds CREATE STATISTICS to
+// PostgreSQL 14.20's and 18.7's answers: a default btree class made for a
+// type orders it only once its family has strategy 1, which ALTER OPERATOR
+// FAMILY may add; and a function called in SQL's own syntax equals the
+// same call written as a function.
+func TestCreateStatisticsBtreeStrategyAndSyntax(t *testing.T) {
+	const setup = `CREATE SCHEMA s;
+CREATE TABLE s.t (a integer, b text, p point);
+CREATE FUNCTION s.pcmp(point, point) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT 0';
+CREATE OPERATOR CLASS s.point_ops DEFAULT FOR TYPE point USING btree AS OPERATOR 3 ~=, FUNCTION 1 s.pcmp(point, point);`
+	const ok = "ok"
+	tests := []struct {
+		sql  string
+		want string
+	}{
+		{"CREATE STATISTICS s.st ON a, p FROM s.t", CodeFeatureNotSupported},
+		{"CREATE VIEW s.v AS SELECT p FROM s.t ORDER BY p", CodeUndefinedFunction},
+		{"ALTER OPERATOR FAMILY s.point_ops USING btree ADD OPERATOR 1 << (point, point); CREATE STATISTICS s.st ON a, p FROM s.t", ok},
+		{"CREATE STATISTICS s.st ON (substring(b FROM 1)), (pg_catalog.substring(b, 1)) FROM s.t", CodeDuplicateColumn},
+		{"CREATE STATISTICS s.st ON (substring(b FROM 1)), (substring(b, 1)) FROM s.t", CodeDuplicateColumn},
+	}
+	for _, tt := range tests {
+		for _, v := range []Version{PG14, PG18} {
+			c := NewWithVersion(v)
+			execSQL(t, c, setup)
+			err := execSQLErr(c, tt.sql)
+			got := sqlstate(err)
+			switch {
+			case err == nil:
+				got = ok
+			case got == "":
+				got = err.Error()
+			}
+			if got != tt.want {
+				t.Errorf("%d %s: got %s (%v), want %s", v, tt.sql, got, err, tt.want)
+			}
+		}
+	}
+}
