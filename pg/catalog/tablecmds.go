@@ -80,6 +80,12 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 	}
 
+	// A partitioned table cannot be an inheritance child.
+	// pg: src/backend/parser/parse_utilcmd.c:260 (REL_18_7) — transformCreateStmt
+	if stmt.Partspec != nil && stmt.InhRelations != nil && len(stmt.InhRelations.Items) > 0 && stmt.Partbound == nil {
+		return errInvalidObjectDefinition("cannot create partitioned table as inheritance child")
+	}
+
 	// Collect column definitions and inline constraints from TableElts.
 	var colDefs []ColumnDef
 	var constraintDefs []ConstraintDef
@@ -105,10 +111,17 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				colDefs = append(colDefs, cd)
 				constraintDefs = append(constraintDefs, inlineCons...)
 			case *nodes.Constraint:
+				if err := c.checkPartitionedTableConstraint(n, stmt); err != nil {
+					return err
+				}
 				if cdef, ok := convertConstraintNode(n); ok {
 					constraintDefs = append(constraintDefs, cdef)
 				}
 			case *nodes.TableLikeClause:
+				// pg: src/backend/parser/parse_utilcmd.c:968 (REL_12_22) — transformTableLikeClause
+				if relkind == 'f' && !c.release.foreignTableLike {
+					return &Error{Code: CodeFeatureNotSupported, Message: "LIKE is not supported for creating foreign tables"}
+				}
 				// LIKE clause: copy columns (and optionally constraints/indexes/defaults)
 				// from the source table.
 				// pg: src/backend/commands/tablecmds.c — expandTableLikeClause
@@ -129,6 +142,9 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	if stmt.Constraints != nil {
 		for _, con := range stmt.Constraints.Items {
 			if n, ok := con.(*nodes.Constraint); ok {
+				if err := c.checkPartitionedTableConstraint(n, stmt); err != nil {
+					return err
+				}
 				if cdef, ok := convertConstraintNode(n); ok {
 					constraintDefs = append(constraintDefs, cdef)
 				}
@@ -144,10 +160,25 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	}
 
 	// Build a name→index map for the child column defs (used by merge).
-	// Mark all columns from the CREATE statement as locally defined.
+	// Mark all columns from the CREATE statement as locally defined. A name
+	// the statement gives twice is refused, but a typed table's column
+	// options merge.
+	// pg: src/backend/commands/tablecmds.c:2651 (REL_18_7) — MergeAttributes
 	childColMap := make(map[string]int, len(colDefs))
 	for i := range colDefs {
 		colDefs[i].IsLocal = true
+		if _, dup := childColMap[colDefs[i].Name]; dup && stmt.OfTypename == nil && relkind != 'c' {
+			// transformCreateStmt has looked up every column's type first.
+			// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition (transformColumnType)
+			for _, cd := range colDefs {
+				if cd.Type.Name != "" {
+					if _, _, err := c.ResolveType(cd.Type); err != nil {
+						return err
+					}
+				}
+			}
+			return errDuplicateColumn(colDefs[i].Name)
+		}
 		childColMap[colDefs[i].Name] = i
 	}
 
@@ -177,6 +208,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 		return &Error{Code: CodeInvalidTableDefinition,
 			Message: "ON COMMIT can only be used on temporary tables"}
+	}
+	// pg: src/backend/commands/tablecmds.c:830 (REL_18_7) — DefineRelation
+	if relkind == 'p' && rv.Relpersistence == 'u' && c.release.unloggedPartitionedRefused {
+		return &Error{Code: CodeFeatureNotSupported, Message: "partitioned tables cannot be unlogged"}
 	}
 
 	// Handle OF TYPE (typed tables).
@@ -710,6 +745,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// BuildDescForRelation, and before heap_create_with_catalog finds the
 	// name taken: CREATE TABLE a() USING a on a table a is 42704.
 	// pg: src/backend/commands/tablecmds.c:992 (REL_17_12) — DefineRelation
+	// pg: src/backend/commands/tablecmds.c:993 (REL_16_16) — DefineRelation
+	if stmt.AccessMethod != "" && relkind == 'p' && !c.release.partitionedAccessMethod {
+		return &Error{Code: CodeFeatureNotSupported, Message: "specifying a table access method is not supported on a partitioned table"}
+	}
 	tableAccessMethod := stmt.AccessMethod
 	if tableAccessMethod == "" && isPartition && len(parentOIDs) > 0 {
 		if parent := c.relationByOID[parentOIDs[0]]; parent != nil && parent.AccessMethod != "" {
@@ -823,6 +862,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// pg: src/backend/commands/tablecmds.c — DefineRelation (StorePartitionKey)
 	var partInfo *PartitionInfo
 	var keyExprs []nodes.Node
+	// keyExprElems are the expression keys' elements, and keyExprPositions
+	// their positions in the key, from 1.
+	var keyExprElems []*nodes.PartitionElem
+	var keyExprPositions []int
 	if stmt.Partspec != nil {
 		ps := stmt.Partspec
 		strategy := byte(0)
@@ -837,9 +880,9 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 
 		// Check PARTITION_MAX_KEYS limit.
-		// pg: src/backend/commands/tablecmds.c — DefineRelation (line 1158-1162)
+		// pg: src/backend/commands/tablecmds.c:1248 (REL_18_7) — DefineRelation
 		if ps.PartParams != nil && len(ps.PartParams.Items) > PARTITION_MAX_KEYS {
-			return &Error{Code: CodeProgramLimitExceeded,
+			return &Error{Code: CodeTooManyColumns,
 				Message: fmt.Sprintf("cannot partition using more than %d columns", PARTITION_MAX_KEYS)}
 		}
 
@@ -867,6 +910,9 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 								if err := checkPartitionKeyColumn(colDefs[idx]); err != nil {
 									return err
 								}
+								if err := c.checkPartitionKeyType(pe, columns[idx].TypeOID, strategy); err != nil {
+									return err
+								}
 								keyAttNums = append(keyAttNums, int16(idx+1))
 								continue
 							}
@@ -875,13 +921,22 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					// Expression partition key — store attnum=0 (PG convention).
 					keyAttNums = append(keyAttNums, 0)
 					keyExprs = append(keyExprs, pe.Expr)
+					keyExprElems = append(keyExprElems, pe)
+					keyExprPositions = append(keyExprPositions, len(keyAttNums))
 					continue
+				}
+				// pg: src/backend/commands/tablecmds.c:20569 (REL_18_7) — ComputePartitionAttrs
+				if isSystemColumnName(pe.Name) {
+					return errInvalidObjectDefinition(fmt.Sprintf("cannot use system column %q in partition key", pe.Name))
 				}
 				idx, exists := colByName[pe.Name]
 				if !exists {
-					return errUndefinedColumn(pe.Name)
+					return &Error{Code: CodeUndefinedColumn, Message: fmt.Sprintf("column %q named in partition key does not exist", pe.Name)}
 				}
 				if err := checkPartitionKeyColumn(colDefs[idx]); err != nil {
+					return err
+				}
+				if err := c.checkPartitionKeyType(pe, columns[idx].TypeOID, strategy); err != nil {
 					return err
 				}
 				keyAttNums = append(keyAttNums, int16(idx+1))
@@ -967,7 +1022,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		rel.Persistence = 'p' // default: permanent
 	}
 	if relkind == 'r' {
-		rel.Options = setRelOptions(nil, stmt.Options, false, columnsNeedToastTable(columns))
+		// WITH (oids = false) stores nothing; checkRelationPlacement
+		// refused oids = true.
+		opts, _ := withoutOids(stmt.Options)
+		rel.Options = setRelOptions(nil, opts, false, columnsNeedToastTable(columns))
 	}
 
 	switch stmt.OnCommit {
@@ -1061,6 +1119,19 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			partInfo.keyTypeRefs = map[uint32]bool{}
 		}
 		exprTypeRefs(analyzed, partInfo.keyTypeRefs)
+	}
+	// An expression key's type must be one a column could have, and take its
+	// collation and operator class.
+	// pg: src/backend/commands/tablecmds.c:20598 (REL_18_7) — ComputePartitionAttrs
+	for i, pe := range keyExprElems {
+		analyzed, err := c.AnalyzeStandaloneExpr(pe.Expr, rel)
+		if err != nil {
+			continue
+		}
+		if err := c.checkPartitionKeyExprType(pe, analyzed, keyExprPositions[i], partInfo.Strategy); err != nil {
+			rollbackRelation()
+			return err
+		}
 	}
 
 	// Store partition bound (PARTITION OF ... FOR VALUES clause), which the
@@ -1440,7 +1511,11 @@ func (c *Catalog) checkRelationPlacement(stmt *nodes.CreateStmt, relkind byte, i
 	// DefineRelation calls toast_reloptions(toastOptions, true) unconditionally
 	// before NewRelationCreateToastTable checks whether a TOAST table is needed.
 	// pg: src/backend/commands/tablecmds.c:873 (REL_17_12) — DefineRelation
-	if err := c.validateRelOptions(stmt.Options, relkind, ""); err != nil {
+	opts, err := withoutOids(stmt.Options)
+	if err != nil {
+		return "", err
+	}
+	if err := c.validateRelOptions(opts, relkind, ""); err != nil {
 		return "", err
 	}
 	return tablespace, nil
@@ -1986,11 +2061,14 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 	// Always copy column names and types.
 	var colDefs []ColumnDef
 	for _, col := range srcRel.Columns {
+		// LIKE copies each not-null constraint, NO INHERIT ones too.
+		// pg: src/backend/parser/parse_utilcmd.c — transformTableLikeClause (RelationGetNotNullConstraints, include_noinh)
 		cd := ColumnDef{
-			Name:    col.Name,
-			Type:    c.typeNameForOID(col.TypeOID, col.TypeMod),
-			NotNull: col.NotNull,
-			IsLocal: true,
+			Name:             col.Name,
+			Type:             c.typeNameForOID(col.TypeOID, col.TypeMod),
+			NotNull:          col.NotNull,
+			NotNullNoInherit: col.NotNull && c.release.notNullConstraints && c.isNotNullNoInherit(srcRel, col.AttNum),
+			IsLocal:          true,
 		}
 
 		// Copy defaults if INCLUDING DEFAULTS or INCLUDING ALL.
@@ -2815,6 +2893,10 @@ func (c *Catalog) addCreateTableNotNulls(schema *Schema, rel *Relation, columns 
 			}
 		} else if !cd.NotNullLocal && cd.InheritedNNName != "" && c.checkConstraintNameFree(rel.OID, cd.InheritedNNName) == nil {
 			name = cd.InheritedNNName
+		}
+		// pg: src/backend/catalog/heap.c:2617 (REL_18_7) — StoreRelNotNull
+		if cd.NotNullNoInherit && rel.RelKind == 'p' && !c.installingSnapshot {
+			return errPartitionedNoInheritNotNull()
 		}
 		if err := c.ensureNotNullConstraintWithInh(schema, rel, col, name, cd.NotNullLocal, cd.NotNullInhCount); err != nil {
 			return err
