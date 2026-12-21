@@ -1265,11 +1265,6 @@ func (c *Catalog) findTriggerTargetRelation(schemaName, relName string) (*Relati
 	return nil, errUndefinedTable(relName)
 }
 
-// funcMaxArgs is the most arguments a routine may take.
-//
-// pg: src/include/pg_config_manual.h — FUNC_MAX_ARGS
-const funcMaxArgs = 100
-
 // lookupFuncWithArgs resolves an ObjectWithArgs across user-defined and
 // built-in routines using PostgreSQL's LookupFuncWithArgs rules, which
 // refuse more than FUNC_MAX_ARGS arguments before they look a type up.

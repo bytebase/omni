@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"slices"
 	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
@@ -437,7 +438,7 @@ func (p *Parser) parseOldAggrElem() (*nodes.DefElem, error) {
 func (p *Parser) parseAggrArgsList() (*nodes.List, error) {
 	var items []nodes.Node
 	for {
-		arg, err := p.parseFuncArg()
+		arg, err := p.parseAggrArg()
 		if err != nil {
 			return nil, err
 		}
@@ -449,22 +450,94 @@ func (p *Parser) parseAggrArgsList() (*nodes.List, error) {
 	}
 }
 
-func makeOrderedSetArgs(directArgs *nodes.List, orderedArgs *nodes.List) *nodes.List {
-	combined := make([]nodes.Node, 0)
-	if directArgs != nil {
-		combined = append(combined, directArgs.Items...)
+// parseAggrArg parses aggr_arg: a func_arg that is no output argument.
+//
+// pg: src/backend/parser/gram.y — aggr_arg
+func (p *Parser) parseAggrArg() (*nodes.FunctionParameter, error) {
+	arg, err := p.parseFuncArg()
+	if err != nil {
+		return nil, err
 	}
-	directCount := 0
-	if directArgs != nil {
-		directCount = len(directArgs.Items)
+	switch arg.Mode {
+	case nodes.FUNC_PARAM_DEFAULT, nodes.FUNC_PARAM_IN, nodes.FUNC_PARAM_VARIADIC:
+		return arg, nil
 	}
+	return nil, &ParseError{Code: "0A000", Message: "aggregates cannot have output arguments", Position: arg.Loc.Start}
+}
+
+// makeOrderedSetArgs joins an ordered-set aggregate's direct and aggregated
+// arguments into one list, with the number of direct ones. A VARIADIC last
+// direct argument must be followed by one VARIADIC aggregated argument of
+// the same type, which stands for the same arguments and is dropped.
+//
+// pg: src/backend/parser/gram.y — makeOrderedSetArgs
+func makeOrderedSetArgs(directArgs *nodes.List, orderedArgs *nodes.List) (*nodes.List, error) {
+	lastd := directArgs.Items[len(directArgs.Items)-1].(*nodes.FunctionParameter)
+	if lastd.Mode == nodes.FUNC_PARAM_VARIADIC {
+		firsto := orderedArgs.Items[0].(*nodes.FunctionParameter)
+		if len(orderedArgs.Items) != 1 || firsto.Mode != nodes.FUNC_PARAM_VARIADIC || !equalTypeNames(lastd.ArgType, firsto.ArgType) {
+			return nil, &ParseError{Code: "0A000", Message: "an ordered-set aggregate with a VARIADIC direct argument must have one VARIADIC aggregated argument of the same data type", Position: firsto.Loc.Start}
+		}
+		orderedArgs = nil
+	}
+	combined := slices.Clone(directArgs.Items)
 	if orderedArgs != nil {
 		combined = append(combined, orderedArgs.Items...)
 	}
 	return &nodes.List{Items: []nodes.Node{
 		&nodes.List{Items: combined},
-		&nodes.Integer{Ival: int64(directCount)},
-	}}
+		&nodes.Integer{Ival: int64(len(directArgs.Items))},
+	}}, nil
+}
+
+// equalTypeNames reports whether two type names are written alike, as
+// equal() compares them: name, SETOF, %TYPE, modifiers and array bounds,
+// not where they were written.
+//
+// pg: src/backend/nodes/equalfuncs.c — _equalTypeName
+func equalTypeNames(a, b *nodes.TypeName) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.TypeOid == b.TypeOid && a.Setof == b.Setof && a.PctType == b.PctType && a.Typemod == b.Typemod &&
+		equalNodeLists(a.Names, b.Names) && equalNodeLists(a.Typmods, b.Typmods) && equalNodeLists(a.ArrayBounds, b.ArrayBounds)
+}
+
+// equalNodeLists compares the names, constants and column references a type
+// name is written with, by value.
+func equalNodeLists(a, b *nodes.List) bool {
+	var x, y []nodes.Node
+	if a != nil {
+		x = a.Items
+	}
+	if b != nil {
+		y = b.Items
+	}
+	return slices.EqualFunc(x, y, equalTypeNamePart)
+}
+
+// equalTypeNamePart compares one part of a type name.
+func equalTypeNamePart(a, b nodes.Node) bool {
+	switch a := a.(type) {
+	case *nodes.String:
+		b, ok := b.(*nodes.String)
+		return ok && a.Str == b.Str
+	case *nodes.Integer:
+		b, ok := b.(*nodes.Integer)
+		return ok && a.Ival == b.Ival
+	case *nodes.Float:
+		b, ok := b.(*nodes.Float)
+		return ok && a.Fval == b.Fval
+	case *nodes.A_Const:
+		b, ok := b.(*nodes.A_Const)
+		return ok && a.Isnull == b.Isnull && equalTypeNamePart(a.Val, b.Val)
+	case *nodes.ColumnRef:
+		b, ok := b.(*nodes.ColumnRef)
+		return ok && equalNodeLists(a.Fields, b.Fields)
+	case nil:
+		return b == nil
+	}
+	return false
 }
 
 // ---------------------------------------------------------------------------
@@ -998,7 +1071,7 @@ func (p *Parser) parseAggrArgs() (*nodes.List, error) {
 		if _, err := p.expect(')'); err != nil {
 			return nil, err
 		}
-		return makeOrderedSetArgs(args, orderedArgs), nil
+		return makeOrderedSetArgs(args, orderedArgs)
 	}
 	if _, err := p.expect(')'); err != nil {
 		return nil, err
