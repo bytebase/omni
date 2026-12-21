@@ -181,6 +181,27 @@ func TestDefineAggregateChecks(t *testing.T) {
 			sql:  `DROP FUNCTION f(int, int)`,
 			pg12: "2BP01", pg18: "2BP01",
 		},
+		{
+			// AggregateCreate records no dependency on the state type: it
+			// counts on the transition function's, which a polymorphic one
+			// does not have.
+			name: "a state type only polymorphic support functions reach",
+			setup: `CREATE TYPE e AS ENUM ('a');
+				CREATE FUNCTION tf(anyelement, int) RETURNS anyelement LANGUAGE sql AS 'SELECT $1';
+				CREATE FUNCTION ff(anyelement) RETURNS int LANGUAGE sql AS 'SELECT 1';
+				CREATE AGGREGATE a (int) (SFUNC = tf, STYPE = e, FINALFUNC = ff, INITCOND = 'a')`,
+			sql:  `DROP TYPE e`,
+			pg12: "", pg18: "",
+		},
+		{
+			name: "a state type the transition function takes",
+			setup: `CREATE TYPE e AS ENUM ('a');
+				CREATE FUNCTION tf(e, int) RETURNS e LANGUAGE sql AS 'SELECT $1';
+				CREATE FUNCTION ff(e) RETURNS int LANGUAGE sql AS 'SELECT 1';
+				CREATE AGGREGATE a (int) (SFUNC = tf, STYPE = e, FINALFUNC = ff, INITCOND = 'a')`,
+			sql:  `DROP TYPE e`,
+			pg12: "2BP01", pg18: "2BP01",
+		},
 	}
 	for _, tc := range cases {
 		for _, v := range []Version{PG12, PG18} {
