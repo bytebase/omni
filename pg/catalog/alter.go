@@ -131,6 +131,10 @@ func (c *Catalog) transformAddConstraint(schema *Schema, rel *Relation, p pendin
 		p.pass = atPassAddOtherConstr
 		return []pendingATCmd{p}, nil
 	}
+	// pg: src/backend/parser/parse_utilcmd.c:904 (REL_12_22) — transformTableConstraint
+	if con.Contype == nodes.CONSTR_EXCLUSION && rel.RelKind == 'p' && !c.release.partitionedExclusion {
+		return nil, &Error{Code: CodeFeatureNotSupported, Message: "exclusion constraints are not supported on partitioned tables"}
+	}
 	var out []pendingATCmd
 	keys := stringListItems(con.Keys)
 	if con.Indexname != "" {
@@ -614,6 +618,18 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 			rel.RelKind == 'p' && !recurse && len(c.findChildRelations(rel.OID)) > 0 {
 			return errOnlyPartitionedDrop()
 		}
+		// pg: src/backend/commands/tablecmds.c:9361 (REL_18_7) — ATPrepDropExpression
+		if nodes.AlterTableType(atc.Subtype) == nodes.AT_DropExpression {
+			if !recurse && len(c.findChildRelations(rel.OID)) > 0 {
+				return &Error{Code: CodeFeatureNotSupported, Message: "ALTER TABLE / DROP EXPRESSION must be applied to child tables too"}
+			}
+			if ci, ok := rel.colByName[atc.Name]; ok && rel.Columns[ci].InhCount > 0 {
+				return &Error{Code: CodeInvalidTableDefinition, Message: "cannot drop generation expression from inherited column"}
+			} else if !ok && !hasSystemColumn(rel, atc.Name) {
+				return &Error{Code: CodeUndefinedColumn,
+					Message: fmt.Sprintf("column %q of relation %q does not exist", atc.Name, rel.Name)}
+			}
+		}
 		// A typed table's columns are its type's.
 		// pg: src/backend/commands/tablecmds.c:7773 (REL_18_7) — ATPrepAddColumn
 		if nodes.AlterTableType(atc.Subtype) == nodes.AT_AddColumn && rel.OfTypeOID != 0 {
@@ -652,6 +668,7 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 
 	// Validate every tablespace or access method a subcommand names before any
 	// subcommand runs, so a later failure cannot leave an earlier mutation behind.
+	setsTablespace := false
 	for _, p := range pending {
 		switch nodes.AlterTableType(p.cmd.Subtype) {
 		case nodes.AT_SetTableSpace:
@@ -659,6 +676,9 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 				return errWrongObjectType(relName, "a table, materialized view, or index")
 			}
 			if err := c.checkRelationTablespace(p.cmd.Name); err != nil {
+				return err
+			}
+			if err := checkTablespaceOnce(&setsTablespace); err != nil {
 				return err
 			}
 		case nodes.AT_SetAccessMethod:
@@ -711,7 +731,7 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		if nodes.AlterTableType(p.cmd.Subtype) != nodes.AT_AlterColumnType {
 			continue
 		}
-		using, err := c.prepAlterColumnUsing(rel, relName, p.cmd)
+		using, err := c.prepAlterColumnUsing(rel, rel, p.cmd)
 		if err != nil {
 			return err
 		}
@@ -720,9 +740,20 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 			continue
 		}
 		// ATPrepAlterColumnType queues the command for each descendant,
-		// with the USING expression read against that table.
+		// with the USING expression mapped to that table's columns, which
+		// a whole-row reference cannot be; from 13 the descendant reads
+		// the expression again, by its own name.
 		for _, inh := range c.findAllInheritors(rel) {
-			using, err := c.prepAlterColumnUsing(inh.rel, inh.rel.Name, p.cmd)
+			// pg: src/backend/commands/tablecmds.c:15291 (REL_18_7) — ATPrepAlterColumnType
+			if ci, ok := inh.rel.colByName[p.cmd.Name]; ok && int(inh.rel.Columns[ci].InhCount) <= inh.numParents &&
+				pending[i].using != nil && readsWholeRow(pending[i].using) {
+				return &Error{Code: CodeFeatureNotSupported, Message: "cannot convert whole-row table reference\nDetail: USING expression contains a whole-row table reference."}
+			}
+			named := rel
+			if c.release.childUsingReread {
+				named = inh.rel
+			}
+			using, err := c.prepAlterColumnUsing(inh.rel, named, p.cmd)
 			if err != nil {
 				return err
 			}
@@ -737,7 +768,7 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	needsRollback := len(pending) > 1 || len(c.findChildRelations(rel.OID)) > 0 && (recurse || retypesColumn(pending)) || retypesIdentity(rel, pending) ||
 		altersNotNullInheritability(pending) && len(c.findChildRelations(rel.OID)) > 0 || attachesPartition(pending) || addsPrimaryKey(pending) ||
 		addsSerialColumn(pending) || c.altersTypedTables(rel, pending) || c.mayRefuseRowRewrite(rel, pending) || columnOptionsRefused ||
-		detachesConcurrently(pending)
+		detachesConcurrently(pending) || !recurse && addsCheck(pending) && len(c.findChildRelations(rel.OID)) > 0
 	restore := func() {}
 	if needsRollback {
 		restore = c.snapshotForAlterRollback()
@@ -1436,6 +1467,7 @@ func (c *Catalog) execAlterIndexCmds(parentIdx *Index, cmds *nodes.List, allowAt
 	}
 	// Validate every subcommand before any of them runs, so a later failure
 	// leaves the index as PostgreSQL's statement rollback would.
+	setsTablespace := false
 	for _, item := range cmds.Items {
 		atc, ok := item.(*nodes.AlterTableCmd)
 		if !ok {
@@ -1465,11 +1497,20 @@ func (c *Catalog) execAlterIndexCmds(parentIdx *Index, cmds *nodes.List, allowAt
 			if err := c.checkRelationTablespace(atc.Name); err != nil {
 				return err
 			}
+			if err := checkTablespaceOnce(&setsTablespace); err != nil {
+				return err
+			}
 		case nodes.AT_ChangeOwner:
 			if atc.Newowner != nil {
 				if err := c.checkRole(c.ownerRoleName(atc.Newowner)); err != nil {
 					return err
 				}
+			}
+			// An index's owner is its table's: a plain index's ALTER warns
+			// and changes nothing, a partitioned index's is refused.
+			// pg: src/backend/commands/tablecmds.c:16846 (REL_18_7) — ATExecChangeOwner
+			if relkind == 'I' {
+				return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot change owner of index %q", parentIdx.Name)}
 			}
 		case nodes.AT_SetRelOptions, nodes.AT_ReplaceRelOptions:
 			opts, _ := atc.Def.(*nodes.List)
@@ -1547,6 +1588,9 @@ func (c *Catalog) indexColumnNames(idx *Index) []string {
 }
 
 func (c *Catalog) validateIndexSetStatistics(idx *Index, atc *nodes.AlterTableCmd) error {
+	if err := checkStatisticsTarget(atc.Def); err != nil {
+		return err
+	}
 	colNames := c.indexColumnNames(idx)
 	if atc.Num != 0 {
 		if atc.Num < 1 || int(atc.Num) > len(idx.Columns) {
@@ -2058,7 +2102,18 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			}
 			cdef.Inherited = true
 		}
-		return c.addConstraint(schema, rel, cdef)
+		before := len(c.consByRel[rel.OID])
+		if err := c.addConstraint(schema, rel, cdef); err != nil {
+			return err
+		}
+		// A CHECK added, not merged, to ONLY a table with children would
+		// leave them without it.
+		// pg: src/backend/commands/tablecmds.c:10660 (REL_18_7) — ATAddCheckNNConstraint
+		if cdef.Type == ConstraintCheck && !recurse && !recursing && !cdef.NoInherit &&
+			len(c.consByRel[rel.OID]) > before && len(c.findChildRelations(rel.OID)) > 0 {
+			return &Error{Code: CodeInvalidTableDefinition, Message: "constraint must be added to child tables too"}
+		}
+		return nil
 
 	case nodes.AT_DropConstraint:
 		if !recursing {
@@ -2135,6 +2190,9 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				Code:    CodeFeatureNotSupported,
 				Message: "cannot refer to non-index column by number",
 			}
+		}
+		if err := checkStatisticsTarget(atc.Def); err != nil {
+			return err
 		}
 		idx, exists := rel.colByName[atc.Name]
 		if !exists {
@@ -2294,7 +2352,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if con := c.constraintNamed(rel, atc.Name); con != nil && con.Type == ConstraintNotNull {
 			return c.validateNotNullConstraint(rel, con, recurse)
 		}
-		return c.atValidateConstraint(rel, atc.Name)
+		return c.atValidateConstraint(rel, atc.Name, recurse, false)
 
 	case nodes.AT_EnableRowSecurity:
 		rel.RowSecurity = true
@@ -3399,19 +3457,29 @@ func (c *Catalog) renameAttribute(stmt *nodes.RenameStmt) error {
 	return c.atRenameColumn(rel, stmt.Subname, stmt.Newname)
 }
 
+// checkColumnNameCollision refuses a column name rel has, as a column or a
+// system column.
+//
+// pg: src/backend/commands/tablecmds.c — check_for_column_name_collision
+func checkColumnNameCollision(rel *Relation, name string) error {
+	if hasSystemColumn(rel, name) {
+		return &Error{Code: CodeDuplicateColumn,
+			Message: fmt.Sprintf("column name %q conflicts with a system column name", name)}
+	}
+	if _, exists := rel.colByName[name]; exists {
+		return errColumnAlreadyExists(name, rel.Name)
+	}
+	return nil
+}
+
 func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, colDef ColumnDef, recursing bool) error {
 	// pg: src/backend/commands/tablecmds.c — ATExecAddColumn (MaxHeapAttributeNumber check)
 	if len(rel.Columns) >= MaxHeapAttributeNumber {
 		return &Error{Code: CodeTooManyColumns, Message: fmt.Sprintf("tables can have at most %d columns", MaxHeapAttributeNumber)}
 	}
 
-	// pg: src/backend/commands/tablecmds.c — check_for_column_name_collision
-	if hasSystemColumn(rel, colDef.Name) {
-		return &Error{Code: CodeDuplicateColumn,
-			Message: fmt.Sprintf("column name %q conflicts with a system column name", colDef.Name)}
-	}
-	if _, exists := rel.colByName[colDef.Name]; exists {
-		return errColumnAlreadyExists(colDef.Name, rel.Name)
+	if err := checkColumnNameCollision(rel, colDef.Name); err != nil {
+		return err
 	}
 
 	typeOID, typmod, err := c.ResolveType(colDef.Type)
@@ -3864,8 +3932,8 @@ func (c *Catalog) renameColumnTree(rel *Relation, oldName, newName string, recur
 			return &Error{Code: CodeInvalidTableDefinition,
 				Message: fmt.Sprintf("cannot rename inherited column %q", oldName)}
 		}
-		if _, dup := t.rel.colByName[newName]; dup {
-			return errColumnAlreadyExists(newName, t.rel.Name)
+		if err := checkColumnNameCollision(t.rel, newName); err != nil {
+			return err
 		}
 	}
 	for _, t := range targets {
@@ -3882,8 +3950,8 @@ func (c *Catalog) atRenameColumn(rel *Relation, oldName, newName string) error {
 		return columnNotFound(rel, oldName, refuseRenameSystemColumn)
 	}
 	// pg: src/backend/commands/tablecmds.c — renameatt_internal → check_for_column_name_collision
-	if _, dup := rel.colByName[newName]; dup {
-		return errColumnAlreadyExists(newName, rel.Name)
+	if err := checkColumnNameCollision(rel, newName); err != nil {
+		return err
 	}
 
 	rel.Columns[idx].Name = newName
@@ -3912,6 +3980,38 @@ func (c *Catalog) atSetNotNull(rel *Relation, colName string) error {
 	}
 	rel.Columns[idx].NotNull = true
 	c.ensureNotNullConstraint(rel.Schema, rel, rel.Columns[idx], "")
+	return nil
+}
+
+// checkStatisticsTarget refuses a statistics target below -1, which stands
+// for the default.
+//
+// pg: src/backend/commands/tablecmds.c:9542 (REL_18_7) — ATExecSetStatistics
+func checkStatisticsTarget(def nodes.Node) error {
+	var target int64
+	switch v := def.(type) {
+	case *nodes.A_Const:
+		if i, ok := v.Val.(*nodes.Integer); ok {
+			target = i.Ival
+		}
+	case *nodes.Integer:
+		target = v.Ival
+	}
+	if target < -1 {
+		return &Error{Code: CodeInvalidParameterValue, Message: fmt.Sprintf("statistics target %d is too low", target)}
+	}
+	return nil
+}
+
+// checkTablespaceOnce refuses a second SET TABLESPACE in one statement,
+// even one naming the same tablespace.
+//
+// pg: src/backend/commands/tablecmds.c:17356 (REL_18_7) — ATPrepSetTableSpace
+func checkTablespaceOnce(sets *bool) error {
+	if *sets {
+		return &Error{Code: CodeSyntaxError, Message: "cannot have multiple SET TABLESPACE subcommands"}
+	}
+	*sets = true
 	return nil
 }
 
@@ -4416,7 +4516,7 @@ func (c *Catalog) clearColumnDefaultDeps(rel *Relation, col *Column) {
 // for atAlterColumnType to report, as PostgreSQL looks both up first.
 //
 // pg: src/backend/commands/tablecmds.c — ATPrepAlterColumnType
-func (c *Catalog) prepAlterColumnUsing(rel *Relation, relName string, atc *nodes.AlterTableCmd) (AnalyzedExpr, error) {
+func (c *Catalog) prepAlterColumnUsing(rel, named *Relation, atc *nodes.AlterTableCmd) (AnalyzedExpr, error) {
 	cd, ok := atc.Def.(*nodes.ColumnDef)
 	if !ok || cd.RawDefault == nil {
 		return nil, nil
@@ -4433,9 +4533,24 @@ func (c *Catalog) prepAlterColumnUsing(rel *Relation, relName string, atc *nodes
 			Message: "cannot specify USING when altering type of generated column"}
 	}
 	if rel.RelKind != 'r' && rel.RelKind != 'p' {
-		return nil, errWrongObjectType(relName, "a table")
+		return nil, errWrongObjectType(rel.Name, "a table")
 	}
-	return c.analyzeAlterColumnTransform(cd.RawDefault, rel)
+	return c.analyzeAlterColumnTransform(cd.RawDefault, rel, named)
+}
+
+// readsWholeRow reports whether expr reads the row of the table it is
+// analyzed against, which a USING expression cannot map to a child's.
+//
+// pg: src/backend/rewrite/rewriteManip.c — map_variable_attnos (found_whole_row)
+func readsWholeRow(expr AnalyzedExpr) bool {
+	found := false
+	WalkAnalyzedExpr(expr, func(e AnalyzedExpr) bool {
+		if v, ok := e.(*VarExpr); ok && v.AttNum == 0 && v.LevelsUp == 0 {
+			found = true
+		}
+		return !found
+	})
+	return found
 }
 
 // addsPrimaryKey reports whether one of pending adds a primary key, whose
@@ -4445,6 +4560,14 @@ func addsPrimaryKey(pending []pendingATCmd) bool {
 	return slices.ContainsFunc(pending, func(p pendingATCmd) bool {
 		con, ok := p.cmd.Def.(*nodes.Constraint)
 		return ok && nodes.AlterTableType(p.cmd.Subtype) == nodes.AT_AddConstraint && con.Contype == nodes.CONSTR_PRIMARY
+	})
+}
+
+// addsCheck reports whether one of pending adds a CHECK constraint.
+func addsCheck(pending []pendingATCmd) bool {
+	return slices.ContainsFunc(pending, func(p pendingATCmd) bool {
+		con, ok := p.cmd.Def.(*nodes.Constraint)
+		return ok && nodes.AlterTableType(p.cmd.Subtype) == nodes.AT_AddConstraint && con.Contype == nodes.CONSTR_CHECK
 	})
 }
 
@@ -5200,20 +5323,42 @@ func (c *Catalog) atEnableDisableUserTriggers(rel *Relation, mode byte) error {
 	return nil
 }
 
-// atValidateConstraint marks a constraint as validated.
+// atValidateConstraint marks a foreign key or CHECK constraint validated. A
+// CHECK is validated on every descendant first, which ONLY refuses.
+// (validateNotNullConstraint validates a not-null constraint.)
 //
-// pg: src/backend/commands/tablecmds.c — ATExecValidateConstraint
-func (c *Catalog) atValidateConstraint(rel *Relation, conName string) error {
-	for _, con := range c.consByRel[rel.OID] {
-		if con.Name == conName {
-			if con.NotEnforced {
-				return &Error{Code: CodeObjectNotInPrerequisiteState, Message: "cannot validate NOT ENFORCED constraint"}
+// pg: src/backend/commands/tablecmds.c — ATExecValidateConstraint, QueueCheckConstraintValidation
+func (c *Catalog) atValidateConstraint(rel *Relation, conName string, recurse, recursing bool) error {
+	con := c.constraintNamed(rel, conName)
+	if con == nil {
+		return errUndefinedObject("constraint", conName)
+	}
+	if con.Type != ConstraintFK && con.Type != ConstraintCheck {
+		if c.release.notNullConstraints {
+			return &Error{Code: CodeWrongObjectType,
+				Message: fmt.Sprintf("cannot validate constraint %q of relation %q", conName, rel.Name)}
+		}
+		return &Error{Code: CodeWrongObjectType,
+			Message: fmt.Sprintf("constraint %q of relation %q is not a foreign key or check constraint", conName, rel.Name)}
+	}
+	if con.NotEnforced {
+		return &Error{Code: CodeObjectNotInPrerequisiteState, Message: "cannot validate NOT ENFORCED constraint"}
+	}
+	if con.Validated {
+		return nil
+	}
+	if con.Type == ConstraintCheck && !recursing && !con.ConNoInherit {
+		for _, inh := range c.findAllInheritors(rel) {
+			if !recurse {
+				return &Error{Code: CodeInvalidTableDefinition, Message: "constraint must be validated on child tables too"}
 			}
-			con.Validated = true
-			return nil
+			if err := c.atValidateConstraint(inh.rel, conName, false, true); err != nil {
+				return err
+			}
 		}
 	}
-	return errUndefinedObject("constraint", conName)
+	con.Validated = true
+	return nil
 }
 
 // atExecAttachPartition attaches a partition to a partitioned table.
@@ -6357,6 +6502,11 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 	// and a parent that already has this child makes a cycle.
 	if parent.OID == rel.OID || c.isAncestor(parent.OID, rel.OID) {
 		return &Error{Code: CodeDuplicateTable, Message: "circular inheritance not allowed"}
+	}
+	// pg: src/backend/commands/tablecmds.c:18069 (REL_18_7) — ATExecAddInherit
+	if trig := c.triggerIncompatibleWithInheritance(rel); trig != nil {
+		return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf(
+			"trigger %q prevents table %q from becoming an inheritance child\nDetail: ROW triggers with transition tables are not supported in inheritance hierarchies.", trig.Name, rel.Name)}
 	}
 	// pg: src/backend/commands/tablecmds.c — CreateInheritance
 	if slices.Contains(rel.InhParents, parent.OID) {

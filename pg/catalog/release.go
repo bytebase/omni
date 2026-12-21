@@ -319,9 +319,10 @@ type release struct {
 	// partitionedIdentity (17): a partitioned table's identity column is
 	// its partitions' too. ADD, SET and DROP IDENTITY reach every
 	// partition, and refuse ONLY on a partitioned table and a partition on
-	// its own (42P16). Before, each table's identity is its own.
+	// its own (42P16), and PARTITION OF copies it. Before, each table's
+	// identity is its own.
 	//
-	// pg: src/backend/commands/tablecmds.c — ATExecAddIdentity, ATExecSetIdentity, ATExecDropIdentity
+	// pg: src/backend/commands/tablecmds.c — ATExecAddIdentity, ATExecSetIdentity, ATExecDropIdentity, MergeAttributes
 	partitionedIdentity bool
 
 	// persistenceChangedOnce (13): ALTER TABLE refuses a second SET LOGGED
@@ -330,6 +331,30 @@ type release struct {
 	//
 	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_SetLogged, AT_SetUnLogged)
 	persistenceChangedOnce bool
+
+	// statementTransitionTablesInherit (13): a table whose statement
+	// trigger has transition tables may become an inheritance child or a
+	// partition. Before, any trigger with transition tables prevents it
+	// (0A000), as a row trigger's still does.
+	//
+	// pg: src/backend/commands/trigger.c — FindTriggerIncompatibleWithInheritance
+	statementTransitionTablesInherit bool
+
+	// primaryKeyRefusesNullsNotDistinct (16): ADD PRIMARY KEY USING INDEX
+	// refuses a NULLS NOT DISTINCT index (42P16). Before, 15 takes one.
+	//
+	// pg: src/backend/catalog/index.c — index_check_primary_key
+	primaryKeyRefusesNullsNotDistinct bool
+
+	// childUsingReread (13): ALTER COLUMN TYPE reads its USING expression
+	// again for each child table it reaches, against the child under the
+	// child's name, as ATParseTransformCmd transforms the subcommand for
+	// each table. Before, the expression read against the table ALTER names
+	// is mapped to the child's columns, so that table's name still reads it.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_AlterColumnType), ATParseTransformCmd
+	// pg: src/backend/tcop/utility.c — ProcessUtilitySlow (12: transformAlterTableStmt)
+	childUsingReread bool
 
 	// partitionedDropOnlyRefused (12): ALTER TABLE ONLY on a partitioned
 	// table that has partitions refuses DROP NOT NULL and the drop of a
@@ -469,50 +494,53 @@ type release struct {
 // newRelease returns what release v does.
 func newRelease(v Version) release {
 	r := release{
-		notNullConstraints:               v >= PG18,
-		domainNotNullOnce:                v >= PG18,
-		partitionCmdsCheckRelKind:        v >= PG18,
-		alterConstraintClauses:           v >= PG18,
-		notEnforcedConstraints:           v >= PG18,
-		notValidPartitionedForeignKeys:   v >= PG18,
-		partitionForeignKeyNumberedNames: v >= PG18,
-		returningOldNew:                  v >= PG18,
-		publishGeneratedColumns:          v >= PG18,
-		publicationSetChecksColumnLists:  v >= PG18,
-		publishPartitionedTables:         v >= PG13,
-		addColumnTransformedAtRun:        v >= PG13,
-		polymorphicFamilies:              v >= PG13,
-		internalCallsRefused:             v >= PG14,
-		aggregateArgLimit:                v >= PG14,
-		mergeAction:                      v >= PG17,
-		addColumnRefusesSetof:            v >= PG17,
-		arrayNameSuffixes:                v >= PG16,
-		matviewCreatedRestricted:         v < PG17,
-		unloggedSequences:                v >= PG15,
-		partitionBoundCollationChecked:   v < PG14,
-		partitionCmdTransformedFirst:     v < PG13,
-		indexColumnOptions:               v < PG13,
-		alterForeignTableByRelKind:       v >= PG13,
-		rowTypeUsesWidened:               v >= PG14,
-		partitionedIdentity:              v >= PG17,
-		usingIndexChecksCollation:        v >= PG13,
-		rewriteChecksRowTypeUses:         v < PG14,
-		arrayDimensionsLimited:           v >= PG16,
-		persistenceChangedOnce:           v >= PG13,
-		partitionedDropOnlyRefused:       v < PG18,
-		partitionedAccessMethod:          v >= PG17,
-		attachRefusesIdentity:            v >= PG17,
-		childGeneratedIffParent:          v >= PG16,
-		postfixOperators:                 v < PG14,
-		operatorLinkChecks:               v >= PG14,
-		alterOperatorLinks:               v >= PG17,
-		lookupFuncNameSkipsProcedures:    v >= PG14,
-		partitionGenerationExpressions:   v >= PG16,
-		partitionedExclusion:             v >= PG17,
-		unloggedPartitionedRefused:       v >= PG18,
-		foreignTableLike:                 v >= PG18,
-		partitionedRelOptionsRefused:     v >= PG16,
-		systemRelations:                  systemRelations17,
+		notNullConstraints:                v >= PG18,
+		domainNotNullOnce:                 v >= PG18,
+		partitionCmdsCheckRelKind:         v >= PG18,
+		alterConstraintClauses:            v >= PG18,
+		notEnforcedConstraints:            v >= PG18,
+		notValidPartitionedForeignKeys:    v >= PG18,
+		partitionForeignKeyNumberedNames:  v >= PG18,
+		returningOldNew:                   v >= PG18,
+		publishGeneratedColumns:           v >= PG18,
+		publicationSetChecksColumnLists:   v >= PG18,
+		publishPartitionedTables:          v >= PG13,
+		addColumnTransformedAtRun:         v >= PG13,
+		polymorphicFamilies:               v >= PG13,
+		internalCallsRefused:              v >= PG14,
+		aggregateArgLimit:                 v >= PG14,
+		mergeAction:                       v >= PG17,
+		addColumnRefusesSetof:             v >= PG17,
+		arrayNameSuffixes:                 v >= PG16,
+		matviewCreatedRestricted:          v < PG17,
+		unloggedSequences:                 v >= PG15,
+		partitionBoundCollationChecked:    v < PG14,
+		partitionCmdTransformedFirst:      v < PG13,
+		indexColumnOptions:                v < PG13,
+		alterForeignTableByRelKind:        v >= PG13,
+		rowTypeUsesWidened:                v >= PG14,
+		partitionedIdentity:               v >= PG17,
+		usingIndexChecksCollation:         v >= PG13,
+		rewriteChecksRowTypeUses:          v < PG14,
+		arrayDimensionsLimited:            v >= PG16,
+		persistenceChangedOnce:            v >= PG13,
+		partitionedDropOnlyRefused:        v < PG18,
+		statementTransitionTablesInherit:  v >= PG13,
+		childUsingReread:                  v >= PG13,
+		primaryKeyRefusesNullsNotDistinct: v >= PG16,
+		partitionedAccessMethod:           v >= PG17,
+		attachRefusesIdentity:             v >= PG17,
+		childGeneratedIffParent:           v >= PG16,
+		postfixOperators:                  v < PG14,
+		operatorLinkChecks:                v >= PG14,
+		alterOperatorLinks:                v >= PG17,
+		lookupFuncNameSkipsProcedures:     v >= PG14,
+		partitionGenerationExpressions:    v >= PG16,
+		partitionedExclusion:              v >= PG17,
+		unloggedPartitionedRefused:        v >= PG18,
+		foreignTableLike:                  v >= PG18,
+		partitionedRelOptionsRefused:      v >= PG16,
+		systemRelations:                   systemRelations17,
 	}
 	if v < PG15 {
 		r.systemRelations = systemRelations14

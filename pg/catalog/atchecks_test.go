@@ -11,6 +11,7 @@ import (
 // ALTER DOMAIN run before they change a relation to what PostgreSQL 12.22 and
 // 18.7 answered for each script ("" is success).
 func TestAlterTableSubcommandChecks(t *testing.T) {
+	const trigger = "CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$; "
 	const fdw = "CREATE FOREIGN DATA WRAPPER w; CREATE SERVER s FOREIGN DATA WRAPPER w; "
 	cases := []struct {
 		name       string
@@ -109,6 +110,38 @@ func TestAlterTableSubcommandChecks(t *testing.T) {
 		{"drop_check_local_and_inherited_after_parent", "CREATE TABLE p (a int CONSTRAINT ck CHECK (a > 0)); CREATE TABLE c (a int CONSTRAINT ck CHECK (a > 0)) INHERITS (p); ALTER TABLE p DROP CONSTRAINT ck; ALTER TABLE c DROP CONSTRAINT ck", "", ""},
 		{"drop_check_detached_partition", "CREATE TABLE p (a int CONSTRAINT ck CHECK (a > 0)) PARTITION BY LIST (a); CREATE TABLE c PARTITION OF p FOR VALUES IN (1); ALTER TABLE p DETACH PARTITION c; ALTER TABLE c DROP CONSTRAINT ck", "", ""},
 		{"drop_check_no_inherit_after", "CREATE TABLE p (a int CONSTRAINT ck CHECK (a > 0)); CREATE TABLE c () INHERITS (p); ALTER TABLE c NO INHERIT p; ALTER TABLE c DROP CONSTRAINT ck", "", ""},
+		// pg: tablecmds.c — ATAddCheckNNConstraint; heap.c — MergeWithExistingConstraint
+		{"add_check_only_children", "CREATE TABLE p (a int); CREATE TABLE c () INHERITS (p); ALTER TABLE ONLY p ADD CONSTRAINT ck CHECK (a > 0)", "42P16", "42P16"},
+		{"add_check_only_partitioned", "CREATE TABLE p (a int) PARTITION BY LIST (a); CREATE TABLE c PARTITION OF p FOR VALUES IN (1); ALTER TABLE ONLY p ADD CONSTRAINT ck CHECK (a > 0)", "42P16", "42P16"},
+		{"add_check_only_no_inherit", "CREATE TABLE p (a int); CREATE TABLE c () INHERITS (p); ALTER TABLE ONLY p ADD CONSTRAINT ck CHECK (a > 0) NO INHERIT", "", ""},
+		{"add_check_only_existing", "CREATE TABLE p (a int CONSTRAINT ck CHECK (a > 0)); CREATE TABLE c () INHERITS (p); ALTER TABLE ONLY p ADD CONSTRAINT ck CHECK (a > 0)", "42710", "42710"},
+		// pg: tablecmds.c — MergeAttributes copies a partitioned table's identity from 17
+		{"drop_identity_partition", "CREATE TABLE p (a int GENERATED ALWAYS AS IDENTITY, k int) PARTITION BY RANGE (k); CREATE TABLE c PARTITION OF p FOR VALUES FROM (0) TO (10); ALTER TABLE c ALTER COLUMN a DROP IDENTITY", "55000", "42P16"},
+		// pg: tablecmds.c — ATExecChangeOwner
+		{"partitioned_index_owner", "CREATE ROLE r1; CREATE TABLE p (a int) PARTITION BY LIST (a); CREATE INDEX pi ON p (a); ALTER INDEX pi OWNER TO r1", "42809", "42809"},
+		// pg: tablecmds.c — check_for_column_name_collision
+		{"rename_to_system_column", "CREATE TABLE t (a int); ALTER TABLE t RENAME COLUMN a TO ctid", "42701", "42701"},
+		{"rename_view_to_system_column", "CREATE VIEW v AS SELECT 1 AS a; ALTER TABLE v RENAME COLUMN a TO ctid", "", ""},
+		// pg: tablecmds.c — ATExecSetStatistics
+		{"set_statistics_too_low", "CREATE TABLE t (a int); ALTER TABLE t ALTER COLUMN a SET STATISTICS -2", "22023", "22023"},
+		{"set_statistics_default", "CREATE TABLE t (a int); ALTER TABLE t ALTER COLUMN a SET STATISTICS -1", "", ""},
+		// pg: tablecmds.c — ATPrepSetTableSpace
+		{"set_tablespace_twice", "CREATE TABLE t (a int); ALTER TABLE t SET TABLESPACE pg_default, SET TABLESPACE pg_default", "42601", "42601"},
+		// pg: tablecmds.c — ATExecValidateConstraint, QueueCheckConstraintValidation
+		{"validate_only_parent", "CREATE TABLE p (a int); CREATE TABLE c () INHERITS (p); ALTER TABLE p ADD CONSTRAINT ck CHECK (a > 0) NOT VALID; ALTER TABLE ONLY p VALIDATE CONSTRAINT ck", "42P16", "42P16"},
+		{"validate_unique", "CREATE TABLE t (a int CONSTRAINT u UNIQUE); ALTER TABLE t VALIDATE CONSTRAINT u", "42809", "42809"},
+		// pg: tablecmds.c — ATExecAddInherit, ATExecAttachPartition; trigger.c — FindTriggerIncompatibleWithInheritance
+		{"inherit_row_transition_trigger", trigger + "CREATE TABLE p (a int); CREATE TABLE t (a int); CREATE TRIGGER tr AFTER INSERT ON t REFERENCING NEW TABLE AS nt FOR EACH ROW EXECUTE FUNCTION f(); ALTER TABLE t INHERIT p", "0A000", "0A000"},
+		{"inherit_statement_transition_trigger", trigger + "CREATE TABLE p (a int); CREATE TABLE t (a int); CREATE TRIGGER tr AFTER INSERT ON t REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION f(); ALTER TABLE t INHERIT p", "0A000", ""},
+		{"attach_statement_transition_trigger", trigger + "CREATE TABLE p (a int) PARTITION BY LIST (a); CREATE TABLE t (a int); CREATE TRIGGER tr AFTER INSERT ON t REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION f(); ALTER TABLE p ATTACH PARTITION t FOR VALUES IN (1)", "0A000", ""},
+		// pg: tablecmds.c — ATPrepAlterColumnType, ATParseTransformCmd (13+)
+		{"alter_type_whole_row", "CREATE TABLE p (a int, b text); CREATE TABLE c () INHERITS (p); ALTER TABLE p ALTER COLUMN b TYPE int USING length(p::text)", "0A000", "0A000"},
+		{"alter_type_whole_row_no_children", "CREATE TABLE p (a int, b text); ALTER TABLE p ALTER COLUMN b TYPE int USING length(p::text)", "", ""},
+		{"alter_type_parent_qualified", "CREATE TABLE p (a int, b text); CREATE TABLE c (z int) INHERITS (p); ALTER TABLE p ALTER COLUMN b TYPE int USING length(p.b)", "", "42P01"},
+		// pg: tablecmds.c — ATExecAddIndexConstraint
+		{"using_index_partitioned", "CREATE TABLE p (k int) PARTITION BY LIST (k); CREATE UNIQUE INDEX pu ON p (k); ALTER TABLE p ADD CONSTRAINT u UNIQUE USING INDEX pu", "0A000", "0A000"},
+		// pg: parse_utilcmd.c — transformTableConstraint
+		{"exclude_partitioned", "CREATE TABLE p (k int) PARTITION BY LIST (k); ALTER TABLE p ADD CONSTRAINT ex EXCLUDE (k WITH =)", "0A000", ""},
 	}
 	for _, v := range []Version{PG12, PG18} {
 		for _, tc := range cases {
@@ -127,7 +160,7 @@ func TestAlterTableSubcommandChecks(t *testing.T) {
 					continue
 				}
 				got = errorVerdict(r.Error)
-				if r.Index != strings.Count(tc.sql, ";") {
+				if r.Index != lastStatement(tc.sql) {
 					got = "setup " + got
 				}
 				break
@@ -137,6 +170,12 @@ func TestAlterTableSubcommandChecks(t *testing.T) {
 			}
 		}
 	}
+}
+
+// lastStatement is the index of the last statement of sql, a script whose
+// only semicolon inside a statement ends RETURN NULL in a function body.
+func lastStatement(sql string) int {
+	return strings.Count(sql, ";") - strings.Count(sql, "RETURN NULL;")
 }
 
 // TestAlterTypeCascadesToTypedTables checks that ALTER TYPE ... CASCADE
@@ -172,6 +211,13 @@ func TestAlterTableChecksSince15(t *testing.T) {
 		{"detach_merge_not_valid", fmt.Sprintf(detach, "RANGE (k)", "FROM (1) TO (2)", "CHECK (k IS NOT NULL AND k >= 1 AND k < 2) NOT VALID"), "42P17"},
 		{"detach_list_conflict", fmt.Sprintf(detach, "LIST (k)", "IN (5)", "CHECK (k > 0)"), "42710"},
 		{"detach_list_many_not_valid", fmt.Sprintf(detach, "LIST (k)", "IN (5, 6)", "CHECK (k IS NOT NULL AND k = ANY ('{5,6}'::int[])) NOT VALID"), "42P17"},
+		// pg: tablecmds.c — ATPrepDropExpression, ATExecDropExpression (13+)
+		{"drop_expression_only", "CREATE TABLE p (a int, g int GENERATED ALWAYS AS (a * 2) STORED); CREATE TABLE c () INHERITS (p); ALTER TABLE ONLY p ALTER COLUMN g DROP EXPRESSION", "0A000"},
+		{"drop_expression_inherited", "CREATE TABLE p (a int, g int GENERATED ALWAYS AS (a * 2) STORED); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER COLUMN g DROP EXPRESSION", "42P16"},
+		{"drop_expression_missing_if_exists", "CREATE TABLE t (a int); ALTER TABLE t ALTER COLUMN z DROP EXPRESSION IF EXISTS", "42703"},
+		{"drop_expression_system_column", "CREATE TABLE t (a int); ALTER TABLE t ALTER COLUMN ctid DROP EXPRESSION", "0A000"},
+		// pg: index.c — index_check_primary_key (16+)
+		{"primary_key_nulls_not_distinct", "CREATE TABLE t (a int NOT NULL); CREATE UNIQUE INDEX i ON t (a) NULLS NOT DISTINCT; ALTER TABLE t ADD CONSTRAINT pk PRIMARY KEY USING INDEX i", "42P16"},
 	}
 	for _, tc := range cases {
 		c := NewWithVersion(PG18)
@@ -183,7 +229,7 @@ func TestAlterTableChecksSince15(t *testing.T) {
 		for _, r := range results {
 			if r.Error != nil {
 				got = errorVerdict(r.Error)
-				if r.Index != strings.Count(tc.sql, ";") {
+				if r.Index != lastStatement(tc.sql) {
 					got = "setup " + got
 				}
 				break
@@ -243,6 +289,33 @@ func TestDetachConcurrentlyAddsConstraint(t *testing.T) {
 	for _, con := range c.ConstraintsOf(c.GetRelation("", "s").OID) {
 		if con.Type == ConstraintCheck {
 			t.Errorf("hash: CHECK constraint %s, want none", con.Name)
+		}
+	}
+}
+
+// TestAlterTableCheckEffects checks what a refused ONLY ADD CHECK leaves
+// behind (nothing) and that VALIDATE CONSTRAINT validates the children's
+// copies of a CHECK, as PostgreSQL 12.22 and 18.7 do.
+func TestAlterTableCheckEffects(t *testing.T) {
+	for _, v := range []Version{PG12, PG18} {
+		c := NewWithVersion(v)
+		if _, err := c.Exec("CREATE TABLE p (a int); CREATE TABLE c () INHERITS (p)", nil); err != nil {
+			t.Fatal(err)
+		}
+		results, err := c.Exec("ALTER TABLE ONLY p ADD CONSTRAINT ck CHECK (a > 0)", nil)
+		if err != nil || len(results) != 1 || results[0].Error == nil {
+			t.Fatalf("%d: ONLY ADD CHECK: %v %v", v, results, err)
+		}
+		if con := c.checkConstraintNamed(c.GetRelation("public", "p"), "ck"); con != nil {
+			t.Errorf("%d: refused ONLY ADD CHECK left %+v", v, con)
+		}
+		if _, err := c.Exec("ALTER TABLE p ADD CONSTRAINT ck CHECK (a > 0) NOT VALID; ALTER TABLE p VALIDATE CONSTRAINT ck", nil); err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range []string{"p", "c"} {
+			if con := c.checkConstraintNamed(c.GetRelation("public", name), "ck"); con == nil || !con.Validated {
+				t.Errorf("%d: ck of %s = %+v, want validated", v, name, con)
+			}
 		}
 	}
 }

@@ -392,6 +392,17 @@ func (c *Catalog) resolveIndexConstraintAttnums(schema *Schema, rel *Relation, d
 	if err != nil {
 		return nil, nil, err
 	}
+	if !c.installingSnapshot {
+		// pg: src/backend/commands/tablecmds.c:10366 (REL_18_7) — ATExecAddIndexConstraint
+		if rel.RelKind == 'p' {
+			return nil, nil, &Error{Code: CodeFeatureNotSupported,
+				Message: "ALTER TABLE / ADD CONSTRAINT USING INDEX is not supported on partitioned tables"}
+		}
+		// pg: src/backend/catalog/index.c:235 (REL_16_16) — index_check_primary_key
+		if def.Type == ConstraintPK && idx.NullsNotDistinct && c.release.primaryKeyRefusesNullsNotDistinct {
+			return nil, nil, &Error{Code: CodeInvalidTableDefinition, Message: "primary keys cannot use NULLS NOT DISTINCT indexes"}
+		}
+	}
 	attnums := indexConstraintAttnums(idx)
 	if len(attnums) == 0 {
 		return nil, nil, errInvalidParameterValue("constraint index must specify at least one column")

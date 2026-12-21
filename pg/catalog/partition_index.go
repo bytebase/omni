@@ -705,12 +705,22 @@ func (c *Catalog) checkAttachSource(part *Relation) error {
 // row trigger with transition tables.
 //
 // pg: src/backend/commands/tablecmds.c — ATExecAttachPartition
-// pg: src/backend/commands/trigger.c — FindTriggerIncompatibleWithInheritance
 func (c *Catalog) checkAttachTriggers(part *Relation) error {
-	for _, trig := range c.triggersByRel[part.OID] {
-		if trig.ForEachRow && (trig.OldTransitionName != "" || trig.NewTransitionName != "") {
-			return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf(
-				"trigger %q prevents table %q from becoming a partition\nDetail: ROW triggers with transition tables are not supported on partitions.", trig.Name, part.Name)}
+	if trig := c.triggerIncompatibleWithInheritance(part); trig != nil {
+		return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf(
+			"trigger %q prevents table %q from becoming a partition\nDetail: ROW triggers with transition tables are not supported on partitions.", trig.Name, part.Name)}
+	}
+	return nil
+}
+
+// triggerIncompatibleWithInheritance returns a trigger of rel with transition
+// tables, which a child table cannot have: a row trigger, or before 13 any.
+//
+// pg: src/backend/commands/trigger.c — FindTriggerIncompatibleWithInheritance
+func (c *Catalog) triggerIncompatibleWithInheritance(rel *Relation) *Trigger {
+	for _, trig := range c.triggersByRel[rel.OID] {
+		if (trig.ForEachRow || !c.release.statementTransitionTablesInherit) && (trig.OldTransitionName != "" || trig.NewTransitionName != "") {
+			return trig
 		}
 	}
 	return nil

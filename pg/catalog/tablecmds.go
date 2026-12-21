@@ -458,9 +458,9 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 						}
 						conflictDefaults[pcol.Name] = true
 					}
-					// Partitions inherit identity from parent.
+					// Partitions inherit identity from parent, from 17.
 					// pg: src/backend/commands/tablecmds.c — MergeAttributes (identity merge)
-					if isPartition && pcol.Identity != 0 {
+					if isPartition && pcol.Identity != 0 && c.release.partitionedIdentity {
 						existCD.Identity = pcol.Identity
 					}
 					existCD.InhCount++
@@ -491,9 +491,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 						CollationName:    pcol.CollationName,
 						UserCollationOID: pcol.UserCollationOID,
 					}
-					// Partitions inherit identity; regular inheritance does not.
-					// pg: src/backend/commands/tablecmds.c — MergeAttributes (identity handling)
-					if isPartition {
+					// Partitions inherit identity from 17; regular inheritance
+					// does not.
+					// pg: src/backend/commands/tablecmds.c:2727 (REL_17_12) — MergeAttributes
+					if isPartition && c.release.partitionedIdentity {
 						newCD.Identity = pcol.Identity
 					}
 					inhDefault[pcol.Name] = pcol.Default
