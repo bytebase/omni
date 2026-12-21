@@ -53,6 +53,10 @@ func TestAlterExtension(t *testing.T) {
 		// every release.
 		{name: "range_multirange", setup: ext + "CREATE TYPE r AS RANGE (subtype = int4); ALTER EXTENSION fuzzystrmatch ADD TYPE r", sql: "ALTER EXTENSION fuzzystrmatch ADD TYPE r_multirange", want: [3]string{"-", "", "55000"}},
 		{name: "range_drop_multirange", setup: ext + "CREATE TYPE r AS RANGE (subtype = int4); ALTER EXTENSION fuzzystrmatch ADD TYPE r", sql: "ALTER EXTENSION fuzzystrmatch DROP TYPE r_multirange", want: [3]string{"-", "55000", ""}},
+		{name: "array_add_twice", setup: ext + "CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION fuzzystrmatch ADD TYPE e[]", sql: "ALTER EXTENSION fuzzystrmatch ADD TYPE e[]", want: [3]string{"55000", "55000", "55000"}},
+		{name: "array_add_other", setup: ext + "CREATE EXTENSION hstore; CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION fuzzystrmatch ADD TYPE e[]", sql: "ALTER EXTENSION hstore ADD TYPE e[]", want: [3]string{"55000", "55000", "55000"}},
+		{name: "array_add_after_base", setup: ext + "CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION fuzzystrmatch ADD TYPE e", sql: "ALTER EXTENSION fuzzystrmatch ADD TYPE e[]", want: [3]string{"", "", "55000"}},
+		{name: "rowtype_add_twice", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TYPE t", sql: "ALTER EXTENSION fuzzystrmatch ADD TYPE t", want: [3]string{"55000", "55000", "55000"}},
 		{name: "enum_array_drop", setup: ext + "CREATE TYPE e AS ENUM ('a'); ALTER EXTENSION fuzzystrmatch ADD TYPE e", sql: "ALTER EXTENSION fuzzystrmatch DROP TYPE e[]", want: [3]string{"55000", "55000", ""}},
 
 		// Built-in objects may be added, and then hold the extension.
@@ -72,6 +76,14 @@ func TestAlterExtension(t *testing.T) {
 		{name: "opclass_table_am", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR CLASS int4_ops USING heap", want: [3]string{"55000", "55000", "55000"}},
 		{name: "builtin_collation", setup: ext, sql: `ALTER EXTENSION fuzzystrmatch ADD COLLATION "C"`},
 		{name: "information_schema", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD SCHEMA information_schema"},
+		{name: "pinned_type_cascaded_extension", setup: ext + "CREATE EXTENSION hstore; CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'SELECT 1'; ALTER EXTENSION hstore ADD FUNCTION f(); ALTER EXTENSION hstore ADD TYPE int4; ALTER FUNCTION f() DEPENDS ON EXTENSION fuzzystrmatch", sql: "DROP EXTENSION fuzzystrmatch CASCADE", want: [3]string{"2BP01", "2BP01", "2BP01"}},
+		{name: "drop_extension_drops_added_fdw", setup: ext + "CREATE FOREIGN DATA WRAPPER f; ALTER EXTENSION fuzzystrmatch ADD FOREIGN DATA WRAPPER f; DROP EXTENSION fuzzystrmatch", sql: "CREATE FOREIGN DATA WRAPPER f"},
+		{name: "added_fdw_server_holds", setup: ext + "CREATE FOREIGN DATA WRAPPER f; CREATE SERVER s FOREIGN DATA WRAPPER f; ALTER EXTENSION fuzzystrmatch ADD FOREIGN DATA WRAPPER f", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "2BP01"}},
+		{name: "added_fdw_cascade_drops_server", setup: ext + "CREATE FOREIGN DATA WRAPPER f; CREATE SERVER s FOREIGN DATA WRAPPER f; ALTER EXTENSION fuzzystrmatch ADD FOREIGN DATA WRAPPER f; DROP EXTENSION fuzzystrmatch CASCADE; CREATE FOREIGN DATA WRAPPER f", sql: "CREATE SERVER s FOREIGN DATA WRAPPER f"},
+		{name: "drop_extension_drops_added_server", setup: ext + "CREATE FOREIGN DATA WRAPPER f; CREATE SERVER s FOREIGN DATA WRAPPER f; ALTER EXTENSION fuzzystrmatch ADD SERVER s; DROP EXTENSION fuzzystrmatch", sql: "CREATE SERVER s FOREIGN DATA WRAPPER f"},
+		{name: "added_server_foreign_table_holds", setup: ext + "CREATE FOREIGN DATA WRAPPER f; CREATE SERVER s FOREIGN DATA WRAPPER f; CREATE FOREIGN TABLE ft (a int) SERVER s; ALTER EXTENSION fuzzystrmatch ADD SERVER s", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "2BP01"}},
+		{name: "drop_extension_drops_added_collation", setup: ext + "CREATE COLLATION coll (provider = icu, locale = 'und'); ALTER EXTENSION fuzzystrmatch ADD COLLATION coll; DROP EXTENSION fuzzystrmatch", sql: "CREATE COLLATION coll (provider = icu, locale = 'und')"},
+		{name: "added_collation_column_holds", setup: ext + "CREATE COLLATION coll (provider = icu, locale = 'und'); CREATE TABLE t (a text COLLATE coll); ALTER EXTENSION fuzzystrmatch ADD COLLATION coll", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "2BP01"}},
 		{name: "drop_extension_drops_added", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TABLE t; DROP EXTENSION fuzzystrmatch", sql: "CREATE TABLE t (a int)"},
 
 		{name: "update_missing", sql: "ALTER EXTENSION nosuch UPDATE", want: [3]string{"42704", "42704", "42704"}},
@@ -185,15 +197,17 @@ func TestAlterExtensionAddTableMetadata(t *testing.T) {
 // TestAlterExtensionSetSchemaMovesAddedMembers checks that SET SCHEMA moves
 // an object ADD made a member with everything that moves with it, as
 // PostgreSQL 13.23, 16.16 and 18.7 did: a table's row type, array type,
-// index and owned sequence, and an enum's array type.
+// index and owned sequence, an enum's array type, and a collation.
 func TestAlterExtensionSetSchemaMovesAddedMembers(t *testing.T) {
 	for _, v := range []Version{PG13, PG16, PG18} {
 		c := NewWithVersion(v)
 		execSQL(t, c, `CREATE EXTENSION fuzzystrmatch;
 			CREATE TABLE t (a serial PRIMARY KEY);
 			CREATE TYPE e AS ENUM ('x');
+			CREATE COLLATION coll (provider = icu, locale = 'und');
 			ALTER EXTENSION fuzzystrmatch ADD TABLE t;
 			ALTER EXTENSION fuzzystrmatch ADD TYPE e;
+			ALTER EXTENSION fuzzystrmatch ADD COLLATION coll;
 			CREATE SCHEMA s;
 			ALTER EXTENSION fuzzystrmatch SET SCHEMA s;`)
 		s := c.schemaByName["s"]
@@ -202,8 +216,8 @@ func TestAlterExtensionSetSchemaMovesAddedMembers(t *testing.T) {
 				t.Errorf("PG%d: type %s is not in schema s", v, name)
 			}
 		}
-		if s.Relations["t"] == nil || s.Indexes["t_pkey"] == nil || s.Sequences["t_a_seq"] == nil {
-			t.Errorf("PG%d: table t, index t_pkey and sequence t_a_seq are not all in schema s", v)
+		if s.Relations["t"] == nil || s.Indexes["t_pkey"] == nil || s.Sequences["t_a_seq"] == nil || s.Collations["coll"] == nil {
+			t.Errorf("PG%d: table t, index t_pkey, sequence t_a_seq and collation coll are not all in schema s", v)
 		}
 	}
 }

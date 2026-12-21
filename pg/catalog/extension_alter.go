@@ -134,9 +134,9 @@ func (c *Catalog) alterExtensionContents(stmt *nodes.AlterExtensionContentsStmt)
 
 	if adding {
 		// Before 17, an implicit array or a row type is a member only once
-		// ADD names it, which the catalog cannot tell from the extension
-		// script it ran.
-		if !m.dependentType || recurse {
+		// ADD names it: the catalog records a membership ADD made, and
+		// cannot tell one from the extension script it ran.
+		if !m.dependentType || recurse || c.extensionMembershipMoved[m.oids[0]] {
 			if owner, ok := c.memberExtension(m); ok {
 				return errAlreadyExtensionMember(m.desc, owner)
 			}

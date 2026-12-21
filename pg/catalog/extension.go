@@ -194,9 +194,6 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 	if len(exts) == 0 {
 		return nil
 	}
-	if err := c.checkPinnedExtensionMembers(dropExtNames); err != nil {
-		return err
-	}
 
 	autoExtOIDs := map[uint32]bool{}
 	for changed := true; changed; {
@@ -224,6 +221,10 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 				}
 			}
 		}
+	}
+
+	if err := c.checkPinnedExtensionMembers(dropExtNames); err != nil {
+		return err
 	}
 
 	inExtDrop := func(oid uint32) bool {
@@ -331,6 +332,35 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 		}
 	}
 	sort.Slice(procs, func(i, j int) bool { return procs[i].OID < procs[j].OID })
+	// Foreign-data wrappers, servers and collations, which ALTER EXTENSION
+	// ADD makes members, go with the extension too.
+	var fdws []*ForeignDataWrapper
+	for _, fdw := range c.fdws {
+		if inExtDrop(fdw.OID) {
+			fdws = append(fdws, fdw)
+		}
+	}
+	sort.Slice(fdws, func(i, j int) bool { return fdws[i].OID < fdws[j].OID })
+	var servers []*ForeignServer
+	for _, srv := range c.foreignServers {
+		if inExtDrop(srv.OID) {
+			servers = append(servers, srv)
+		}
+	}
+	sort.Slice(servers, func(i, j int) bool { return servers[i].OID < servers[j].OID })
+	type memberColl struct {
+		schema *Schema
+		coll   *UserCollation
+	}
+	var colls []memberColl
+	for _, s := range c.schemas {
+		for _, uc := range s.Collations {
+			if uc != nil && inExtDrop(uc.OID) {
+				colls = append(colls, memberColl{schema: s, coll: uc})
+			}
+		}
+	}
+	sort.Slice(colls, func(i, j int) bool { return colls[i].coll.OID < colls[j].coll.OID })
 	var types []*BuiltinType
 	typeOIDs := map[uint32]bool{}
 	seenPrimary := map[uint32]bool{}
@@ -525,6 +555,27 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 
 	if !cascade {
 		extLabel := exts[0].Name
+		for _, fdw := range fdws {
+			for _, srv := range c.foreignServers {
+				if srv.FdwName == fdw.Name && !inExtDrop(srv.OID) {
+					return errDependentObjects("extension", extLabel)
+				}
+			}
+		}
+		for _, srv := range servers {
+			for _, rel := range c.foreignTablesOfServer(srv.Name) {
+				if !inDropSet('r', rel.OID) {
+					return errDependentObjects("extension", extLabel)
+				}
+			}
+		}
+		for _, x := range colls {
+			for _, dep := range c.findNormalDependents('L', x.coll.OID) {
+				if !inDropSet(dep.ObjType, dep.ObjOID) {
+					return errDependentObjects("extension", extLabel)
+				}
+			}
+		}
 		for _, x := range rels {
 			for _, dep := range c.relationDependents(x.rel.OID, 0) {
 				if dep.Normal && !inDropSet(dep.ObjType, dep.ObjOID) {
@@ -809,6 +860,34 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 			c.dropDependents('g', trig.OID)
 		}
 		c.removeTrigger(trig)
+	}
+	for _, srv := range servers {
+		if c.foreignServers[srv.Name] == srv {
+			if err := c.dropForeignServer(srv, cascade); err != nil {
+				return err
+			}
+		}
+	}
+	for _, fdw := range fdws {
+		if c.fdws[fdw.Name] == fdw {
+			if err := c.dropFdw(fdw, cascade); err != nil {
+				return err
+			}
+		}
+	}
+	for _, x := range colls {
+		if x.schema.Collations[x.coll.Name] != x.coll {
+			continue
+		}
+		if cascade {
+			if err := c.cascadeDropCollation(x.schema, x.coll.Name, x.coll.OID); err != nil {
+				return err
+			}
+		} else {
+			delete(x.schema.Collations, x.coll.Name)
+			c.removeDepsOn('L', x.coll.OID)
+		}
+		c.removeComments('L', x.coll.OID)
 	}
 	for _, ext := range exts {
 		c.removeExtensionMetadata(ext)
@@ -1126,6 +1205,13 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 				}
 			}
 		}
+		if oldSchema != nil {
+			if uc := oldSchema.Collations[collationNameByOID(oldSchema, oid)]; uc != nil && uc.OID == oid {
+				if newSchema.Collations[uc.Name] != nil {
+					return errDuplicateObject("collation", uc.Name)
+				}
+			}
+		}
 		if op := c.operByOID[oid]; op != nil && c.operatorSchemas[oid] == oldOID {
 			for _, other := range c.operByKey[operKey{name: op.Name, left: op.Left, right: op.Right}] {
 				otherNS := uint32(PGCatalogNamespace)
@@ -1179,12 +1265,33 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 		if fam := c.opFamilies[oid]; fam != nil && fam.Schema == oldOID {
 			fam.Schema = newSchema.OID
 		}
+		if oldSchema != nil {
+			if uc := oldSchema.Collations[collationNameByOID(oldSchema, oid)]; uc != nil && uc.OID == oid {
+				if newSchema.Collations == nil {
+					newSchema.Collations = make(map[string]*UserCollation)
+				}
+				delete(oldSchema.Collations, uc.Name)
+				newSchema.Collations[uc.Name] = uc
+				c.syncRenamedUserCollationRefs(uc.OID, newSchema.Name, uc.Name)
+			}
+		}
 		if evt := c.eventTriggers[oid]; evt != nil {
 			_ = evt
 		}
 	}
 	ext.SchemaOID = newSchema.OID
 	return nil
+}
+
+// collationNameByOID returns the name of the collation oid in s, "" when s
+// holds none.
+func collationNameByOID(s *Schema, oid uint32) string {
+	for name, uc := range s.Collations {
+		if uc != nil && uc.OID == oid {
+			return name
+		}
+	}
+	return ""
 }
 
 // ExecAlterObjectDependsStmt handles ALTER ... [NO] DEPENDS ON EXTENSION.
