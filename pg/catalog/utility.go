@@ -13,6 +13,23 @@ import (
 //
 // pg: src/backend/tcop/utility.c — standard_ProcessUtility
 func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
+	if c.inStatement {
+		return c.processUtility(stmt)
+	}
+	// A statement PostgreSQL refuses changes nothing, being rolled back. The
+	// catalog checks what it can before changing anything; the array types a
+	// statement moves out of a new type's way before a later check refuses
+	// it are renamed back here.
+	c.inStatement = true
+	defer func() { c.inStatement, c.typeRenames = false, nil }()
+	err := c.processUtility(stmt)
+	if err != nil {
+		c.undoTypeRenames()
+	}
+	return err
+}
+
+func (c *Catalog) processUtility(stmt nodes.Node) error {
 	if c.release.refuseSyntax != nil && !c.installingSnapshot {
 		if err := c.release.refuseSyntax(stmt); err != nil {
 			return err

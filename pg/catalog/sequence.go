@@ -237,8 +237,11 @@ func (c *Catalog) defineSequenceWithOwner(stmt *nodes.CreateSeqStmt, ownerName s
 		}
 		return errDuplicateTable(seqName)
 	}
-	if c.typeByName[typeKey{ns: schema.OID, name: seqName}] != nil {
-		return errDuplicateObject("type", seqName)
+	// An array type its element made moves out of the way of the name, and
+	// a shell is left, as a sequence has no row type to fill it.
+	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (moveArrayTypeName)
+	if _, err := c.claimTypeName(schema.OID, seqName); err != nil {
+		return err
 	}
 
 	// Resolve type.

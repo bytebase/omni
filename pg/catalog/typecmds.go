@@ -28,43 +28,6 @@ type EnumType struct {
 	labelMap map[string]*EnumValue
 }
 
-// canMoveArrayTypeName checks whether arrayName in schema is free or held by a
-// movable auto-generated array type, without mutating catalog state.
-func (c *Catalog) canMoveArrayTypeName(schema *Schema, arrayName string) error {
-	existing := c.typeByName[typeKey{ns: schema.OID, name: arrayName}]
-	if existing == nil {
-		return nil
-	}
-	if existing.Category != 'A' || existing.Elem == 0 {
-		return errDuplicateObject("type", arrayName)
-	}
-	return nil
-}
-
-// moveArrayTypeName renames an existing auto-generated array type to avoid collision.
-//
-// pg: src/backend/catalog/pg_type.c — moveArrayTypeName
-func (c *Catalog) moveArrayTypeName(schema *Schema, arrayName string) error {
-	existing := c.typeByName[typeKey{ns: schema.OID, name: arrayName}]
-	if existing == nil {
-		return nil
-	}
-	// Only rename if it's an auto-generated array type.
-	if existing.Category != 'A' || existing.Elem == 0 {
-		return errDuplicateObject("type", arrayName)
-	}
-	// Find a suffix that doesn't conflict.
-	for i := 1; ; i++ {
-		newName := fmt.Sprintf("%s_%d", arrayName, i)
-		if c.typeByName[typeKey{ns: schema.OID, name: newName}] == nil {
-			delete(c.typeByName, typeKey{ns: schema.OID, name: arrayName})
-			existing.TypeName = newName
-			c.typeByName[typeKey{ns: schema.OID, name: newName}] = existing
-			return nil
-		}
-	}
-}
-
 // DefineEnum creates a new enum type from a parsed CREATE TYPE ... AS ENUM statement.
 //
 // pg: src/backend/commands/typecmds.c — DefineEnum
@@ -77,9 +40,10 @@ func (c *Catalog) DefineEnum(stmt *nodes.CreateEnumStmt) error {
 		return err
 	}
 
-	// Check name conflicts with existing types.
-	if c.typeByName[typeKey{ns: schema.OID, name: name}] != nil {
-		return errDuplicateObject("type", name)
+	// pg: src/backend/commands/typecmds.c — DefineEnum (moveArrayTypeName)
+	shell, err := c.claimTypeName(schema.OID, name)
+	if err != nil {
+		return err
 	}
 
 	// Check for duplicate labels.
@@ -96,7 +60,16 @@ func (c *Catalog) DefineEnum(stmt *nodes.CreateEnumStmt) error {
 	}
 
 	// Allocate OIDs.
-	typeOID := c.oidGen.Next()
+	typeOID, err := c.fillShell(shell)
+	if err != nil {
+		return err
+	}
+	// The array is named before the type is registered, so that a refusal
+	// leaves no part of the type behind.
+	arrayTypeName, err := c.newArrayTypeName(name, schema.OID, createdTypeName(name, shell)...)
+	if err != nil {
+		return err
+	}
 	arrayOID := c.oidGen.Next()
 
 	// Create enum values.
@@ -133,13 +106,6 @@ func (c *Catalog) DefineEnum(stmt *nodes.CreateEnumStmt) error {
 	}
 	c.typeByOID[typeOID] = enumType
 	c.typeByName[typeKey{ns: schema.OID, name: name}] = enumType
-
-	// Move existing auto-generated array type if it collides.
-	// pg: src/backend/catalog/pg_type.c — moveArrayTypeName
-	arrayTypeName := fmt.Sprintf("_%s", name)
-	if err := c.moveArrayTypeName(schema, arrayTypeName); err != nil {
-		return err
-	}
 
 	// Register array type.
 	arrayType := &BuiltinType{
@@ -375,10 +341,11 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		return err
 	}
 
-	// Check name conflicts before resolving base type or validating constraints.
-	// pg: src/backend/commands/typecmds.c — DefineDomain
-	if c.typeByName[typeKey{ns: schema.OID, name: name}] != nil {
-		return errDuplicateObject("type", name)
+	// Claim the name before resolving base type or validating constraints.
+	// pg: src/backend/commands/typecmds.c — DefineDomain (moveArrayTypeName)
+	shell, err := c.claimTypeName(schema.OID, name)
+	if err != nil {
+		return err
 	}
 
 	// Resolve base type, with its modifiers encoded as the type's typmodin
@@ -515,7 +482,16 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 	}
 
 	// Allocate OIDs.
-	typeOID := c.oidGen.Next()
+	typeOID, err := c.fillShell(shell)
+	if err != nil {
+		return err
+	}
+	// The array is named before the type is registered, so that a refusal
+	// leaves no part of the type behind.
+	arrayTypeName, err := c.newArrayTypeName(name, schema.OID, createdTypeName(name, shell)...)
+	if err != nil {
+		return err
+	}
 	arrayOID := c.oidGen.Next()
 	if domUserCollOID != 0 {
 		c.recordDependency('t', typeOID, 0, 'L', domUserCollOID, 0, DepNormal)
@@ -558,13 +534,6 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 
 	c.typeByOID[typeOID] = domType
 	c.typeByName[typeKey{ns: schema.OID, name: name}] = domType
-
-	// Move existing auto-generated array type if it collides.
-	// pg: src/backend/catalog/pg_type.c — moveArrayTypeName
-	arrayTypeName := fmt.Sprintf("_%s", name)
-	if err := c.moveArrayTypeName(schema, arrayTypeName); err != nil {
-		return err
-	}
 
 	// Register array type.
 	arrayType := &BuiltinType{
@@ -810,8 +779,9 @@ func (c *Catalog) DefineCompositeType(stmt *nodes.CompositeTypeStmt) error {
 	if err != nil {
 		return err
 	}
-	if c.typeByName[typeKey{ns: schema.OID, name: rv.Relname}] != nil {
-		return errDuplicateObject("type", rv.Relname)
+	// DefineRelation claims the name again and fills a shell of it.
+	if _, err := c.claimTypeName(schema.OID, rv.Relname); err != nil {
+		return err
 	}
 
 	// Check duplicate attribute names before resolving attribute types, matching
@@ -872,10 +842,19 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		return err
 	}
 
-	// Check name conflicts with existing defined types; allow filling an undefined shell type.
+	// A defined type of the name must be an array type its element made,
+	// which moves out of the way; a shell is filled.
+	// pg: src/backend/commands/typecmds.c — DefineRange (moveArrayTypeName)
 	existing := c.typeByName[typeKey{ns: schema.OID, name: name}]
 	if existing != nil && existing.IsDefined {
-		return errDuplicateObject("type", name)
+		moved, err := c.moveArrayTypeName(existing, name, schema.OID)
+		if err != nil {
+			return err
+		}
+		if !moved {
+			return errDuplicateObject("type", name)
+		}
+		existing = nil
 	}
 	if existing != nil {
 		if shellOwner := c.typeOwners[existing.OID]; shellOwner != "" && shellOwner != c.currentOwner() {
@@ -1076,20 +1055,84 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		multirangeName = mrName
 		explicitMultirangeName = mrName
 	}
-	arrayTypeName := fmt.Sprintf("_%s", name)
-	if err := c.canMoveArrayTypeName(schema, arrayTypeName); err != nil {
+	// PostgreSQL creates the range, the multirange, the range's array and
+	// the multirange's array in turn, and its lookups do not find a type
+	// the statement created until moveArrayTypeName makes the statement's
+	// changes visible: a name one of them took may be picked again for the
+	// next, which pg_type's unique index refuses. A shell the range fills
+	// keeps its name visible, and TypeCreate refuses to fill a shell with
+	// the multirange or an array, whose OIDs are assigned already. The names
+	// are settled here, before anything is registered, so a refusal leaves
+	// no part of the range behind.
+	// pg: src/backend/commands/typecmds.c — DefineRange
+	// pg: src/backend/catalog/pg_type.c — TypeCreate, makeMultirangeTypeName
+	sameSchema := mrSchemaObj.OID == schema.OID
+	unseen := createdTypeName(name, existing)
+	var seen []string
+	old := c.typeByName[typeKey{ns: mrSchemaObj.OID, name: multirangeName}]
+	switch {
+	case explicitMultirangeName == "":
+		// A generated name is never the range's own.
+		if old != nil {
+			return errDuplicateObject("type", multirangeName)
+		}
+	case sameSchema && multirangeName == name:
+		if existing != nil {
+			return errShellOID()
+		}
+		return errTypeNameIndex()
+	case old != nil && old.IsDefined:
+		var mrUnseen []string
+		if sameSchema {
+			mrUnseen = unseen
+		}
+		moved, err := c.moveArrayTypeName(old, multirangeName, mrSchemaObj.OID, mrUnseen...)
+		if err != nil {
+			return err
+		}
+		if !moved {
+			return errDuplicateObject("type", multirangeName)
+		}
+		seen, unseen = unseen, nil
+	case old != nil:
+		if err := c.checkShellOwner(old); err != nil {
+			return err
+		}
+		return errShellOID()
+	}
+	if sameSchema {
+		unseen = append(unseen, multirangeName)
+	}
+	arrayTypeName, err := c.makeArrayTypeName(name, schema.OID, unseen, seen)
+	if err != nil {
 		return err
 	}
-	if schema.OID == mrSchemaObj.OID && multirangeName == name {
-		return errDuplicateObject("type", multirangeName)
+	if slices.Contains(unseen, arrayTypeName) {
+		return errTypeNameIndex()
 	}
-	if err := c.canMoveArrayTypeName(mrSchemaObj, multirangeName); err != nil {
-		return errDuplicateObject("type", multirangeName)
-	}
-	multirangeArrayName := fmt.Sprintf("_%s", multirangeName)
-	if err := c.canMoveArrayTypeName(mrSchemaObj, multirangeArrayName); err != nil {
+	unseen = append(unseen, arrayTypeName)
+	// The multirange's array is named where the range is and put where the
+	// multirange is.
+	multirangeArrayName, err := c.makeArrayTypeName(multirangeName, schema.OID, unseen, seen)
+	if err != nil {
 		return err
 	}
+	if !sameSchema {
+		unseen = []string{multirangeName}
+		if old := c.typeByName[typeKey{ns: mrSchemaObj.OID, name: multirangeArrayName}]; old != nil {
+			if old.IsDefined {
+				return errDuplicateObject("type", multirangeArrayName)
+			}
+			if err := c.checkShellOwner(old); err != nil {
+				return err
+			}
+			return errShellOID()
+		}
+	}
+	if slices.Contains(unseen, multirangeArrayName) {
+		return errTypeNameIndex()
+	}
+
 	arrayOID := c.oidGen.Next()
 	if rangeUserCollOID != 0 {
 		c.recordDependency('t', typeOID, 0, 'L', rangeUserCollOID, 0, DepNormal)
@@ -1129,43 +1172,10 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		c.typeByName[typeKey{ns: schema.OID, name: name}] = rangeType
 	}
 
-	// Move existing auto-generated array type if it collides.
-	// pg: src/backend/catalog/pg_type.c — moveArrayTypeName
-	if err := c.moveArrayTypeName(schema, arrayTypeName); err != nil {
-		return err
-	}
-
-	// Register array type.
-	arrayType := &BuiltinType{
-		OID:       arrayOID,
-		TypeName:  arrayTypeName,
-		Namespace: schema.OID,
-		Len:       -1,
-		ByVal:     false,
-		Type:      'b',
-		Category:  'A',
-		IsDefined: true,
-		Delim:     ',',
-		Elem:      typeOID,
-		Align:     align,
-		Storage:   'x',
-		TypeMod:   -1,
-	}
-	c.typeByOID[arrayOID] = arrayType
-	c.typeByName[typeKey{ns: schema.OID, name: arrayType.TypeName}] = arrayType
-
 	// Auto-create multirange type and its array type (PG14+).
 	// pg: src/backend/commands/typecmds.c — DefineRange (multirange auto-creation)
 	multirangeOID := c.oidGen.Next()
 	multirangeArrayOID := c.oidGen.Next()
-	if err := c.moveArrayTypeName(mrSchemaObj, multirangeName); err != nil {
-		return errDuplicateObject("type", multirangeName)
-	}
-
-	// Move conflicting array type name for multirange.
-	if err := c.moveArrayTypeName(mrSchemaObj, multirangeArrayName); err != nil {
-		return err
-	}
 
 	multirangeType := &BuiltinType{
 		OID:       multirangeOID,
@@ -1185,6 +1195,25 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 	c.typeByOID[multirangeOID] = multirangeType
 	c.typeByName[typeKey{ns: mrSchemaObj.OID, name: multirangeName}] = multirangeType
 	c.recordTypeOwner(multirangeOID)
+
+	// Register array type.
+	arrayType := &BuiltinType{
+		OID:       arrayOID,
+		TypeName:  arrayTypeName,
+		Namespace: schema.OID,
+		Len:       -1,
+		ByVal:     false,
+		Type:      'b',
+		Category:  'A',
+		IsDefined: true,
+		Delim:     ',',
+		Elem:      typeOID,
+		Align:     align,
+		Storage:   'x',
+		TypeMod:   -1,
+	}
+	c.typeByOID[arrayOID] = arrayType
+	c.typeByName[typeKey{ns: schema.OID, name: arrayType.TypeName}] = arrayType
 
 	multirangeArrayType := &BuiltinType{
 		OID:       multirangeArrayOID,
@@ -1329,11 +1358,14 @@ func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
 	existing := c.typeByName[typeKey{ns: schema.OID, name: name}]
 	if existing != nil && existing.IsDefined {
 		// If it's a defined auto-generated array type, rename it out of the way.
-		if err := c.moveArrayTypeName(schema, name); err != nil {
+		moved, err := c.moveArrayTypeName(existing, name, schema.OID)
+		if err != nil {
+			return err
+		}
+		if !moved {
 			return errDuplicateObject("type", name)
 		}
-		// Re-check after move.
-		existing = c.typeByName[typeKey{ns: schema.OID, name: name}]
+		existing = nil
 	}
 
 	// If parameterless CREATE TYPE, make a shell type.
@@ -1580,8 +1612,9 @@ func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
 		}
 	}
 
-	arrayTypeName := fmt.Sprintf("_%s", name)
-	if err := c.moveArrayTypeName(schema, arrayTypeName); err != nil {
+	// The type fills a shell, whose name PostgreSQL's lookups still find.
+	arrayTypeName, err := c.newArrayTypeName(name, schema.OID)
+	if err != nil {
 		return err
 	}
 
