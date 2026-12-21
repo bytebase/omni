@@ -404,7 +404,9 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mu
 	up := c.userProcs[fn]
 	if up == nil {
 		if i, ok := builtinTextCasts[fn]; ok && i < len(args) && !slices.ContainsFunc(args, isNamedArg) {
-			return c.typeIOMutable(args[i].exprType(), false) || slices.ContainsFunc(args, m.mutable1), true
+			// The cast of an argument that folds to NULL folds to NULL
+			// before its type's output function is called.
+			return !m.foldsToNull(args[i]) && c.typeIOMutable(args[i].exprType(), false) || slices.ContainsFunc(args, m.mutable1), true
 		}
 		return false, false
 	}
