@@ -940,7 +940,7 @@ func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
 			}
 		case *NullIfExprQ:
 			got = m.c.release.foldsNullIf && len(v.Args) == 2 &&
-				(m.foldsToNull(v.Args[0]) || m.builtinImmutable(v.OpOID) && sameConst(v.Args[0], v.Args[1]))
+				(m.foldsToNull(v.Args[0]) || m.builtinImmutable(v.OpOID) && sameConst(m.actual(v.Args[0]), m.actual(v.Args[1])))
 		}
 	}
 	m.null[e] = got
@@ -1291,13 +1291,29 @@ func (m *mutability) walkKept(e AnalyzedExpr, visit func(AnalyzedExpr) bool) boo
 			return true
 		}
 	}
-	if !visit(e) {
+	parts := AnalyzedExprChildren(e)
+	if v, ok := e.(*CaseExprQ); ok {
+		// The CASE calls only the comparisons folding keeps. One of a
+		// constant operand is simplified as any call is; one of another
+		// operand is not inlined, its = and the casts on the operand
+		// counting as declared, while the value and its casts are
+		// simplified.
+		var compared []*CaseWhenQ
+		parts, compared = m.keptCase(v)
+		foldable := v.Arg != nil && m.mayFold(v.Arg)
+		for _, w := range compared {
+			if foldable {
+				if !m.walkKept(w.eq, visit) {
+					return false
+				}
+			} else if !visit(w.eq) || !visitCasts(w.eq.Left, v.Arg, visit) || !m.walkKept(w.eq.Right, visit) {
+				return false
+			}
+		}
+	} else if !visit(e) {
 		return false
 	}
-	parts := AnalyzedExprChildren(e)
 	switch v := e.(type) {
-	case *CaseExprQ:
-		parts = m.keptCase(v)
 	case *CoalesceExprQ:
 		parts = nil
 		for _, arg := range v.Args {
@@ -1318,11 +1334,27 @@ func (m *mutability) walkKept(e AnalyzedExpr, visit func(AnalyzedExpr) bool) boo
 	return true
 }
 
-// keptCase returns the parts of a CASE that folding keeps: an arm whose
-// condition folds to FALSE or NULL is dropped, and one folding to TRUE
-// ends the CASE with its result, as mutable1 reads them.
-func (m *mutability) keptCase(v *CaseExprQ) []AnalyzedExpr {
-	var parts []AnalyzedExpr
+// visitCasts visits, until visit answers false, the nodes of the casts
+// coerced puts on operand, operand itself left out. It reports whether
+// visit never answered false.
+func visitCasts(coerced, operand AnalyzedExpr, visit func(AnalyzedExpr) bool) bool {
+	ok := true
+	WalkAnalyzedExpr(coerced, func(n AnalyzedExpr) bool {
+		if !ok || n == operand {
+			return false
+		}
+		ok = visit(n)
+		return ok
+	})
+	return ok
+}
+
+// keptCase returns the parts of a CASE that folding keeps, and the WHENs
+// of a simple CASE whose comparison it keeps, their values left to the
+// comparison: an arm whose condition folds to FALSE or NULL is dropped, and
+// one folding to TRUE ends the CASE with its result, as mutable1 reads
+// them.
+func (m *mutability) keptCase(v *CaseExprQ) (parts []AnalyzedExpr, compared []*CaseWhenQ) {
 	if v.Arg != nil {
 		parts = append(parts, v.Arg)
 	}
@@ -1338,7 +1370,7 @@ func (m *mutability) keptCase(v *CaseExprQ) []AnalyzedExpr {
 			}
 			if value, ok := m.foldedBool(w.Condition); ok {
 				if value {
-					return append(parts, w.Result)
+					return append(parts, w.Result), compared
 				}
 				continue
 			}
@@ -1348,14 +1380,21 @@ func (m *mutability) keptCase(v *CaseExprQ) []AnalyzedExpr {
 			}
 			if equal, known := constsEqual(m.actual(v.Arg), m.actual(w.Condition)); known {
 				if equal {
-					return append(parts, w.Result)
+					return append(parts, w.Result), compared
 				}
 				continue
 			}
+		case w.eq != nil && m.strictCall(m.c.operatorFunction(w.eq.OpOID)) && m.foldsToNull(w.Condition):
+			continue
+		}
+		if v.Arg != nil && w.eq != nil {
+			compared = append(compared, w)
+			parts = append(parts, w.Result)
+			continue
 		}
 		parts = append(parts, w.Condition, w.Result)
 	}
-	return append(parts, v.Default)
+	return append(parts, v.Default), compared
 }
 
 // sameConst reports whether a and b are the same constant other than NULL,
@@ -1420,8 +1459,8 @@ func isNullConst(e AnalyzedExpr) bool {
 }
 
 // foldsToValue reports whether planning folds e to a constant other than
-// NULL: one written so, or one coerced by a built-in cast, an immutable
-// strict function that answers a value for a value. A parameter of an
+// NULL: one written so, or one coerced by a built-in immutable strict cast
+// between scalar types, which answers a value for a value. A parameter of an
 // inlined body is read as the argument it stands for, and a call the
 // planner inlines as its body.
 func (m *mutability) foldsToValue(e AnalyzedExpr) bool {
@@ -1438,10 +1477,24 @@ func (m *mutability) foldsToValue(e AnalyzedExpr) bool {
 		if body, in := m.inlinedIn(v); body != nil {
 			return in.foldsToValue(body)
 		}
-		return v.CoerceFormat != 0 && v.FuncOID < FirstNormalObjectId && m.strictCall(v.FuncOID) &&
+		return v.CoerceFormat != 0 && v.FuncOID < FirstNormalObjectId && m.c.scalarCast(v) && m.strictCall(v.FuncOID) &&
 			!m.c.isProcMutable(v.FuncOID) && len(v.Args) > 0 && !slices.ContainsFunc(v.Args, func(arg AnalyzedExpr) bool { return !m.foldsToValue(arg) })
 	}
 	return false
+}
+
+// scalarCast reports whether call casts a type of the numeric, string,
+// boolean, date and time or timespan category to another: such a cast
+// answers a value for a value, where one from jsonb answers NULL for a JSON
+// null.
+//
+// pg: src/backend/utils/adt/jsonb.c — jsonb_float8 (cannotCastJsonbValue)
+func (c *Catalog) scalarCast(call *FuncCallExpr) bool {
+	scalar := func(oid uint32) bool {
+		t := c.typeByOID[oid]
+		return t != nil && strings.IndexByte("NSBDT", t.Category) >= 0
+	}
+	return len(call.Args) > 0 && scalar(call.Args[0].exprType()) && scalar(call.ResultType)
 }
 
 // foldedBool reads the boolean other than NULL that planning folds e to,

@@ -422,6 +422,10 @@ CREATE FUNCTION yes() RETURNS boolean LANGUAGE sql VOLATILE AS 'SELECT true';
 CREATE FUNCTION no() RETURNS boolean LANGUAGE sql VOLATILE AS 'SELECT false';
 CREATE FUNCTION one() RETURNS int LANGUAGE sql VOLATILE AS 'SELECT 1';
 CREATE FUNCTION same(timestamptz) RETURNS boolean VOLATILE LANGUAGE sql AS 'SELECT CASE WHEN false THEN $1 = $1 ELSE true END';
+CREATE TYPE e2 AS ENUM ('x');
+CREATE FUNCTION e2_int(e2) RETURNS int VOLATILE LANGUAGE plpgsql AS 'begin return 1; end';
+CREATE CAST (e2 AS int) WITH FUNCTION e2_int(e2) AS IMPLICIT;
+CREATE FUNCTION nf(x int) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT random() + NULLIF(x, x)';
 CREATE TABLE t (a int, b e);`
 	const refused = CodeInvalidObjectDefinition
 	tests := []struct {
@@ -438,6 +442,10 @@ CREATE TABLE t (a int, b e);`
 		{"CASE taking a column arm by an inlined TRUE", "CREATE TABLE g (a int, c float8 GENERATED ALWAYS AS (CASE WHEN yes() THEN a::float8 ELSE random() END) STORED)", ""},
 		{"CASE dropping a volatile arm by an inlined FALSE", "CREATE TABLE g (a int, c float8 GENERATED ALWAYS AS (CASE WHEN no() THEN random() ELSE a::float8 END) STORED)", ""},
 		{"CASE taking a volatile arm by an inlined TRUE", "CREATE TABLE g (a int, c float8 GENERATED ALWAYS AS (CASE WHEN yes() THEN random() ELSE a::float8 END) STORED)", refused},
+		{"volatile cast of a dropped comparison in an argument read twice", "CREATE TABLE g (a int, c boolean GENERATED ALWAYS AS (same(CASE 1 WHEN 1 THEN now() WHEN 'x'::e THEN now() END)) STORED)", ""},
+		{"inlined cast of a kept comparison in an argument read twice", "CREATE TABLE g (a int, c boolean GENERATED ALWAYS AS (same(CASE a WHEN 1 THEN now() WHEN 'x'::e THEN now() END)) STORED)", ""},
+		{"volatile cast of a kept comparison in an argument read twice", "CREATE TABLE g (a int, c boolean GENERATED ALWAYS AS (same(CASE a WHEN 1 THEN now() WHEN 'x'::e2 THEN now() END)) STORED)", refused},
+		{"PL/pgSQL cast of a dropped comparison in an argument read twice", "CREATE TABLE g (a int, c boolean GENERATED ALWAYS AS (same(CASE 1 WHEN 1 THEN now() WHEN 'x'::e2 THEN now() END)) STORED)", ""},
 		{"stable call left of an argument read twice", "CREATE TABLE g (a int, c boolean GENERATED ALWAYS AS (same(CASE WHEN false THEN clock_timestamp() ELSE now() END)) STORED)", ""},
 		{"volatile call kept in an argument read twice", "CREATE TABLE g (a int, c boolean GENERATED ALWAYS AS (same(CASE WHEN a > 0 THEN clock_timestamp() ELSE now() END)) STORED)", refused},
 		{"COALESCE ended by an inlined constant", "CREATE TABLE g (a int, c int GENERATED ALWAYS AS (COALESCE(one(), random()::int) + a) STORED)", ""},
@@ -450,6 +458,44 @@ CREATE TABLE t (a int, b e);`
 				err := execSQLErr(c, tt.sql)
 				if tt.code != "" {
 					assertCode(t, err, tt.code)
+				} else if err != nil {
+					t.Fatal(err)
+				}
+			})
+		}
+	}
+}
+
+// TestFoldedValuesByRelease holds the mutability check to PostgreSQL's
+// answers where a release decides: from 14 a NULLIF of an inlined body's
+// parameter given one constant twice folds to NULL, and a cast from jsonb
+// is no value the check can count on, as 18 casts a JSON null to NULL and
+// 12 to 17 fail planning on it.
+func TestFoldedValuesByRelease(t *testing.T) {
+	const setup = `CREATE TABLE t (a int);
+CREATE FUNCTION nf(x int) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT random() + NULLIF(x, x)';`
+	refused := CodeInvalidObjectDefinition
+	all := []Version{PG12, PG13, PG14, PG18}
+	tests := []struct {
+		name, sql string
+		releases  []Version
+		codes     map[Version]string // by release; a release not named accepts
+	}{
+		{"NULLIF of a parameter given one constant", "CREATE TABLE g (a int, c float8 GENERATED ALWAYS AS (nf(1)) STORED)", all, map[Version]string{PG12: refused, PG13: refused}},
+		{"NULLIF of a parameter given a column", "CREATE TABLE g (a int, c float8 GENERATED ALWAYS AS (nf(a)) STORED)", all, map[Version]string{PG12: refused, PG13: refused, PG14: refused, PG18: refused}},
+		// 12 to 17 fail planning with 22023, which the check, evaluating
+		// no cast, does not reach.
+		{"COALESCE past a cast of a JSON null", "CREATE INDEX ON t ((COALESCE(('null'::jsonb)::float8, random())))", []Version{PG18}, map[Version]string{PG18: refused}},
+		{"COALESCE ended by a cast integer", "CREATE INDEX ON t ((COALESCE(1::float8, random())))", all, nil},
+	}
+	for _, tt := range tests {
+		for _, v := range tt.releases {
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, tt.sql)
+				if want := tt.codes[v]; want != "" {
+					assertCode(t, err, want)
 				} else if err != nil {
 					t.Fatal(err)
 				}
