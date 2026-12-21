@@ -318,6 +318,24 @@ type DomainType struct {
 	CollationName    string
 	UserCollationOID uint32
 	Constraints      []*DomainConstraint
+	// defaultTypeRefs holds the user-defined types the default records a
+	// dependency on (see exprTypeRefs). It is never changed in place.
+	defaultTypeRefs map[uint32]bool
+}
+
+// domainDefaultTypeRefs returns the user-defined types a domain's default
+// records a dependency on once it is coerced to the domain's base type, as
+// cookDefault stores it: an untyped literal becomes a constant of the base
+// type.
+//
+// pg: src/backend/catalog/heap.c — cookDefault
+func (c *Catalog) domainDefaultTypeRefs(analyzed AnalyzedExpr, baseOID uint32) map[uint32]bool {
+	refs := map[uint32]bool{}
+	if coerced, err := c.coerceToTargetType(analyzed, analyzed.exprType(), baseOID, 'a'); err == nil && coerced != nil {
+		analyzed = coerced
+	}
+	exprTypeRefs(analyzed, refs)
+	return refs
 }
 
 // removeDomainDefaultDependencies forgets what a domain's default named: every
@@ -578,9 +596,11 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 	c.typeByName[typeKey{ns: schema.OID, name: arrayType.TypeName}] = arrayType
 
 	// Analyze and deparse the DEFAULT expression if raw.
+	var defaultTypeRefs map[uint32]bool
 	if defaultRawExpr != nil {
 		if analyzed, err := c.AnalyzeDomainExpr(defaultRawExpr, baseOID, baseMod); err == nil && analyzed != nil {
 			defaultExpr = c.DeparseExpr(analyzed, nil, false)
+			defaultTypeRefs = c.domainDefaultTypeRefs(analyzed, baseOID)
 			// pg: src/backend/catalog/heap.c — StoreAttrDefault's counterpart
 			// for a domain, GenerateTypeDependencies, records what the default names.
 			c.recordDependencyOnExpr('t', typeOID, analyzed, DepNormal)
@@ -596,6 +616,7 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		Default:          defaultExpr,
 		CollationName:    domCollName,
 		UserCollationOID: domUserCollOID,
+		defaultTypeRefs:  defaultTypeRefs,
 	}
 
 	// Add CHECK constraints if provided (supports multiple).
@@ -652,6 +673,10 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 	if bt == nil {
 		return errUndefinedType(name)
 	}
+	// pg: src/backend/parser/parse_type.c — typenameType (a shell type)
+	if err := c.checkTypeDefined(bt.OID); err != nil {
+		return err
+	}
 	if bt.Type != 'd' {
 		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is not a domain", name)}
 	}
@@ -690,18 +715,27 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 				return err
 			}
 			c.removeDomainDefaultDependencies(bt.OID, dt)
+			dt.defaultTypeRefs = nil
 			if analyzed != nil {
 				c.recordDependencyOnExpr('t', bt.OID, analyzed, DepNormal)
+				dt.defaultTypeRefs = c.domainDefaultTypeRefs(analyzed, dt.BaseTypeOID)
 			}
 			dt.Default = setDefault
 		} else {
 			c.removeDomainDefaultDependencies(bt.OID, dt)
 			dt.Default = ""
+			dt.defaultTypeRefs = nil
 		}
 	case 'N': // DROP NOT NULL (pg: AlterDomainNotNull(..., false))
 		dt.NotNull = false
 		bt.NotNull = false
 	case 'O': // SET NOT NULL (pg: AlterDomainNotNull(..., true))
+		// pg: src/backend/commands/typecmds.c — AlterDomainNotNull (get_rels_with_domain)
+		if !bt.NotNull {
+			if err := c.checkDomainRowsUnused(bt.OID); err != nil {
+				return err
+			}
+		}
 		dt.NotNull = true
 		bt.NotNull = true
 	case 'C': // ADD CONSTRAINT
@@ -715,6 +749,12 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 				if con.Deferrable || con.Initdeferred {
 					return &Error{Code: CodeFeatureNotSupported,
 						Message: "specifying constraint deferrability not supported for domains"}
+				}
+				// pg: src/backend/commands/typecmds.c — AlterDomainAddConstraint (validateDomainNotNullConstraint)
+				if !bt.NotNull && !con.SkipValidation {
+					if err := c.checkDomainRowsUnused(bt.OID); err != nil {
+						return err
+					}
 				}
 				dt.NotNull = true
 				bt.NotNull = true
@@ -758,6 +798,13 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 					c.recordDependencyOnExpr('c', dc.OID, analyzed, DepNormal)
 				}
 			}
+			// pg: src/backend/commands/typecmds.c — AlterDomainAddConstraint (validateDomainCheckConstraint)
+			if !con.SkipValidation {
+				if err := c.checkDomainRowsUnused(bt.OID); err != nil {
+					c.removeDepsOf('c', dc.OID)
+					return err
+				}
+			}
 			dt.Constraints = append(dt.Constraints, dc)
 		}
 	case 'X': // DROP CONSTRAINT
@@ -771,6 +818,11 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 			}
 		}
 		if !found {
+			// pg: src/backend/commands/typecmds.c — AlterDomainDropConstraint (missing_ok)
+			if stmt.MissingOk {
+				c.addWarning(codeNotice, fmt.Sprintf("constraint %q of domain %q does not exist, skipping", dropConstraint, name))
+				return nil
+			}
 			return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("constraint %q does not exist", dropConstraint)}
 		}
 	case 'V': // VALIDATE CONSTRAINT
@@ -779,6 +831,10 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 		found := false
 		for _, dc := range dt.Constraints {
 			if dc.Name == validateName {
+				// pg: src/backend/commands/typecmds.c — AlterDomainValidateConstraint (validateDomainCheckConstraint)
+				if err := c.checkDomainRowsUnused(bt.OID); err != nil {
+					return err
+				}
 				dc.ConValidated = true
 				found = true
 				break

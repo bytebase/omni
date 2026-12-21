@@ -275,7 +275,7 @@ type OpFamilyMember struct {
 }
 
 // indexAMRoutine is what an index access method's handler answers that
-// CREATE OPERATOR CLASS and ALTER OPERATOR FAMILY read.
+// CREATE OPERATOR CLASS, ALTER OPERATOR FAMILY and CLUSTER read.
 //
 // pg: src/include/access/amapi.h — IndexAmRoutine
 type indexAMRoutine struct {
@@ -285,6 +285,7 @@ type indexAMRoutine struct {
 	canOrder     bool
 	canOrderByOp bool
 	canHash      bool
+	clusterable  bool
 	storage      bool
 	adjust       amAdjust
 }

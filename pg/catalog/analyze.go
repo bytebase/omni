@@ -6962,10 +6962,19 @@ func readsSystemColumn(expr AnalyzedExpr) bool {
 //
 // pg: src/backend/commands/tablecmds.c — ATPrepAlterColumnType
 // pg: src/backend/parser/parse_agg.c — check_agglevels_and_constraints
-func (c *Catalog) analyzeAlterColumnTransform(expr nodes.Node, rel *Relation) (AnalyzedExpr, error) {
+func (c *Catalog) analyzeAlterColumnTransform(expr nodes.Node, rel, named *Relation) (AnalyzedExpr, error) {
+	rte := c.buildRelationRTE(rel)
+	if named != rel {
+		// A descendant reads the expression written against the table
+		// ALTER names: by that table's name, with its own columns.
+		rte.RelName, rte.ERef, rte.SchemaName = named.Name, named.Name, ""
+		if named.Schema != nil {
+			rte.SchemaName = named.Schema.Name
+		}
+	}
 	ac := &analyzeCtx{
 		catalog:       c,
-		query:         &Query{RangeTable: []*RangeTableEntry{c.buildRelationRTE(rel)}},
+		query:         &Query{RangeTable: []*RangeTableEntry{rte}},
 		opts:          AnalyzeOptions{DisallowParams: true},
 		systemColumns: true,
 	}
