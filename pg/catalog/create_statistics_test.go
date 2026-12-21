@@ -78,3 +78,48 @@ CREATE VIEW s.v AS SELECT a, b FROM s.t;`
 		}
 	}
 }
+
+// TestCreateStatisticsMadeDefaultBtreeClass holds CREATE STATISTICS to
+// PostgreSQL 12.22's and 18.7's answers on a type a default btree operator
+// class was made for with CREATE OPERATOR CLASS, whose members are not named
+// < or >: the class orders the type, its arrays and the composites holding
+// it.
+func TestCreateStatisticsMadeDefaultBtreeClass(t *testing.T) {
+	const setup = `CREATE SCHEMA s;
+CREATE TABLE s.t (a integer, p point, pa point[]);
+CREATE TYPE s.comp_p AS (q point);
+ALTER TABLE s.t ADD COLUMN cp s.comp_p;
+CREATE FUNCTION s.pcmp(point, point) RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT 0';
+CREATE OPERATOR CLASS s.point_ops DEFAULT FOR TYPE point USING btree AS OPERATOR 1 <<, OPERATOR 3 ~=, OPERATOR 5 >>, FUNCTION 1 s.pcmp(point, point);`
+	const ok = "ok"
+	tests := []struct {
+		sql        string
+		pg12, pg18 string
+	}{
+		{"CREATE STATISTICS s.st ON a, p FROM s.t", ok, ok},
+		{"CREATE STATISTICS s.st ON a, (p) FROM s.t", ok, ok},
+		{"CREATE STATISTICS s.st ON a, (point(a, a)) FROM s.t", CodeFeatureNotSupported, ok},
+		{"CREATE STATISTICS s.st ON a, pa FROM s.t", ok, ok},
+		{"CREATE STATISTICS s.st ON a, cp FROM s.t", ok, ok},
+	}
+	for _, tt := range tests {
+		for _, r := range []struct {
+			v    Version
+			want string
+		}{{PG12, tt.pg12}, {PG18, tt.pg18}} {
+			c := NewWithVersion(r.v)
+			execSQL(t, c, setup)
+			err := execSQLErr(c, tt.sql)
+			got := sqlstate(err)
+			switch {
+			case err == nil:
+				got = ok
+			case got == "":
+				got = err.Error()
+			}
+			if got != r.want {
+				t.Errorf("%d %s: got %s (%v), want %s", r.v, tt.sql, got, err, r.want)
+			}
+		}
+	}
+}

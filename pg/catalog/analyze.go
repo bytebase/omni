@@ -3577,12 +3577,19 @@ func (c *Catalog) prepareAggSort(aggOrder []*AggSortBy) error {
 
 // hasOrderingOp reports whether a type can be sorted with op, < or >: it has
 // the operator and a default btree operator class, or for an array its
-// element type can be sorted. The catalog does not record operator classes,
-// so the built-in types whose < and > are not btree members are listed in
-// builtinTypesWithoutBtreeOrder; a user-defined type with < is accepted.
+// element type can be sorted. The catalog does not hold the classes
+// PostgreSQL ships, so the built-in types whose < and > are not btree members
+// are listed in builtinTypesWithoutBtreeOrder; a user-defined type with < is
+// accepted, as is one with a default btree class CREATE OPERATOR CLASS made,
+// which orders it by its members whatever they are named.
+//
+// pg: src/backend/utils/cache/typcache.c — lookup_type_cache (TYPECACHE_LT_OPR, TYPECACHE_GT_OPR)
 func (c *Catalog) hasOrderingOp(typ uint32, op string) bool {
 	if t := c.typeByOID[typ]; t != nil && t.Category == 'A' && t.Elem != 0 {
 		return c.hasOrderingOp(t.Elem, op)
+	}
+	if c.hasMadeDefaultBtreeOpClass(typ) {
+		return true
 	}
 	if builtinTypesWithoutBtreeOrder[typ] {
 		return false
@@ -3592,6 +3599,24 @@ func (c *Catalog) hasOrderingOp(typ uint32, op string) bool {
 	}
 	_, _, _, err := c.resolveOperator(opRef{name: op}, typ, typ, false)
 	return err == nil
+}
+
+// hasMadeDefaultBtreeOpClass reports whether a type, or the type a domain is
+// over, has a default btree operator class CREATE OPERATOR CLASS made, or is
+// an extension's type, which may have one the extension's modeled script
+// leaves out.
+//
+// pg: src/backend/commands/indexcmds.c — GetDefaultOpClass
+func (c *Catalog) hasMadeDefaultBtreeOpClass(typ uint32) bool {
+	base := c.getBaseType(typ)
+	if base >= FirstNormalObjectId && c.isExtensionMember(base) {
+		return true
+	}
+	am := c.accessMethodByName["btree"]
+	if am == nil {
+		return false
+	}
+	return c.opClassByKey[opClassKey{amOID: am.OID, typeOID: typ}] != nil || c.opClassByKey[opClassKey{amOID: am.OID, typeOID: base}] != nil
 }
 
 func errNoOrderingOp(typ string) error {
