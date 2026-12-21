@@ -2454,7 +2454,8 @@ func (p *Parser) parsePartitionBoundSpec() (*nodes.PartitionBoundSpec, error) {
 		}, nil
 	case WITH:
 		p.advance()
-		if _, err := p.expect('('); err != nil {
+		open, err := p.expect('(')
+		if err != nil {
 			return nil, err
 		}
 		spec := &nodes.PartitionBoundSpec{
@@ -2464,7 +2465,14 @@ func (p *Parser) parsePartitionBoundSpec() (*nodes.PartitionBoundSpec, error) {
 			Loc:       nodes.NoLoc(),
 		}
 		// hash_partbound: hash_partbound_elem [, ...]
-		var unknown *ParseError
+		//
+		// gram.y's action reads the elements once the whole bound has been
+		// read, and refuses, at the first element that has it, a name given
+		// twice (42710) or one it does not know (a syntax error), then a
+		// bound that leaves out the modulus or the remainder (a syntax error
+		// at its parenthesis).
+		// pg: src/backend/parser/gram.y — PartitionBoundSpec (FOR VALUES WITH)
+		var refused *ParseError
 		for {
 			// hash_partbound_elem: NonReservedWord Iconst
 			nameTok := p.cur
@@ -2476,14 +2484,25 @@ func (p *Parser) parsePartitionBoundSpec() (*nodes.PartitionBoundSpec, error) {
 			if err != nil {
 				return nil, err
 			}
+			twice := func(what string) {
+				if refused == nil {
+					refused = &ParseError{Code: "42710", Message: what + " for hash partition provided more than once", Position: nameTok.Loc}
+				}
+			}
 			switch name {
 			case "modulus":
+				if spec.Modulus != -1 {
+					twice("modulus")
+				}
 				spec.Modulus = int(val.Ival)
 			case "remainder":
+				if spec.Remainder != -1 {
+					twice("remainder")
+				}
 				spec.Remainder = int(val.Ival)
 			default:
-				if unknown == nil {
-					unknown = p.syntaxErrorAtTok(nameTok)
+				if refused == nil {
+					refused = p.syntaxErrorAtTok(nameTok)
 				}
 			}
 			if p.cur.Type != ',' {
@@ -2494,10 +2513,14 @@ func (p *Parser) parsePartitionBoundSpec() (*nodes.PartitionBoundSpec, error) {
 		if _, err := p.expect(')'); err != nil {
 			return nil, err
 		}
-		// gram.y's action rejects any other name as a syntax error at it,
-		// once the whole bound has been read.
-		if unknown != nil {
-			return nil, unknown
+		if refused != nil {
+			return nil, refused
+		}
+		if spec.Modulus == -1 {
+			return nil, &ParseError{Message: "modulus for hash partition must be specified", Position: open.Loc}
+		}
+		if spec.Remainder == -1 {
+			return nil, &ParseError{Message: "remainder for hash partition must be specified", Position: open.Loc}
 		}
 		return spec, nil
 	default:

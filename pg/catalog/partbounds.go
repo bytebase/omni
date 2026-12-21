@@ -626,6 +626,10 @@ func checkNewHashBound(bound *PartitionBound, parts []*Relation, overlap func(*R
 		return a.Remainder < b.Remainder
 	})
 	modulus, remainder := bound.Modulus, bound.Remainder
+	if modulus <= 0 || remainder < 0 {
+		// transformPartitionBound refused it, or a snapshot holds it.
+		return nil
+	}
 	notFactor := func() error {
 		return errInvalidObjectDefinition("every hash partition modulus must be a factor of the next larger modulus")
 	}
@@ -649,24 +653,37 @@ func checkNewHashBound(bound *PartitionBound, parts []*Relation, overlap func(*R
 			return notFactor()
 		}
 	}
+	// PostgreSQL marks the remainders below the greatest modulus each
+	// partition takes, and walks the new partition's from its remainder (that
+	// modulo the greatest, when greater) up in steps of its modulus. The
+	// moduli divide one another, so the walk meets a partition exactly when
+	// the two remainders agree modulo the smaller modulus: first where it
+	// starts when the partition's modulus divides the new one, and at the
+	// partition's remainder otherwise. That is read here without marking
+	// anything, whose cost would grow with the modulus.
 	greatest := hash[len(hash)-1].PartitionBound.Modulus
-	taken := make([]*Relation, greatest)
+	start := remainder
+	if start >= greatest {
+		start %= greatest
+	}
+	var with *Relation
+	first := 0
 	for _, p := range hash {
-		for r := p.PartitionBound.Remainder; r < greatest; r += p.PartitionBound.Modulus {
-			taken[r] = p
+		pm, pr := p.PartitionBound.Modulus, p.PartitionBound.Remainder
+		least := min(modulus, pm)
+		if remainder%least != pr%least {
+			continue
+		}
+		at := start
+		if pm > modulus {
+			at = pr
+		}
+		if with == nil || at < first {
+			with, first = p, at
 		}
 	}
-	r := remainder
-	if r >= greatest {
-		r %= greatest
+	if with != nil {
+		return overlap(with)
 	}
-	for {
-		if taken[r] != nil {
-			return overlap(taken[r])
-		}
-		r += modulus
-		if r >= greatest {
-			return nil
-		}
-	}
+	return nil
 }

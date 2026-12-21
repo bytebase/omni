@@ -1,8 +1,12 @@
 package catalog
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 	"testing"
+
+	pgparser "github.com/bytebase/omni/pg/parser"
 )
 
 // TestPartitionBounds holds partition bounds and the partition commands'
@@ -60,6 +64,9 @@ CREATE TABLE ck1 PARTITION OF ck FOR VALUES IN ('x');`
 		{name: "hash remainder taken by a larger modulus", sql: "CREATE TABLE h2 PARTITION OF h FOR VALUES WITH (MODULUS 2, REMAINDER 0)", pg18: CodeInvalidObjectDefinition, pg12: CodeInvalidObjectDefinition},
 		{name: "hash remainder free", sql: "CREATE TABLE h2 PARTITION OF h FOR VALUES WITH (MODULUS 8, REMAINDER 1)", pg18: ok, pg12: ok},
 		{name: "hash modulus not a factor", sql: "CREATE TABLE h2 PARTITION OF h FOR VALUES WITH (MODULUS 6, REMAINDER 1)", pg18: CodeInvalidObjectDefinition, pg12: CodeInvalidObjectDefinition},
+		{name: "hash bound without a remainder", sql: "CREATE TABLE h2 PARTITION OF h FOR VALUES WITH (MODULUS 4)", pg18: CodeSyntaxError, pg12: CodeSyntaxError},
+		{name: "hash bound without a modulus", sql: "CREATE TABLE h2 (a int, k int); ALTER TABLE h ATTACH PARTITION h2 FOR VALUES WITH (REMAINDER 1)", pg18: CodeSyntaxError, pg12: CodeSyntaxError},
+		{name: "hash modulus given twice", sql: "CREATE TABLE h2 PARTITION OF h FOR VALUES WITH (MODULUS 4, MODULUS 4, REMAINDER 1)", pg18: CodeDuplicateObject, pg12: CodeDuplicateObject},
 		{name: "random() inside a partition", sql: "CREATE TABLE r2 PARTITION OF r FOR VALUES FROM (random()) TO (200)", pg18: CodeInvalidObjectDefinition, pg12: CodeInvalidObjectDefinition},
 		{name: "empty range", sql: "CREATE TABLE r2 PARTITION OF r FOR VALUES FROM (MAXVALUE) TO (MINVALUE)", pg18: CodeInvalidObjectDefinition, pg12: CodeInvalidObjectDefinition},
 		{name: "minvalue in a list is a column", sql: "CREATE TABLE l2 PARTITION OF l FOR VALUES IN (minvalue)", pg18: CodeFeatureNotSupported, pg12: CodeFeatureNotSupported},
@@ -94,8 +101,55 @@ CREATE TABLE ck1 PARTITION OF ck FOR VALUES IN ('x');`
 					}
 					return
 				}
-				assertCode(t, err, want)
+				if got := sqlstate(err); got != want {
+					t.Fatalf("got %s (%v), want %s", got, err, want)
+				}
 			})
 		}
 	}
+
+	// A hash remainder is refused for the partition PostgreSQL meets first.
+	t.Run("hash overlap names the partition met first", func(t *testing.T) {
+		const hashSetup = `CREATE TABLE hh (a int, k int) PARTITION BY HASH (k);
+CREATE TABLE hh1 PARTITION OF hh FOR VALUES WITH (MODULUS 4, REMAINDER 0);
+CREATE TABLE hh8b PARTITION OF hh FOR VALUES WITH (MODULUS 8, REMAINDER 5);
+CREATE TABLE hh8a PARTITION OF hh FOR VALUES WITH (MODULUS 8, REMAINDER 1);`
+		for _, tt := range []struct{ sql, with string }{
+			{"CREATE TABLE hh2 PARTITION OF hh FOR VALUES WITH (MODULUS 2, REMAINDER 1)", "hh8a"},
+			{"CREATE TABLE hh2 PARTITION OF hh FOR VALUES WITH (MODULUS 16, REMAINDER 13)", "hh8b"},
+			{"CREATE TABLE hh2 PARTITION OF hh FOR VALUES WITH (MODULUS 16, REMAINDER 3)", ""},
+		} {
+			for _, v := range []Version{PG12, PG18} {
+				c := NewWithVersion(v)
+				execSQL(t, c, hashSetup)
+				err := execSQLErr(c, tt.sql)
+				if tt.with == "" {
+					if err != nil {
+						t.Fatalf("%d %s: %v", v, tt.sql, err)
+					}
+					continue
+				}
+				assertCode(t, err, CodeInvalidObjectDefinition)
+				if want := fmt.Sprintf("would overlap partition %q", tt.with); !strings.Contains(err.Error(), want) {
+					t.Errorf("%d %s: %v, want %s", v, tt.sql, err, want)
+				}
+			}
+		}
+	})
+}
+
+// sqlstate is the SQLSTATE err carries, from the catalog or the parser.
+func sqlstate(err error) string {
+	var parseErr *pgparser.ParseError
+	if errors.As(err, &parseErr) {
+		if parseErr.Code == "" {
+			return CodeSyntaxError
+		}
+		return parseErr.Code
+	}
+	var catalogErr *Error
+	if errors.As(err, &catalogErr) {
+		return catalogErr.Code
+	}
+	return ""
 }
