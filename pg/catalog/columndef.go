@@ -287,7 +287,7 @@ func (c *Catalog) transformAddColumn(schema *Schema, rel *Relation, atc *nodes.A
 	}
 	seqStmt := &nodes.CreateSeqStmt{
 		Sequence: &nodes.RangeVar{Schemaname: schema.Name, Relname: seqName, Relpersistence: persistence, Loc: nodes.NoLoc()},
-		Options:  prependSequenceTypeOption(c.seqTypeName(typeOID), nil),
+		Options:  prependSequenceTypeOption(typeOID, nil),
 	}
 	if err := c.defineSequenceWithOwner(seqStmt, rel.OwnerName); err != nil {
 		return nil, nil, err

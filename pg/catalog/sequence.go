@@ -85,143 +85,47 @@ var seqBounds = map[uint32][2]int64{
 //
 // pg: src/backend/commands/sequence.c — DefineSequence
 func (c *Catalog) DefineSequence(stmt *nodes.CreateSeqStmt) error {
+	// pg: src/backend/commands/sequence.c — DefineSequence (12-14: relpersistence)
+	if !c.release.unloggedSequences && stmt.Sequence != nil && stmt.Sequence.Relpersistence == 'u' {
+		return &Error{Code: CodeFeatureNotSupported, Message: "unlogged sequences are not supported"}
+	}
 	return c.defineSequenceWithOwner(stmt, "")
 }
 
+// defineSequenceWithOwner creates a sequence as DefineSequence does: a name
+// IF NOT EXISTS finds taken skips the statement, the options are checked
+// (init_params), the relation is created, and its OWNED BY is processed.
 func (c *Catalog) defineSequenceWithOwner(stmt *nodes.CreateSeqStmt, ownerName string) error {
-	ifNotExists := stmt.IfNotExists
 	var seqName string
 	if stmt.Sequence != nil {
 		seqName = stmt.Sequence.Relname
 	}
-
-	// Process DefElem options.
-	var pIncrement, pMinValue, pMaxValue, pStart, pCacheValue *int64
-	var cycle bool
-	var ownedBy, ownedBySchema string
-	var typeName string
-
-	// Duplicate DefElem detection.
-	// pg: src/backend/commands/sequence.c — init_params (duplicate option checks)
-	var sawIncrement, sawMinValue, sawMaxValue, sawStart, sawCache, sawCycle, sawOwnedBy, sawAs bool
-
-	if stmt.Options != nil {
-		for _, item := range stmt.Options.Items {
-			d, ok := item.(*nodes.DefElem)
-			if !ok {
-				continue
-			}
-			switch d.Defname {
-			case "increment":
-				if sawIncrement {
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawIncrement = true
-				v, ok, err := defElemInt64Strict(d)
-				if err != nil {
-					return err
-				}
-				if ok {
-					pIncrement = &v
-				}
-			case "minvalue":
-				if sawMinValue {
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawMinValue = true
-				v, ok, err := defElemInt64Strict(d)
-				if err != nil {
-					return err
-				}
-				if ok {
-					pMinValue = &v
-				}
-			case "maxvalue":
-				if sawMaxValue {
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawMaxValue = true
-				v, ok, err := defElemInt64Strict(d)
-				if err != nil {
-					return err
-				}
-				if ok {
-					pMaxValue = &v
-				}
-			case "start":
-				if sawStart {
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawStart = true
-				v, ok, err := defElemInt64Strict(d)
-				if err != nil {
-					return err
-				}
-				if ok {
-					pStart = &v
-				}
-			case "cache":
-				if sawCache {
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawCache = true
-				v, ok, err := defElemInt64Strict(d)
-				if err != nil {
-					return err
-				}
-				if ok {
-					pCacheValue = &v
-				}
-			case "cycle":
-				if sawCycle {
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawCycle = true
-				cycle = defElemBool(d)
-			case "owned_by":
-				if sawOwnedBy {
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawOwnedBy = true
-				// Arg is a List of String nodes: [table, column] or [schema, table, column].
-				if list, ok := d.Arg.(*nodes.List); ok {
-					parts := stringListItems(list)
-					if len(parts) == 1 && strings.ToUpper(parts[0]) == "NONE" {
-						// OWNED BY NONE — not applicable for CREATE, ignore.
-					} else if len(parts) == 2 {
-						ownedBy = parts[0] + "." + parts[1]
-					} else if len(parts) == 3 {
-						ownedBySchema = parts[0]
-						ownedBy = parts[1] + "." + parts[2]
-					} else if len(parts) == 4 {
-						// database.schema.table.column: checkDatabaseQualifiers
-						// refused another database's.
-						ownedBySchema = parts[1]
-						ownedBy = parts[2] + "." + parts[3]
-					} else {
-						return &Error{Code: CodeSyntaxError, Message: "invalid OWNED BY option"}
-					}
-				}
-			case "as":
-				if sawAs {
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawAs = true
-				typeName = defElemString(d)
-			case "sequence_name":
-				// sequence_name is only valid for identity columns, not CREATE SEQUENCE.
-				// pg: src/backend/commands/sequence.c — init_params (sequence_name rejection)
-				return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-			case "logged", "unlogged":
-				return &Error{Code: CodeInternalError, Message: fmt.Sprintf("option %q not recognized", d.Defname)}
-			}
-		}
-	}
-
 	rv := stmt.Sequence
 	if rv == nil {
 		rv = &nodes.RangeVar{}
 	}
+
+	// pg: src/backend/commands/sequence.c — DefineSequence (if_not_exists)
+	if stmt.IfNotExists {
+		schema, err := c.relationCreationSchema(rv)
+		if err != nil {
+			return err
+		}
+		if _, held := relationNamespaceKind(schema, seqName); held {
+			c.addWarning(CodeWarningSkip, fmt.Sprintf("relation %q already exists, skipping", seqName))
+			return nil
+		}
+	}
+
+	opts, err := readSeqOptions(stmt.Options)
+	if err != nil {
+		return err
+	}
+	seq := &Sequence{}
+	if err := c.initSeqParams(opts, stmt.ForIdentity, true, seq); err != nil {
+		return err
+	}
+
 	schema, err := c.relationCreationSchema(rv)
 	if err != nil {
 		return err
@@ -230,14 +134,9 @@ func (c *Catalog) defineSequenceWithOwner(stmt *nodes.CreateSeqStmt, ownerName s
 	// Check name conflicts in the relation and type namespaces.
 	// pg: src/backend/commands/sequence.c — DefineSequence → DefineRelation → heap_create_with_catalog
 	// Relation conflicts (including composite types, which have a RelKind='c'
-	// relation) return 42P07 and honor IF NOT EXISTS; standalone non-relation
-	// types (enums, domains, ranges) fail in heap_create_with_catalog's
-	// TYPENAMENSP check with 42710 even when IF NOT EXISTS is specified.
+	// relation) return 42P07; standalone non-relation types (enums, domains,
+	// ranges) fail in heap_create_with_catalog's TYPENAMENSP check with 42710.
 	if _, held := relationNamespaceKind(schema, seqName); held {
-		if ifNotExists {
-			c.addWarning(CodeWarningSkip, fmt.Sprintf("relation %q already exists, skipping", seqName))
-			return nil
-		}
 		return errDuplicateTable(seqName)
 	}
 	// An array type its element made moves out of the way of the name, and
@@ -247,80 +146,6 @@ func (c *Catalog) defineSequenceWithOwner(stmt *nodes.CreateSeqStmt, ownerName s
 		return err
 	}
 
-	// Resolve type.
-	typeOID, err := c.resolveSeqType(typeName)
-	if err != nil {
-		return err
-	}
-	bounds := seqBounds[typeOID]
-
-	// Apply defaults.
-	increment := int64(1)
-	if pIncrement != nil {
-		increment = *pIncrement
-	}
-	if increment == 0 {
-		return errInvalidParameterValue("INCREMENT must not be zero")
-	}
-
-	ascending := increment > 0
-
-	minValue := bounds[0]
-	if pMinValue != nil {
-		minValue = *pMinValue
-	} else if ascending {
-		minValue = 1
-	}
-
-	maxValue := bounds[1]
-	if pMaxValue != nil {
-		maxValue = *pMaxValue
-	} else if !ascending {
-		maxValue = -1
-	}
-
-	// Validate MAXVALUE against type bounds.
-	// pg: src/backend/commands/sequence.c — init_params (MAXVALUE validation)
-	if typeOID != INT8OID {
-		if maxValue < bounds[0] || maxValue > bounds[1] {
-			return errInvalidParameterValue(fmt.Sprintf("MAXVALUE (%d) is out of range for sequence data type %s",
-				maxValue, c.seqTypeName(typeOID)))
-		}
-	}
-
-	// Validate MINVALUE against type bounds.
-	// pg: src/backend/commands/sequence.c — init_params (MINVALUE validation)
-	if typeOID != INT8OID {
-		if minValue < bounds[0] || minValue > bounds[1] {
-			return errInvalidParameterValue(fmt.Sprintf("MINVALUE (%d) is out of range for sequence data type %s",
-				minValue, c.seqTypeName(typeOID)))
-		}
-	}
-
-	if minValue > maxValue {
-		return errInvalidParameterValue("MINVALUE must be less than MAXVALUE")
-	}
-
-	startValue := minValue
-	if !ascending {
-		startValue = maxValue
-	}
-	if pStart != nil {
-		startValue = *pStart
-	}
-
-	if startValue < minValue || startValue > maxValue {
-		return errInvalidParameterValue("START value must be between MINVALUE and MAXVALUE")
-	}
-
-	cacheValue := int64(1)
-	if pCacheValue != nil {
-		cacheValue = *pCacheValue
-	}
-	if cacheValue <= 0 {
-		return errInvalidParameterValue("CACHE must be positive")
-	}
-
 	if ownerName == "" {
 		ownerName = c.currentOwner()
 	}
@@ -328,44 +153,270 @@ func (c *Catalog) defineSequenceWithOwner(stmt *nodes.CreateSeqStmt, ownerName s
 	if stmt.Sequence != nil && stmt.Sequence.Relpersistence != 0 {
 		persistence = stmt.Sequence.Relpersistence
 	}
-	seqOID := c.oidGen.Next()
-	seq := &Sequence{
-		OID:         seqOID,
-		Name:        seqName,
-		Schema:      schema,
-		OwnerName:   ownerName,
-		Persistence: persistence,
-		TypeOID:     typeOID,
-		Start:       startValue,
-		Increment:   increment,
-		MinValue:    minValue,
-		MaxValue:    maxValue,
-		CacheValue:  cacheValue,
-		Cycle:       cycle,
-	}
+	seq.OID = c.oidGen.Next()
+	seq.Name = seqName
+	seq.Schema = schema
+	seq.OwnerName = ownerName
+	seq.Persistence = persistence
 
 	schema.Sequences[seqName] = seq
-	c.sequenceByOID[seqOID] = seq
+	c.sequenceByOID[seq.OID] = seq
 
-	// If OwnedBy specified, record dependency.
-	if ownedBy != "" {
-		ownSchema := schema
-		if ownedBySchema != "" {
-			ownSchema = c.schemaByName[ownedBySchema]
-			if ownSchema == nil {
-				delete(schema.Sequences, seqName)
-				delete(c.sequenceByOID, seqOID)
-				return errUndefinedSchema(ownedBySchema)
-			}
-		}
-		if err := c.setSequenceOwner(seq, ownSchema, ownedBy); err != nil {
+	// pg: src/backend/commands/sequence.c — DefineSequence (process_owned_by)
+	if opts.ownedBy != nil {
+		if err := c.processOwnedBy(seq, opts.ownedBy, stmt.ForIdentity); err != nil {
 			delete(schema.Sequences, seqName)
-			delete(c.sequenceByOID, seqOID)
+			delete(c.sequenceByOID, seq.OID)
 			return err
 		}
 	}
 
 	return nil
+}
+
+// seqOptions are the options of a CREATE or ALTER SEQUENCE, each as the
+// statement wrote it, or nil.
+type seqOptions struct {
+	asType, increment, start, restart, maxValue, minValue, cache, cycle *nodes.DefElem
+	// ownedBy is OWNED BY's name list, or nil when the statement has none.
+	ownedBy []string
+}
+
+// readSeqOptions reads a sequence's options as init_params's loop does:
+// each may be written once (42601), SEQUENCE NAME belongs to an identity
+// column (42601), and an option init_params does not know is an internal
+// error (XX000), as LOGGED and UNLOGGED are outside an identity column.
+//
+// pg: src/backend/commands/sequence.c — init_params
+func readSeqOptions(options *nodes.List) (seqOptions, error) {
+	var o seqOptions
+	if options == nil {
+		return o, nil
+	}
+	redundant := &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
+	for _, item := range options.Items {
+		d, ok := item.(*nodes.DefElem)
+		if !ok {
+			continue
+		}
+		var slot **nodes.DefElem
+		switch d.Defname {
+		case "as":
+			slot = &o.asType
+		case "increment":
+			slot = &o.increment
+		case "start":
+			slot = &o.start
+		case "restart":
+			slot = &o.restart
+		case "maxvalue":
+			slot = &o.maxValue
+		case "minvalue":
+			slot = &o.minValue
+		case "cache":
+			slot = &o.cache
+		case "cycle":
+			slot = &o.cycle
+		case "owned_by":
+			if o.ownedBy != nil {
+				return o, redundant
+			}
+			list, _ := d.Arg.(*nodes.List)
+			o.ownedBy = append([]string{}, stringListItems(list)...)
+			continue
+		case "sequence_name":
+			return o, &Error{Code: CodeSyntaxError, Message: "invalid sequence option SEQUENCE NAME"}
+		default:
+			return o, &Error{Code: CodeInternalError, Message: fmt.Sprintf("option %q not recognized", d.Defname)}
+		}
+		if *slot != nil {
+			return o, redundant
+		}
+		*slot = d
+	}
+	return o, nil
+}
+
+// initSeqParams sets seq's parameters from the options and checks them, as
+// init_params does for a new sequence (isInit), which starts from the
+// defaults, or for an existing one, whose stored definition seq holds. The
+// catalog keeps no sequence's current value, so an ALTER that does not
+// RESTART leaves it unchecked against the new bounds.
+//
+// pg: src/backend/commands/sequence.c — init_params
+func (c *Catalog) initSeqParams(o seqOptions, forIdentity, isInit bool, seq *Sequence) error {
+	// AS type. Changing the type resets a bound that was the old type's.
+	var resetMax, resetMin bool
+	if o.asType != nil {
+		typeOID, err := c.seqTypeOID(o.asType)
+		if err != nil {
+			return err
+		}
+		if typeOID != INT2OID && typeOID != INT4OID && typeOID != INT8OID {
+			if forIdentity {
+				return errInvalidParameterValue("identity column type must be smallint, integer, or bigint")
+			}
+			return errInvalidParameterValue("sequence type must be smallint, integer, or bigint")
+		}
+		if old, ok := seqBounds[seq.TypeOID]; ok && !isInit {
+			resetMax = seq.MaxValue == old[1]
+			resetMin = seq.MinValue == old[0]
+		}
+		seq.TypeOID = typeOID
+	} else if isInit {
+		seq.TypeOID = INT8OID
+	}
+	bounds := seqBounds[seq.TypeOID]
+
+	// INCREMENT BY
+	if o.increment != nil {
+		v, _, err := defElemInt64Strict(o.increment)
+		if err != nil {
+			return err
+		}
+		if v == 0 {
+			return errInvalidParameterValue("INCREMENT must not be zero")
+		}
+		seq.Increment = v
+	} else if isInit {
+		seq.Increment = 1
+	}
+
+	// CYCLE
+	if o.cycle != nil {
+		seq.Cycle = defElemBool(o.cycle)
+	} else if isInit {
+		seq.Cycle = false
+	}
+
+	// MAXVALUE (NO MAXVALUE has no value)
+	if o.maxValue != nil && o.maxValue.Arg != nil {
+		v, _, err := defElemInt64Strict(o.maxValue)
+		if err != nil {
+			return err
+		}
+		seq.MaxValue = v
+	} else if isInit || o.maxValue != nil || resetMax {
+		if seq.Increment > 0 || resetMax {
+			seq.MaxValue = bounds[1]
+		} else {
+			seq.MaxValue = -1
+		}
+	}
+	if seq.TypeOID != INT8OID && (seq.MaxValue < bounds[0] || seq.MaxValue > bounds[1]) {
+		return errInvalidParameterValue(fmt.Sprintf("MAXVALUE (%d) is out of range for sequence data type %s",
+			seq.MaxValue, c.seqTypeName(seq.TypeOID)))
+	}
+
+	// MINVALUE (NO MINVALUE has no value)
+	if o.minValue != nil && o.minValue.Arg != nil {
+		v, _, err := defElemInt64Strict(o.minValue)
+		if err != nil {
+			return err
+		}
+		seq.MinValue = v
+	} else if isInit || o.minValue != nil || resetMin {
+		if seq.Increment < 0 || resetMin {
+			seq.MinValue = bounds[0]
+		} else {
+			seq.MinValue = 1
+		}
+	}
+	if seq.TypeOID != INT8OID && (seq.MinValue < bounds[0] || seq.MinValue > bounds[1]) {
+		return errInvalidParameterValue(fmt.Sprintf("MINVALUE (%d) is out of range for sequence data type %s",
+			seq.MinValue, c.seqTypeName(seq.TypeOID)))
+	}
+
+	if seq.MinValue >= seq.MaxValue {
+		return errInvalidParameterValue(fmt.Sprintf("MINVALUE (%d) must be less than MAXVALUE (%d)",
+			seq.MinValue, seq.MaxValue))
+	}
+
+	// START WITH
+	if o.start != nil {
+		v, _, err := defElemInt64Strict(o.start)
+		if err != nil {
+			return err
+		}
+		seq.Start = v
+	} else if isInit {
+		if seq.Increment > 0 {
+			seq.Start = seq.MinValue
+		} else {
+			seq.Start = seq.MaxValue
+		}
+	}
+	if seq.Start < seq.MinValue {
+		return errInvalidParameterValue(fmt.Sprintf("START value (%d) cannot be less than MINVALUE (%d)",
+			seq.Start, seq.MinValue))
+	}
+	if seq.Start > seq.MaxValue {
+		return errInvalidParameterValue(fmt.Sprintf("START value (%d) cannot be greater than MAXVALUE (%d)",
+			seq.Start, seq.MaxValue))
+	}
+
+	// RESTART [WITH]: the value the sequence goes on from, START without
+	// one. A new sequence goes on from START.
+	var next int64
+	nextKnown := true
+	switch {
+	case o.restart != nil && o.restart.Arg != nil:
+		v, _, err := defElemInt64Strict(o.restart)
+		if err != nil {
+			return err
+		}
+		next = v
+	case o.restart != nil || isInit:
+		next = seq.Start
+	default:
+		nextKnown = false
+	}
+	if nextKnown && next < seq.MinValue {
+		return errInvalidParameterValue(fmt.Sprintf("RESTART value (%d) cannot be less than MINVALUE (%d)",
+			next, seq.MinValue))
+	}
+	if nextKnown && next > seq.MaxValue {
+		return errInvalidParameterValue(fmt.Sprintf("RESTART value (%d) cannot be greater than MAXVALUE (%d)",
+			next, seq.MaxValue))
+	}
+
+	// CACHE
+	if o.cache != nil {
+		v, _, err := defElemInt64Strict(o.cache)
+		if err != nil {
+			return err
+		}
+		if v <= 0 {
+			return errInvalidParameterValue(fmt.Sprintf("CACHE (%d) must be greater than zero", v))
+		}
+		seq.CacheValue = v
+	} else if isInit {
+		seq.CacheValue = 1
+	}
+	return nil
+}
+
+// seqTypeOID resolves an AS type as typenameTypeId does: a missing type or
+// a shell is 42704, a type modifier the type takes none of 42601.
+//
+// pg: src/backend/parser/parse_type.c — typenameTypeId
+func (c *Catalog) seqTypeOID(d *nodes.DefElem) (uint32, error) {
+	tn, ok := d.Arg.(*nodes.TypeName)
+	if !ok {
+		// A type given as a bare name, which the grammar would have
+		// written as a type: SMALLINT, INTEGER and BIGINT name pg_catalog's.
+		name := defElemString(d)
+		switch strings.ToLower(name) {
+		case "smallint":
+			name = "int2"
+		case "integer", "int":
+			name = "int4"
+		case "bigint":
+			name = "int8"
+		}
+		tn = &nodes.TypeName{Names: &nodes.List{Items: []nodes.Node{&nodes.String{Str: name}}}}
+	}
+	return c.typenameTypeID(tn)
 }
 
 // AlterSequenceStmt alters an existing sequence from a parsed ALTER SEQUENCE statement.
@@ -399,322 +450,43 @@ func (c *Catalog) AlterSequenceStmt(stmt *nodes.AlterSeqStmt) error {
 	if err != nil {
 		return err
 	}
+
+	// SET LOGGED and SET UNLOGGED, which the parser writes as one "logged"
+	// option holding a Boolean.
+	if stmt.Options != nil && len(stmt.Options.Items) == 1 {
+		if d, ok := stmt.Options.Items[0].(*nodes.DefElem); ok && d.Defname == "logged" && d.Arg != nil {
+			if seq.Persistence == 't' {
+				return &Error{
+					Code:    CodeWrongObjectType,
+					Message: fmt.Sprintf("cannot change logged status of table %q because it is temporary", seq.Name),
+				}
+			}
+			if defElemBool(d) {
+				seq.Persistence = 'p'
+			} else {
+				seq.Persistence = 'u'
+			}
+			return nil
+		}
+	}
+
+	opts, err := readSeqOptions(stmt.Options)
+	if err != nil {
+		return err
+	}
+	next := *seq
+	if err := c.initSeqParams(opts, stmt.ForIdentity, false, &next); err != nil {
+		return err
+	}
 	orig := *seq
-
-	// Duplicate DefElem detection.
-	// pg: src/backend/commands/sequence.c — init_params (duplicate option checks)
-	var sawAs, sawIncrement, sawMinValue, sawMaxValue, sawStart, sawRestart, sawCache, sawCycle, sawOwnedBy bool
-	var restart *int64
-	var resetMinValue, resetMaxValue bool
-	var clearOwnedBy bool
-	var newOwnedBy, newOwnedBySchema string
-
-	// Process DefElem options.
-	if stmt.Options != nil {
-		for _, item := range stmt.Options.Items {
-			d, ok := item.(*nodes.DefElem)
-			if !ok {
-				continue
-			}
-			switch d.Defname {
-			case "as":
-				if sawAs {
-					*seq = orig
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawAs = true
-				var typeOID uint32
-				if tn, ok := d.Arg.(*nodes.TypeName); ok {
-					resolvedOID, _, err := c.resolveTypeName(tn)
-					if err != nil {
-						*seq = orig
-						return err
-					}
-					if resolvedOID != INT2OID && resolvedOID != INT4OID && resolvedOID != INT8OID {
-						*seq = orig
-						return &Error{
-							Code:    CodeFeatureNotSupported,
-							Message: "sequence type must be smallint, integer, or bigint",
-						}
-					}
-					typeOID = resolvedOID
-				} else {
-					resolvedOID, err := c.resolveSeqType(defElemString(d))
-					if err != nil {
-						*seq = orig
-						return err
-					}
-					typeOID = resolvedOID
-				}
-				seq.TypeOID = typeOID
-			case "increment":
-				if sawIncrement {
-					*seq = orig
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawIncrement = true
-				v, ok, err := defElemInt64Strict(d)
-				if err != nil {
-					*seq = orig
-					return err
-				}
-				if ok {
-					if v == 0 {
-						*seq = orig
-						return errInvalidParameterValue("INCREMENT must not be zero")
-					}
-					seq.Increment = v
-				}
-			case "minvalue":
-				if sawMinValue {
-					*seq = orig
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawMinValue = true
-				v, ok, err := defElemInt64Strict(d)
-				if err != nil {
-					*seq = orig
-					return err
-				}
-				if ok {
-					seq.MinValue = v
-				} else {
-					resetMinValue = true
-				}
-			case "maxvalue":
-				if sawMaxValue {
-					*seq = orig
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawMaxValue = true
-				v, ok, err := defElemInt64Strict(d)
-				if err != nil {
-					*seq = orig
-					return err
-				}
-				if ok {
-					seq.MaxValue = v
-				} else {
-					resetMaxValue = true
-				}
-			case "start":
-				if sawStart {
-					*seq = orig
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawStart = true
-				v, ok, err := defElemInt64Strict(d)
-				if err != nil {
-					*seq = orig
-					return err
-				}
-				if ok {
-					seq.Start = v
-				}
-			case "restart":
-				if sawRestart {
-					*seq = orig
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawRestart = true
-				// RESTART [WITH value] moves the current value, which the
-				// catalog does not keep; START is unchanged.
-				// pg: src/backend/commands/sequence.c — init_params (restart_value)
-				v, ok, err := defElemInt64Strict(d)
-				if err != nil {
-					*seq = orig
-					return err
-				}
-				if ok {
-					restart = &v
-				}
-			case "cache":
-				if sawCache {
-					*seq = orig
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawCache = true
-				v, ok, err := defElemInt64Strict(d)
-				if err != nil {
-					*seq = orig
-					return err
-				}
-				if ok {
-					if v <= 0 {
-						*seq = orig
-						return errInvalidParameterValue("CACHE must be positive")
-					}
-					seq.CacheValue = v
-				}
-			case "cycle":
-				if sawCycle {
-					*seq = orig
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawCycle = true
-				seq.Cycle = defElemBool(d)
-			case "logged":
-				// Bare `ALTER SEQUENCE s LOGGED` (Arg == nil) is rejected by PG's
-				// init_params with XX000; `ALTER SEQUENCE s SET LOGGED/UNLOGGED`
-				// carries a Boolean Arg from pg/parser/alter_table.go.
-				if d.Arg == nil {
-					*seq = orig
-					return &Error{Code: CodeInternalError, Message: `option "logged" not recognized`}
-				}
-				if seq.Persistence == 't' {
-					*seq = orig
-					return &Error{
-						Code:    CodeWrongObjectType,
-						Message: fmt.Sprintf("cannot change logged status of table %q because it is temporary", seq.Name),
-					}
-				}
-				if defElemBool(d) {
-					seq.Persistence = 'p'
-				} else {
-					seq.Persistence = 'u'
-				}
-			case "unlogged":
-				*seq = orig
-				return &Error{Code: CodeInternalError, Message: `option "unlogged" not recognized`}
-			case "sequence_name":
-				*seq = orig
-				return &Error{Code: CodeSyntaxError, Message: "invalid sequence option SEQUENCE NAME"}
-			case "owned_by":
-				if sawOwnedBy {
-					*seq = orig
-					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-				}
-				sawOwnedBy = true
-				if list, ok := d.Arg.(*nodes.List); ok {
-					parts := stringListItems(list)
-					if len(parts) == 1 && strings.ToUpper(parts[0]) == "NONE" {
-						clearOwnedBy = true
-					} else if len(parts) == 2 {
-						newOwnedBy = parts[0] + "." + parts[1]
-					} else if len(parts) == 3 {
-						newOwnedBySchema = parts[0]
-						newOwnedBy = parts[1] + "." + parts[2]
-					} else if len(parts) == 4 {
-						newOwnedBySchema = parts[1]
-						newOwnedBy = parts[2] + "." + parts[3]
-					} else {
-						*seq = orig
-						return &Error{Code: CodeSyntaxError, Message: "invalid OWNED BY option"}
-					}
-				}
-			}
-		}
-	}
-
-	origBounds := seqBounds[orig.TypeOID]
-	bounds := seqBounds[seq.TypeOID]
-	if resetMinValue {
-		if seq.Increment > 0 {
-			seq.MinValue = 1
-		} else {
-			seq.MinValue = bounds[0]
-		}
-	} else if sawAs && !sawMinValue {
-		// Changing AS type resets MINVALUE only if it was the previous type's default.
-		if orig.Increment > 0 && orig.MinValue == 1 && seq.Increment < 0 {
-			seq.MinValue = bounds[0]
-		} else if orig.Increment < 0 && orig.MinValue == origBounds[0] {
-			if seq.Increment > 0 {
-				seq.MinValue = 1
-			} else {
-				seq.MinValue = bounds[0]
-			}
-		}
-	}
-	if resetMaxValue {
-		if seq.Increment > 0 {
-			seq.MaxValue = bounds[1]
-		} else {
-			seq.MaxValue = -1
-		}
-	} else if sawAs && !sawMaxValue {
-		// Changing AS type resets MAXVALUE only if it was the previous type's default.
-		if orig.Increment > 0 && orig.MaxValue == origBounds[1] {
-			if seq.Increment > 0 {
-				seq.MaxValue = bounds[1]
-			} else {
-				seq.MaxValue = -1
-			}
-		} else if orig.Increment < 0 && orig.MaxValue == -1 && seq.Increment > 0 {
-			seq.MaxValue = bounds[1]
-		}
-	}
-
-	// After processing all options, validate bounds against type.
-	// pg: src/backend/commands/sequence.c — init_params (post-processing validation)
-	if seq.TypeOID != INT8OID {
-		if seq.MaxValue < bounds[0] || seq.MaxValue > bounds[1] {
-			*seq = orig
-			return errInvalidParameterValue(fmt.Sprintf("MAXVALUE (%d) is out of range for sequence data type %s",
-				seq.MaxValue, c.seqTypeName(seq.TypeOID)))
-		}
-		if seq.MinValue < bounds[0] || seq.MinValue > bounds[1] {
-			*seq = orig
-			return errInvalidParameterValue(fmt.Sprintf("MINVALUE (%d) is out of range for sequence data type %s",
-				seq.MinValue, c.seqTypeName(seq.TypeOID)))
-		}
-	}
-
-	if seq.MinValue >= seq.MaxValue {
-		*seq = orig
-		return errInvalidParameterValue("MINVALUE must be less than MAXVALUE")
-	}
-
-	// Validate START (or RESTART) value is within [MinValue, MaxValue].
-	// pg: src/backend/commands/sequence.c — init_params (START crosscheck)
-	if seq.Start < seq.MinValue {
-		val := seq.Start
-		minV := seq.MinValue
-		*seq = orig
-		return errInvalidParameterValue(fmt.Sprintf("START value (%d) cannot be less than MINVALUE (%d)",
-			val, minV))
-	}
-	if seq.Start > seq.MaxValue {
-		val := seq.Start
-		maxV := seq.MaxValue
-		*seq = orig
-		return errInvalidParameterValue(fmt.Sprintf("START value (%d) cannot be greater than MAXVALUE (%d)",
-			val, maxV))
-	}
-
-	// pg: src/backend/commands/sequence.c — init_params (RESTART crosscheck)
-	if restart != nil && *restart < seq.MinValue {
-		minV := seq.MinValue
-		*seq = orig
-		return errInvalidParameterValue(fmt.Sprintf("RESTART value (%d) cannot be less than MINVALUE (%d)", *restart, minV))
-	}
-	if restart != nil && *restart > seq.MaxValue {
-		maxV := seq.MaxValue
-		*seq = orig
-		return errInvalidParameterValue(fmt.Sprintf("RESTART value (%d) cannot be greater than MAXVALUE (%d)", *restart, maxV))
-	}
-
-	// Ownership is the last thing applied, so a failed check above leaves the
-	// previous OWNED BY link untouched.
-	if clearOwnedBy {
-		seq.OwnerRelOID = 0
-		seq.OwnerAttNum = 0
-		c.removeDepsOf('s', seq.OID)
-	} else if newOwnedBy != "" {
-		ownSchema := seq.Schema
-		if newOwnedBySchema != "" {
-			ownSchema = c.schemaByName[newOwnedBySchema]
-			if ownSchema == nil {
-				*seq = orig
-				return errUndefinedSchema(newOwnedBySchema)
-			}
-		}
-		if err := c.setSequenceOwner(seq, ownSchema, newOwnedBy); err != nil {
+	*seq = next
+	// pg: src/backend/commands/sequence.c — AlterSequence (process_owned_by)
+	if opts.ownedBy != nil {
+		if err := c.processOwnedBy(seq, opts.ownedBy, stmt.ForIdentity); err != nil {
 			*seq = orig
 			return err
 		}
 	}
-
 	return nil
 }
 
@@ -799,68 +571,130 @@ func (c *Catalog) seqTypeName(typeOID uint32) string {
 	}
 }
 
-// resolveSeqType returns the OID for a sequence type name.
-//
-// pg: src/backend/commands/sequence.c — init_params (AS type resolution)
-func (c *Catalog) resolveSeqType(typeName string) (uint32, error) {
-	switch strings.ToLower(typeName) {
-	case "smallint", "int2":
-		return INT2OID, nil
-	case "integer", "int", "int4":
-		return INT4OID, nil
-	case "bigint", "int8", "":
-		return INT8OID, nil
-	default:
-		return 0, errUndefinedType(typeName)
-	}
-}
-
-// setSequenceOwner sets the owner of a sequence to a table.column reference.
+// processOwnedBy links seq to the column an OWNED BY names, or unlinks it
+// for OWNED BY NONE, as process_owned_by does. Only an identity column's own
+// statements (forIdentity) change an identity sequence's link (0A000).
 //
 // pg: src/backend/commands/sequence.c — process_owned_by
-func (c *Catalog) setSequenceOwner(seq *Sequence, schema *Schema, ownedBy string) error {
-	parts := strings.SplitN(ownedBy, ".", 2)
-	if len(parts) != 2 {
-		return errInvalidParameterValue(fmt.Sprintf("invalid OWNED BY specification: %s", ownedBy))
-	}
-	tableName, colName := parts[0], parts[1]
-	rel := schema.Relations[tableName]
-	if rel == nil {
-		return errUndefinedTable(tableName)
+func (c *Catalog) processOwnedBy(seq *Sequence, ownedBy []string, forIdentity bool) error {
+	rel, attnum, err := c.ownedByColumn(seq, ownedBy)
+	if err != nil {
+		return err
 	}
 
-	// Validate that the target relation is a table, view, or foreign table.
-	// pg: src/backend/commands/sequence.c — process_owned_by (relkind check)
-	switch rel.RelKind {
-	case 'r', 'f', 'p', 'v':
-		// ordinary table, foreign table, partitioned table, view — OK
-	default:
-		return errInvalidParameterValue(fmt.Sprintf(
-			"sequence cannot be owned by relation \"%s\" of type %s",
-			tableName, relKindDescription(rel.RelKind)))
-	}
-
-	// Validate sequence and table have the same owner and are in the same schema.
-	// pg: src/backend/commands/sequence.c — process_owned_by
-	if seq.OwnerName != "" && rel.OwnerName != "" && seq.OwnerName != rel.OwnerName {
-		return &Error{Code: CodeObjectNotInPrerequisiteState,
-			Message: "sequence must have same owner as table it is linked to"}
-	}
-	if seq.Schema != nil && rel.Schema != nil && seq.Schema.OID != rel.Schema.OID {
-		return &Error{Code: CodeFeatureNotSupported,
-			Message: fmt.Sprintf("sequence must be in same schema as table it is linked to")}
-	}
-
-	idx, ok := rel.colByName[colName]
-	if !ok {
-		return errUndefinedColumn(colName)
+	if !forIdentity && seq.Identity {
+		table := ""
+		if owner := c.relationByOID[seq.OwnerRelOID]; owner != nil {
+			table = owner.Name
+		}
+		return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf(
+			"cannot change ownership of identity sequence\nDetail: Sequence %q is linked to table %q.", seq.Name, table)}
 	}
 
 	c.removeDepsOf('s', seq.OID)
-	seq.OwnerRelOID = rel.OID
-	seq.OwnerAttNum = rel.Columns[idx].AttNum
-	c.recordDependency('s', seq.OID, 0, 'r', rel.OID, int32(rel.Columns[idx].AttNum), DepAuto)
+	seq.OwnerRelOID = 0
+	seq.OwnerAttNum = 0
+	// A relation PostgreSQL defines is not one the catalog keeps, and a
+	// sequence linked to one is left unlinked here.
+	if rel != nil && c.relationByOID[rel.OID] == rel {
+		seq.OwnerRelOID = rel.OID
+		seq.OwnerAttNum = attnum
+		c.recordDependency('s', seq.OID, 0, 'r', rel.OID, int32(attnum), DepAuto)
+	}
 	return nil
+}
+
+// ownedByColumn finds the column an OWNED BY names for seq, or nil for
+// OWNED BY NONE, checking it as process_owned_by does. The relation is
+// opened as relation_openrv opens it, through the search path when
+// unqualified, and must be a table, foreign table, view or partitioned
+// table (42809), with the sequence's owner and in its schema (55000); the
+// column may be a system column.
+//
+// pg: src/backend/commands/sequence.c — process_owned_by
+func (c *Catalog) ownedByColumn(seq *Sequence, ownedBy []string) (*Relation, int16, error) {
+	if len(ownedBy) == 1 {
+		if ownedBy[0] != "none" {
+			return nil, 0, &Error{Code: CodeSyntaxError,
+				Message: "invalid OWNED BY option\nHint: Specify OWNED BY table.column or OWNED BY NONE."}
+		}
+		return nil, 0, nil
+	}
+	attName := ownedBy[len(ownedBy)-1]
+	rel, err := c.openOwnedByRelation(ownedBy[:len(ownedBy)-1])
+	if err != nil {
+		return nil, 0, err
+	}
+	switch rel.RelKind {
+	case 'r', 'f', 'v', 'p':
+	default:
+		return nil, 0, &Error{Code: CodeWrongObjectType,
+			Message: fmt.Sprintf("sequence cannot be owned by relation %q", rel.Name)}
+	}
+	if seq.OwnerName != "" && rel.OwnerName != "" && seq.OwnerName != rel.OwnerName {
+		return nil, 0, &Error{Code: CodeObjectNotInPrerequisiteState,
+			Message: "sequence must have same owner as table it is linked to"}
+	}
+	if seq.Schema == nil || rel.Schema == nil || seq.Schema.Name != rel.Schema.Name {
+		return nil, 0, &Error{Code: CodeObjectNotInPrerequisiteState,
+			Message: "sequence must be in same schema as table it is linked to"}
+	}
+	// pg: src/backend/utils/cache/lsyscache.c — get_attnum (system columns too)
+	for _, col := range rel.Columns {
+		if col.Name == attName {
+			return rel, col.AttNum, nil
+		}
+	}
+	if attnum := systemColumnAttNum(rel, attName); attnum != 0 {
+		return rel, attnum, nil
+	}
+	return nil, 0, &Error{Code: CodeUndefinedColumn,
+		Message: fmt.Sprintf("column %q of relation %q does not exist", attName, rel.Name)}
+}
+
+// openOwnedByRelation finds the relation of any kind an OWNED BY's name
+// list less its column names, as makeRangeVarFromNameList and
+// relation_openrv do. An index or a sequence comes back as a relation of its
+// kind.
+//
+// pg: src/backend/catalog/namespace.c — makeRangeVarFromNameList, RangeVarGetRelidExtended
+func (c *Catalog) openOwnedByRelation(names []string) (*Relation, error) {
+	var schemaName, relName string
+	switch len(names) {
+	case 1:
+		relName = names[0]
+	case 2:
+		schemaName, relName = names[0], names[1]
+	case 3:
+		// The database part names this database: checkDatabaseQualifiers
+		// refused another's.
+		schemaName, relName = names[1], names[2]
+	default:
+		return nil, &Error{Code: CodeSyntaxError,
+			Message: fmt.Sprintf("improper relation name (too many dotted names): %s", strings.Join(names, "."))}
+	}
+	if sys := c.systemRelationNamed(schemaName, relName); sys != nil {
+		return sys, nil
+	}
+	if schemaName == "" {
+		if schemaName = c.relationSchema("", relName); schemaName == "" {
+			return nil, errUndefinedTable(relName)
+		}
+	}
+	s := c.schemaByName[schemaName]
+	if s == nil {
+		return nil, errUndefinedSchema(schemaName)
+	}
+	if rel := s.Relations[relName]; rel != nil {
+		return rel, nil
+	}
+	if s.Indexes[relName] != nil {
+		return &Relation{Name: relName, Schema: s, RelKind: 'i'}, nil
+	}
+	if seq := s.Sequences[relName]; seq != nil {
+		return seq.relation(), nil
+	}
+	return nil, &Error{Code: CodeUndefinedTable, Message: fmt.Sprintf("relation \"%s.%s\" does not exist", schemaName, relName)}
 }
 
 type identitySequenceSpec struct {
@@ -911,7 +745,7 @@ func (c *Catalog) createIdentitySequence(tableSchema *Schema, relName, colName, 
 		}
 	}
 
-	createOptions := prependSequenceTypeOption(c.seqTypeName(seqTypeOID), spec.options)
+	createOptions := prependSequenceTypeOption(seqTypeOID, spec.options)
 	stmt := &nodes.CreateSeqStmt{
 		Sequence:    &nodes.RangeVar{Schemaname: spec.schemaName, Relname: spec.name, Relpersistence: persistence},
 		Options:     createOptions,
@@ -928,16 +762,16 @@ func (c *Catalog) createIdentitySequence(tableSchema *Schema, relName, colName, 
 
 	// The sequence is marked owned by the column of the table its own schema
 	// holds under the table's name, so a sequence another schema holds finds
-	// no table there.
+	// no table there, or another table, which must take the link as OWNED BY
+	// requires. PostgreSQL then links the sequence to that table's column;
+	// the catalog keeps it the identity column's.
+	// pg: src/backend/parser/parse_utilcmd.c — generateSerialExtraStmts (altseqstmt)
 	// pg: src/backend/commands/sequence.c — process_owned_by
 	if seqSchema.OID != tableSchema.OID {
-		if _, _, err := c.findRelation(seqSchema.Name, relName); err != nil {
+		if _, _, err := c.ownedByColumn(seq, []string{seqSchema.Name, relName, colName}); err != nil {
 			c.removeSequence(seqSchema, seq)
 			return nil, nil, false, err
 		}
-		c.removeSequence(seqSchema, seq)
-		return nil, nil, false, &Error{Code: CodeFeatureNotSupported,
-			Message: "sequence must be in same schema as table it is linked to"}
 	}
 
 	seq.Identity = true
@@ -1004,13 +838,21 @@ func identitySequenceTypeOID(colTypeOID uint32) (uint32, error) {
 	}
 }
 
-func prependSequenceTypeOption(typeName string, options *nodes.List) *nodes.List {
+// prependSequenceTypeOption puts AS the integer type typeOID ahead of a
+// serial or identity column's sequence options, as generateSerialExtraStmts
+// does with makeTypeNameFromOid.
+func prependSequenceTypeOption(typeOID uint32, options *nodes.List) *nodes.List {
+	typeName := "int8"
+	switch typeOID {
+	case INT2OID:
+		typeName = "int2"
+	case INT4OID:
+		typeName = "int4"
+	}
 	items := []nodes.Node{&nodes.DefElem{
 		Defname: "as",
-		Arg: &nodes.TypeName{Names: &nodes.List{Items: []nodes.Node{
-			&nodes.String{Str: typeName},
-		}}},
-		Loc: nodes.NoLoc(),
+		Arg:     &nodes.TypeName{Names: qualifiedNameList("pg_catalog", typeName)},
+		Loc:     nodes.NoLoc(),
 	}}
 	if options != nil {
 		items = append(items, options.Items...)

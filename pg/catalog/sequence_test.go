@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"fmt"
 	"math"
 	"strings"
 	"testing"
@@ -31,11 +32,14 @@ func seqOptInt(name string, val int64) *nodes.DefElem {
 	return &nodes.DefElem{Defname: name, Arg: &nodes.Integer{Ival: val}}
 }
 
+// seqOptType is AS typeName, the SQL-standard integer names written as
+// the grammar writes them.
 func seqOptType(typeName string) *nodes.DefElem {
-	return &nodes.DefElem{
-		Defname: "as",
-		Arg:     &nodes.TypeName{Names: &nodes.List{Items: []nodes.Node{&nodes.String{Str: typeName}}}},
+	names := &nodes.List{Items: []nodes.Node{&nodes.String{Str: typeName}}}
+	if internal, ok := map[string]string{"smallint": "int2", "integer": "int4", "bigint": "int8"}[typeName]; ok {
+		names = qualifiedNameList("pg_catalog", internal)
 	}
+	return &nodes.DefElem{Defname: "as", Arg: &nodes.TypeName{Names: names}}
 }
 
 func seqOptCycle() *nodes.DefElem {
@@ -648,12 +652,10 @@ func TestSequenceOwnedByDifferentSchemaError(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Directly call setSequenceOwner to test the cross-schema check.
 	// The sequence is in public, the table is in s1 — should fail.
 	seq, _ := c.findSequence("", "seq1")
-	s1 := c.schemaByName["s1"]
-	err := c.setSequenceOwner(seq, s1, "t.id")
-	assertCode(t, err, CodeFeatureNotSupported)
+	err := c.processOwnedBy(seq, []string{"s1", "t", "id"}, false)
+	assertCode(t, err, CodeObjectNotInPrerequisiteState)
 	if !strings.Contains(err.Error(), "same schema") {
 		t.Errorf("unexpected message: %s", err)
 	}
@@ -703,9 +705,9 @@ func TestSequenceInvalidTypeError(t *testing.T) {
 		}},
 	}
 	err := c.DefineSequence(stmt)
-	assertCode(t, err, CodeUndefinedObject)
-	if !strings.Contains(err.Error(), "text") {
-		t.Errorf("expected error to mention type name 'text', got: %s", err)
+	assertCode(t, err, CodeInvalidParameterValue)
+	if !strings.Contains(err.Error(), "sequence type must be smallint, integer, or bigint") {
+		t.Errorf("unexpected message: %s", err)
 	}
 }
 
@@ -721,9 +723,9 @@ func TestSequenceInvalidTypeFloat(t *testing.T) {
 		}},
 	}
 	err := c.DefineSequence(stmt)
-	assertCode(t, err, CodeUndefinedObject)
-	if !strings.Contains(err.Error(), "float8") {
-		t.Errorf("expected error to mention type name 'float8', got: %s", err)
+	assertCode(t, err, CodeInvalidParameterValue)
+	if !strings.Contains(err.Error(), "sequence type must be smallint, integer, or bigint") {
+		t.Errorf("unexpected message: %s", err)
 	}
 }
 
@@ -803,7 +805,7 @@ func TestSequenceNameOptionError(t *testing.T) {
 	}
 	err := c.DefineSequence(stmt)
 	assertCode(t, err, CodeSyntaxError)
-	if !strings.Contains(err.Error(), "conflicting or redundant options") {
+	if !strings.Contains(err.Error(), "invalid sequence option SEQUENCE NAME") {
 		t.Errorf("unexpected message: %s", err)
 	}
 }
@@ -901,8 +903,126 @@ func TestSequenceOwnedByMatviewError(t *testing.T) {
 		}},
 	}
 	err := c.DefineSequence(seqStmt)
-	assertCode(t, err, CodeInvalidParameterValue)
-	if !strings.Contains(err.Error(), "materialized view") {
-		t.Errorf("expected error to mention 'materialized view', got: %s", err)
+	assertCode(t, err, CodeWrongObjectType)
+	if !strings.Contains(err.Error(), `sequence cannot be owned by relation "mv"`) {
+		t.Errorf("unexpected message: %s", err)
+	}
+}
+
+// TestSequenceInitParamsAndOwnedBy checks CREATE and ALTER SEQUENCE's
+// options and OWNED BY in init_params's and process_owned_by's order, with
+// their codes, as postgres:12.22-alpine and postgres:18.7-alpine answer
+// them: the same on both.
+func TestSequenceInitParamsAndOwnedBy(t *testing.T) {
+	const setup = `CREATE SCHEMA o;
+		CREATE TABLE t (a int, b int);
+		CREATE VIEW v AS SELECT a FROM t;
+		CREATE TABLE o.t (a int);
+		CREATE SEQUENCE s;
+		CREATE SEQUENCE sd INCREMENT -1;
+		CREATE SEQUENCE sm MAXVALUE 100000;
+		CREATE TABLE ti (a int GENERATED ALWAYS AS IDENTITY, b int)`
+	cases := []struct {
+		name, sql string
+		code      string // "" is success
+	}{
+		{"owned by itself", `CREATE SEQUENCE s2 OWNED BY s2.last_value`, "42809"},
+		{"owned by a system column", `CREATE SEQUENCE s2 OWNED BY t.ctid`, ""},
+		{"owned by a view's system column", `CREATE SEQUENCE s2 OWNED BY v.ctid`, "42703"},
+		{"owned by quoted NONE", `CREATE SEQUENCE s2 OWNED BY "NONE"`, "42601"},
+		{"owned by a missing schema's table", `CREATE SEQUENCE s2 OWNED BY nosuch.t.a`, "3F000"},
+		{"owned by a missing table", `CREATE SEQUENCE s2 OWNED BY public.nosuch.a`, "42P01"},
+		{"owned by a system view", `CREATE SEQUENCE s2 OWNED BY information_schema.tables.table_name`, "55000"},
+		{"owned by a system catalog", `CREATE SEQUENCE s2 OWNED BY pg_class.oid`, "55000"},
+		{"owned by another schema's table", `CREATE SEQUENCE s2 OWNED BY o.t.a`, "55000"},
+		{"owned by an index", `CREATE INDEX i ON t (a); CREATE SEQUENCE s2 OWNED BY i.a`, "42809"},
+		{"owned by a table of the search path", `SET search_path = o, public; CREATE SEQUENCE public.s2 OWNED BY t.a`, "55000"},
+		{"if not exists before the options", `CREATE SEQUENCE IF NOT EXISTS s AS text`, ""},
+		{"options before the name", `CREATE SEQUENCE s AS text`, "22023"},
+		{"options before the schema", `CREATE SEQUENCE nosuch.s2 AS text`, "22023"},
+		{"name before owned by", `CREATE SEQUENCE s OWNED BY nosuch.a`, "42P07"},
+		{"restart", `CREATE SEQUENCE s2 RESTART 5`, ""},
+		{"restart at start", `CREATE SEQUENCE s2 START 5 RESTART`, ""},
+		{"restart below minvalue", `CREATE SEQUENCE s2 MINVALUE 5 RESTART 1`, "22023"},
+		{"restart twice", `CREATE SEQUENCE s2 RESTART 1 RESTART 2`, "42601"},
+		{"cache zero", `CREATE SEQUENCE s2 CACHE 0`, "22023"},
+		{"type before increment", `CREATE SEQUENCE s2 INCREMENT 0 AS text`, "22023"},
+		{"type modifier", `CREATE SEQUENCE s2 AS pg_catalog.int4(5)`, "42601"},
+		{"domain type", `CREATE DOMAIN d AS int; CREATE SEQUENCE s2 AS d`, "22023"},
+		{"pseudo-type", `CREATE SEQUENCE s2 AS anyelement`, "22023"},
+		{"minvalue equal to maxvalue", `CREATE SEQUENCE s2 MINVALUE 10 MAXVALUE 10`, "22023"},
+		{"descending minvalue", `CREATE SEQUENCE s2 INCREMENT -1 MINVALUE -10`, ""},
+		{"descending maxvalue", `CREATE SEQUENCE s2 INCREMENT -1 MAXVALUE 5`, ""},
+		{"alter type resets the type's maxvalue", `ALTER SEQUENCE s AS smallint`, ""},
+		{"alter type keeps an explicit maxvalue", `ALTER SEQUENCE sm AS smallint`, "22023"},
+		{"alter descending type", `ALTER SEQUENCE sd AS int`, ""},
+		{"alter type and increment", `ALTER SEQUENCE s AS int INCREMENT -1`, ""},
+		{"alter descending type ascending", `ALTER SEQUENCE sd AS int INCREMENT 1`, ""},
+		{"alter increment", `ALTER SEQUENCE s INCREMENT -1`, ""},
+		{"alter increment no minvalue", `ALTER SEQUENCE s INCREMENT -1 NO MINVALUE`, ""},
+		{"alter increment no maxvalue", `ALTER SEQUENCE s INCREMENT -1 NO MAXVALUE`, "22023"},
+		{"alter restart at start below minvalue", `ALTER SEQUENCE s MINVALUE 10 RESTART`, "22023"},
+		{"alter restart above maxvalue", `ALTER SEQUENCE s MAXVALUE 10 RESTART 20`, "22023"},
+		{"alter type text", `ALTER SEQUENCE s AS text`, "22023"},
+		{"alter identity sequence options before owned by", `ALTER SEQUENCE ti_a_seq INCREMENT 0 OWNED BY NONE`, "22023"},
+		{"alter identity sequence owned by none", `ALTER SEQUENCE ti_a_seq OWNED BY NONE`, "0A000"},
+		{"alter identity sequence owned by its column", `ALTER SEQUENCE ti_a_seq OWNED BY ti.a`, "0A000"},
+		{"alter identity column type text", `ALTER TABLE ti ALTER COLUMN a TYPE text`, "22023"},
+		{"alter identity column type bigint", `ALTER TABLE ti ALTER COLUMN a TYPE bigint`, ""},
+		{"identity owned by a sequence", `CREATE TABLE t2 (a int GENERATED ALWAYS AS IDENTITY (OWNED BY s.last_value))`, "42809"},
+		{"identity owned by another schema's table", `CREATE TABLE t2 (a int GENERATED ALWAYS AS IDENTITY (OWNED BY o.t.a))`, "55000"},
+		{"identity restart twice", `ALTER TABLE t ADD COLUMN c int GENERATED ALWAYS AS IDENTITY (RESTART 5 RESTART 6)`, "42601"},
+		{"identity sequence named into a schema without the table", `CREATE TABLE t3 (b int GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME o.s3))`, "42P01"},
+		{"identity sequence named into a schema with the table", `CREATE TABLE o.t5 (b int); CREATE TABLE t5 (b int GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME o.s5))`, ""},
+		{"identity sequence named into a schema with the table without the column", `CREATE TABLE o.t6 (x int); CREATE TABLE t6 (b int GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME o.s6))`, "42703"},
+	}
+	for _, tc := range cases {
+		for _, v := range []Version{PG12, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tc.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, tc.sql)
+				if tc.code == "" {
+					if err != nil {
+						t.Fatalf("%s: %v", tc.sql, err)
+					}
+					return
+				}
+				assertCode(t, err, tc.code)
+			})
+		}
+	}
+}
+
+// TestSequenceAlterTypeBounds checks the bounds ALTER SEQUENCE ... AS leaves,
+// as postgres:12.22-alpine and postgres:18.7-alpine store them in
+// pg_sequence: a bound that was the old type's becomes the new type's, an
+// explicit one stays.
+func TestSequenceAlterTypeBounds(t *testing.T) {
+	cases := []struct {
+		setup, sql string
+		min, max   int64
+	}{
+		{`CREATE SEQUENCE s`, `ALTER SEQUENCE s AS smallint`, 1, math.MaxInt16},
+		{`CREATE SEQUENCE s INCREMENT -1`, `ALTER SEQUENCE s AS int`, math.MinInt32, -1},
+		{`CREATE SEQUENCE s`, `ALTER SEQUENCE s AS int INCREMENT -1`, 1, math.MaxInt32},
+		{`CREATE SEQUENCE s INCREMENT -1`, `ALTER SEQUENCE s AS int INCREMENT 1`, math.MinInt32, -1},
+		{`CREATE SEQUENCE s MAXVALUE 1000`, `ALTER SEQUENCE s AS smallint`, 1, 1000},
+	}
+	for _, tc := range cases {
+		for _, v := range []Version{PG12, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tc.sql, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, tc.setup)
+				execSQL(t, c, tc.sql)
+				seq, err := c.findSequence("", "s")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if seq.MinValue != tc.min || seq.MaxValue != tc.max {
+					t.Errorf("bounds: got %d, %d; want %d, %d", seq.MinValue, seq.MaxValue, tc.min, tc.max)
+				}
+			})
+		}
 	}
 }
