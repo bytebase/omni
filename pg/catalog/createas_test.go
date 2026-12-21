@@ -16,7 +16,8 @@ func TestCreateAsColumnCountErrorCode(t *testing.T) {
 		t.Fatal(err)
 	}
 	// CREATE MATERIALIZED VIEW mv (x, y, z) AS SELECT a, b FROM src
-	// 3 column names but query produces 2 columns — should get CodeSyntaxError.
+	// 3 column names but query produces 2 columns — should get CodeSyntaxError,
+	// as PostgreSQL's create_ctas_nodata and intorel_startup refuse it.
 	stmt := &nodes.CreateTableAsStmt{
 		Objtype: nodes.OBJECT_MATVIEW,
 		Into: &nodes.IntoClause{
@@ -43,7 +44,7 @@ func TestCreateAsColumnCountErrorCode(t *testing.T) {
 	}
 	err := c.ExecCreateTableAs(stmt)
 	assertCode(t, err, CodeSyntaxError)
-	if !strings.Contains(err.Error(), "specifies 3 column names") {
+	if !strings.Contains(err.Error(), "too many column names were specified") {
 		t.Errorf("unexpected message: %s", err)
 	}
 }
