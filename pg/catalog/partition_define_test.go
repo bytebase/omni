@@ -63,6 +63,18 @@ CREATE SERVER s FOREIGN DATA WRAPPER w;`
 		{name: "function of a column", sql: key("RANGE ((lower(c)))"), pg18: ok, pg12: ok},
 		{name: "cast to text", sql: key("RANGE ((a::text))"), pg18: ok, pg12: ok},
 		{name: "same collation twice", sql: key("LIST ((c || c))"), pg18: ok, pg12: ok},
+		// assign_collations_walker derives a CASE's collation from its
+		// results alone, and passes a conflict up through every collatable
+		// node above it until a COLLATE or a type with no collation stops it.
+		{name: "CASE argument of another collation", sql: key("RANGE ((CASE b WHEN 'x' THEN c ELSE c END))"), pg18: ok, pg12: ok},
+		{name: "CASE argument without a collation", sql: key("RANGE ((CASE b || c WHEN 'x' THEN c ELSE c END))"), pg18: ok, pg12: ok},
+		{name: "CASE results without a collation", sql: key("RANGE ((CASE WHEN true THEN b ELSE c END))"), pg18: CodeInvalidTableDefinition, pg12: CodeInvalidTableDefinition},
+		{name: "conflict under an operator", sql: key("RANGE (((b || c) || 'x'))"), pg18: CodeInvalidTableDefinition, pg12: CodeInvalidTableDefinition},
+		{name: "conflict under a function", sql: key("RANGE ((upper(b || c)))"), pg18: CodeInvalidTableDefinition, pg12: CodeInvalidTableDefinition},
+		{name: "conflict in coalesce", sql: key("RANGE ((coalesce(b, c)))"), pg18: CodeInvalidTableDefinition, pg12: CodeInvalidTableDefinition},
+		{name: "conflict beside an explicit collation", sql: key(`RANGE (((b || c) || ('x' COLLATE "C")))`), pg18: ok, pg12: ok},
+		{name: "conflict under COLLATE", sql: key(`RANGE (((b || c) COLLATE "C"))`), pg18: ok, pg12: ok},
+		{name: "conflict through an integer", sql: key("RANGE (((b || c)::int::text))"), pg18: ok, pg12: ok},
 		{name: "collated column in parentheses", sql: key(`RANGE ((b COLLATE "POSIX"))`), pg18: ok, pg12: ok},
 		{name: "collation of an integer expression", sql: key(`RANGE ((a + 1) COLLATE "C")`), pg18: CodeDatatypeMismatch, pg12: CodeDatatypeMismatch},
 		{name: "point in parentheses", sql: key("RANGE ((pt))"), pg18: CodeUndefinedObject, pg12: CodeUndefinedObject},

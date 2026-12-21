@@ -120,27 +120,98 @@ func (c *Catalog) checkPartitionKeyExprType(pe *nodes.PartitionElem, expr Analyz
 	return c.checkPartitionKeyType(pe, typeOID, strategy)
 }
 
-// collationConflicts reports whether e takes no collation because two of
-// its arguments bring different implicit ones, neither the default: the one
-// case where the catalog knows a collatable expression has none.
+// collationConflicts reports whether e takes no collation because the
+// implicit collations of the expressions it derives one from conflict, as
+// assign_collations_walker finds when it sets e's collation to InvalidOid.
 //
-// pg: src/backend/parser/parse_collate.c — merge_collation_state (COLLATE_CONFLICT)
+// pg: src/backend/parser/parse_collate.c — assign_collations_walker (COLLATE_CONFLICT)
 func (c *Catalog) collationConflicts(e AnalyzedExpr) bool {
-	var seen uint32
-	for _, child := range AnalyzedExprChildren(e) {
-		coll := child.exprCollation()
-		if coll == 0 || coll == DEFAULT_COLLATION_OID {
+	_, strength := c.derivedCollation(e)
+	return strength == collateConflict
+}
+
+// The strengths assign_collations_walker derives a collation with, weakest
+// first.
+//
+// pg: src/backend/parser/parse_collate.c — CollateStrength
+const (
+	collateNone = iota
+	collateImplicit
+	collateConflict
+	collateExplicit
+)
+
+// derivedCollation returns the collation assign_collations_walker derives
+// for e, and its strength: COLLATE's explicit one; the implicit one of a
+// column, constant or field; or, for any other node of a collatable type,
+// the merge of what its inputs derive, which is the type's own collation
+// when no input has one. A CASE derives it from its results only, a
+// subscript from its container only, and an aggregate or window function
+// from its arguments only; a row derives none.
+//
+// pg: src/backend/parser/parse_collate.c — assign_collations_walker
+func (c *Catalog) derivedCollation(e AnalyzedExpr) (uint32, int) {
+	var inputs []AnalyzedExpr
+	switch v := e.(type) {
+	case *CollateExprQ:
+		return v.CollOID, collateExplicit
+	case *FieldSelectExprQ:
+		if v.Collation != 0 {
+			return v.Collation, collateImplicit
+		}
+		return 0, collateNone
+	case *RowExprQ, *RowCompareExprQ:
+		return 0, collateNone
+	case *VarExpr, *ConstExpr, *ParamExpr, *CoerceToDomainValueExpr, *SetToDefaultExpr,
+		*CurrentOfExprQ, *SetOpColumnExpr, *SubLinkExpr:
+		if coll := e.exprCollation(); coll != 0 {
+			return coll, collateImplicit
+		}
+		return 0, collateNone
+	case *CaseExprQ:
+		for _, w := range v.When {
+			if w != nil {
+				inputs = append(inputs, w.Result)
+			}
+		}
+		inputs = append(inputs, v.Default)
+	case *SubscriptingRefExpr:
+		inputs = []AnalyzedExpr{v.ContainerExpr}
+	case *AggExpr:
+		inputs = v.Args
+	case *WindowFuncExpr:
+		inputs = v.Args
+	default:
+		inputs = AnalyzedExprChildren(e)
+	}
+	typColl := c.typeCollation(e.exprType())
+	if typColl == 0 {
+		return 0, collateNone
+	}
+	coll, strength := uint32(0), collateNone
+	for _, in := range inputs {
+		if in == nil {
 			continue
 		}
-		if _, explicit := explicitCollation(child); explicit {
-			return false
+		inColl, inStrength := c.derivedCollation(in)
+		switch {
+		case inStrength > strength:
+			coll, strength = inColl, inStrength
+		case inStrength == collateImplicit && strength == collateImplicit && inColl != coll:
+			// pg: merge_collation_state — a non-default implicit
+			// collation beats the default; two others conflict.
+			switch {
+			case coll == DEFAULT_COLLATION_OID:
+				coll = inColl
+			case inColl != DEFAULT_COLLATION_OID:
+				strength = collateConflict
+			}
 		}
-		if seen != 0 && seen != coll {
-			return true
-		}
-		seen = coll
 	}
-	return false
+	if strength == collateNone {
+		return typColl, collateImplicit
+	}
+	return coll, strength
 }
 
 // checkPartitionedTableConstraint refuses a table constraint a partitioned
