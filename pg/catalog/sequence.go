@@ -406,15 +406,34 @@ func (c *Catalog) seqTypeOID(d *nodes.DefElem) (uint32, error) {
 		// A type given as a bare name, which the grammar would have
 		// written as a type: SMALLINT, INTEGER and BIGINT name pg_catalog's.
 		name := defElemString(d)
+		names := &nodes.List{Items: []nodes.Node{&nodes.String{Str: name}}}
 		switch strings.ToLower(name) {
 		case "smallint":
-			name = "int2"
+			names = qualifiedNameList("pg_catalog", "int2")
 		case "integer", "int":
-			name = "int4"
+			names = qualifiedNameList("pg_catalog", "int4")
 		case "bigint":
-			name = "int8"
+			names = qualifiedNameList("pg_catalog", "int8")
 		}
-		tn = &nodes.TypeName{Names: &nodes.List{Items: []nodes.Node{&nodes.String{Str: name}}}}
+		tn = &nodes.TypeName{Names: names}
+	}
+	// resolveTypeName drops a pg_catalog qualification and looks the name
+	// up on the search path, where a type of the same name in a schema
+	// ahead of pg_catalog would come first. PostgreSQL looks a qualified
+	// name up in its schema alone, and the grammar writes SMALLINT, INTEGER
+	// and BIGINT, as serial and identity columns name their sequence's
+	// type, as pg_catalog.int2, int4 and int8: those are pg_catalog's types
+	// whatever the search path holds.
+	schema, name := typeNameParts(tn)
+	if schema == "pg_catalog" && !tn.PctType && (tn.Typmods == nil || len(tn.Typmods.Items) == 0) && (tn.ArrayBounds == nil || len(tn.ArrayBounds.Items) == 0) {
+		oid, _, err := c.lookupType(schema, name, schema+"."+name, false, -1)
+		if err != nil {
+			return 0, err
+		}
+		if t := c.typeByOID[oid]; t != nil && !t.IsDefined {
+			return 0, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", nameListToString(tn.Names))}
+		}
+		return oid, nil
 	}
 	return c.typenameTypeID(tn)
 }
