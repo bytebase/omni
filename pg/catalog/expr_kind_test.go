@@ -421,6 +421,7 @@ CREATE FUNCTION costly(int) RETURNS int IMMUTABLE LANGUAGE sql COST 100 AS 'SELE
 CREATE FUNCTION yes() RETURNS boolean LANGUAGE sql VOLATILE AS 'SELECT true';
 CREATE FUNCTION no() RETURNS boolean LANGUAGE sql VOLATILE AS 'SELECT false';
 CREATE FUNCTION one() RETURNS int LANGUAGE sql VOLATILE AS 'SELECT 1';
+CREATE FUNCTION same(timestamptz) RETURNS boolean VOLATILE LANGUAGE sql AS 'SELECT CASE WHEN false THEN $1 = $1 ELSE true END';
 CREATE TABLE t (a int, b e);`
 	const refused = CodeInvalidObjectDefinition
 	tests := []struct {
@@ -437,6 +438,8 @@ CREATE TABLE t (a int, b e);`
 		{"CASE taking a column arm by an inlined TRUE", "CREATE TABLE g (a int, c float8 GENERATED ALWAYS AS (CASE WHEN yes() THEN a::float8 ELSE random() END) STORED)", ""},
 		{"CASE dropping a volatile arm by an inlined FALSE", "CREATE TABLE g (a int, c float8 GENERATED ALWAYS AS (CASE WHEN no() THEN random() ELSE a::float8 END) STORED)", ""},
 		{"CASE taking a volatile arm by an inlined TRUE", "CREATE TABLE g (a int, c float8 GENERATED ALWAYS AS (CASE WHEN yes() THEN random() ELSE a::float8 END) STORED)", refused},
+		{"stable call left of an argument read twice", "CREATE TABLE g (a int, c boolean GENERATED ALWAYS AS (same(CASE WHEN false THEN clock_timestamp() ELSE now() END)) STORED)", ""},
+		{"volatile call kept in an argument read twice", "CREATE TABLE g (a int, c boolean GENERATED ALWAYS AS (same(CASE WHEN a > 0 THEN clock_timestamp() ELSE now() END)) STORED)", refused},
 		{"COALESCE ended by an inlined constant", "CREATE TABLE g (a int, c int GENERATED ALWAYS AS (COALESCE(one(), random()::int) + a) STORED)", ""},
 	}
 	for _, tt := range tests {

@@ -563,7 +563,7 @@ func (m *mutability) inlineBody(fn uint32, args []AnalyzedExpr, retType uint32) 
 		case arg == nil && uses[i] > 0:
 			// A default the catalog cannot read stands for nothing known.
 			return inlining{}
-		case uses[i] > 1 && (m.argCost(arg) > 10 || m.mutable1(arg) && m.argCallsVolatile(arg)):
+		case uses[i] > 1 && (m.argCost(arg) > 10 || m.argCallsVolatile(arg)):
 			return inlining{}
 		}
 	}
@@ -1226,73 +1226,96 @@ func (m *mutability) builtinImmutable(op uint32) bool {
 	return op != 0 && op < FirstNormalObjectId && fn != 0 && !m.c.isProcMutable(fn)
 }
 
-// argCallsVolatile reports whether arg, an argument of a call in m's
-// expression, calls a volatile function, reading a parameter of an
-// inlined body as the argument it stands for.
+// argCallsVolatile reports whether what planning leaves of arg, an
+// argument of a call in m's expression, calls a volatile function, as the
+// planner asks of an argument a body reads twice once it has simplified
+// it.
+//
+// pg: src/backend/optimizer/util/clauses.c — inline_function (contain_volatile_functions)
 func (m *mutability) argCallsVolatile(arg AnalyzedExpr) bool {
-	if m.c.callsMutable(arg, 'v') {
-		return true
-	}
 	found := false
-	WalkAnalyzedExpr(arg, func(n AnalyzedExpr) bool {
-		if p, ok := n.(*ParamExpr); ok && !found {
-			if outer := m.arg(p); outer != nil {
-				found = m.outer.argCallsVolatile(outer)
-			}
-		}
+	m.walkKept(arg, func(n AnalyzedExpr) bool {
+		found = m.c.nodeCalls(n, 'v')
 		return !found
 	})
 	return found
 }
 
 // argCost is what planning leaves of arg, an argument of a call in m's
-// expression, costs: the functions it calls, less what folds to a constant
-// and the CASE arms and COALESCE arguments the folding drops, as the
-// planner simplifies an argument before inlining the call. A parameter of
-// an inlined body costs what the argument it stands for does.
+// expression, costs: the functions it calls, as the planner costs an
+// argument a body reads twice once it has simplified it.
 //
-// pg: src/backend/optimizer/util/clauses.c — simplify_function, inline_function
+// pg: src/backend/optimizer/util/clauses.c — inline_function (cost_qual_eval_node)
 func (m *mutability) argCost(arg AnalyzedExpr) float64 {
-	if arg == nil || m.foldsToNull(arg) || m.mayFold(arg) {
-		return 0
-	}
 	cost := 0.0
-	parts := AnalyzedExprChildren(arg)
-	switch v := arg.(type) {
-	case *ParamExpr:
-		if outer := m.arg(v); outer != nil {
-			return m.outer.argCost(outer)
+	m.walkKept(arg, func(n AnalyzedExpr) bool {
+		switch v := n.(type) {
+		case *FuncCallExpr:
+			cost += m.c.procCost(v.FuncOID)
+		case *OpExpr:
+			cost += m.c.procCost(m.c.operatorFunction(v.OpOID))
 		}
+		return true
+	})
+	return cost
+}
+
+// walkKept visits, until visit answers false, the nodes of what planning
+// leaves of e: what folds to a constant is gone, a parameter of an inlined
+// body is the argument it stands for, a call the planner inlines is its
+// body, a field of a ROW(...) is the expression written for it, and a CASE
+// or COALESCE keeps the parts its folding does not drop. It reports
+// whether visit never answered false.
+//
+// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator
+func (m *mutability) walkKept(e AnalyzedExpr, visit func(AnalyzedExpr) bool) bool {
+	if e == nil || m.foldsToNull(e) || m.mayFold(e) {
+		return true
+	}
+	switch v := e.(type) {
+	case *ParamExpr:
+		if arg := m.arg(v); arg != nil {
+			return m.outer.walkKept(arg, visit)
+		}
+		return true
 	case *FieldSelectExprQ:
 		if field, in := m.rowField(v); field != nil {
-			return in.argCost(field)
+			return in.walkKept(field, visit)
 		}
-	case *FuncCallExpr:
-		cost = m.c.procCost(v.FuncOID)
-	case *OpExpr:
-		cost = m.c.procCost(m.c.operatorFunction(v.OpOID))
+	case *FuncCallExpr, *OpExpr:
+		if body, in := m.inlinedIn(e); body != nil {
+			return in.walkKept(body, visit)
+		}
 	case *BoolExprQ:
 		if _, ok := m.foldedBool(v); ok {
-			return 0
+			return true
 		}
+	}
+	if !visit(e) {
+		return false
+	}
+	parts := AnalyzedExprChildren(e)
+	switch v := e.(type) {
 	case *CaseExprQ:
 		parts = m.keptCase(v)
 	case *CoalesceExprQ:
 		parts = nil
-		for _, a := range v.Args {
-			if m.foldsToNull(a) {
+		for _, arg := range v.Args {
+			if m.foldsToNull(arg) {
 				continue
 			}
-			parts = append(parts, a)
-			if m.foldsToValue(a) {
+			parts = append(parts, arg)
+			if m.foldsToValue(arg) {
 				break
 			}
 		}
 	}
 	for _, part := range parts {
-		cost += m.argCost(part)
+		if !m.walkKept(part, visit) {
+			return false
+		}
 	}
-	return cost
+	return true
 }
 
 // keptCase returns the parts of a CASE that folding keeps: an arm whose
