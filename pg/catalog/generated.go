@@ -127,10 +127,13 @@ func checkNestedGenerated(rel *Relation, expr AnalyzedExpr) error {
 // asks. Planning inlines a SQL function and folds constants, either of which
 // can remove a mutable call, so an expression whose answer depends on them
 // counts as immutable: a SQL function the planner may inline, a strict call
-// with an argument that may fold to NULL, which folds to NULL, a CASE arm,
-// COALESCE argument or AND/OR argument beside one that may fold to a
-// constant, and a field taken from a ROW(...). What is left is checked as
-// contain_mutable_functions does.
+// with an argument that may fold to NULL, which folds to NULL, a CASE arm
+// whose condition is written FALSE or NULL or follows a TRUE one or one that
+// may fold to a constant, a COALESCE argument after one that may fold to a
+// constant other than NULL, an AND/OR argument beside one that may fold to
+// a constant other than TRUE in an AND or FALSE in an OR, and a field taken
+// from a ROW(...). What is left is checked as contain_mutable_functions
+// does.
 //
 // pg: src/backend/optimizer/util/clauses.c — contain_mutable_functions_after_planning
 // pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator
@@ -214,19 +217,48 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 			if m.mayFold(v.Arg) {
 				return false
 			}
-		} else {
-			for _, w := range v.When {
-				if w != nil && m.mayFold(w.Condition) {
-					return false
+			break
+		}
+		// A WHEN written as FALSE or NULL is dropped with its result, and
+		// one written as TRUE makes its result the CASE's, dropping what
+		// follows. A condition that may fold to a constant of another kind
+		// may do either, so what follows it is taken as dropped.
+		for _, w := range v.When {
+			if w == nil {
+				continue
+			}
+			if isNullConst(w.Condition) {
+				continue
+			}
+			if value, ok := boolConst(w.Condition); ok {
+				if value {
+					return m.mutable1(w.Result)
 				}
+				continue
+			}
+			if m.mayFold(w.Condition) {
+				return false
+			}
+			if m.mutable1(w.Condition) || m.mutable1(w.Result) {
+				return true
 			}
 		}
+		return m.mutable1(v.Default)
 	case *CoalesceExprQ:
+		// A NULL is dropped, and an argument that may fold to a constant
+		// other than NULL ends the list: what follows it is never read.
 		for _, arg := range v.Args {
-			if !isNullConst(arg) && m.mayFold(arg) {
+			if isNullConst(arg) {
+				continue
+			}
+			if m.mutable1(arg) {
+				return true
+			}
+			if m.mayFold(arg) {
 				return false
 			}
 		}
+		return false
 	case *BoolExprQ:
 		if v.Op != BoolNot {
 			for _, arg := range v.Args {
@@ -390,18 +422,26 @@ func isNullConst(e AnalyzedExpr) bool {
 //
 // pg: src/backend/optimizer/util/clauses.c — simplify_and_arguments, simplify_or_arguments
 func isNeutralBoolConst(op BoolOpType, arg AnalyzedExpr) bool {
-	k, ok := arg.(*ConstExpr)
-	if !ok || k.TypeOID != BOOLOID {
-		return false
-	}
-	if k.IsNull {
+	if k, ok := arg.(*ConstExpr); ok && k.TypeOID == BOOLOID && k.IsNull {
 		return true
 	}
-	value := strings.ToLower(k.Value)
-	if op == BoolAnd {
-		return value == "true" || value == "t"
+	value, ok := boolConst(arg)
+	return ok && value == (op == BoolAnd)
+}
+
+// boolConst reads a boolean constant other than NULL.
+func boolConst(e AnalyzedExpr) (value, ok bool) {
+	k, isConst := e.(*ConstExpr)
+	if !isConst || k.TypeOID != BOOLOID || k.IsNull {
+		return false, false
 	}
-	return value == "false" || value == "f"
+	switch strings.ToLower(k.Value) {
+	case "true", "t":
+		return true, true
+	case "false", "f":
+		return false, true
+	}
+	return false, false
 }
 
 // checkPartitionKeyColumn refuses a generated column named as a partition

@@ -923,157 +923,15 @@ func (c *Catalog) chooseRelationName(schema *Schema, name1, name2, label string)
 	}
 }
 
-// checkIndexExprImmutable verifies that an analyzed index expression contains
-// no mutable (STABLE / VOLATILE) functions, operators, or SQLValueFunctions
-// once the planner has folded its constants.
+// checkIndexExprImmutable refuses an index expression or predicate that
+// calls a mutable function once the planner has simplified it.
 //
-// pg: src/backend/commands/indexcmds.c — CheckMutability (expression_planner,
-// contain_mutable_functions)
+// pg: src/backend/commands/indexcmds.c — CheckMutability
 func (c *Catalog) checkIndexExprImmutable(expr AnalyzedExpr) error {
-	if c.mutableAfterFolding(expr) {
+	if c.plannedMutable(expr) {
 		return errInvalidObjectDefinition("functions in index expression must be marked IMMUTABLE")
 	}
 	return nil
-}
-
-// mutableAfterFolding reports whether expr calls a mutable function that
-// constant folding leaves in place. Folding drops what a constant makes
-// unreachable: the arms of a CASE from a condition that folds to a
-// constant, the arguments of a COALESCE after one that does, the other
-// arguments of an AND or OR one of whose arguments does, and a strict call
-// one of whose arguments folds to NULL. A mutable call that folding might
-// drop so is taken as dropped, so that no expression the planner makes
-// immutable is refused.
-//
-// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions,
-// evaluate_function
-func (c *Catalog) mutableAfterFolding(e AnalyzedExpr) bool {
-	switch v := e.(type) {
-	case nil:
-		return false
-	case *CaseExprQ:
-		if c.mutableAfterFolding(v.Arg) {
-			return true
-		}
-		for _, w := range v.When {
-			if c.mutableAfterFolding(w.Condition) {
-				return true
-			}
-			if c.foldsToConstant(w.Condition) && (v.Arg == nil || c.foldsToConstant(v.Arg)) {
-				return false
-			}
-			if c.mutableAfterFolding(w.Result) {
-				return true
-			}
-		}
-		return c.mutableAfterFolding(v.Default)
-	case *CoalesceExprQ:
-		for _, arg := range v.Args {
-			if c.mutableAfterFolding(arg) {
-				return true
-			}
-			if c.foldsToConstant(arg) {
-				return false
-			}
-		}
-		return false
-	case *BoolExprQ:
-		if slices.ContainsFunc(v.Args, c.foldsToConstant) {
-			return false
-		}
-		return slices.ContainsFunc(v.Args, c.mutableAfterFolding)
-	}
-	children := AnalyzedExprChildren(e)
-	if c.strictCall(e) && slices.ContainsFunc(children, c.mayFoldToNull) {
-		return false
-	}
-	return c.isMutableNode(e) || slices.ContainsFunc(children, c.mutableAfterFolding)
-}
-
-// foldsToConstant reports whether constant folding may make e a constant:
-// it reads no column or parameter, runs no subquery, and calls no mutable
-// function.
-func (c *Catalog) foldsToConstant(e AnalyzedExpr) bool {
-	folds := true
-	WalkAnalyzedExpr(e, func(n AnalyzedExpr) bool {
-		switch n.(type) {
-		case *VarExpr, *ParamExpr, *SubLinkExpr:
-			folds = false
-		default:
-			folds = !c.isMutableNode(n)
-		}
-		return folds
-	})
-	return folds
-}
-
-// mayFoldToNull reports whether constant folding may make e a NULL: a NULL
-// constant, a strict call or coercion of one, or a constant expression of
-// any other kind, which may yield NULL from what is not.
-func (c *Catalog) mayFoldToNull(e AnalyzedExpr) bool {
-	if !c.foldsToConstant(e) {
-		return false
-	}
-	switch v := e.(type) {
-	case *ConstExpr:
-		return v.IsNull
-	case *RelabelExpr, *CoerceViaIOExpr:
-		return slices.ContainsFunc(AnalyzedExprChildren(e), c.mayFoldToNull)
-	case *FuncCallExpr, *OpExpr:
-		if c.strictCall(v) {
-			return slices.ContainsFunc(AnalyzedExprChildren(e), c.mayFoldToNull)
-		}
-	}
-	return true
-}
-
-// strictCall reports whether e calls a strict function, whose result is
-// NULL when an argument is.
-func (c *Catalog) strictCall(e AnalyzedExpr) bool {
-	var proc uint32
-	switch v := e.(type) {
-	case *FuncCallExpr:
-		proc = v.FuncOID
-	case *OpExpr:
-		if op := c.operByOID[v.OpOID]; op != nil {
-			proc = op.Code
-		}
-	}
-	bp := c.procByOID[proc]
-	return bp != nil && bp.IsStrict
-}
-
-// isMutableNode reports whether e itself, apart from what is under it,
-// calls a function that is not immutable.
-//
-// pg: src/backend/optimizer/util/clauses.c — contain_mutable_functions_walker
-func (c *Catalog) isMutableNode(e AnalyzedExpr) bool {
-	switch v := e.(type) {
-	case *SQLValueFuncExpr:
-		return true
-	case *FuncCallExpr:
-		return c.isProcMutable(v.FuncOID)
-	case *OpExpr:
-		return c.isOperMutable(v.OpOID)
-	case *DistinctExprQ:
-		return c.isOperMutable(v.OpOID)
-	case *NullIfExprQ:
-		return c.isOperMutable(v.OpOID)
-	case *ScalarArrayOpExpr:
-		return c.isOperMutable(v.OpOID)
-	case *CoerceViaIOExpr:
-		var inType uint32
-		if v.Arg != nil {
-			inType = v.Arg.exprType()
-		}
-		return c.isTypeIOFuncMutable(inType, false) || c.isTypeIOFuncMutable(v.ResultType, true)
-	}
-	return false
-}
-
-func (c *Catalog) isOperMutable(opOID uint32) bool {
-	op := c.operByOID[opOID]
-	return op != nil && c.isProcMutable(op.Code)
 }
 
 func (c *Catalog) isProcMutable(procOID uint32) bool {
@@ -1082,41 +940,6 @@ func (c *Catalog) isProcMutable(procOID uint32) bool {
 	}
 	bp := c.procByOID[procOID]
 	return bp != nil && bp.Volatile != 0 && bp.Volatile != 'i'
-}
-
-func (c *Catalog) isTypeIOFuncMutable(typeOID uint32, isInput bool) bool {
-	if typeOID == 0 {
-		return false
-	}
-	for dt := c.domainTypes[typeOID]; dt != nil; dt = c.domainTypes[typeOID] {
-		typeOID = dt.BaseTypeOID
-	}
-	bt := c.typeByOID[typeOID]
-	if bt == nil {
-		return false
-	}
-	fnOID := bt.Output
-	if isInput {
-		fnOID = bt.Input
-	}
-	if c.isProcMutable(fnOID) {
-		return true
-	}
-	if bt.Elem != 0 {
-		if c.isTypeIOFuncMutable(bt.Elem, isInput) {
-			return true
-		}
-	}
-	if bt.RelID != 0 {
-		if rel := c.relationByOID[bt.RelID]; rel != nil {
-			for _, col := range rel.Columns {
-				if c.isTypeIOFuncMutable(col.TypeOID, isInput) {
-					return true
-				}
-			}
-		}
-	}
-	return false
 }
 
 // builtinOpClasses maps (amName, opcName) to the input type OIDs registered in
