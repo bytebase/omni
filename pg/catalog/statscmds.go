@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 
 	nodes "github.com/bytebase/omni/pg/ast"
 )
@@ -18,8 +19,8 @@ const statsMaxDimensions = 8
 // system column among them. The catalog keeps no statistics object, so it
 // cannot find the name taken (42710), and under IF NOT EXISTS, where a taken
 // name skips the statement, it makes none of the checks that follow that
-// lookup. A column type with no default btree operator class and two equal
-// expressions are not refused.
+// lookup. Before 14 it takes simple column references alone
+// (createColumnStatistics).
 //
 // pg: src/backend/tcop/utility.c:1878 (REL_18_7) — ProcessUtilitySlow (T_CreateStatsStmt)
 // pg: src/backend/parser/parse_utilcmd.c:3163 (REL_18_7) — transformStatsStmt
@@ -54,7 +55,7 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 	}
 	analyzed := make([]AnalyzedExpr, len(elems))
 	for i, elem := range elems {
-		if elem.Expr == nil {
+		if elem.Expr == nil || !c.release.statisticsExpressions {
 			continue
 		}
 		if analyzed[i], err = c.analyzeStatsExpr(elem.Expr, rel); err != nil {
@@ -77,6 +78,9 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 	if stmt.IfNotExists {
 		return nil
 	}
+	if !c.release.statisticsExpressions {
+		return c.createColumnStatistics(stmt, rel, elems)
+	}
 
 	if len(elems) > statsMaxDimensions {
 		return &Error{Code: CodeTooManyColumns, Message: fmt.Sprintf("cannot have more than %d columns in statistics", statsMaxDimensions)}
@@ -88,7 +92,7 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 		return ci >= 0 && rel.Columns[ci].Generated == 'v'
 	}
 	var attnums []int16
-	exprs := 0
+	var exprs []AnalyzedExpr
 	for i, elem := range elems {
 		if elem.Expr == nil {
 			ci, ok := rel.colByName[elem.Name]
@@ -100,6 +104,9 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 			case rel.Columns[ci].Generated == 'v':
 				return virtualRefusal
 			}
+			if err := c.checkStatisticsColumnType(rel.Columns[ci]); err != nil {
+				return err
+			}
 			attnums = append(attnums, rel.Columns[ci].AttNum)
 			continue
 		}
@@ -109,6 +116,11 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 				return systemRefusal
 			case isVirtual(v.AttNum):
 				return virtualRefusal
+			}
+			if ci := indexOfAttNum(rel, v.AttNum); ci >= 0 {
+				if err := c.checkStatisticsColumnType(rel.Columns[ci]); err != nil {
+					return err
+				}
 			}
 			attnums = append(attnums, v.AttNum)
 			continue
@@ -139,40 +151,143 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 		if err := c.checkAttributeType("", typeOID, c.typeCollation(typeOID) != 0 && c.collationConflicts(analyzed[i]), nil, false); err != nil {
 			return err
 		}
-		exprs++
+		// Statistics on one expression are the plain ones, which need no
+		// ordering.
+		if len(elems) > 1 && !c.statisticsSortable(typeOID) {
+			return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("expression cannot be used in multivariate statistics because its type %s has no default btree operator class", c.typeName(typeOID))}
+		}
+		exprs = append(exprs, analyzed[i])
 	}
 
-	if len(elems) == 1 && exprs == 1 && stmt.StatTypes != nil && len(stmt.StatTypes.Items) > 0 {
+	if len(elems) == 1 && len(exprs) == 1 && stmt.StatTypes != nil && len(stmt.StatTypes.Items) > 0 {
 		return &Error{Code: CodeFeatureNotSupported, Message: "when building statistics on a single expression, statistics kinds may not be specified"}
 	}
-	if stmt.StatTypes != nil {
-		for _, item := range stmt.StatTypes.Items {
-			kind, _ := item.(*nodes.String)
-			if kind == nil {
-				continue
-			}
-			switch kind.Str {
-			case "ndistinct", "dependencies", "mcv":
-			default:
-				return &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("unrecognized statistics kind %q", kind.Str)}
-			}
-		}
+	if err := checkStatisticsKinds(stmt.StatTypes); err != nil {
+		return err
 	}
-	if len(elems) < 2 && exprs != 1 {
-		return errInvalidObjectDefinition("extended statistics require at least 2 columns")
+	if len(elems) < 2 && len(exprs) != 1 {
+		return errStatisticsTooFewColumns()
 	}
-	seen := make(map[int16]bool, len(attnums))
-	for _, attnum := range attnums {
-		if seen[attnum] {
-			return &Error{Code: CodeDuplicateColumn, Message: "duplicate column name in statistics definition"}
+	if err := checkStatisticsDuplicateColumns(attnums); err != nil {
+		return err
+	}
+	for i, e := range exprs {
+		if slices.ContainsFunc(exprs[i+1:], func(o AnalyzedExpr) bool { return exprEqual(e, o) }) {
+			return &Error{Code: CodeDuplicateColumn, Message: "duplicate expression in statistics definition"}
 		}
-		seen[attnum] = true
 	}
 	// pg: src/backend/commands/statscmds.c — CreateStatistics (recordDependencyOnSingleRelExpr)
 	for _, e := range analyzed {
 		if err := c.checkExprReferences(e); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// createColumnStatistics checks the columns a statistics object is defined
+// on before 14, when they must be simple column references: each is read in
+// turn, refused unread when it is anything else (0A000), and must exist, not
+// be a system column, and have a type with a default btree operator class,
+// before it is counted; then come the number of columns, their duplicates
+// and the statistics kinds.
+//
+// pg: src/backend/commands/statscmds.c:200 (REL_12_22) — CreateStatistics
+func (c *Catalog) createColumnStatistics(stmt *nodes.CreateStatsStmt, rel *Relation, elems []*nodes.StatsElem) error {
+	var attnums []int16
+	for _, elem := range elems {
+		name := elem.Name
+		if name == "" {
+			// A column in parentheses is the same column reference.
+			ref, _ := elem.Expr.(*nodes.ColumnRef)
+			if ref == nil || ref.Fields == nil || len(ref.Fields.Items) != 1 {
+				return &Error{Code: CodeFeatureNotSupported, Message: "only simple column references are allowed in CREATE STATISTICS"}
+			}
+			field, _ := ref.Fields.Items[0].(*nodes.String)
+			if field == nil {
+				return &Error{Code: CodeFeatureNotSupported, Message: "only simple column references are allowed in CREATE STATISTICS"}
+			}
+			name = field.Str
+		}
+		ci, ok := rel.colByName[name]
+		switch {
+		case !ok && hasSystemColumn(rel, name):
+			return &Error{Code: CodeFeatureNotSupported, Message: "statistics creation on system columns is not supported"}
+		case !ok:
+			return errUndefinedColumn(name)
+		}
+		if err := c.checkStatisticsColumnType(rel.Columns[ci]); err != nil {
+			return err
+		}
+		if len(attnums) >= statsMaxDimensions {
+			return &Error{Code: CodeTooManyColumns, Message: fmt.Sprintf("cannot have more than %d columns in statistics", statsMaxDimensions)}
+		}
+		attnums = append(attnums, rel.Columns[ci].AttNum)
+	}
+	if len(attnums) < 2 {
+		return errStatisticsTooFewColumns()
+	}
+	if err := checkStatisticsDuplicateColumns(attnums); err != nil {
+		return err
+	}
+	return checkStatisticsKinds(stmt.StatTypes)
+}
+
+// statisticsSortable reports whether multivariate statistics can sort values
+// of type typ: it has a default btree operator class. A snapshot holds no
+// operator classes, so there any type is taken.
+//
+// pg: src/backend/commands/statscmds.c — CreateStatistics (lookup_type_cache TYPECACHE_LT_OPR)
+func (c *Catalog) statisticsSortable(typ uint32) bool {
+	return c.snapshot || c.hasOrderingOp(typ, "<")
+}
+
+// checkStatisticsColumnType refuses a column whose type has no default
+// btree operator class.
+//
+// pg: src/backend/commands/statscmds.c — CreateStatistics
+func (c *Catalog) checkStatisticsColumnType(col *Column) error {
+	if c.statisticsSortable(col.TypeOID) {
+		return nil
+	}
+	return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("column %q cannot be used in statistics because its type %s has no default btree operator class", col.Name, c.typeName(col.TypeOID))}
+}
+
+// checkStatisticsKinds refuses a statistics kind PostgreSQL does not know.
+//
+// pg: src/backend/commands/statscmds.c — CreateStatistics
+func checkStatisticsKinds(kinds *nodes.List) error {
+	if kinds == nil {
+		return nil
+	}
+	for _, item := range kinds.Items {
+		kind, _ := item.(*nodes.String)
+		if kind == nil {
+			continue
+		}
+		switch kind.Str {
+		case "ndistinct", "dependencies", "mcv":
+		default:
+			return &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("unrecognized statistics kind %q", kind.Str)}
+		}
+	}
+	return nil
+}
+
+func errStatisticsTooFewColumns() error {
+	return errInvalidObjectDefinition("extended statistics require at least 2 columns")
+}
+
+// checkStatisticsDuplicateColumns refuses a column named twice.
+//
+// pg: src/backend/commands/statscmds.c — CreateStatistics
+func checkStatisticsDuplicateColumns(attnums []int16) error {
+	seen := make(map[int16]bool, len(attnums))
+	for _, attnum := range attnums {
+		if seen[attnum] {
+			return &Error{Code: CodeDuplicateColumn, Message: "duplicate column name in statistics definition"}
+		}
+		seen[attnum] = true
 	}
 	return nil
 }

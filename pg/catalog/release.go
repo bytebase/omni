@@ -275,6 +275,18 @@ type release struct {
 	// pg: src/backend/parser/parse_func.c — LookupFuncName, LookupFuncWithArgs, LookupFuncNameInternal
 	funcLookupByKind bool
 
+	// statisticsExpressions (14): CREATE STATISTICS takes expressions,
+	// which transformStatsStmt analyzes before the relation's kind is
+	// checked, counts its columns and expressions before it reads them,
+	// and refuses two equal expressions (42701). Before, it takes simple
+	// column references alone, refusing anything else unread (0A000), and
+	// counts the columns as it reads them; it checks the number of them
+	// and their duplicates before the statistics kinds.
+	//
+	// pg: src/backend/commands/statscmds.c — CreateStatistics
+	// pg: src/backend/parser/parse_utilcmd.c — transformStatsStmt
+	statisticsExpressions bool
+
 	// multirangeOwnerFollowsRange (17): ALTER TYPE ... OWNER TO refuses a
 	// multirange type (42809), whose owner its range type's sets. Before,
 	// it changes the multirange type's alone.
@@ -676,6 +688,7 @@ func newRelease(v Version) release {
 		operatorLinkChecks:                v >= PG14,
 		alterOperatorLinks:                v >= PG17,
 		funcLookupByKind:                  v >= PG14,
+		statisticsExpressions:             v >= PG14,
 		multirangeOwnerFollowsRange:       v >= PG17,
 		multirangeConstructors:            v >= PG14,
 		renameRuleRefusesReturn:           v >= PG14,
