@@ -5239,9 +5239,9 @@ func TestSimulationCausesOracle(t *testing.T) {
 			{"DROP RULE \"_RETURN\" ON v_ret_dup_r25 CASCADE", CodeDependentObjects},
 			{"PREPARE p_ambig_param_r28 AS SELECT $1 + 1, NOT $1", CodeAmbiguousParameter},
 			{"CREATE TABLE t_excl_bad_op_r28 (txt text, EXCLUDE USING btree (txt WITH ||))", CodeUndefinedObject},
-			{"CREATE TABLE t_ri_null_r28 (a int); CREATE UNIQUE INDEX ux_ri_null_r28 ON t_ri_null_r28(a); ALTER TABLE t_ri_null_r28 REPLICA IDENTITY USING INDEX ux_ri_null_r28", CodeInvalidObjectDefinition},
-			{"CREATE TABLE t_ri_part_r28 (a int NOT NULL); CREATE UNIQUE INDEX ux_ri_part_r28 ON t_ri_part_r28(a) WHERE a > 0; ALTER TABLE t_ri_part_r28 REPLICA IDENTITY USING INDEX ux_ri_part_r28", CodeInvalidObjectDefinition},
-			{"CREATE TABLE t_ri_expr_r28 (a int NOT NULL); CREATE UNIQUE INDEX ux_ri_expr_r28 ON t_ri_expr_r28((a + 1)); ALTER TABLE t_ri_expr_r28 REPLICA IDENTITY USING INDEX ux_ri_expr_r28", CodeInvalidObjectDefinition},
+			{"CREATE TABLE t_ri_null_r28 (a int); CREATE UNIQUE INDEX ux_ri_null_r28 ON t_ri_null_r28(a); ALTER TABLE t_ri_null_r28 REPLICA IDENTITY USING INDEX ux_ri_null_r28", CodeWrongObjectType},                          // 42809 on 12-18 (at.replica_identity.nullable)
+			{"CREATE TABLE t_ri_part_r28 (a int NOT NULL); CREATE UNIQUE INDEX ux_ri_part_r28 ON t_ri_part_r28(a) WHERE a > 0; ALTER TABLE t_ri_part_r28 REPLICA IDENTITY USING INDEX ux_ri_part_r28", CodeFeatureNotSupported}, // 0A000 on 12-18 (at.replica_identity.partial)
+			{"CREATE TABLE t_ri_expr_r28 (a int NOT NULL); CREATE UNIQUE INDEX ux_ri_expr_r28 ON t_ri_expr_r28((a + 1)); ALTER TABLE t_ri_expr_r28 REPLICA IDENTITY USING INDEX ux_ri_expr_r28", CodeFeatureNotSupported},       // 0A000 on 12-18 (at.replica_identity.expression)
 			{"CREATE TABLE t_ri_def_r28 (a int NOT NULL, CONSTRAINT uk_ri_def_r28 UNIQUE (a) DEFERRABLE); ALTER TABLE t_ri_def_r28 REPLICA IDENTITY USING INDEX uk_ri_def_r28", CodeFeatureNotSupported},
 			{"CREATE TABLE t_ret_typmod_r28 (v varchar(3)); CREATE TABLE dst_ret_typmod_r28 (v varchar(10)); CREATE RULE r_ret_typmod_r28 AS ON INSERT TO t_ret_typmod_r28 DO INSTEAD INSERT INTO dst_ret_typmod_r28 VALUES (NEW.v) RETURNING v", CodeInvalidObjectDefinition}, // 42P17 on 17.12 (checkRuleResultList)
 			{"CREATE COLLATION c_bad_builtin_r28 (PROVIDER = builtin, LOCALE = 'en_US')", CodeInvalidParameterValue},

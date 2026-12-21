@@ -1658,7 +1658,8 @@ func TestDropNotNullIdentityColumn(t *testing.T) {
 
 	stmts = parseStmts(t, "ALTER TABLE t ALTER COLUMN id DROP NOT NULL")
 	err := c.ProcessUtility(stmts[0])
-	assertErrorCode(t, err, CodeInvalidObjectDefinition)
+	// 42601 on 12-18 (at.drop_not_null.identity).
+	assertErrorCode(t, err, CodeSyntaxError)
 }
 
 // TestDropColumnPartitionKey tests that dropping a partition key column
