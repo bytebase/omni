@@ -628,12 +628,15 @@ func defElemBool(d *nodes.DefElem) bool {
 
 // isSerialType checks if a type name represents a SERIAL type and returns
 // the serial width (2=smallserial, 4=serial, 8=bigserial), or 0 if not serial.
+// A serial is written as one unqualified name, matched as the grammar leaves
+// it: pg_catalog.serial and "SERIAL" are names of types that do not exist.
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition
 func isSerialType(tn *nodes.TypeName) byte {
-	if tn == nil || tn.Names == nil {
+	if tn == nil || tn.Names == nil || len(tn.Names.Items) != 1 || tn.PctType {
 		return 0
 	}
-	_, name := typeNameParts(tn)
-	switch strings.ToLower(name) {
+	switch stringVal(tn.Names.Items[0]) {
 	case "smallserial", "serial2":
 		return 2
 	case "serial", "serial4":

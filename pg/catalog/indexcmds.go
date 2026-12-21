@@ -902,24 +902,19 @@ func figureIndexColname(node nodes.Node) string {
 	return "expr"
 }
 
-// chooseRelationName picks an unused relation/type name in schema starting from
-// name1[_name2]_label and appending 1, 2, ... on collision.
+// chooseRelationName picks a name no relation of schema holds, built from
+// name1[_name2]_label as makeObjectName builds it, truncated to 63 bytes, with
+// 1, 2, ... appended to the label on collision.
 //
-// pg: src/backend/commands/indexcmds.c — ChooseRelationName
+// pg: src/backend/commands/indexcmds.c — ChooseRelationName, makeObjectName
 func (c *Catalog) chooseRelationName(schema *Schema, name1, name2, label string) string {
-	base := name1
-	if name2 != "" {
-		base += "_" + name2
-	}
-	if label != "" {
-		base += "_" + label
-	}
-	cand := base
-	for k := 1; ; k++ {
+	modlabel := label
+	for pass := 1; ; pass++ {
+		cand := makePGObjectName(name1, name2, modlabel)
 		if _, relHeld := relationNamespaceKind(schema, cand); !relHeld {
 			return cand
 		}
-		cand = fmt.Sprintf("%s%d", base, k)
+		modlabel = fmt.Sprintf("%s%d", label, pass)
 	}
 }
 

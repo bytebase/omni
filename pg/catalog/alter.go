@@ -542,7 +542,8 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	// restore) whenever multiple subcommands run or a command recurses to
 	// child relations.
 	needsRollback := len(pending) > 1 || len(c.findChildRelations(rel.OID)) > 0 && (recurse || retypesColumn(pending)) || retypesIdentity(rel, pending) ||
-		altersNotNullInheritability(pending) && len(c.findChildRelations(rel.OID)) > 0 || attachesPartition(pending) || addsPrimaryKey(pending)
+		altersNotNullInheritability(pending) && len(c.findChildRelations(rel.OID)) > 0 || attachesPartition(pending) || addsPrimaryKey(pending) ||
+		addsSerialColumn(pending)
 	restore := func() {}
 	if needsRollback {
 		restore = c.snapshotForAlterRollback()
@@ -589,9 +590,25 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 }
 
 // runAlterTableCmd runs one subcommand of an ALTER TABLE on rel, and passes
-// it on to the descendants it reaches.
-func (c *Catalog) runAlterTableCmd(schema *Schema, rel *Relation, relName string, p pendingATCmd, recurse bool) error {
+// it on to the descendants it reaches. An ADD COLUMN is transformed first,
+// and the descendants add the column as transformed.
+func (c *Catalog) runAlterTableCmd(schema *Schema, rel *Relation, relName string, p pendingATCmd, recurse bool) (err error) {
 	subtype := nodes.AlterTableType(p.cmd.Subtype)
+	if subtype == nodes.AT_AddColumn {
+		transformed, seq, terr := c.transformAddColumn(schema, rel, p.cmd)
+		if terr != nil {
+			return terr
+		}
+		p.cmd = transformed
+		if seq != nil {
+			colName := transformed.Def.(*nodes.ColumnDef).Colname
+			defer func() {
+				if err == nil {
+					err = c.ownSerialSequence(seq, rel, colName)
+				}
+			}()
+		}
+	}
 	beforeCons := len(c.consByRel[rel.OID])
 	dropNotNull := false
 	dropColWasNotNull := false
@@ -1245,23 +1262,21 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if !ok {
 			return fmt.Errorf("AT_AddColumn: expected ColumnDef")
 		}
+		if cd.TypeName != nil && cd.TypeName.Setof && !c.release.addColumnRefusesSetof {
+			// The column takes the element type.
+			tn := *cd.TypeName
+			tn.Setof = false
+			elem := *cd
+			elem.TypeName = &tn
+			cd = &elem
+		}
 		colDef, inlineCons, err := c.convertColumnDef(cd, relName, schema)
 		if err != nil {
 			return err
 		}
-		if c.release.notNullConstraints {
-			if !recursing {
-				// Parse analysis refuses a NO INHERIT not-null constraint a
-				// partitioned table or a key, serial or identity column cannot
-				// take, before the column is looked up.
-				// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition
-				if _, err := columnNotNullSpecs(cd, rel.RelKind == 'p'); err != nil {
-					return err
-				}
-			} else if colDef.NotNullNoInherit {
-				// A NO INHERIT not-null constraint stays on the parent.
-				colDef.NotNull, colDef.NotNullConName, colDef.NotNullNoInherit = false, "", false
-			}
+		if c.release.notNullConstraints && recursing && colDef.NotNullNoInherit {
+			// A NO INHERIT not-null constraint stays on the parent.
+			colDef.NotNull, colDef.NotNullConName, colDef.NotNullNoInherit = false, "", false
 		}
 		// ALTER TABLE ... ADD COLUMN IF NOT EXISTS on an already-present column is a
 		// complete no-op: skip identity validation, the column add, and all of the
@@ -3890,6 +3905,15 @@ func addsPrimaryKey(pending []pendingATCmd) bool {
 	return slices.ContainsFunc(pending, func(p pendingATCmd) bool {
 		con, ok := p.cmd.Def.(*nodes.Constraint)
 		return ok && nodes.AlterTableType(p.cmd.Subtype) == nodes.AT_AddConstraint && con.Contype == nodes.CONSTR_PRIMARY
+	})
+}
+
+// addsSerialColumn reports whether one of pending adds a serial column,
+// whose sequence is created before the column is added.
+func addsSerialColumn(pending []pendingATCmd) bool {
+	return slices.ContainsFunc(pending, func(p pendingATCmd) bool {
+		cd, ok := p.cmd.Def.(*nodes.ColumnDef)
+		return ok && nodes.AlterTableType(p.cmd.Subtype) == nodes.AT_AddColumn && isSerialType(cd.TypeName) != 0
 	})
 }
 
