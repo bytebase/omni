@@ -793,10 +793,11 @@ func foreignOptionsEqual(a, b []string) bool {
 }
 
 func diffForeignDataWrappers(from, to *Catalog) []ForeignDataWrapperDiffEntry {
+	skipFrom, skipTo := diffMemberFilters(from, to)
 	fromMap := make(map[string]*ForeignDataWrapper)
 	if from != nil {
 		for name, fdw := range from.fdws {
-			if fdw != nil && !from.isExtensionMember(fdw.OID) {
+			if fdw != nil && !skipFrom(fdw.OID) {
 				fromMap[name] = fdw
 			}
 		}
@@ -804,7 +805,7 @@ func diffForeignDataWrappers(from, to *Catalog) []ForeignDataWrapperDiffEntry {
 	toMap := make(map[string]*ForeignDataWrapper)
 	if to != nil {
 		for name, fdw := range to.fdws {
-			if fdw != nil && !to.isExtensionMember(fdw.OID) {
+			if fdw != nil && !skipTo(fdw.OID) {
 				toMap[name] = fdw
 			}
 		}
@@ -845,10 +846,7 @@ func diffForeignDataWrappers(from, to *Catalog) []ForeignDataWrapperDiffEntry {
 			out = append(out, ForeignDataWrapperDiffEntry{Action: DiffAdd, Name: name, To: toFdw})
 			continue
 		}
-		if fromFdw.Handler != toFdw.Handler ||
-			fromFdw.Validator != toFdw.Validator ||
-			effectiveForeignOwner(fromFdw.OwnerName) != effectiveForeignOwner(toFdw.OwnerName) ||
-			!foreignOptionsEqual(fromFdw.Options, toFdw.Options) {
+		if fdwChanged(fromFdw, toFdw) {
 			out = append(out, ForeignDataWrapperDiffEntry{Action: DiffModify, Name: name, From: fromFdw, To: toFdw})
 		}
 	}
@@ -862,10 +860,11 @@ func diffForeignDataWrappers(from, to *Catalog) []ForeignDataWrapperDiffEntry {
 }
 
 func diffForeignServers(from, to *Catalog) []ForeignServerDiffEntry {
+	skipFrom, skipTo := diffMemberFilters(from, to)
 	fromMap := make(map[string]*ForeignServer)
 	if from != nil {
 		for name, srv := range from.foreignServers {
-			if srv != nil && !from.isExtensionMember(srv.OID) {
+			if srv != nil && !skipFrom(srv.OID) {
 				fromMap[name] = srv
 			}
 		}
@@ -873,7 +872,7 @@ func diffForeignServers(from, to *Catalog) []ForeignServerDiffEntry {
 	toMap := make(map[string]*ForeignServer)
 	if to != nil {
 		for name, srv := range to.foreignServers {
-			if srv != nil && !to.isExtensionMember(srv.OID) {
+			if srv != nil && !skipTo(srv.OID) {
 				toMap[name] = srv
 			}
 		}
@@ -914,11 +913,7 @@ func diffForeignServers(from, to *Catalog) []ForeignServerDiffEntry {
 			out = append(out, ForeignServerDiffEntry{Action: DiffAdd, Name: name, To: toSrv})
 			continue
 		}
-		if fromSrv.FdwName != toSrv.FdwName ||
-			!stringPtrEqual(fromSrv.Type, toSrv.Type) ||
-			!stringPtrEqual(fromSrv.Version, toSrv.Version) ||
-			effectiveForeignOwner(fromSrv.OwnerName) != effectiveForeignOwner(toSrv.OwnerName) ||
-			!foreignOptionsEqual(fromSrv.Options, toSrv.Options) {
+		if foreignServerChanged(fromSrv, toSrv) {
 			out = append(out, ForeignServerDiffEntry{Action: DiffModify, Name: name, From: fromSrv, To: toSrv})
 		}
 	}
@@ -929,6 +924,43 @@ func diffForeignServers(from, to *Catalog) []ForeignServerDiffEntry {
 		return out[i].Action < out[j].Action
 	})
 	return out
+}
+
+// fdwChanged reports whether two wrappers of the same name differ.
+func fdwChanged(a, b *ForeignDataWrapper) bool {
+	return a.Handler != b.Handler ||
+		a.Validator != b.Validator ||
+		effectiveForeignOwner(a.OwnerName) != effectiveForeignOwner(b.OwnerName) ||
+		!foreignOptionsEqual(a.Options, b.Options)
+}
+
+// foreignServerChanged reports whether two servers of the same name differ.
+func foreignServerChanged(a, b *ForeignServer) bool {
+	return a.FdwName != b.FdwName ||
+		!stringPtrEqual(a.Type, b.Type) ||
+		!stringPtrEqual(a.Version, b.Version) ||
+		effectiveForeignOwner(a.OwnerName) != effectiveForeignOwner(b.OwnerName) ||
+		!foreignOptionsEqual(a.Options, b.Options)
+}
+
+// fdwByOID returns the wrapper oid names in c.
+func fdwByOID(c *Catalog, oid uint32) *ForeignDataWrapper {
+	for _, fdw := range c.fdws {
+		if fdw != nil && fdw.OID == oid {
+			return fdw
+		}
+	}
+	return nil
+}
+
+// foreignServerByOID returns the server oid names in c.
+func foreignServerByOID(c *Catalog, oid uint32) *ForeignServer {
+	for _, srv := range c.foreignServers {
+		if srv != nil && srv.OID == oid {
+			return srv
+		}
+	}
+	return nil
 }
 
 func effectiveForeignOwner(owner string) string {

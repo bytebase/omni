@@ -13,10 +13,11 @@ func diffDomains(from, to *Catalog) []DomainDiffEntry {
 	}
 
 	// Build name-based maps from both catalogs.
+	skipFrom, skipTo := diffMemberFilters(from, to)
 	fromMap := make(map[string]*domainInfo)
 	for typeOID, dt := range from.domainTypes {
 		bt := from.typeByOID[typeOID]
-		if bt == nil || from.isExtensionMember(typeOID) {
+		if bt == nil || skipFrom(typeOID) {
 			continue
 		}
 		schema := from.schemas[bt.Namespace]
@@ -35,7 +36,7 @@ func diffDomains(from, to *Catalog) []DomainDiffEntry {
 	toMap := make(map[string]*domainInfo)
 	for typeOID, dt := range to.domainTypes {
 		bt := to.typeByOID[typeOID]
-		if bt == nil || to.isExtensionMember(typeOID) {
+		if bt == nil || skipTo(typeOID) {
 			continue
 		}
 		schema := to.schemas[bt.Namespace]
