@@ -451,7 +451,7 @@ func skipUnmanagedKinds(from, to *Catalog, diff *SchemaDiff) bool {
 	for oid := range to.rangeTypes {
 		ranges = ranges || !to.isExtensionMember(oid)
 	}
-	foreignTables := len(buildForeignTableMap(to)) > 0
+	foreignTables := len(buildForeignTableMap(to, to.isExtensionMember)) > 0
 	if !wrappers {
 		diff.ForeignDataWrappers = nil
 	}
