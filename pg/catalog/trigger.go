@@ -29,6 +29,9 @@ type Trigger struct {
 	// ParentTriggerOID is the partitioned table's trigger a partition's
 	// trigger was cloned from (pg: tgparentid), or 0.
 	ParentTriggerOID uint32
+	// whenWholeRow is set when the WHEN condition reads OLD or NEW as a
+	// whole row, which PostgreSQL 12 cannot map onto a partition.
+	whenWholeRow bool
 }
 
 // CreateTriggerStmt creates a new trigger on a relation from a pgparser AST.
@@ -98,17 +101,6 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 		return errSystemCatalog(relName)
 	}
 
-	// Parse constraint trigger referenced relation.
-	// pg: src/backend/commands/trigger.c — CreateTrigger (constrrelid)
-	var constraintRelOID uint32
-	if isConstraint && stmt.Constrrel != nil {
-		_, constrRel, constrErr := c.findRelation(stmt.Constrrel.Schemaname, stmt.Constrrel.Relname)
-		if constrErr != nil {
-			return constrErr
-		}
-		constraintRelOID = constrRel.OID
-	}
-
 	// Find relation.
 	_, rel, err := c.findRelation(relSchema, relName)
 	if err != nil {
@@ -116,7 +108,8 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 	}
 
 	// Relkind-specific validations.
-	// pg: src/backend/commands/trigger.c — CreateTrigger (relkind switch)
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (relkind checks)
+	hasTransitions := stmt.TransitionRels != nil && len(stmt.TransitionRels.Items) > 0
 	switch rel.RelKind {
 	case 'r': // regular tables
 		if timing == TriggerInsteadOf {
@@ -126,21 +119,32 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 		if timing == TriggerInsteadOf {
 			return errWrongObjectType(rel.Name, "a view")
 		}
-		// Partitioned tables: ROW triggers with transition tables not supported.
-		// pg: src/backend/commands/trigger.c — CreateTrigger (line 257-262)
-		if forEachRow && stmt.TransitionRels != nil && len(stmt.TransitionRels.Items) > 0 {
-			return &Error{Code: CodeFeatureNotSupported,
-				Message: fmt.Sprintf("\"%s\" is a partitioned table\nDetail: ROW triggers with transition tables are not supported on partitioned tables.", rel.Name)}
+		if forEachRow {
+			if !c.release.partitionedBeforeRowTriggers && timing != TriggerAfter {
+				return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(
+					"%q is a partitioned table\nDetail: Partitioned tables cannot have BEFORE / FOR EACH ROW triggers.", rel.Name)}
+			}
+			if hasTransitions {
+				return &Error{Code: CodeFeatureNotSupported,
+					Message: fmt.Sprintf("\"%s\" is a partitioned table\nDetail: ROW triggers with transition tables are not supported on partitioned tables.", rel.Name)}
+			}
 		}
 	case 'v': // views
-		// Views can have INSTEAD OF (ROW) triggers and STATEMENT triggers.
-		// ROW triggers with BEFORE/AFTER or CONSTRAINT triggers are not allowed on views.
-		if timing != TriggerInsteadOf && (forEachRow || isConstraint) {
+		// Views can have INSTEAD OF (ROW) triggers and STATEMENT triggers,
+		// and no TRUNCATE trigger.
+		if timing != TriggerInsteadOf && forEachRow {
+			return errWrongObjectType(rel.Name, "a table")
+		}
+		if events&TriggerEventTruncate != 0 {
 			return errWrongObjectType(rel.Name, "a table")
 		}
 	case 'f': // foreign tables
 		if timing == TriggerInsteadOf {
 			return errWrongObjectType(rel.Name, "a view")
+		}
+		if !c.release.foreignTableTruncateTriggers && events&TriggerEventTruncate != 0 {
+			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(
+				"%q is a foreign table\nDetail: Foreign tables cannot have TRUNCATE triggers.", rel.Name)}
 		}
 		if isConstraint {
 			return c.refuseForeignConstraintTrigger(rel)
@@ -156,60 +160,78 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 		return errWrongObjectType(rel.Name, "a table or view")
 	}
 
+	// The constraint trigger's referenced relation is read after the
+	// relation the trigger is on has passed its checks.
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (constrrelid)
+	var constraintRelOID uint32
+	if isConstraint && stmt.Constrrel != nil {
+		_, constrRel, constrErr := c.findRelation(stmt.Constrrel.Schemaname, stmt.Constrrel.Relname)
+		if constrErr != nil {
+			return constrErr
+		}
+		constraintRelOID = constrRel.OID
+	}
+
 	// Disallow ROW-level TRUNCATE triggers.
-	// pg: src/backend/commands/trigger.c — CreateTrigger (line 377)
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn
 	if forEachRow && events&TriggerEventTruncate != 0 {
 		return &Error{Code: CodeFeatureNotSupported, Message: "TRUNCATE FOR EACH ROW triggers are not supported"}
 	}
 
-	// TRUNCATE triggers on views and foreign tables are not supported.
-	// pg: src/backend/commands/trigger.c — CreateTrigger (line 359-362)
-	if events&TriggerEventTruncate != 0 && (rel.RelKind == 'v' || rel.RelKind == 'f') {
-		return errWrongObjectType(rel.Name, "a table")
-	}
-
 	// INSTEAD OF triggers must be row-level, can't have WHEN or columns.
-	// pg: src/backend/commands/trigger.c — CreateTrigger (line 383-397)
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn
 	if timing == TriggerInsteadOf {
 		if !forEachRow {
 			return &Error{Code: CodeFeatureNotSupported, Message: "INSTEAD OF triggers must be FOR EACH ROW"}
 		}
 		if stmt.WhenClause != nil {
-			return errInvalidObjectDefinition("INSTEAD OF triggers cannot have WHEN conditions")
+			return &Error{Code: CodeFeatureNotSupported, Message: "INSTEAD OF triggers cannot have WHEN conditions"}
 		}
 		if len(columnNames) > 0 {
-			return errInvalidObjectDefinition("INSTEAD OF triggers cannot have column lists")
+			return &Error{Code: CodeFeatureNotSupported, Message: "INSTEAD OF triggers cannot have column lists"}
 		}
 	}
 
-	// Transition table validations (ROW transition variables are rejected before relkind/WHEN/timing).
-	// pg: src/backend/commands/trigger.c — CreateTrigger (line 414-506)
-	if stmt.TransitionRels != nil && len(stmt.TransitionRels.Items) > 0 {
+	// Each REFERENCING item is checked in turn, every check on one item
+	// before the next item's.
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (transitionRels)
+	var oldTransName, newTransName string
+	if hasTransitions {
+		var sawOld, sawNew bool
 		for _, item := range stmt.TransitionRels.Items {
-			if tr, ok := item.(*nodes.TriggerTransition); ok && !tr.IsTable {
-				return &Error{
-					Code:    CodeFeatureNotSupported,
-					Message: "ROW variable naming in the REFERENCING clause is not supported",
+			tr, ok := item.(*nodes.TriggerTransition)
+			if !ok {
+				continue
+			}
+			if err := c.checkTriggerTransition(rel, tr, timing, events, forEachRow, len(columnNames) > 0); err != nil {
+				return err
+			}
+			if tr.IsNew {
+				if sawNew {
+					return errInvalidObjectDefinition("NEW TABLE cannot be specified multiple times")
 				}
+				sawNew, newTransName = true, tr.Name
+			} else {
+				if sawOld {
+					return errInvalidObjectDefinition("OLD TABLE cannot be specified multiple times")
+				}
+				sawOld, oldTransName = true, tr.Name
 			}
 		}
-		if rel.RelKind == 'f' {
-			return errWrongObjectType(rel.Name, "a table")
-		}
-		if rel.RelKind == 'v' {
-			return errWrongObjectType(rel.Name, "a table")
+		if sawOld && sawNew && oldTransName == newTransName {
+			return errInvalidObjectDefinition("OLD TABLE name and NEW TABLE name cannot be the same")
 		}
 	}
 
 	// Analyze WHEN clause expression if present.
-	// pg: src/backend/commands/trigger.c — CreateTrigger (WHEN clause setup)
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (WHEN clause setup)
 	// PG creates two RTEs for OLD (varno=1) and NEW (varno=2).
 	var whenExpr string
 	var whenAnalyzed AnalyzedExpr
 	if stmt.WhenClause != nil {
 		analyzed, err := c.AnalyzeTriggerWhenExpr(stmt.WhenClause, rel)
 		if err == nil {
-			err = checkTriggerWhenVars(analyzed, forEachRow, events, timing == TriggerBefore)
+			err = checkTriggerWhenVars(analyzed, rel, forEachRow, events, timing == TriggerBefore)
 		}
 		if err == nil {
 			whenAnalyzed = analyzed
@@ -220,59 +242,6 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 			whenExpr = c.DeparseExpr(analyzed, []*RangeTableEntry{oldRTE, newRTE}, true)
 		} else {
 			return err
-		}
-	}
-
-	// Remaining transition table validations.
-	if stmt.TransitionRels != nil && len(stmt.TransitionRels.Items) > 0 {
-		// Inheritance children (non-partition) with ROW triggers + transition tables.
-		// pg: src/backend/commands/trigger.c — CreateTrigger (line ~270)
-		if rel.PartitionOf == 0 && rel.InhCount > 0 && forEachRow {
-			return &Error{Code: CodeFeatureNotSupported,
-				Message: "ROW triggers with transition tables are not supported on tables that have inheritance children"}
-		}
-		if timing != TriggerAfter {
-			return errInvalidObjectDefinition("transition table name can only be specified for an AFTER trigger")
-		}
-		if events&TriggerEventTruncate != 0 {
-			return errInvalidObjectDefinition("TRUNCATE triggers with transition tables are not supported")
-		}
-		// Count events — transition tables require single event.
-		eventCount := 0
-		if events&TriggerEventInsert != 0 {
-			eventCount++
-		}
-		if events&TriggerEventUpdate != 0 {
-			eventCount++
-		}
-		if events&TriggerEventDelete != 0 {
-			eventCount++
-		}
-		if eventCount > 1 {
-			return errInvalidObjectDefinition("transition tables cannot be specified for triggers with more than one event")
-		}
-		if len(columnNames) > 0 {
-			return errInvalidObjectDefinition("transition tables cannot be specified for triggers with column lists")
-		}
-
-		// Validate OLD TABLE only for DELETE/UPDATE, NEW TABLE only for INSERT/UPDATE.
-		// pg: src/backend/commands/trigger.c — CreateTrigger (line 517-548)
-		for _, item := range stmt.TransitionRels.Items {
-			tr, ok := item.(*nodes.TriggerTransition)
-			if !ok {
-				continue
-			}
-			if !tr.IsNew {
-				// OLD TABLE: only for DELETE or UPDATE triggers
-				if events&TriggerEventDelete == 0 && events&TriggerEventUpdate == 0 {
-					return errInvalidObjectDefinition("OLD TABLE can only be specified for a DELETE or UPDATE trigger")
-				}
-			} else {
-				// NEW TABLE: only for INSERT or UPDATE triggers
-				if events&TriggerEventInsert == 0 && events&TriggerEventUpdate == 0 {
-					return errInvalidObjectDefinition("NEW TABLE can only be specified for an INSERT or UPDATE trigger")
-				}
-			}
 		}
 	}
 
@@ -298,11 +267,32 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 				}
 			}
 			if trig.IsConstraint {
-				return errInvalidObjectDefinition(fmt.Sprintf(
-					"cannot replace trigger %q because it is a constraint trigger", trigName))
+				return errConstraintTriggerExists(trigName, rel.Name)
 			}
 			existingOnRel = trig
 			break
+		}
+	}
+	// Resolve UPDATE OF columns: no system column, and none twice.
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (tgattr)
+	var cols []int16
+	for _, name := range columnNames {
+		attnum, err := c.resolveColumnNames(rel, []string{name}, "")
+		if err != nil {
+			return err
+		}
+		if slices.Contains(cols, attnum[0]) {
+			return errDuplicateColumn(name)
+		}
+		cols = append(cols, attnum[0])
+	}
+
+	// A row trigger of a partitioned table is then created on each of its
+	// partitions.
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (partition_recurse)
+	if rel.RelKind == 'p' && forEachRow {
+		if err := c.refuseWholeRowTriggerClone(rel, hasWholeRowVar(whenAnalyzed)); err != nil {
+			return err
 		}
 	}
 	if rel.RelKind == 'p' && forEachRow && !isConstraint {
@@ -317,36 +307,6 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 		if err := c.refuseForeignConstraintTrigger(rel); err != nil {
 			return err
 		}
-	}
-
-	// Resolve UPDATE OF columns.
-	var cols []int16
-	if len(columnNames) > 0 {
-		cols, err = c.resolveColumnNames(rel, columnNames, "")
-		if err != nil {
-			return err
-		}
-	}
-
-	// Extract transition table names.
-	// pg: src/backend/commands/trigger.c — CreateTrigger (transition tables)
-	var oldTransName, newTransName string
-	if stmt.TransitionRels != nil {
-		for _, item := range stmt.TransitionRels.Items {
-			if tr, ok := item.(*nodes.TriggerTransition); ok {
-				if tr.IsNew {
-					newTransName = tr.Name
-				} else {
-					oldTransName = tr.Name
-				}
-			}
-		}
-	}
-
-	// Check that OLD and NEW transition table names are different.
-	// pg: src/backend/commands/trigger.c — CreateTrigger (line 549-553)
-	if oldTransName != "" && newTransName != "" && oldTransName == newTransName {
-		return errInvalidObjectDefinition(fmt.Sprintf("OLD TABLE name and NEW TABLE name cannot be the same"))
 	}
 
 	var trigOID uint32
@@ -368,6 +328,7 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 		existingOnRel.Initdeferred = stmt.Initdeferred
 		existingOnRel.ConstraintRelOID = constraintRelOID
 		existingOnRel.Args = trigArgs
+		existingOnRel.whenWholeRow = hasWholeRowVar(whenAnalyzed)
 		trig = existingOnRel
 	} else {
 		trigOID = c.oidGen.Next()
@@ -389,6 +350,7 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 			Initdeferred:      stmt.Initdeferred,
 			ConstraintRelOID:  constraintRelOID,
 			Args:              trigArgs,
+			whenWholeRow:      hasWholeRowVar(whenAnalyzed),
 		}
 		c.triggers[trigOID] = trig
 		c.triggersByRel[rel.OID] = append(c.triggersByRel[rel.OID], trig)
@@ -481,8 +443,7 @@ func (c *Catalog) checkPartitionTriggerName(parent *Relation, trigName string, o
 					return errDuplicateObject("trigger", trigName)
 				}
 				if t.IsConstraint {
-					return errInvalidObjectDefinition(fmt.Sprintf(
-						"cannot replace trigger %q because it is a constraint trigger", trigName))
+					return errConstraintTriggerExists(trigName, partition.Name)
 				}
 			}
 		}
@@ -533,6 +494,7 @@ func (c *Catalog) cloneSingleTriggerToPartitions(parent *Relation, trig *Trigger
 			existing.NewTransitionName = trig.NewTransitionName
 			existing.Args = partArgs
 			existing.ParentTriggerOID = trig.OID
+			existing.whenWholeRow = trig.whenWholeRow
 			partTrig = existing
 		} else {
 			partTrig = &Trigger{
@@ -550,6 +512,7 @@ func (c *Catalog) cloneSingleTriggerToPartitions(parent *Relation, trig *Trigger
 				NewTransitionName: trig.NewTransitionName,
 				Args:              partArgs,
 				ParentTriggerOID:  trig.OID,
+				whenWholeRow:      trig.whenWholeRow,
 			}
 			c.triggers[partTrig.OID] = partTrig
 			c.triggersByRel[partition.OID] = append(c.triggersByRel[partition.OID], partTrig)
@@ -656,13 +619,94 @@ func (c *Catalog) TriggersOf(relOID uint32) []*Trigger {
 	return c.triggersByRel[relOID]
 }
 
+// errConstraintTriggerExists refuses replacing a constraint trigger.
+//
+// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (existing_constraint_oid)
+func errConstraintTriggerExists(trigName, relName string) error {
+	return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf(
+		"trigger %q for relation %q is a constraint trigger", trigName, relName)}
+}
+
+// checkTriggerTransition checks one item of a trigger's REFERENCING clause,
+// a transition table, against the trigger it names one for.
+//
+// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (transitionRels)
+func (c *Catalog) checkTriggerTransition(rel *Relation, tr *nodes.TriggerTransition, timing TriggerTiming, events TriggerEvent, forEachRow, hasColumns bool) error {
+	if !tr.IsTable {
+		return &Error{Code: CodeFeatureNotSupported,
+			Message: "ROW variable naming in the REFERENCING clause is not supported"}
+	}
+	switch rel.RelKind {
+	case 'f':
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(
+			"%q is a foreign table\nDetail: Triggers on foreign tables cannot have transition tables.", rel.Name)}
+	case 'v':
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(
+			"%q is a view\nDetail: Triggers on views cannot have transition tables.", rel.Name)}
+	}
+	// A partition or an inheritance child has a superclass in pg_inherits.
+	if forEachRow {
+		if rel.PartitionOf != 0 {
+			return &Error{Code: CodeFeatureNotSupported,
+				Message: "ROW triggers with transition tables are not supported on partitions"}
+		}
+		if rel.InhCount > 0 || len(rel.InhParents) > 0 {
+			return &Error{Code: CodeFeatureNotSupported,
+				Message: "ROW triggers with transition tables are not supported on inheritance children"}
+		}
+	}
+	if timing != TriggerAfter {
+		return errInvalidObjectDefinition("transition table name can only be specified for an AFTER trigger")
+	}
+	if events&TriggerEventTruncate != 0 {
+		return &Error{Code: CodeFeatureNotSupported, Message: "TRUNCATE triggers with transition tables are not supported"}
+	}
+	n := 0
+	for _, e := range []TriggerEvent{TriggerEventInsert, TriggerEventUpdate, TriggerEventDelete} {
+		if events&e != 0 {
+			n++
+		}
+	}
+	if n != 1 {
+		return &Error{Code: CodeFeatureNotSupported,
+			Message: "transition tables cannot be specified for triggers with more than one event"}
+	}
+	if hasColumns {
+		return &Error{Code: CodeFeatureNotSupported,
+			Message: "transition tables cannot be specified for triggers with column lists"}
+	}
+	if tr.IsNew && events&(TriggerEventInsert|TriggerEventUpdate) == 0 {
+		return errInvalidObjectDefinition("NEW TABLE can only be specified for an INSERT or UPDATE trigger")
+	}
+	if !tr.IsNew && events&(TriggerEventDelete|TriggerEventUpdate) == 0 {
+		return errInvalidObjectDefinition("OLD TABLE can only be specified for a DELETE or UPDATE trigger")
+	}
+	return nil
+}
+
+// refuseWholeRowTriggerClone refuses, before PostgreSQL 13, to create a
+// row trigger whose WHEN condition reads OLD or NEW as a whole row on a
+// partition of rel: PostgreSQL 12 cannot map such a reference onto the
+// partition's row.
+//
+// pg: src/backend/commands/trigger.c — CreateTrigger (12: map_partition_varattnos, found_whole_row)
+// pg: src/backend/commands/tablecmds.c — CloneRowTriggersToPartition (12)
+func (c *Catalog) refuseWholeRowTriggerClone(rel *Relation, wholeRow bool) error {
+	if c.release.wholeRowTriggerWhenCloned || !wholeRow || len(c.findPartitionChildRelations(rel.OID)) == 0 {
+		return nil
+	}
+	return &Error{Code: CodeInternalError, Message: "unexpected whole-row reference found in trigger WHEN clause"}
+}
+
 // checkTriggerWhenVars refuses a WHEN condition that reads a row the
 // trigger does not have: any row in a statement trigger, OLD in an INSERT
 // trigger, NEW in a DELETE one; and one of a BEFORE trigger that reads a
-// system column of NEW, which the row does not have yet.
+// system column of NEW, which the row does not have yet, or a generated
+// column of NEW, which is computed after the trigger, alone or in the whole
+// row.
 //
-// pg: src/backend/commands/trigger.c — CreateTrigger (pull_var_clause over whenClause)
-func checkTriggerWhenVars(when AnalyzedExpr, forEachRow bool, events TriggerEvent, before bool) error {
+// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (pull_var_clause over whenClause)
+func checkTriggerWhenVars(when AnalyzedExpr, rel *Relation, forEachRow bool, events TriggerEvent, before bool) error {
 	var err error
 	WalkAnalyzedExpr(when, func(e AnalyzedExpr) bool {
 		v, ok := e.(*VarExpr)
@@ -679,6 +723,10 @@ func checkTriggerWhenVars(when AnalyzedExpr, forEachRow bool, events TriggerEven
 			err = errInvalidObjectDefinition("DELETE trigger's WHEN condition cannot reference NEW values")
 		case !isOld && v.AttNum < 0 && before:
 			err = &Error{Code: CodeFeatureNotSupported, Message: "BEFORE trigger's WHEN condition cannot reference NEW system columns"}
+		case !isOld && v.AttNum == 0 && before && slices.ContainsFunc(rel.Columns, func(col *Column) bool { return col.Generated != 0 }):
+			err = errInvalidObjectDefinition("BEFORE trigger's WHEN condition cannot reference NEW generated columns\nDetail: A whole-row reference is used and the table contains generated columns.")
+		case !isOld && v.AttNum > 0 && before && int(v.AttNum) <= len(rel.Columns) && rel.Columns[v.AttNum-1].Generated != 0:
+			err = errInvalidObjectDefinition(fmt.Sprintf("BEFORE trigger's WHEN condition cannot reference NEW generated columns\nDetail: Column %q is a generated column.", rel.Columns[v.AttNum-1].Name))
 		}
 		return err == nil
 	})
