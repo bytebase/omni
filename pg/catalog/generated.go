@@ -166,6 +166,9 @@ type mutability struct {
 	// parameter default it has followed whether its expansion ends.
 	inlinedBodies int
 	defaults      map[defaultParam]defaultExpansion
+	// inlines holds what the planner puts in place of each call of a SQL
+	// function in m's expression.
+	inlines map[AnalyzedExpr]inlining
 }
 
 // defaultParam names the default of parameter i of the function fn.
@@ -237,7 +240,7 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 		if m.expandsEndlessly(v) || m.foldsToNull(e) {
 			return false
 		}
-		if mutable, ok := m.inlined(v.FuncOID, v.Args, v.exprType()); ok {
+		if mutable, ok := m.inlined(e, v.FuncOID, v.Args, v.exprType()); ok {
 			return mutable
 		}
 		if c.isProcMutable(v.FuncOID) {
@@ -248,7 +251,7 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 			return false
 		}
 		fn := c.operatorFunction(v.OpOID)
-		if mutable, ok := m.inlined(fn, operands(v), v.exprType()); ok {
+		if mutable, ok := m.inlined(e, fn, operands(v), v.exprType()); ok {
 			return mutable
 		}
 		if c.isProcMutable(fn) {
@@ -391,18 +394,17 @@ func (m *mutability) readsVariable(e AnalyzedExpr) bool {
 	return got
 }
 
-// inlined reports whether what the planner puts in place of a call of the
-// SQL function fn with args, returning retType, calls a mutable function:
-// the one expression its body selects, coerced to retType, with the
-// arguments for its parameters. ok is false when the planner keeps the
+// inlined reports whether what the planner puts in place of call, of the
+// function fn with args returning retType, calls a mutable function: the
+// one expression a SQL function's body selects, coerced to retType, with
+// the arguments for its parameters. ok is false when the planner keeps the
 // call, or the catalog cannot tell what its body selects (a built-in
 // function's), so the function's own volatility stands.
 //
 // pg: src/backend/optimizer/util/clauses.c — inline_function
-func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mutable, ok bool) {
+func (m *mutability) inlined(call AnalyzedExpr, fn uint32, args []AnalyzedExpr, retType uint32) (mutable, ok bool) {
 	c := m.c
-	up := c.userProcs[fn]
-	if up == nil {
+	if c.userProcs[fn] == nil {
 		if i, ok := builtinTextCasts[fn]; ok && i < len(args) && !slices.ContainsFunc(args, isNamedArg) {
 			// The cast of an argument that folds to NULL folds to NULL
 			// before its type's output function is called.
@@ -410,46 +412,102 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mu
 		}
 		return false, false
 	}
+	r := m.inline(call, fn, args, retType)
+	switch {
+	case r.failed:
+		return false, true
+	case r.body == nil:
+		return false, false
+	}
+	return r.inner.mutable1(r.body), true
+}
+
+// inlinedFoldsToNull reports whether the body the planner puts in place of
+// call, a call of the SQL function fn, folds to NULL.
+func (m *mutability) inlinedFoldsToNull(call AnalyzedExpr, fn uint32, args []AnalyzedExpr, retType uint32) bool {
+	if m.c.userProcs[fn] == nil {
+		return false
+	}
+	r := m.inline(call, fn, args, retType)
+	return r.body != nil && r.inner.foldsToNull(r.body)
+}
+
+// inlining is what the planner puts in place of one call of a SQL function:
+// the body, read in inner, or none when it keeps the call. failed is set
+// when analyzing the body failed the check.
+type inlining struct {
+	inner  *mutability
+	body   AnalyzedExpr
+	failed bool
+}
+
+// inline finds what the planner puts in place of call, once per call.
+func (m *mutability) inline(call AnalyzedExpr, fn uint32, args []AnalyzedExpr, retType uint32) inlining {
+	if r, ok := m.inlines[call]; ok {
+		return r
+	}
+	var r inlining
+	if fc, ok := call.(*FuncCallExpr); !ok || !m.expandsEndlessly(fc) {
+		r = m.inlineBody(fn, args, retType)
+	}
+	if m.inlines == nil {
+		m.inlines = map[AnalyzedExpr]inlining{}
+	}
+	m.inlines[call] = r
+	return r
+}
+
+// inlineBody is inline's answer for a call of the SQL function fn with args,
+// returning retType: the one expression its body selects, coerced to
+// retType, unless the body is more volatile than the function, a strict
+// function's body is not strict or leaves a parameter unread, a parameter
+// read twice is given a costly or volatile argument, or the body is more
+// than one plain expression.
+//
+// pg: src/backend/optimizer/util/clauses.c — inline_function
+func (m *mutability) inlineBody(fn uint32, args []AnalyzedExpr, retType uint32) inlining {
+	c := m.c
+	up := c.userProcs[fn]
 	if !strings.EqualFold(up.Language, "sql") || up.Kind != 'f' || up.SecDef || up.RetSet ||
 		up.RetType == RECORDOID || len(up.SetConfig) > 0 {
-		return false, false
+		return inlining{}
 	}
 	params, ok := c.expandedArgs(up, args)
 	if !ok {
-		return false, false
+		return inlining{}
 	}
 	for o := m; o != nil; o = o.outer {
 		if o.fn == fn {
-			return false, false
+			return inlining{}
 		}
 	}
 	if root := m.root(); root.inlinedBodies < maxInlinedBodies {
 		root.inlinedBodies++
 	} else {
-		return false, false
+		return inlining{}
 	}
 	body, err := c.inlinableBody(up, params, retType, m.restricted)
 	if err != nil {
 		m.fail(err)
-		return false, true
+		return inlining{failed: true}
 	}
 	if body == nil {
-		return false, false
+		return inlining{}
 	}
 	// The body may be no more volatile than the function, and the body of
 	// a strict function must be strict and read every parameter.
 	switch up.Volatile {
 	case 'i':
 		if c.callsMutable(body, 's') {
-			return false, false
+			return inlining{}
 		}
 	case 's':
 		if c.callsMutable(body, 'v') {
-			return false, false
+			return inlining{}
 		}
 	}
 	if up.IsStrict && !c.strictExpr(body) {
-		return false, false
+		return inlining{}
 	}
 	uses := make([]int, len(params))
 	WalkAnalyzedExpr(body, func(n AnalyzedExpr) bool {
@@ -461,17 +519,17 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mu
 	for i, arg := range params {
 		switch {
 		case uses[i] == 0 && up.IsStrict:
-			return false, false
+			return inlining{}
 		case arg == nil && uses[i] > 0:
 			// A default the catalog cannot read stands for nothing known.
-			return false, false
+			return inlining{}
 		case uses[i] > 1 && (m.argCost(arg) > 10 || m.mutable1(arg) && m.argCallsVolatile(arg)):
-			return false, false
+			return inlining{}
 		}
 	}
 	inner := newMutability(c)
 	inner.fn, inner.args, inner.outer, inner.restricted = fn, params, m, m.restricted
-	return inner.mutable1(body), true
+	return inlining{inner: inner, body: body}
 }
 
 // paramDefault returns the default of the i-th parameter of up as a call
@@ -811,9 +869,12 @@ func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
 		case *CoerceViaIOExpr:
 			got = m.foldsToNull(v.Arg)
 		case *FuncCallExpr:
-			got = m.strictCall(v.FuncOID) && m.callArgsFoldToNull(v)
+			got = m.strictCall(v.FuncOID) && m.callArgsFoldToNull(v) ||
+				m.inlinedFoldsToNull(e, v.FuncOID, v.Args, v.exprType())
 		case *OpExpr:
-			got = m.strictCall(m.c.operatorFunction(v.OpOID)) && slices.ContainsFunc(operands(v), m.foldsToNull)
+			fn := m.c.operatorFunction(v.OpOID)
+			got = m.strictCall(fn) && slices.ContainsFunc(operands(v), m.foldsToNull) ||
+				m.inlinedFoldsToNull(e, fn, operands(v), v.exprType())
 		case *ParamExpr:
 			if arg := m.arg(v); arg != nil {
 				got = m.outer.foldsToNull(arg)
