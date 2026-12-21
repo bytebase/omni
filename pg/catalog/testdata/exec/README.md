@@ -16,6 +16,7 @@ What PostgreSQL 12 to 18 do with each DDL statement, recorded and replayed witho
 | `changes.tsv`, `representations.tsv`, `aliases.tsv` | How the difference file classifies what changed between releases (design §8) | Hand |
 | `answers/<family>.txt`, `setups/<family>.txt`, `index.tsv`, `objects/`, `baseline/` | The recorded answers | A recording |
 | `differences.txt` | The differences between neighboring releases | `-update-differences` |
+| `omni.tsv` | What omni's `catalog.Exec` does with each case on each release, beside what PostgreSQL did | `TestDDLCorpusExec` |
 
 Never edit a recorded file by hand. The `go.mod` here holds no code: it keeps the corpus out of the module zip that Bytebase downloads, as `testdata/tapes/go.mod` does.
 
@@ -89,4 +90,51 @@ Then rewrite the difference file and read what moved:
 
 ```bash
 go test ./pg/catalog/ -run '^TestDDLCorpus$' -count=1 -update-differences
+```
+
+Then judge omni on the new answers:
+
+```bash
+OMNI_RECORD=1 go test ./pg/catalog/ -run '^TestDDLCorpusExec$' -count=1
+```
+
+## Holding omni to the answers
+
+`TestDDLCorpusExec` runs every case on omni's catalog for each release from 12 to 18. For each release it:
+
+1. creates the recording's roles;
+2. loads the fixture into `NewWithVersion(release)`;
+3. runs each case's setup and statement on a clone of that catalog.
+
+Then it compares omni's result with that release's answer: whether the statement was taken, and the SQLSTATE it was refused with. It needs no server and runs the seven releases at once, in about 20 seconds.
+
+`omni.tsv` holds both results for every case. Each row is `id`, `releases`, `postgres`, `omni`. A run of neighboring releases with the same results shares one row. A statement of the fixture that omni refuses gets its own row, named `fixture/<file>:<line>`.
+
+`postgres` is `ok` or a SQLSTATE. `omni` is one of:
+
+- `ok`;
+- a SQLSTATE;
+- `syntax`, for a statement omni's parser refuses, which agrees with 42601;
+- `error`, for a refusal that carries no SQLSTATE;
+- `skip`, for a statement Exec does not run;
+- `panic`;
+- `setup:` followed by one of the above, when omni refuses the case's setup.
+
+A row whose two results differ is a known difference. The test logs how many cases agree on each release.
+
+A run fails when omni's result for a case moves:
+
+- **A row that agreed and no longer does** is a regression. It is never written.
+- **A known difference that closed, or turned into another one**, is committed with `-update-compat`:
+
+  ```bash
+  go test ./pg/catalog/ -run '^TestDDLCorpusExec$' -count=1 -update-compat
+  ```
+
+- **A case with no row, a row for a case the corpus no longer runs, or a row whose `postgres` result is not the answer's** means a recording changed the answers. Judge again with `OMNI_RECORD=1`, as above.
+
+To read what omni gets wrong, filter the rows whose two results differ. For example, the statements PostgreSQL refuses and omni takes, on the releases each row names:
+
+```bash
+awk -F'\t' '$4 == "ok" && $3 != "ok"' omni.tsv
 ```
