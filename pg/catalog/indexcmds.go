@@ -337,6 +337,13 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 						Message: fmt.Sprintf("data type %s has no default operator class for access method %q", c.typeName(opClassTypeOID), am.Name),
 					}
 				}
+				// pg: src/backend/commands/indexcmds.c — ResolveOpClass (GetDefaultOpClass)
+				if am != nil && am.OID < FirstNormalObjectId && opClassTypeOID != 0 && !c.hasDefaultOpClass(opClassTypeOID, am) {
+					return &Error{
+						Code:    CodeUndefinedObject,
+						Message: fmt.Sprintf("data type %s has no default operator class for access method %q", c.formatType(opClassTypeOID, -1), am.Name),
+					}
+				}
 				opClassRefs = append(opClassRefs, opClassRef{typeOID: opClassTypeOID})
 			}
 			opClasses = append(opClasses, strings.Join(opClass, "."))

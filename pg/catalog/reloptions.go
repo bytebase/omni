@@ -224,8 +224,15 @@ func (c *Catalog) validateRelOptionsForCols(opts *nodes.List, relkind byte, acce
 	}
 	switch relkind {
 	case 'p':
-		// PostgreSQL validates parameter namespaces in transformRelOptions
-		// before refusing storage parameters on a partitioned table.
+		// transformRelOptions checks each parameter's namespace. Then a
+		// partitioned table takes no parameter of the main namespace: from
+		// 16 partitioned_table_reloptions refuses any, and before, it knows
+		// none. Its toast.* parameters are checked as a TOAST table's, which
+		// it never gets.
+		// pg: src/backend/access/common/reloptions.c:2120 (REL_18_7) — partitioned_table_reloptions
+		// pg: src/backend/access/common/reloptions.c:2097 (REL_15_20) — partitioned_table_reloptions
+		// pg: src/backend/tcop/utility.c — ProcessUtilitySlow (toast_options)
+		var main *nodes.DefElem
 		for _, item := range opts.Items {
 			d, ok := item.(*nodes.DefElem)
 			if !ok {
@@ -235,8 +242,19 @@ func (c *Catalog) validateRelOptionsForCols(opts *nodes.List, relkind byte, acce
 			if ns != "" && ns != "toast" {
 				return errInvalidParameterValue(fmt.Sprintf("unrecognized parameter namespace %q", d.Defnamespace))
 			}
+			if ns == "" && main == nil {
+				main = d
+			}
 		}
-		return &Error{Code: CodeWrongObjectType, Message: "cannot specify storage parameters for a partitioned table"}
+		switch {
+		case main != nil && c.release.partitionedRelOptionsRefused:
+			return &Error{Code: CodeWrongObjectType, Message: "cannot specify storage parameters for a partitioned table"}
+		case main != nil:
+			return errInvalidParameterValue(fmt.Sprintf("unrecognized parameter %q", main.Defname))
+		case !hasToast:
+			return nil
+		}
+		return c.validateRelOptionsForCols(opts, 'r', accessMethod, true)
 	case 'c', 'f', 'S':
 		return &Error{Code: CodeWrongObjectType, Message: "cannot specify storage parameters for this relation"}
 	}
@@ -299,6 +317,32 @@ func (c *Catalog) validateRelOptionsForCols(opts *nodes.List, relkind byte, acce
 		}
 	}
 	return nil
+}
+
+// withoutOids returns a CREATE statement's storage parameters without
+// "oids", which transformRelOptions takes off when it is false and refuses
+// when it is true.
+//
+// pg: src/backend/access/common/reloptions.c:1313 (REL_18_7) — transformRelOptions (acceptOidsOff)
+func withoutOids(opts *nodes.List) (*nodes.List, error) {
+	if opts == nil {
+		return nil, nil
+	}
+	var kept []nodes.Node
+	for _, item := range opts.Items {
+		if d, ok := item.(*nodes.DefElem); ok && d.Defnamespace == "" && d.Defname == "oids" {
+			on, err := defGetBoolean(d)
+			if err != nil {
+				return nil, err
+			}
+			if on {
+				return nil, &Error{Code: CodeFeatureNotSupported, Message: "tables declared WITH OIDS are not supported"}
+			}
+			continue
+		}
+		kept = append(kept, item)
+	}
+	return &nodes.List{Items: kept}, nil
 }
 
 // validateResetRelOptions validates ALTER ... RESET (...) parameters.

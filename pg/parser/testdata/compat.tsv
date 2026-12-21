@@ -19481,3 +19481,18 @@ reject@42	reject@42	engine	suite:with-la	ALTER TABLE t ALTER COLUMN a RESTART WI
 reject@23	reject@23	engine	suite:with-la	COPY t FROM STDIN WITH time
 reject@31	reject@31	engine	suite:with-la	COPY (SELECT 1) TO STDOUT WITH ordinality
 reject@17	reject@17	engine	suite:with-la	ALTER DATABASE d WITH time
+accept	accept	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (c WITH OPTIONS NOT NULL DEFAULT 1, CONSTRAINT d CHECK (c > 0)) DEFAULT SERVER s
+accept	accept	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (c) DEFAULT SERVER s
+accept	accept	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (c COLLATE "C") DEFAULT SERVER s
+accept	accept	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (c PRIMARY KEY) DEFAULT SERVER s
+accept	accept	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (c UNIQUE) DEFAULT SERVER s
+accept	accept	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (c REFERENCES d (e)) DEFAULT SERVER s
+accept	accept	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (c GENERATED ALWAYS AS IDENTITY) DEFAULT SERVER s
+accept	accept	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (PRIMARY KEY (c), CHECK (c > 0)) DEFAULT SERVER s
+reject@41	reject@41	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (c int) DEFAULT SERVER s
+reject@41	reject@41	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (c int NOT NULL) DEFAULT SERVER s
+reject@39	reject@39	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b () DEFAULT SERVER s
+reject@39	reject@39	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (LIKE d) DEFAULT SERVER s
+reject@41	reject@41	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (c OPTIONS (x 'y')) DEFAULT SERVER s
+accept	accept	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (c WITH OPTIONS) DEFAULT SERVER s
+reject@41	reject@41	engine	suite:foreign-partition-elements	CREATE FOREIGN TABLE a PARTITION OF b (c,) DEFAULT SERVER s

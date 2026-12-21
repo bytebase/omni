@@ -1007,7 +1007,18 @@ func (c *Catalog) mergePartitionColumnOptions(cd *ColumnDef, pcol *Column) error
 	cd.CollationSchema = columnCollationSchema(c, pcol)
 	cd.CollationName = pcol.CollationName
 	cd.UserCollationOID = pcol.UserCollationOID
-	return mergeChildGeneration(cd, pcol.Generated, pcol.GenerationExpr, cd.Generated == 0 && (cd.RawDefault != nil || cd.Default != ""))
+	ownDefault := cd.Generated == 0 && (cd.RawDefault != nil || cd.Default != "")
+	// Before 16 the partition's default takes the place of the generation
+	// expression its parent's column passes on, and the column stays
+	// generated.
+	// pg: src/backend/commands/tablecmds.c:3058 (REL_15_20) — MergeAttributes
+	if ownDefault && pcol.Generated != 0 && !c.release.partitionGenerationExpressions {
+		cd.Generated = pcol.Generated
+		cd.RawGenExpr, cd.GenerationExpr = cd.RawDefault, cd.Default
+		cd.RawDefault, cd.Default = nil, ""
+		return nil
+	}
+	return mergeChildGeneration(cd, pcol.Generated, pcol.GenerationExpr, ownDefault)
 }
 
 // attachesPartition reports whether an ALTER TABLE attaches a partition,

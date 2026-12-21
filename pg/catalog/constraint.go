@@ -366,11 +366,26 @@ func (c *Catalog) resolveIndexConstraintAttnums(schema *Schema, rel *Relation, d
 		if err := c.validateRelOptions(def.Options, 'i', accessMethod); err != nil {
 			return nil, nil, err
 		}
-		if attnums != nil {
-			return attnums, nil, nil
+		if attnums == nil {
+			var err error
+			if attnums, err = resolveKeyColumnNames(rel, def.Columns); err != nil {
+				return nil, nil, err
+			}
 		}
-		attnums, err := resolveKeyColumnNames(rel, def.Columns)
-		return attnums, nil, err
+		// Each key column takes its type's default btree class.
+		// pg: src/backend/commands/indexcmds.c — ComputeIndexAttrs, ResolveOpClass (GetDefaultOpClass)
+		if am := c.accessMethodByName[accessMethod]; am != nil && accessMethod == "btree" {
+			for _, attnum := range attnums {
+				if attnum <= 0 || int(attnum) > len(rel.Columns) {
+					continue
+				}
+				if typ := rel.Columns[attnum-1].TypeOID; !c.hasDefaultOpClass(typ, am) {
+					return nil, nil, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf(
+						"data type %s has no default operator class for access method %q", c.formatType(typ, -1), am.Name)}
+				}
+			}
+		}
+		return attnums, nil, nil
 	}
 
 	idx, err := c.usingIndex(schema, rel, def.IndexName)
@@ -950,6 +965,12 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 		}
 	}
 
+	// A partitioned table holds no rows, so a NO INHERIT CHECK would check
+	// none.
+	// pg: src/backend/catalog/heap.c:2549 (REL_18_7) — StoreRelCheck
+	if def.NoInherit && rel.RelKind == 'p' && !c.installingSnapshot {
+		return &Error{Code: CodeInvalidTableDefinition, Message: fmt.Sprintf("cannot add NO INHERIT constraint to partitioned table %q", rel.Name)}
+	}
 	con := &Constraint{
 		OID:       c.oidGen.Next(),
 		Name:      name,

@@ -454,8 +454,9 @@ func TestIndexIncludeOnBtreeOK(t *testing.T) {
 
 func TestIndexIncludeOnGistOK(t *testing.T) {
 	c := New()
+	// The key column is a point, which gist takes with no extension.
 	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
-		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "a", Type: TypeName{Name: "point", TypeMod: -1}},
 		{Name: "b", Type: TypeName{Name: "int4", TypeMod: -1}},
 	}, nil, false), 'r')
 
