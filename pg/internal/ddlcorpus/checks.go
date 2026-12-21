@@ -248,9 +248,18 @@ func VerifyRecording(dir string, old *Answers, rec *Recording) []string {
 			problems = append(problems, fmt.Sprintf("PostgreSQL %d changes the catalogs with the setup of %s otherwise than setups/%s.txt holds:\n%s", r, g.ID, g.Family, lineDiff(want, got)))
 		}
 	}
+	// Of a recording of some cases, only those it was asked for are stale,
+	// and only the setups no other case runs.
+	asked := func(id string) bool { return rec.Match == nil || rec.Match.MatchString(id) }
 	var stale []string
 	for id, byRelease := range old.Text {
-		if _, ok := byRelease[r]; ok && !ran[id] {
+		text, ok := byRelease[r]
+		if !ok {
+			continue
+		}
+		if !asked(id) {
+			setups[old.Family[id]+setupKeyOf(text)] = true
+		} else if !ran[id] {
 			stale = append(stale, fmt.Sprintf("the answer files hold an answer of PostgreSQL %d to %s, which it no longer runs", r, id))
 		}
 	}
@@ -264,17 +273,7 @@ func VerifyRecording(dir string, old *Answers, rec *Recording) []string {
 	}
 	sort.Strings(stale)
 	problems = append(problems, stale...)
-	for _, f := range releaseFiles(dir, rec) {
-		b, err := os.ReadFile(f.path)
-		if err != nil {
-			problems = append(problems, err.Error())
-			continue
-		}
-		if string(b) != f.text {
-			problems = append(problems, fmt.Sprintf("PostgreSQL %d writes %s otherwise than it is committed:\n%s", r, f.path, lineDiff(string(b), f.text)))
-		}
-	}
-	return problems
+	return append(problems, CheckReleaseFiles(dir, rec)...)
 }
 
 // entries splits a rendering into its rows: a header line and the indented

@@ -11,10 +11,10 @@ import (
 
 // Try runs the cases whose ids match on a warm server (design §6.3), once,
 // with no second run: a trial, to read what a new or changed case does
-// before a recording. It writes no answer file and keeps no answer, so it
-// is not an incremental recording (D10); answers come only from recordings
-// of every case. The server keeps the fixture as a template database named
-// for the fixture's hash, built again when the fixture changes.
+// before a recording. It writes no answer file and keeps no answer: answers
+// come only from recordings, which run each case twice on fresh servers.
+// The server keeps the fixture as a template database named for the
+// fixture's hash, built again when the fixture changes.
 func Try(ctx context.Context, c *Corpus, srv *testcontainer.Fresh, release int, match *regexp.Regexp, opts Options) (*Recording, error) {
 	if opts.Workers < 1 {
 		opts.Workers = 1

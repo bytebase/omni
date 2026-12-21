@@ -84,6 +84,14 @@ A recording runs every case on every release twice, at the end of a batch, on a 
 OMNI_RECORD=1 OMNI_DDL_RELEASES=all go test ./pg/catalog/ -run '^TestDDLCorpus$' -count=1 -v -timeout 200m
 ```
 
+A change to some cases' rows alone (a new case, or a case's setup, statement or releases) records only those cases. `OMNI_DDL_CASES` is a regular expression over case ids; a mutation's id is its case's followed by `/`. It still records on two fresh servers per release, the second in reverse order, and still checks the shared catalogs. It replaces only the matched cases' answers on the releases `OMNI_DDL_RELEASES` names. Their setups are replaced too, except a setup another case still runs, which stays as it is. Every other answer is left as it is, and `index.tsv` and the difference file are written again:
+
+```bash
+OMNI_RECORD=1 OMNI_DDL_RELEASES=all OMNI_DDL_CASES='^(seq\.create_sequence\.array_names_exhausted|cv\.create\.too_many_columns)(/|$)' go test ./pg/catalog/ -run '^TestDDLCorpus$' -count=1 -v
+```
+
+Each case runs on its own clone of the fixture, so its answer depends only on the fixture, its setup and its statement, and a recording of some cases answers them as a recording of every case would. That holds only while nothing else that every answer depends on moved. So a recording of some cases is refused after a fixture change, a readout change or a pin bump. A release whose baseline or objects come out otherwise than they are committed writes nothing. The form check needs every case's parse tree, so it runs only when every case records.
+
 A recording whose server checks fail (the two runs disagree, a shared catalog changed, a setup statement failed, a fixture change moved an answer) writes nothing, and its log lists each line at fault. A missed intent or an uncovered pair fails the test but does not stop the answers from being written (design §7). What each earlier recording found is in `docs/specs/2026-12-17-pg-ddl-behavior-across-releases-record.md`.
 
 Then rewrite the difference file and read what moved:

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -43,6 +44,11 @@ type Options struct {
 	Workers int   // cases run at once on each server, each on its own clone
 	Name    Namer // names an error's site; nil writes the routine
 	Log     func(format string, args ...any)
+	// Match picks the cases to record by id; nil records every case. Each
+	// case runs on its own clone of the fixture, so its answer depends only
+	// on the fixture, its setup and its statement, and a recording of some
+	// cases answers them as a recording of every case would.
+	Match *regexp.Regexp
 }
 
 // A Recording is one release's answers.
@@ -55,6 +61,9 @@ type Recording struct {
 	Answers  map[string]*Answer
 	Elapsed  time.Duration // the slower server's recording
 	CaseTime time.Duration // summed over cases
+	// Match is the cases the recording was asked for, nil for every case:
+	// Merge keeps the answers of the others.
+	Match *regexp.Regexp
 }
 
 // Record records a release twice, on two fresh servers at once: the second
@@ -173,6 +182,13 @@ func recordOn(ctx context.Context, srv *testcontainer.Fresh, c *Corpus, release 
 	}
 	if rec.Cases, err = c.Generate(release, rec.Objects); err != nil {
 		return nil, err
+	}
+	if opts.Match != nil {
+		rec.Match = opts.Match
+		rec.Cases = slices.DeleteFunc(rec.Cases, func(g Generated) bool { return !opts.Match.MatchString(g.ID) })
+		if len(rec.Cases) == 0 {
+			return nil, fmt.Errorf("no case matches %q", opts.Match)
+		}
 	}
 	sharedBefore, err := sharedState(ctx, admin)
 	if err != nil {
