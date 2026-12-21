@@ -613,8 +613,8 @@ func (c *Catalog) processOwnedBy(seq *Sequence, ownedBy []string, forIdentity bo
 //
 // pg: src/backend/commands/sequence.c — process_owned_by
 func (c *Catalog) ownedByColumn(seq *Sequence, ownedBy []string) (*Relation, int16, error) {
-	if len(ownedBy) == 1 {
-		if ownedBy[0] != "none" {
+	if len(ownedBy) <= 1 {
+		if len(ownedBy) == 0 || ownedBy[0] != "none" {
 			return nil, 0, &Error{Code: CodeSyntaxError,
 				Message: "invalid OWNED BY option\nHint: Specify OWNED BY table.column or OWNED BY NONE."}
 		}
