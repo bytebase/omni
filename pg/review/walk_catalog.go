@@ -375,14 +375,31 @@ func failsLookup(message string, node ast.Node, snap *pgSnapshot) bool {
 	case *ast.AlterFunctionStmt, *ast.DropStmt, *ast.RenameStmt:
 		found := false
 		ast.Inspect(node, func(n ast.Node) bool {
-			if owa, ok := n.(*ast.ObjectWithArgs); ok {
-				if n := name(owa.Objname); n != "" && strings.HasPrefix(message, "could not find a ") && strings.HasSuffix(message, ` named "`+n+`"`) {
-					found = true
-				}
+			if owa, ok := n.(*ast.ObjectWithArgs); ok && name(owa.Objname) != "" {
+				found = routineNotFound(message, strings.Join(nameParts(owa.Objname), "."))
 			}
 			return !found
 		})
 		return found
+	}
+	return false
+}
+
+// routineNotFound reports whether message is the catalog's failure to find
+// the routine written as name: by name alone ("could not find a function
+// named"), or by its signature ("function name(integer) does not exist",
+// "aggregate name(*) does not exist"), with the name written as the SQL
+// wrote it.
+//
+// pg: src/backend/parser/parse_func.c — LookupFuncWithArgs
+func routineNotFound(message, name string) bool {
+	if strings.HasPrefix(message, "could not find a") {
+		return strings.HasSuffix(message, ` named "`+name+`"`)
+	}
+	for _, kind := range []string{"function ", "procedure ", "aggregate ", "routine "} {
+		if rest, ok := strings.CutPrefix(message, kind); ok {
+			return strings.HasPrefix(rest, name+"(") && strings.HasSuffix(rest, ") does not exist")
+		}
 	}
 	return false
 }

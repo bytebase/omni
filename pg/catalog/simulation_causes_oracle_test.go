@@ -2525,10 +2525,13 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("SET SCHEMA with an opfamily collision answered %s, want %s", code, CodeDuplicateObject)
 		}
 
-		// #198: a qualified ALTER OPERATOR names a missing schema with 3F000.
+		// #198: a qualified ALTER OPERATOR in a missing schema finds no
+		// operator (42883): the operator lookup takes a missing schema as
+		// no match (17.12, and own.operator.missing_schema on 12-18).
+		// pg: src/backend/catalog/namespace.c — OpernameGetOprid
 		c60 := NewWithVersion(PG17)
-		if code := simulationCatalogCode(t, c60, "ALTER OPERATOR missing.@@ (int, int) OWNER TO postgres"); code != CodeUndefinedSchema {
-			t.Fatalf("qualified ALTER OPERATOR on a missing schema answered %s, want %s", code, CodeUndefinedSchema)
+		if code := simulationCatalogCode(t, c60, "ALTER OPERATOR missing.@@ (int, int) OWNER TO postgres"); code != CodeUndefinedFunction {
+			t.Fatalf("qualified ALTER OPERATOR on a missing schema answered %s, want %s", code, CodeUndefinedFunction)
 		}
 
 		// #199: an operator on an extension type keeps the extension in use.
@@ -3320,7 +3323,10 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// ALTER OPERATOR (type, NONE) OWNER TO preserves the postfix unary signature
-		// rather than mutating a same-named prefix unary operator.
+		// rather than mutating a same-named prefix unary operator. From 14
+		// no postfix operator exists, and the lookup says so with 42601
+		// (cmt/ssch/dr.*.postfix on 14-18).
+		// pg: src/backend/parser/parse_oper.c — LookupOperName
 		c94 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE op_alice",
@@ -3333,8 +3339,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 				t.Fatalf("unary operator owner setup %s: %s", stmt, code)
 			}
 		}
-		if code := simulationCatalogCode(t, c94, "ALTER OPERATOR #@ (int, NONE) OWNER TO op_bob"); code != CodeUndefinedObject {
-			t.Fatalf("ALTER OPERATOR postfix signature answered %s, want %s", code, CodeUndefinedObject)
+		if code := simulationCatalogCode(t, c94, "ALTER OPERATOR #@ (int, NONE) OWNER TO op_bob"); code != CodeSyntaxError {
+			t.Fatalf("ALTER OPERATOR postfix signature answered %s, want %s", code, CodeSyntaxError)
 		}
 		prefOp := c94.operByKey[operKey{name: "#@", left: 0, right: INT4OID}][0]
 		if c94.operatorOwners[prefOp.OID] != "op_alice" {

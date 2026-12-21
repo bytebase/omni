@@ -197,16 +197,16 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		// The catalog checks CREATE STATISTICS and keeps no object.
 		return c.CreateStatistics(s)
 	case *nodes.AlterStatsStmt:
-		// ALTER STATISTICS: no-op for pgddl (planner hint)
-		return nil
+		return c.alterStatistics(s)
 	case *nodes.AlterDefaultPrivilegesStmt:
 		return c.execAlterDefaultPrivileges(s)
 	case *nodes.AlterTSDictionaryStmt:
-		// ALTER TEXT SEARCH DICTIONARY: no-op for pgddl
-		return nil
+		// The catalog keeps no text search dictionary; it checks the
+		// schema the name gives, which the lookup resolves first.
+		// pg: src/backend/commands/tsearchcmds.c — AlterTSDictionary
+		return c.checkUnkeptObjectSchema(s.Dictname)
 	case *nodes.AlterTSConfigurationStmt:
-		// ALTER TEXT SEARCH CONFIGURATION: no-op for pgddl
-		return nil
+		return c.alterTSConfiguration(s)
 	case *nodes.CreateExtensionStmt:
 		return c.CreateExtension(s)
 	case *nodes.ReindexStmt:
@@ -275,8 +275,13 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		// DROP USER MAPPING: no-op for pgddl
 		return nil
 	case *nodes.ImportForeignSchemaStmt:
-		// IMPORT FOREIGN SCHEMA: no-op for pgddl
-		return nil
+		// The schema to import into, which PostgreSQL looks up after the
+		// server. The server is not checked: one of a wrapper an extension
+		// the catalog does not bundle provides may be missing from it. What
+		// the server answers is not known, so nothing is created.
+		// pg: src/backend/commands/foreigncmds.c — ImportForeignSchema
+		_, err := c.creationSchema(s.LocalSchema)
+		return err
 
 	// ---- Operators/Collations ----
 	case *nodes.AlterCollationStmt:

@@ -202,12 +202,32 @@ type release struct {
 	// pg: src/backend/commands/operatorcmds.c — AlterOperator
 	alterOperatorLinks bool
 
-	// lookupFuncNameSkipsProcedures (14): LookupFuncName, which finds the
-	// function of an operator and of an estimator, finds functions alone.
-	// Before, it finds a procedure too.
+	// funcLookupByKind (14): a lookup of a routine by name heeds the kind
+	// of routine it wants. LookupFuncName, which finds the function of an
+	// operator and of an estimator, finds functions alone, and a routine
+	// named with no argument list (ALTER FUNCTION f OWNER TO r) is the one
+	// routine of that name of the kind the statement names: a procedure of
+	// the name is not a function, and does not make the name ambiguous.
+	// Before, both find a routine of any kind, and the name with no list
+	// must give one routine, which then fails as of the wrong kind (42809).
 	//
-	// pg: src/backend/parser/parse_func.c — LookupFuncName
-	lookupFuncNameSkipsProcedures bool
+	// pg: src/backend/parser/parse_func.c — LookupFuncName, LookupFuncWithArgs, LookupFuncNameInternal
+	funcLookupByKind bool
+
+	// multirangeOwnerFollowsRange (17): ALTER TYPE ... OWNER TO refuses a
+	// multirange type (42809), whose owner its range type's sets. Before,
+	// it changes the multirange type's alone.
+	//
+	// pg: src/backend/commands/typecmds.c — AlterTypeOwner
+	multirangeOwnerFollowsRange bool
+
+	// renameRuleRefusesReturn (14): ALTER RULE ... RENAME TO "_RETURN"
+	// refuses the name, which only a view's ON SELECT rule may have (42P17).
+	// A later minor release of each brought it: the pinned 14.25 and 18.7
+	// refuse, 14.20 and 17.7 do not.
+	//
+	// pg: src/backend/rewrite/rewriteDefine.c — RenameRewriteRule
+	renameRuleRefusesReturn bool
 
 	// indexAMs are what the handlers of PostgreSQL's index access methods
 	// answer CREATE OPERATOR CLASS and ALTER OPERATOR FAMILY, by handler
@@ -420,7 +440,9 @@ func newRelease(v Version) release {
 		postfixOperators:                 v < PG14,
 		operatorLinkChecks:               v >= PG14,
 		alterOperatorLinks:               v >= PG17,
-		lookupFuncNameSkipsProcedures:    v >= PG14,
+		funcLookupByKind:                 v >= PG14,
+		multirangeOwnerFollowsRange:      v >= PG17,
+		renameRuleRefusesReturn:          v >= PG14,
 		partitionGenerationExpressions:   v >= PG16,
 		partitionedExclusion:             v >= PG17,
 		partitionedAccessMethod:          v >= PG17,

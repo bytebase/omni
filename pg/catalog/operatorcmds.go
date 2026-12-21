@@ -796,7 +796,7 @@ func (c *Catalog) lookupFuncName(names *nodes.List, argTypes []uint32, missingOK
 		}
 		// A procedure in an earlier schema hides a function of the same
 		// arguments in a later one.
-		if p.Kind == 'p' && c.release.lookupFuncNameSkipsProcedures {
+		if p.Kind == 'p' && c.release.funcLookupByKind {
 			break
 		}
 		return p, nil
@@ -899,86 +899,16 @@ func defGetTypeName(de *nodes.DefElem) (*nodes.TypeName, error) {
 	return nil, &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("argument of %s must be a type name", de.Defname)}
 }
 
-// lookupUserOperator resolves an ObjectWithArgs to a user-defined operator.
-func (c *Catalog) lookupUserOperator(owa *nodes.ObjectWithArgs) (*BuiltinOperator, error) {
-	if owa == nil {
-		return nil, errUndefinedObject("operator", "")
-	}
-	schemaName, oprName := qualifiedName(owa.Objname)
-	var opSchema *Schema
-	if schemaName != "" {
-		var err error
-		opSchema, err = c.resolveTargetSchema(schemaName)
-		if err != nil {
-			return nil, err
-		}
-	}
-	var left, right uint32
-	if owa.Objargs != nil {
-		var oids []uint32
-		for _, item := range owa.Objargs.Items {
-			tn, ok := item.(*nodes.TypeName)
-			if !ok {
-				oids = append(oids, 0)
-				continue
-			}
-			oid, _, err := c.resolveTypeName(tn)
-			if err != nil {
-				return nil, err
-			}
-			oids = append(oids, oid)
-		}
-		if len(oids) == 1 {
-			right = oids[0]
-		} else if len(oids) >= 2 {
-			left, right = oids[0], oids[1]
-		}
-	}
-	var found *BuiltinOperator
-	rank := func(op *BuiltinOperator) int {
-		if op.OID < FirstNormalObjectId {
-			return -1
-		}
-		nsOID, ok := c.operatorSchemas[op.OID]
-		if !ok {
-			return -1
-		}
-		if opSchema != nil {
-			if opSchema.OID == nsOID {
-				return 0
-			}
-			return -1
-		}
-		for i, visible := range c.routineSearchPathWithCatalog() {
-			if visible == nsOID {
-				return i
-			}
-		}
-		return -1
-	}
-	bestRank := -1
-	for _, op := range c.operByKey[operKey{name: oprName, left: left, right: right}] {
-		if r := rank(op); r >= 0 && (bestRank < 0 || r < bestRank) {
-			bestRank = r
-			found = op
-		}
-	}
-	if found == nil {
-		return nil, errUndefinedObject("operator", oprName)
-	}
-	return found, nil
-}
-
 func (c *Catalog) alterOperatorNamespace(stmt *nodes.AlterObjectSchemaStmt, newSchema *Schema) error {
 	owa, ok := stmt.Object.(*nodes.ObjectWithArgs)
 	if !ok {
 		return nil
 	}
-	op, err := c.lookupUserOperator(owa)
+	op, err := c.lookupOperWithArgs(owa)
 	if err != nil {
 		return err
 	}
-	oldNS := c.operatorSchemas[op.OID]
+	oldNS := c.operatorNamespace(op)
 	if oldNS == newSchema.OID {
 		return nil
 	}
@@ -986,14 +916,16 @@ func (c *Catalog) alterOperatorNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 	if err := c.checkSetNamespace(c.schemas[oldNS], newSchema); err != nil {
 		return err
 	}
-	for _, other := range c.operByKey[operKey{name: op.Name, left: op.Left, right: op.Right}] {
-		otherNS := uint32(PGCatalogNamespace)
-		if other.OID >= FirstNormalObjectId {
-			otherNS = c.operatorSchemas[other.OID]
-		}
-		if other.OID != op.OID && otherNS == newSchema.OID {
-			return errDuplicateObject("operator", op.Name)
-		}
+	// PostgreSQL makes no friendlier check for an operator than the unique
+	// index on name, arguments and schema.
+	// pg: src/include/catalog/pg_operator.h — pg_operator_oprname_l_r_n_index
+	if c.operatorGet(op.Name, newSchema.OID, op.Left, op.Right) != nil {
+		return &Error{Code: CodeUniqueViolation, Message: `duplicate key value violates unique constraint "pg_operator_oprname_l_r_n_index"`}
+	}
+	if op.OID < FirstNormalObjectId {
+		// A built-in operator is shared by every catalog; what changes on
+		// one is not kept.
+		return nil
 	}
 	c.operatorSchemas[op.OID] = newSchema.OID
 	return nil
