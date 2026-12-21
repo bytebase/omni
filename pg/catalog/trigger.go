@@ -142,6 +142,9 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 		if timing == TriggerInsteadOf {
 			return errWrongObjectType(rel.Name, "a view")
 		}
+		if isConstraint {
+			return c.refuseForeignConstraintTrigger(rel)
+		}
 	case 'm': // materialized views cannot have triggers in PG
 		if !c.snapshot {
 			return errWrongObjectType(rel.Name, "a table or view")
@@ -312,6 +315,14 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 			return err
 		}
 	}
+	// A constraint trigger reaches each partition, where a foreign table
+	// refuses it.
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (recursion to partitions)
+	if rel.RelKind == 'p' && isConstraint {
+		if err := c.refuseForeignConstraintTrigger(rel); err != nil {
+			return err
+		}
+	}
 
 	// Resolve UPDATE OF columns.
 	var cols []int16
@@ -441,6 +452,25 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 		c.cloneSingleTriggerToPartitions(rel, trig)
 	}
 
+	return nil
+}
+
+// refuseForeignConstraintTrigger refuses a constraint trigger on rel, or on
+// a partition below it, when that one is a foreign table.
+//
+// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn
+func (c *Catalog) refuseForeignConstraintTrigger(rel *Relation) error {
+	if rel.RelKind == 'f' {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(
+			"%q is a foreign table\nDetail: Foreign tables cannot have constraint triggers.", rel.Name)}
+	}
+	for _, oid := range c.findPartitionChildRelations(rel.OID) {
+		if child := c.relationByOID[oid]; child != nil {
+			if err := c.refuseForeignConstraintTrigger(child); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 

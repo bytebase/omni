@@ -319,6 +319,23 @@ type release struct {
 	// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (12: anyrangeInParam)
 	polymorphicFamilies bool
 
+	// attachRefusesIdentity (17): ATTACH PARTITION refuses a table with an
+	// identity column (55000), which a partition takes from its parent.
+	// Before, it attaches one.
+	//
+	// pg: src/backend/commands/tablecmds.c:19365 (REL_17_12) — ATExecAttachPartition
+	attachRefusesIdentity bool
+
+	// childGeneratedIffParent (16): a column that becomes a parent's child
+	// column by ATTACH PARTITION or INHERIT is generated exactly when the
+	// parent's is (42804), and a generated one need not have the parent's
+	// expression. Before, a child column may be generated under a plain
+	// parent column, and two generated columns' expressions must match
+	// (42804).
+	//
+	// pg: src/backend/commands/tablecmds.c — MergeAttributesIntoExisting
+	childGeneratedIffParent bool
+
 	// systemRelations are the release's system catalogs and the views of
 	// pg_catalog and information_schema (system_relations.tsv): 17's columns
 	// stand for 12 to 16's, and 15 added pg_parameter_acl and
@@ -353,6 +370,8 @@ func newRelease(v Version) release {
 		unloggedSequences:                v >= PG15,
 		partitionBoundCollationChecked:   v < PG14,
 		partitionCmdTransformedFirst:     v < PG13,
+		attachRefusesIdentity:            v >= PG17,
+		childGeneratedIffParent:          v >= PG16,
 		postfixOperators:                 v < PG14,
 		operatorLinkChecks:               v >= PG14,
 		alterOperatorLinks:               v >= PG17,
