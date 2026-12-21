@@ -245,6 +245,12 @@ func (c *Catalog) resolveTypeName(tn *nodes.TypeName) (uint32, int32, error) {
 	// modifiers for built-in types whose typmodin expects integer arguments
 	// (e.g. BIT(a) 's').
 	if hasTypmods {
+		if bt := c.typeByOID[oid]; bt != nil && !bt.IsDefined {
+			return 0, -1, &Error{
+				Code:    CodeSyntaxError,
+				Message: fmt.Sprintf("type modifier cannot be specified for shell type \"%s\"", nameListToString(tn.Names)),
+			}
+		}
 		if bt := c.typeByOID[oid]; bt != nil {
 			modType := bt
 			if isArray && bt.Elem != 0 {
@@ -274,6 +280,21 @@ func (c *Catalog) resolveTypeName(tn *nodes.TypeName) (uint32, int32, error) {
 	}
 
 	return oid, tm, nil
+}
+
+// typenameTypeID resolves a type name to the OID of a type that is not a
+// shell.
+//
+// pg: src/backend/parser/parse_type.c — typenameTypeId, typenameType
+func (c *Catalog) typenameTypeID(tn *nodes.TypeName) (uint32, error) {
+	oid, _, err := c.resolveTypeName(tn)
+	if err != nil {
+		return 0, err
+	}
+	if t := c.typeByOID[oid]; t != nil && !t.IsDefined {
+		return 0, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", nameListToString(tn.Names))}
+	}
+	return oid, nil
 }
 
 // typeNameParts extracts schema and type name from a nodes.TypeName.Names list.

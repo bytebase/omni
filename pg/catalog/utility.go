@@ -285,8 +285,7 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		}
 		return nil
 	case *nodes.AlterOperatorStmt:
-		// ALTER OPERATOR: no-op for pgddl
-		return nil
+		return c.AlterOperator(s)
 
 	// ---- Tablespaces ----
 	case *nodes.CreateTableSpaceStmt:
