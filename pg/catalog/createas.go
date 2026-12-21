@@ -180,15 +180,13 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 		}
 	}
 
-	// Apply explicit column names from INTO clause if provided.
+	// Apply explicit column names from INTO clause if provided: too few name
+	// the first columns, and too many are refused.
+	// pg: src/backend/commands/createas.c:208 (REL_18_7) — create_ctas_nodata
 	if into.ColNames != nil {
 		columnNames := stringListItems(into.ColNames)
-		if len(columnNames) != len(cols) {
-			// pg: src/backend/commands/createas.c — ExecCreateTableAs (column count mismatch)
-			return &Error{
-				Code:    CodeSyntaxError,
-				Message: fmt.Sprintf("CREATE MATERIALIZED VIEW specifies %d column names, but query produces %d columns", len(columnNames), len(cols)),
-			}
+		if len(columnNames) > len(cols) {
+			return &Error{Code: CodeSyntaxError, Message: "too many column names were specified"}
 		}
 		for i, name := range columnNames {
 			cols[i].Name = name
@@ -227,6 +225,10 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 	}
 
 	if err := c.validateRelOptions(into.Options, relkind, ""); err != nil {
+		return err
+	}
+	// pg: src/backend/catalog/heap.c:1479 (REL_18_7) — heap_create_with_catalog
+	if err := c.checkAttributeNamesTypes(columns, relkind, nil); err != nil {
 		return err
 	}
 

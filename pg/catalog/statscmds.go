@@ -132,6 +132,13 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 				return virtualRefusal
 			}
 		}
+		// The expression's type must be one the statistics can store: not an
+		// anonymous record, and a collatable one only with a collation.
+		// pg: src/backend/commands/statscmds.c:350 (REL_18_7) — CreateStatistics
+		typeOID := analyzed[i].exprType()
+		if err := c.checkAttributeType("", typeOID, c.typeCollation(typeOID) != 0 && c.collationConflicts(analyzed[i]), nil, false); err != nil {
+			return err
+		}
 		exprs++
 	}
 

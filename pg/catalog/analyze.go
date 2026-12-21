@@ -3807,6 +3807,13 @@ func (ac *analyzeCtx) transformTypeCast(tc *nodes.TypeCast) (AnalyzedExpr, error
 	if err != nil {
 		return nil, err
 	}
+	// A shell type takes no value. (The catalog's stand-ins for composite
+	// types a definition script names before it creates them are not
+	// shells PostgreSQL could hold, and are cast to.)
+	// pg: src/backend/parser/parse_type.c — typenameType
+	if t := ac.catalog.typeByOID[targetOID]; t != nil && !t.IsDefined && t.Type == 'p' {
+		return nil, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type %q is only a shell", typeNameAsWritten(tc.TypeName))}
+	}
 
 	// An ARRAY[] cast to an array type, or a domain over one, builds that
 	// array of its elements each cast to the element type.
