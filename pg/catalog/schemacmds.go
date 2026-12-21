@@ -145,39 +145,65 @@ func (c *Catalog) RemoveSchemas(stmt *nodes.DropStmt) error {
 		}
 	}
 
+	// CASCADE: drop all contained objects. Extensions go first, through the
+	// extension CASCADE path, so their dependents elsewhere (an index on
+	// their operator class, a table using their type) are found before the
+	// generic removal erases the member and its dependency edges. They go
+	// in one drop, which refuses before it changes anything.
+	if cascade {
+		if err := c.dropSchemaExtensions(targets); err != nil {
+			return err
+		}
+	}
 	for _, s := range targets {
-		// CASCADE: drop all contained objects. Extensions go first, through the
-		// extension CASCADE path, so their dependents elsewhere (an index on
-		// their operator class, a table using their type) are found before the
-		// generic removal erases the member and its dependency edges.
 		if cascade {
-			c.cascadeDropSchemaContents(s)
+			if err := c.cascadeDropSchemaContents(s); err != nil {
+				return err
+			}
 		}
 		c.deleteSchemaRecord(s)
 	}
 	return nil
 }
 
-func (c *Catalog) cascadeDropSchemaContents(s *Schema) {
-	if s == nil || c.schemas[s.OID] == nil {
-		return
+// dropSchemaExtensions drops, with CASCADE, the extensions the schemas hold.
+func (c *Catalog) dropSchemaExtensions(schemas []*Schema) error {
+	in := map[uint32]bool{}
+	for _, s := range schemas {
+		if s != nil {
+			in[s.OID] = true
+		}
 	}
 	var exts []*Extension
 	for _, ext := range c.extensions {
-		if ext.SchemaOID == s.OID {
+		if in[ext.SchemaOID] {
 			exts = append(exts, ext)
 		}
 	}
+	if len(exts) == 0 {
+		return nil
+	}
 	sort.Slice(exts, func(i, j int) bool { return exts[i].OID < exts[j].OID })
+	names := &nodes.List{}
 	for _, ext := range exts {
-		_ = c.removeExtensionObjects(&nodes.DropStmt{
-			RemoveType: int(nodes.OBJECT_EXTENSION),
-			Objects:    &nodes.List{Items: []nodes.Node{&nodes.String{Str: ext.Name}}},
-			Behavior:   int(nodes.DROP_CASCADE),
-		})
+		names.Items = append(names.Items, &nodes.String{Str: ext.Name})
+	}
+	return c.removeExtensionObjects(&nodes.DropStmt{
+		RemoveType: int(nodes.OBJECT_EXTENSION),
+		Objects:    names,
+		Behavior:   int(nodes.DROP_CASCADE),
+	})
+}
+
+func (c *Catalog) cascadeDropSchemaContents(s *Schema) error {
+	if s == nil || c.schemas[s.OID] == nil {
+		return nil
+	}
+	if err := c.dropSchemaExtensions([]*Schema{s}); err != nil {
+		return err
 	}
 	if c.schemas[s.OID] == nil {
-		return
+		return nil
 	}
 	var rels []*Relation
 	for _, rel := range s.Relations {
@@ -259,10 +285,13 @@ func (c *Catalog) cascadeDropSchemaContents(s *Schema) {
 		sort.Slice(colls, func(i, j int) bool { return colls[i].oid < colls[j].oid })
 		for _, ce := range colls {
 			if uc := s.Collations[ce.name]; uc != nil && uc.OID == ce.oid {
-				c.cascadeDropCollation(s, ce.name, ce.oid)
+				if err := c.cascadeDropCollation(s, ce.name, ce.oid); err != nil {
+					return err
+				}
 			}
 		}
 	}
+	return nil
 }
 
 func (c *Catalog) deleteSchemaRecord(s *Schema) {

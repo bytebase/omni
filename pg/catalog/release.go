@@ -157,6 +157,18 @@ type release struct {
 	// pg: src/backend/commands/indexcmds.c — DefineIndex (RestrictSearchPath)
 	restrictedIndexSearchPath bool
 
+	// dependentTypesExtensionMembers (17): an implicit array type, a
+	// multirange and a relation's row type are members of an extension of
+	// their own, and ALTER EXTENSION ADD and DROP take a type's array and
+	// multirange, and a relation's row type and its array, along with it.
+	// Before, an implicit array and a relation's row type belong to no
+	// extension but through their type or relation (a multirange is a
+	// member from 14), and ADD and DROP change the object named alone.
+	//
+	// pg: src/backend/catalog/pg_type.c — GenerateTypeDependencies
+	// pg: src/backend/commands/extension.c — ExecAlterExtensionContentsRecurse
+	dependentTypesExtensionMembers bool
+
 	// returningOldNew (18): OLD and NEW in a RETURNING list, or the aliases
 	// RETURNING WITH (...) gives them, name the target's row before and after
 	// the change.
@@ -462,6 +474,7 @@ func newRelease(v Version) release {
 		publishGeneratedColumns:          v >= PG18,
 		publicationSetChecksColumnLists:  v >= PG18,
 		publishPartitionedTables:         v >= PG13,
+		dependentTypesExtensionMembers:   v >= PG17,
 		addColumnTransformedAtRun:        v >= PG13,
 		polymorphicFamilies:              v >= PG13,
 		internalCallsRefused:             v >= PG14,

@@ -252,11 +252,9 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		return nil
 	// ---- Foreign data wrappers ----
 	case *nodes.AlterExtensionStmt:
-		// ALTER EXTENSION: no-op for pgddl
-		return nil
+		return c.alterExtension(s)
 	case *nodes.AlterExtensionContentsStmt:
-		// ALTER EXTENSION ... ADD/DROP: no-op for pgddl
-		return nil
+		return c.alterExtensionContents(s)
 	case *nodes.CreateFdwStmt:
 		return c.CreateFdwStmt(s)
 	case *nodes.AlterFdwStmt:

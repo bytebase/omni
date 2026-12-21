@@ -14,12 +14,14 @@ type relKey struct {
 // diffRelations compares relations (tables only, RelKind='r' or 'p') between two catalogs.
 // Views and materialized views are handled separately.
 func diffRelations(from, to *Catalog) []RelationDiffEntry {
-	return diffRelationMaps(from, to, buildRelationMap(from), buildRelationMap(to))
+	skipFrom, skipTo := diffMemberFilters(from, to)
+	return diffRelationMaps(from, to, buildRelationMap(from, skipFrom), buildRelationMap(to, skipTo))
 }
 
 // diffForeignTables compares foreign tables (RelKind='f') between two catalogs.
 func diffForeignTables(from, to *Catalog) []RelationDiffEntry {
-	return diffRelationMaps(from, to, buildForeignTableMap(from), buildForeignTableMap(to))
+	skipFrom, skipTo := diffMemberFilters(from, to)
+	return diffRelationMaps(from, to, buildForeignTableMap(from, skipFrom), buildForeignTableMap(to, skipTo))
 }
 
 func diffRelationMaps(from, to *Catalog, fromMap, toMap map[relKey]*Relation) []RelationDiffEntry {
@@ -73,12 +75,12 @@ func diffRelationMaps(from, to *Catalog, fromMap, toMap map[relKey]*Relation) []
 }
 
 // buildRelationMap builds a map of (schema, name) -> *Relation for tables (RelKind='r')
-// and partitioned tables (RelKind='p').
-func buildRelationMap(c *Catalog) map[relKey]*Relation {
+// and partitioned tables (RelKind='p'), leaving out those skip names.
+func buildRelationMap(c *Catalog, skip func(uint32) bool) map[relKey]*Relation {
 	m := make(map[relKey]*Relation)
 	for _, s := range c.UserSchemas() {
 		for _, rel := range s.Relations {
-			if rel.RelKind != 'r' && rel.RelKind != 'p' || c.isExtensionMember(rel.OID) {
+			if rel.RelKind != 'r' && rel.RelKind != 'p' || skip(rel.OID) {
 				continue
 			}
 			m[relKey{schema: s.Name, name: rel.Name}] = rel
@@ -87,12 +89,13 @@ func buildRelationMap(c *Catalog) map[relKey]*Relation {
 	return m
 }
 
-// buildForeignTableMap builds a map of (schema, name) -> *Relation for foreign tables (RelKind='f').
-func buildForeignTableMap(c *Catalog) map[relKey]*Relation {
+// buildForeignTableMap builds a map of (schema, name) -> *Relation for foreign
+// tables (RelKind='f'), leaving out those skip names.
+func buildForeignTableMap(c *Catalog, skip func(uint32) bool) map[relKey]*Relation {
 	m := make(map[relKey]*Relation)
 	for _, s := range c.UserSchemas() {
 		for _, rel := range s.Relations {
-			if rel.RelKind != 'f' || c.isExtensionMember(rel.OID) {
+			if rel.RelKind != 'f' || skip(rel.OID) {
 				continue
 			}
 			m[relKey{schema: s.Name, name: rel.Name}] = rel

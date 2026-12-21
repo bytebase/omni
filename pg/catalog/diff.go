@@ -275,10 +275,11 @@ func Diff(from, to *Catalog) *SchemaDiff {
 }
 
 func diffAccessMethods(from, to *Catalog) []AccessMethodDiffEntry {
+	skipFrom, skipTo := diffMemberFilters(from, to)
 	fromMap := map[string]*AccessMethod{}
 	if from != nil {
 		for _, am := range from.accessMethods {
-			if am != nil && am.OID >= FirstNormalObjectId && !from.isExtensionMember(am.OID) {
+			if am != nil && am.OID >= FirstNormalObjectId && !skipFrom(am.OID) {
 				fromMap[am.Name] = am
 			}
 		}
@@ -286,7 +287,7 @@ func diffAccessMethods(from, to *Catalog) []AccessMethodDiffEntry {
 	toMap := map[string]*AccessMethod{}
 	if to != nil {
 		for _, am := range to.accessMethods {
-			if am != nil && am.OID >= FirstNormalObjectId && !to.isExtensionMember(am.OID) {
+			if am != nil && am.OID >= FirstNormalObjectId && !skipTo(am.OID) {
 				toMap[am.Name] = am
 			}
 		}
@@ -334,13 +335,14 @@ func diffCollations(from, to *Catalog) []CollationDiffEntry {
 		schema string
 		name   string
 	}
+	skipFrom, skipTo := diffMemberFilters(from, to)
 	fromMap := map[key]*UserCollation{}
 	for _, s := range from.schemas {
 		if s.OID == PGCatalogNamespace || s.OID == PGToastNamespace {
 			continue
 		}
 		for name, uc := range s.Collations {
-			if uc != nil && !from.isExtensionMember(uc.OID) {
+			if uc != nil && !skipFrom(uc.OID) {
 				fromMap[key{s.Name, name}] = uc
 			}
 		}
@@ -351,7 +353,7 @@ func diffCollations(from, to *Catalog) []CollationDiffEntry {
 			continue
 		}
 		for name, uc := range s.Collations {
-			if uc != nil && !to.isExtensionMember(uc.OID) {
+			if uc != nil && !skipTo(uc.OID) {
 				toMap[key{s.Name, name}] = uc
 			}
 		}
