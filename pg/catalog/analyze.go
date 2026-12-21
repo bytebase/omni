@@ -5636,8 +5636,34 @@ func (c *Catalog) operatorSchema(oid uint32) string {
 }
 
 // resolveOperator resolves an operator expression and returns the operator
-// along with the resolved types for left and right operands.
+// along with the resolved types for left and right operands. A shell, which
+// an operator's commutator or negator link made, is found as any operator
+// is, and refused.
+//
+// pg: src/backend/parser/parse_oper.c — make_op
 func (c *Catalog) resolveOperator(name opRef, leftType, rightType uint32, isPrefix bool) (*BuiltinOperator, uint32, uint32, error) {
+	op, l, r, err := c.selectOperator(name, leftType, rightType, isPrefix)
+	if err == nil && op != nil && op.Code == 0 {
+		var names []string
+		if name.schema != "" {
+			names = append(names, name.schema)
+		}
+		var sig strings.Builder
+		if op.Left != 0 {
+			sig.WriteString(c.FormatType(op.Left, -1) + " ")
+		}
+		sig.WriteString(strings.Join(append(names, name.name), "."))
+		sig.WriteString(" " + c.FormatType(op.Right, -1))
+		return nil, 0, 0, &Error{Code: CodeUndefinedFunction, Message: "operator is only a shell: " + sig.String()}
+	}
+	return op, l, r, err
+}
+
+// selectOperator finds the operator an expression names for its operands'
+// types.
+//
+// pg: src/backend/parser/parse_oper.c — oper, left_oper
+func (c *Catalog) selectOperator(name opRef, leftType, rightType uint32, isPrefix bool) (*BuiltinOperator, uint32, uint32, error) {
 	if name.schema != "" && c.schemaByName[name.schema] == nil && !c.snapshot {
 		return nil, 0, 0, errUndefinedSchema(name.schema)
 	}
