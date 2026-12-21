@@ -426,6 +426,9 @@ CREATE TYPE e2 AS ENUM ('x');
 CREATE FUNCTION e2_int(e2) RETURNS int VOLATILE LANGUAGE plpgsql AS 'begin return 1; end';
 CREATE CAST (e2 AS int) WITH FUNCTION e2_int(e2) AS IMPLICIT;
 CREATE FUNCTION nf(x int) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT random() + NULLIF(x, x)';
+CREATE FUNCTION g(x float8 DEFAULT random()) RETURNS float8 LANGUAGE sql IMMUTABLE SECURITY DEFINER AS 'SELECT x';
+CREATE FUNCTION f0() RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT public.g()';
+CREATE FUNCTION gp(x float8 DEFAULT random()) RETURNS float8 LANGUAGE plpgsql IMMUTABLE AS 'begin return x; end';
 CREATE TABLE t (a int, b e);`
 	const refused = CodeInvalidObjectDefinition
 	tests := []struct {
@@ -446,6 +449,9 @@ CREATE TABLE t (a int, b e);`
 		{"inlined cast of a kept comparison in an argument read twice", "CREATE TABLE g (a int, c boolean GENERATED ALWAYS AS (same(CASE a WHEN 1 THEN now() WHEN 'x'::e THEN now() END)) STORED)", ""},
 		{"volatile cast of a kept comparison in an argument read twice", "CREATE TABLE g (a int, c boolean GENERATED ALWAYS AS (same(CASE a WHEN 1 THEN now() WHEN 'x'::e2 THEN now() END)) STORED)", refused},
 		{"PL/pgSQL cast of a dropped comparison in an argument read twice", "CREATE TABLE g (a int, c boolean GENERATED ALWAYS AS (same(CASE 1 WHEN 1 THEN now() WHEN 'x'::e2 THEN now() END)) STORED)", ""},
+		{"kept call given a volatile default in an inlined body", "CREATE INDEX ON t ((f0()))", refused},
+		{"kept call given a volatile default", "CREATE INDEX ON t ((gp()))", refused},
+		{"kept call given its argument", "CREATE INDEX ON t ((gp(a)))", ""},
 		{"stable call left of an argument read twice", "CREATE TABLE g (a int, c boolean GENERATED ALWAYS AS (same(CASE WHEN false THEN clock_timestamp() ELSE now() END)) STORED)", ""},
 		{"volatile call kept in an argument read twice", "CREATE TABLE g (a int, c boolean GENERATED ALWAYS AS (same(CASE WHEN a > 0 THEN clock_timestamp() ELSE now() END)) STORED)", refused},
 		{"COALESCE ended by an inlined constant", "CREATE TABLE g (a int, c int GENERATED ALWAYS AS (COALESCE(one(), random()::int) + a) STORED)", ""},

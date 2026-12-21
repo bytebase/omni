@@ -244,7 +244,7 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 		if mutable, ok := m.inlined(e, v.FuncOID, v.Args, v.exprType()); ok {
 			return mutable
 		}
-		if c.isProcMutable(v.FuncOID) {
+		if c.isProcMutable(v.FuncOID) || slices.ContainsFunc(m.omittedDefaults(v), m.mutable1) {
 			return true
 		}
 	case *OpExpr:
@@ -947,6 +947,31 @@ func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
 	return got
 }
 
+// omittedDefaults returns the defaults of the parameters call leaves out,
+// which a call the planner keeps is given and evaluates; nil for one the
+// catalog cannot read.
+//
+// pg: src/backend/optimizer/util/clauses.c — expand_function_arguments
+func (m *mutability) omittedDefaults(call *FuncCallExpr) []AnalyzedExpr {
+	up := m.c.userProcs[call.FuncOID]
+	if up == nil || len(call.Args) >= len(up.ArgTypes) {
+		return nil
+	}
+	params, ok := callParams(call.Args, len(up.ArgTypes))
+	if !ok {
+		return nil
+	}
+	var defaults []AnalyzedExpr
+	for i, p := range params {
+		if p == nil {
+			if d := m.c.paramDefault(up, i); d != nil {
+				defaults = append(defaults, d)
+			}
+		}
+	}
+	return defaults
+}
+
 // callArgsFoldToNull reports whether an argument of call folds to NULL, a
 // parameter it leaves out read as its default.
 //
@@ -1263,8 +1288,9 @@ func (m *mutability) argCost(arg AnalyzedExpr) float64 {
 // walkKept visits, until visit answers false, the nodes of what planning
 // leaves of e: what folds to a constant is gone, a parameter of an inlined
 // body is the argument it stands for, a call the planner inlines is its
-// body, a field of a ROW(...) is the expression written for it, and a CASE
-// or COALESCE keeps the parts its folding does not drop. It reports
+// body, one it keeps is given the defaults of what it leaves out, a field
+// of a ROW(...) is the expression written for it, and a CASE or COALESCE
+// keeps the parts its folding does not drop. It reports
 // whether visit never answered false.
 //
 // pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator
@@ -1292,6 +1318,9 @@ func (m *mutability) walkKept(e AnalyzedExpr, visit func(AnalyzedExpr) bool) boo
 		}
 	}
 	parts := AnalyzedExprChildren(e)
+	if call, ok := e.(*FuncCallExpr); ok {
+		parts = append(parts, m.omittedDefaults(call)...)
+	}
 	if v, ok := e.(*CaseExprQ); ok {
 		// The CASE calls only the comparisons folding keeps. One of a
 		// constant operand is simplified as any call is; one of another
