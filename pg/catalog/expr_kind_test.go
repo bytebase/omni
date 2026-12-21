@@ -355,6 +355,46 @@ CREATE FUNCTION gs(float8) RETURNS float8 LANGUAGE sql IMMUTABLE SET search_path
 	}
 }
 
+// TestInlinedConstantArguments holds a generation expression's mutability
+// check to PostgreSQL 12.22's and 18.7's answers where a SQL function's
+// body decides a CASE or COALESCE by a parameter: the planner substitutes
+// the constant argument first, through each inlining.
+func TestInlinedConstantArguments(t *testing.T) {
+	const setup = `CREATE FUNCTION f(flag boolean) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT CASE WHEN flag THEN random() ELSE 0::float8 END';
+CREATE FUNCTION g(x int) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT CASE x WHEN 1 THEN random() ELSE 0::float8 END';
+CREATE FUNCTION h(x int) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT CASE WHEN x < 2 THEN 0::float8 ELSE random() END';
+CREATE FUNCTION k(x int) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT COALESCE(x, random()::int)';
+CREATE FUNCTION o(flag boolean) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT f(flag)';`
+	const refused = CodeInvalidObjectDefinition
+	tests := []struct {
+		name, expr, code string
+	}{
+		{"FALSE dropping a volatile arm", "f(false) + a", ""},
+		{"TRUE taking a volatile arm", "f(true) + a", refused},
+		{"simple CASE operand of another value", "g(2) + a", ""},
+		{"simple CASE operand matching a volatile arm", "g(1) + a", refused},
+		{"integer ordering taking a constant arm", "h(1) + a", ""},
+		{"integer ordering falling to a volatile ELSE", "h(5) + a", refused},
+		{"COALESCE ended by a constant", "k(1) + a", ""},
+		{"FALSE through two inlinings", "o(false) + a", ""},
+		{"TRUE through two inlinings", "o(true) + a", refused},
+	}
+	for _, tt := range tests {
+		for _, v := range []Version{PG12, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, "CREATE TABLE t (a int, b float8 GENERATED ALWAYS AS ("+tt.expr+") STORED)")
+				if tt.code != "" {
+					assertCode(t, err, tt.code)
+				} else if err != nil {
+					t.Fatal(err)
+				}
+			})
+		}
+	}
+}
+
 // TestSimpleCaseEquality holds CREATE INDEX's mutability check of a simple
 // CASE to PostgreSQL 12.22's and 18.7's answers where its comparison is not
 // a built-in immutable =: the planner calls an operator of another schema

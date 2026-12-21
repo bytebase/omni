@@ -1021,7 +1021,7 @@ func (m *mutability) simpleCaseMutable(v *CaseExprQ) bool {
 		if m.foldsToNull(v.Arg) || m.foldsToNull(w.Condition) {
 			continue
 		}
-		if equal, known := constsEqual(v.Arg, w.Condition); known {
+		if equal, known := constsEqual(m.actual(v.Arg), m.actual(w.Condition)); known {
 			if equal {
 				return m.mutable1(w.Result)
 			}
@@ -1032,6 +1032,22 @@ func (m *mutability) simpleCaseMutable(v *CaseExprQ) bool {
 		}
 	}
 	return m.mutable1(v.Default)
+}
+
+// actual returns e, or, when e is a parameter of an inlined body, the
+// argument it stands for, followed out through each inlining.
+func (m *mutability) actual(e AnalyzedExpr) AnalyzedExpr {
+	for {
+		p, ok := e.(*ParamExpr)
+		if !ok {
+			return e
+		}
+		arg := m.arg(p)
+		if arg == nil {
+			return e
+		}
+		e, m = arg, m.outer
+	}
 }
 
 // intConsts reads a and b as integer constants other than NULL.
@@ -1225,11 +1241,16 @@ func isNullConst(e AnalyzedExpr) bool {
 
 // foldsToValue reports whether planning folds e to a constant other than
 // NULL: one written so, or one coerced by a built-in cast, an immutable
-// strict function that answers a value for a value.
+// strict function that answers a value for a value. A parameter of an
+// inlined body is read as the argument it stands for.
 func (m *mutability) foldsToValue(e AnalyzedExpr) bool {
 	switch v := e.(type) {
 	case *ConstExpr:
 		return !v.IsNull
+	case *ParamExpr:
+		if arg := m.arg(v); arg != nil {
+			return m.outer.foldsToValue(arg)
+		}
 	case *RelabelExpr:
 		return m.foldsToValue(v.Arg)
 	case *FuncCallExpr:
@@ -1242,7 +1263,8 @@ func (m *mutability) foldsToValue(e AnalyzedExpr) bool {
 // foldedBool reads the boolean other than NULL that planning folds e to,
 // known when e is such a constant, a built-in immutable = or <> of two
 // constants constsEqual decides, an ordering of two integer constants, or
-// NOT, AND or OR of what is known.
+// NOT, AND or OR of what is known. A parameter of an inlined body is read
+// as the argument it stands for.
 //
 // pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator
 func (m *mutability) foldedBool(e AnalyzedExpr) (value, ok bool) {
@@ -1251,6 +1273,10 @@ func (m *mutability) foldedBool(e AnalyzedExpr) (value, ok bool) {
 		if v.TypeOID == BOOLOID && !v.IsNull {
 			return parseBoolConst(v.Value)
 		}
+	case *ParamExpr:
+		if arg := m.arg(v); arg != nil {
+			return m.outer.foldedBool(arg)
+		}
 	case *OpExpr:
 		o := m.c.operByOID[v.OpOID]
 		if o == nil || v.Left == nil || !m.builtinImmutable(v.OpOID) {
@@ -1258,10 +1284,10 @@ func (m *mutability) foldedBool(e AnalyzedExpr) (value, ok bool) {
 		}
 		switch o.Name {
 		case "=", "<>":
-			equal, known := constsEqual(v.Left, v.Right)
+			equal, known := constsEqual(m.actual(v.Left), m.actual(v.Right))
 			return equal == (o.Name == "="), known
 		case "<", "<=", ">", ">=":
-			i, j, ok := intConsts(v.Left, v.Right)
+			i, j, ok := intConsts(m.actual(v.Left), m.actual(v.Right))
 			if !ok {
 				return false, false
 			}
