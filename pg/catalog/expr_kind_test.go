@@ -68,6 +68,9 @@ PREPARE p(int) AS SELECT $1;`
 		{"index expression array output", "CREATE TABLE ar (x int[]); CREATE INDEX ON ar ((x::text))", CodeInvalidObjectDefinition, "functions in index expression must be marked IMMUTABLE"},
 		{"partition key volatile after a TRUE condition", "CREATE TABLE k (a int) PARTITION BY RANGE ((CASE WHEN true THEN random()::int ELSE a END))", CodeInvalidObjectDefinition, "functions in partition key expression must be marked IMMUTABLE"},
 		{"domain check naming the domain after another check", "CREATE DOMAIN d AS int CHECK (true) CHECK (pg_typeof(NULL::d[]) IS NOT NULL)", "", ""},
+		{"domain check casting to the domain after another check", "CREATE DOMAIN d AS boolean CHECK (true) CHECK (NULL::d)", "", ""},
+		{"index expression volatile beside a folded call", "CREATE INDEX ON t ((random() + abs(1::float8)))", CodeInvalidObjectDefinition, "functions in index expression must be marked IMMUTABLE"},
+		{"index expression volatile beside a NULL strict call", "CREATE INDEX ON t ((random() + abs(NULL::float8)))", "", ""},
 		{"EXECUTE parameter aggregate", "CREATE TABLE x AS EXECUTE p(count(*))", CodeGroupingError, "aggregate functions are not allowed in EXECUTE parameters"},
 		{"EXECUTE parameter subquery", "CREATE TABLE x AS EXECUTE p((SELECT 1))", CodeFeatureNotSupported, "cannot use subquery in EXECUTE parameter"},
 	}
@@ -85,6 +88,70 @@ PREPARE p(int) AS SELECT $1;`
 				}
 				assertCode(t, err, tt.code)
 				if e, ok := err.(*Error); tt.message != "" && ok && e.Message != tt.message {
+					t.Fatalf("message: got %q, want %q", e.Message, tt.message)
+				}
+			})
+		}
+	}
+}
+
+// TestInlinedSQLFunctionMutability holds the mutability check of an index
+// expression and a generation expression to PostgreSQL 12.22's, 14.20's
+// and 18.7's answers where the planner inlines a SQL function: a call is
+// read as the expression its body selects, with the call's arguments,
+// unless the body is more volatile than the function, a strict function's
+// body is not strict or leaves a parameter unread, a parameter read twice
+// is given a volatile argument, or the body is more than one expression.
+func TestInlinedSQLFunctionMutability(t *testing.T) {
+	const setup = `CREATE TABLE t (a int);
+CREATE FUNCTION vr(x int) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT random() + x';
+CREATE FUNCTION vid(int) RETURNS int LANGUAGE sql VOLATILE AS 'select $1';
+CREATE FUNCTION ir(int) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT random() + $1';
+CREATE FUNCTION sp(int) RETURNS int LANGUAGE sql STABLE AS 'SELECT $1 + 1';
+CREATE FUNCTION sr(int) RETURNS float8 LANGUAGE sql STABLE AS 'SELECT random() + $1';
+CREATE FUNCTION strict_co(int) RETURNS int LANGUAGE sql VOLATILE STRICT AS 'SELECT coalesce($1, 0)';
+CREATE FUNCTION strict_p(int) RETURNS int LANGUAGE sql VOLATILE STRICT AS 'SELECT $1 + 1';
+CREATE FUNCTION unused(int) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT 1';
+CREATE FUNCTION twice(int) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT $1 + $1';
+CREATE FUNCTION fromf(int) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT x FROM generate_series($1, $1) x';`
+	const refused = "functions in index expression must be marked IMMUTABLE"
+	tests := []struct {
+		name, sql, message string
+		pg12               bool // PostgreSQL 12 has the statement
+	}{
+		{"volatile body", "CREATE INDEX ON t ((vr(a)))", refused, true},
+		{"volatile function of an immutable body", "CREATE INDEX ON t ((vid(a)))", "", true},
+		{"immutable function of a volatile body", "CREATE INDEX ON t ((ir(a)))", "", true},
+		{"stable function of an immutable body", "CREATE INDEX ON t ((sp(a)))", "", true},
+		{"stable function of a volatile body", "CREATE INDEX ON t ((sr(a)))", refused, true},
+		{"strict function of a body that is not strict", "CREATE INDEX ON t ((strict_co(a)))", refused, true},
+		{"strict function of a strict body", "CREATE INDEX ON t ((strict_p(a)))", "", true},
+		{"volatile argument the body does not read", "CREATE INDEX ON t ((unused(random()::int)))", "", true},
+		{"volatile argument the body reads twice", "CREATE INDEX ON t ((twice(random()::int)))", refused, true},
+		{"column the body reads twice", "CREATE INDEX ON t ((twice(a)))", "", true},
+		{"body reading a table", "CREATE INDEX ON t ((fromf(a)))", refused, true},
+		{"volatile RETURN body", "CREATE FUNCTION retr(x int) RETURNS float8 LANGUAGE sql VOLATILE RETURN random() + x; CREATE INDEX ON t ((retr(a)))", refused, false},
+		{"immutable RETURN body", "CREATE FUNCTION retf(x int) RETURNS int LANGUAGE sql VOLATILE RETURN x + 1; CREATE INDEX ON t ((retf(a)))", "", false},
+		{"generation expression of a volatile body", "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (vr(a)) STORED)", "generation expression is not immutable", true},
+		{"generation expression of an immutable body", "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (vid(a)) STORED)", "", true},
+	}
+	for _, tt := range tests {
+		for _, v := range []Version{PG12, PG14, PG18} {
+			if v == PG12 && !tt.pg12 {
+				continue
+			}
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, tt.sql)
+				if tt.message == "" {
+					if err != nil {
+						t.Fatal(err)
+					}
+					return
+				}
+				assertCode(t, err, CodeInvalidObjectDefinition)
+				if e, ok := err.(*Error); ok && e.Message != tt.message {
 					t.Fatalf("message: got %q, want %q", e.Message, tt.message)
 				}
 			})

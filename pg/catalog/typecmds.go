@@ -563,9 +563,23 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 	c.typeByOID[arrayOID] = arrayType
 	c.typeByName[typeKey{ns: schema.OID, name: arrayType.TypeName}] = arrayType
 
+	if defaultAnalyzed != nil {
+		defaultExpr = c.DeparseExpr(defaultAnalyzed, nil, false)
+	}
+	dt := &DomainType{
+		TypeOID:          typeOID,
+		BaseTypeOID:      baseOID,
+		BaseTypMod:       baseMod,
+		NotNull:          notNull,
+		Default:          defaultExpr,
+		CollationName:    domCollName,
+		UserCollationOID: domUserCollOID,
+	}
+	c.domainTypes[typeOID] = dt
+
 	// Each CHECK is analyzed and made boolean once the domain and its array
-	// exist, as a later one may name them; a refused one takes the domain
-	// back out.
+	// exist, as a later one may name them and coerce to the domain; a
+	// refused one takes the domain back out.
 	// pg: src/backend/commands/typecmds.c — DefineDomain
 	// (domainAddCheckConstraint)
 	checksAnalyzed := make([]AnalyzedExpr, len(checkDefs))
@@ -575,6 +589,7 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		}
 		analyzed, err := c.analyzeDomainCheck(chk.rawExpr, baseOID, baseMod)
 		if err != nil && !c.installingSnapshot {
+			delete(c.domainTypes, typeOID)
 			delete(c.typeByOID, arrayOID)
 			delete(c.typeByName, typeKey{ns: schema.OID, name: arrayType.TypeName})
 			delete(c.typeOwners, arrayOID)
@@ -594,23 +609,10 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		c.recordDependency('t', typeOID, 0, 'L', domUserCollOID, 0, DepNormal)
 	}
 
-	// Analyze and deparse the DEFAULT expression if raw.
-	if analyzed := defaultAnalyzed; analyzed != nil {
-		defaultExpr = c.DeparseExpr(analyzed, nil, false)
-		// pg: src/backend/catalog/heap.c — StoreAttrDefault's counterpart
-		// for a domain, GenerateTypeDependencies, records what the default names.
-		c.recordDependencyOnExpr('t', typeOID, analyzed, DepNormal)
-	}
-
-	// Create domain metadata.
-	dt := &DomainType{
-		TypeOID:          typeOID,
-		BaseTypeOID:      baseOID,
-		BaseTypMod:       baseMod,
-		NotNull:          notNull,
-		Default:          defaultExpr,
-		CollationName:    domCollName,
-		UserCollationOID: domUserCollOID,
+	// pg: src/backend/catalog/heap.c — StoreAttrDefault's counterpart
+	// for a domain, GenerateTypeDependencies, records what the default names.
+	if defaultAnalyzed != nil {
+		c.recordDependencyOnExpr('t', typeOID, defaultAnalyzed, DepNormal)
 	}
 
 	// Add CHECK constraints if provided (supports multiple).
@@ -640,8 +642,6 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		}
 		dt.Constraints = append(dt.Constraints, dc)
 	}
-
-	c.domainTypes[typeOID] = dt
 
 	// Domain depends on base type.
 	c.recordDependency('t', typeOID, 0, 't', baseOID, 0, DepNormal)

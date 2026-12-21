@@ -2,16 +2,11 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
 )
-
-// SQLlanguageId is the OID of the sql language, the language a function the
-// planner may inline is written in.
-//
-// pg: src/include/catalog/pg_language.dat — sql
-const SQLlanguageId uint32 = 14
 
 // tableOidAttNum is the attribute number of tableoid, the one system column
 // a generation expression may read.
@@ -125,21 +120,22 @@ func checkNestedGenerated(rel *Relation, expr AnalyzedExpr) error {
 // plannedMutable reports whether expr calls a mutable function once the
 // planner has simplified it, as contain_mutable_functions_after_planning
 // asks. Planning inlines a SQL function and folds constants, either of which
-// can remove a mutable call, so an expression whose answer depends on them
-// counts as immutable: a SQL function the planner may inline, a strict call
-// with an argument that may fold to NULL, which folds to NULL, a CASE arm
-// whose condition is written FALSE or NULL or follows a TRUE one or one that
-// may fold to a constant, a COALESCE argument after one that may fold to a
-// constant other than NULL, an AND/OR argument beside one that may fold to
-// a constant other than TRUE in an AND or FALSE in an OR, and a field taken
-// from a ROW(...). What is left is checked as contain_mutable_functions
-// does.
+// can remove a mutable call. A SQL function whose body the planner puts in
+// place of its call is read as that body with the call's arguments, and a
+// strict call with an argument that folds to NULL folds to NULL. A CASE
+// arm whose condition is written FALSE or NULL or follows one written TRUE
+// is dropped, as is a COALESCE argument after one that is a constant other
+// than NULL. What depends on a constant this check cannot evaluate counts
+// as dropped: a CASE arm from a condition that may fold to a constant, a
+// COALESCE argument after one that may, an AND/OR argument beside one that
+// may fold to a constant other than TRUE in an AND or FALSE in an OR, and a
+// field taken from a ROW(...). What is left is checked as
+// contain_mutable_functions does.
 //
 // pg: src/backend/optimizer/util/clauses.c — contain_mutable_functions_after_planning
 // pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator
 func (c *Catalog) plannedMutable(expr AnalyzedExpr) bool {
-	m := &mutability{c: c, mutable: map[AnalyzedExpr]bool{}, variable: map[AnalyzedExpr]bool{}}
-	return m.mutable1(expr)
+	return newMutability(c).mutable1(expr)
 }
 
 // mutability answers plannedMutable for each node of one expression once,
@@ -149,6 +145,25 @@ type mutability struct {
 	c        *Catalog
 	mutable  map[AnalyzedExpr]bool
 	variable map[AnalyzedExpr]bool
+	null     map[AnalyzedExpr]bool
+	// In the body of a SQL function the planner inlines, fn is the
+	// function, args the arguments its parameters stand for, and outer
+	// answers for them.
+	fn    uint32
+	args  []AnalyzedExpr
+	outer *mutability
+}
+
+func newMutability(c *Catalog) *mutability {
+	return &mutability{c: c, mutable: map[AnalyzedExpr]bool{}, variable: map[AnalyzedExpr]bool{}, null: map[AnalyzedExpr]bool{}}
+}
+
+// arg is the argument the parameter p of an inlined body stands for, or nil.
+func (m *mutability) arg(p *ParamExpr) AnalyzedExpr {
+	if m.outer == nil || p.ParamNum < 1 || p.ParamNum > len(m.args) {
+		return nil
+	}
+	return m.args[p.ParamNum-1]
 }
 
 func (m *mutability) mutable1(e AnalyzedExpr) bool {
@@ -167,19 +182,29 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 	c := m.c
 	switch v := e.(type) {
 	case *FuncCallExpr:
-		if c.mayInlineFunction(v.FuncOID) || m.foldsToNull(v.FuncOID, v.Args...) {
+		if m.foldsToNull(e) {
 			return false
+		}
+		if mutable, ok := m.inlined(v.FuncOID, v.Args); ok {
+			return mutable
 		}
 		if c.isProcMutable(v.FuncOID) {
 			return true
 		}
 	case *OpExpr:
-		fn := c.operatorFunction(v.OpOID)
-		if c.mayInlineFunction(fn) || m.foldsToNull(fn, v.Left, v.Right) {
+		if m.foldsToNull(e) {
 			return false
+		}
+		fn := c.operatorFunction(v.OpOID)
+		if mutable, ok := m.inlined(fn, operands(v)); ok {
+			return mutable
 		}
 		if c.isProcMutable(fn) {
 			return true
+		}
+	case *ParamExpr:
+		if arg := m.arg(v); arg != nil {
+			return m.outer.mutable1(arg)
 		}
 	case *DistinctExprQ:
 		if c.isProcMutable(c.operatorFunction(v.OpOID)) {
@@ -200,7 +225,7 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 			}
 		}
 	case *CoerceViaIOExpr:
-		if m.mayFoldToNull(v.Arg) {
+		if m.foldsToNull(e) {
 			return false
 		}
 		var inType uint32
@@ -227,7 +252,7 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 			if w == nil {
 				continue
 			}
-			if isNullConst(w.Condition) {
+			if m.foldsToNull(w.Condition) {
 				continue
 			}
 			if value, ok := boolConst(w.Condition); ok {
@@ -248,7 +273,7 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 		// A NULL is dropped, and an argument that may fold to a constant
 		// other than NULL ends the list: what follows it is never read.
 		for _, arg := range v.Args {
-			if isNullConst(arg) {
+			if m.foldsToNull(arg) {
 				continue
 			}
 			if m.mutable1(arg) {
@@ -293,9 +318,14 @@ func (m *mutability) readsVariable(e AnalyzedExpr) bool {
 		return got
 	}
 	got := false
-	switch e.(type) {
+	switch v := e.(type) {
 	case *VarExpr:
 		got = true
+	case *ParamExpr:
+		got = true
+		if arg := m.arg(v); arg != nil {
+			got = m.outer.readsVariable(arg)
+		}
 	default:
 		for _, child := range AnalyzedExprChildren(e) {
 			if m.readsVariable(child) {
@@ -308,62 +338,310 @@ func (m *mutability) readsVariable(e AnalyzedExpr) bool {
 	return got
 }
 
-// mayInlineFunction reports whether the planner may replace a call of fn by
-// its body: a SQL function that is no procedure, security definer,
-// set-returning or record-returning function and sets no configuration
-// parameter. Whether its body is a single expression is not checked, so a
-// SQL function the planner keeps counts as one it may inline.
+// inlined reports whether what the planner puts in place of a call of the
+// SQL function fn with args, the one expression its body selects with the
+// arguments for its parameters, calls a mutable function. ok is false when
+// the planner keeps the call, or the catalog cannot tell what its body
+// selects (a built-in function's), so the function's own volatility
+// stands.
 //
 // pg: src/backend/optimizer/util/clauses.c — inline_function
-func (c *Catalog) mayInlineFunction(fn uint32) bool {
-	if up := c.userProcs[fn]; up != nil {
-		return strings.EqualFold(up.Language, "sql") && up.Kind != 'p' && !up.SecDef && !up.RetSet &&
-			up.RetType != RECORDOID && len(up.SetConfig) == 0
+func (m *mutability) inlined(fn uint32, args []AnalyzedExpr) (mutable, ok bool) {
+	c := m.c
+	up := c.userProcs[fn]
+	if up == nil {
+		if i, ok := builtinTextCasts[fn]; ok && i < len(args) {
+			return c.typeIOMutable(args[i].exprType(), false) || slices.ContainsFunc(args, m.mutable1), true
+		}
+		return false, false
 	}
-	bp := c.procByOID[fn]
-	return bp != nil && bp.Lang == SQLlanguageId && bp.Kind == 'f' && !bp.SecDef && !bp.RetSet && bp.RetType != RECORDOID
-}
-
-// foldsToNull reports whether a call of the strict function fn with args
-// may be replaced by NULL, as the planner does, whatever the function's
-// volatility, once an argument has folded to a NULL constant: abs(NULL) in
-// random() + abs(NULL::float8) folds first. An argument that may fold to a
-// constant other than a written one may fold to NULL.
-//
-// pg: src/backend/optimizer/util/clauses.c — evaluate_function
-func (m *mutability) foldsToNull(fn uint32, args ...AnalyzedExpr) bool {
-	bp := m.c.procByOID[fn]
-	if bp == nil || !bp.IsStrict || bp.RetSet || bp.RetType == RECORDOID {
-		return false
+	if !strings.EqualFold(up.Language, "sql") || up.Kind != 'f' || up.SecDef || up.RetSet ||
+		up.RetType == RECORDOID || len(up.SetConfig) > 0 || len(args) != len(up.ArgTypes) {
+		return false, false
 	}
-	for _, arg := range args {
-		if m.mayFoldToNull(arg) {
-			return true
+	for o := m; o != nil; o = o.outer {
+		if o.fn == fn {
+			return false, false
 		}
 	}
-	return false
-}
-
-// mayFoldToNull reports whether planning may reduce e to a NULL constant: it
-// may fold to a constant, and is no non-NULL constant written as one.
-func (m *mutability) mayFoldToNull(e AnalyzedExpr) bool {
-	return e != nil && !isNonNullConst(e) && m.mayFold(e)
-}
-
-// isNonNullConst reports whether e is a constant other than NULL, cast or
-// not.
-func isNonNullConst(e AnalyzedExpr) bool {
-	switch v := e.(type) {
-	case *ConstExpr:
-		return !v.IsNull
-	case *RelabelExpr:
-		return isNonNullConst(v.Arg)
-	case *CoerceViaIOExpr:
-		return isNonNullConst(v.Arg)
-	case *FuncCallExpr:
-		return v.CoerceFormat != 0 && len(v.Args) > 0 && isNonNullConst(v.Args[0])
+	body := c.inlinableBody(up)
+	if body == nil {
+		return false, false
 	}
-	return false
+	// The body may be no more volatile than the function, and the body of
+	// a strict function must be strict and read every parameter.
+	switch up.Volatile {
+	case 'i':
+		if c.callsMutable(body, 's') {
+			return false, false
+		}
+	case 's':
+		if c.callsMutable(body, 'v') {
+			return false, false
+		}
+	}
+	if up.IsStrict && !c.strictExpr(body) {
+		return false, false
+	}
+	uses := make([]int, len(args))
+	WalkAnalyzedExpr(body, func(n AnalyzedExpr) bool {
+		if p, ok := n.(*ParamExpr); ok && p.ParamNum >= 1 && p.ParamNum <= len(uses) {
+			uses[p.ParamNum-1]++
+		}
+		return true
+	})
+	for i, arg := range args {
+		switch {
+		case uses[i] == 0 && up.IsStrict:
+			return false, false
+		case uses[i] > 1 && (c.callCost(arg) > 10 || c.callsMutable(arg, 'v')):
+			return false, false
+		}
+	}
+	inner := newMutability(c)
+	inner.fn, inner.args, inner.outer = fn, args, m
+	return inner.mutable1(body), true
+}
+
+// builtinTextCasts are the built-in SQL functions whose body casts one
+// polymorphic argument, at the index given, to text and calls an immutable
+// function: textanycat and anytextcat (||), quote_literal and
+// quote_nullable. Inlined, a call is as mutable as its arguments and that
+// argument's type's output function. The catalog holds no other built-in
+// function's body.
+//
+// pg: src/include/catalog/pg_proc.dat — textanycat, anytextcat, quote_literal, quote_nullable
+var builtinTextCasts = map[uint32]int{2003: 1, 2004: 0, 1285: 0, 1290: 0}
+
+// inlinableBody returns the expression the body of the SQL function up
+// selects when the planner may put it in place of a call: a body of one
+// SELECT of one expression, reading no table, that aggregates, groups,
+// sorts, limits and returns sets of nothing, and runs no subquery. It is
+// nil otherwise, or when the body no longer analyzes.
+//
+// pg: src/backend/optimizer/util/clauses.c — inline_function
+func (c *Catalog) inlinableBody(up *UserProc) AnalyzedExpr {
+	var q *Query
+	if up.sqlBody != nil {
+		if len(up.sqlBody.stmts) != 1 {
+			return nil
+		}
+		q = up.sqlBody.stmts[0].query
+	} else {
+		list, err := c.parseSQL(up.Body)
+		if err != nil || list == nil || len(list.Items) != 1 {
+			return nil
+		}
+		sel, ok := unwrapRawStmt(list.Items[0]).(*nodes.SelectStmt)
+		if !ok || sel.IntoClause != nil {
+			return nil
+		}
+		if q, err = c.analyzeBodyStmt(sel, sqlFnInputs(up)); err != nil {
+			return nil
+		}
+	}
+	if q == nil || q.DML != nil || q.Notify != nil || len(q.RangeTable) > 0 ||
+		q.JoinTree != nil && (len(q.JoinTree.FromList) > 0 || q.JoinTree.Quals != nil) ||
+		len(q.GroupClause) > 0 || len(q.GroupingSets) > 0 || q.HavingQual != nil || len(q.SortClause) > 0 ||
+		q.LimitCount != nil || q.LimitOffset != nil || q.SetOp != SetOpNone || q.Distinct || len(q.DistinctOn) > 0 ||
+		q.HasAggs || len(q.CTEList) > 0 || len(q.WindowClause) > 0 || len(q.LockingClauses) > 0 || len(q.TargetList) != 1 {
+		return nil
+	}
+	body := q.TargetList[0].Expr
+	inlinable := true
+	WalkAnalyzedExpr(body, func(n AnalyzedExpr) bool {
+		if !inlinable {
+			return false
+		}
+		switch v := n.(type) {
+		case *SubLinkExpr, *AggExpr, *WindowFuncExpr, *GroupingFuncExpr:
+			inlinable = false
+		case *FuncCallExpr:
+			if bp := c.procByOID[v.FuncOID]; bp != nil && bp.RetSet {
+				inlinable = false
+			}
+		}
+		return inlinable
+	})
+	if !inlinable {
+		return nil
+	}
+	return body
+}
+
+// sqlFnInputs returns the parameters the string body of the SQL function
+// up can name: its IN, INOUT and VARIADIC ones.
+func sqlFnInputs(up *UserProc) *sqlFnParams {
+	fn := &sqlFnParams{name: up.Name, types: up.ArgTypes}
+	for i, name := range up.ArgNames {
+		if up.ArgModes == nil || i < len(up.ArgModes) && up.ArgModes[i] != 'o' && up.ArgModes[i] != 't' {
+			fn.names = append(fn.names, name)
+		}
+	}
+	for len(fn.names) < len(fn.types) {
+		fn.names = append(fn.names, "")
+	}
+	return fn
+}
+
+// callsMutable reports whether e calls a function whose volatility is at
+// least least ('s' for a stable or volatile one, 'v' for a volatile one),
+// as contain_mutable_functions and contain_volatile_functions ask before
+// planning.
+//
+// pg: src/backend/optimizer/util/clauses.c — contain_mutable_functions, contain_volatile_functions
+func (c *Catalog) callsMutable(e AnalyzedExpr, least byte) bool {
+	reaches := func(fn uint32) bool {
+		bp := c.procByOID[fn]
+		return bp != nil && (bp.Volatile == 'v' || least == 's' && bp.Volatile == 's')
+	}
+	found := false
+	WalkAnalyzedExpr(e, func(n AnalyzedExpr) bool {
+		if found {
+			return false
+		}
+		switch v := n.(type) {
+		case *FuncCallExpr:
+			found = reaches(v.FuncOID)
+		case *OpExpr:
+			found = reaches(c.operatorFunction(v.OpOID))
+		case *DistinctExprQ:
+			found = reaches(c.operatorFunction(v.OpOID))
+		case *NullIfExprQ:
+			found = reaches(c.operatorFunction(v.OpOID))
+		case *ScalarArrayOpExpr:
+			found = reaches(c.operatorFunction(v.OpOID))
+		case *RowCompareExprQ:
+			found = slices.ContainsFunc(v.OpNos, func(op uint32) bool { return reaches(c.operatorFunction(op)) })
+		case *CoerceViaIOExpr:
+			if least == 's' {
+				var inType uint32
+				if v.Arg != nil {
+					inType = v.Arg.exprType()
+				}
+				found = c.typeIOMutable(inType, false) || c.typeIOMutable(v.ResultType, true)
+			}
+		case *SQLValueFuncExpr:
+			found = least == 's'
+		}
+		return !found
+	})
+	return found
+}
+
+// strictExpr reports whether e is built only of what yields NULL when an
+// input does: parameters, columns, constants, strict calls, and
+// coercions. Anything else counts as not strict.
+//
+// pg: src/backend/optimizer/util/clauses.c — contain_nonstrict_functions
+func (c *Catalog) strictExpr(e AnalyzedExpr) bool {
+	strict := true
+	WalkAnalyzedExpr(e, func(n AnalyzedExpr) bool {
+		if !strict {
+			return false
+		}
+		switch v := n.(type) {
+		case *ParamExpr, *VarExpr, *ConstExpr, *RelabelExpr, *CoerceViaIOExpr:
+		case *FuncCallExpr:
+			bp := c.procByOID[v.FuncOID]
+			strict = bp != nil && bp.IsStrict
+		case *OpExpr:
+			bp := c.procByOID[c.operatorFunction(v.OpOID)]
+			strict = bp != nil && bp.IsStrict
+		case *BoolExprQ:
+			strict = v.Op == BoolNot
+		default:
+			strict = false
+		}
+		return strict
+	})
+	return strict
+}
+
+// callCost is what the planner estimates evaluating e costs, in units of
+// one operator: the cost of each function e calls.
+//
+// pg: src/backend/optimizer/path/costsize.c — cost_qual_eval
+func (c *Catalog) callCost(e AnalyzedExpr) float64 {
+	cost := 0.0
+	add := func(fn uint32) {
+		if bp := c.procByOID[fn]; bp != nil {
+			cost += float64(bp.Cost)
+		}
+	}
+	WalkAnalyzedExpr(e, func(n AnalyzedExpr) bool {
+		switch v := n.(type) {
+		case *FuncCallExpr:
+			add(v.FuncOID)
+		case *OpExpr:
+			add(c.operatorFunction(v.OpOID))
+		}
+		return true
+	})
+	return cost
+}
+
+// operands returns the operands an operator is called with.
+func operands(op *OpExpr) []AnalyzedExpr {
+	var args []AnalyzedExpr
+	for _, arg := range []AnalyzedExpr{op.Left, op.Right} {
+		if arg != nil {
+			args = append(args, arg)
+		}
+	}
+	return args
+}
+
+// foldsToNull reports whether the planner folds e to a NULL constant: a
+// NULL, cast or not, a coercion of one, a call of a strict function one of
+// whose arguments folds to one, whatever the function's volatility, as
+// abs(NULL) in random() + abs(NULL::float8) does, a COALESCE of nothing
+// else, and a NULLIF of one or of a constant and itself.
+//
+// pg: src/backend/optimizer/util/clauses.c — evaluate_function
+func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
+	if e == nil {
+		return false
+	}
+	if got, ok := m.null[e]; ok {
+		return got
+	}
+	got := isNullConst(e)
+	if !got {
+		switch v := e.(type) {
+		case *RelabelExpr:
+			got = m.foldsToNull(v.Arg)
+		case *CoerceViaIOExpr:
+			got = m.foldsToNull(v.Arg)
+		case *FuncCallExpr:
+			got = m.strictCall(v.FuncOID) && slices.ContainsFunc(v.Args, m.foldsToNull)
+		case *OpExpr:
+			got = m.strictCall(m.c.operatorFunction(v.OpOID)) && slices.ContainsFunc(operands(v), m.foldsToNull)
+		case *ParamExpr:
+			if arg := m.arg(v); arg != nil {
+				got = m.outer.foldsToNull(arg)
+			}
+		case *CoalesceExprQ:
+			got = !slices.ContainsFunc(v.Args, func(arg AnalyzedExpr) bool { return !m.foldsToNull(arg) })
+		case *NullIfExprQ:
+			got = len(v.Args) == 2 && (m.foldsToNull(v.Args[0]) || sameConst(v.Args[0], v.Args[1]))
+		}
+	}
+	m.null[e] = got
+	return got
+}
+
+// sameConst reports whether a and b are the same constant other than NULL,
+// written the same way.
+func sameConst(a, b AnalyzedExpr) bool {
+	x, ok1 := a.(*ConstExpr)
+	y, ok2 := b.(*ConstExpr)
+	return ok1 && ok2 && !x.IsNull && !y.IsNull && x.TypeOID == y.TypeOID && x.Value == y.Value
+}
+
+func (m *mutability) strictCall(fn uint32) bool {
+	bp := m.c.procByOID[fn]
+	return bp != nil && bp.IsStrict && !bp.RetSet && bp.RetType != RECORDOID
 }
 
 // typeIOMutable reports whether the output function of typeOID, or its
