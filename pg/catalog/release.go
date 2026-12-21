@@ -212,6 +212,13 @@ type release struct {
 	// pg: src/include/catalog/pg_opfamily.dat
 	builtinOpFamily func(am, name string) bool
 
+	// builtinOpClass reports whether pg_catalog has an operator class of an
+	// access method and a name: 13 added xid8's, 14 multirange's, hash
+	// record_ops and brin's bloom and minmax-multi classes.
+	//
+	// pg: src/include/catalog/pg_opclass.dat
+	builtinOpClass func(am, name string) bool
+
 	// publishPartitionedTables (13): a publication takes a partitioned
 	// table, whose partitions it publishes without adding them, and the
 	// option publish_via_partition_root. Before, it refuses a partitioned
@@ -315,6 +322,11 @@ func newRelease(v Version) release {
 		key := [2]string{am, name}
 		return builtinOpFamilies12[key] || v >= PG13 && builtinOpFamiliesAdded13[key] ||
 			v >= PG14 && builtinOpFamiliesAdded14[key]
+	}
+	r.builtinOpClass = func(am, name string) bool {
+		key := [2]string{am, name}
+		return builtinOpClasses[key] != nil && (v >= PG13 || !builtinOpClassesAdded13[key]) &&
+			(v >= PG14 || !builtinOpClassesAdded14[key])
 	}
 	return r
 }

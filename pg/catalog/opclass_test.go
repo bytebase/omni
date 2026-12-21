@@ -243,6 +243,14 @@ func TestOpFamilyMembers(t *testing.T) {
 			}},
 		},
 		{
+			// pg_catalog's hash class for record came in 14.
+			name: "a default hash class for record",
+			steps: []step{{
+				sql:  "CREATE OPERATOR CLASS op.rh DEFAULT FOR TYPE record USING hash AS OPERATOR 1 = (record, record);",
+				pg18: CodeDuplicateObject,
+			}},
+		},
+		{
 			name: "a function a class needs",
 			steps: []step{
 				{sql: "CREATE FUNCTION op.cmp(integer, integer) RETURNS integer LANGUAGE sql AS 'SELECT 0';"},

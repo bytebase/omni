@@ -409,7 +409,8 @@ func (c *Catalog) DefineOpClass(stmt *nodes.CreateOpClassStmt) error {
 	// No visibility applies: a default class of the type anywhere is one.
 	if stmt.IsDefault {
 		taken := c.opClassByKey[opClassKey{amOID: am.OID, typeOID: typeOID}] != nil
-		if am.OID < FirstNormalObjectId && builtinDefaultOpClasses[[2]uint32{am.OID, typeOID}] != "" {
+		if name := builtinDefaultOpClasses[[2]uint32{am.OID, typeOID}]; am.OID < FirstNormalObjectId && name != "" &&
+			c.release.builtinOpClass(am.Name, name) {
 			taken = true
 		}
 		if taken {

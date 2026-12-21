@@ -163,7 +163,9 @@ var builtinOpFamiliesAdded14 = map[[2]string]bool{
 
 // builtinDefaultOpClasses names the default operator class of pg_catalog
 // for each access method and input type that has one, as PostgreSQL 18
-// holds them; a type an older release lacks has no class there either.
+// holds them. An older release has those of its classes
+// (release.builtinOpClass), and those alone: no default moved between
+// classes from 12 to 18.
 //
 // pg: src/include/catalog/pg_opclass.dat
 var builtinDefaultOpClasses = map[[2]uint32]string{
@@ -286,4 +288,65 @@ var builtinDefaultOpClasses = map[[2]uint32]string{
 	{4000, 604}:  "poly_ops",               // spgist, polygon
 	{4000, 869}:  "inet_ops",               // spgist, inet
 	{4000, 3831}: "range_ops",              // spgist, anyrange
+}
+
+// builtinOpClassesAdded13 and builtinOpClassesAdded14 are the operator
+// classes of pg_catalog that 13 and 14 added to 12's, as (access method,
+// name); builtinOpClasses holds 14's, which 15 to 18 keep. newRelease
+// chooses a release's classes.
+//
+// pg: src/include/catalog/pg_opclass.dat
+var builtinOpClassesAdded13 = map[[2]string]bool{
+	{"btree", "xid8_ops"}: true,
+	{"hash", "xid8_ops"}:  true,
+}
+
+var builtinOpClassesAdded14 = map[[2]string]bool{
+	{"brin", "bpchar_bloom_ops"}:             true,
+	{"brin", "bytea_bloom_ops"}:              true,
+	{"brin", "char_bloom_ops"}:               true,
+	{"brin", "date_bloom_ops"}:               true,
+	{"brin", "date_minmax_multi_ops"}:        true,
+	{"brin", "float4_bloom_ops"}:             true,
+	{"brin", "float4_minmax_multi_ops"}:      true,
+	{"brin", "float8_bloom_ops"}:             true,
+	{"brin", "float8_minmax_multi_ops"}:      true,
+	{"brin", "inet_bloom_ops"}:               true,
+	{"brin", "inet_minmax_multi_ops"}:        true,
+	{"brin", "int2_bloom_ops"}:               true,
+	{"brin", "int2_minmax_multi_ops"}:        true,
+	{"brin", "int4_bloom_ops"}:               true,
+	{"brin", "int4_minmax_multi_ops"}:        true,
+	{"brin", "int8_bloom_ops"}:               true,
+	{"brin", "int8_minmax_multi_ops"}:        true,
+	{"brin", "interval_bloom_ops"}:           true,
+	{"brin", "interval_minmax_multi_ops"}:    true,
+	{"brin", "macaddr8_bloom_ops"}:           true,
+	{"brin", "macaddr8_minmax_multi_ops"}:    true,
+	{"brin", "macaddr_bloom_ops"}:            true,
+	{"brin", "macaddr_minmax_multi_ops"}:     true,
+	{"brin", "name_bloom_ops"}:               true,
+	{"brin", "numeric_bloom_ops"}:            true,
+	{"brin", "numeric_minmax_multi_ops"}:     true,
+	{"brin", "oid_bloom_ops"}:                true,
+	{"brin", "oid_minmax_multi_ops"}:         true,
+	{"brin", "pg_lsn_bloom_ops"}:             true,
+	{"brin", "pg_lsn_minmax_multi_ops"}:      true,
+	{"brin", "text_bloom_ops"}:               true,
+	{"brin", "tid_bloom_ops"}:                true,
+	{"brin", "tid_minmax_multi_ops"}:         true,
+	{"brin", "time_bloom_ops"}:               true,
+	{"brin", "time_minmax_multi_ops"}:        true,
+	{"brin", "timestamp_bloom_ops"}:          true,
+	{"brin", "timestamp_minmax_multi_ops"}:   true,
+	{"brin", "timestamptz_bloom_ops"}:        true,
+	{"brin", "timestamptz_minmax_multi_ops"}: true,
+	{"brin", "timetz_bloom_ops"}:             true,
+	{"brin", "timetz_minmax_multi_ops"}:      true,
+	{"brin", "uuid_bloom_ops"}:               true,
+	{"brin", "uuid_minmax_multi_ops"}:        true,
+	{"btree", "multirange_ops"}:              true,
+	{"gist", "multirange_ops"}:               true,
+	{"hash", "multirange_ops"}:               true,
+	{"hash", "record_ops"}:                   true,
 }
