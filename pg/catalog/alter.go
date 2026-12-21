@@ -3588,9 +3588,7 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 		c.recordDependency('r', rel.OID, int32(col.AttNum), 'L', userCollOID, 0, DepNormal)
 	}
 	if identitySeq != nil {
-		identitySeq.OwnerRelOID = rel.OID
-		identitySeq.OwnerAttNum = col.AttNum
-		c.recordDependency('s', identitySeq.OID, 0, 'r', rel.OID, int32(col.AttNum), DepAuto)
+		c.linkIdentitySequence(identitySeq, rel, col.AttNum)
 	}
 	// Register explicitly named NOT NULL constraints immediately so inline
 	// constraints see the reserved name; unnamed/implicit NOT NULL constraints
@@ -4977,9 +4975,7 @@ func (c *Catalog) atAddIdentity(schema *Schema, rel *Relation, relName, colName 
 			seq.Persistence = rel.Persistence
 		}
 		cd.IdentitySequence = seqRV
-		seq.OwnerRelOID = rel.OID
-		seq.OwnerAttNum = col.AttNum
-		c.recordDependency('s', seq.OID, 0, 'r', rel.OID, int32(col.AttNum), DepAuto)
+		c.linkIdentitySequence(seq, rel, col.AttNum)
 
 		col.HasDefault = true
 		col.Default = identitySequenceDefault(schema, seq.Schema, seq.Name, explicitName)
@@ -5034,11 +5030,12 @@ func (c *Catalog) atSetIdentity(rel *Relation, colName string, def nodes.Node, r
 			Message: fmt.Sprintf("column %q of relation %q is not an identity column", colName, rel.Name)}
 	}
 
-	if seqOptions != nil && !recursing {
-		seq, err := c.findIdentitySequence(rel, col.AttNum)
-		if err != nil {
-			return err
-		}
+	// The sequence options become an ALTER SEQUENCE of the column's identity
+	// sequence, found with missing_ok: a column whose sequence another
+	// schema's table took (linkIdentitySequence) has none, and the options
+	// are dropped.
+	// pg: src/backend/parser/parse_utilcmd.c — transformAlterTableStmt (AT_SetIdentity)
+	if seq := c.identitySequenceOf(rel, col.AttNum); seqOptions != nil && !recursing && seq != nil {
 		if err := c.AlterSequenceStmt(&nodes.AlterSeqStmt{
 			Sequence:    &nodes.RangeVar{Schemaname: seq.Schema.Name, Relname: seq.Name},
 			Options:     seqOptions,

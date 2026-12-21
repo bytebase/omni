@@ -1368,13 +1368,15 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		for i, si := range serials {
 			seq := createdSeqs[i]
 			seq.Persistence = rel.Persistence
+			if si.isIdentity {
+				c.linkIdentitySequence(seq, rel, rel.Columns[si.colIdx].AttNum)
+				continue
+			}
 			seq.OwnerRelOID = rel.OID
 			seq.OwnerAttNum = rel.Columns[si.colIdx].AttNum
 			c.recordDependency('s', seq.OID, 0, 'r', rel.OID, int32(rel.Columns[si.colIdx].AttNum), DepAuto)
-			if !si.isIdentity {
-				// A serial's default draws on the sequence, as a nextval default does.
-				c.recordDependency('r', rel.OID, int32(rel.Columns[si.colIdx].AttNum), 's', seq.OID, 0, DepNormal)
-			}
+			// A serial's default draws on the sequence, as a nextval default does.
+			c.recordDependency('r', rel.OID, int32(rel.Columns[si.colIdx].AttNum), 's', seq.OID, 0, DepNormal)
 		}
 	}
 

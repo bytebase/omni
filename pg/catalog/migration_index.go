@@ -584,12 +584,16 @@ func indexElemExpr(expr string) string {
 	return "(" + expr + ")"
 }
 
-// resolveAttNum finds a column name by its attnum.
+// resolveAttNum finds a column name by its attnum. A number below zero is
+// a system column's, which an OWNED BY may name.
 func resolveAttNum(rel *Relation, attnum int16) string {
 	for _, col := range rel.Columns {
 		if col.AttNum == attnum {
 			return col.Name
 		}
+	}
+	if attnum < 0 && int(-attnum) <= len(systemColumns) {
+		return systemColumns[-attnum-1].name
 	}
 	return fmt.Sprintf("col%d", attnum)
 }

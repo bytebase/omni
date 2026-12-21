@@ -247,6 +247,32 @@ CREATE TABLE "public"."t" (
 ALTER SEQUENCE "public"."s" OWNED BY "public"."t"."id"`,
 		},
 		{
+			name: "a sequence owned by a system column",
+			from: `CREATE TABLE t (a int);`,
+			to:   `CREATE TABLE t (a int); CREATE SEQUENCE s OWNED BY t.ctid;`,
+			want: `CREATE SEQUENCE "public"."s"
+    INCREMENT BY 1
+    MINVALUE 1
+    MAXVALUE 9223372036854775807
+    START WITH 1
+    CACHE 1
+    NO CYCLE;
+ALTER SEQUENCE "public"."s" OWNED BY "public"."t"."ctid"`,
+		},
+		{
+			name: "a sequence owned by a system column of a kept table is dropped",
+			from: `CREATE TABLE t (a int); CREATE SEQUENCE s OWNED BY t.ctid;`,
+			to:   `CREATE TABLE t (a int);`,
+			want: `DROP SEQUENCE "public"."s"`,
+		},
+		{
+			name: "a sequence moves between system columns",
+			from: `CREATE TABLE t (a int); CREATE SEQUENCE s OWNED BY t.ctid;`,
+			to:   `CREATE TABLE t (a int); CREATE SEQUENCE s OWNED BY t.xmin;`,
+			want: `ALTER SEQUENCE "public"."s" OWNED BY NONE;
+ALTER SEQUENCE "public"."s" OWNED BY "public"."t"."xmin"`,
+		},
+		{
 			// The owner's default still draws from s1, so only the owner's drop can take it.
 			name: "an owned sequence goes with its owner",
 			from: `CREATE SEQUENCE s1; CREATE TABLE t (id int DEFAULT nextval('s1')); ALTER SEQUENCE s1 OWNED BY t.id;`,
