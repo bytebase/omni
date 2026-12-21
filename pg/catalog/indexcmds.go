@@ -76,7 +76,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	// pg: src/backend/parser/parse_utilcmd.c:2842 (REL_17_12) — transformIndexStmt
 	var analyzedWhere AnalyzedExpr
 	if stmt.WhereClause != nil {
-		analyzed, aErr := c.AnalyzeStandaloneExpr(stmt.WhereClause, rel)
+		analyzed, aErr := c.analyzeIndexExpr(stmt.WhereClause, rel)
 		if aErr != nil {
 			return aErr
 		}
@@ -93,7 +93,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	if stmt.IndexParams != nil {
 		for _, item := range stmt.IndexParams.Items {
 			if elem, ok := item.(*nodes.IndexElem); ok && elem.Name == "" && elem.Expr != nil {
-				analyzed, aErr := c.AnalyzeStandaloneExpr(elem.Expr, rel)
+				analyzed, aErr := c.analyzeIndexExpr(elem.Expr, rel)
 				if aErr != nil {
 					return aErr
 				}
@@ -267,23 +267,17 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 					}
 				}
 			} else {
-				idx, ok := rel.colByName[elem.Name]
-				if !ok {
-					return errUndefinedColumn(elem.Name)
+				attnum, typeOID, err := indexColumn(rel, elem.Name)
+				if err != nil {
+					return err
 				}
-				// System columns cannot be indexed.
-				// pg: src/backend/commands/indexcmds.c — DefineIndex
-				if rel.Columns[idx].AttNum < 0 {
-					return &Error{Code: CodeFeatureNotSupported,
-						Message: "index creation on system columns is not supported"}
-				}
-				attnums = append(attnums, rel.Columns[idx].AttNum)
+				attnums = append(attnums, attnum)
 				cname := elem.Indexcolname
 				if cname == "" {
 					cname = elem.Name
 				}
 				rawColNames = append(rawColNames, cname)
-				opClassTypeOID = rel.Columns[idx].TypeOID
+				opClassTypeOID = typeOID
 			}
 
 			var collParts []string
@@ -391,15 +385,11 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 			if elem.NullsOrdering != nodes.SORTBY_NULLS_DEFAULT {
 				return errInvalidObjectDefinition("including column does not support NULLS FIRST/LAST options")
 			}
-			idx, ok := rel.colByName[elem.Name]
-			if !ok {
-				return errUndefinedColumn(elem.Name)
+			attnum, _, err := indexColumn(rel, elem.Name)
+			if err != nil {
+				return err
 			}
-			if rel.Columns[idx].AttNum < 0 {
-				return &Error{Code: CodeFeatureNotSupported,
-					Message: "index creation on system columns is not supported"}
-			}
-			attnums = append(attnums, rel.Columns[idx].AttNum)
+			attnums = append(attnums, attnum)
 			cname := elem.Indexcolname
 			if cname == "" {
 				cname = elem.Name
@@ -410,6 +400,20 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 
 	if len(attnums) == 0 {
 		return errInvalidParameterValue("index must specify at least one column")
+	}
+
+	// No column, expression or predicate may read a system column, which
+	// the index could not keep up to date.
+	// pg: src/backend/commands/indexcmds.c — DefineIndex
+	if err := refuseSystemKeyColumns(refuseIndexSystemColumn, attnums); err != nil {
+		return err
+	}
+	readsSystem := readsSystemColumn(analyzedWhere)
+	for _, e := range analyzedElems {
+		readsSystem = readsSystem || readsSystemColumn(e)
+	}
+	if readsSystem {
+		return refuseIndexSystemColumn.error("")
 	}
 
 	chosenColNames := chooseIndexColumnNames(rawColNames)
@@ -777,13 +781,59 @@ func (c *Catalog) removeIndexesForRelation(relOID uint32, schema *Schema) {
 	delete(c.indexesByRel, relOID)
 }
 
-// resolveColumnNames resolves column name strings to attnums.
-func (c *Catalog) resolveColumnNames(rel *Relation, names []string) ([]int16, error) {
+// indexColumn resolves the name of a key or INCLUDE column of an index on
+// rel to its attribute number and type, as ComputeIndexAttrs does: a system
+// column to its own, below zero, which refuseSystemKeyColumns refuses once
+// every column is resolved.
+//
+// pg: src/backend/commands/indexcmds.c — ComputeIndexAttrs, DefineIndex
+func indexColumn(rel *Relation, name string) (int16, uint32, error) {
+	if idx, ok := rel.colByName[name]; ok {
+		return rel.Columns[idx].AttNum, rel.Columns[idx].TypeOID, nil
+	}
+	if n := systemColumnAttNum(rel, name); n < 0 {
+		return n, systemColumns[-n-1].typeOID, nil
+	}
+	return 0, 0, errUndefinedColumn(name)
+}
+
+// resolveKeyColumnNames resolves the key or INCLUDE column names of an index
+// or of a constraint an index backs, a system column to its own attribute
+// number (indexColumn).
+func resolveKeyColumnNames(rel *Relation, names []string) ([]int16, error) {
+	attnums := make([]int16, len(names))
+	for i, name := range names {
+		n, _, err := indexColumn(rel, name)
+		if err != nil {
+			return nil, err
+		}
+		attnums[i] = n
+	}
+	return attnums, nil
+}
+
+// refuseSystemKeyColumns refuses with refusal the first system column the
+// key and INCLUDE columns of lists hold, once all are resolved.
+func refuseSystemKeyColumns(refusal systemColumnRefusal, lists ...[]int16) error {
+	for _, attnums := range lists {
+		for _, n := range attnums {
+			if n < 0 {
+				return refusal.error(SystemColumnName(n))
+			}
+		}
+	}
+	return nil
+}
+
+// resolveColumnNames resolves column name strings to attnums. A system
+// column, which PostgreSQL's lookup finds, is refused with refusal; with
+// none, it is missing as any other name rel lacks.
+func (c *Catalog) resolveColumnNames(rel *Relation, names []string, refusal systemColumnRefusal) ([]int16, error) {
 	attnums := make([]int16, len(names))
 	for i, name := range names {
 		idx, ok := rel.colByName[name]
 		if !ok {
-			return nil, errUndefinedColumn(name)
+			return nil, columnNotFound(rel, name, refusal)
 		}
 		attnums[i] = rel.Columns[idx].AttNum
 	}
