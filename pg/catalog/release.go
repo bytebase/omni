@@ -237,6 +237,25 @@ type release struct {
 	// pg: src/backend/commands/publicationcmds.c — AlterPublicationTables
 	publicationSetChecksColumnLists bool
 
+	// partitionBoundCollationChecked (12-13): a partition bound's datum under
+	// COLLATE must name the key's collation, or the default one, and a key of
+	// a type with no collation takes no COLLATE. From 14 the bound takes the
+	// key's collation whatever COLLATE it has.
+	//
+	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionBoundValue
+	partitionBoundCollationChecked bool
+
+	// partitionCmdTransformedFirst (12): ALTER TABLE transforms ATTACH and
+	// DETACH PARTITION before it checks the kind of relation it alters, so
+	// an index that is not partitioned is refused as one (42P17), and ALTER
+	// TABLE attaches to a partitioned index as ALTER INDEX does. From 13 the
+	// kind is checked first (42809), and a bound refuses a partitioned
+	// index.
+	//
+	// pg: src/backend/tcop/utility.c — ProcessUtilitySlow (12: transformAlterTableStmt)
+	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionCmd
+	partitionCmdTransformedFirst bool
+
 	// polymorphicFamilies (13): a polymorphic result needs an argument of
 	// its own family, anyelement's or anycompatible's, and an anyrange or
 	// anymultirange result an argument of one of those two
@@ -283,6 +302,8 @@ func newRelease(v Version) release {
 		arrayNameSuffixes:                v >= PG16,
 		matviewCreatedRestricted:         v < PG17,
 		unloggedSequences:                v >= PG15,
+		partitionBoundCollationChecked:   v < PG14,
+		partitionCmdTransformedFirst:     v < PG13,
 		postfixOperators:                 v < PG14,
 		operatorLinkChecks:               v >= PG14,
 		alterOperatorLinks:               v >= PG17,
