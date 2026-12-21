@@ -2551,15 +2551,14 @@ func sequenceToProto(cat *Catalog, seq *Sequence) *metadatapb.SequenceMetadata {
 	if seq.OwnerRelOID != 0 {
 		if ownerRel := cat.GetRelationByOID(seq.OwnerRelOID); ownerRel != nil {
 			sm.OwnerTable = ownerRel.Name
+			// A system column OWNED BY names is left out, as the sync,
+			// which looks the owner up among the table's columns, leaves
+			// it out.
 			for _, col := range ownerRel.Columns {
 				if col.AttNum == seq.OwnerAttNum {
 					sm.OwnerColumn = col.Name
 					break
 				}
-			}
-			if seq.OwnerAttNum < 0 {
-				// OWNED BY may name a system column.
-				sm.OwnerColumn = resolveAttNum(ownerRel, seq.OwnerAttNum)
 			}
 		}
 	}
