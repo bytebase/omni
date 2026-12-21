@@ -3,6 +3,7 @@ package catalog
 import (
 	_ "embed"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -39,6 +40,10 @@ type systemRelations struct {
 const firstSystemRelationOID = 13000
 
 var (
+	// systemRelations14 is 17's, less the catalogs PostgreSQL 15 added.
+	systemRelations14 = sync.OnceValue(func() *systemRelations {
+		return readSystemRelations(false, "pg_parameter_acl", "pg_publication_namespace")
+	})
 	systemRelations17 = sync.OnceValue(func() *systemRelations { return readSystemRelations(false) })
 	systemRelations18 = sync.OnceValue(func() *systemRelations { return readSystemRelations(true) })
 )
@@ -47,7 +52,9 @@ func (c *Catalog) systemRelations() *systemRelations {
 	return c.release.systemRelations()
 }
 
-func readSystemRelations(pg18 bool) *systemRelations {
+// readSystemRelations reads system_relations.tsv as 17 holds it, or as 18
+// does, less the catalogs of pg_catalog named in absent.
+func readSystemRelations(pg18 bool, absent ...string) *systemRelations {
 	types := map[string]*BuiltinType{}
 	for i := range BuiltinTypes {
 		types[BuiltinTypes[i].TypeName] = &BuiltinTypes[i]
@@ -56,7 +63,7 @@ func readSystemRelations(pg18 bool) *systemRelations {
 	out := &systemRelations{byName: map[[2]string]*Relation{}, byOID: map[uint32]*Relation{}}
 	for i, line := range strings.Split(strings.TrimSpace(systemRelationsTSV), "\n") {
 		f := strings.Split(line, "\t")
-		if f[0] == "18" && !pg18 {
+		if f[0] == "18" && !pg18 || f[1] == "pg_catalog" && slices.Contains(absent, f[2]) {
 			continue
 		}
 		if schemas[f[1]] == nil {
