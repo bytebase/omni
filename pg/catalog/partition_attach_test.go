@@ -50,6 +50,9 @@ CREATE TABLE x (a int, k int);`
 		{name: "CHECK matching", sql: "ALTER TABLE x ADD CONSTRAINT c_a_check CHECK (a > 0); ALTER TABLE c ATTACH PARTITION x FOR VALUES FROM (0) TO (10); ALTER TABLE c DETACH PARTITION x; ALTER TABLE x DROP CONSTRAINT c_a_check", pg18: ok, pg12: ok},
 		{name: "CHECK NO INHERIT", sql: "ALTER TABLE x ADD CONSTRAINT c_a_check CHECK (a > 0) NO INHERIT; ALTER TABLE c ATTACH PARTITION x FOR VALUES FROM (0) TO (10)", pg18: CodeInvalidObjectDefinition, pg12: CodeInvalidObjectDefinition},
 		{name: "CHECK NOT VALID", sql: "ALTER TABLE x ADD CONSTRAINT c_a_check CHECK (a > 0) NOT VALID; ALTER TABLE c ATTACH PARTITION x FOR VALUES FROM (0) TO (10)", pg18: CodeInvalidObjectDefinition, pg12: CodeInvalidObjectDefinition},
+		{name: "CHECK matching after a rename", sql: "ALTER TABLE c RENAME COLUMN a TO b; CREATE TABLE y (b int, k int, CONSTRAINT c_a_check CHECK (b > 0)); ALTER TABLE c ATTACH PARTITION y FOR VALUES FROM (0) TO (10)", pg18: ok, pg12: ok},
+		{name: "CHECK differing after a swap", sql: "CREATE TABLE y (a int, k int, b int, CONSTRAINT c_a_check CHECK (a > 0)); ALTER TABLE y RENAME COLUMN a TO t; ALTER TABLE y RENAME COLUMN b TO a; ALTER TABLE y RENAME COLUMN t TO b; ALTER TABLE c ADD COLUMN b int; ALTER TABLE c ATTACH PARTITION y FOR VALUES FROM (0) TO (10)", pg18: CodeDatatypeMismatch, pg12: CodeDatatypeMismatch},
+		{name: "same generation expression after a rename", sql: "ALTER TABLE g RENAME COLUMN k TO kk; CREATE TABLE y (a int, kk int, d int GENERATED ALWAYS AS (kk * 2) STORED); ALTER TABLE g ATTACH PARTITION y FOR VALUES FROM (0) TO (10)", pg18: ok, pg12: ok},
 		{name: "whole-row index", sql: "CREATE TABLE q (a int, k int) PARTITION BY RANGE (k); CREATE INDEX qw ON q (((q.*) IS NOT NULL)); ALTER TABLE q ATTACH PARTITION x FOR VALUES FROM (0) TO (10)", pg18: CodeFeatureNotSupported, pg12: CodeFeatureNotSupported},
 		{name: "whole-row index predicate", sql: "CREATE TABLE q (a int, k int) PARTITION BY RANGE (k); CREATE INDEX qw ON q (a) WHERE (q.*) IS NOT NULL; ALTER TABLE q ATTACH PARTITION x FOR VALUES FROM (0) TO (10)", pg18: CodeFeatureNotSupported, pg12: CodeFeatureNotSupported},
 		{name: "foreign table under a unique index", sql: "CREATE UNIQUE INDEX pu ON p (a, k); CREATE FOREIGN TABLE y (a int, k int) SERVER s; ALTER TABLE p ATTACH PARTITION y FOR VALUES FROM (10) TO (20)", pg18: CodeWrongObjectType, pg12: CodeWrongObjectType},
@@ -66,6 +69,22 @@ CREATE TABLE x (a int, k int);`
 		{name: "detach concurrently two regrole values", sql: "CREATE TABLE rp1 PARTITION OF rp FOR VALUES IN ('postgres', 'pg_monitor'); ALTER TABLE rp DETACH PARTITION rp1 CONCURRENTLY", pg18: ok},
 		{name: "detach a regrole value", sql: "CREATE TABLE rp1 PARTITION OF rp FOR VALUES IN ('postgres'); ALTER TABLE rp DETACH PARTITION rp1", pg18: ok, pg12: ok},
 	}
+	// A refused CREATE INDEX leaves nothing behind: the name it took is
+	// free again.
+	for _, tt := range []struct{ name, refused, after, code string }{
+		{"unique index over a foreign partition", "CREATE FOREIGN TABLE y PARTITION OF p FOR VALUES FROM (10) TO (20) SERVER s; CREATE UNIQUE INDEX pu ON p (a, k)", "DROP FOREIGN TABLE y; CREATE UNIQUE INDEX pu ON p (a, k)", CodeWrongObjectType},
+		{"whole-row index over a partition", "CREATE INDEX pw ON p (((p.*) IS NOT NULL))", "CREATE INDEX pw ON p (a)", CodeFeatureNotSupported},
+	} {
+		t.Run(tt.name+" leaves nothing", func(t *testing.T) {
+			c := NewWithVersion(PG18)
+			execSQL(t, c, setup)
+			if got := sqlstate(execSQLErr(c, tt.refused)); got != tt.code {
+				t.Fatalf("got %s, want %s", got, tt.code)
+			}
+			execSQL(t, c, tt.after)
+		})
+	}
+
 	for _, tt := range tests {
 		versions := []Version{PG12, PG18}
 		if tt.pg12 == "" {

@@ -752,7 +752,8 @@ func (c *Catalog) inheritableChecks(rel *Relation) []*Constraint {
 // ATTACH PARTITION, when a CHECK constraint parent passes on is missing from
 // child, is defined differently there, or is there NO INHERIT, NOT VALID
 // under a valid one, or NOT ENFORCED under an enforced one. Two definitions
-// differ when both expressions were read and print differently.
+// differ when both expressions were read and print differently, each
+// against its own table's columns as they are named now.
 //
 // pg: src/backend/commands/tablecmds.c — MergeConstraintsIntoExisting, constraints_equivalent
 func (c *Catalog) checkMergeCheckConstraints(parent, child *Relation) error {
@@ -761,7 +762,7 @@ func (c *Catalog) checkMergeCheckConstraints(parent, child *Relation) error {
 		if con == nil {
 			return errDatatypeMismatch(fmt.Sprintf("child table is missing constraint %q", pcon.Name))
 		}
-		if pcon.CheckAnalyzed != nil && con.CheckAnalyzed != nil && pcon.CheckExpr != con.CheckExpr {
+		if pcon.CheckAnalyzed != nil && con.CheckAnalyzed != nil && c.exprText(parent, pcon.CheckAnalyzed) != c.exprText(child, con.CheckAnalyzed) {
 			return errDatatypeMismatch(fmt.Sprintf("child table %q has different definition for check constraint %q", child.Name, pcon.Name))
 		}
 		if con.ConNoInherit {
@@ -814,13 +815,49 @@ func (c *Catalog) checkAttachColumns(parent, child *Relation) error {
 			// Before 16 both columns' expressions must read the same, as
 			// each table prints its own; one the catalog did not read
 			// compares with nothing.
-			// pg: src/backend/commands/tablecmds.c:16223 (REL_15_20) — MergeAttributesIntoExisting
-			if pcol.DefaultAnalyzed != nil && col.DefaultAnalyzed != nil && pcol.GenerationExpr != col.GenerationExpr {
+			// pg: src/backend/commands/tablecmds.c:16219 (REL_15_20) — MergeAttributesIntoExisting
+			if pcol.DefaultAnalyzed != nil && col.DefaultAnalyzed != nil && c.exprText(parent, pcol.DefaultAnalyzed) != c.exprText(child, col.DefaultAnalyzed) {
 				return errDatatypeMismatch(fmt.Sprintf("column %q in child table has a conflicting generation expression", pcol.Name))
 			}
 		case pcol.Generated != col.Generated:
 			return errDatatypeMismatch(fmt.Sprintf("column %q inherits from generated column of different kind\nDetail: Parent column is %s, child column is %s.",
 				pcol.Name, generatedKindName(pcol.Generated), generatedKindName(col.Generated)))
+		}
+	}
+	return nil
+}
+
+// exprText prints an expression stored on rel, a constraint's or a
+// column's, against rel's columns as they are named now, as pg_get_expr
+// does.
+//
+// pg: src/backend/utils/adt/ruleutils.c — pg_get_expr
+func (c *Catalog) exprText(rel *Relation, e AnalyzedExpr) string {
+	return c.DeparseExpr(e, []*RangeTableEntry{c.buildRelationRTE(rel)}, false)
+}
+
+// checkIndexPartitions refuses, before CREATE INDEX makes anything, what
+// copying idx onto rel's partitions, and theirs, would refuse: a whole-row
+// index on a partition that takes a copy, and a unique one on a
+// partitioned table with a foreign partition.
+//
+// pg: src/backend/commands/indexcmds.c — DefineIndex (partition recursion)
+func (c *Catalog) checkIndexPartitions(rel *Relation, idx *Index) error {
+	for _, oid := range c.findPartitionChildRelations(rel.OID) {
+		child := c.relationByOID[oid]
+		switch {
+		case child == nil:
+		case child.RelKind == 'f':
+			if err := refuseForeignPartitionIndex(rel, idx, child, false); err != nil {
+				return err
+			}
+		default:
+			if err := refuseWholeRowIndex(idx); err != nil {
+				return err
+			}
+			if err := c.checkIndexPartitions(child, idx); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
