@@ -19,6 +19,9 @@ import (
 //
 // pg: src/backend/commands/dropcmds.c — RemoveObjects
 func (c *Catalog) RemoveObjects(stmt *nodes.DropStmt) error {
+	if err := c.refusePinnedDrop(stmt); err != nil {
+		return err
+	}
 	switch nodes.ObjectType(stmt.RemoveType) {
 	case nodes.OBJECT_INDEX:
 		return c.removeIndexObjects(stmt)
@@ -234,6 +237,9 @@ func (c *Catalog) removeSequenceObjects(stmt *nodes.DropStmt) error {
 		if c.isExtensionMember(seq.OID) {
 			return errDependentObjects("extension", c.extensionMembers[seq.OID])
 		}
+		if err := c.refuseIdentitySequenceDrop(seq); err != nil {
+			return err
+		}
 		if !dropSeqOIDs[seq.OID] {
 			dropSeqOIDs[seq.OID] = true
 			targets = append(targets, target{seq: seq, name: seqName})
@@ -342,6 +348,15 @@ func (c *Catalog) removeTypeObjects(stmt *nodes.DropStmt) error {
 				Code:    CodeDependentObjects,
 				Message: fmt.Sprintf("cannot drop type %s because it is required by the database system", bt.TypeName),
 			}
+		}
+
+		// An array type, and a range's multirange, are part of the type
+		// they were made for, which they depend on internally.
+		// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_INTERNAL)
+		if owner := c.typeOwningType(bt); owner != nil {
+			ownerName := c.formatType(owner.OID, -1)
+			return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf(
+				"cannot drop type %s because type %s requires it\nHint: You can drop type %s instead.", c.formatType(bt.OID, -1), ownerName, ownerName)}
 		}
 
 		isUserBaseOrShell := bt.OID >= FirstNormalObjectId && bt.Elem == 0 && (bt.Type == 'b' || !bt.IsDefined)
@@ -958,7 +973,7 @@ func (c *Catalog) cascadeDropCollation(schema *Schema, name string, collOID uint
 		}
 		for _, col := range rel.Columns {
 			if col.AttNum == int16(dep.ObjSubID) {
-				if col.UserCollationOID == collOID || col.Generated != 0 {
+				if col.UserCollationOID == collOID || col.Collation == collOID || col.Generated != 0 {
 					ct := colTarget{relOID: rel.OID, colName: col.Name}
 					if !seenCol[ct] {
 						seenCol[ct] = true
