@@ -214,29 +214,46 @@ func (c *Catalog) ExecAlterOwnerStmt(stmt *nodes.AlterOwnerStmt) error {
 		return c.alterFdwOwner(stmt)
 	case nodes.OBJECT_FOREIGN_SERVER:
 		return c.alterForeignServerOwner(stmt)
+	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT, nodes.OBJECT_TSDICTIONARY,
+		nodes.OBJECT_TSCONFIGURATION:
+		// The catalog keeps none of these; it checks the new owner, then
+		// the schema the name gives.
+		// pg: src/backend/commands/alter.c — ExecAlterOwnerStmt
+		if stmt.Newowner != nil {
+			if err := c.checkRole(c.ownerRoleName(stmt.Newowner)); err != nil {
+				return err
+			}
+		}
+		return c.checkUnkeptObjectSchema(stmt.Object)
 	default:
 		return nil
 	}
 }
 
-// alterOperatorOwner changes the owner recorded for a user-defined operator.
+// alterOperatorOwner changes the owner recorded for an operator. The new
+// owner is looked up before the operator.
+//
+// pg: src/backend/commands/alter.c — ExecAlterOwnerStmt, AlterObjectOwner_internal
 func (c *Catalog) alterOperatorOwner(stmt *nodes.AlterOwnerStmt) error {
 	owa, ok := stmt.Object.(*nodes.ObjectWithArgs)
 	if !ok {
 		return nil
 	}
-	found, err := c.lookupUserOperator(owa)
+	if stmt.Newowner != nil {
+		if err := c.checkRole(c.ownerRoleName(stmt.Newowner)); err != nil {
+			return err
+		}
+	}
+	found, err := c.lookupOperWithArgs(owa)
 	if err != nil {
 		return err
 	}
-	if stmt.Newowner == nil {
+	if stmt.Newowner == nil || found.OID < FirstNormalObjectId {
+		// A built-in operator is shared by every catalog; what changes on
+		// one is not kept.
 		return nil
 	}
-	owner := c.ownerRoleName(stmt.Newowner)
-	if err := c.checkRole(owner); err != nil {
-		return err
-	}
-	c.operatorOwners[found.OID] = owner
+	c.operatorOwners[found.OID] = c.ownerRoleName(stmt.Newowner)
 	return nil
 }
 
@@ -419,11 +436,12 @@ func (c *Catalog) alterTypeOwner(stmt *nodes.AlterOwnerStmt) error {
 	if nodes.ObjectType(stmt.ObjectType) == nodes.OBJECT_DOMAIN && bt.Type != 'd' {
 		return errWrongObjectType(typeName, "a domain")
 	}
-	if bt.Type == 'c' && bt.RelID != 0 {
+	// pg: src/backend/commands/typecmds.c — AlterTypeOwner
+	if c.isTableRowType(bt) {
+		return c.errTableRowType(bt)
+	}
+	if bt.Type == 'c' {
 		rel := c.relationByOID[bt.RelID]
-		if rel != nil && rel.RelKind != 'c' {
-			return errWrongObjectType(typeName, "a composite type")
-		}
 		if stmt.Newowner == nil {
 			return nil
 		}
@@ -450,8 +468,11 @@ func (c *Catalog) alterTypeOwner(stmt *nodes.AlterOwnerStmt) error {
 		}
 		return nil
 	}
-	if bt.Category == 'A' && bt.Elem != 0 {
-		return errWrongObjectType(typeName, "a non-array type")
+	if c.isImplicitArray(bt) {
+		return c.errAlterArrayType(bt)
+	}
+	if bt.Type == 'm' && c.release.multirangeOwnerFollowsRange {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot alter multirange type %s", c.formatType(bt.OID, -1))}
 	}
 	if stmt.Newowner == nil {
 		return nil
@@ -468,6 +489,11 @@ func (c *Catalog) alterTypeOwner(stmt *nodes.AlterOwnerStmt) error {
 	return nil
 }
 
+// alterRoutineOwner changes the owner recorded for a routine. The new
+// owner is looked up before the routine, and FUNCTION names an aggregate
+// too.
+//
+// pg: src/backend/commands/alter.c — ExecAlterOwnerStmt, AlterObjectOwner_internal
 func (c *Catalog) alterRoutineOwner(stmt *nodes.AlterOwnerStmt) error {
 	if stmt.Newowner != nil {
 		if err := c.checkRole(c.ownerRoleName(stmt.Newowner)); err != nil {
@@ -478,113 +504,16 @@ func (c *Catalog) alterRoutineOwner(stmt *nodes.AlterOwnerStmt) error {
 	if !ok {
 		return nil
 	}
-	objType := nodes.ObjectType(stmt.ObjectType)
-	kindStr := "function"
-	if objType == nodes.OBJECT_PROCEDURE {
-		kindStr = "procedure"
-	} else if objType == nodes.OBJECT_ROUTINE {
-		kindStr = "routine"
+	_, _, up, err := c.resolveRoutineTarget(nodes.ObjectType(stmt.ObjectType), owa)
+	if err != nil {
+		return err
 	}
-	schemaName, funcName := qualifiedName(owa.Objname)
-	var schema *Schema
-	if schemaName == "" {
-		// PostgreSQL matches the full signature first and then reports the
-		// first visible schema that holds it, so follow that order here.
-		argOIDs, argErr := c.routineArgOIDs(owa)
-		if argErr != nil {
-			return argErr
-		}
-		for _, nsOID := range c.routineSearchPathWithCatalog() {
-			ns := c.schemas[nsOID]
-			if ns == nil {
-				continue
-			}
-			if argOIDs == nil {
-				if len(c.findUserProcsByName(ns, funcName)) > 0 {
-					schema = ns
-					break
-				}
-				continue
-			}
-			if c.findExactProc(ns, funcName, argOIDs) != nil {
-				schema = ns
-				break
-			}
-		}
-	} else {
-		var err error
-		schema, err = c.resolveTargetSchema(schemaName)
-		if err != nil {
-			return err
-		}
-	}
-	if schema == nil {
-		return &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("%s %s does not exist", kindStr, funcName)}
-	}
-	var bp *BuiltinProc
-	if !owa.ArgsUnspecified {
-		var argOIDs []uint32
-		if owa.Objargs != nil {
-			argOIDs = make([]uint32, 0, len(owa.Objargs.Items))
-			for _, item := range owa.Objargs.Items {
-				var tn *nodes.TypeName
-				switch n := item.(type) {
-				case *nodes.TypeName:
-					tn = n
-				case *nodes.FunctionParameter:
-					tn = n.ArgType
-				}
-				if tn == nil {
-					continue
-				}
-				oid, _, err := c.resolveTypeName(tn)
-				if err != nil {
-					return err
-				}
-				argOIDs = append(argOIDs, oid)
-			}
-		}
-		bp = c.findExactProc(schema, funcName, argOIDs)
-	} else {
-		candidates := c.findUserProcsByName(schema, funcName)
-		if len(candidates) > 1 {
-			return errAmbiguousFunction(funcName)
-		}
-		if len(candidates) == 1 {
-			bp = c.procByOID[candidates[0].OID]
-		}
-	}
-	if bp == nil {
-		return &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("%s %s does not exist", kindStr, funcName)}
-	}
-	up := c.userProcs[bp.OID]
-	if up == nil {
-		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%s %q is not user-defined", kindStr, funcName)}
-	}
-	switch objType {
-	case nodes.OBJECT_PROCEDURE:
-		if bp.Kind != 'p' {
-			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is not a procedure", funcName)}
-		}
-	case nodes.OBJECT_FUNCTION:
-		if bp.Kind == 'p' {
-			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is not a function", funcName)}
-		}
-		if bp.Kind == PROKIND_AGGREGATE {
-			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is an aggregate function", funcName)}
-		}
-	case nodes.OBJECT_AGGREGATE:
-		if bp.Kind != PROKIND_AGGREGATE {
-			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is not an aggregate", funcName)}
-		}
-	}
-	if stmt.Newowner == nil {
+	if stmt.Newowner == nil || up == nil {
+		// A built-in routine is shared by every catalog; what changes on
+		// one is not kept.
 		return nil
 	}
 	owner := c.ownerRoleName(stmt.Newowner)
-	if err := c.checkRole(owner); err != nil {
-		return err
-	}
 	oldOwner := up.OwnerName
 	up.OwnerName = owner
 	c.transferACLs('f', up.OID, oldOwner, owner)

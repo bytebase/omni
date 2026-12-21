@@ -7,38 +7,27 @@ import (
 	nodes "github.com/bytebase/omni/pg/ast"
 )
 
+// TestDropAggregateAsFunction: DROP AGGREGATE drops an aggregate and
+// refuses a plain function (42809 "function myagg(integer) is not an
+// aggregate" on 12.22 and 18.7).
+//
+// pg: src/backend/parser/parse_func.c — LookupFuncWithArgs
 func TestDropAggregateAsFunction(t *testing.T) {
 	c := New()
-	// Create a function to act as our "aggregate".
-	c.CreateFunctionStmt(makeCreateFuncStmt("", "myagg",
-		[]TypeName{{Name: "int4", TypeMod: -1}},
-		TypeName{Name: "int4", TypeMod: -1},
-		"sql", "SELECT $1", false))
-
-	// DROP AGGREGATE dispatches to removeFunctionObjects.
-	err := c.RemoveObjects(&nodes.DropStmt{
-		RemoveType: int(nodes.OBJECT_AGGREGATE),
-		Objects: &nodes.List{Items: []nodes.Node{
-			&nodes.ObjectWithArgs{
-				Objname:         &nodes.List{Items: []nodes.Node{&nodes.String{Str: "myagg"}}},
-				ArgsUnspecified: true,
-			},
-		}},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Verify it was removed.
-	procs := c.LookupProcByName("myagg")
-	found := false
-	for _, p := range procs {
-		if c.userProcs[p.OID] != nil {
-			found = true
+	execSQL(t, c, "CREATE FUNCTION myagg(int) RETURNS int LANGUAGE sql AS 'SELECT $1';"+
+		"CREATE AGGREGATE realagg(int) (SFUNC = int4pl, STYPE = int)")
+	assertCode(t, execSQLErr(c, "DROP AGGREGATE myagg(int)"), CodeWrongObjectType)
+	execSQL(t, c, "DROP AGGREGATE realagg(int)")
+	for _, name := range []string{"myagg", "realagg"} {
+		found := false
+		for _, p := range c.LookupProcByName(name) {
+			if c.userProcs[p.OID] != nil {
+				found = true
+			}
 		}
-	}
-	if found {
-		t.Error("aggregate/function should be removed")
+		if found != (name == "myagg") {
+			t.Errorf("%s: kept %v", name, found)
+		}
 	}
 }
 

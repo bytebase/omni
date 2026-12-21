@@ -1798,3 +1798,39 @@ func (c *Catalog) findProcByName(name string) uint32 {
 	}
 	return 0
 }
+
+// writtenName joins a name and the schema a statement gave it, as
+// NameListToString writes a name list.
+func writtenName(schema, name string) string {
+	if schema == "" {
+		return name
+	}
+	return schema + "." + name
+}
+
+// isTableRowType reports whether bt is the row type of a table, view or
+// the like rather than a free-standing composite type. A built-in composite
+// type is a system catalog's.
+func (c *Catalog) isTableRowType(bt *BuiltinType) bool {
+	if bt.Type != 'c' {
+		return false
+	}
+	rel := c.relationByOID[bt.RelID]
+	return rel == nil || rel.RelKind != 'c'
+}
+
+// errTableRowType refuses ALTER TYPE on a table's row type, which follows
+// its table.
+//
+// pg: src/backend/commands/typecmds.c — RenameType, AlterTypeOwner, AlterTypeNamespaceInternal
+func (c *Catalog) errTableRowType(bt *BuiltinType) error {
+	return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%s is a table's row type\nHint: Use ALTER TABLE instead.", c.formatType(bt.OID, -1))}
+}
+
+// errAlterArrayType refuses ALTER TYPE on an array type, which follows its
+// element type.
+//
+// pg: src/backend/commands/typecmds.c — RenameType, AlterTypeOwner, AlterTypeNamespace_oid
+func (c *Catalog) errAlterArrayType(bt *BuiltinType) error {
+	return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot alter array type %s\nHint: You can alter type %s, which will alter the array type as well.", c.formatType(bt.OID, -1), c.formatType(bt.Elem, -1))}
+}
