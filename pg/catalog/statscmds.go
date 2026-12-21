@@ -168,6 +168,12 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 		}
 		seen[attnum] = true
 	}
+	// pg: src/backend/commands/statscmds.c — CreateStatistics (recordDependencyOnSingleRelExpr)
+	for _, e := range analyzed {
+		if err := c.checkExprReferences(e); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

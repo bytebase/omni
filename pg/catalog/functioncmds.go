@@ -738,6 +738,9 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 				}
 			}
 		}
+		if err := c.checkFunctionReferences(stmt.Parameters, allArgTypes, parsedBody); err != nil {
+			return err
+		}
 		// The body is validated against the replacement's defaults, as
 		// PostgreSQL validates it after updating pg_proc.
 		// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (validator call)
@@ -781,6 +784,10 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		c.removeDepsOf('f', existing.OID)
 		c.recordFunctionDependencies(existing.OID, argOIDs, retOID, supportOID, stmt.Parameters, parsedBody)
 		return nil
+	}
+
+	if err := c.checkFunctionReferences(stmt.Parameters, allArgTypes, parsedBody); err != nil {
+		return err
 	}
 
 	// Allocate OID.
@@ -874,6 +881,47 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	if err := validateBody(); err != nil {
 		c.removeFunction(procOID, name)
 		return err
+	}
+	return nil
+}
+
+// checkFunctionReferences refuses the parameter defaults and SQL-standard
+// body that recordFunctionDependencies could not record.
+//
+// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (recordDependencyOnExpr)
+func (c *Catalog) checkFunctionReferences(params *nodes.List, paramTypes []uint32, body *sqlBody) error {
+	if params != nil {
+		i := -1
+		for _, item := range params.Items {
+			fp, ok := item.(*nodes.FunctionParameter)
+			if !ok {
+				continue
+			}
+			i++
+			if fp.Defexpr == nil {
+				continue
+			}
+			analyzed, err := c.AnalyzeExprNoContext(fp.Defexpr)
+			if err != nil || analyzed == nil {
+				continue
+			}
+			var typeOID uint32
+			if i < len(paramTypes) && !isPolymorphic(paramTypes[i]) {
+				typeOID = paramTypes[i]
+			}
+			if err := c.checkCoercedReferences(analyzed, typeOID); err != nil {
+				return err
+			}
+		}
+	}
+	if body != nil {
+		for _, s := range body.stmts {
+			if s != nil {
+				if err := c.checkQueryReferences(s.query); err != nil {
+					return err
+				}
+			}
+		}
 	}
 	return nil
 }

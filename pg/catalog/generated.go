@@ -1117,13 +1117,20 @@ func errGeneratedPartitionKey(colName string) error {
 // inherits: a generated parent column takes no default or identity in the
 // child, and a generation expression only of its own kind, which replaces
 // the parent's; a child column that gives none becomes generated as its
-// parent's is. A column whose parent is not generated cannot be.
+// parent's is. A column whose parent is not generated cannot be, from
+// PostgreSQL 16; before, it may.
+//
+// Before 16 a generated parent column takes no generation expression in the
+// child either (42611), which is left unjudged here: the SDL restates an
+// inherited generated column's expression in the child (pg/driver's
+// childGeneration gap), and refusing it would refuse the catalog's own SDL.
 //
 // pg: src/backend/commands/tablecmds.c:3359 (REL_18_7) — MergeChildAttribute
 // pg: src/backend/commands/tablecmds.c:3072 (REL_18_7) — MergeAttributes
-func mergeChildGeneration(cd *ColumnDef, inhKind byte, inhExpr string, ownDefault bool) error {
+// pg: src/backend/commands/tablecmds.c:2972 (REL_15_20) — MergeAttributes
+func (c *Catalog) mergeChildGeneration(cd *ColumnDef, inhKind byte, inhExpr string, ownDefault bool) error {
 	if inhKind == 0 {
-		if cd.Generated != 0 {
+		if cd.Generated != 0 && c.release.childGeneratedIffParent {
 			return &Error{Code: CodeInvalidColumnDefinition, Message: fmt.Sprintf(
 				"child column %q specifies generation expression\nHint: A child table column cannot be generated unless its parent column is.", cd.Name)}
 		}
@@ -1141,5 +1148,41 @@ func mergeChildGeneration(cd *ColumnDef, inhKind byte, inhExpr string, ownDefaul
 	case cd.Generated == 0:
 		cd.Generated, cd.GenerationExpr = inhKind, inhExpr
 	}
+	return nil
+}
+
+// mergeLikeExprIntoGenerated merges cd, a column whose default or generation
+// expression LIKE copied, with the generated column a parent gives. LIKE
+// marks the column generated as it expands, and stores its expression only
+// once the table exists, by dropping the column's: the parent's generation
+// expression, which from PostgreSQL 15 is internal to the column and cannot
+// be dropped alone (2BP01). Before, LIKE's expression replaces it, and the
+// column stays generated. Before 16 a generated mark under a generated
+// parent column is refused first (42611).
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformTableLikeClause, expandTableLikeClause
+// pg: src/backend/commands/tablecmds.c:2972 (REL_15_20) — MergeAttributes
+// pg: src/backend/commands/tablecmds.c — ATExecCookedColumnDefault
+// pg: src/backend/catalog/pg_attrdef.c — StoreAttrDefault (15: DEPENDENCY_INTERNAL)
+func (c *Catalog) mergeLikeExprIntoGenerated(cd *ColumnDef, schema *Schema, relName string, inhKind byte, inhExpr string) error {
+	likeExpr := cd.Default
+	if cd.Generated != 0 {
+		likeExpr = cd.GenerationExpr
+		if !c.release.childGeneratedIffParent {
+			return &Error{Code: CodeInvalidColumnDefinition, Message: fmt.Sprintf(
+				"child column %q specifies generation expression\nHint: Omit the generation expression in the definition of the child table column to inherit the generation expression from the parent table.", cd.Name)}
+		}
+		if err := c.mergeChildGeneration(cd, inhKind, inhExpr, false); err != nil {
+			return err
+		}
+	}
+	if c.release.generationExpressionsInternal {
+		table := c.qualifiedIfHidden(schema.OID, relName)
+		col := quoteIdentifier(cd.Name)
+		return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf(
+			"cannot drop default value for column %s of table %s because column %s of table %s requires it\nHint: You can drop column %s of table %s instead.",
+			col, table, col, table, col, table)}
+	}
+	cd.Generated, cd.GenerationExpr, cd.Default = inhKind, likeExpr, ""
 	return nil
 }

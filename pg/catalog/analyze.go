@@ -5044,6 +5044,12 @@ func (ac *analyzeCtx) transformSubscripts(run []*nodes.A_Indices, container uint
 // pg: src/backend/utils/adt/arraysubs.c — raw_array_subscript_handler
 const rawArraySubscriptHandler = 6180
 
+// arraySubscriptHandler is the subscript handler of an array type, which a
+// type an array is not may not name.
+//
+// pg: src/backend/utils/adt/arraysubs.c — array_subscript_handler
+const arraySubscriptHandler = 6179
+
 // transformIndirection transforms an A_Indirection node into either
 // a FieldSelectExprQ (for field access like rec.field) or a SubscriptingRefExpr
 // (for array subscript like arr[1]).

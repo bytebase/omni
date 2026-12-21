@@ -338,8 +338,10 @@ func TestDefineType_DuplicateShellType(t *testing.T) {
 func TestDefineType_FullType(t *testing.T) {
 	c := New()
 
-	// Phase 1: create shell type.
-	stmts := parseStmts(t, `CREATE TYPE mytype`)
+	// Phase 1: create the shell type and the I/O functions that name it.
+	stmts := parseStmts(t, `CREATE TYPE mytype;
+		CREATE FUNCTION mytype_in(cstring) RETURNS mytype LANGUAGE internal IMMUTABLE STRICT AS 'int4in';
+		CREATE FUNCTION mytype_out(mytype) RETURNS cstring LANGUAGE internal IMMUTABLE STRICT AS 'int4out'`)
 	for _, s := range stmts {
 		if err := c.ProcessUtility(s); err != nil {
 			t.Fatalf("create shell type: %v", err)
@@ -348,8 +350,8 @@ func TestDefineType_FullType(t *testing.T) {
 
 	// Phase 2: full definition.
 	stmts = parseStmts(t, `CREATE TYPE mytype (
-		INPUT = int4in,
-		OUTPUT = int4out,
+		INPUT = mytype_in,
+		OUTPUT = mytype_out,
 		INTERNALLENGTH = 4,
 		PASSEDBYVALUE,
 		ALIGNMENT = int4,
