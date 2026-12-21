@@ -42,7 +42,7 @@ adom.add_constraint.record_column_type	12-18	42846	42846
 adom.add_constraint.record_function	12-18	42846	42846
 adom.add_constraint.record_too_few	12-18	42846	42846
 adom.add_constraint.record_too_many	12-18	42846	42846
-adom.add_constraint.regrole	12-18	0A000	ok
+adom.add_constraint.regrole	12-18	0A000	0A000
 adom.add_constraint.shell	12-18	42704	42704
 adom.add_constraint.too_many_dots	12-18	42601	42601
 adom.add_constraint.unique	12-16	42601	syntax
@@ -125,7 +125,7 @@ adom.set_default.record_column_type	12-18	42846	ok
 adom.set_default.record_function	12-18	42846	ok
 adom.set_default.record_too_few	12-18	42846	ok
 adom.set_default.record_too_many	12-18	42846	ok
-adom.set_default.regrole	12-18	0A000	ok
+adom.set_default.regrole	12-18	0A000	0A000
 adom.set_default.row	12-18	ok	ok
 adom.set_default.shell	12-18	42704	42704
 adom.set_default.too_many_dots	12-18	42601	42601
@@ -1016,7 +1016,7 @@ apol.alter.missing_role	12-18	42704	42704
 apol.alter.nothing	12-18	ok	ok
 apol.alter.partitioned	12-18	ok	ok
 apol.alter.public	12-18	ok	ok
-apol.alter.regrole	12-18	0A000	ok
+apol.alter.regrole	12-18	0A000	0A000
 apol.alter.select_with_check	12-18	42601	42601
 apol.alter.subquery_alias_columns	12-18	42P10	42P10
 apol.alter.subquery_index	12-18	42809	42809
@@ -1438,7 +1438,7 @@ at.add_column.default/expr:window	12-18	42P20	42P20
 at.add_column.default_generated	12-18	42601	42601
 at.add_column.default_identity	12-18	42601	42601
 at.add_column.default_record	12-18	42846	42804
-at.add_column.default_regrole	12-18	0A000	ok
+at.add_column.default_regrole	12-18	0A000	0A000
 at.add_column.default_row_column_type	12-18	42846	42804
 at.add_column.default_row_too_few	12-18	42846	42804
 at.add_column.default_row_too_many	12-18	42846	42804
@@ -1778,7 +1778,7 @@ at.add_constraint.check_record_column	12-18	42846	42846
 at.add_constraint.check_record_not_row	12-18	42846	42846
 at.add_constraint.check_record_too_few	12-18	42846	42846
 at.add_constraint.check_record_too_many	12-18	42846	42846
-at.add_constraint.check_regrole	12-18	0A000	ok
+at.add_constraint.check_regrole	12-18	0A000	0A000
 at.add_constraint.check_unnamed	12-18	ok	ok
 at.add_constraint.check_violated	12-18	23514	ok
 at.add_constraint.exclude	12-18	ok	ok
@@ -2591,8 +2591,8 @@ at.alter_column_type.foreign/type:shell	12-18	42704	42704
 at.alter_column_type.foreign_collate	12-18	ok	ok
 at.alter_column_type.foreign_key_collation	12-17	ok	ok
 at.alter_column_type.foreign_key_collation	18	42P21	ok
-at.alter_column_type.foreign_key_index	12-18	2BP01	ok
-at.alter_column_type.foreign_key_index_check	12-18	2BP01	ok
+at.alter_column_type.foreign_key_index	12-18	2BP01	2BP01
+at.alter_column_type.foreign_key_index_check	12-18	2BP01	2BP01
 at.alter_column_type.foreign_key_type	12-18	42804	ok
 at.alter_column_type.function_body	14-18	0A000	0A000
 at.alter_column_type.generated_cast	12-18	42804	42804
@@ -3233,7 +3233,7 @@ at.column_default.partitioned/nameres:rel.t_partitioned=found	12-18	ok	ok
 at.column_default.partitioned/nameres:rel.t_partitioned=not_found	12-18	42P01	42P01
 at.column_default.partitioned/system:rel.t_partitioned.b=ctid	12-18	0A000	0A000
 at.column_default.record	12-18	42846	42804
-at.column_default.regrole_constant	12-18	0A000	ok
+at.column_default.regrole_constant	12-18	0A000	0A000
 at.column_default.row_column_type	12-18	42846	42804
 at.column_default.row_too_few	12-18	42846	42804
 at.column_default.row_too_many	12-18	42846	42804
@@ -4124,7 +4124,7 @@ at.drop_identity.partition	17-18	42P16	42P16
 at.drop_identity.partitioned	12-18	ok	ok
 at.drop_identity.sequence	12-18	42809	42809
 at.drop_identity.sequence.not_sequence	12-18	42809	42809
-at.drop_identity.sequence_used	12-18	2BP01	ok
+at.drop_identity.sequence_used	12-18	2BP01	2BP01
 at.drop_identity.view	12-18	55000	55000
 at.drop_identity.view.not_view	12-18	42809	42809
 at.drop_identity/clauses_on	12-18	ok	ok
@@ -6006,8 +6006,8 @@ at.set_expression.foreign/nameres:rel.ft_plain=cross_database	17-18	0A000	0A000
 at.set_expression.foreign/nameres:rel.ft_plain=found	17-18	ok	ok
 at.set_expression.foreign/nameres:rel.ft_plain=not_found	17-18	42P01	42P01
 at.set_expression.foreign/system:rel.ft_plain=pg_catalog.pg_class	17-18	42501	42501
-at.set_expression.foreign_key_index	17-18	2BP01	ok
-at.set_expression.foreign_key_index_check	17-18	2BP01	ok
+at.set_expression.foreign_key_index	17-18	2BP01	2BP01
+at.set_expression.foreign_key_index_check	17-18	2BP01	2BP01
 at.set_expression.foreign_key_rows	17-18	23503	ok
 at.set_expression.index	17-18	42809	42809
 at.set_expression.index.not_index	17-18	42809	42809
@@ -6024,7 +6024,7 @@ at.set_expression.not_generated	17-18	55000	55000
 at.set_expression.not_null_rows	17-18	23502	ok
 at.set_expression.partitioned	17-18	ok	ok
 at.set_expression.record	17-18	42846	42804
-at.set_expression.regrole_constant	17-18	0A000	ok
+at.set_expression.regrole_constant	17-18	0A000	0A000
 at.set_expression.rewrite_user_catalog	17-18	0A000	ok
 at.set_expression.row_column_type	17-18	42846	42804
 at.set_expression.row_too_few	17-18	42846	42804
@@ -7980,7 +7980,7 @@ cmv.create_matview.options/opts:unknown	12-18	22023	22023
 cmv.create_matview.options_unknown	12-18	22023	22023
 cmv.create_matview.pseudo_type	12-18	42P16	42P16
 cmv.create_matview.recursive_view	12-18	42P17	ok
-cmv.create_matview.regrole_constant	12-18	0A000	ok
+cmv.create_matview.regrole_constant	12-18	0A000	0A000
 cmv.create_matview.restricted_view	12-18	55000	ok
 cmv.create_matview.rows	12-18	ok	ok
 cmv.create_matview.system_schema	12-18	42501	ok
@@ -8540,7 +8540,7 @@ cst.create.partitioned	12-18	ok	ok
 cst.create.pg_temp	12-18	ok	ok
 cst.create.pseudo_type_expression	14-18	42P16	42P16
 cst.create.qualified_column	12-13	0A000	syntax
-cst.create.regrole_expression	14-18	0A000	ok
+cst.create.regrole_expression	14-18	0A000	0A000
 cst.create.subquery_from	12-18	0A000	0A000
 cst.create.system_catalog	12-18	42501	42501
 cst.create.system_column	12-18	0A000	0A000
@@ -8607,7 +8607,7 @@ ct.create.check_record_column	12-18	42846	42846
 ct.create.check_record_not_row	12-18	42846	42846
 ct.create.check_record_too_few	12-18	42846	42846
 ct.create.check_record_too_many	12-18	42846	42846
-ct.create.check_regrole	12-18	0A000	ok
+ct.create.check_regrole	12-18	0A000	0A000
 ct.create.check_set	12-18	0A000	ok
 ct.create.check_table	12-18	ok	ok
 ct.create.check_table/expr:aggregate	12-18	42803	42804
@@ -8657,7 +8657,7 @@ ct.create.constraint_name_check_not_null_table	18	23505	23505
 ct.create.cross_database	12-18	0A000	0A000
 ct.create.default_generated	12-18	42601	42601
 ct.create.default_identity	12-18	42601	42601
-ct.create.default_regrole	12-18	0A000	ok
+ct.create.default_regrole	12-18	0A000	0A000
 ct.create.deferrable_first	12-18	42601	42601
 ct.create.deferrable_then_not	12-18	42601	42601
 ct.create.deferred_not_deferrable	12-18	42601	42601
@@ -8932,7 +8932,7 @@ ct.create.inherits_generated_identity	12-18	42611	42611
 ct.create.inherits_generated_kind	18	42611	42611
 ct.create.inherits_generated_override	12-15	42611	ok
 ct.create.inherits_generated_override	16-18	ok	ok
-ct.create.inherits_generated_plain_parent	12-15	ok	42611
+ct.create.inherits_generated_plain_parent	12-15	ok	ok
 ct.create.inherits_generated_plain_parent	16-18	42611	42611
 ct.create.inherits_identity	12-18	ok	ok
 ct.create.inherits_merge	12-18	ok	ok
@@ -8992,15 +8992,15 @@ ct.create.like_comments	12-18	ok	ok
 ct.create.like_composite	12-18	ok	ok
 ct.create.like_compression	14-18	ok	ok
 ct.create.like_constraints	12-18	ok	ok
-ct.create.like_default_inherits_generated	12-14	ok	42611
-ct.create.like_default_inherits_generated	15-18	2BP01	42611
+ct.create.like_default_inherits_generated	12-14	ok	ok
+ct.create.like_default_inherits_generated	15-18	2BP01	2BP01
 ct.create.like_defaults	12-18	ok	ok
 ct.create.like_dropped_column	12-18	ok	ok
 ct.create.like_excluding	12-18	ok	ok
 ct.create.like_foreign	12-18	ok	ok
 ct.create.like_generated	12-18	ok	ok
-ct.create.like_generated_inherits_generated	12-15	42611	ok
-ct.create.like_generated_inherits_generated	16-18	2BP01	ok
+ct.create.like_generated_inherits_generated	12-15	42611	42611
+ct.create.like_generated_inherits_generated	16-18	2BP01	2BP01
 ct.create.like_identity	12-18	ok	ok
 ct.create.like_identity_serial	12-18	ok	ok
 ct.create.like_including_all	12-18	ok	ok
@@ -9981,7 +9981,7 @@ cv.create.recursive_check_option	12-18	0A000	syntax
 cv.create.recursive_temporary	12-18	ok	ok
 cv.create.regclass_missing	12-15	42P01	42P01
 cv.create.regclass_missing_unqualified	12-15	42P01	42P01
-cv.create.regrole	12-18	0A000	ok
+cv.create.regrole	12-18	0A000	0A000
 cv.create.security_invoker	12-14	22023	ok
 cv.create.security_invoker	15-18	ok	ok
 cv.create.system_column_name	12-18	ok	ok
@@ -10141,7 +10141,7 @@ dom.create.record_default_column_type	12-18	42846	ok
 dom.create.record_default_function	12-18	42846	ok
 dom.create.record_default_too_few	12-18	42846	ok
 dom.create.record_default_too_many	12-18	42846	ok
-dom.create.regrole_default	12-18	0A000	ok
+dom.create.regrole_default	12-18	0A000	0A000
 dom.create.setof	12-18	ok	ok
 dom.create.shell_typmod	12-18	42601	42601
 dom.create.temp	12-18	ok	ok
@@ -10196,7 +10196,7 @@ dr.drop_cast.missing_if_exists	12-18	ok	ok
 dr.drop_cast.missing_type	12-18	42704	ok
 dr.drop_cast.missing_type_if_exists	12-18	ok	ok
 dr.drop_cast.shell	12-18	42704	ok
-dr.drop_cast.system	12-18	2BP01	ok
+dr.drop_cast.system	12-18	2BP01	2BP01
 dr.drop_cast/clauses_on	12-18	ok	ok
 dr.drop_collation	12-18	ok	ok
 dr.drop_collation.dependent	12-18	2BP01	2BP01
@@ -10212,7 +10212,7 @@ dr.drop_collation/nameres:ts.coll_plain=cross_database	12-18	0A000	0A000
 dr.drop_collation/nameres:ts.coll_plain=found	12-18	ok	ok
 dr.drop_collation/nameres:ts.coll_plain=not_found	12-18	42704	42704
 dr.drop_conversion	12-18	ok	ok
-dr.drop_conversion.system	12-18	2BP01	ok
+dr.drop_conversion.system	12-18	2BP01	2BP01
 dr.drop_conversion/clauses_on	12-18	ok	ok
 dr.drop_conversion/missing:ts.conv_plain	12-18	42704	ok
 dr.drop_conversion/missing:ts.conv_plain+if_exists	12-18	ok	ok
@@ -10383,9 +10383,9 @@ dr.drop_index/system:rel.i_plain=pg_catalog.pg_class	12-18	42809	42704
 dr.drop_language	12-18	ok	ok
 dr.drop_language.dependent	12-18	2BP01	setup:42704
 dr.drop_language.dependent_cascade	12-18	ok	setup:42704
-dr.drop_language.extension_member	12-18	2BP01	ok
+dr.drop_language.extension_member	12-18	2BP01	2BP01
 dr.drop_language.procedural	12-18	ok	ok
-dr.drop_language.system	12-18	2BP01	ok
+dr.drop_language.system	12-18	2BP01	2BP01
 dr.drop_language/clauses_on	12-18	ok	ok
 dr.drop_language/missing:lang_pm_plain	12-18	42704	ok
 dr.drop_language/missing:lang_pm_plain+if_exists	12-18	ok	ok
@@ -10546,12 +10546,12 @@ dr.drop_schema.several_not_empty	12-18	2BP01	2BP01
 dr.drop_schema/clauses_on	12-18	ok	ok
 dr.drop_schema/missing:sch_pm_plain	12-18	3F000	3F000
 dr.drop_schema/missing:sch_pm_plain+if_exists	12-18	ok	ok
-dr.drop_schema/system:sch_pm_plain=pg_catalog	12-18	2BP01	22023
+dr.drop_schema/system:sch_pm_plain=pg_catalog	12-18	2BP01	2BP01
 dr.drop_schema/system:sch_pm_plain=public	12-18	ok	ok
 dr.drop_sequence	12-18	ok	ok
 dr.drop_sequence.default	12-18	2BP01	2BP01
 dr.drop_sequence.default_cascade	12-18	ok	ok
-dr.drop_sequence.identity	12-18	2BP01	ok
+dr.drop_sequence.identity	12-18	2BP01	2BP01
 dr.drop_sequence.owned	12-18	ok	ok
 dr.drop_sequence.serial	12-18	2BP01	2BP01
 dr.drop_sequence/clauses_on	12-18	ok	ok
@@ -10597,8 +10597,8 @@ dr.drop_table	12-18	ok	ok
 dr.drop_table.extension_member	12-18	2BP01	2BP01
 dr.drop_table.owned_sequence	12-18	ok	ok
 dr.drop_table.parent_and_child	12-18	ok	ok
-dr.drop_table.pinned	13-18	2BP01	42P01
-dr.drop_table.referenced_partition	12-18	2BP01	ok
+dr.drop_table.pinned	13-18	2BP01	2BP01
+dr.drop_table.referenced_partition	12-18	2BP01	2BP01
 dr.drop_table.restrict	12-18	ok	ok
 dr.drop_table.several	12-18	ok	ok
 dr.drop_table.several_dependents	12-18	2BP01	2BP01
@@ -10674,7 +10674,7 @@ dr.drop_trigger/nameres:drp.t_dr_hold=found	12-18	ok	ok
 dr.drop_trigger/nameres:drp.t_dr_hold=not_found	12-18	42P01	42P01
 dr.drop_ts_config	12-18	ok	ok
 dr.drop_ts_config.dependent	12-18	2BP01	ok
-dr.drop_ts_config.system	12-18	2BP01	ok
+dr.drop_ts_config.system	12-18	2BP01	2BP01
 dr.drop_ts_config/clauses_on	12-18	ok	ok
 dr.drop_ts_config/missing:ts.tsc_plain	12-18	42704	ok
 dr.drop_ts_config/missing:ts.tsc_plain+if_exists	12-18	ok	ok
@@ -10685,7 +10685,7 @@ dr.drop_ts_config/nameres:ts.tsc_plain=found	12-18	ok	ok
 dr.drop_ts_config/nameres:ts.tsc_plain=not_found	12-18	42704	ok
 dr.drop_ts_dictionary	12-18	ok	ok
 dr.drop_ts_dictionary.dependent	12-18	2BP01	ok
-dr.drop_ts_dictionary.system	12-18	2BP01	ok
+dr.drop_ts_dictionary.system	12-18	2BP01	2BP01
 dr.drop_ts_dictionary/clauses_on	12-18	ok	ok
 dr.drop_ts_dictionary/missing:ts.tsd_plain	12-18	42704	ok
 dr.drop_ts_dictionary/missing:ts.tsd_plain+if_exists	12-18	ok	ok
@@ -10697,7 +10697,7 @@ dr.drop_ts_dictionary/nameres:ts.tsd_plain=not_found	12-18	42704	ok
 dr.drop_ts_parser	12-18	ok	ok
 dr.drop_ts_parser.dependent	12-18	2BP01	ok
 dr.drop_ts_parser.dependent_cascade	12-18	ok	ok
-dr.drop_ts_parser.system	12-18	2BP01	ok
+dr.drop_ts_parser.system	12-18	2BP01	2BP01
 dr.drop_ts_parser/clauses_on	12-18	ok	ok
 dr.drop_ts_parser/missing:ts.tsp_plain	12-18	42704	ok
 dr.drop_ts_parser/missing:ts.tsp_plain+if_exists	12-18	ok	ok
@@ -10708,7 +10708,7 @@ dr.drop_ts_parser/nameres:ts.tsp_plain=found	12-18	ok	ok
 dr.drop_ts_parser/nameres:ts.tsp_plain=not_found	12-18	42704	ok
 dr.drop_ts_template	12-18	ok	ok
 dr.drop_ts_template.dependent	12-18	2BP01	ok
-dr.drop_ts_template.system	12-18	2BP01	ok
+dr.drop_ts_template.system	12-18	2BP01	2BP01
 dr.drop_ts_template/clauses_on	12-18	ok	ok
 dr.drop_ts_template/missing:ts.tst_plain	12-18	42704	ok
 dr.drop_ts_template/missing:ts.tst_plain+if_exists	12-18	ok	ok
@@ -10718,7 +10718,7 @@ dr.drop_ts_template/nameres:ts.tst_plain=cross_database	12-18	0A000	0A000
 dr.drop_ts_template/nameres:ts.tst_plain=found	12-18	ok	ok
 dr.drop_ts_template/nameres:ts.tst_plain=not_found	12-18	42704	ok
 dr.drop_type	12-18	ok	ok
-dr.drop_type.array	12-18	2BP01	42809
+dr.drop_type.array	12-18	2BP01	2BP01
 dr.drop_type.array_syntax	12-18	2BP01	2BP01
 dr.drop_type.row_type	12-18	2BP01	2BP01
 dr.drop_type.several	12-18	ok	ok
@@ -10737,8 +10737,8 @@ dr.drop_type/dependent:ty.e_plain:function_argument+cascade	12-18	ok	ok
 dr.drop_type/kind:ty.e_plain=ty.b_plain	12-18	2BP01	2BP01
 dr.drop_type/kind:ty.e_plain=ty.d_int	12-18	ok	ok
 dr.drop_type/kind:ty.e_plain=ty.r_plain	12-18	ok	ok
-dr.drop_type/kind:ty.e_plain=ty.r_plain_multirange	14-18	2BP01	42809
-dr.drop_type/kind:ty.e_plain=ty.ty_comp	12-18	2BP01	ok
+dr.drop_type/kind:ty.e_plain=ty.r_plain_multirange	14-18	2BP01	2BP01
+dr.drop_type/kind:ty.e_plain=ty.ty_comp	12-18	2BP01	2BP01
 dr.drop_type/missing:ty.e_plain	12-18	42704	42704
 dr.drop_type/missing:ty.e_plain+if_exists	12-18	ok	ok
 dr.drop_type/missing_schema:ty.e_plain	12-18	3F000	3F000
@@ -11068,7 +11068,7 @@ func.create.atomic_body.relation/system:rel.t_plain=pg_catalog.pg_class	14-18	ok
 func.create.atomic_missing_relation	14-18	42P01	42P01
 func.create.atomic_utility	14-18	0A000	0A000
 func.create.body_missing_relation	12-18	42P01	42P01
-func.create.body_regrole	14-18	0A000	ok
+func.create.body_regrole	14-18	0A000	0A000
 func.create.c	12-18	ok	ok
 func.create.conflicting_as	12-18	42601	42601
 func.create.conflicting_language	12-18	42601	42601
@@ -11089,7 +11089,7 @@ func.create.default/expr:volatile	12-18	ok	ok
 func.create.default/expr:window	12-18	42P20	ok
 func.create.default_order	12-18	42P13	42P13
 func.create.default_record	12-18	42846	ok
-func.create.default_regrole	12-18	0A000	ok
+func.create.default_regrole	12-18	0A000	0A000
 func.create.default_row_column_type	12-18	42846	ok
 func.create.default_row_long	12-18	42846	ok
 func.create.default_row_short	12-18	42846	ok
@@ -11356,7 +11356,7 @@ ix.create_index.partitioned_whole_row_predicate	17-18	0A000	0A000
 ix.create_index.pseudo_type_expression	12-18	42P16	42P16
 ix.create_index.qualified_opclass	12-18	ok	ok
 ix.create_index.rtree	12-18	ok	42704
-ix.create_index.shared_object_constant	12-18	0A000	ok
+ix.create_index.shared_object_constant	12-18	0A000	0A000
 ix.create_index.spgist	12-18	ok	ok
 ix.create_index.spgist_include	14-18	ok	ok
 ix.create_index.subquery_predicate	12-18	0A000	ok
@@ -11832,7 +11832,7 @@ pol.create.permissive_insert/expr:system_column	12-18	42804	42703
 pol.create.permissive_insert/expr:volatile	12-18	42804	42804
 pol.create.permissive_insert/expr:window	12-18	42P20	42804
 pol.create.public_and_role	12-18	ok	ok
-pol.create.regrole	12-18	0A000	ok
+pol.create.regrole	12-18	0A000	0A000
 pol.create.restrictive	12-18	ok	ok
 pol.create.select_with_check	12-18	42601	42601
 pol.create.subquery	12-18	ok	ok
@@ -12682,7 +12682,7 @@ rule.create.where/expr:volatile	12-18	42804	42804
 rule.create.where/expr:window	12-18	42P20	42P20
 rule.create.where_insert_union	12-18	0A000	0A000
 rule.create.where_notify	12-18	42P17	42P17
-rule.create.where_regrole	12-18	0A000	ok
+rule.create.where_regrole	12-18	0A000	0A000
 rule.create.where_subquery	12-18	ok	ok
 rule.create.where_union	12-18	0A000	0A000
 rule.create.with_new	12-18	0A000	0A000
@@ -13412,7 +13412,7 @@ trig.create.when_function	12-18	ok	ok
 trig.create.when_insert_old	12-18	42P17	42P17
 trig.create.when_instead	12-18	0A000	0A000
 trig.create.when_old_system_column	12-18	ok	ok
-trig.create.when_regrole	12-18	0A000	ok
+trig.create.when_regrole	12-18	0A000	0A000
 trig.create.when_statement_new	12-18	42P17	42P17
 trig.create.when_statement_old	12-18	42P17	42P17
 trig.create/dependent:rel.t_plain:child	12-18	ok	ok

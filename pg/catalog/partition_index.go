@@ -1238,7 +1238,7 @@ func (c *Catalog) mergePartitionColumnOptions(cd *ColumnDef, pcol *Column) error
 		cd.RawDefault, cd.Default = nil, ""
 		return nil
 	}
-	return mergeChildGeneration(cd, pcol.Generated, pcol.GenerationExpr, ownDefault)
+	return c.mergeChildGeneration(cd, pcol.Generated, pcol.GenerationExpr, ownDefault)
 }
 
 // attachesPartition reports whether an ALTER TABLE attaches a partition,

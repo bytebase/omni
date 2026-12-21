@@ -499,6 +499,28 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		}
 	}
 
+	// What the default and the CHECK constraints name is recorded as the
+	// type and its constraints are made.
+	// pg: src/backend/catalog/heap.c — GenerateTypeDependencies (recordDependencyOnExpr)
+	// pg: src/backend/catalog/pg_constraint.c — CreateConstraintEntry (recordDependencyOnExpr)
+	if defaultRawExpr != nil {
+		if analyzed, err := c.AnalyzeDomainExpr(defaultRawExpr, baseOID, baseMod); err == nil {
+			if err := c.checkCoercedReferences(analyzed, baseOID); err != nil {
+				return err
+			}
+		}
+	}
+	for _, chk := range checkDefs {
+		if chk.rawExpr == nil {
+			continue
+		}
+		if analyzed, err := c.AnalyzeDomainExpr(chk.rawExpr, baseOID, baseMod); err == nil {
+			if err := c.checkExprReferences(analyzed); err != nil {
+				return err
+			}
+		}
+	}
+
 	// Allocate OIDs.
 	typeOID, err := c.fillShell(shell)
 	if err != nil {
@@ -680,6 +702,10 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 					setDefault = c.DeparseExpr(analyzed, nil, false)
 				}
 			}
+			// pg: src/backend/catalog/heap.c — GenerateTypeDependencies (recordDependencyOnExpr)
+			if err := c.checkCoercedReferences(analyzed, dt.BaseTypeOID); err != nil {
+				return err
+			}
 			c.removeDomainDefaultDependencies(bt.OID, dt)
 			dt.defaultTypeRefs = nil
 			if analyzed != nil {
@@ -751,6 +777,10 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 			if con.RawExpr != nil {
 				analyzed, err := c.AnalyzeDomainExpr(con.RawExpr, dt.BaseTypeOID, dt.BaseTypMod)
 				if err != nil {
+					return err
+				}
+				// pg: src/backend/catalog/pg_constraint.c — CreateConstraintEntry (recordDependencyOnExpr)
+				if err := c.checkExprReferences(analyzed); err != nil {
 					return err
 				}
 				if analyzed != nil {

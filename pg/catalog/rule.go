@@ -82,6 +82,14 @@ func (c *Catalog) CreateRuleStmt(s *nodes.RuleStmt) error {
 	if err := checkRuleReturning(rel, s, actions); err != nil {
 		return err
 	}
+	// pg: src/backend/rewrite/rewriteDefine.c — InsertRule (recordDependencyOnExpr)
+	for _, sq := range append(slices.Clone(actions), where) {
+		if sq != nil {
+			if err := c.checkQueryReferences(sq.query); err != nil {
+				return err
+			}
+		}
+	}
 
 	if rel.Rules == nil {
 		rel.Rules = make(map[string]*Rule)
@@ -439,6 +447,10 @@ func (c *Catalog) createOnSelectRule(rel *Relation, s *nodes.RuleStmt) error {
 		if err := checkRuleResultList(q.TargetList, rel, true); err != nil {
 			return err
 		}
+	}
+	// pg: src/backend/rewrite/rewriteDefine.c — InsertRule (recordDependencyOnExpr)
+	if err := c.checkQueryReferences(q); err != nil {
+		return err
 	}
 	rel.AnalyzedQuery = q
 	c.removeDepsOf('r', rel.OID)

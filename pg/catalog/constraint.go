@@ -1083,6 +1083,9 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 	}
 
 	if analyzed != nil {
+		if err := c.checkExprReferences(analyzed); err != nil {
+			return err
+		}
 		con.CheckAnalyzed = analyzed
 		rte := c.buildRelationRTE(rel)
 		con.CheckExpr = c.DeparseExpr(analyzed, []*RangeTableEntry{rte}, false)
@@ -1315,6 +1318,10 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		}
 	} else {
 		name = c.chooseConstraintAndIndexName(schema, rel, chosenCols, ConstraintExclude)
+	}
+	// pg: src/backend/catalog/index.c — index_create (recordDependencyOnSingleRelExpr)
+	if err := c.checkExprReferences(analyzedWhere); err != nil {
+		return err
 	}
 
 	conOID := c.oidGen.Next()
@@ -2524,6 +2531,9 @@ func (c *Catalog) cascadeDropRelationSeen(rel *Relation, seen map[uint32]bool) {
 	}
 	if hasNormalDependent(c.relationDependents(rel.OID, 0)) {
 		c.dropDependents('r', rel.OID)
+	}
+	for _, con := range c.partitionForeignKeys(rel) {
+		c.dropDependentObject('c', con.OID)
 	}
 	if rel.RowTypeOID != 0 {
 		if bt := c.typeByOID[rel.RowTypeOID]; bt != nil {

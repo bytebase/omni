@@ -309,6 +309,11 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 		}
 	}
 
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (recordDependencyOnExpr)
+	if err := c.checkExprReferences(whenAnalyzed); err != nil {
+		return err
+	}
+
 	var trigOID uint32
 	var trig *Trigger
 	if existingOnRel != nil {

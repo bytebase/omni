@@ -640,18 +640,8 @@ func (c *Catalog) publicationAddRelation(r *publicationRel, set bool) error {
 	if err := c.checkPublicationColumns(r.rel, r.columns, set && !c.release.publicationSetChecksColumnLists); err != nil {
 		return err
 	}
-	// pg: src/backend/catalog/dependency.c — find_expr_references_walker
-	var regrole bool
-	WalkAnalyzedExpr(r.analyzed, func(e AnalyzedExpr) bool {
-		if k, ok := e.(*ConstExpr); ok && k.TypeOID == REGROLEOID && !k.IsNull {
-			regrole = true
-		}
-		return !regrole
-	})
-	if regrole {
-		return &Error{Code: CodeFeatureNotSupported, Message: "constant of the type regrole cannot be used here"}
-	}
-	return nil
+	// pg: src/backend/catalog/pg_publication.c — publication_add_relation (recordDependencyOnSingleRelExpr)
+	return c.checkExprReferences(r.analyzed)
 }
 
 // checkPublicationAddRelation refuses a relation no publication may hold: one
