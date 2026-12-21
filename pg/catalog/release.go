@@ -255,6 +255,27 @@ type release struct {
 	// pg: src/backend/commands/typecmds.c — AlterTypeOwner
 	multirangeOwnerFollowsRange bool
 
+	// baseTypeShellRequired (13): a CREATE TYPE that defines a base type
+	// fills the shell type its I/O functions were made for, and refuses a
+	// missing one (42710), and each of the input, output, receive and send
+	// functions has its result checked as it is found. Before, a missing
+	// shell is made then, which no output function takes yet (42883), and
+	// the four results are checked once all four are found.
+	//
+	// pg: src/backend/commands/typecmds.c — DefineType, findTypeInputFunction, findTypeOutputFunction
+	baseTypeShellRequired bool
+
+	// typeSubscripting (14): a base type may name its subscripting function:
+	// CREATE TYPE and ALTER TYPE ... SET take SUBSCRIPT, and a CREATE TYPE
+	// with an ELEMENT and no SUBSCRIPT subscripts as raw arrays do, which
+	// needs a fixed-length type passed by reference over a fixed-length
+	// element (22023). Before, CREATE TYPE warns of SUBSCRIPT as of any
+	// attribute it does not know, ALTER TYPE refuses it (42601), and any
+	// type may name an ELEMENT.
+	//
+	// pg: src/backend/commands/typecmds.c — DefineType, AlterType
+	typeSubscripting bool
+
 	// renameRuleRefusesReturn (14): ALTER RULE ... RENAME TO "_RETURN"
 	// refuses the name, which only a view's ON SELECT rule may have (42P17).
 	// A later minor release of each brought it: the pinned 14.25 and 18.7
@@ -488,6 +509,8 @@ func newRelease(v Version) release {
 		funcLookupByKind:                 v >= PG14,
 		multirangeOwnerFollowsRange:      v >= PG17,
 		renameRuleRefusesReturn:          v >= PG14,
+		baseTypeShellRequired:            v >= PG13,
+		typeSubscripting:                 v >= PG14,
 		partitionGenerationExpressions:   v >= PG16,
 		partitionedExclusion:             v >= PG17,
 		partitionedAccessMethod:          v >= PG17,
