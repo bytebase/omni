@@ -309,19 +309,25 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 			if m.mayFold(v.Arg) {
 				return m.simpleCaseMutable(v)
 			}
-			// Each comparison stays, unless it folds to NULL, and is not
-			// inlined: the operand it reads stands for the CASE's. Its =
-			// and the casts it puts on the operand and the value count as
-			// declared.
+			// An arm whose comparison folds to NULL is dropped with its
+			// result. Each other comparison stays and is not inlined: the
+			// operand it reads stands for the CASE's. Its = and the casts
+			// it puts on the operand and the value count as declared.
+			if m.mutable1(v.Arg) {
+				return true
+			}
 			for _, w := range v.When {
-				if w == nil || w.eq == nil || m.whenFoldsToNull(w, false) {
+				if w == nil || m.whenFoldsToNull(w, false) {
 					continue
 				}
-				if c.isProcMutable(c.operatorFunction(w.eq.OpOID)) || c.castsCall(w.eq.Left, v.Arg, 's') || c.castsCall(w.eq.Right, w.Condition, 's') {
+				if w.eq != nil && (c.isProcMutable(c.operatorFunction(w.eq.OpOID)) || c.castsCall(w.eq.Left, v.Arg, 's') || c.castsCall(w.eq.Right, w.Condition, 's')) {
+					return true
+				}
+				if m.mutable1(w.Condition) || m.mutable1(w.Result) {
 					return true
 				}
 			}
-			break
+			return m.mutable1(v.Default)
 		}
 		// A WHEN whose condition folds to FALSE or NULL is dropped with its
 		// result, and one folding to TRUE makes its result the CASE's,
@@ -856,8 +862,9 @@ func (c *Catalog) nodeCalls(n AnalyzedExpr, least byte) bool {
 }
 
 // strictExpr reports whether e is built only of what yields NULL when an
-// input does: parameters, columns, constants, strict calls, and
-// coercions. Anything else counts as not strict.
+// input does: parameters, columns, constants, strict calls, coercions,
+// COLLATE, a field of a composite, and NOT. Anything else counts as not
+// strict.
 //
 // pg: src/backend/optimizer/util/clauses.c — contain_nonstrict_functions
 func (c *Catalog) strictExpr(e AnalyzedExpr) bool {
@@ -867,7 +874,7 @@ func (c *Catalog) strictExpr(e AnalyzedExpr) bool {
 			return false
 		}
 		switch v := n.(type) {
-		case *ParamExpr, *VarExpr, *ConstExpr, *RelabelExpr, *CoerceViaIOExpr:
+		case *ParamExpr, *VarExpr, *ConstExpr, *RelabelExpr, *CoerceViaIOExpr, *CollateExprQ, *FieldSelectExprQ:
 		case *FuncCallExpr:
 			bp := c.procByOID[v.FuncOID]
 			strict = bp != nil && bp.IsStrict
@@ -948,10 +955,34 @@ func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
 		case *NullIfExprQ:
 			got = m.c.release.foldsNullIf && len(v.Args) == 2 &&
 				(m.foldsToNull(v.Args[0]) || m.builtinImmutable(v.OpOID) && sameConst(m.actual(v.Args[0]), m.actual(v.Args[1])))
+		case *BoolExprQ:
+			got = m.boolFoldsToNull(v)
 		}
 	}
 	m.null[e] = got
 	return got
+}
+
+// boolFoldsToNull reports whether NOT, AND or OR folds to NULL: NOT of what
+// does, and AND or OR of arguments that fold to NULL or to the value that
+// does not decide it, at least one to NULL.
+//
+// pg: src/backend/optimizer/util/clauses.c — simplify_and_arguments, simplify_or_arguments, negate_clause
+func (m *mutability) boolFoldsToNull(v *BoolExprQ) bool {
+	if v.Op == BoolNot {
+		return len(v.Args) == 1 && m.foldsToNull(v.Args[0])
+	}
+	null := false
+	for _, arg := range v.Args {
+		if m.foldsToNull(arg) {
+			null = true
+			continue
+		}
+		if value, ok := m.foldedBool(arg); !ok || value == (v.Op == BoolOr) {
+			return false
+		}
+	}
+	return null
 }
 
 // omittedDefaults returns the defaults of the parameters call leaves out,

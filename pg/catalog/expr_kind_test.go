@@ -760,3 +760,58 @@ func TestArrayLiteralItems(t *testing.T) {
 		}
 	}
 }
+
+// TestFoldedNullArms holds expressions whose parts fold to NULL to
+// PostgreSQL 12.22's and 18.7's answers: an arm of a simple CASE whose
+// comparison folds to NULL is dropped with its result, NOT of NULL and AND
+// or OR of NULL and the value that does not decide it fold to NULL, which a
+// strict call then answers, and COLLATE and a field of a composite keep a
+// strict function's body strict, so the planner inlines it.
+func TestFoldedNullArms(t *testing.T) {
+	const setup = `CREATE TABLE t (a int, s text);
+CREATE TYPE pair AS (x int, y float8);
+CREATE FUNCTION fcase(x int) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT CASE x WHEN NULL THEN random() ELSE x END';
+CREATE FUNCTION fcase2(x int) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT CASE x WHEN NULL::int THEN random() WHEN 1 THEN 2 ELSE x END';
+CREATE FUNCTION fcase3(x int) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT CASE x WHEN 1 THEN random() ELSE x END';
+CREATE FUNCTION fcoll(x text) RETURNS text LANGUAGE sql VOLATILE STRICT AS 'SELECT x COLLATE "C"';
+CREATE FUNCTION fsx(p pair) RETURNS int LANGUAGE sql VOLATILE STRICT AS 'SELECT (p).x';`
+	const refused = CodeInvalidObjectDefinition
+	generated := func(expr string) string {
+		return "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (" + expr + ") STORED)"
+	}
+	tests := []struct {
+		name, sql, code string
+	}{
+		{"column beside a NULL arm in an inlined body", generated("fcase(a)"), ""},
+		{"index on a column beside a NULL arm in an inlined body", "CREATE INDEX ON t ((fcase(a)))", ""},
+		{"column beside a typed NULL arm in an inlined body", generated("fcase2(a)"), ""},
+		{"column beside a kept volatile arm in an inlined body", generated("fcase3(a)"), refused},
+		{"column beside a NULL arm", generated("CASE a WHEN NULL THEN random() ELSE a END"), ""},
+		{"strict body with COLLATE", "CREATE TABLE g (s text, b text GENERATED ALWAYS AS (fcoll(s)) STORED)", ""},
+		{"index on a strict body with COLLATE", "CREATE INDEX ON t ((fcoll(s)))", ""},
+		{"strict body selecting a field", "CREATE TABLE g (a int, c int GENERATED ALWAYS AS (fsx(ROW(a, 1)::pair)) STORED)", ""},
+		{"NOT NULL", generated("random() + (NOT NULL::boolean)::int"), ""},
+		{"NOT NOT NULL", generated("random() + (NOT (NOT NULL::boolean))::int"), ""},
+		{"NULL AND TRUE", generated("random() + (NULL::boolean AND true)::int"), ""},
+		{"NOT (NULL AND TRUE)", generated("random() + (NOT (NULL::boolean AND true))::int"), ""},
+		{"NULL OR FALSE", generated("random() + (NULL::boolean OR false)::int"), ""},
+		{"NULL AND NULL", generated("random() + (NULL::boolean AND NULL)::int"), ""},
+		{"NULL AND FALSE", generated("random() + (NULL::boolean AND false)::int"), refused},
+		{"NULL OR TRUE", generated("random() + (NULL::boolean OR true)::int"), refused},
+		{"NULL AND a column", generated("random() + (NULL::boolean AND a > 0)::int"), refused},
+	}
+	for _, tt := range tests {
+		for _, v := range []Version{PG12, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, tt.sql)
+				if tt.code != "" {
+					assertCode(t, err, tt.code)
+				} else if err != nil {
+					t.Fatal(err)
+				}
+			})
+		}
+	}
+}
