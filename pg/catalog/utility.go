@@ -154,10 +154,12 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		// CREATE FOREIGN TABLE: delegate to DefineRelation with relkind='f'
 		// pg: src/backend/commands/tablecmds.c — DefineRelation (foreign table)
 		var schemaName, relName string
+		var targetSchema *Schema
 		if s.Base.Relation != nil {
 			schemaName, relName = s.Base.Relation.Schemaname, s.Base.Relation.Relname
+			// DefineRelation reports a refused creation lookup.
+			targetSchema, _ = c.relationCreationTarget(s.Base.Relation)
 		}
-		targetSchema, _ := c.resolveTargetSchema(schemaName)
 		existed := s.Base.IfNotExists && targetSchema != nil && targetSchema.Relations[relName] != nil
 		if !existed && !c.allowImplicitForeignServer {
 			if s.Servername == "" || c.foreignServers[s.Servername] == nil {
