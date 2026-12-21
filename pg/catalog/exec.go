@@ -135,6 +135,11 @@ func (c *Catalog) predeclareReplaceableFunctions(list *nodes.List, pending []int
 	remaining := pending[:0]
 	for _, i := range pending {
 		fn := unwrapRawStmt(list.Items[i]).(*nodes.CreateFunctionStmt)
+		// A function ProcessUtility refuses for a name of another
+		// database is never declared.
+		if c.checkDatabaseQualifiers(fn) != nil {
+			continue
+		}
 		if err := c.CreateFunctionStmt(fn); err != nil {
 			remaining = append(remaining, i)
 		}

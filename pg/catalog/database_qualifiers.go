@@ -22,14 +22,109 @@ import (
 // pg: src/backend/catalog/namespace.c — DeconstructQualifiedName, makeRangeVarFromNameList, RangeVarGetRelidExtended
 // pg: src/backend/catalog/objectaddress.c — get_object_address
 func (c *Catalog) checkDatabaseQualifiers(stmt nodes.Node) error {
+	if rv := c.stopsBeforeNestedNames(stmt); rv != nil {
+		return c.checkRangeVarDatabase(rv.Catalogname, rv.Schemaname, rv.Relname)
+	}
 	var err error
 	nodes.Inspect(stmt, func(n nodes.Node) bool {
-		if err == nil {
-			err = c.checkNodeQualifiers(n)
+		if err != nil {
+			return false
 		}
+		if d, ok := n.(*nodes.DefElem); ok {
+			return c.checkOptionName(d, &err)
+		}
+		err = c.checkNodeQualifiers(n)
 		return err == nil
 	})
 	return err
+}
+
+// stopsBeforeNestedNames returns the relation a CREATE TABLE, CREATE FOREIGN
+// TABLE or CREATE SEQUENCE creates when PostgreSQL ends the statement having
+// decoded that name alone: CREATE TABLE when the schema to create in is
+// missing (3F000), and either with IF NOT EXISTS when the schema is missing
+// or a relation holds the name (a notice).
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformCreateStmt
+// pg: src/backend/commands/sequence.c — DefineSequence
+func (c *Catalog) stopsBeforeNestedNames(stmt nodes.Node) *nodes.RangeVar {
+	var rv *nodes.RangeVar
+	var ifNotExists, isTable bool
+	switch s := stmt.(type) {
+	case *nodes.CreateStmt:
+		rv, ifNotExists, isTable = s.Relation, s.IfNotExists, true
+	case *nodes.CreateForeignTableStmt:
+		rv, ifNotExists, isTable = s.Base.Relation, s.Base.IfNotExists, true
+	case *nodes.CreateSeqStmt:
+		rv, ifNotExists = s.Sequence, s.IfNotExists
+	}
+	if rv == nil || !isTable && !ifNotExists {
+		return nil
+	}
+	schema, err := c.resolveTargetSchema(rv.Schemaname)
+	if err != nil {
+		return rv
+	}
+	if _, exists := relationNamespaceKind(schema, rv.Relname); ifNotExists && exists {
+		return rv
+	}
+	return nil
+}
+
+// nameOptions are the options of CREATE AGGREGATE, OPERATOR, TYPE,
+// COLLATION, TEXT SEARCH ..., ALTER TYPE and ALTER OPERATOR ... SET, of a
+// range type, of a foreign-data wrapper, of a sequence and of a function
+// whose value names an object. Any other option's value is text however it is written
+// (INITCOND = a.b.c, ALIGNMENT = int4, a reloption), which PostgreSQL never
+// looks up.
+//
+// pg: src/backend/commands/define.c — defGetString, defGetQualifiedName, defGetTypeName
+var nameOptions = map[string]bool{
+	// CREATE AGGREGATE
+	"sfunc": true, "stype": true, "finalfunc": true, "combinefunc": true, "serialfunc": true,
+	"deserialfunc": true, "msfunc": true, "minvfunc": true, "mstype": true, "mfinalfunc": true,
+	"sortop": true, "basetype": true,
+	// CREATE OPERATOR, ALTER OPERATOR ... SET
+	"leftarg": true, "rightarg": true, "function": true, "procedure": true, "commutator": true,
+	"negator": true, "restrict": true, "join": true,
+	// CREATE TYPE, ALTER TYPE ... SET
+	"input": true, "output": true, "receive": true, "send": true, "typmod_in": true,
+	"typmod_out": true, "analyze": true, "subscript": true, "element": true, "like": true,
+	// CREATE COLLATION ... FROM
+	"from": true,
+	// CREATE TEXT SEARCH PARSER, DICTIONARY, TEMPLATE, CONFIGURATION
+	"start": true, "gettoken": true, "end": true, "headline": true, "lextypes": true,
+	"template": true, "init": true, "lexize": true, "parser": true, "copy": true,
+	// CREATE TYPE ... AS RANGE
+	"subtype": true, "subtype_opclass": true, "collation": true, "canonical": true,
+	"subtype_diff": true, "multirange_type_name": true,
+	// CREATE FOREIGN DATA WRAPPER
+	"handler": true, "validator": true,
+	// CREATE SEQUENCE ... AS
+	"as": true,
+	// CREATE FUNCTION ... SUPPORT
+	"support": true,
+}
+
+// checkOptionName checks an option whose value names an object, and reports
+// whether the walk descends into the value: only for such an option written
+// as a type name. A name list is checked here.
+func (c *Catalog) checkOptionName(d *nodes.DefElem, err *error) bool {
+	if !nameOptions[strings.ToLower(d.Defname)] {
+		return false
+	}
+	switch arg := d.Arg.(type) {
+	case *nodes.TypeName:
+		return true
+	case *nodes.List:
+		// A function's AS 'obj_file', 'link_symbol' is text, as is any
+		// list under AS.
+		if strings.EqualFold(d.Defname, "as") {
+			return false
+		}
+		*err = c.checkQualifiedName(arg)
+	}
+	return false
 }
 
 // checkNodeQualifiers checks the names node n holds itself; the walk reaches
@@ -58,12 +153,7 @@ func (c *Catalog) checkNodeQualifiers(n nodes.Node) error {
 	case *nodes.CreateFunctionStmt:
 		return c.checkQualifiedName(n.Funcname)
 	case *nodes.DefineStmt:
-		if err := c.checkQualifiedName(n.Defnames); err != nil {
-			return err
-		}
-		// A definition's list argument is a qualified name: an operator
-		// (COMMUTATOR = OPERATOR(s.=)) or CREATE COLLATION's FROM.
-		return c.checkDefElemNames(n.Definition)
+		return c.checkQualifiedName(n.Defnames)
 	case *nodes.CreateDomainStmt:
 		return c.checkQualifiedName(n.Domainname)
 	case *nodes.CreateEnumStmt:
@@ -115,10 +205,6 @@ func (c *Catalog) checkNodeQualifiers(n nodes.Node) error {
 		return c.checkQualifiedName(n.Funcname)
 	case *nodes.CreateEventTrigStmt:
 		return c.checkQualifiedName(n.Funcname)
-	case *nodes.CreateFdwStmt:
-		return c.checkDefElemNames(n.FuncOptions)
-	case *nodes.AlterFdwStmt:
-		return c.checkDefElemNames(n.FuncOptions)
 	case *nodes.CreateSeqStmt:
 		return c.checkOwnedBy(n.Options)
 	case *nodes.AlterSeqStmt:
@@ -272,25 +358,6 @@ func (c *Catalog) checkPctTypeName(names *nodes.List) error {
 		return &Error{
 			Code:    CodeSyntaxError,
 			Message: "improper %TYPE reference (too many dotted names): " + nameItemsString(items),
-		}
-	}
-	return nil
-}
-
-// checkDefElemNames checks each option whose value is a name list as a
-// qualified name: a foreign-data wrapper's HANDLER and VALIDATOR, an
-// operator in a definition.
-func (c *Catalog) checkDefElemNames(options *nodes.List) error {
-	if options == nil {
-		return nil
-	}
-	for _, o := range options.Items {
-		if d, ok := o.(*nodes.DefElem); ok {
-			if l, ok := d.Arg.(*nodes.List); ok {
-				if err := c.checkQualifiedName(l); err != nil {
-					return err
-				}
-			}
 		}
 	}
 	return nil
