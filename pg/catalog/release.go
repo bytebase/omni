@@ -107,6 +107,17 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c — addFkConstraint
 	partitionForeignKeyNumberedNames bool
 
+	// addColumnTransformedAtRun (13): ALTER TABLE transforms ADD COLUMN when
+	// the subcommand runs, after IF NOT EXISTS found the column missing, so a
+	// column it skips has no name looked up. Before, every subcommand was
+	// transformed before any ran: a skipped column's type and collation are
+	// looked up, and its CHECK and FOREIGN KEY constraints run as subcommands
+	// of their own; only its default is never read.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATParseTransformCmd
+	// pg: src/backend/tcop/utility.c — ProcessUtilitySlow (12: transformAlterTableStmt)
+	addColumnTransformedAtRun bool
+
 	// returningOldNew (18): OLD and NEW in a RETURNING list, or the aliases
 	// RETURNING WITH (...) gives them, name the target's row before and after
 	// the change.
@@ -137,6 +148,7 @@ func newRelease(v Version) release {
 		notValidPartitionedForeignKeys:   v >= PG18,
 		partitionForeignKeyNumberedNames: v >= PG18,
 		returningOldNew:                  v >= PG18,
+		addColumnTransformedAtRun:        v >= PG13,
 		systemRelations:                  systemRelations17,
 	}
 	if v < PG15 {

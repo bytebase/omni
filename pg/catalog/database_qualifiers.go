@@ -25,18 +25,94 @@ func (c *Catalog) checkDatabaseQualifiers(stmt nodes.Node) error {
 	if rv := c.stopsBeforeNestedNames(stmt); rv != nil {
 		return c.checkRangeVarDatabase(rv.Catalogname, rv.Schemaname, rv.Relname)
 	}
+	skipped := c.skippedColumns(stmt)
 	var err error
-	nodes.Inspect(stmt, func(n nodes.Node) bool {
+	var visit func(n nodes.Node) bool
+	visit = func(n nodes.Node) bool {
 		if err != nil {
 			return false
 		}
-		if d, ok := n.(*nodes.DefElem); ok {
-			return c.checkOptionName(d, &err)
+		switch n := n.(type) {
+		case *nodes.DefElem:
+			return c.checkOptionName(n, &err)
+		case *nodes.AlterTableCmd:
+			if cd := skipped[n]; cd != nil {
+				// An ADD COLUMN IF NOT EXISTS of a column the relation has.
+				if !c.release.addColumnTransformedAtRun {
+					for _, part := range skippedColumnNames(cd) {
+						nodes.Inspect(part, visit)
+					}
+				}
+				return false
+			}
 		}
 		err = c.checkNodeQualifiers(n)
 		return err == nil
-	})
+	}
+	nodes.Inspect(stmt, visit)
 	return err
+}
+
+// skippedColumns returns the ADD COLUMN IF NOT EXISTS subcommands of an
+// ALTER TABLE whose column the relation has when the subcommand runs:
+// already, or by an ADD COLUMN before it in the statement. Each is skipped
+// with a notice.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecAddColumn (check_for_column_name_collision)
+func (c *Catalog) skippedColumns(stmt nodes.Node) map[*nodes.AlterTableCmd]*nodes.ColumnDef {
+	s, ok := stmt.(*nodes.AlterTableStmt)
+	if !ok || s.Relation == nil || s.Cmds == nil {
+		return nil
+	}
+	_, rel, err := c.findRelation(s.Relation.Schemaname, s.Relation.Relname)
+	if err != nil {
+		return nil
+	}
+	added := map[string]bool{}
+	var out map[*nodes.AlterTableCmd]*nodes.ColumnDef
+	for _, item := range s.Cmds.Items {
+		cmd, ok := item.(*nodes.AlterTableCmd)
+		if !ok || nodes.AlterTableType(cmd.Subtype) != nodes.AT_AddColumn {
+			continue
+		}
+		cd, ok := cmd.Def.(*nodes.ColumnDef)
+		if !ok {
+			continue
+		}
+		if _, has := rel.colByName[cd.Colname]; cmd.Missing_ok && (has || added[cd.Colname]) {
+			if out == nil {
+				out = map[*nodes.AlterTableCmd]*nodes.ColumnDef{}
+			}
+			out[cmd] = cd
+			continue
+		}
+		added[cd.Colname] = true
+	}
+	return out
+}
+
+// skippedColumnNames are the parts of a column ADD COLUMN IF NOT EXISTS
+// skips whose names a release that transforms every subcommand first still
+// looks up: its type, its collation, and its CHECK and FOREIGN KEY
+// constraints (addColumnTransformedAtRun).
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition, transformColumnType
+func skippedColumnNames(cd *nodes.ColumnDef) []nodes.Node {
+	var out []nodes.Node
+	if cd.TypeName != nil {
+		out = append(out, cd.TypeName)
+	}
+	if cd.CollClause != nil {
+		out = append(out, cd.CollClause)
+	}
+	if cd.Constraints != nil {
+		for _, item := range cd.Constraints.Items {
+			if con, ok := item.(*nodes.Constraint); ok && (con.Contype == nodes.CONSTR_CHECK || con.Contype == nodes.CONSTR_FOREIGN) {
+				out = append(out, con)
+			}
+		}
+	}
+	return out
 }
 
 // stopsBeforeNestedNames returns the relation a statement names when

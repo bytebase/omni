@@ -94,3 +94,53 @@ func TestDatabaseQualifiersBeforePredeclare(t *testing.T) {
 		t.Errorf("DROP FUNCTION public.g(): %v, want %s: the refused statement declared it", results[0].Error, CodeUndefinedFunction)
 	}
 }
+
+// TestDatabaseQualifiersSkippedColumn checks the names of a column ADD
+// COLUMN IF NOT EXISTS skips, as PostgreSQL 12 and 13 answer them: from 13
+// none is looked up, and 12 looks up the type, the collation and the CHECK
+// and FOREIGN KEY constraints, but not the default or the generation
+// expression.
+func TestDatabaseQualifiersSkippedColumn(t *testing.T) {
+	for _, tc := range []struct {
+		sql      string
+		pg12     string // the SQLSTATE 12 refuses the statement with, "" for none
+		bothFail bool
+	}{
+		{sql: "ALTER TABLE public.t ADD COLUMN IF NOT EXISTS a int DEFAULT other.public.f()"},
+		{sql: "ALTER TABLE public.t ADD COLUMN IF NOT EXISTS a int GENERATED ALWAYS AS (other.public.f()) STORED"},
+		{sql: "ALTER TABLE public.t ADD COLUMN IF NOT EXISTS a other.pg_catalog.int4", pg12: CodeFeatureNotSupported},
+		{sql: `ALTER TABLE public.t ADD COLUMN IF NOT EXISTS a text COLLATE other.pg_catalog."C"`, pg12: CodeFeatureNotSupported},
+		{sql: "ALTER TABLE public.t ADD COLUMN IF NOT EXISTS a int CHECK (other.public.f() > 0)", pg12: CodeFeatureNotSupported},
+		{sql: "ALTER TABLE public.t ADD COLUMN IF NOT EXISTS a int REFERENCES other.public.p", pg12: CodeFeatureNotSupported},
+		{sql: "ALTER TABLE public.t ADD COLUMN IF NOT EXISTS b int, ADD COLUMN IF NOT EXISTS b int DEFAULT other.public.f()"},
+		{sql: "ALTER TABLE public.t ADD COLUMN IF NOT EXISTS b int, ADD COLUMN IF NOT EXISTS b other.pg_catalog.int4", pg12: CodeFeatureNotSupported},
+		{sql: "ALTER TABLE public.t ADD COLUMN IF NOT EXISTS b int DEFAULT other.public.f()", bothFail: true},
+	} {
+		for _, r := range []Version{PG12, PG13} {
+			c := NewWithVersion(r)
+			c.databaseName = "app"
+			if _, err := c.Exec("CREATE TABLE public.t (a int);", nil); err != nil {
+				t.Fatal(err)
+			}
+			want := ""
+			switch {
+			case tc.bothFail:
+				want = CodeFeatureNotSupported
+			case r == PG12:
+				want = tc.pg12
+			}
+			results, err := c.Exec(tc.sql+";", &ExecOptions{ContinueOnError: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var e *Error
+			got := results[0].Error
+			switch {
+			case want == "" && got != nil:
+				t.Errorf("PostgreSQL %d: %s: %v, want success", r, tc.sql, got)
+			case want != "" && (!errors.As(got, &e) || e.Code != want):
+				t.Errorf("PostgreSQL %d: %s: %v, want %s", r, tc.sql, got, want)
+			}
+		}
+	}
+}
