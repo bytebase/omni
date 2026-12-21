@@ -18,6 +18,9 @@ const (
 	CodeWarningSkip = "00000" // IF NOT EXISTS / IF EXISTS skipped
 )
 
+// codeNotice is the SQLSTATE of a NOTICE that names no condition.
+const codeNotice = "00000"
+
 // SQLSTATE error codes matching PostgreSQL.
 const (
 	CodeDuplicateSchema              = "42P06"
@@ -87,6 +90,10 @@ type Error struct {
 	// InCall marks a refusal of a statement a CALL's procedure body runs,
 	// rather than of the CALL itself.
 	InCall bool
+	// notFound marks a refusal that a lookup PostgreSQL makes with
+	// missing_ok answers with nothing found instead, as it answers a %TYPE
+	// reference to a column the relation lacks (missingObject).
+	notFound bool
 }
 
 func (e *Error) Error() string {
@@ -208,7 +215,7 @@ func missingObject(err error) bool {
 	case CodeUndefinedTable, CodeUndefinedObject, CodeUndefinedSchema, CodeUndefinedFunction:
 		return true
 	}
-	return false
+	return e.notFound
 }
 func errUndefinedTrigger(trigName, tableName string) error {
 	return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("trigger %q on relation %q does not exist", trigName, tableName)}

@@ -451,20 +451,11 @@ func (c *Catalog) checkRangeVarDatabase(catalog, schema, rel string) error {
 //
 // pg: src/backend/parser/parse_type.c — LookupTypeNameExtended
 func (c *Catalog) checkPctTypeName(names *nodes.List) error {
-	if names == nil {
-		return nil
+	catalogName, schema, relName, _, err := pctTypeParts(names)
+	if err != nil {
+		return err
 	}
-	items := names.Items
-	switch {
-	case len(items) == 4:
-		return c.checkRangeVarDatabase(stringVal(items[0]), stringVal(items[1]), stringVal(items[2]))
-	case len(items) > 4:
-		return &Error{
-			Code:    CodeSyntaxError,
-			Message: "improper %TYPE reference (too many dotted names): " + nameItemsString(items),
-		}
-	}
-	return nil
+	return c.checkRangeVarDatabase(catalogName, schema, relName)
 }
 
 // checkOwnedBy checks a sequence's OWNED BY: a relation's name, then the

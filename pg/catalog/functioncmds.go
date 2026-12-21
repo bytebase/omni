@@ -513,9 +513,11 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		retOID, _, err = c.ResolveType(retType)
 		if err != nil {
 			// pg: compute_return_type (line 113-153)
-			// Only C and internal language functions can auto-create shell types.
+			// Only C and internal language functions can auto-create shell
+			// types, and only for a type name that is not found: a %TYPE
+			// reference that fails raises its error.
 			langLower := strings.ToLower(language)
-			if langLower != "c" && langLower != "internal" {
+			if langLower != "c" && langLower != "internal" || stmt.ReturnType.PctType {
 				return err // preserve original "type does not exist" error
 			}
 			// Auto-create shell type.

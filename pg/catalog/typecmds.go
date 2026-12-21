@@ -1553,12 +1553,21 @@ func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
 		case "like":
 			// LIKE type — copy properties from an existing type.
 			// pg: src/backend/commands/typecmds.c — DefineType (line 346-358)
-			likeName := defElemString(def)
-			likeOID, _, err := c.ResolveType(TypeName{Name: resolveAlias(likeName), TypeMod: -1})
+			var likeOID uint32
+			var err error
+			if tn, ok := def.Arg.(*nodes.TypeName); ok {
+				likeOID, _, err = c.resolveTypeName(tn)
+			} else {
+				likeOID, _, err = c.ResolveType(TypeName{Name: resolveAlias(defElemString(def)), TypeMod: -1})
+			}
 			if err != nil {
 				return err
 			}
 			if lt := c.typeByOID[likeOID]; lt != nil {
+				// pg: src/backend/parser/parse_type.c — typenameType
+				if !lt.IsDefined {
+					return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", lt.TypeName)}
+				}
 				internalLength = lt.Len
 				byValue = lt.ByVal
 				alignment = lt.Align
