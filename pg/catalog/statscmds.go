@@ -202,3 +202,26 @@ func (c *Catalog) analyzeStatsExpr(expr nodes.Node, rel *Relation) (AnalyzedExpr
 	}
 	return analyzed, nil
 }
+
+// alterStatistics checks ALTER STATISTICS ... SET STATISTICS. The catalog
+// keeps no statistics object, so it checks what PostgreSQL checks before
+// it looks one up, the target, then the schema the name gives; IF EXISTS
+// lets the schema be missing, as it lets the object be.
+//
+// pg: src/backend/commands/statscmds.c — AlterStatistics
+func (c *Catalog) alterStatistics(stmt *nodes.AlterStatsStmt) error {
+	// -1 is the default setting, and DEFAULT parses as 0; anything lower
+	// is refused.
+	if stmt.Stxstattarget < -1 {
+		return &Error{Code: CodeInvalidParameterValue, Message: fmt.Sprintf("statistics target %d is too low", stmt.Stxstattarget)}
+	}
+	if err := c.checkUnkeptObjectSchema(stmt.Defnames); err != nil {
+		if stmt.MissingOk && missingObject(err) {
+			schemaName, name := qualifiedName(stmt.Defnames)
+			c.addWarning(CodeWarningSkip, fmt.Sprintf("statistics object \"%s.%s\" does not exist, skipping", schemaName, name))
+			return nil
+		}
+		return err
+	}
+	return nil
+}
