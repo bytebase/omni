@@ -329,6 +329,10 @@ CREATE POLICY p ON public.t TO app_reader, "Mixed ""Role""" USING (id > 0);`)
 	if got := c.policiesByRel[rel.OID]; len(got) != 1 || !slices.Equal(got[0].Roles, []string{"app_reader", `Mixed "Role"`}) {
 		t.Fatalf("policies = %+v", got)
 	}
+	// A comment on a role names one SDL cannot declare either.
+	if _, err := LoadSDL(`COMMENT ON ROLE app_reader IS 'reads';`); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // TestLoadSDLSchemaObjects loads collations, range types, foreign data

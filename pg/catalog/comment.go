@@ -21,6 +21,19 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 	var key commentKey
 
 	switch stmt.Objtype {
+	case nodes.OBJECT_TABLE, nodes.OBJECT_VIEW, nodes.OBJECT_MATVIEW, nodes.OBJECT_FOREIGN_TABLE,
+		nodes.OBJECT_INDEX, nodes.OBJECT_SEQUENCE:
+		// A relation PostgreSQL itself defines takes a comment too, which
+		// the catalog does not keep, as it keeps no such relation; one of
+		// another kind is refused.
+		// pg: src/backend/catalog/objectaddress.c — get_relation_by_qualified_name
+		schemaName, name := extractCommentObjectName(stmt.Object)
+		if sys := c.systemRelationNamed(schemaName, name); sys != nil {
+			return commentRelKindCheck(nodes.ObjectType(stmt.Objtype), sys)
+		}
+	}
+
+	switch stmt.Objtype {
 	case nodes.OBJECT_TABLE:
 		schemaName, name := extractCommentObjectName(stmt.Object)
 		_, rel, err := c.findRelation(schemaName, name)
@@ -89,21 +102,46 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		default:
 			return &Error{Code: CodeSyntaxError, Message: "improper relation name (too many dotted names): " + nameItemsString(items[:len(items)-1])}
 		}
-		_, rel, err := c.findRelation(schemaName, tableName)
-		if err != nil {
-			return err
+		// The relation, of any kind, then its column, a system column too,
+		// then whether the relation's kind takes column comments. A
+		// comment on a column of a relation PostgreSQL itself defines, of a
+		// sequence or on a system column is not kept.
+		// pg: src/backend/catalog/objectaddress.c — get_object_address_attribute
+		// pg: src/backend/commands/comment.c — CommentObject
+		rel, kept := c.systemRelationNamed(schemaName, tableName), false
+		if rel == nil {
+			var err error
+			if _, rel, err = c.findRelation(schemaName, tableName); err != nil {
+				seq, seqErr := c.findSequence(schemaName, tableName)
+				if seqErr != nil {
+					return err
+				}
+				rel = seq.relation()
+			} else {
+				kept = true
+			}
 		}
-		// Validate relkind allows column comments.
-		// pg: src/backend/catalog/objectaddress.c — get_relation_by_qualified_name
+		var attNum int16
+		for _, col := range rel.Columns {
+			if col.Name == colName {
+				attNum = col.AttNum
+				break
+			}
+		}
+		if attNum == 0 {
+			if attNum = systemColumnAttNum(rel, colName); attNum == 0 {
+				return &Error{Code: CodeUndefinedColumn, Message: fmt.Sprintf("column \"%s\" of relation \"%s\" does not exist", colName, writtenName(schemaName, tableName))}
+			}
+			kept = false
+		}
 		if rel.RelKind != 'r' && rel.RelKind != 'v' && rel.RelKind != 'm' &&
 			rel.RelKind != 'c' && rel.RelKind != 'f' && rel.RelKind != 'p' {
-			return errWrongObjectType(tableName, "a table, view, or composite type")
+			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot set comment on relation \"%s\"", rel.Name)}
 		}
-		idx, ok := rel.colByName[colName]
-		if !ok {
-			return errUndefinedColumn(colName)
+		if !kept {
+			return nil
 		}
-		key = commentKey{ObjType: 'r', ObjOID: rel.OID, SubID: rel.Columns[idx].AttNum}
+		key = commentKey{ObjType: 'r', ObjOID: rel.OID, SubID: attNum}
 
 	case nodes.OBJECT_INDEX:
 		// An index is looked up as a relation, so a missing one is 42P01,
@@ -117,10 +155,10 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		key = commentKey{ObjType: 'i', ObjOID: idx.OID}
 
 	case nodes.OBJECT_FUNCTION, nodes.OBJECT_PROCEDURE, nodes.OBJECT_ROUTINE, nodes.OBJECT_AGGREGATE:
-		// pg: src/backend/commands/comment.c — CommentObject (OBJECT_FUNCTION etc.)
-		// LookupFuncWithArgs allows aggregates when objtype is OBJECT_FUNCTION.
+		// A built-in routine takes a comment too.
+		// pg: src/backend/catalog/objectaddress.c — get_object_address (OBJECT_FUNCTION etc.)
 		if owa, ok := stmt.Object.(*nodes.ObjectWithArgs); ok {
-			_, bp, _, err := c.resolveRoutineTargetOpts(nodes.ObjectType(stmt.Objtype), owa, false)
+			bp, err := c.lookupFuncWithArgs(nodes.ObjectType(stmt.Objtype), owa)
 			if err != nil {
 				return err
 			}
@@ -340,6 +378,12 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 			rule = rel.Rules[ruleName]
 		}
 		if rule == nil {
+			// A view's or materialized view's _RETURN rule is not kept
+			// as a rule; a comment on it is not kept either.
+			// pg: src/backend/rewrite/rewriteDefine.c — DefineQueryRewrite
+			if ruleName == "_RETURN" && (rel.RelKind == 'v' || rel.RelKind == 'm') {
+				return nil
+			}
 			return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("rule %q for relation %q does not exist", ruleName, rel.Name)}
 		}
 		key = commentKey{ObjType: 'R', ObjOID: rule.OID}
@@ -359,26 +403,87 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		}
 		key = commentKey{ObjType: 'L', ObjOID: oid}
 
+	case nodes.OBJECT_OPERATOR:
+		// pg: src/backend/catalog/objectaddress.c — get_object_address (OBJECT_OPERATOR)
+		owa, ok := stmt.Object.(*nodes.ObjectWithArgs)
+		if !ok {
+			return nil
+		}
+		op, err := c.lookupOperWithArgs(owa)
+		if err != nil {
+			return err
+		}
+		key = commentKey{ObjType: 'O', ObjOID: op.OID}
+
+	case nodes.OBJECT_OPCLASS, nodes.OBJECT_OPFAMILY:
+		// The access method, which must be an index method, then the
+		// class or family of it. A built-in one takes the comment, which
+		// is not kept.
+		// pg: src/backend/catalog/objectaddress.c — get_object_address_opcf
+		amName, names := opClassObjectNames(stmt.Object)
+		am, err := c.lookupIndexAccessMethod(amName)
+		if err != nil {
+			return err
+		}
+		if nodes.ObjectType(stmt.Objtype) == nodes.OBJECT_OPCLASS {
+			opc, _, err := c.getOpClass(am, names)
+			if err != nil || opc == nil {
+				return err
+			}
+			key = commentKey{ObjType: 'q', ObjOID: opc.OID}
+		} else {
+			fam, _, err := c.getOpFamily(am, names)
+			if err != nil || fam == nil {
+				return err
+			}
+			key = commentKey{ObjType: 'Q', ObjOID: fam.OID}
+		}
+
 	case nodes.OBJECT_CONVERSION,
-		nodes.OBJECT_OPERATOR,
-		nodes.OBJECT_OPCLASS,
-		nodes.OBJECT_OPFAMILY,
-		nodes.OBJECT_LANGUAGE,
-		nodes.OBJECT_FDW,
-		nodes.OBJECT_FOREIGN_SERVER,
-		nodes.OBJECT_CAST,
-		nodes.OBJECT_TRANSFORM,
 		nodes.OBJECT_STATISTIC_EXT,
 		nodes.OBJECT_TSPARSER,
 		nodes.OBJECT_TSDICTIONARY,
 		nodes.OBJECT_TSTEMPLATE,
-		nodes.OBJECT_TSCONFIGURATION,
-		nodes.OBJECT_EXTENSION,
-		nodes.OBJECT_ACCESS_METHOD,
+		nodes.OBJECT_TSCONFIGURATION:
+		// The catalog keeps none of these; it checks the schema the name
+		// gives, and keeps no comment.
+		// pg: src/backend/catalog/objectaddress.c — get_object_address
+		return c.checkUnkeptObjectSchema(stmt.Object)
+
+	case nodes.OBJECT_ACCESS_METHOD, nodes.OBJECT_FDW,
+		nodes.OBJECT_FOREIGN_SERVER, nodes.OBJECT_ROLE, nodes.OBJECT_TABLESPACE:
+		// The catalog keeps these by name and no comment on them; it
+		// checks that the one named exists, as DROP does. A snapshot holds
+		// no tablespace or access method, nor every role, and an SDL may
+		// name wrappers and servers it does not declare.
+		// pg: src/backend/catalog/objectaddress.c — get_object_address_unqualified
+		name := extractSimpleObjectName(stmt.Object)
+		switch stmt.Objtype {
+		case nodes.OBJECT_ACCESS_METHOD:
+			if c.accessMethodByName[name] == nil && !c.snapshot {
+				return errUndefinedObject("access method", name)
+			}
+		case nodes.OBJECT_FDW:
+			if c.fdws[name] == nil && !c.allowImplicitForeignServer {
+				return errUndefinedObject("foreign-data wrapper", name)
+			}
+		case nodes.OBJECT_FOREIGN_SERVER:
+			if c.foreignServers[name] == nil && !c.allowImplicitForeignServer {
+				return errUndefinedObject("server", name)
+			}
+		case nodes.OBJECT_ROLE:
+			return c.checkRole(name)
+		case nodes.OBJECT_TABLESPACE:
+			return c.checkTablespace(name)
+		}
+		return nil
+
+	case nodes.OBJECT_EXTENSION,
+		nodes.OBJECT_LANGUAGE,
+		nodes.OBJECT_CAST,
+		nodes.OBJECT_TRANSFORM,
 		nodes.OBJECT_PUBLICATION,
 		nodes.OBJECT_DATABASE,
-		nodes.OBJECT_TABLESPACE,
-		nodes.OBJECT_ROLE,
 		nodes.OBJECT_LARGEOBJECT:
 		// No-op: these object types are not tracked by pgddl.
 		return nil
@@ -454,6 +559,46 @@ func extractCommentObjectName(obj nodes.Node) (schema, name string) {
 	default:
 		return "", ""
 	}
+}
+
+// systemRelationNamed returns the relation PostgreSQL itself defines that a
+// statement names, looked up as relation_openrv does, or nil.
+func (c *Catalog) systemRelationNamed(schemaName, name string) *Relation {
+	return c.systemRelations().byName[[2]string{c.relationSchema(schemaName, name), name}]
+}
+
+// commentRelKindCheck refuses COMMENT ON TABLE, VIEW and the like on a
+// relation of another kind.
+//
+// pg: src/backend/catalog/objectaddress.c — get_relation_by_qualified_name
+func commentRelKindCheck(objtype nodes.ObjectType, rel *Relation) error {
+	switch objtype {
+	case nodes.OBJECT_TABLE:
+		if rel.RelKind != 'r' && rel.RelKind != 'p' {
+			return errWrongObjectType(rel.Name, "a table")
+		}
+	case nodes.OBJECT_VIEW:
+		if rel.RelKind != 'v' {
+			return errWrongObjectType(rel.Name, "a view")
+		}
+	case nodes.OBJECT_MATVIEW:
+		if rel.RelKind != 'm' {
+			return errWrongObjectType(rel.Name, "a materialized view")
+		}
+	case nodes.OBJECT_FOREIGN_TABLE:
+		if rel.RelKind != 'f' {
+			return errWrongObjectType(rel.Name, "a foreign table")
+		}
+	case nodes.OBJECT_INDEX:
+		if rel.RelKind != 'i' && rel.RelKind != 'I' {
+			return errWrongObjectType(rel.Name, "an index")
+		}
+	case nodes.OBJECT_SEQUENCE:
+		if rel.RelKind != 'S' {
+			return errWrongObjectType(rel.Name, "a sequence")
+		}
+	}
+	return nil
 }
 
 // extractSimpleObjectName extracts a simple name from a comment Object node.

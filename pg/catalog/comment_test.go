@@ -585,11 +585,8 @@ func TestCommentNoOpTypes(t *testing.T) {
 	}{
 		{"Collation", "COMMENT ON COLLATION \"C\" IS 'test'"},
 		{"Conversion", "COMMENT ON CONVERSION test_conv IS 'test'"},
-		{"FDW", "COMMENT ON FOREIGN DATA WRAPPER test_fdw IS 'test'"},
-		{"Server", "COMMENT ON SERVER test_srv IS 'test'"},
 		{"Database", "COMMENT ON DATABASE test_db IS 'test'"},
 		{"Tablespace", "COMMENT ON TABLESPACE pg_default IS 'test'"},
-		{"Role", "COMMENT ON ROLE test_role IS 'test'"},
 		{"TextSearchConfig", "COMMENT ON TEXT SEARCH CONFIGURATION english IS 'test'"},
 		{"TextSearchDict", "COMMENT ON TEXT SEARCH DICTIONARY english_stem IS 'test'"},
 		{"TextSearchTemplate", "COMMENT ON TEXT SEARCH TEMPLATE simple IS 'test'"},
@@ -603,5 +600,31 @@ func TestCommentNoOpTypes(t *testing.T) {
 				t.Errorf("expected no error for %s, got: %v", tc.name, err)
 			}
 		})
+	}
+}
+
+// TestCommentOnMissingCatalogObject: the catalog keeps no comment on a
+// wrapper, a server or a role, but the one named must exist, as on
+// PostgreSQL (42704 on 12.22 and 18.7); one created first takes it.
+func TestCommentOnMissingCatalogObject(t *testing.T) {
+	for _, sql := range []string{
+		"COMMENT ON FOREIGN DATA WRAPPER test_fdw IS 'test'",
+		"COMMENT ON SERVER test_srv IS 'test'",
+		"COMMENT ON ROLE test_role IS 'test'",
+	} {
+		assertCode(t, New().ProcessUtility(parseOne(t, sql)), CodeUndefinedObject)
+	}
+	c := New()
+	for _, sql := range []string{
+		"CREATE FOREIGN DATA WRAPPER test_fdw",
+		"CREATE SERVER test_srv FOREIGN DATA WRAPPER test_fdw",
+		"CREATE ROLE test_role",
+		"COMMENT ON FOREIGN DATA WRAPPER test_fdw IS 'test'",
+		"COMMENT ON SERVER test_srv IS 'test'",
+		"COMMENT ON ROLE test_role IS 'test'",
+	} {
+		if err := c.ProcessUtility(parseOne(t, sql)); err != nil {
+			t.Errorf("%s: %v", sql, err)
+		}
 	}
 }
