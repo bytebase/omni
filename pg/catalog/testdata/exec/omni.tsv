@@ -8497,7 +8497,7 @@ cst.create.cross_database	12-18	0A000	0A000
 cst.create.dependencies	12-18	ok	ok
 cst.create.duplicate_column	12-18	42701	42701
 cst.create.duplicate_column_parens	14-18	42701	42701
-cst.create.duplicate_expression	14-18	42701	ok
+cst.create.duplicate_expression	14-18	42701	42701
 cst.create.eight_columns	12-18	ok	ok
 cst.create.exists	12-18	42710	ok
 cst.create.exists_if_not_exists	12-18	ok	ok
@@ -8511,7 +8511,7 @@ cst.create.expression/expr:subquery	14-18	0A000	0A000
 cst.create.expression/expr:system_column	14-18	0A000	0A000
 cst.create.expression/expr:volatile	14-18	ok	ok
 cst.create.expression/expr:window	14-18	42P20	42P20
-cst.create.expression_12	12-13	0A000	ok
+cst.create.expression_12	12-13	0A000	0A000
 cst.create.expression_12	14-18	ok	ok
 cst.create.expression_function	14-18	ok	ok
 cst.create.expression_single	14-18	ok	ok
@@ -8529,9 +8529,9 @@ cst.create.missing_column_expression	14-18	42703	42703
 cst.create.missing_schema	12-18	3F000	3F000
 cst.create.ndistinct	12-18	ok	ok
 cst.create.nine_columns	12-18	54011	54011
-cst.create.no_btree	12-18	0A000	ok
-cst.create.no_btree_expression	14-18	0A000	ok
-cst.create.no_btree_parens	14-18	0A000	ok
+cst.create.no_btree	12-18	0A000	0A000
+cst.create.no_btree_expression	14-18	0A000	0A000
+cst.create.no_btree_parens	14-18	0A000	0A000
 cst.create.no_btree_single_expression	14-18	ok	ok
 cst.create.no_collation_expression	14-18	42P16	42P16
 cst.create.no_schema	12-18	3F000	ok
