@@ -565,8 +565,80 @@ func (c *Catalog) ensureTempSchema() *Schema {
 	return s
 }
 
+// creationSchema returns the schema an object qualified by schemaName is
+// created in. pg_temp names the session's temporary schema, which the first
+// object created in it makes; any other name is resolveTargetSchema's.
+//
+// pg: src/backend/catalog/namespace.c — LookupCreationNamespace,
+// QualifiedNameGetCreationNamespace, RangeVarGetCreationNamespace
+func (c *Catalog) creationSchema(schemaName string) (*Schema, error) {
+	if schemaName == "pg_temp" {
+		return c.ensureTempSchema(), nil
+	}
+	return c.resolveTargetSchema(schemaName)
+}
+
+// relationCreationSchema returns the schema a new relation named by rv goes
+// into and settles its persistence there: an unqualified temporary relation
+// goes into the temporary schema, any relation created there is temporary,
+// and no other persistence may go there or temporary one elsewhere. It sets
+// rv.Relpersistence to what the relation gets.
+//
+// pg: src/backend/catalog/namespace.c — RangeVarGetCreationNamespace,
+// RangeVarAdjustRelationPersistence
+func (c *Catalog) relationCreationSchema(rv *nodes.RangeVar) (*Schema, error) {
+	var schema *Schema
+	if rv.Schemaname == "" && rv.Relpersistence == 't' {
+		schema = c.ensureTempSchema()
+	} else {
+		var err error
+		if schema, err = c.creationSchema(rv.Schemaname); err != nil {
+			return nil, err
+		}
+	}
+	temp := c.isTempSchema(schema)
+	switch rv.Relpersistence {
+	case 't':
+		if !temp {
+			return nil, &Error{Code: CodeInvalidTableDefinition,
+				Message: "cannot create temporary relation in non-temporary schema"}
+		}
+	case 'u':
+		if temp {
+			return nil, &Error{Code: CodeInvalidTableDefinition,
+				Message: "only temporary relations may be created in temporary schemas"}
+		}
+	default:
+		if temp {
+			rv.Relpersistence = 't'
+		}
+	}
+	return schema, nil
+}
+
+// isTempSchema reports whether s is the session's temporary schema.
+func (c *Catalog) isTempSchema(s *Schema) bool {
+	return s != nil && s == c.schemaByName["pg_temp"]
+}
+
+// dropUnusedTempSchema removes the temporary schema a refused statement made
+// and left empty: PostgreSQL rolls the schema's creation back with the
+// statement, so a later explicit pg_temp lookup again finds no schema.
+//
+// pg: src/backend/catalog/namespace.c — AtEOXact_Namespace
+func (c *Catalog) dropUnusedTempSchema() {
+	s := c.schemaByName["pg_temp"]
+	if s == nil || c.schemaHasObjects(s) {
+		return
+	}
+	delete(c.schemas, s.OID)
+	delete(c.schemaByName, s.Name)
+}
+
 // resolveTargetSchema determines the schema for a DDL operation.
-// If schemaName is given, it must exist. Otherwise, the first existing schema in the search path is used.
+// If schemaName is given, it must exist. Otherwise, the first existing schema
+// in the search path is used, or pg_temp when it comes first and the session
+// has no temporary schema yet.
 func (c *Catalog) resolveTargetSchema(schemaName string) (*Schema, error) {
 	if schemaName != "" {
 		s := c.schemaByName[schemaName]
@@ -586,6 +658,11 @@ func (c *Catalog) resolveTargetSchema(schemaName string) (*Schema, error) {
 		}
 		if s := c.schemaByName[name]; s != nil {
 			return s, nil
+		}
+		// pg: src/backend/catalog/namespace.c — preprocessNamespacePath
+		// (temp_missing makes pg_temp the creation namespace)
+		if name == "pg_temp" {
+			return c.ensureTempSchema(), nil
 		}
 	}
 	return nil, errUndefinedSchema("(none)")

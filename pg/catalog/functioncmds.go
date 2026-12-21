@@ -61,7 +61,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	orReplace := stmt.IsOrReplace
 
 	// Resolve schema.
-	schema, err := c.resolveTargetSchema(schemaName)
+	schema, err := c.creationSchema(schemaName)
 	if err != nil {
 		return err
 	}

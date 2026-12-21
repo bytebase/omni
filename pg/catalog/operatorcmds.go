@@ -12,7 +12,7 @@ import (
 // pg: src/backend/commands/operatorcmds.c — DefineOperator
 func (c *Catalog) DefineOperator(stmt *nodes.DefineStmt) error {
 	schemaName, oprName := qualifiedName(stmt.Defnames)
-	opSchema, schemaErr := c.resolveTargetSchema(schemaName)
+	opSchema, schemaErr := c.creationSchema(schemaName)
 	if schemaErr != nil {
 		return schemaErr
 	}

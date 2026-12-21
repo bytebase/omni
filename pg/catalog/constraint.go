@@ -556,6 +556,26 @@ func sameAttnums(a, b []int16) bool {
 	return true
 }
 
+// foreignKeyPersistenceRefusal returns why a table of persistence rel may not
+// reference one of persistence ref, or "" when it may.
+func foreignKeyPersistenceRefusal(rel, ref byte) string {
+	switch rel {
+	case 't':
+		if ref != 't' {
+			return "constraints on temporary tables may reference only temporary tables"
+		}
+	case 'u':
+		if ref == 't' {
+			return "constraints on unlogged tables may reference only permanent or unlogged tables"
+		}
+	default:
+		if ref == 't' || ref == 'u' {
+			return "constraints on permanent tables may reference only permanent tables"
+		}
+	}
+	return ""
+}
+
 func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintDef) error {
 	// A name the statement gives is the table's only constraint of it, a
 	// partition's copy of its parent's foreign key's among them. It is
@@ -584,18 +604,11 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		return err
 	}
 
-	// Persistence cross-reference: permanent tables cannot reference temporary tables.
+	// A permanent table references only permanent tables, an unlogged one
+	// no temporary table, and a temporary one only temporary tables.
 	// pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint (persistence check)
-	relPersistence := rel.Persistence
-	if relPersistence == 0 {
-		relPersistence = 'p'
-	}
-	refPersistence := refRel.Persistence
-	if refPersistence == 0 {
-		refPersistence = 'p'
-	}
-	if relPersistence != 't' && refPersistence == 't' {
-		return errInvalidFK("constraints on permanent tables may reference only permanent tables")
+	if msg := foreignKeyPersistenceRefusal(rel.Persistence, refRel.Persistence); msg != "" {
+		return &Error{Code: CodeInvalidTableDefinition, Message: msg}
 	}
 
 	// A foreign key that uses PERIOD, PostgreSQL 18's temporal one, uses it on

@@ -22,9 +22,13 @@ func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
 	// it are renamed back here.
 	c.inStatement = true
 	defer func() { c.inStatement, c.typeRenames = false, nil }()
+	hadTempSchema := c.schemaByName["pg_temp"] != nil
 	err := c.processUtility(stmt)
 	if err != nil {
 		c.undoTypeRenames()
+		if !hadTempSchema {
+			c.dropUnusedTempSchema()
+		}
 	}
 	return err
 }
@@ -111,7 +115,7 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 			return c.DefineAggregate(s)
 		case nodes.OBJECT_COLLATION:
 			schemaName, name := qualifiedName(s.Defnames)
-			schema, err := c.resolveTargetSchema(schemaName)
+			schema, err := c.creationSchema(schemaName)
 			if err != nil {
 				return err
 			}

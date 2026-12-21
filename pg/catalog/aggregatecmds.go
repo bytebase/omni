@@ -16,7 +16,7 @@ func (c *Catalog) DefineAggregate(stmt *nodes.DefineStmt) error {
 		return errInvalidParameterValue("no aggregate name specified")
 	}
 
-	schema, err := c.resolveTargetSchema(schemaName)
+	schema, err := c.creationSchema(schemaName)
 	if err != nil {
 		return err
 	}

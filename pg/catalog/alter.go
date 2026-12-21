@@ -444,6 +444,11 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		if err := c.checkAlterTableCmdRelKind(rel, relName, nodes.AlterTableType(atc.Subtype)); err != nil {
 			return err
 		}
+		// pg: src/backend/commands/tablecmds.c — ATPrepChangePersistence
+		if st := nodes.AlterTableType(atc.Subtype); (st == nodes.AT_SetLogged || st == nodes.AT_SetUnLogged) && rel.Persistence == 't' {
+			return &Error{Code: CodeInvalidTableDefinition,
+				Message: fmt.Sprintf("cannot change logged status of table %q because it is temporary", rel.Name)}
+		}
 		// A typed table's columns are its type's.
 		// pg: src/backend/commands/tablecmds.c:7773 (REL_18_7) — ATPrepAddColumn
 		if nodes.AlterTableType(atc.Subtype) == nodes.AT_AddColumn && rel.OfTypeOID != 0 {
@@ -2994,7 +2999,7 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 	var identityDefault string
 	if colDef.Identity == 'a' || colDef.Identity == 'd' {
 		if !recursing {
-			seq, seqRV, explicitName, err := c.createIdentitySequence(schema, relName, colDef.Name, rel.OwnerName, typeOID, colDef.IdentityOptions)
+			seq, seqRV, explicitName, err := c.createIdentitySequence(schema, relName, colDef.Name, rel.OwnerName, typeOID, colDef.IdentityOptions, rel.Persistence)
 			if err != nil {
 				return err
 			}
@@ -4241,7 +4246,7 @@ func (c *Catalog) atAddIdentity(schema *Schema, rel *Relation, relName, colName 
 	}
 
 	if !recursing {
-		seq, seqRV, explicitName, err := c.createIdentitySequence(schema, relName, colName, rel.OwnerName, col.TypeOID, identityOptions)
+		seq, seqRV, explicitName, err := c.createIdentitySequence(schema, relName, colName, rel.OwnerName, col.TypeOID, identityOptions, rel.Persistence)
 		if err != nil {
 			return err
 		}
@@ -4666,6 +4671,16 @@ func (c *Catalog) atExecAttachPartition(schema *Schema, parent *Relation, pc *no
 			Message: "circular inheritance not allowed",
 		}
 	}
+	// A partition is temporary exactly when its parent is.
+	// pg: src/backend/commands/tablecmds.c — ATExecAttachPartition
+	if parent.Persistence != 't' && part.Persistence == 't' {
+		return &Error{Code: CodeWrongObjectType,
+			Message: fmt.Sprintf("cannot attach a temporary relation as partition of permanent relation %q", parent.Name)}
+	}
+	if parent.Persistence == 't' && part.Persistence != 't' {
+		return &Error{Code: CodeWrongObjectType,
+			Message: fmt.Sprintf("cannot attach a permanent relation as partition of temporary relation %q", parent.Name)}
+	}
 
 	// The partition's columns must be its parent's: CreateInheritance's
 	// MergeAttributesIntoExisting runs before MergeConstraintsIntoExisting.
@@ -5048,6 +5063,20 @@ func (c *Catalog) shiftAttnumsAfterDrop(rel *Relation, attnum int16) {
 // ExecAlterObjectSchemaStmt moves an object to a different schema (SET SCHEMA).
 //
 // pg: src/backend/commands/alter.c — ExecAlterObjectSchemaStmt
+// checkSetNamespace refuses to move an object into or out of the temporary
+// or the TOAST schema.
+//
+// pg: src/backend/catalog/namespace.c — CheckSetNamespace
+func (c *Catalog) checkSetNamespace(oldSchema, newSchema *Schema) error {
+	if c.isTempSchema(oldSchema) || c.isTempSchema(newSchema) {
+		return &Error{Code: CodeFeatureNotSupported, Message: "cannot move objects into or out of temporary schemas"}
+	}
+	if oldSchema.OID == PGToastNamespace || newSchema.OID == PGToastNamespace {
+		return &Error{Code: CodeFeatureNotSupported, Message: "cannot move objects into or out of TOAST schema"}
+	}
+	return nil
+}
+
 func (c *Catalog) ExecAlterObjectSchemaStmt(stmt *nodes.AlterObjectSchemaStmt) error {
 	if nodes.ObjectType(stmt.ObjectType) == nodes.OBJECT_EXTENSION {
 		return c.alterExtensionNamespace(stmt)
@@ -5070,9 +5099,12 @@ func (c *Catalog) ExecAlterObjectSchemaStmt(stmt *nodes.AlterObjectSchemaStmt) e
 		return nil
 	}
 
-	newSchema := c.schemaByName[stmt.Newschema]
-	if newSchema == nil {
-		return errUndefinedSchema(stmt.Newschema)
+	// The target is looked up as a schema to create in, so pg_temp makes the
+	// session's temporary schema, into which nothing moves.
+	// pg: src/backend/catalog/namespace.c — LookupCreationNamespace
+	newSchema, err := c.creationSchema(stmt.Newschema)
+	if err != nil {
+		return err
 	}
 
 	switch stmt.ObjectType {
@@ -5099,7 +5131,12 @@ func (c *Catalog) ExecAlterObjectSchemaStmt(stmt *nodes.AlterObjectSchemaStmt) e
 	case nodes.OBJECT_COLLATION:
 		return c.alterCollationNamespace(stmt, newSchema)
 	default:
-		return nil // no-op for unsupported object types
+		// The catalog keeps no object of the other kinds, so it checks only
+		// the target of the move.
+		if c.isTempSchema(newSchema) {
+			return &Error{Code: CodeFeatureNotSupported, Message: "cannot move objects into or out of temporary schemas"}
+		}
+		return nil
 	}
 }
 
@@ -5358,6 +5395,9 @@ func (c *Catalog) alterRelationNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 			}
 			return err
 		}
+		if err := c.checkSetNamespace(seq.Schema, newSchema); err != nil {
+			return err
+		}
 		if seq.Schema.OID == newSchema.OID {
 			return nil
 		}
@@ -5375,6 +5415,10 @@ func (c *Catalog) alterRelationNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 		if stmt.MissingOk && missingObject(err) {
 			return nil
 		}
+		return err
+	}
+	// pg: src/backend/commands/tablecmds.c — AlterTableNamespace
+	if err := c.checkSetNamespace(oldSchema, newSchema); err != nil {
 		return err
 	}
 	if oldSchema.OID == newSchema.OID {
@@ -5468,6 +5512,9 @@ func (c *Catalog) alterFunctionNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 		if oldSchema.OID == newSchema.OID {
 			return nil
 		}
+		if err := c.checkSetNamespace(oldSchema, newSchema); err != nil {
+			return err
+		}
 		for _, other := range c.findUserProcsByName(newSchema, up.Name) {
 			if other.OID != up.OID && slices.Equal(c.procByOID[other.OID].ArgTypes, bp.ArgTypes) {
 				return errDuplicateFunction(up.Name)
@@ -5501,6 +5548,9 @@ func (c *Catalog) alterFunctionNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 	up := procs[0]
 	if oldSchema.OID == newSchema.OID {
 		return nil
+	}
+	if err := c.checkSetNamespace(oldSchema, newSchema); err != nil {
+		return err
 	}
 	bp := c.procByOID[up.OID]
 	for _, other := range c.findUserProcsByName(newSchema, up.Name) {
@@ -5551,6 +5601,10 @@ func (c *Catalog) alterTypeNamespace(stmt *nodes.AlterObjectSchemaStmt, newSchem
 	}
 	if oldSchema.OID == newSchema.OID {
 		return nil
+	}
+	// pg: src/backend/commands/typecmds.c — AlterTypeNamespaceInternal
+	if err := c.checkSetNamespace(oldSchema, newSchema); err != nil {
+		return err
 	}
 
 	// Check for name conflicts (including composite backing relation).
@@ -5670,6 +5724,9 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 	// pg: src/backend/commands/tablecmds.c — ATExecAddInherit
 	if parent.RelKind != 'r' && parent.RelKind != 'p' && parent.RelKind != 'f' {
 		return errWrongObjectType(rv.Relname, "a table")
+	}
+	if parent.Persistence == 't' && rel.Persistence != 't' {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot inherit from temporary relation %q", parent.Name)}
 	}
 	if parent.RelKind == 'p' {
 		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot inherit from partitioned table %q", rv.Relname)}

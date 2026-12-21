@@ -41,11 +41,7 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		}
 	}
 
-	if schemaName == "pg_temp" {
-		// PostgreSQL creates the session's temporary schema on first use.
-		c.ensureTempSchema()
-	}
-	schema, err := c.resolveTargetSchema(schemaName)
+	schema, err := c.creationSchema(schemaName)
 	if err != nil {
 		return err
 	}

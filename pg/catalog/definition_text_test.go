@@ -137,7 +137,6 @@ func TestViewTextMatchesPostgreSQL(t *testing.T) {
 // with a system catalog's name, a later rename.
 func TestViewScriptMatchesPostgreSQL(t *testing.T) {
 	const (
-		temp      = "the catalog keeps a temporary table in the first schema of the search path, after pg_catalog"
 		qualified = "omni qualifies a relation outside public and pg_catalog whatever the search path"
 	)
 	textCase{
@@ -152,8 +151,6 @@ func TestViewScriptMatchesPostgreSQL(t *testing.T) {
 			return c.GetViewDefinition("public", "_v")
 		},
 		differs: map[string]string{
-			"CREATE TEMP TABLE pg_class (tmp int); CREATE VIEW _v AS SELECT tmp FROM pg_class":                                                          temp,
-			"CREATE TEMP TABLE pg_class (tmp int); CREATE VIEW _v AS SELECT relname FROM pg_class":                                                      temp,
 			"CREATE TABLE public.tables (zz int); SET search_path = information_schema, public; CREATE VIEW public._v AS SELECT table_name FROM tables": qualified,
 			"SET search_path = public, information_schema; CREATE VIEW _v AS SELECT column_name FROM columns":                                           qualified,
 		},

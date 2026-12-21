@@ -688,7 +688,7 @@ func TestFKPermanentToTempError(t *testing.T) {
 		}),
 	)
 	err := c.AlterTableStmt(stmt)
-	assertErrorCode(t, err, CodeInvalidFK)
+	assertErrorCode(t, err, CodeInvalidTableDefinition)
 }
 
 func TestPrimaryKeyColumnsSetNotNull(t *testing.T) {

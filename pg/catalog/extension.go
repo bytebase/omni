@@ -942,9 +942,9 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 		}
 		return errUndefinedObject("extension", name)
 	}
-	newSchema := c.schemaByName[stmt.Newschema]
-	if newSchema == nil {
-		return errUndefinedSchema(stmt.Newschema)
+	newSchema, err := c.creationSchema(stmt.Newschema)
+	if err != nil {
+		return err
 	}
 	if !ext.Relocatable {
 		return &Error{Code: CodeFeatureNotSupported,
@@ -955,6 +955,13 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 		return nil
 	}
 	oldSchema := c.schemas[oldOID]
+	// Moving the first member checks the move.
+	// pg: src/backend/commands/alter.c — AlterObjectNamespace_internal
+	if oldSchema != nil {
+		if err := c.checkSetNamespace(oldSchema, newSchema); err != nil {
+			return err
+		}
+	}
 
 	// Only this extension's members move.
 	var members []uint32

@@ -225,7 +225,7 @@ func (c *Catalog) CreateOpFamily(stmt *nodes.CreateOpFamilyStmt) error {
 	}
 
 	schemaName, famName := qualifiedName(stmt.Opfamilyname)
-	schema, err := c.resolveTargetSchema(schemaName)
+	schema, err := c.creationSchema(schemaName)
 	if err != nil {
 		return err
 	}
@@ -264,7 +264,7 @@ func (c *Catalog) DefineOpClass(stmt *nodes.CreateOpClassStmt) error {
 	}
 
 	schemaName, className := qualifiedName(stmt.Opclassname)
-	schema, err := c.resolveTargetSchema(schemaName)
+	schema, err := c.creationSchema(schemaName)
 	if err != nil {
 		return err
 	}
