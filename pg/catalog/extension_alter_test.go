@@ -57,6 +57,8 @@ func TestAlterExtension(t *testing.T) {
 		{name: "array_add_other", setup: ext + "CREATE EXTENSION hstore; CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION fuzzystrmatch ADD TYPE e[]", sql: "ALTER EXTENSION hstore ADD TYPE e[]", want: [3]string{"55000", "55000", "55000"}},
 		{name: "array_add_after_base", setup: ext + "CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION fuzzystrmatch ADD TYPE e", sql: "ALTER EXTENSION fuzzystrmatch ADD TYPE e[]", want: [3]string{"", "", "55000"}},
 		{name: "rowtype_add_twice", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TYPE t", sql: "ALTER EXTENSION fuzzystrmatch ADD TYPE t", want: [3]string{"55000", "55000", "55000"}},
+		{name: "drop_script_array", setup: "CREATE EXTENSION hstore", sql: "ALTER EXTENSION hstore DROP TYPE hstore[]", want: [3]string{"55000", "55000", ""}},
+		{name: "drop_added_array", setup: ext + "CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION fuzzystrmatch ADD TYPE e[]", sql: "ALTER EXTENSION fuzzystrmatch DROP TYPE e[]"},
 		{name: "enum_array_drop", setup: ext + "CREATE TYPE e AS ENUM ('a'); ALTER EXTENSION fuzzystrmatch ADD TYPE e", sql: "ALTER EXTENSION fuzzystrmatch DROP TYPE e[]", want: [3]string{"55000", "55000", ""}},
 
 		// Built-in objects may be added, and then hold the extension.
@@ -236,10 +238,14 @@ func TestAlterExtensionMembershipMigration(t *testing.T) {
 		CREATE DOMAIN d AS int;
 		CREATE TYPE r AS RANGE (subtype = int4);
 		CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'SELECT 1';
-		CREATE COLLATION coll (provider = icu, locale = 'und');`
+		CREATE COLLATION coll (provider = icu, locale = 'und');
+		CREATE FOREIGN DATA WRAPPER w;
+		CREATE SERVER srv FOREIGN DATA WRAPPER w;
+		CREATE FUNCTION etf() RETURNS event_trigger LANGUAGE plpgsql AS $$BEGIN END$$;
+		CREATE EVENT TRIGGER et ON ddl_command_start EXECUTE FUNCTION etf();`
 	change := func(action string) string {
 		var b strings.Builder
-		for _, object := range []string{"TABLE t", "VIEW v", "SEQUENCE s", "TYPE e", "TYPE c", "DOMAIN d", "TYPE r", "FUNCTION f()", "COLLATION coll"} {
+		for _, object := range []string{"TABLE t", "VIEW v", "SEQUENCE s", "TYPE e", "TYPE c", "DOMAIN d", "TYPE r", "FUNCTION f()", "COLLATION coll", "FOREIGN DATA WRAPPER w", "SERVER srv", "EVENT TRIGGER et"} {
 			fmt.Fprintf(&b, "ALTER EXTENSION fuzzystrmatch %s %s;\n", action, object)
 		}
 		return b.String()

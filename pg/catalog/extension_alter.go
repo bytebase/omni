@@ -169,6 +169,11 @@ func (c *Catalog) alterExtensionContents(stmt *nodes.AlterExtensionContentsStmt)
 
 	// A member of an extension the catalog cannot name ("") may be this one.
 	owner, ok := c.memberExtension(m)
+	// Before 17, an implicit array or a row type is a member only once ADD
+	// names it, which the catalog records.
+	if m.dependentType && !recurse && !c.extensionMembershipMoved[m.oids[0]] {
+		ok = false
+	}
 	if !ok || owner != "" && owner != ext.Name {
 		return &Error{Code: CodeObjectNotInPrerequisiteState, Message: fmt.Sprintf("%s is not a member of extension %q", m.desc, ext.Name)}
 	}
@@ -204,7 +209,10 @@ func (c *Catalog) noteMembershipMoved(oid uint32) {
 // A diffKey names an object the way Diff matches it across catalogs: by
 // kind and qualified name, or by identity for a routine.
 type diffKey struct {
-	kind         byte // 'c' relation or sequence, 't' type, 'f' routine, 'a' access method, 'o' collation
+	// kind is 'c' for a relation or sequence, 't' a type, 'f' a routine,
+	// 'a' an access method, 'o' a collation, 'w' a foreign-data wrapper,
+	// 's' a server and 'e' an event trigger.
+	kind         byte
 	schema, name string
 }
 
@@ -231,6 +239,19 @@ func (c *Catalog) diffKeyOf(oid uint32) (diffKey, bool) {
 	if schema, uc := collationByOID(c, oid); uc != nil {
 		return diffKey{'o', schema, uc.Name}, true
 	}
+	if evt := c.eventTriggers[oid]; evt != nil {
+		return diffKey{kind: 'e', name: evt.Name}, true
+	}
+	for _, fdw := range c.fdws {
+		if fdw != nil && fdw.OID == oid {
+			return diffKey{kind: 'w', name: fdw.Name}, true
+		}
+	}
+	for _, srv := range c.foreignServers {
+		if srv != nil && srv.OID == oid {
+			return diffKey{kind: 's', name: srv.Name}, true
+		}
+	}
 	return diffKey{}, false
 }
 
@@ -247,6 +268,21 @@ func (c *Catalog) objectByDiffKey(key diffKey) (uint32, bool) {
 			if funcIdentity(c, up) == key.name {
 				return up.OID, true
 			}
+		}
+		return 0, false
+	case 'e':
+		if evt := c.eventTriggerByName[key.name]; evt != nil {
+			return evt.OID, true
+		}
+		return 0, false
+	case 'w':
+		if fdw := c.fdws[key.name]; fdw != nil {
+			return fdw.OID, true
+		}
+		return 0, false
+	case 's':
+		if srv := c.foreignServers[key.name]; srv != nil {
+			return srv.OID, true
 		}
 		return 0, false
 	}

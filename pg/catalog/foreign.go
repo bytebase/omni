@@ -793,10 +793,11 @@ func foreignOptionsEqual(a, b []string) bool {
 }
 
 func diffForeignDataWrappers(from, to *Catalog) []ForeignDataWrapperDiffEntry {
+	skipFrom, skipTo := diffMemberFilters(from, to)
 	fromMap := make(map[string]*ForeignDataWrapper)
 	if from != nil {
 		for name, fdw := range from.fdws {
-			if fdw != nil && !from.isExtensionMember(fdw.OID) {
+			if fdw != nil && !skipFrom(fdw.OID) {
 				fromMap[name] = fdw
 			}
 		}
@@ -804,7 +805,7 @@ func diffForeignDataWrappers(from, to *Catalog) []ForeignDataWrapperDiffEntry {
 	toMap := make(map[string]*ForeignDataWrapper)
 	if to != nil {
 		for name, fdw := range to.fdws {
-			if fdw != nil && !to.isExtensionMember(fdw.OID) {
+			if fdw != nil && !skipTo(fdw.OID) {
 				toMap[name] = fdw
 			}
 		}
@@ -862,10 +863,11 @@ func diffForeignDataWrappers(from, to *Catalog) []ForeignDataWrapperDiffEntry {
 }
 
 func diffForeignServers(from, to *Catalog) []ForeignServerDiffEntry {
+	skipFrom, skipTo := diffMemberFilters(from, to)
 	fromMap := make(map[string]*ForeignServer)
 	if from != nil {
 		for name, srv := range from.foreignServers {
-			if srv != nil && !from.isExtensionMember(srv.OID) {
+			if srv != nil && !skipFrom(srv.OID) {
 				fromMap[name] = srv
 			}
 		}
@@ -873,7 +875,7 @@ func diffForeignServers(from, to *Catalog) []ForeignServerDiffEntry {
 	toMap := make(map[string]*ForeignServer)
 	if to != nil {
 		for name, srv := range to.foreignServers {
-			if srv != nil && !to.isExtensionMember(srv.OID) {
+			if srv != nil && !skipTo(srv.OID) {
 				toMap[name] = srv
 			}
 		}

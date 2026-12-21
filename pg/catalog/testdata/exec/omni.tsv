@@ -12819,8 +12819,8 @@ seq.create_sequence/long:sq_new	12-18	ok	ok
 sext.set_schema	12-18	ok	ok
 sext.set_schema.array_member	12-16	42809	ok
 sext.set_schema.array_member	17-18	ok	ok
-sext.set_schema.collation_exists	12-18	42710	42710
-sext.set_schema.collation_exists_encoding	12-18	42710	42710
+sext.set_schema.collation_exists	12-18	42710	ok
+sext.set_schema.collation_exists_encoding	12-18	42710	ok
 sext.set_schema.control_path_elsewhere	18	0A000	ok
 sext.set_schema.control_path_relative	18	42602	ok
 sext.set_schema.conversion_exists	12-18	42710	ok
