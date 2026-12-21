@@ -301,6 +301,10 @@ func (c *CaseExprQ) exprCollation() uint32 { return c.Collation }
 type CaseWhenQ struct {
 	Condition AnalyzedExpr
 	Result    AnalyzedExpr
+
+	// eqOp is the = a simple CASE compares its operand with Condition by,
+	// as transformCaseExpr resolves it; 0 when it was not resolved.
+	eqOp uint32
 }
 
 // CoalesceExprQ represents an analyzed COALESCE expression.

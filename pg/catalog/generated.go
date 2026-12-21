@@ -298,6 +298,18 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 			if m.mayFold(v.Arg) {
 				return m.simpleCaseMutable(v)
 			}
+			// Each comparison stays, its = called on the operand unless
+			// a strict one is given a NULL, and not inlined: the
+			// operand it reads stands for the CASE's.
+			for _, w := range v.When {
+				if w == nil {
+					continue
+				}
+				fn := c.operatorFunction(w.eqOp)
+				if c.isProcMutable(fn) && !(m.strictCall(fn) && m.foldsToNull(w.Condition)) {
+					return true
+				}
+			}
 			break
 		}
 		// A WHEN written as FALSE or NULL is dropped with its result, and
@@ -978,19 +990,32 @@ func (m *mutability) callDefaultsEndless(call *FuncCallExpr) bool {
 }
 
 // simpleCaseMutable is mutable1 of a simple CASE whose operand may fold to
-// a constant, which the planner compares with each WHEN value in turn: an
-// arm is dropped when the operand or its value folds to NULL, and ends the
-// CASE when its value is the operand's constant written the same way. An
-// arm whose comparison may fold either way is taken as dropped with what
-// follows, as a searched CASE's is.
+// a constant, which the planner compares with each WHEN value in turn. By a
+// built-in immutable =, an arm is dropped when the operand or its value
+// folds to NULL, and ends the CASE when its value is the operand's constant
+// written the same way; an arm whose comparison may fold either way is taken
+// as dropped with what follows, as a searched CASE's is. Any other = is
+// called on the operand's constant, and its answer is not known here: the
+// comparison is checked as the planner leaves it, and its arm and what
+// follows are taken as reached unless a strict = is given a NULL.
 //
 // pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator (T_CaseExpr)
 func (m *mutability) simpleCaseMutable(v *CaseExprQ) bool {
-	if m.foldsToNull(v.Arg) {
-		return m.mutable1(v.Default)
-	}
 	for _, w := range v.When {
-		if w == nil || m.foldsToNull(w.Condition) {
+		if w == nil {
+			continue
+		}
+		if !m.builtinImmutable(w.eqOp) {
+			cmp := &OpExpr{OpOID: w.eqOp, ResultType: BOOLOID, Left: v.Arg, Right: w.Condition}
+			if m.foldsToNull(cmp) {
+				continue
+			}
+			if m.mutable1(cmp) || m.mutable1(w.Result) {
+				return true
+			}
+			continue
+		}
+		if m.foldsToNull(v.Arg) || m.foldsToNull(w.Condition) {
 			continue
 		}
 		if equal, known := constsEqual(v.Arg, w.Condition); known {

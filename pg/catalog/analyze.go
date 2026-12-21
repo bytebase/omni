@@ -4042,13 +4042,18 @@ func (ac *analyzeCtx) transformCaseExpr(ce *nodes.CaseExpr) (AnalyzedExpr, error
 			if err != nil {
 				return nil, err
 			}
-			if caseArg != nil && ac.strict() {
+			var eqOp uint32
+			if caseArg != nil {
 				arg := caseArg
 				if arg.exprType() == UNKNOWNOID {
 					arg = &ConstExpr{TypeOID: TEXTOID, TypeMod: -1}
 				}
-				if _, err := ac.makeOp(opRef{name: "="}, arg, cond); err != nil {
+				eq, err := ac.makeOp(opRef{name: "="}, arg, cond)
+				if err != nil && ac.strict() {
 					return nil, err
+				}
+				if op, ok := eq.(*OpExpr); ok {
+					eqOp = op.OpOID
 				}
 			}
 			if caseArg == nil {
@@ -4060,7 +4065,7 @@ func (ac *analyzeCtx) transformCaseExpr(ce *nodes.CaseExpr) (AnalyzedExpr, error
 			if err != nil {
 				return nil, err
 			}
-			whens = append(whens, &CaseWhenQ{Condition: cond, Result: result})
+			whens = append(whens, &CaseWhenQ{Condition: cond, Result: result, eqOp: eqOp})
 			resultExprs = append(resultExprs, result)
 		}
 	}
