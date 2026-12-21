@@ -124,3 +124,40 @@ func TestMergeSomeCases(t *testing.T) {
 		t.Errorf("the old setup keeps 18 after a recording of every case")
 	}
 }
+
+// TestCheckSelection: a recording of some cases is refused for each case it
+// was not asked for that its release now runs or no longer runs, as when a
+// new case displaces another case's mutation, and not for one it runs as
+// before or one another release runs.
+func TestCheckSelection(t *testing.T) {
+	old := newAnswers()
+	for id, releases := range map[string][]int{
+		"f.asked":           {18},
+		"f.kept":            {18},
+		"f.kept/mutation:x": {18},
+		"f.other_release":   {12},
+	} {
+		old.Text[id] = map[int]string{}
+		for _, r := range releases {
+			old.Text[id][r] = "answer"
+		}
+	}
+	rec := &Recording{
+		Release: 18,
+		Match:   regexp.MustCompile(`^f\.asked$`),
+		Cases:   []Generated{{ID: "f.asked"}},
+		Unasked: []string{"f.kept", "f.new/mutation:y"},
+	}
+	got := CheckSelection(old, rec)
+	want := []string{
+		"PostgreSQL 18 no longer runs f.kept/mutation:x, which the recording was not asked for: ask for it too",
+		"PostgreSQL 18 now runs f.new/mutation:y, which the recording was not asked for: ask for it too",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	rec.Match, rec.Unasked = nil, nil
+	if got := CheckSelection(old, rec); got != nil {
+		t.Errorf("a recording of every case: got %q", got)
+	}
+}

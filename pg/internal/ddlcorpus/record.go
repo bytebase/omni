@@ -62,8 +62,10 @@ type Recording struct {
 	Elapsed  time.Duration // the slower server's recording
 	CaseTime time.Duration // summed over cases
 	// Match is the cases the recording was asked for, nil for every case:
-	// Merge keeps the answers of the others.
-	Match *regexp.Regexp
+	// Merge keeps the answers of the others, and Unasked lists the ids of
+	// those the release runs (CheckSelection).
+	Match   *regexp.Regexp
+	Unasked []string
 }
 
 // Record records a release twice, on two fresh servers at once: the second
@@ -187,7 +189,14 @@ func recordOn(ctx context.Context, srv *testcontainer.Fresh, c *Corpus, release 
 		// A release may run none of the cases asked for, as when a case's
 		// releases were narrowed: Merge then drops their answers there.
 		rec.Match = opts.Match
-		rec.Cases = slices.DeleteFunc(rec.Cases, func(g Generated) bool { return !opts.Match.MatchString(g.ID) })
+		rec.Unasked = []string{}
+		rec.Cases = slices.DeleteFunc(rec.Cases, func(g Generated) bool {
+			if opts.Match.MatchString(g.ID) {
+				return false
+			}
+			rec.Unasked = append(rec.Unasked, g.ID)
+			return true
+		})
 	}
 	sharedBefore, err := sharedState(ctx, admin)
 	if err != nil {

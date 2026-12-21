@@ -276,6 +276,35 @@ func VerifyRecording(dir string, old *Answers, rec *Recording) []string {
 	return append(problems, CheckReleaseFiles(dir, rec)...)
 }
 
+// CheckSelection reports, of a recording of some cases, each case it was
+// not asked for whose presence on its release the answer files do not
+// hold: one the release now runs, or one it no longer does. Generating the
+// cases asked for can change which others run, as when a new case runs
+// what another case's mutation ran and Generate drops the mutation, and
+// an answer of such a case would be missing or stale, so the recording is
+// refused until it is asked for them too.
+func CheckSelection(old *Answers, rec *Recording) []string {
+	if rec.Match == nil {
+		return nil
+	}
+	r := rec.Release
+	unasked := map[string]bool{}
+	var problems []string
+	for _, id := range rec.Unasked {
+		unasked[id] = true
+		if _, ok := old.Text[id][r]; !ok {
+			problems = append(problems, fmt.Sprintf("PostgreSQL %d now runs %s, which the recording was not asked for: ask for it too", r, id))
+		}
+	}
+	for id, byRelease := range old.Text {
+		if _, ok := byRelease[r]; ok && !unasked[id] && !rec.Match.MatchString(id) {
+			problems = append(problems, fmt.Sprintf("PostgreSQL %d no longer runs %s, which the recording was not asked for: ask for it too", r, id))
+		}
+	}
+	sort.Strings(problems)
+	return problems
+}
+
 // entries splits a rendering into its rows: a header line and the indented
 // lines under it.
 func entries(text string) []string {

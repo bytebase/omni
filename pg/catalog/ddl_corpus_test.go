@@ -165,8 +165,11 @@ func TestDDLCorpus(t *testing.T) {
 			t.Error(p)
 		}
 		problems := ddlcorpus.CheckFixture(c, ddlCorpus, old, rec)
-		if match != nil && !verify {
-			problems = append(problems, ddlcorpus.CheckReleaseFiles(ddlCorpus, rec)...)
+		if match != nil {
+			problems = append(problems, ddlcorpus.CheckSelection(old, rec)...)
+			if !verify {
+				problems = append(problems, ddlcorpus.CheckReleaseFiles(ddlCorpus, rec)...)
+			}
 		}
 		for _, p := range problems {
 			t.Error(p)
