@@ -5,8 +5,9 @@ import "sort"
 // diffComposites compares composite types (RelKind='c') between two catalogs
 // and returns diff entries.
 func diffComposites(from, to *Catalog) []CompositeTypeDiffEntry {
-	fromMap := buildCompositeMap(from)
-	toMap := buildCompositeMap(to)
+	skipFrom, skipTo := diffMemberFilters(from, to)
+	fromMap := buildCompositeMap(from, skipFrom)
+	toMap := buildCompositeMap(to, skipTo)
 
 	var entries []CompositeTypeDiffEntry
 
@@ -63,12 +64,12 @@ func diffComposites(from, to *Catalog) []CompositeTypeDiffEntry {
 }
 
 // buildCompositeMap builds a map of (schema, name) -> *Relation for composite
-// types (RelKind='c').
-func buildCompositeMap(c *Catalog) map[relKey]*Relation {
+// types (RelKind='c'), leaving out those skip names.
+func buildCompositeMap(c *Catalog, skip func(uint32) bool) map[relKey]*Relation {
 	m := make(map[relKey]*Relation)
 	for _, s := range c.UserSchemas() {
 		for _, rel := range s.Relations {
-			if rel.RelKind != 'c' || c.isExtensionMember(rel.OID) {
+			if rel.RelKind != 'c' || skip(rel.OID) {
 				continue
 			}
 			m[relKey{schema: s.Name, name: rel.Name}] = rel

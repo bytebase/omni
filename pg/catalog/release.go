@@ -141,6 +141,18 @@ type release struct {
 	// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition
 	partitionGenerationExpressions bool
 
+	// dependentTypesExtensionMembers (17): an implicit array type, a
+	// multirange and a relation's row type are members of an extension of
+	// their own, and ALTER EXTENSION ADD and DROP take a type's array and
+	// multirange, and a relation's row type and its array, along with it.
+	// Before, an implicit array and a relation's row type belong to no
+	// extension but through their type or relation (a multirange is a
+	// member from 14), and ADD and DROP change the object named alone.
+	//
+	// pg: src/backend/catalog/pg_type.c — GenerateTypeDependencies
+	// pg: src/backend/commands/extension.c — ExecAlterExtensionContentsRecurse
+	dependentTypesExtensionMembers bool
+
 	// returningOldNew (18): OLD and NEW in a RETURNING list, or the aliases
 	// RETURNING WITH (...) gives them, name the target's row before and after
 	// the change.
@@ -154,6 +166,28 @@ type release struct {
 	//
 	// pg: src/backend/catalog/pg_type.c — makeArrayTypeName
 	arrayNameSuffixes bool
+
+	// partitionedBeforeRowTriggers (13): a partitioned table may have a
+	// BEFORE ... FOR EACH ROW trigger. Before, it is refused (42809).
+	//
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (12: CreateTrigger)
+	partitionedBeforeRowTriggers bool
+
+	// wholeRowTriggerWhenCloned (13): a partitioned table's row trigger
+	// whose WHEN condition reads OLD or NEW as a whole row is created on its
+	// partitions. Before, map_partition_varattnos finds the whole-row
+	// reference and creating the trigger on a partition, by CREATE TRIGGER,
+	// CREATE TABLE ... PARTITION OF or ATTACH PARTITION, fails (XX000).
+	//
+	// pg: src/backend/commands/trigger.c — CreateTrigger (12)
+	// pg: src/backend/commands/tablecmds.c — CloneRowTriggersToPartition (12)
+	wholeRowTriggerWhenCloned bool
+
+	// foreignTableTruncateTriggers (16): a foreign table may have a TRUNCATE
+	// trigger. Before, it is refused (42809).
+	//
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn
+	foreignTableTruncateTriggers bool
 
 	// unloggedSequences (15): a sequence may be unlogged. A serial or
 	// identity column's sequence takes its table's persistence, or the one
@@ -431,6 +465,7 @@ func newRelease(v Version) release {
 		publishGeneratedColumns:          v >= PG18,
 		publicationSetChecksColumnLists:  v >= PG18,
 		publishPartitionedTables:         v >= PG13,
+		dependentTypesExtensionMembers:   v >= PG17,
 		addColumnTransformedAtRun:        v >= PG13,
 		polymorphicFamilies:              v >= PG13,
 		internalCallsRefused:             v >= PG14,
@@ -440,6 +475,9 @@ func newRelease(v Version) release {
 		arrayNameSuffixes:                v >= PG16,
 		matviewCreatedRestricted:         v < PG17,
 		unloggedSequences:                v >= PG15,
+		partitionedBeforeRowTriggers:     v >= PG13,
+		wholeRowTriggerWhenCloned:        v >= PG13,
+		foreignTableTruncateTriggers:     v >= PG16,
 		partitionBoundCollationChecked:   v < PG14,
 		partitionCmdTransformedFirst:     v < PG13,
 		attachRefusesIdentity:            v >= PG17,

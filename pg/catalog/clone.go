@@ -417,6 +417,7 @@ func (c *Catalog) Clone() *Catalog {
 	for k, v := range c.extensionMembers {
 		clone.extensionMembers[k] = v
 	}
+	clone.extensionMembershipMoved = maps.Clone(c.extensionMembershipMoved)
 	clone.extensionComments = make(map[commentKey]string, len(c.extensionComments))
 	for k, v := range c.extensionComments {
 		clone.extensionComments[k] = v
