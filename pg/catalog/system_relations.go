@@ -2,6 +2,7 @@ package catalog
 
 import (
 	_ "embed"
+	"fmt"
 	"strings"
 	"sync"
 
@@ -95,6 +96,37 @@ func (c *Catalog) relationSchema(schema, name string) string {
 		}
 	}
 	return ""
+}
+
+// protectedSystemCatalog reports whether schema and name, as a statement
+// writes them, name a system catalog the session may not change: a table of
+// pg_catalog, which the search path holds ahead of its own schemas unless it
+// places pg_catalog, while allow_system_table_mods is off. A statement that
+// changes one, or hangs an object on one, is refused then.
+//
+// pg: src/backend/catalog/catalog.c — IsSystemClass
+func (c *Catalog) protectedSystemCatalog(schema, name string) bool {
+	if c.allowSystemTableMods() {
+		return false
+	}
+	schema = c.relationSchema(schema, name)
+	rel := c.systemRelations().byName[[2]string{schema, name}]
+	return schema == "pg_catalog" && rel != nil && rel.RelKind == 'r'
+}
+
+// allowSystemTableMods reports the session's allow_system_table_mods, which
+// a superuser may turn on from PostgreSQL 13.
+func (c *Catalog) allowSystemTableMods() bool {
+	switch strings.Trim(strings.ToLower(c.sessionSettings["allow_system_table_mods"]), "'\" ") {
+	case "on", "true", "1", "yes", "t", "y":
+		return true
+	}
+	return false
+}
+
+// errSystemCatalog refuses a statement that changes system catalog name.
+func errSystemCatalog(name string) error {
+	return &Error{Code: CodeInsufficientPrivilege, Message: fmt.Sprintf("permission denied: %q is a system catalog", name)}
 }
 
 // readRelation finds a relation a query names: a table or the like, a

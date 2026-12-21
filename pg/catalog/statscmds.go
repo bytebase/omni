@@ -32,6 +32,13 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 	if !ok {
 		return &Error{Code: CodeFeatureNotSupported, Message: "CREATE STATISTICS only supports relation names in the FROM clause"}
 	}
+	// PostgreSQL analyzes the statistics' expressions on the catalog first,
+	// so an expression it refuses there is refused with its own code; the
+	// catalog keeps no columns of a system catalog to analyze them on.
+	// pg: src/backend/commands/statscmds.c — CreateStatistics
+	if c.protectedSystemCatalog(rv.Schemaname, rv.Relname) {
+		return errSystemCatalog(rv.Relname)
+	}
 	_, rel, err := c.findRelation(rv.Schemaname, rv.Relname)
 	if err != nil {
 		return err

@@ -348,6 +348,10 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		schemaName = stmt.Relation.Schemaname
 		relName = stmt.Relation.Relname
 	}
+	// pg: src/backend/commands/tablecmds.c — RangeVarCallbackForAlterRelation
+	if c.protectedSystemCatalog(schemaName, relName) {
+		return errSystemCatalog(relName)
+	}
 
 	if nodes.ObjectType(stmt.ObjType) == nodes.OBJECT_INDEX {
 		return c.AlterIndexStmt(stmt)
@@ -1568,7 +1572,8 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 					return err
 				}
 			}
-			if con.Pktable != nil {
+			// A system catalog is found too, and refused after these checks.
+			if con.Pktable != nil && !c.protectedSystemCatalog(con.Pktable.Schemaname, con.Pktable.Relname) {
 				if _, _, err := c.findRelation(con.Pktable.Schemaname, con.Pktable.Relname); err != nil {
 					return err
 				}
@@ -2104,6 +2109,21 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 //
 // pg: src/backend/commands/alter.c — ExecRenameStmt
 func (c *Catalog) ExecRenameStmt(stmt *nodes.RenameStmt) error {
+	// A relation's own rename, and the rename of a column, constraint,
+	// trigger, rule or policy of one, refuse a system catalog.
+	//
+	// pg: src/backend/commands/tablecmds.c — RangeVarCallbackForAlterRelation, renameatt_check
+	// pg: src/backend/commands/trigger.c — RangeVarCallbackForRenameTrigger
+	// pg: src/backend/rewrite/rewriteDefine.c — RangeVarCallbackForRenameRule
+	// pg: src/backend/commands/policy.c — RangeVarCallbackForPolicy
+	switch stmt.RenameType {
+	case nodes.OBJECT_TABLE, nodes.OBJECT_VIEW, nodes.OBJECT_MATVIEW, nodes.OBJECT_FOREIGN_TABLE,
+		nodes.OBJECT_INDEX, nodes.OBJECT_SEQUENCE, nodes.OBJECT_COLUMN, nodes.OBJECT_TABCONSTRAINT,
+		nodes.OBJECT_TRIGGER, nodes.OBJECT_RULE, nodes.OBJECT_POLICY:
+		if stmt.Relation != nil && c.protectedSystemCatalog(stmt.Relation.Schemaname, stmt.Relation.Relname) {
+			return errSystemCatalog(stmt.Relation.Relname)
+		}
+	}
 	// Non-relation object types are handled first (don't need Relation lookup).
 	switch stmt.RenameType {
 	case nodes.OBJECT_SCHEMA:
@@ -5043,6 +5063,13 @@ func (c *Catalog) ExecAlterObjectSchemaStmt(stmt *nodes.AlterObjectSchemaStmt) e
 	if nodes.ObjectType(stmt.ObjectType) == nodes.OBJECT_EXTENSION {
 		return c.alterExtensionNamespace(stmt)
 	}
+	// pg: src/backend/commands/tablecmds.c — AlterTableNamespace, RangeVarCallbackForAlterRelation
+	switch stmt.ObjectType {
+	case nodes.OBJECT_TABLE, nodes.OBJECT_VIEW, nodes.OBJECT_MATVIEW, nodes.OBJECT_SEQUENCE, nodes.OBJECT_FOREIGN_TABLE:
+		if stmt.Relation != nil && c.protectedSystemCatalog(stmt.Relation.Schemaname, stmt.Relation.Relname) {
+			return errSystemCatalog(stmt.Relation.Relname)
+		}
+	}
 	// PostgreSQL resolves the object and checks its kind before it reads the
 	// target schema, and IF EXISTS skips a missing object before either. So
 	// ALTER SEQUENCE on a table is 42809, not "schema does not exist".
@@ -5634,6 +5661,10 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 	}
 	if rel.RelKind == 'p' {
 		return &Error{Code: CodeWrongObjectType, Message: "cannot change inheritance of partitioned table"}
+	}
+	// pg: src/backend/commands/tablecmds.c — ATExecAddInherit, ATSimplePermissions
+	if c.protectedSystemCatalog(rv.Schemaname, rv.Relname) {
+		return errSystemCatalog(rv.Relname)
 	}
 	_, parent, err := c.findRelation(rv.Schemaname, rv.Relname)
 	if err != nil {

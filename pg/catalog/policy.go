@@ -41,6 +41,10 @@ func (c *Catalog) CreatePolicy(stmt *nodes.CreatePolicyStmt) error {
 		}
 	}
 
+	// pg: src/backend/commands/policy.c — RangeVarCallbackForPolicy
+	if c.protectedSystemCatalog(stmt.Table.Schemaname, stmt.Table.Relname) {
+		return errSystemCatalog(stmt.Table.Relname)
+	}
 	_, rel, err := c.findRelation(stmt.Table.Schemaname, stmt.Table.Relname)
 	if err != nil {
 		return err
@@ -150,6 +154,10 @@ func (c *Catalog) AlterPolicy(stmt *nodes.AlterPolicyStmt) error {
 		}
 	}
 
+	// pg: src/backend/commands/policy.c — RangeVarCallbackForPolicy
+	if c.protectedSystemCatalog(stmt.Table.Schemaname, stmt.Table.Relname) {
+		return errSystemCatalog(stmt.Table.Relname)
+	}
 	_, rel, err := c.findRelation(stmt.Table.Schemaname, stmt.Table.Relname)
 	if err != nil {
 		return err

@@ -567,7 +567,12 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		return err
 	}
 
-	// Find referenced table.
+	// Find referenced table. A system catalog is a table, which no foreign
+	// key may reference.
+	// pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint
+	if c.protectedSystemCatalog(def.RefSchema, def.RefTable) {
+		return errSystemCatalog(def.RefTable)
+	}
 	_, refRel, err := c.findRelation(def.RefSchema, def.RefTable)
 	if err != nil {
 		return err

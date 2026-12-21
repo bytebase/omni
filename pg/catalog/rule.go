@@ -29,6 +29,13 @@ func (c *Catalog) CreateRuleStmt(s *nodes.RuleStmt) error {
 	if s.Relation == nil {
 		return nil
 	}
+	// PostgreSQL analyzes the rule's actions on the catalog first, so an
+	// action it refuses there is refused with its own code; the catalog
+	// keeps no columns of a system catalog to analyze them on.
+	// pg: src/backend/rewrite/rewriteDefine.c — DefineQueryRewrite
+	if c.protectedSystemCatalog(s.Relation.Schemaname, s.Relation.Relname) {
+		return errSystemCatalog(s.Relation.Relname)
+	}
 	_, rel, err := c.findRelation(s.Relation.Schemaname, s.Relation.Relname)
 	if err != nil {
 		return err

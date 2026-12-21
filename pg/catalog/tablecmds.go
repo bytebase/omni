@@ -1475,6 +1475,10 @@ func (c *Catalog) RemoveRelations(stmt *nodes.DropStmt) error {
 		// Objects are represented as a List of String nodes (schema-qualified name).
 		schemaName, relName := extractDropObjectName(obj)
 
+		// pg: src/backend/commands/tablecmds.c — RangeVarCallbackForDropRelation
+		if removeType == nodes.OBJECT_TABLE && c.protectedSystemCatalog(schemaName, relName) {
+			return errSystemCatalog(relName)
+		}
 		schema, rel, err := c.findRelation(schemaName, relName)
 		if err != nil {
 			if stmt.Missing_ok && missingObject(err) {
