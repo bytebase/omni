@@ -185,9 +185,8 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	// DefineIndex runs CheckPredicate before index_reloptions.
 	// pg: src/backend/commands/indexcmds.c:895 (REL_17_12) — DefineIndex
 	if analyzedWhere != nil && !c.installingSnapshot {
-		if err := c.checkIndexExprImmutable(analyzedWhere); err != nil {
-			return &Error{Code: CodeInvalidObjectDefinition,
-				Message: "functions in index predicate must be marked IMMUTABLE"}
+		if err := c.checkIndexPredicateImmutable(analyzedWhere); err != nil {
+			return err
 		}
 	}
 	// pg: src/backend/commands/indexcmds.c:903 (REL_17_12) — DefineIndex
@@ -918,15 +917,45 @@ func (c *Catalog) chooseRelationName(schema *Schema, name1, name2, label string)
 	}
 }
 
-// checkIndexExprImmutable refuses an index expression or predicate that
-// calls a mutable function once the planner has simplified it.
+// checkIndexExprImmutable refuses an index expression that calls a mutable
+// function once the planner has simplified it.
 //
 // pg: src/backend/commands/indexcmds.c — CheckMutability
 func (c *Catalog) checkIndexExprImmutable(expr AnalyzedExpr) error {
-	if c.plannedMutable(expr) {
+	mutable, err := c.indexExprMutable(expr)
+	if err != nil {
+		return err
+	}
+	if mutable {
 		return errInvalidObjectDefinition("functions in index expression must be marked IMMUTABLE")
 	}
 	return nil
+}
+
+// checkIndexPredicateImmutable refuses an index predicate that calls a
+// mutable function once the planner has simplified it.
+//
+// pg: src/backend/commands/indexcmds.c — CheckPredicate
+func (c *Catalog) checkIndexPredicateImmutable(expr AnalyzedExpr) error {
+	mutable, err := c.indexExprMutable(expr)
+	if err != nil {
+		return err
+	}
+	if mutable {
+		return errInvalidObjectDefinition("functions in index predicate must be marked IMMUTABLE")
+	}
+	return nil
+}
+
+// indexExprMutable is plannedMutable as CREATE INDEX asks it, on the search
+// path it sets from 17; err is the failure of a SQL function's body there.
+//
+// pg: src/backend/commands/indexcmds.c — DefineIndex (RestrictSearchPath)
+func (c *Catalog) indexExprMutable(expr AnalyzedExpr) (bool, error) {
+	m := newMutability(c)
+	m.restricted = c.release.restrictedIndexSearchPath
+	mutable := m.mutable1(expr)
+	return mutable, m.err
 }
 
 func (c *Catalog) isProcMutable(procOID uint32) bool {

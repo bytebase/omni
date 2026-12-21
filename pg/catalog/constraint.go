@@ -1101,9 +1101,8 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 
 	// pg: src/backend/commands/indexcmds.c:895 (REL_17_12) — DefineIndex
 	if analyzedWhere != nil && !c.installingSnapshot {
-		if err := c.checkIndexExprImmutable(analyzedWhere); err != nil {
-			return &Error{Code: CodeInvalidObjectDefinition,
-				Message: "functions in index predicate must be marked IMMUTABLE"}
+		if err := c.checkIndexPredicateImmutable(analyzedWhere); err != nil {
+			return err
 		}
 	}
 	// pg: src/backend/commands/indexcmds.c:903 (REL_17_12) — DefineIndex
@@ -1128,9 +1127,10 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	// pg: src/backend/commands/indexcmds.c — ComputeIndexAttrs
 	// (CheckMutability)
 	for _, expr := range analyzedExprs {
-		if !c.installingSnapshot && c.checkIndexExprImmutable(expr) != nil {
-			return &Error{Code: CodeInvalidObjectDefinition,
-				Message: "functions in index expression must be marked IMMUTABLE"}
+		if !c.installingSnapshot {
+			if err := c.checkIndexExprImmutable(expr); err != nil {
+				return err
+			}
 		}
 	}
 

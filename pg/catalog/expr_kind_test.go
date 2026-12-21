@@ -171,3 +171,58 @@ CREATE FUNCTION poly(anyelement) RETURNS anyelement LANGUAGE sql VOLATILE AS 'SE
 		}
 	}
 }
+
+// TestIndexExprPlanning holds what CREATE INDEX's mutability check reads
+// of a NULLIF and of nested SQL functions, and the search path it analyzes
+// an inlined body on, to PostgreSQL 12.22's through 18.7's answers: 14
+// folds a NULLIF, and 17 analyzes a body on pg_catalog, pg_temp, where a
+// function of public named unqualified is not found. A partition key and
+// a generation expression keep the session's path.
+func TestIndexExprPlanning(t *testing.T) {
+	const setup = `CREATE TABLE t (a int, x float8);
+CREATE SCHEMA s;
+CREATE FUNCTION s.ieq(int, int) RETURNS bool LANGUAGE sql VOLATILE AS 'SELECT false';
+CREATE OPERATOR s.= (leftarg = int, rightarg = int, function = s.ieq);
+CREATE FUNCTION f(float8) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT CASE WHEN false THEN $1 + $1 ELSE 1::float8 END';
+CREATE FUNCTION g(float8) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT f($1)';
+CREATE FUNCTION gi(float8) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT f($1)';
+CREATE FUNCTION gq(float8) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT public.f($1)';
+CREATE FUNCTION gs(float8) RETURNS float8 LANGUAGE sql IMMUTABLE SET search_path = public AS 'SELECT f($1)';`
+	const (
+		refused  = CodeInvalidObjectDefinition
+		notFound = CodeUndefinedFunction
+	)
+	tests := []struct {
+		name, sql string
+		codes     map[Version]string // by release; a release not named accepts
+	}{
+		{"NULLIF under an equality of another schema", "SET search_path = s, pg_catalog, public; CREATE INDEX ON public.t ((random() + NULLIF(1, 1)))",
+			map[Version]string{PG12: refused, PG13: refused, PG14: refused, PG16: refused, PG17: refused, PG18: refused}},
+		{"NULLIF of a constant and itself", "CREATE INDEX ON t ((random() + NULLIF(1, 1)))", map[Version]string{PG12: refused, PG13: refused}},
+		{"NULLIF of NULL", "CREATE INDEX ON t ((random() + NULLIF(NULL::int, 1)))", map[Version]string{PG12: refused, PG13: refused}},
+		{"volatile argument a nested body reads twice", "CREATE INDEX ON t ((gq(random())))",
+			map[Version]string{PG12: refused, PG13: refused, PG14: refused, PG16: refused, PG17: refused, PG18: refused}},
+		{"column a nested body reads twice", "CREATE INDEX ON t ((gq(x)))", nil},
+		{"body naming a function unqualified", "CREATE INDEX ON t ((g(x)))", map[Version]string{PG17: notFound, PG18: notFound}},
+		{"immutable body naming a function unqualified", "CREATE INDEX ON t ((gi(x)))", map[Version]string{PG17: notFound, PG18: notFound}},
+		{"predicate naming a function unqualified", "CREATE INDEX ON t (a) WHERE gi(x) > 0", map[Version]string{PG17: notFound, PG18: notFound}},
+		{"exclusion naming a function unqualified", "ALTER TABLE t ADD EXCLUDE USING btree ((gi(x)) WITH =)", map[Version]string{PG17: notFound, PG18: notFound}},
+		{"function setting its search path", "CREATE INDEX ON t ((gs(x)))", nil},
+		{"partition key naming a function unqualified", "CREATE TABLE k (x float8) PARTITION BY RANGE ((gi(x)))", nil},
+		{"generation expression naming a function unqualified", "CREATE TABLE g1 (x float8, y float8 GENERATED ALWAYS AS (gi(x)) STORED)", nil},
+	}
+	for _, tt := range tests {
+		for _, v := range []Version{PG12, PG13, PG14, PG16, PG17, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, tt.sql)
+				if want := tt.codes[v]; want != "" {
+					assertCode(t, err, want)
+				} else if err != nil {
+					t.Fatal(err)
+				}
+			})
+		}
+	}
+}

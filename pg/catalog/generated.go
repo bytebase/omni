@@ -152,6 +152,21 @@ type mutability struct {
 	fn    uint32
 	args  []AnalyzedExpr
 	outer *mutability
+	// restricted analyzes an inlined body on the search path CREATE INDEX
+	// sets; err is the first failure of that analysis, which the outermost
+	// mutability keeps.
+	restricted bool
+	err        error
+}
+
+// fail keeps err as the failure of the whole check, unless one came first.
+func (m *mutability) fail(err error) {
+	for m.outer != nil {
+		m = m.outer
+	}
+	if m.err == nil {
+		m.err = err
+	}
 }
 
 func newMutability(c *Catalog) *mutability {
@@ -369,7 +384,11 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mu
 			return false, false
 		}
 	}
-	body := c.inlinableBody(up, params, retType)
+	body, err := c.inlinableBody(up, params, retType, m.restricted)
+	if err != nil {
+		m.fail(err)
+		return false, true
+	}
 	if body == nil {
 		return false, false
 	}
@@ -403,12 +422,12 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mu
 			// A parameter the call leaves to its default is read as that
 			// default, which the catalog does not analyze here.
 			return false, false
-		case uses[i] > 1 && (c.callCost(arg) > 10 || c.callsMutable(arg, 'v')):
+		case uses[i] > 1 && (m.argCost(arg) > 10 || m.argCallsVolatile(arg)):
 			return false, false
 		}
 	}
 	inner := newMutability(c)
-	inner.fn, inner.args, inner.outer = fn, params, m
+	inner.fn, inner.args, inner.outer, inner.restricted = fn, params, m, m.restricted
 	return inner.mutable1(body), true
 }
 
@@ -461,7 +480,7 @@ var builtinTextCasts = map[uint32]int{2003: 1, 2004: 0, 1285: 0, 1290: 0}
 //
 // pg: src/backend/optimizer/util/clauses.c — inline_function
 // pg: src/backend/executor/functions.c — check_sql_fn_retval
-func (c *Catalog) inlinableBody(up *UserProc, params []AnalyzedExpr, retType uint32) AnalyzedExpr {
+func (c *Catalog) inlinableBody(up *UserProc, params []AnalyzedExpr, retType uint32, restricted bool) (AnalyzedExpr, error) {
 	fn := sqlFnInputs(up)
 	polymorphic := false
 	for i, t := range fn.types {
@@ -474,20 +493,28 @@ func (c *Catalog) inlinableBody(up *UserProc, params []AnalyzedExpr, retType uin
 	var q *Query
 	if up.sqlBody != nil {
 		if len(up.sqlBody.stmts) != 1 || polymorphic {
-			return nil
+			return nil, nil
 		}
 		q = up.sqlBody.stmts[0].query
 	} else {
 		list, err := c.parseSQL(up.Body)
 		if err != nil || list == nil || len(list.Items) != 1 {
-			return nil
+			return nil, nil
 		}
 		sel, ok := unwrapRawStmt(list.Items[0]).(*nodes.SelectStmt)
 		if !ok || sel.IntoClause != nil {
-			return nil
+			return nil, nil
 		}
-		if q, err = c.analyzeBodyStmt(sel, fn); err != nil {
-			return nil
+		if restricted {
+			saved := c.searchPath
+			c.searchPath = []string{"pg_catalog", "pg_temp"}
+			q, err = c.analyzeBodyStmt(sel, fn)
+			c.searchPath = saved
+			if err != nil {
+				return nil, err
+			}
+		} else if q, err = c.analyzeBodyStmt(sel, fn); err != nil {
+			return nil, nil
 		}
 	}
 	if q == nil || q.DML != nil || q.Notify != nil || len(q.RangeTable) > 0 ||
@@ -495,7 +522,7 @@ func (c *Catalog) inlinableBody(up *UserProc, params []AnalyzedExpr, retType uin
 		len(q.GroupClause) > 0 || len(q.GroupingSets) > 0 || q.HavingQual != nil || len(q.SortClause) > 0 ||
 		q.LimitCount != nil || q.LimitOffset != nil || q.SetOp != SetOpNone || q.Distinct || len(q.DistinctOn) > 0 ||
 		q.HasAggs || len(q.CTEList) > 0 || len(q.WindowClause) > 0 || len(q.LockingClauses) > 0 || len(q.TargetList) != 1 {
-		return nil
+		return nil, nil
 	}
 	body := q.TargetList[0].Expr
 	inlinable := true
@@ -514,16 +541,16 @@ func (c *Catalog) inlinableBody(up *UserProc, params []AnalyzedExpr, retType uin
 		return inlinable
 	})
 	if !inlinable {
-		return nil
+		return nil, nil
 	}
 	if t := body.exprType(); t != retType {
 		coerced, err := c.coerceToTargetType(body, t, retType, 'a')
 		if err != nil {
-			return nil
+			return nil, nil
 		}
 		body = coerced
 	}
-	return body
+	return body, nil
 }
 
 // sqlFnInputs returns the parameters the string body of the SQL function
@@ -653,7 +680,8 @@ func operands(op *OpExpr) []AnalyzedExpr {
 // NULL, cast or not, a coercion of one, a call of a strict function one of
 // whose arguments folds to one, whatever the function's volatility, as
 // abs(NULL) in random() + abs(NULL::float8) does, a COALESCE of nothing
-// else, and a NULLIF of one or of a constant and itself.
+// else, and from 14 a NULLIF of one or of a constant and itself under a
+// built-in immutable equality.
 //
 // pg: src/backend/optimizer/util/clauses.c — evaluate_function
 func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
@@ -681,11 +709,54 @@ func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
 		case *CoalesceExprQ:
 			got = !slices.ContainsFunc(v.Args, func(arg AnalyzedExpr) bool { return !m.foldsToNull(arg) })
 		case *NullIfExprQ:
-			got = len(v.Args) == 2 && (m.foldsToNull(v.Args[0]) || sameConst(v.Args[0], v.Args[1]))
+			got = m.c.release.foldsNullIf && len(v.Args) == 2 &&
+				(m.foldsToNull(v.Args[0]) || m.builtinImmutable(v.OpOID) && sameConst(v.Args[0], v.Args[1]))
 		}
 	}
 	m.null[e] = got
 	return got
+}
+
+// builtinImmutable reports whether op is a built-in operator calling an
+// immutable function, whose equality a constant has with itself.
+func (m *mutability) builtinImmutable(op uint32) bool {
+	fn := m.c.operatorFunction(op)
+	return op != 0 && op < FirstNormalObjectId && fn != 0 && !m.c.isProcMutable(fn)
+}
+
+// argCallsVolatile reports whether arg, an argument of a call in m's
+// expression, calls a volatile function, reading a parameter of an
+// inlined body as the argument it stands for.
+func (m *mutability) argCallsVolatile(arg AnalyzedExpr) bool {
+	if m.c.callsMutable(arg, 'v') {
+		return true
+	}
+	found := false
+	WalkAnalyzedExpr(arg, func(n AnalyzedExpr) bool {
+		if p, ok := n.(*ParamExpr); ok && !found {
+			if outer := m.arg(p); outer != nil {
+				found = m.outer.argCallsVolatile(outer)
+			}
+		}
+		return !found
+	})
+	return found
+}
+
+// argCost is callCost of arg, an argument of a call in m's expression,
+// with a parameter of an inlined body costing what the argument it stands
+// for does.
+func (m *mutability) argCost(arg AnalyzedExpr) float64 {
+	cost := m.c.callCost(arg)
+	WalkAnalyzedExpr(arg, func(n AnalyzedExpr) bool {
+		if p, ok := n.(*ParamExpr); ok {
+			if outer := m.arg(p); outer != nil {
+				cost += m.outer.argCost(outer)
+			}
+		}
+		return true
+	})
+	return cost
 }
 
 // sameConst reports whether a and b are the same constant other than NULL,
@@ -816,7 +887,7 @@ func (c *Catalog) checkPartitionKeyExpr(rel *Relation, expr AnalyzedExpr) error 
 	if v, ok := expr.(*VarExpr); ok && v.AttNum > 0 {
 		return nil
 	}
-	if c.checkIndexExprImmutable(expr) != nil {
+	if c.plannedMutable(expr) {
 		return errInvalidObjectDefinition("functions in partition key expression must be marked IMMUTABLE")
 	}
 	return nil
