@@ -763,15 +763,14 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		return err
 	}
 
-	// heap_create_with_catalog checks each column's type before it finds the
-	// name taken; a virtual generated column's type is checked further.
+	// heap_create_with_catalog checks each column's name and type before it
+	// finds the name taken; a virtual generated column's type is checked
+	// further.
 	// pg: src/backend/catalog/heap.c:1479 (REL_18_7) — heap_create_with_catalog
-	for i, cd := range colDefs {
-		if cd.Generated == 'v' && !c.installingSnapshot {
-			if err := c.checkVirtualColumnType(cd.Name, columns[i].TypeOID); err != nil {
-				return err
-			}
-		}
+	if err := c.checkAttributeNamesTypes(columns, relkind, func(i int) bool {
+		return colDefs[i].Generated == 'v' && !c.installingSnapshot
+	}); err != nil {
+		return err
 	}
 
 	// PostgreSQL keeps indexes and sequences in the relation namespace, so a
