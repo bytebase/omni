@@ -233,6 +233,20 @@ type release struct {
 	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionCmd
 	partitionCmdTransformedFirst bool
 
+	// polymorphicFamilies (13): a polymorphic result needs an argument of
+	// its own family, anyelement's or anycompatible's, and an anyrange or
+	// anymultirange result an argument of one of those two
+	// (check_valid_polymorphic_signature); an unknown argument where no
+	// range settles anyrange fails with 42804. Before, any polymorphic
+	// argument lets a polymorphic result be, ProcedureCreate wants an
+	// anyrange argument for an anyrange result, and that unknown argument
+	// fails with 42704.
+	//
+	// pg: src/backend/parser/parse_coerce.c — check_valid_polymorphic_signature, enforce_generic_type_consistency
+	// pg: src/backend/catalog/pg_aggregate.c — AggregateCreate (12: hasPolyArg)
+	// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (12: anyrangeInParam)
+	polymorphicFamilies bool
+
 	// systemRelations are the release's system catalogs and the views of
 	// pg_catalog and information_schema (system_relations.tsv): 17's columns
 	// stand for 12 to 16's, and 15 added pg_parameter_acl and
@@ -260,6 +274,7 @@ func newRelease(v Version) release {
 		publicationSetChecksColumnLists:  v >= PG18,
 		publishPartitionedTables:         v >= PG13,
 		addColumnTransformedAtRun:        v >= PG13,
+		polymorphicFamilies:              v >= PG13,
 		arrayNameSuffixes:                v >= PG16,
 		matviewCreatedRestricted:         v < PG17,
 		unloggedSequences:                v >= PG15,

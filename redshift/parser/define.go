@@ -1,6 +1,8 @@
 package parser
 
 import (
+	"slices"
+
 	nodes "github.com/bytebase/omni/redshift/ast"
 )
 
@@ -296,6 +298,15 @@ func (p *Parser) parseAggrArgsList() (*nodes.List, error) {
 	}
 }
 
+// makeOrderedSetArgs joins an ordered-set aggregate's direct and aggregated
+// arguments into one list, with the number of direct ones.
+//
+// A VARIADIC last direct argument followed by one VARIADIC aggregated
+// argument of the same type stands for one argument list, as in
+// PostgreSQL's makeOrderedSetArgs (src/backend/parser/gram.y), so the
+// aggregated one is dropped. PostgreSQL refuses every other aggregated
+// list after a VARIADIC direct argument; Redshift documents no ordered-set
+// CREATE AGGREGATE, so those lists stay accepted as before.
 func makeOrderedSetArgs(directArgs *nodes.List, orderedArgs *nodes.List) *nodes.List {
 	combined := make([]nodes.Node, 0)
 	if directArgs != nil {
@@ -305,6 +316,9 @@ func makeOrderedSetArgs(directArgs *nodes.List, orderedArgs *nodes.List) *nodes.
 	if directArgs != nil {
 		directCount = len(directArgs.Items)
 	}
+	if duplicatesVariadic(directArgs, orderedArgs) {
+		orderedArgs = nil
+	}
 	if orderedArgs != nil {
 		combined = append(combined, orderedArgs.Items...)
 	}
@@ -312,6 +326,70 @@ func makeOrderedSetArgs(directArgs *nodes.List, orderedArgs *nodes.List) *nodes.
 		&nodes.List{Items: combined},
 		&nodes.Integer{Ival: int64(directCount)},
 	}}
+}
+
+// duplicatesVariadic reports whether the aggregated arguments are one
+// VARIADIC argument written as the VARIADIC last direct argument is.
+func duplicatesVariadic(directArgs, orderedArgs *nodes.List) bool {
+	if directArgs == nil || orderedArgs == nil || len(directArgs.Items) == 0 || len(orderedArgs.Items) != 1 {
+		return false
+	}
+	lastd, ok1 := directArgs.Items[len(directArgs.Items)-1].(*nodes.FunctionParameter)
+	firsto, ok2 := orderedArgs.Items[0].(*nodes.FunctionParameter)
+	if !ok1 || !ok2 || lastd.Mode != nodes.FUNC_PARAM_VARIADIC || firsto.Mode != nodes.FUNC_PARAM_VARIADIC {
+		return false
+	}
+	return equalTypeNames(lastd.ArgType, firsto.ArgType)
+}
+
+// equalTypeNames reports whether two type names are written alike, as
+// equal() compares them: name, SETOF, %TYPE, modifiers and array bounds,
+// not where they were written.
+//
+// pg: src/backend/nodes/equalfuncs.c — _equalTypeName
+func equalTypeNames(a, b *nodes.TypeName) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.TypeOid == b.TypeOid && a.Setof == b.Setof && a.PctType == b.PctType && a.Typemod == b.Typemod &&
+		equalNodeLists(a.Names, b.Names) && equalNodeLists(a.Typmods, b.Typmods) && equalNodeLists(a.ArrayBounds, b.ArrayBounds)
+}
+
+// equalNodeLists compares the names, constants and column references a type
+// name is written with, by value.
+func equalNodeLists(a, b *nodes.List) bool {
+	var x, y []nodes.Node
+	if a != nil {
+		x = a.Items
+	}
+	if b != nil {
+		y = b.Items
+	}
+	return slices.EqualFunc(x, y, equalTypeNamePart)
+}
+
+// equalTypeNamePart compares one part of a type name.
+func equalTypeNamePart(a, b nodes.Node) bool {
+	switch a := a.(type) {
+	case *nodes.String:
+		b, ok := b.(*nodes.String)
+		return ok && a.Str == b.Str
+	case *nodes.Integer:
+		b, ok := b.(*nodes.Integer)
+		return ok && a.Ival == b.Ival
+	case *nodes.Float:
+		b, ok := b.(*nodes.Float)
+		return ok && a.Fval == b.Fval
+	case *nodes.A_Const:
+		b, ok := b.(*nodes.A_Const)
+		return ok && a.Isnull == b.Isnull && equalTypeNamePart(a.Val, b.Val)
+	case *nodes.ColumnRef:
+		b, ok := b.(*nodes.ColumnRef)
+		return ok && equalNodeLists(a.Fields, b.Fields)
+	case nil:
+		return b == nil
+	}
+	return false
 }
 
 func (p *Parser) parseTableFuncElementList() (*nodes.List, error) {
