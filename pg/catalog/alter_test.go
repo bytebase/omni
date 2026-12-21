@@ -1594,7 +1594,8 @@ func TestAlterTypeSameColumnTwiceError(t *testing.T) {
 		makeATAlterColumnType("a", TypeName{Name: "text", TypeMod: -1}),
 	)
 	err := c.AlterTableStmt(stmt)
-	assertErrorCode(t, err, CodeInvalidObjectDefinition)
+	// 0A000 on 12-18 (at.alter_column_type.twice).
+	assertErrorCode(t, err, CodeFeatureNotSupported)
 	if !strings.Contains(err.Error(), "cannot alter type of column \"a\" twice") {
 		t.Errorf("unexpected message: %s", err)
 	}

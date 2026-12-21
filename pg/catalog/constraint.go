@@ -392,6 +392,17 @@ func (c *Catalog) resolveIndexConstraintAttnums(schema *Schema, rel *Relation, d
 	if err != nil {
 		return nil, nil, err
 	}
+	if !c.installingSnapshot {
+		// pg: src/backend/commands/tablecmds.c:10366 (REL_18_7) — ATExecAddIndexConstraint
+		if rel.RelKind == 'p' {
+			return nil, nil, &Error{Code: CodeFeatureNotSupported,
+				Message: "ALTER TABLE / ADD CONSTRAINT USING INDEX is not supported on partitioned tables"}
+		}
+		// pg: src/backend/catalog/index.c:235 (REL_16_16) — index_check_primary_key
+		if def.Type == ConstraintPK && idx.NullsNotDistinct && c.release.primaryKeyRefusesNullsNotDistinct {
+			return nil, nil, &Error{Code: CodeInvalidTableDefinition, Message: "primary keys cannot use NULLS NOT DISTINCT indexes"}
+		}
+	}
 	attnums := indexConstraintAttnums(idx)
 	if len(attnums) == 0 {
 		return nil, nil, errInvalidParameterValue("constraint index must specify at least one column")
@@ -442,7 +453,7 @@ func (c *Catalog) usingIndex(schema *Schema, rel *Relation, name string) (*Index
 	for i := range nKey {
 		sorted := i < len(idx.IndOption) && idx.IndOption[i] != 0
 		options := i < len(idx.OpClassOptions) && idx.OpClassOptions[i] != ""
-		collated := indexKeyCollation(rel, idx, i) != indexKeyCollation(rel, &Index{Columns: idx.Columns}, i)
+		collated := c.release.usingIndexChecksCollation && indexKeyCollation(rel, idx, i) != indexKeyCollation(rel, &Index{Columns: idx.Columns}, i)
 		opClass := i < len(idx.OpClasses) && idx.OpClasses[i] != "" && !c.isDefaultBtreeOpClass(named[i], defaults[i], am)
 		if sorted || options || collated || opClass {
 			return nil, &Error{Code: CodeWrongObjectType,
@@ -591,6 +602,43 @@ func foreignKeyPersistenceRefusal(rel, ref byte) string {
 	return ""
 }
 
+// resolveForeignKeyColumns resolves a foreign key's column list on rel,
+// which holds at most INDEX_MAX_KEYS columns: the first past them is refused
+// once it is found.
+//
+// pg: src/backend/commands/tablecmds.c — transformColumnNameList
+func (c *Catalog) resolveForeignKeyColumns(rel *Relation, names []string) ([]int16, error) {
+	if len(names) > INDEX_MAX_KEYS {
+		if _, err := c.resolveColumnNames(rel, names[:INDEX_MAX_KEYS+1], refuseForeignKeySystemColumn); err != nil {
+			return nil, err
+		}
+		return nil, &Error{Code: CodeTooManyColumns, Message: fmt.Sprintf("cannot have more than %d keys in a foreign key", INDEX_MAX_KEYS)}
+	}
+	return c.resolveColumnNames(rel, names, refuseForeignKeySystemColumn)
+}
+
+// checkForeignKeyDeleteSetColumns refuses an ON DELETE SET NULL or SET
+// DEFAULT column list naming a column rel lacks or one not in the foreign
+// key.
+//
+// pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint, validateFkOnDeleteSetColumns
+func (c *Catalog) checkForeignKeyDeleteSetColumns(rel *Relation, names []string, keys []int16) error {
+	if len(names) == 0 || c.installingSnapshot {
+		return nil
+	}
+	attnums, err := c.resolveForeignKeyColumns(rel, names)
+	if err != nil {
+		return err
+	}
+	for i, attnum := range attnums {
+		if !slices.Contains(keys, attnum) {
+			return &Error{Code: CodeInvalidColumnReference,
+				Message: fmt.Sprintf("column %q referenced in ON DELETE SET action must be part of foreign key", names[i])}
+		}
+	}
+	return nil
+}
+
 func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintDef) error {
 	// A name the statement gives is the table's only constraint of it, a
 	// partition's copy of its parent's foreign key's among them. It is
@@ -602,15 +650,9 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		}
 	}
 
-	// Resolve local columns.
-	localAttnums, err := c.resolveColumnNames(rel, def.Columns, refuseForeignKeySystemColumn)
-	if err != nil {
-		return err
-	}
-
-	// Find referenced table. A system catalog is a table, which no foreign
-	// key may reference.
-	// pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint
+	// Find referenced table, which must be a table. A system catalog is a
+	// table, which no foreign key may reference.
+	// pg: src/backend/commands/tablecmds.c:10728 (REL_18_7) — ATAddForeignKeyConstraint
 	if c.protectedSystemCatalog(def.RefSchema, def.RefTable) {
 		return errSystemCatalog(def.RefTable)
 	}
@@ -618,12 +660,32 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 	if err != nil {
 		return err
 	}
+	if !c.installingSnapshot {
+		// pg: src/backend/access/table/table.c — table_openrv
+		if refRel.RelKind == 'c' {
+			return &Error{Code: CodeWrongObjectType,
+				Message: fmt.Sprintf("cannot open relation %q\nDetail: This operation is not supported for composite types.", refRel.Name)}
+		}
+		if refRel.RelKind != 'r' && refRel.RelKind != 'p' {
+			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("referenced relation %q is not a table", refRel.Name)}
+		}
+	}
 
 	// A permanent table references only permanent tables, an unlogged one
 	// no temporary table, and a temporary one only temporary tables.
 	// pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint (persistence check)
 	if msg := foreignKeyPersistenceRefusal(rel.Persistence, refRel.Persistence); msg != "" {
 		return &Error{Code: CodeInvalidTableDefinition, Message: msg}
+	}
+
+	// Resolve local columns, then the columns ON DELETE SET names among
+	// them.
+	localAttnums, err := c.resolveForeignKeyColumns(rel, def.Columns)
+	if err != nil {
+		return err
+	}
+	if err := c.checkForeignKeyDeleteSetColumns(rel, def.DeleteSetColumns, localAttnums); err != nil {
+		return err
 	}
 
 	// A foreign key that uses PERIOD, PostgreSQL 18's temporal one, uses it on
@@ -648,7 +710,7 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		// pg: src/backend/commands/tablecmds.c:14068 (REL_18_7) — transformFkeyGetPrimaryKey
 		pk := c.findPKConstraint(refRel.OID)
 		if pk == nil {
-			return errInvalidFK(fmt.Sprintf("there is no primary key for referenced table %q", def.RefTable))
+			return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("there is no primary key for referenced table %q", def.RefTable)}
 		}
 		if pk.Deferrable && !c.installingSnapshot {
 			return &Error{Code: CodeObjectNotInPrerequisiteState, Message: fmt.Sprintf("cannot use a deferrable primary key for referenced table %q", refRel.Name)}
@@ -664,7 +726,7 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 			return errInvalidFK("number of referencing and referenced columns for foreign key disagree")
 		}
 	} else {
-		refAttnums, err = c.resolveColumnNames(refRel, def.RefColumns, refuseForeignKeySystemColumn)
+		refAttnums, err = c.resolveForeignKeyColumns(refRel, def.RefColumns)
 		if err != nil {
 			return err
 		}
@@ -851,6 +913,44 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 	return nil
 }
 
+// checkCheckConstraintMerge refuses to merge the CHECK def into existing,
+// rel's constraint of its name. Only a CHECK of the same expression merges,
+// and a local one only into a constraint that is purely inherited. A
+// NO INHERIT constraint takes no parent's, an inherited one turns no
+// NO INHERIT, a valid one merges into no NOT VALID one, and an enforced one
+// inherited into no NOT ENFORCED one, nor a NOT ENFORCED local one into an
+// enforced one.
+//
+// pg: src/backend/catalog/heap.c — MergeWithExistingConstraint
+func (c *Catalog) checkCheckConstraintMerge(rel *Relation, existing *Constraint, def ConstraintDef, analyzed AnalyzedExpr) error {
+	name := existing.Name
+	found := false
+	if existing.Type == ConstraintCheck {
+		expr := def.CheckExpr
+		if analyzed != nil {
+			expr = c.DeparseExpr(analyzed, []*RangeTableEntry{c.buildRelationRTE(rel)}, false)
+		}
+		found = expr == existing.CheckExpr
+	}
+	allowMerge := def.Inherited || !existing.ConIsLocal
+	if !found || !allowMerge {
+		return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("constraint %q for relation %q already exists", name, rel.Name)}
+	}
+	if existing.ConNoInherit {
+		return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with non-inherited constraint on relation %q", name, rel.Name))
+	}
+	if existing.ConInhCount > 0 && def.NoInherit {
+		return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with inherited constraint on relation %q", name, rel.Name))
+	}
+	if !def.SkipValidation && !def.NotEnforced && !existing.NotEnforced && !existing.Validated {
+		return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with NOT VALID constraint on relation %q", name, rel.Name))
+	}
+	if def.Inherited && !def.NotEnforced && existing.NotEnforced || !def.Inherited && def.NotEnforced && !existing.NotEnforced {
+		return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with NOT ENFORCED constraint on relation %q", name, rel.Name))
+	}
+	return nil
+}
+
 func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 	// Analyze the CHECK expression if we have the raw AST node.
 	// pg: src/backend/commands/tablecmds.c — cookConstraint (CHECK analysis)
@@ -906,33 +1006,22 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 			if existing.Name != name {
 				continue
 			}
-			if existing.Type != ConstraintCheck || !def.Inherited && existing.ConIsLocal {
-				if c.installingSnapshot {
+			if c.installingSnapshot {
+				if existing.Type != ConstraintCheck {
 					continue
 				}
-				return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("constraint %q for relation %q already exists", name, rel.Name)}
+			} else if err := c.checkCheckConstraintMerge(rel, existing, def, analyzed); err != nil {
+				return err
 			}
-			expr := def.CheckExpr
-			if analyzed != nil {
-				expr = c.DeparseExpr(analyzed, []*RangeTableEntry{c.buildRelationRTE(rel)}, false)
-			}
-			// pg: src/backend/catalog/heap.c — MergeWithExistingConstraint
-			// refuses a valid parent CHECK onto a NOT VALID child one.
-			// A local NO INHERIT declaration cannot take over an inherited one.
-			conflict := expr != existing.CheckExpr || def.Inherited && (existing.ConNoInherit || !def.SkipValidation && !def.NotEnforced && !existing.NotEnforced && !existing.Validated) ||
-				!def.Inherited && def.NoInherit && existing.ConInhCount > 0
-			if conflict && !c.installingSnapshot {
-				return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("constraint %q for relation %q already exists", name, rel.Name)}
-			}
-			// An inherited enforced CHECK does not merge into a NOT ENFORCED
-			// one, nor a local NOT ENFORCED one into an enforced one; a local
-			// enforced one makes a NOT ENFORCED one enforced.
-			if (def.Inherited && !def.NotEnforced && existing.NotEnforced || !def.Inherited && def.NotEnforced && !existing.NotEnforced) && !c.installingSnapshot {
-				return &Error{Code: CodeInvalidObjectDefinition, Message: fmt.Sprintf("constraint %q conflicts with NOT ENFORCED constraint on relation %q", name, rel.Name)}
-			}
-			if def.Inherited {
+			// A partition's constraint has its one parent and is never
+			// its own.
+			switch {
+			case rel.PartitionOf != 0:
+				existing.ConInhCount = 1
+				existing.ConIsLocal = false
+			case def.Inherited:
 				existing.ConInhCount++
-			} else {
+			default:
 				existing.ConIsLocal = true
 			}
 			if !def.NotEnforced && existing.NotEnforced {

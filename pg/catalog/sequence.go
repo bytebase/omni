@@ -479,6 +479,12 @@ func (c *Catalog) AlterSequenceStmt(stmt *nodes.AlterSeqStmt) error {
 	// option holding a Boolean.
 	if stmt.Options != nil && len(stmt.Options.Items) == 1 {
 		if d, ok := stmt.Options.Items[0].(*nodes.DefElem); ok && d.Defname == "logged" && d.Arg != nil {
+			// SET LOGGED and SET UNLOGGED are ALTER TABLE subcommands,
+			// which take a sequence from 15.
+			// pg: src/backend/commands/tablecmds.c — ATPrepCmd, ATSimplePermissions
+			if err := c.atSimplePermissions(seq.Name, 'S', nodes.AT_SetLogged); err != nil {
+				return err
+			}
 			if seq.Persistence == 't' {
 				return &Error{
 					Code:    CodeWrongObjectType,

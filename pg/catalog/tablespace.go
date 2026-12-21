@@ -557,11 +557,14 @@ func (c *Catalog) execAlterSequenceTableCmds(seq *Sequence, relName string, cmds
 	var newOwner string
 	hasOwner := false
 	// Validate every subcommand before mutating seq.
-	// pg: src/backend/commands/tablecmds.c — ATSimplePermissions (ATT_SEQUENCE)
+	// pg: src/backend/commands/tablecmds.c — ATPrepCmd, ATSimplePermissions (ATT_SEQUENCE)
 	for _, item := range cmds.Items {
 		atc, ok := item.(*nodes.AlterTableCmd)
 		if !ok {
 			continue
+		}
+		if err := c.checkAlterTableCmdRelKind(relName, 'S', nodes.AlterTableType(atc.Subtype)); err != nil {
+			return err
 		}
 		switch nodes.AlterTableType(atc.Subtype) {
 		case nodes.AT_SetLogged, nodes.AT_SetUnLogged:
