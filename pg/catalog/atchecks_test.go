@@ -77,6 +77,14 @@ func TestAlterTableSubcommandChecks(t *testing.T) {
 		// pg: tablecmds.c — ATExecAlterColumnType
 		{"alter_type_same_then_other", "CREATE TABLE t (a int); ALTER TABLE t ALTER COLUMN a TYPE int, ALTER COLUMN a TYPE bigint", "", ""},
 		{"alter_type_twice", "CREATE TABLE t (a int); ALTER TABLE t ALTER COLUMN a TYPE bigint, ALTER COLUMN a TYPE numeric", "0A000", "0A000"},
+		{"alter_type_twice_typmod", "CREATE TABLE t (a varchar(10)); ALTER TABLE t ALTER COLUMN a TYPE varchar(14), ALTER COLUMN a TYPE varchar(20)", "0A000", "0A000"},
+		{"alter_type_twice_numeric_scale", "CREATE TABLE t (a numeric(10,2)); ALTER TABLE t ALTER COLUMN a TYPE numeric(10,3), ALTER COLUMN a TYPE numeric(12,2)", "0A000", "0A000"},
+		{"alter_type_same_typmod_then_again", "CREATE TABLE t (a varchar(10)); ALTER TABLE t ALTER COLUMN a TYPE varchar(10), ALTER COLUMN a TYPE varchar(20)", "", ""},
+		{"alter_type_same_numeric_then_again", "CREATE TABLE t (a numeric(10,2)); ALTER TABLE t ALTER COLUMN a TYPE numeric(10,2), ALTER COLUMN a TYPE numeric(12,2)", "", ""},
+		{"alter_type_same_char_then_again", "CREATE TABLE t (a char(5)); ALTER TABLE t ALTER COLUMN a TYPE char(5), ALTER COLUMN a TYPE char(9)", "", ""},
+		{"alter_type_same_timestamp_then_again", "CREATE TABLE t (a timestamp(3)); ALTER TABLE t ALTER COLUMN a TYPE timestamp(3), ALTER COLUMN a TYPE timestamp(5)", "", ""},
+		{"alter_type_same_interval_then_again", "CREATE TABLE t (a interval day to second(2)); ALTER TABLE t ALTER COLUMN a TYPE interval day to second(2), ALTER COLUMN a TYPE interval", "", ""},
+		{"alter_type_same_bit_then_again", "CREATE TABLE t (a bit(4)); ALTER TABLE t ALTER COLUMN a TYPE bit(4), ALTER COLUMN a TYPE bit varying(8)", "", ""},
 		// pg: tablecmds.c — ATPrepCmd (AT_SetLogged, AT_SetUnLogged), ATPrepChangePersistence
 		{"persistence_noop_then_change", "CREATE TABLE t (a int); ALTER TABLE t SET LOGGED, SET UNLOGGED", "", ""},
 		{"persistence_change_twice", "CREATE UNLOGGED TABLE t (a int); ALTER TABLE t SET LOGGED, SET UNLOGGED", "", "0A000"},

@@ -688,9 +688,13 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		if !ok || cd.TypeName == nil || !exists {
 			continue
 		}
-		typeOID, typmod, err := c.ResolveType(convertTypeNameToInternal(cd.TypeName))
+		// A type that does not resolve fails in its own subcommand first.
+		typeOID, typmod, err := c.alterColumnTypeTarget(cd.TypeName)
+		if err != nil {
+			continue
+		}
 		col := rel.Columns[idx]
-		typeChangeCols[p.cmd.Name] = err != nil || typeOID != col.TypeOID || typmod != col.TypeMod
+		typeChangeCols[p.cmd.Name] = typeOID != col.TypeOID || typmod != col.TypeMod
 	}
 
 	// Analyze each ALTER COLUMN TYPE ... USING against the table as it stands
@@ -4643,13 +4647,30 @@ func retypesIdentity(rel *Relation, pending []pendingATCmd) bool {
 	return false
 }
 
+// alterColumnTypeTarget resolves the type ALTER COLUMN TYPE names, with its
+// modifiers stored as the type's typmodin stores them.
+//
+// pg: src/backend/parser/parse_type.c — typenameTypeIdAndMod
+func (c *Catalog) alterColumnTypeTarget(tn *nodes.TypeName) (uint32, int32, error) {
+	internal := convertTypeNameToInternal(tn)
+	oid, typmod, err := c.ResolveType(internal)
+	if err != nil {
+		return 0, -1, err
+	}
+	if tn != nil {
+		if rawMods := extractRawTypmods(tn.Typmods); len(rawMods) > 0 {
+			typmod = encodeTypModByName(internal.Name, rawMods)
+		}
+	}
+	return oid, typmod, nil
+}
+
 // atAlterColumnType changes the type of a column. using is the analyzed USING
 // expression, which must cast to the new type by assignment; without one the
 // column itself must.
 //
 // pg: src/backend/commands/tablecmds.c — ATPrepAlterColumnType, ATExecAlterColumnType
 func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.ColumnDef, using AnalyzedExpr) error {
-	newType := convertTypeNameToInternal(cd.TypeName)
 	idx, exists := rel.colByName[colName]
 	if !exists {
 		return columnNotFound(rel, colName, refuseAlterSystemColumn)
@@ -4670,17 +4691,12 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 		}
 	}
 
-	newOID, newMod, err := c.ResolveType(newType)
+	newOID, newMod, err := c.alterColumnTypeTarget(cd.TypeName)
 	if err != nil {
 		return err
 	}
 	if err := c.checkTypeDefined(newOID); err != nil {
 		return err
-	}
-	if cd.TypeName != nil {
-		if rawMods := extractRawTypmods(cd.TypeName.Typmods); len(rawMods) > 0 {
-			newMod = encodeTypModByName(newType.Name, rawMods)
-		}
 	}
 
 	var collSchema, collName string
