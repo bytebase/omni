@@ -6291,11 +6291,13 @@ func TestRound27Fixes(t *testing.T) {
 	require.Equal(t, CodeInvalidObjectDefinition, catErr.Code)
 	require.Nil(t, c.typeByName[typeKey{ns: PublicNamespace, name: "bad_ret_diff_r"}])
 
+	// From 13 a canonical function needs the shell type it takes, so the
+	// range is refused before the function is looked up.
 	res, err = c.Exec(`CREATE TYPE public.missing_canon_r AS RANGE (SUBTYPE = int4, CANONICAL = public.no_canon);`, &ExecOptions{ContinueOnError: true})
 	require.NoError(t, err)
 	require.Error(t, res[0].Error)
 	require.ErrorAs(t, res[0].Error, &catErr)
-	require.Equal(t, CodeUndefinedFunction, catErr.Code)
+	require.Equal(t, CodeInvalidObjectDefinition, catErr.Code)
 	require.Nil(t, c.typeByName[typeKey{ns: PublicNamespace, name: "missing_canon_r"}])
 
 	_, err = c.Exec(`

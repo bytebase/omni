@@ -973,9 +973,10 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 			if !ok {
 				continue
 			}
-			// Check for duplicate parameters.
+			// An option given twice is refused when the second is read.
+			// pg: src/backend/commands/typecmds.c — DefineRange (errorConflictingDefElem)
 			if seenParams[def.Defname] {
-				return errInvalidParameterValue("conflicting or redundant options")
+				return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
 			}
 			seenParams[def.Defname] = true
 			switch def.Defname {
@@ -1025,44 +1026,15 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		}
 	}
 
+	// pg: src/backend/commands/typecmds.c — DefineRange (must have a subtype)
 	if subtypeOID == 0 {
-		return errInvalidParameterValue(fmt.Sprintf("type %q requires a subtype", name))
+		return &Error{Code: CodeSyntaxError, Message: `type attribute "subtype" is required`}
 	}
 
 	// Validate subtype is not a pseudo-type.
 	// pg: src/backend/commands/typecmds.c — DefineRange (line 1469)
 	if st := c.typeByOID[subtypeOID]; st != nil && st.Type == 'p' {
 		return errDatatypeMismatch(fmt.Sprintf("range subtype cannot be %s", st.TypeName))
-	}
-
-	// Validate collation — subtype must be collatable if collation is specified.
-	// pg: src/backend/commands/typecmds.c — DefineRange (collation validation)
-	var rangeCollSchema, rangeCollName string
-	var rangeUserCollOID uint32
-	if hasCollation {
-		if st := c.typeByOID[subtypeOID]; st != nil && st.Collation == 0 && st.Category != 'S' {
-			return errDatatypeMismatch(fmt.Sprintf("collations are not supported by type %s", st.TypeName))
-		}
-		if rangeCollList != nil {
-			var cerr error
-			rangeCollSchema, _ = qualifiedName(rangeCollList)
-			rangeCollName, rangeUserCollOID, cerr = c.resolveCollationList(rangeCollList)
-			if cerr != nil {
-				return cerr
-			}
-			if rangeUserCollOID != 0 && rangeCollSchema == "" {
-				for _, s := range c.schemas {
-					if s != nil {
-						if uc := s.Collations[rangeCollName]; uc != nil && uc.OID == rangeUserCollOID {
-							rangeCollSchema = s.Name
-							break
-						}
-					}
-				}
-			} else if rangeUserCollOID == 0 && rangeCollSchema == "pg_catalog" {
-				rangeCollSchema = ""
-			}
-		}
 	}
 
 	// Compute alignment from subtype.
@@ -1106,8 +1078,46 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		}
 		subtypeOpclassOID = defaultOpcOID
 	}
+	// The collation is checked after the operator class: a subtype that is
+	// not collatable refuses one before it is looked up.
+	// pg: src/backend/commands/typecmds.c — DefineRange (type_is_collatable)
+	var rangeCollSchema, rangeCollName string
+	var rangeUserCollOID uint32
+	if hasCollation {
+		if st := c.typeByOID[subtypeOID]; st != nil && st.Collation == 0 && st.Category != 'S' {
+			return &Error{Code: CodeWrongObjectType, Message: "range collation specified but subtype does not support collation"}
+		}
+		if rangeCollList != nil {
+			var cerr error
+			rangeCollSchema, _ = qualifiedName(rangeCollList)
+			rangeCollName, rangeUserCollOID, cerr = c.resolveCollationList(rangeCollList)
+			if cerr != nil {
+				return cerr
+			}
+			if rangeUserCollOID != 0 && rangeCollSchema == "" {
+				for _, s := range c.schemas {
+					if s != nil {
+						if uc := s.Collations[rangeCollName]; uc != nil && uc.OID == rangeUserCollOID {
+							rangeCollSchema = s.Name
+							break
+						}
+					}
+				}
+			} else if rangeUserCollOID == 0 && rangeCollSchema == "pg_catalog" {
+				rangeCollSchema = ""
+			}
+		}
+	}
+
+	// A canonical function takes the range, so it needs a shell the range
+	// fills. Before 13 the range makes the shell then, which no function
+	// takes yet.
+	// pg: src/backend/commands/typecmds.c — DefineRange (findRangeCanonicalFunction)
 	if canonicalDef != nil && canonical != "" {
 		if existing == nil {
+			if c.release.rangeCanonicalShellRequired {
+				return errInvalidObjectDefinition("cannot specify a canonical function without a pre-created shell type")
+			}
 			return &Error{
 				Code:    CodeUndefinedFunction,
 				Message: fmt.Sprintf("function %s(%s) does not exist", canonical, name),

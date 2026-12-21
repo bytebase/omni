@@ -285,6 +285,13 @@ type release struct {
 	// pg: src/backend/commands/typecmds.c — DefineType, findTypeInputFunction, findTypeOutputFunction
 	baseTypeShellRequired bool
 
+	// rangeCanonicalShellRequired (13): CREATE TYPE AS RANGE with a
+	// CANONICAL function refuses a missing shell type (42P17). Before, the
+	// range makes the shell then, which no function takes yet (42883).
+	//
+	// pg: src/backend/commands/typecmds.c — DefineRange
+	rangeCanonicalShellRequired bool
+
 	// typeSubscripting (14): a base type may name its subscripting function:
 	// CREATE TYPE and ALTER TYPE ... SET take SUBSCRIPT, and a CREATE TYPE
 	// with an ELEMENT and no SUBSCRIPT subscripts as raw arrays do, which
@@ -657,6 +664,7 @@ func newRelease(v Version) release {
 		multirangeConstructors:            v >= PG14,
 		renameRuleRefusesReturn:           v >= PG14,
 		baseTypeShellRequired:             v >= PG13,
+		rangeCanonicalShellRequired:       v >= PG13,
 		typeSubscripting:                  v >= PG14,
 		partitionGenerationExpressions:    v >= PG16,
 		selfReferencingKeysCloned:         v >= PG13,
