@@ -16,11 +16,11 @@ func diffRanges(from, to *Catalog) []RangeDiffEntry {
 	}
 
 	// resolveRanges builds a map of schema.name → rangeInfo for all range types in a catalog.
-	resolveRanges := func(c *Catalog) map[rangeKey]*rangeInfo {
+	resolveRanges := func(c *Catalog, skip func(uint32) bool) map[rangeKey]*rangeInfo {
 		m := make(map[rangeKey]*rangeInfo, len(c.rangeTypes))
 		for typeOID, rt := range c.rangeTypes {
 			bt := c.typeByOID[typeOID]
-			if bt == nil || c.isExtensionMember(typeOID) {
+			if bt == nil || skip(typeOID) {
 				continue
 			}
 			s := c.schemas[bt.Namespace]
@@ -37,8 +37,9 @@ func diffRanges(from, to *Catalog) []RangeDiffEntry {
 		return m
 	}
 
-	fromMap := resolveRanges(from)
-	toMap := resolveRanges(to)
+	skipFrom, skipTo := diffMemberFilters(from, to)
+	fromMap := resolveRanges(from, skipFrom)
+	toMap := resolveRanges(to, skipTo)
 
 	var entries []RangeDiffEntry
 

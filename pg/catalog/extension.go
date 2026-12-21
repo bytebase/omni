@@ -174,6 +174,9 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 	dropExtOIDs := map[uint32]bool{}
 	for _, obj := range stmt.Objects.Items {
 		_, extName := extractDropObjectName(obj)
+		if c.extensionsDropping[extName] {
+			continue
+		}
 		ext := c.extByName[extName]
 		if ext == nil {
 			if stmt.Missing_ok {
@@ -209,7 +212,7 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 				}
 			}
 			autoExtOIDs[d.ObjOID] = true
-			if ownerExtName := c.extensionMembers[d.ObjOID]; ownerExtName != "" && !dropExtNames[ownerExtName] {
+			if ownerExtName := c.extensionMembers[d.ObjOID]; ownerExtName != "" && !dropExtNames[ownerExtName] && !c.extensionsDropping[ownerExtName] {
 				if !cascade {
 					return errDependentObjects("extension", exts[0].Name)
 				}
@@ -221,6 +224,32 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 				}
 			}
 		}
+		if cascade {
+			for _, name := range c.extensionsReachedByDrop(dropExtNames) {
+				if ext := c.extByName[name]; ext != nil {
+					dropExtNames[name] = true
+					dropExtOIDs[ext.OID] = true
+					exts = append(exts, ext)
+					changed = true
+				}
+			}
+		}
+	}
+
+	if err := c.checkPinnedExtensionMembers(dropExtNames); err != nil {
+		return err
+	}
+	// A member schema may hold an extension this drop removes, which a
+	// schema of that one's may hold in turn: each is dropped once.
+	if c.extensionsDropping == nil {
+		c.extensionsDropping = map[string]bool{}
+	}
+	for name := range dropExtNames {
+		if c.extensionsDropping[name] {
+			continue
+		}
+		c.extensionsDropping[name] = true
+		defer delete(c.extensionsDropping, name)
 	}
 
 	inExtDrop := func(oid uint32) bool {
@@ -328,6 +357,35 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 		}
 	}
 	sort.Slice(procs, func(i, j int) bool { return procs[i].OID < procs[j].OID })
+	// Foreign-data wrappers, servers and collations, which ALTER EXTENSION
+	// ADD makes members, go with the extension too.
+	var fdws []*ForeignDataWrapper
+	for _, fdw := range c.fdws {
+		if inExtDrop(fdw.OID) {
+			fdws = append(fdws, fdw)
+		}
+	}
+	sort.Slice(fdws, func(i, j int) bool { return fdws[i].OID < fdws[j].OID })
+	var servers []*ForeignServer
+	for _, srv := range c.foreignServers {
+		if inExtDrop(srv.OID) {
+			servers = append(servers, srv)
+		}
+	}
+	sort.Slice(servers, func(i, j int) bool { return servers[i].OID < servers[j].OID })
+	type memberColl struct {
+		schema *Schema
+		coll   *UserCollation
+	}
+	var colls []memberColl
+	for _, s := range c.schemas {
+		for _, uc := range s.Collations {
+			if uc != nil && inExtDrop(uc.OID) {
+				colls = append(colls, memberColl{schema: s, coll: uc})
+			}
+		}
+	}
+	sort.Slice(colls, func(i, j int) bool { return colls[i].coll.OID < colls[j].coll.OID })
 	var types []*BuiltinType
 	typeOIDs := map[uint32]bool{}
 	seenPrimary := map[uint32]bool{}
@@ -346,6 +404,37 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 				typeOIDs[famOID] = true
 			}
 		}
+	}
+	// A type ADD made a member alone, an implicit array, a multirange or a
+	// relation's row type, belongs to the object it was made for, which the
+	// drop takes along under CASCADE and is refused for without.
+	//
+	// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_INTERNAL)
+	var ownedTypes bool
+	for _, bt := range c.typeByOID {
+		if !inExtDrop(bt.OID) || bt.OID < FirstNormalObjectId {
+			continue
+		}
+		ownerType, ownerRel := c.dependentTypeOwner(bt)
+		if ownerType != nil && !typeOIDs[ownerType.OID] && !inExtDrop(ownerType.OID) {
+			ownedTypes = true
+			if cascade {
+				types = append(types, ownerType)
+				for _, famOID := range c.typeFamilyOIDs(ownerType) {
+					typeOIDs[famOID] = true
+				}
+			}
+		}
+		if ownerRel != nil && !relOIDs[ownerRel.OID] {
+			ownedTypes = true
+			if cascade && ownerRel.Schema != nil {
+				rels = append(rels, memberRel{schema: ownerRel.Schema, rel: ownerRel})
+				relOIDs[ownerRel.OID] = true
+			}
+		}
+	}
+	if ownedTypes && !cascade {
+		return errDependentObjects("extension", exts[0].Name)
 	}
 	for _, x := range rels {
 		if x.rel.RowTypeOID != 0 {
@@ -522,6 +611,27 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 
 	if !cascade {
 		extLabel := exts[0].Name
+		for _, fdw := range fdws {
+			for _, srv := range c.foreignServers {
+				if srv.FdwName == fdw.Name && !inExtDrop(srv.OID) {
+					return errDependentObjects("extension", extLabel)
+				}
+			}
+		}
+		for _, srv := range servers {
+			for _, rel := range c.foreignTablesOfServer(srv.Name) {
+				if !inDropSet('r', rel.OID) {
+					return errDependentObjects("extension", extLabel)
+				}
+			}
+		}
+		for _, x := range colls {
+			for _, dep := range c.findNormalDependents('L', x.coll.OID) {
+				if !inDropSet(dep.ObjType, dep.ObjOID) {
+					return errDependentObjects("extension", extLabel)
+				}
+			}
+		}
 		for _, x := range rels {
 			for _, dep := range c.relationDependents(x.rel.OID, 0) {
 				if dep.Normal && !inDropSet(dep.ObjType, dep.ObjOID) {
@@ -795,7 +905,9 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 	}
 	if cascade {
 		for _, s := range extSchemas {
-			c.cascadeDropSchemaContents(s)
+			if err := c.cascadeDropSchemaContents(s); err != nil {
+				return err
+			}
 		}
 	}
 	for _, trig := range trigs {
@@ -806,6 +918,34 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 			c.dropDependents('g', trig.OID)
 		}
 		c.removeTrigger(trig)
+	}
+	for _, srv := range servers {
+		if c.foreignServers[srv.Name] == srv {
+			if err := c.dropForeignServer(srv, cascade); err != nil {
+				return err
+			}
+		}
+	}
+	for _, fdw := range fdws {
+		if c.fdws[fdw.Name] == fdw {
+			if err := c.dropFdw(fdw, cascade); err != nil {
+				return err
+			}
+		}
+	}
+	for _, x := range colls {
+		if x.schema.Collations[x.coll.Name] != x.coll {
+			continue
+		}
+		if cascade {
+			if err := c.cascadeDropCollation(x.schema, x.coll.Name, x.coll.OID); err != nil {
+				return err
+			}
+		} else {
+			delete(x.schema.Collations, x.coll.Name)
+			c.removeDepsOn('L', x.coll.OID)
+		}
+		c.removeComments('L', x.coll.OID)
 	}
 	for _, ext := range exts {
 		c.removeExtensionMetadata(ext)
@@ -827,7 +967,9 @@ func (c *Catalog) removeExtensionMetadata(ext *Extension) {
 		if extName != ext.Name {
 			continue
 		}
-		delete(c.castIndex, key)
+		if !c.isBuiltinCast(key) {
+			delete(c.castIndex, key)
+		}
 		delete(c.extensionCasts, key)
 	}
 	memberOIDs := map[uint32]bool{}
@@ -855,7 +997,7 @@ func (c *Catalog) removeExtensionMetadata(ext *Extension) {
 			if c.opFamilies[oid] != nil {
 				c.removeOpFamily(oid)
 			}
-			if c.operByOID[oid] != nil {
+			if c.operByOID[oid] != nil && oid >= FirstNormalObjectId {
 				c.removeOperator(oid)
 			}
 			if c.accessMethods[oid] != nil && oid >= FirstNormalObjectId {
@@ -882,6 +1024,204 @@ func (c *Catalog) removeExtensionMetadata(ext *Extension) {
 		}
 		c.grants = kept
 	}
+}
+
+// memberNamespace returns the schema of the object oid, for the kinds an
+// extension member may be that live in one.
+func (c *Catalog) memberNamespace(oid uint32) (uint32, bool) {
+	if rel := c.relationByOID[oid]; rel != nil && rel.Schema != nil {
+		return rel.Schema.OID, true
+	}
+	if seq := c.sequenceByOID[oid]; seq != nil && seq.Schema != nil {
+		return seq.Schema.OID, true
+	}
+	if idx := c.indexes[oid]; idx != nil && idx.Schema != nil {
+		return idx.Schema.OID, true
+	}
+	if bt := c.typeByOID[oid]; bt != nil {
+		return bt.Namespace, true
+	}
+	if c.procByOID[oid] != nil {
+		return c.procNamespace(oid), true
+	}
+	if c.operByOID[oid] != nil {
+		if oid < FirstNormalObjectId {
+			return PGCatalogNamespace, true
+		}
+		return c.operatorSchemas[oid], true
+	}
+	if opc := c.opClasses[oid]; opc != nil {
+		return opc.Schema, true
+	}
+	if fam := c.opFamilies[oid]; fam != nil {
+		return fam.Schema, true
+	}
+	if _, uc := collationByOID(c, oid); uc != nil {
+		for _, s := range c.schemas {
+			if s.Collations[uc.Name] == uc {
+				return s.OID, true
+			}
+		}
+	}
+	return 0, false
+}
+
+// extensionsReachedByDrop returns the extensions outside names that a
+// CASCADE drop of names removes as well, found before anything is removed
+// so that each is checked first: one that lives in a member schema or holds
+// an object there, one that holds a server using a member wrapper, a foreign table using such a
+// server or a member server, or an object using a member collation, and one
+// that holds the type or relation a member array, multirange or row type
+// belongs to. A column that uses a member collation is dropped alone.
+//
+// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_EXTENSION)
+func (c *Catalog) extensionsReachedByDrop(names map[string]bool) []string {
+	inDrop := func(oid uint32) bool {
+		name := c.extensionMembers[oid]
+		return name != "" && names[name]
+	}
+	seen := map[string]bool{}
+	var out []string
+	add := func(name string) {
+		if name != "" && !names[name] && !seen[name] && !c.extensionsDropping[name] {
+			seen[name] = true
+			out = append(out, name)
+		}
+	}
+	memberSchemas := map[uint32]bool{}
+	for _, s := range c.schemas {
+		if !inDrop(s.OID) || s.OID == PGCatalogNamespace || s.OID == PGToastNamespace {
+			continue
+		}
+		memberSchemas[s.OID] = true
+		for _, ext := range c.extensions {
+			if ext.SchemaOID == s.OID {
+				add(ext.Name)
+			}
+		}
+	}
+	if len(memberSchemas) > 0 {
+		for oid, name := range c.extensionMembers {
+			if ns, ok := c.memberNamespace(oid); ok && memberSchemas[ns] {
+				add(name)
+			}
+		}
+	}
+	for _, srv := range c.foreignServers {
+		fdw := c.fdws[srv.FdwName]
+		if !inDrop(srv.OID) && (fdw == nil || !inDrop(fdw.OID)) {
+			continue
+		}
+		add(c.extensionMembers[srv.OID])
+		for _, rel := range c.foreignTablesOfServer(srv.Name) {
+			add(c.extensionMembers[rel.OID])
+		}
+	}
+	for _, s := range c.schemas {
+		for _, uc := range s.Collations {
+			if uc == nil || !inDrop(uc.OID) {
+				continue
+			}
+			for _, dep := range c.findNormalDependents('L', uc.OID) {
+				if dep.ObjSubID == 0 {
+					add(c.extensionMembers[dep.ObjOID])
+				}
+			}
+		}
+	}
+	for _, bt := range c.typeByOID {
+		if bt.OID < FirstNormalObjectId || !inDrop(bt.OID) {
+			continue
+		}
+		ownerType, ownerRel := c.dependentTypeOwner(bt)
+		if ownerType != nil {
+			add(c.extensionMembers[ownerType.OID])
+		}
+		if ownerRel != nil {
+			add(c.extensionMembers[ownerRel.OID])
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// memberDependentType reports whether bt is the implicit array of a user's
+// type or a table's row type, and the relation it belongs to if any.
+func (c *Catalog) memberDependentType(bt *BuiltinType) (array, rowType bool, rel *Relation) {
+	owner, rel := c.dependentTypeOwner(bt)
+	if bt.Elem != 0 && bt.Category == 'A' {
+		return owner != nil || rel != nil, false, rel
+	}
+	if bt.Type == 'c' && rel != nil && rel.RelKind != 'c' {
+		return false, true, rel
+	}
+	return false, false, nil
+}
+
+// dependentTypeOwner returns the object a dependent type goes with: the
+// user type an implicit array or a multirange belongs to, or the relation of
+// a row type or composite type, or of the type an array is of.
+func (c *Catalog) dependentTypeOwner(bt *BuiltinType) (*BuiltinType, *Relation) {
+	switch {
+	case bt.Elem != 0 && bt.Category == 'A':
+		elem := c.typeByOID[bt.Elem]
+		if elem == nil || elem.OID < FirstNormalObjectId {
+			return nil, nil
+		}
+		if _, rel := c.dependentTypeOwner(elem); rel != nil {
+			return nil, rel
+		}
+		return elem, nil
+	case bt.Type == 'm':
+		for _, rt := range c.rangeTypes {
+			if rt.MultirangeOID == bt.OID {
+				return c.typeByOID[rt.OID], nil
+			}
+		}
+	case bt.Type == 'c' && bt.RelID != 0:
+		return nil, c.relationByOID[bt.RelID]
+	}
+	return nil, nil
+}
+
+// checkPinnedExtensionMembers refuses to drop the extensions named when one
+// holds an object the database system requires, which only ALTER EXTENSION
+// ADD makes a member: a built-in object other than the public schema.
+//
+// pg: src/backend/catalog/dependency.c — findDependentObjects (IsPinnedObject)
+func (c *Catalog) checkPinnedExtensionMembers(extNames map[string]bool) error {
+	pinned := func(what string) error {
+		return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf("cannot drop %s because it is required by the database system", what)}
+	}
+	for oid, extName := range c.extensionMembers {
+		if extNames[extName] && oid < FirstNormalObjectId && oid != PublicNamespace {
+			if c.typeByOID[oid] != nil {
+				return pinned("type " + c.FormatType(oid, -1))
+			}
+			return pinned("system object")
+		}
+	}
+	for key, extName := range c.extensionCasts {
+		if extNames[extName] && c.isBuiltinCast(key) {
+			return pinned(fmt.Sprintf("cast from %s to %s", c.FormatType(key.source, -1), c.FormatType(key.target, -1)))
+		}
+	}
+	return nil
+}
+
+// isBuiltinCast reports whether the catalog's cast for key is one
+// PostgreSQL itself defines: no statement makes another cast between the
+// same types while it exists.
+func (c *Catalog) isBuiltinCast(key castKey) bool {
+	if c.castIndex[key] == nil || key.source >= FirstNormalObjectId || key.target >= FirstNormalObjectId {
+		return false
+	}
+	for i := range BuiltinCasts {
+		if BuiltinCasts[i].Source == key.source && BuiltinCasts[i].Target == key.target {
+			return true
+		}
+	}
+	return false
 }
 
 // markExtensionMembers records the objects whose OIDs fall in [first, end)
@@ -946,6 +1286,11 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 	if err != nil {
 		return err
 	}
+	// A schema the extension holds cannot hold the extension.
+	if c.extensionMembers[newSchema.OID] == ext.Name {
+		return &Error{Code: CodeObjectNotInPrerequisiteState,
+			Message: fmt.Sprintf("cannot move extension %q into schema %q because the extension contains the schema", ext.Name, newSchema.Name)}
+	}
 	if !ext.Relocatable {
 		return &Error{Code: CodeFeatureNotSupported,
 			Message: fmt.Sprintf("extension %q does not support SET SCHEMA", ext.Name)}
@@ -963,14 +1308,95 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 		}
 	}
 
-	// Only this extension's members move.
-	var members []uint32
+	// Every member in a schema must be in the extension's: ALTER EXTENSION
+	// ADD may have taken one from another, or a built-in one. An implicit
+	// array, a multirange or a row type moves with what it belongs to.
 	for oid, extName := range c.extensionMembers {
-		if extName == ext.Name {
-			members = append(members, oid)
+		if extName != ext.Name {
+			continue
+		}
+		if bt := c.typeByOID[oid]; bt != nil {
+			if owner, rel := c.dependentTypeOwner(bt); owner != nil || rel != nil && rel.RelKind != 'c' {
+				continue
+			}
+		}
+		if ns, ok := c.memberNamespace(oid); ok && ns != oldOID {
+			return &Error{Code: CodeFeatureNotSupported,
+				Message: fmt.Sprintf("extension %q does not support SET SCHEMA", ext.Name)}
 		}
 	}
-	sort.Slice(members, func(i, j int) bool { return members[i] < members[j] })
+	// An implicit array or a table's row type that ADD made a member is not
+	// moved on its own. Before 17 the move refuses it, a row type only where
+	// its table is not a member as well; from 17 it is passed over, and moves
+	// only with what it belongs to.
+	//
+	// pg: src/backend/commands/typecmds.c — AlterTypeNamespace_oid, AlterTypeNamespaceInternal
+	if !c.release.dependentTypesExtensionMembers {
+		for _, oid := range slices.Sorted(maps.Keys(c.extensionMembers)) {
+			bt := c.typeByOID[oid]
+			if bt == nil || c.extensionMembers[oid] != ext.Name || !c.extensionMembershipMoved[oid] {
+				continue
+			}
+			array, rowType, rel := c.memberDependentType(bt)
+			switch {
+			case array:
+				return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot alter array type %s", c.FormatType(oid, -1))}
+			case rowType && c.extensionMembers[rel.OID] != ext.Name:
+				return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%s is a table's row type", c.FormatType(oid, -1))}
+			}
+		}
+	}
+
+	// Only this extension's members move, each with what moves with it
+	// whether or not it is a member itself: a relation's row type, array
+	// type, indexes and owned sequences, a type's array, and a composite
+	// type's relation. ALTER EXTENSION ADD makes only the object it names a
+	// member before 17, and never a table's indexes.
+	//
+	// pg: src/backend/commands/alter.c — AlterObjectNamespace_oid
+	moving := map[uint32]bool{}
+	movingRels := map[uint32]bool{}
+	for oid, extName := range c.extensionMembers {
+		if extName != ext.Name {
+			continue
+		}
+		if bt := c.typeByOID[oid]; bt != nil {
+			if array, rowType, _ := c.memberDependentType(bt); array || rowType {
+				continue
+			}
+		}
+		moving[oid] = true
+		rel := c.relationByOID[oid]
+		if bt := c.typeByOID[oid]; bt != nil {
+			if bt.Array != 0 {
+				moving[bt.Array] = true
+			}
+			if bt.Type == 'c' && bt.RelID != 0 {
+				if r := c.relationByOID[bt.RelID]; r != nil && r.RelKind == 'c' {
+					rel = r
+				}
+			}
+		}
+		if rel == nil {
+			continue
+		}
+		moving[rel.OID] = true
+		movingRels[rel.OID] = true
+		for _, dep := range []uint32{rel.RowTypeOID, rel.ArrayOID} {
+			if dep != 0 {
+				moving[dep] = true
+			}
+		}
+		for _, idx := range c.indexesByRel[rel.OID] {
+			moving[idx.OID] = true
+		}
+	}
+	for _, seq := range c.sequenceByOID {
+		if movingRels[seq.OwnerRelOID] {
+			moving[seq.OID] = true
+		}
+	}
+	members := slices.Sorted(maps.Keys(moving))
 
 	// Preflight the target relation namespace before mutating either schema.
 	for _, oid := range members {
@@ -1044,6 +1470,13 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 				}
 			}
 		}
+		if oldSchema != nil {
+			if uc := oldSchema.Collations[collationNameByOID(oldSchema, oid)]; uc != nil && uc.OID == oid {
+				if newSchema.Collations[uc.Name] != nil || newSchema.OID == PGCatalogNamespace && isBuiltinCollationName(uc.Name) {
+					return errDuplicateObject("collation", uc.Name)
+				}
+			}
+		}
 		if op := c.operByOID[oid]; op != nil && c.operatorSchemas[oid] == oldOID {
 			for _, other := range c.operByKey[operKey{name: op.Name, left: op.Left, right: op.Right}] {
 				otherNS := uint32(PGCatalogNamespace)
@@ -1097,12 +1530,33 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 		if fam := c.opFamilies[oid]; fam != nil && fam.Schema == oldOID {
 			fam.Schema = newSchema.OID
 		}
+		if oldSchema != nil {
+			if uc := oldSchema.Collations[collationNameByOID(oldSchema, oid)]; uc != nil && uc.OID == oid {
+				if newSchema.Collations == nil {
+					newSchema.Collations = make(map[string]*UserCollation)
+				}
+				delete(oldSchema.Collations, uc.Name)
+				newSchema.Collations[uc.Name] = uc
+				c.syncRenamedUserCollationRefs(uc.OID, newSchema.Name, uc.Name)
+			}
+		}
 		if evt := c.eventTriggers[oid]; evt != nil {
 			_ = evt
 		}
 	}
 	ext.SchemaOID = newSchema.OID
 	return nil
+}
+
+// collationNameByOID returns the name of the collation oid in s, "" when s
+// holds none.
+func collationNameByOID(s *Schema, oid uint32) string {
+	for name, uc := range s.Collations {
+		if uc != nil && uc.OID == oid {
+			return name
+		}
+	}
+	return ""
 }
 
 // ExecAlterObjectDependsStmt handles ALTER ... [NO] DEPENDS ON EXTENSION.

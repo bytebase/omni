@@ -410,15 +410,16 @@ var eventTriggerTableRewriteTags = map[string]bool{
 }
 
 func diffEventTriggers(from, to *Catalog) []EventTriggerDiffEntry {
+	skipFrom, skipTo := diffMemberFilters(from, to)
 	fromMap := make(map[string]*EventTrigger)
 	for _, evt := range from.eventTriggers {
-		if evt != nil && !from.isExtensionMember(evt.OID) {
+		if evt != nil && !skipFrom(evt.OID) {
 			fromMap[evt.Name] = evt
 		}
 	}
 	toMap := make(map[string]*EventTrigger)
 	for _, evt := range to.eventTriggers {
-		if evt != nil && !to.isExtensionMember(evt.OID) {
+		if evt != nil && !skipTo(evt.OID) {
 			toMap[evt.Name] = evt
 		}
 	}
