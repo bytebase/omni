@@ -1221,118 +1221,190 @@ func (c *Catalog) removeFunction(procOID uint32, name string) {
 	c.removeDepsOn('f', procOID)
 }
 
-// resolveRoutineTarget resolves an ObjectWithArgs to a user-defined routine,
-// searching search_path when unqualified and enforcing routine-kind rules.
+// resolveRoutineTarget finds the routine an ObjectWithArgs names, as
+// lookupFuncWithArgs does, with its schema and, for a routine a statement
+// made, its definition: up is nil for a built-in routine.
 func (c *Catalog) resolveRoutineTarget(objType nodes.ObjectType, owa *nodes.ObjectWithArgs) (*Schema, *BuiltinProc, *UserProc, error) {
-	return c.resolveRoutineTargetOpts(objType, owa, true)
+	bp, err := c.lookupFuncWithArgs(objType, owa)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return c.schemas[c.procNamespace(bp.OID)], bp, c.userProcs[bp.OID], nil
 }
 
-func (c *Catalog) resolveRoutineTargetOpts(objType nodes.ObjectType, owa *nodes.ObjectWithArgs, rejectAggForFunc bool) (*Schema, *BuiltinProc, *UserProc, error) {
-	kindStr := "function"
-	switch objType {
-	case nodes.OBJECT_PROCEDURE:
-		kindStr = "procedure"
-	case nodes.OBJECT_AGGREGATE:
-		kindStr = "aggregate"
-	case nodes.OBJECT_ROUTINE:
-		kindStr = "routine"
-	}
-	schemaName, funcName := qualifiedName(owa.Objname)
-	argOIDs, argErr := c.routineArgOIDs(owa)
-	if argErr != nil {
-		return nil, nil, nil, argErr
-	}
-	matchesObjKind := func(kind byte) bool {
-		switch objType {
-		case nodes.OBJECT_PROCEDURE:
-			return kind == 'p'
-		case nodes.OBJECT_FUNCTION:
-			return kind != 'p'
-		case nodes.OBJECT_AGGREGATE:
-			return kind == PROKIND_AGGREGATE
-		default:
-			return true
+// lookupFuncWithArgs finds the routine an ObjectWithArgs names, built-in
+// or not, as LookupFuncWithArgs does. More than FUNC_MAX_ARGS arguments
+// are refused before anything is looked up; then the argument types are
+// looked up, then the schema the name gives. A list of argument types names
+// the routine of exactly those input types, whatever its kind, which must
+// then be of the kind objType names: FUNCTION takes any routine but a
+// procedure, AGGREGATE an aggregate, PROCEDURE a procedure and ROUTINE any.
+// A name with no list names the one routine of that name (funcLookupByKind:
+// from 14, the one of the kind named).
+//
+// pg: src/backend/parser/parse_func.c — LookupFuncWithArgs, LookupFuncNameInternal
+func (c *Catalog) lookupFuncWithArgs(objType nodes.ObjectType, owa *nodes.ObjectWithArgs) (*BuiltinProc, error) {
+	if owa.Objargs != nil && len(owa.Objargs.Items) > funcMaxArgs {
+		kinds := "functions"
+		if objType == nodes.OBJECT_PROCEDURE {
+			kinds = "procedures"
 		}
+		return nil, &Error{Code: CodeTooManyArguments, Message: fmt.Sprintf("%s cannot have more than %d arguments", kinds, funcMaxArgs)}
 	}
-	var schema *Schema
-	if schemaName == "" {
-		for _, nsOID := range c.routineSearchPathWithCatalog() {
-			ns := c.schemas[nsOID]
-			if ns == nil {
+	argOIDs, err := c.routineArgOIDs(owa)
+	if err != nil {
+		return nil, err
+	}
+	nargs := len(argOIDs)
+	if owa.ArgsUnspecified {
+		nargs = -1
+	}
+	candidates, err := c.funcCandidates(owa.Objname, nargs)
+	if err != nil {
+		return nil, err
+	}
+	var found *BuiltinProc
+	ambiguous := false
+	if nargs < 0 && !c.release.funcLookupByKind {
+		// The name must give one routine, of any kind.
+		switch len(candidates) {
+		case 1:
+			found = candidates[0]
+		case 0:
+		default:
+			ambiguous = true
+		}
+	} else {
+		for _, p := range candidates {
+			if nargs >= 0 && !slices.Equal(p.ArgTypes, argOIDs) {
 				continue
 			}
-			if argOIDs == nil {
-				foundKind := false
-				for _, up := range c.findUserProcsByName(ns, funcName) {
-					if matchesObjKind(up.Kind) {
-						foundKind = true
-						break
-					}
-				}
-				if foundKind {
-					schema = ns
-					break
-				}
+			// Without an argument list only a routine of the kind named
+			// counts; with one, the kind is checked once it is found.
+			if nargs < 0 && !lookupKindAdmits(objType, p.Kind) {
 				continue
 			}
-			if c.findExactProc(ns, funcName, argOIDs) != nil {
-				schema = ns
+			if found != nil {
+				found, ambiguous = nil, true
 				break
 			}
-		}
-	} else {
-		var err error
-		schema, err = c.resolveTargetSchema(schemaName)
-		if err != nil {
-			return nil, nil, nil, err
+			found = p
 		}
 	}
-	if schema == nil {
-		return nil, nil, nil, &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("could not find a %s named %q", kindStr, funcName)}
-	}
-	var bp *BuiltinProc
-	if argOIDs != nil {
-		bp = c.findExactProc(schema, funcName, argOIDs)
-	} else {
-		var candidates []*UserProc
-		for _, up := range c.findUserProcsByName(schema, funcName) {
-			if matchesObjKind(up.Kind) {
-				candidates = append(candidates, up)
+	name := nameListToString(owa.Objname)
+	if found != nil {
+		sig := c.funcSignatureString(owa.Objname, nil, argOIDs)
+		switch objType {
+		case nodes.OBJECT_FUNCTION:
+			// An aggregate or a window function is a function here.
+			if found.Kind == PROKIND_PROCEDURE {
+				return nil, &Error{Code: CodeWrongObjectType, Message: sig + " is not a function"}
+			}
+		case nodes.OBJECT_PROCEDURE:
+			if found.Kind != PROKIND_PROCEDURE {
+				return nil, &Error{Code: CodeWrongObjectType, Message: sig + " is not a procedure"}
+			}
+		case nodes.OBJECT_AGGREGATE:
+			if found.Kind != PROKIND_AGGREGATE {
+				return nil, &Error{Code: CodeWrongObjectType, Message: "function " + sig + " is not an aggregate"}
 			}
 		}
-		if len(candidates) > 1 {
-			return nil, nil, nil, errAmbiguousFunction(funcName)
-		}
-		if len(candidates) == 1 {
-			bp = c.procByOID[candidates[0].OID]
-		}
+		return found, nil
 	}
-	if bp == nil {
-		return nil, nil, nil, &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("could not find a %s named %q", kindStr, funcName)}
-	}
-	up := c.userProcs[bp.OID]
-	if up == nil {
-		return nil, nil, nil, &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%s %q is not user-defined", kindStr, funcName)}
-	}
+	kind := "function"
 	switch objType {
 	case nodes.OBJECT_PROCEDURE:
-		if bp.Kind != 'p' {
-			return nil, nil, nil, &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is not a procedure", funcName)}
-		}
-	case nodes.OBJECT_FUNCTION:
-		if bp.Kind == 'p' {
-			return nil, nil, nil, &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is not a function", funcName)}
-		}
-		if rejectAggForFunc && bp.Kind == PROKIND_AGGREGATE {
-			return nil, nil, nil, &Error{Code: CodeWrongObjectType,
-				Message: fmt.Sprintf("%q is an aggregate function\nHint: Use DROP AGGREGATE to drop aggregate functions.", funcName)}
-		}
+		kind = "procedure"
 	case nodes.OBJECT_AGGREGATE:
-		if bp.Kind != PROKIND_AGGREGATE {
-			return nil, nil, nil, &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is not an aggregate", funcName)}
+		kind = "aggregate"
+	case nodes.OBJECT_ROUTINE:
+		if ambiguous {
+			kind = "routine"
 		}
 	}
-	return schema, bp, up, nil
+	if ambiguous {
+		return nil, &Error{Code: CodeAmbiguousFunction, Message: fmt.Sprintf("%s name %q is not unique", kind, name)}
+	}
+	switch {
+	case owa.ArgsUnspecified && objType == nodes.OBJECT_AGGREGATE:
+		return nil, &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("could not find an aggregate named %q", name)}
+	case owa.ArgsUnspecified:
+		return nil, &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("could not find a %s named %q", kind, name)}
+	case objType == nodes.OBJECT_AGGREGATE && len(argOIDs) == 0:
+		return nil, &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("aggregate %s(*) does not exist", name)}
+	}
+	return nil, &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("%s %s does not exist", kind, c.funcSignatureString(owa.Objname, nil, argOIDs))}
+}
+
+// lookupKindAdmits reports whether a lookup by name for a routine of
+// objType sees a routine of kind prokind: one for a function or an
+// aggregate sees any but a procedure.
+//
+// pg: src/backend/parser/parse_func.c — LookupFuncNameInternal
+func lookupKindAdmits(objType nodes.ObjectType, prokind byte) bool {
+	switch objType {
+	case nodes.OBJECT_FUNCTION, nodes.OBJECT_AGGREGATE:
+		return prokind != PROKIND_PROCEDURE
+	case nodes.OBJECT_PROCEDURE:
+		return prokind == PROKIND_PROCEDURE
+	}
+	return true
+}
+
+// funcCandidates returns the routines of a qualified name a lookup sees:
+// those in the schema the name gives, which must exist, or else those on
+// the search path, where a routine hides one of the same argument types in
+// a later schema. With nargs >= 0 only routines of that many input
+// arguments count.
+//
+// pg: src/backend/catalog/namespace.c — FuncnameGetCandidates
+func (c *Catalog) funcCandidates(names *nodes.List, nargs int) ([]*BuiltinProc, error) {
+	schemaName, name := qualifiedName(names)
+	path := c.routineSearchPathWithCatalog()
+	if schemaName != "" {
+		s, err := c.resolveTargetSchema(schemaName)
+		if err != nil {
+			return nil, err
+		}
+		path = []uint32{s.OID}
+	}
+	var out []*BuiltinProc
+	for _, ns := range path {
+		for _, p := range c.procByName[name] {
+			if c.procNamespace(p.OID) != ns || (nargs >= 0 && len(p.ArgTypes) != nargs) {
+				continue
+			}
+			if slices.ContainsFunc(out, func(q *BuiltinProc) bool { return slices.Equal(q.ArgTypes, p.ArgTypes) }) {
+				continue
+			}
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
+// funcnameSignatureString writes a routine's name and argument types as a
+// message names them: "fn.f(integer, text)".
+//
+// pg: src/backend/parser/parse_func.c — funcname_signature_string
+func (c *Catalog) funcnameSignatureString(name string, argTypes []uint32) string {
+	types := make([]string, len(argTypes))
+	for i, t := range argTypes {
+		types[i] = c.FormatType(t, -1)
+	}
+	return name + "(" + strings.Join(types, ", ") + ")"
+}
+
+// isThereFunctionInNamespace refuses a routine name and input types that a
+// routine in schema ns already has, as a rename or a move would make.
+//
+// pg: src/backend/commands/functioncmds.c — IsThereFunctionInNamespace
+func (c *Catalog) isThereFunctionInNamespace(name string, argTypes []uint32, ns *Schema) error {
+	if c.procWithArgs(ns.OID, name, argTypes) == nil {
+		return nil
+	}
+	return &Error{Code: CodeDuplicateFunction, Message: fmt.Sprintf("function %s already exists in schema %q",
+		c.funcnameSignatureString(name, argTypes), ns.Name)}
 }
 
 // findExactProc finds a proc in a specific schema with exact arg type match.
@@ -1387,6 +1459,13 @@ func (c *Catalog) AlterFunction(stmt *nodes.AlterFunctionStmt) error {
 	if err != nil {
 		return err
 	}
+	// ALTER ROUTINE names an aggregate too, which this refuses; whether
+	// an attribute fits is judged by the kind of routine found.
+	// pg: src/backend/commands/functioncmds.c — AlterFunction
+	if bp.Kind == PROKIND_AGGREGATE {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is an aggregate function", nameListToString(stmt.Func.Objname))}
+	}
+	isProcedure := bp.Kind == PROKIND_PROCEDURE
 
 	nextVolatile := bp.Volatile
 	nextStrict := bp.IsStrict
@@ -1416,7 +1495,7 @@ func (c *Catalog) AlterFunction(stmt *nodes.AlterFunctionStmt) error {
 			// pg: src/backend/commands/functioncmds.c — compute_common_attribute (procedure_error)
 			switch strings.ToLower(de.Defname) {
 			case "volatility", "strict", "called_on_null_input", "leakproof", "cost", "rows", "support", "parallel":
-				if objType == nodes.OBJECT_PROCEDURE {
+				if isProcedure {
 					return errInvalidFunctionDefinition("invalid attribute in procedure definition")
 				}
 			}
@@ -1512,14 +1591,12 @@ func (c *Catalog) AlterFunction(stmt *nodes.AlterFunctionStmt) error {
 				// pg: src/backend/commands/functioncmds.c — AlterFunction (line 1413-1420)
 				nextLeakProof = defElemBool(de)
 			case "set":
-				if up != nil {
-					if vs, ok := de.Arg.(*nodes.VariableSetStmt); ok {
-						nextSet, err := c.applyFuncSetConfig(nextSetConfig, vs)
-						if err != nil {
-							return err
-						}
-						nextSetConfig = nextSet
+				if vs, ok := de.Arg.(*nodes.VariableSetStmt); ok {
+					nextSet, err := c.applyFuncSetConfig(nextSetConfig, vs)
+					if err != nil {
+						return err
 					}
+					nextSetConfig = nextSet
 				}
 			case "support":
 				if seenSupport {
@@ -1537,28 +1614,30 @@ func (c *Catalog) AlterFunction(stmt *nodes.AlterFunctionStmt) error {
 		}
 	}
 
+	if up == nil {
+		// A built-in routine is shared by every catalog; what changes on
+		// one is not kept.
+		return nil
+	}
 	bp.Volatile = nextVolatile
 	bp.IsStrict = nextStrict
 	bp.SecDef = nextSecDef
 	bp.Parallel = nextParallel
 	bp.LeakProof = nextLeakProof
-	if up != nil {
-		up.Volatile = nextVolatile
-		up.IsStrict = nextStrict
-		up.SecDef = nextSecDef
-		up.Parallel = nextParallel
-		up.LeakProof = nextLeakProof
-		up.Cost = nextCost
-		up.Rows = nextRows
-		up.SetConfig = nextSetConfig
-		if hasSupport {
-			oldSupportOID := up.SupportOID
-			up.Support = nextSupport
-			up.SupportOID = nextSupportOID
-			c.updateSupportDep(up.OID, oldSupportOID, nextSupportOID)
-		}
+	up.Volatile = nextVolatile
+	up.IsStrict = nextStrict
+	up.SecDef = nextSecDef
+	up.Parallel = nextParallel
+	up.LeakProof = nextLeakProof
+	up.Cost = nextCost
+	up.Rows = nextRows
+	up.SetConfig = nextSetConfig
+	if hasSupport {
+		oldSupportOID := up.SupportOID
+		up.Support = nextSupport
+		up.SupportOID = nextSupportOID
+		c.updateSupportDep(up.OID, oldSupportOID, nextSupportOID)
 	}
-
 	return nil
 }
 

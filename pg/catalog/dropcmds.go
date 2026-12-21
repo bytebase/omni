@@ -67,15 +67,31 @@ func (c *Catalog) RemoveObjects(stmt *nodes.DropStmt) error {
 	case nodes.OBJECT_OPFAMILY:
 		return c.removeOpFamilyObjects(stmt)
 	case nodes.OBJECT_CONVERSION,
-		nodes.OBJECT_LANGUAGE,
-		nodes.OBJECT_PUBLICATION,
-		nodes.OBJECT_CAST,
-		nodes.OBJECT_TRANSFORM,
 		nodes.OBJECT_STATISTIC_EXT,
 		nodes.OBJECT_TSPARSER,
 		nodes.OBJECT_TSDICTIONARY,
 		nodes.OBJECT_TSTEMPLATE,
 		nodes.OBJECT_TSCONFIGURATION:
+		// The catalog keeps none of these; it checks the schema each name
+		// gives, which IF EXISTS lets be missing.
+		// pg: src/backend/commands/dropcmds.c — RemoveObjects, does_not_exist_skipping
+		if stmt.Objects != nil {
+			for _, obj := range stmt.Objects.Items {
+				if err := c.checkUnkeptObjectSchema(obj); err != nil {
+					if stmt.Missing_ok && missingObject(err) {
+						schemaName, _ := qualifiedName(obj.(*nodes.List))
+						c.addWarning(CodeWarningSkip, fmt.Sprintf("schema %q does not exist, skipping", schemaName))
+						continue
+					}
+					return err
+				}
+			}
+		}
+		return nil
+	case nodes.OBJECT_LANGUAGE,
+		nodes.OBJECT_PUBLICATION,
+		nodes.OBJECT_CAST,
+		nodes.OBJECT_TRANSFORM:
 		return nil
 
 	default:
@@ -585,6 +601,7 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 		name string
 	}
 	var targets []target
+	var pinned *BuiltinProc
 	dropProcOIDs := map[uint32]bool{}
 	for _, obj := range stmt.Objects.Items {
 		owa, ok := obj.(*nodes.ObjectWithArgs)
@@ -592,11 +609,7 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 			continue
 		}
 		_, funcName := qualifiedName(owa.Objname)
-		resolveType := objType
-		if resolveType == nodes.OBJECT_AGGREGATE {
-			resolveType = nodes.OBJECT_ROUTINE
-		}
-		_, bp, _, err := c.resolveRoutineTarget(resolveType, owa)
+		bp, err := c.lookupFuncWithArgs(objType, owa)
 		if err != nil {
 			if stmt.Missing_ok && missingObject(err) {
 				c.addWarning(CodeWarningSkip, fmt.Sprintf("%s %s does not exist, skipping", dropKindStr, funcName))
@@ -604,8 +617,17 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 			}
 			return err
 		}
-		if objType == nodes.OBJECT_AGGREGATE && bp.Kind == 'p' {
-			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is not an aggregate", funcName)}
+		// pg: src/backend/commands/dropcmds.c — RemoveObjects
+		if objType == nodes.OBJECT_FUNCTION && bp.Kind == PROKIND_AGGREGATE {
+			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is an aggregate function\nHint: Use DROP AGGREGATE to drop aggregate functions.", nameListToString(owa.Objname))}
+		}
+		if c.userProcs[bp.OID] == nil {
+			// A built-in routine is pinned, which the deletion refuses once
+			// every object named is found.
+			if pinned == nil {
+				pinned = bp
+			}
+			continue
 		}
 		if c.isExtensionMember(bp.OID) {
 			return errDependentObjects("extension", c.extensionMembers[bp.OID])
@@ -614,6 +636,12 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 			dropProcOIDs[bp.OID] = true
 			targets = append(targets, target{bp: bp, name: funcName})
 		}
+	}
+
+	// pg: src/backend/catalog/dependency.c — findDependentObjects
+	if pinned != nil {
+		return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf("cannot drop function %s because it is required by the database system",
+			c.funcnameSignatureString(pinned.Name, pinned.ArgTypes))}
 	}
 
 	if !cascade {
