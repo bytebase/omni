@@ -23,6 +23,7 @@ columns and what passes, and starts no server.
 | `suite:indirection` | 50 | a column's subscripts with fields after them, and what takes no subscript (below) |
 | `suite:subquery-op` | 31 | every operator `subquery_Op` takes before `ANY`, `SOME` or `ALL` (below) |
 | `suite:with-la` | 41 | a `WITH` before `TIME` or `ORDINALITY` that is not a type's or a function's (below) |
+| `suite:foreign-partition-elements` | 15 | the element list of `CREATE FOREIGN TABLE ... PARTITION OF` (below) |
 
 **Generated rows.** For each alternative of each rule in `gram.y`, the
 shortest statement that reaches it, then its near-misses: the statement with
@@ -138,6 +139,16 @@ without looking at its first token, and refused it at the `WITH` wherever it
 dispatched on that token, until the fix that added these rows.
 `../with_la_test.go` checks the tree.
 
+**`suite:foreign-partition-elements`** holds the element list of `CREATE
+FOREIGN TABLE ... PARTITION OF`: column options with and without `WITH
+OPTIONS`, a column constraint of each kind, `COLLATE`, table constraints,
+then what the list does not take: a column with a type, an empty pair of
+parentheses, `LIKE`, a column's `OPTIONS` and a trailing comma. The list is
+`OptTypedTableElementList` (`gram.y:5713`), as `CREATE TABLE ... PARTITION
+OF`'s is; `Parse` read `OptTableElementList` there, which wants a type after
+each column name, until the fix that added these rows.
+`../foreign_partition_test.go` checks the tree.
+
 **`suite:paren-fuzz`** is the statements `TestParenFuzzRows` generates: 10,000
 draws from a fixed seed over the template families, 2,827 distinct. The test
 fails when the rows are not what it generates, and checks the one thing a
@@ -174,12 +185,13 @@ What this cannot tell:
 
 ## Counts at `REL_18_7`
 
-PostgreSQL 18.7 server compatibility is **19,481 / 19,481 (100.00%)**
+PostgreSQL 18.7 server compatibility is **19,496 / 19,496 (100.00%)**
 (`16,153` PG 18 grammar rows + `250` `suite:lexer` + `7` `suite:psql` + `2`
 `suite:pg18-removed` + `2,827` `suite:paren-fuzz` + `22` `suite:merge-values`
 + `56` `suite:insert-paren-source` + `17` `suite:column-number` + `13`
 `suite:set-with-oids` + `12` `suite:json-table-exists` + `50`
-`suite:indirection` + `31` `suite:subquery-op` + `41` `suite:with-la`). At
+`suite:indirection` + `31` `suite:subquery-op` + `41` `suite:with-la` + `15`
+`suite:foreign-partition-elements`). At
 `REL_17_12` it was 19,095 / 19,095. Every row agrees; `TestCompatibility`
 fails a row whose verdict moves.
 
@@ -199,7 +211,8 @@ fails a row whose verdict moves.
 | `suite:indirection` | 50 | 50 | 50 | 0 | 0 |
 | `suite:subquery-op` | 31 | 31 | 31 | 0 | 0 |
 | `suite:with-la` | 41 | 41 | 41 | 0 | 0 |
-| **All** | **19,481** | **19,481** | **19,481** | **0** | **0** |
+| `suite:foreign-partition-elements` | 15 | 15 | 15 | 0 | 0 |
+| **All** | **19,496** | **19,496** | **19,496** | **0** | **0** |
 
 Alternatives count each alternative and each form an `(every site)` or
 `(every alternative)` row of `tokens.tsv` writes out. PostgreSQL accepts
@@ -219,7 +232,7 @@ From `<repo root>`. Judge new rows, or every row after a pin bump:
 OMNI_RECORD=1 go test ./pg/parser/ -run '^TestCompatibility$'
 ```
 
-It starts the `parser` pin's image and judges all 19,481 rows in under ten
+It starts the `parser` pin's image and judges all 19,496 rows in under ten
 seconds.
 Commit rows a parser fix moved:
 
