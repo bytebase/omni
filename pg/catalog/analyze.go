@@ -1748,33 +1748,36 @@ func (ac *analyzeCtx) transformTargetEntry(rt *nodes.ResTarget, startIdx int) ([
 }
 
 func (c *Catalog) checkDatabaseQualifier(dbName string) error {
-	if dbName == "" {
-		return nil
-	}
-	// A known database name is checked even in a snapshot catalog: no
-	// definition the server accepted names another database.
-	if c.databaseName == "" && c.snapshot {
-		return nil
-	}
-	if c.databaseName != "" {
-		if dbName == c.databaseName {
-			return nil
-		}
-		return &Error{
-			Code:    CodeFeatureNotSupported,
-			Message: fmt.Sprintf("cross-database references are not implemented: %s", dbName),
-		}
-	}
-	if c.databaseOwners[dbName] != "" {
-		return nil
-	}
-	if len(c.databaseOwners) == 0 && dbName == "postgres" {
+	if !c.otherDatabase(dbName) {
 		return nil
 	}
 	return &Error{
 		Code:    CodeFeatureNotSupported,
 		Message: fmt.Sprintf("cross-database references are not implemented: %s", dbName),
 	}
+}
+
+// otherDatabase reports whether a name qualified with database dbName names
+// an object of another database than the catalog's, which PostgreSQL
+// refuses. A catalog that does not know its database takes a database it
+// holds the owner of, or postgres when it holds none, and refuses any other;
+// a snapshot that does not know its database takes every name.
+func (c *Catalog) otherDatabase(dbName string) bool {
+	if dbName == "" {
+		return false
+	}
+	// A known database name is checked even in a snapshot catalog: no
+	// definition the server accepted names another database.
+	if c.databaseName == "" && c.snapshot {
+		return false
+	}
+	if c.databaseName != "" {
+		return dbName != c.databaseName
+	}
+	if c.databaseOwners[dbName] != "" {
+		return false
+	}
+	return len(c.databaseOwners) != 0 || dbName != "postgres"
 }
 
 // expandStar expands a * or table.* reference.

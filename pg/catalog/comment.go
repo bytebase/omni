@@ -80,8 +80,14 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 			schemaName = stringVal(items[0])
 			tableName = stringVal(items[1])
 			colName = stringVal(items[2])
+		case 4:
+			// database.schema.table.column: checkDatabaseQualifiers
+			// refused another database's.
+			schemaName = stringVal(items[1])
+			tableName = stringVal(items[2])
+			colName = stringVal(items[3])
 		default:
-			return &Error{Code: CodeSyntaxError, Message: "improper qualified name (too many dotted names)"}
+			return &Error{Code: CodeSyntaxError, Message: "improper relation name (too many dotted names): " + nameItemsString(items[:len(items)-1])}
 		}
 		_, rel, err := c.findRelation(schemaName, tableName)
 		if err != nil {

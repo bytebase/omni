@@ -1,0 +1,326 @@
+package catalog
+
+import (
+	"fmt"
+	"strings"
+
+	nodes "github.com/bytebase/omni/pg/ast"
+)
+
+// checkDatabaseQualifiers refuses a statement that names an object of another
+// database, or names one with more dotted parts than PostgreSQL decodes. Every
+// lookup and creation PostgreSQL makes by name decodes the name first, so a
+// statement fails on such a name whatever else it does: ALTER TABLE
+// other_db.s.t, CREATE DOMAIN other_db.s.d, a column of type other_db.s.ty,
+// COMMENT ON COLLATION a.b.c.d and DROP TABLE other_db.s.t alike.
+//
+// A name of a relation decodes as makeRangeVarFromNameList and
+// RangeVarGetRelidExtended do, any other qualified name as
+// DeconstructQualifiedName does, and an object list of COMMENT, DROP, ALTER
+// ... RENAME and the like by its object type, as get_object_address does.
+//
+// pg: src/backend/catalog/namespace.c — DeconstructQualifiedName, makeRangeVarFromNameList, RangeVarGetRelidExtended
+// pg: src/backend/catalog/objectaddress.c — get_object_address
+func (c *Catalog) checkDatabaseQualifiers(stmt nodes.Node) error {
+	var err error
+	nodes.Inspect(stmt, func(n nodes.Node) bool {
+		if err == nil {
+			err = c.checkNodeQualifiers(n)
+		}
+		return err == nil
+	})
+	return err
+}
+
+// checkNodeQualifiers checks the names node n holds itself; the walk reaches
+// the nodes under it.
+func (c *Catalog) checkNodeQualifiers(n nodes.Node) error {
+	switch n := n.(type) {
+	case *nodes.RangeVar:
+		return c.checkRangeVarDatabase(n.Catalogname, n.Schemaname, n.Relname)
+	case *nodes.TypeName:
+		if n.PctType {
+			return c.checkPctTypeName(n.Names)
+		}
+		return c.checkQualifiedName(n.Names)
+	case *nodes.FuncCall:
+		return c.checkQualifiedName(n.Funcname)
+	case *nodes.A_Expr:
+		return c.checkQualifiedName(n.Name)
+	case *nodes.CollateClause:
+		return c.checkQualifiedName(n.Collname)
+	case *nodes.IndexElem:
+		return c.checkQualifiedNames(n.Collation, n.Opclass)
+	case *nodes.PartitionElem:
+		return c.checkQualifiedNames(n.Collation, n.Opclass)
+	case *nodes.ObjectWithArgs:
+		return c.checkQualifiedName(n.Objname)
+	case *nodes.CreateFunctionStmt:
+		return c.checkQualifiedName(n.Funcname)
+	case *nodes.DefineStmt:
+		if err := c.checkQualifiedName(n.Defnames); err != nil {
+			return err
+		}
+		// A definition's list argument is a qualified name: an operator
+		// (COMMUTATOR = OPERATOR(s.=)) or CREATE COLLATION's FROM.
+		return c.checkDefElemNames(n.Definition)
+	case *nodes.CreateDomainStmt:
+		return c.checkQualifiedName(n.Domainname)
+	case *nodes.CreateEnumStmt:
+		return c.checkQualifiedName(n.TypeName)
+	case *nodes.CreateRangeStmt:
+		return c.checkQualifiedName(n.TypeName)
+	case *nodes.AlterEnumStmt:
+		return c.checkQualifiedName(n.Typname)
+	case *nodes.AlterDomainStmt:
+		return c.checkQualifiedName(n.Typname)
+	case *nodes.AlterTypeStmt:
+		return c.checkQualifiedName(n.TypeName)
+	case *nodes.CreateConversionStmt:
+		return c.checkQualifiedNames(n.ConversionName, n.FuncName)
+	case *nodes.CreateStatsStmt:
+		return c.checkQualifiedName(n.Defnames)
+	case *nodes.AlterStatsStmt:
+		return c.checkQualifiedName(n.Defnames)
+	case *nodes.CreateOpClassStmt:
+		return c.checkQualifiedNames(n.Opclassname, n.Opfamilyname)
+	case *nodes.CreateOpFamilyStmt:
+		return c.checkQualifiedName(n.Opfamilyname)
+	case *nodes.AlterOpFamilyStmt:
+		return c.checkQualifiedName(n.Opfamilyname)
+	case *nodes.CreateOpClassItem:
+		return c.checkQualifiedName(n.OrderFamily)
+	case *nodes.AlterTSConfigurationStmt:
+		if err := c.checkQualifiedName(n.Cfgname); err != nil {
+			return err
+		}
+		if n.Dicts != nil {
+			for _, d := range n.Dicts.Items {
+				if l, ok := d.(*nodes.List); ok {
+					if err := c.checkQualifiedName(l); err != nil {
+						return err
+					}
+				}
+			}
+		}
+	case *nodes.AlterTSDictionaryStmt:
+		return c.checkQualifiedName(n.Dictname)
+	case *nodes.AlterCollationStmt:
+		return c.checkQualifiedName(n.Collname)
+	case *nodes.CreatePLangStmt:
+		return c.checkQualifiedNames(n.Plhandler, n.Plinline, n.Plvalidator)
+	case *nodes.CreateAmStmt:
+		return c.checkQualifiedName(n.HandlerName)
+	case *nodes.CreateTrigStmt:
+		return c.checkQualifiedName(n.Funcname)
+	case *nodes.CreateEventTrigStmt:
+		return c.checkQualifiedName(n.Funcname)
+	case *nodes.CreateFdwStmt:
+		return c.checkDefElemNames(n.FuncOptions)
+	case *nodes.AlterFdwStmt:
+		return c.checkDefElemNames(n.FuncOptions)
+	case *nodes.CreateSeqStmt:
+		return c.checkOwnedBy(n.Options)
+	case *nodes.AlterSeqStmt:
+		return c.checkOwnedBy(n.Options)
+	case *nodes.DropStmt:
+		if n.Objects != nil {
+			for _, o := range n.Objects.Items {
+				if err := c.checkObjectName(nodes.ObjectType(n.RemoveType), o); err != nil {
+					return err
+				}
+			}
+		}
+	case *nodes.CommentStmt:
+		return c.checkObjectName(n.Objtype, n.Object)
+	case *nodes.SecLabelStmt:
+		return c.checkObjectName(n.Objtype, n.Object)
+	case *nodes.RenameStmt:
+		return c.checkObjectName(n.RenameType, n.Object)
+	case *nodes.AlterObjectSchemaStmt:
+		return c.checkObjectName(n.ObjectType, n.Object)
+	case *nodes.AlterOwnerStmt:
+		return c.checkObjectName(n.ObjectType, n.Object)
+	case *nodes.AlterExtensionContentsStmt:
+		return c.checkObjectName(n.Objtype, n.Object)
+	case *nodes.AlterObjectDependsStmt:
+		return c.checkObjectName(n.ObjectType, n.Object)
+	}
+	return nil
+}
+
+// checkObjectName checks the name list of an object of type objtype that a
+// statement names by its address. Any other node (a TypeName, an
+// ObjectWithArgs, a bare name) is checked where the walk reaches it.
+//
+// pg: src/backend/catalog/objectaddress.c — get_object_address
+func (c *Catalog) checkObjectName(objtype nodes.ObjectType, object nodes.Node) error {
+	names, ok := object.(*nodes.List)
+	if !ok || names == nil {
+		return nil
+	}
+	switch objtype {
+	case nodes.OBJECT_TABLE, nodes.OBJECT_INDEX, nodes.OBJECT_SEQUENCE, nodes.OBJECT_VIEW,
+		nodes.OBJECT_MATVIEW, nodes.OBJECT_FOREIGN_TABLE:
+		return c.checkRelationName(names.Items)
+	case nodes.OBJECT_COLUMN, nodes.OBJECT_RULE, nodes.OBJECT_TRIGGER, nodes.OBJECT_TABCONSTRAINT,
+		nodes.OBJECT_POLICY:
+		// The relation, then the column or the object on it.
+		if len(names.Items) < 2 {
+			return nil
+		}
+		return c.checkRelationName(names.Items[:len(names.Items)-1])
+	case nodes.OBJECT_COLLATION, nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT,
+		nodes.OBJECT_TSPARSER, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSTEMPLATE,
+		nodes.OBJECT_TSCONFIGURATION,
+		// ALTER TYPE and ALTER DOMAIN name the type by a list, which
+		// RenameType, AlterTypeNamespace and AlterTypeOwner make a TypeName.
+		nodes.OBJECT_TYPE, nodes.OBJECT_DOMAIN, nodes.OBJECT_DOMCONSTRAINT:
+		return c.checkQualifiedName(names)
+	case nodes.OBJECT_OPCLASS, nodes.OBJECT_OPFAMILY:
+		// The access method, then the qualified name.
+		if len(names.Items) < 2 {
+			return nil
+		}
+		return c.checkNameItems(names.Items[1:])
+	}
+	return nil
+}
+
+// checkQualifiedNames checks each list as checkQualifiedName does.
+func (c *Catalog) checkQualifiedNames(lists ...*nodes.List) error {
+	for _, l := range lists {
+		if err := c.checkQualifiedName(l); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkQualifiedName refuses a qualified name as DeconstructQualifiedName
+// does: one of another database, or one of more than three parts.
+//
+// pg: src/backend/catalog/namespace.c — DeconstructQualifiedName
+func (c *Catalog) checkQualifiedName(names *nodes.List) error {
+	if names == nil {
+		return nil
+	}
+	return c.checkNameItems(names.Items)
+}
+
+func (c *Catalog) checkNameItems(items []nodes.Node) error {
+	switch {
+	case len(items) == 3:
+		if c.otherDatabase(stringVal(items[0])) {
+			return &Error{
+				Code:    CodeFeatureNotSupported,
+				Message: "cross-database references are not implemented: " + nameItemsString(items),
+			}
+		}
+	case len(items) > 3:
+		return &Error{
+			Code:    CodeSyntaxError,
+			Message: "improper qualified name (too many dotted names): " + nameItemsString(items),
+		}
+	}
+	return nil
+}
+
+// checkRelationName refuses a relation's name list as
+// makeRangeVarFromNameList and then RangeVarGetRelidExtended do.
+//
+// pg: src/backend/catalog/namespace.c — makeRangeVarFromNameList
+func (c *Catalog) checkRelationName(items []nodes.Node) error {
+	switch {
+	case len(items) == 3:
+		return c.checkRangeVarDatabase(stringVal(items[0]), stringVal(items[1]), stringVal(items[2]))
+	case len(items) > 3:
+		return &Error{
+			Code:    CodeSyntaxError,
+			Message: "improper relation name (too many dotted names): " + nameItemsString(items),
+		}
+	}
+	return nil
+}
+
+// checkRangeVarDatabase refuses a relation of another database.
+//
+// pg: src/backend/catalog/namespace.c — RangeVarGetRelidExtended, RangeVarGetCreationNamespace
+func (c *Catalog) checkRangeVarDatabase(catalog, schema, rel string) error {
+	if !c.otherDatabase(catalog) {
+		return nil
+	}
+	return &Error{
+		Code:    CodeFeatureNotSupported,
+		Message: fmt.Sprintf("cross-database references are not implemented: \"%s.%s.%s\"", catalog, schema, rel),
+	}
+}
+
+// checkPctTypeName refuses a %TYPE reference as LookupTypeNameExtended does:
+// its last part is a column, and the parts before it a relation.
+//
+// pg: src/backend/parser/parse_type.c — LookupTypeNameExtended
+func (c *Catalog) checkPctTypeName(names *nodes.List) error {
+	if names == nil {
+		return nil
+	}
+	items := names.Items
+	switch {
+	case len(items) == 4:
+		return c.checkRangeVarDatabase(stringVal(items[0]), stringVal(items[1]), stringVal(items[2]))
+	case len(items) > 4:
+		return &Error{
+			Code:    CodeSyntaxError,
+			Message: "improper %TYPE reference (too many dotted names): " + nameItemsString(items),
+		}
+	}
+	return nil
+}
+
+// checkDefElemNames checks each option whose value is a name list as a
+// qualified name: a foreign-data wrapper's HANDLER and VALIDATOR, an
+// operator in a definition.
+func (c *Catalog) checkDefElemNames(options *nodes.List) error {
+	if options == nil {
+		return nil
+	}
+	for _, o := range options.Items {
+		if d, ok := o.(*nodes.DefElem); ok {
+			if l, ok := d.Arg.(*nodes.List); ok {
+				if err := c.checkQualifiedName(l); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// checkOwnedBy checks a sequence's OWNED BY: a relation's name, then the
+// column.
+//
+// pg: src/backend/commands/sequence.c — process_owned_by
+func (c *Catalog) checkOwnedBy(options *nodes.List) error {
+	if options == nil {
+		return nil
+	}
+	for _, o := range options.Items {
+		if d, ok := o.(*nodes.DefElem); ok && d.Defname == "owned_by" {
+			if l, ok := d.Arg.(*nodes.List); ok && l != nil && len(l.Items) > 1 {
+				if err := c.checkRelationName(l.Items[:len(l.Items)-1]); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// nameItemsString joins a name's parts with dots, as NameListToString does.
+func nameItemsString(items []nodes.Node) string {
+	parts := make([]string, len(items))
+	for i, item := range items {
+		parts[i] = stringVal(item)
+	}
+	return strings.Join(parts, ".")
+}

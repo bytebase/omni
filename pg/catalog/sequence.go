@@ -194,6 +194,11 @@ func (c *Catalog) defineSequenceWithOwner(stmt *nodes.CreateSeqStmt, ownerName s
 					} else if len(parts) == 3 {
 						ownedBySchema = parts[0]
 						ownedBy = parts[1] + "." + parts[2]
+					} else if len(parts) == 4 {
+						// database.schema.table.column: checkDatabaseQualifiers
+						// refused another database's.
+						ownedBySchema = parts[1]
+						ownedBy = parts[2] + "." + parts[3]
 					} else {
 						return &Error{Code: CodeSyntaxError, Message: "invalid OWNED BY option"}
 					}
@@ -583,6 +588,9 @@ func (c *Catalog) AlterSequenceStmt(stmt *nodes.AlterSeqStmt) error {
 					} else if len(parts) == 3 {
 						newOwnedBySchema = parts[0]
 						newOwnedBy = parts[1] + "." + parts[2]
+					} else if len(parts) == 4 {
+						newOwnedBySchema = parts[1]
+						newOwnedBy = parts[2] + "." + parts[3]
 					} else {
 						*seq = orig
 						return &Error{Code: CodeSyntaxError, Message: "invalid OWNED BY option"}
