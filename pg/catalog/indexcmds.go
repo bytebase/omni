@@ -1007,12 +1007,24 @@ func (c *Catalog) foldsToConstant(e AnalyzedExpr) bool {
 	return folds
 }
 
-// mayFoldToNull reports whether constant folding may make e a NULL.
+// mayFoldToNull reports whether constant folding may make e a NULL: a NULL
+// constant, a strict call or coercion of one, or a constant expression of
+// any other kind, which may yield NULL from what is not.
 func (c *Catalog) mayFoldToNull(e AnalyzedExpr) bool {
-	if k, ok := e.(*ConstExpr); ok {
-		return k.IsNull
+	if !c.foldsToConstant(e) {
+		return false
 	}
-	return c.foldsToConstant(e)
+	switch v := e.(type) {
+	case *ConstExpr:
+		return v.IsNull
+	case *RelabelExpr, *CoerceViaIOExpr:
+		return slices.ContainsFunc(AnalyzedExprChildren(e), c.mayFoldToNull)
+	case *FuncCallExpr, *OpExpr:
+		if c.strictCall(v) {
+			return slices.ContainsFunc(AnalyzedExprChildren(e), c.mayFoldToNull)
+		}
+	}
+	return true
 }
 
 // strictCall reports whether e calls a strict function, whose result is
