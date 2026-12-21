@@ -224,6 +224,16 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 				}
 			}
 		}
+		if cascade {
+			for _, name := range c.extensionsReachedByDrop(dropExtNames) {
+				if ext := c.extByName[name]; ext != nil {
+					dropExtNames[name] = true
+					dropExtOIDs[ext.OID] = true
+					exts = append(exts, ext)
+					changed = true
+				}
+			}
+		}
 	}
 
 	if err := c.checkPinnedExtensionMembers(dropExtNames); err != nil {
@@ -1054,6 +1064,63 @@ func (c *Catalog) memberNamespace(oid uint32) (uint32, bool) {
 		}
 	}
 	return 0, false
+}
+
+// extensionsReachedByDrop returns the extensions outside names that a
+// CASCADE drop of names removes as well, found before anything is removed
+// so that each is checked first: one that lives in a member schema, and one
+// that holds a server using a member wrapper, a foreign table using such a
+// server or a member server, or an object using a member collation. A
+// column that uses a member collation is dropped alone.
+//
+// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_EXTENSION)
+func (c *Catalog) extensionsReachedByDrop(names map[string]bool) []string {
+	inDrop := func(oid uint32) bool {
+		name := c.extensionMembers[oid]
+		return name != "" && names[name]
+	}
+	seen := map[string]bool{}
+	var out []string
+	add := func(name string) {
+		if name != "" && !names[name] && !seen[name] && !c.extensionsDropping[name] {
+			seen[name] = true
+			out = append(out, name)
+		}
+	}
+	for _, s := range c.schemas {
+		if !inDrop(s.OID) || s.OID == PGCatalogNamespace || s.OID == PGToastNamespace {
+			continue
+		}
+		for _, ext := range c.extensions {
+			if ext.SchemaOID == s.OID {
+				add(ext.Name)
+			}
+		}
+	}
+	for _, srv := range c.foreignServers {
+		fdw := c.fdws[srv.FdwName]
+		if !inDrop(srv.OID) && (fdw == nil || !inDrop(fdw.OID)) {
+			continue
+		}
+		add(c.extensionMembers[srv.OID])
+		for _, rel := range c.foreignTablesOfServer(srv.Name) {
+			add(c.extensionMembers[rel.OID])
+		}
+	}
+	for _, s := range c.schemas {
+		for _, uc := range s.Collations {
+			if uc == nil || !inDrop(uc.OID) {
+				continue
+			}
+			for _, dep := range c.findNormalDependents('L', uc.OID) {
+				if dep.ObjSubID == 0 {
+					add(c.extensionMembers[dep.ObjOID])
+				}
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // dependentTypeOwner returns the object a dependent type goes with: the

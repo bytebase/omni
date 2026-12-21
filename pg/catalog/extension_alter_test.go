@@ -98,6 +98,16 @@ func TestAlterExtension(t *testing.T) {
 		{name: "drop_schema_pinned_member", setup: "CREATE SCHEMA s; CREATE EXTENSION fuzzystrmatch SCHEMA s; ALTER EXTENSION fuzzystrmatch ADD TYPE int4", sql: "DROP SCHEMA s CASCADE", want: [3]string{"2BP01", "2BP01", "2BP01"}},
 		{name: "member_schema_cycle", setup: "CREATE SCHEMA s1; CREATE SCHEMA s2; CREATE EXTENSION fuzzystrmatch SCHEMA s1; CREATE EXTENSION hstore SCHEMA s2; ALTER EXTENSION hstore ADD SCHEMA s1; ALTER EXTENSION fuzzystrmatch ADD SCHEMA s2; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE SCHEMA s1; CREATE SCHEMA s2; CREATE EXTENSION hstore"},
 		{name: "member_schema_cycle_restrict", setup: "CREATE SCHEMA s1; CREATE SCHEMA s2; CREATE EXTENSION fuzzystrmatch SCHEMA s1; CREATE EXTENSION hstore SCHEMA s2; ALTER EXTENSION hstore ADD SCHEMA s1; ALTER EXTENSION fuzzystrmatch ADD SCHEMA s2", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "2BP01"}},
+		// CASCADE takes along an extension in a member schema, and one that
+		// holds a server, foreign table or domain using a dropped member; a
+		// column using a member collation goes alone.
+		{name: "member_schema_pinned_extension", setup: ext + "CREATE SCHEMA s; CREATE EXTENSION hstore SCHEMA s; ALTER EXTENSION hstore ADD TYPE int4; CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD SCHEMA s; ALTER EXTENSION fuzzystrmatch ADD TABLE t", sql: "DROP EXTENSION fuzzystrmatch CASCADE", want: [3]string{"2BP01", "2BP01", "2BP01"}},
+		{name: "member_schema_cascade_drops_extension", setup: ext + "CREATE SCHEMA s; CREATE EXTENSION hstore SCHEMA s; ALTER EXTENSION fuzzystrmatch ADD SCHEMA s; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore"},
+		{name: "added_fdw_server_extension_holds", setup: ext + "CREATE EXTENSION hstore; CREATE FOREIGN DATA WRAPPER w; CREATE SERVER srv FOREIGN DATA WRAPPER w; ALTER EXTENSION fuzzystrmatch ADD FOREIGN DATA WRAPPER w; ALTER EXTENSION hstore ADD SERVER srv", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "2BP01"}},
+		{name: "added_fdw_cascade_drops_server_extension", setup: ext + "CREATE EXTENSION hstore; CREATE FOREIGN DATA WRAPPER w; CREATE SERVER srv FOREIGN DATA WRAPPER w; ALTER EXTENSION fuzzystrmatch ADD FOREIGN DATA WRAPPER w; ALTER EXTENSION hstore ADD SERVER srv; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore"},
+		{name: "added_server_cascade_drops_table_extension", setup: ext + "CREATE EXTENSION hstore; CREATE FOREIGN DATA WRAPPER w; CREATE SERVER srv FOREIGN DATA WRAPPER w; CREATE FOREIGN TABLE ft (a int) SERVER srv; ALTER EXTENSION fuzzystrmatch ADD SERVER srv; ALTER EXTENSION hstore ADD FOREIGN TABLE ft; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore"},
+		{name: "added_collation_cascade_drops_domain_extension", setup: ext + "CREATE EXTENSION hstore; CREATE COLLATION coll (provider = icu, locale = 'und'); CREATE DOMAIN d AS text COLLATE coll; ALTER EXTENSION fuzzystrmatch ADD COLLATION coll; ALTER EXTENSION hstore ADD DOMAIN d; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore"},
+		{name: "added_collation_cascade_keeps_column_extension", setup: ext + "CREATE EXTENSION hstore; CREATE COLLATION coll (provider = icu, locale = 'und'); CREATE TABLE tc (a text COLLATE coll, b int); ALTER EXTENSION fuzzystrmatch ADD COLLATION coll; ALTER EXTENSION hstore ADD TABLE tc; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore", want: [3]string{"42710", "42710", "42710"}},
 		{name: "drop_extension_drops_added", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TABLE t; DROP EXTENSION fuzzystrmatch", sql: "CREATE TABLE t (a int)"},
 
 		{name: "update_missing", sql: "ALTER EXTENSION nosuch UPDATE", want: [3]string{"42704", "42704", "42704"}},
@@ -370,6 +380,70 @@ func TestAlterExtensionAddDomainMetadata(t *testing.T) {
 // TestAlterExtensionAddMemberChangesMetadata checks that an event trigger,
 // wrapper or server ADD makes a member keeps in the metadata what the change
 // then did to it, and that the event trigger is skipped.
+// TestDropExtensionRefusesBeforeRemoving checks that a CASCADE drop refused
+// for a pinned member of an extension it reaches through a member schema
+// leaves every object in place, as PostgreSQL's rolled-back statement does.
+func TestDropExtensionRefusesBeforeRemoving(t *testing.T) {
+	c := New()
+	execSQL(t, c, `CREATE EXTENSION fuzzystrmatch;
+		CREATE SCHEMA s;
+		CREATE EXTENSION hstore SCHEMA s;
+		ALTER EXTENSION hstore ADD TYPE int4;
+		CREATE TABLE t (a int);
+		ALTER EXTENSION fuzzystrmatch ADD SCHEMA s;
+		ALTER EXTENSION fuzzystrmatch ADD TABLE t;`)
+	results, err := c.Exec("DROP EXTENSION fuzzystrmatch CASCADE", nil)
+	require.NoError(t, err)
+	var e *Error
+	require.True(t, errors.As(results[0].Error, &e), "the drop is refused")
+	require.Equal(t, CodeDependentObjects, e.Code)
+	_, rel, err := c.findRelation("public", "t")
+	require.NoError(t, err)
+	require.NotNil(t, rel, "the member table stays")
+	require.NotNil(t, c.extByName["fuzzystrmatch"])
+	require.NotNil(t, c.extByName["hstore"])
+	require.NotNil(t, c.schemaByName["s"])
+	soundex := false
+	for _, up := range c.userProcs {
+		soundex = soundex || up.Name == "soundex"
+	}
+	require.True(t, soundex, "the extension's functions stay")
+}
+
+// TestDropExtensionRemovesMemberMetadata checks that the metadata of a
+// change dropping an extension no longer holds the wrapper, server and
+// collation ALTER EXTENSION ADD made its members.
+func TestDropExtensionRemovesMemberMetadata(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{
+		Name:       "postgres",
+		Extensions: []*metadatapb.ExtensionMetadata{{Name: "fuzzystrmatch", Schema: "public", Version: "1.2"}},
+		Schemas:    []*metadatapb.SchemaMetadata{{Name: "public"}},
+	}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	execSQL(t, before, `CREATE FOREIGN DATA WRAPPER w;
+		CREATE SERVER srv FOREIGN DATA WRAPPER w;
+		CREATE COLLATION coll (provider = icu, locale = 'und');
+		ALTER EXTENSION fuzzystrmatch ADD FOREIGN DATA WRAPPER w;
+		ALTER EXTENSION fuzzystrmatch ADD SERVER srv;
+		ALTER EXTENSION fuzzystrmatch ADD COLLATION coll;`)
+	base := ApplyDiffToMetadata(meta, New(), before, Diff(New(), before))
+	require.Len(t, base.ForeignDataWrappers, 1)
+	require.Len(t, base.ForeignServers, 1)
+	require.NotNil(t, findCollationInSchema(findSchema(base, "public"), "coll"))
+	after := before.Clone()
+	execSQL(t, after, "DROP EXTENSION fuzzystrmatch")
+	out := ApplyDiffToMetadata(base, before, after, Diff(before, after))
+	require.Empty(t, out.ForeignDataWrappers, "the member wrapper is gone")
+	require.Empty(t, out.ForeignServers, "the member server is gone")
+	for _, sm := range out.Schemas {
+		for _, coll := range sm.Collations {
+			require.NotEqual(t, "coll", coll.Name, "the member collation is gone")
+		}
+	}
+}
+
 func TestAlterExtensionAddMemberChangesMetadata(t *testing.T) {
 	meta := &metadatapb.DatabaseSchemaMetadata{
 		Name:       "postgres",

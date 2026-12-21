@@ -873,6 +873,21 @@ func removeExtensionMembers(result *metadatapb.DatabaseSchemaMetadata, catBefore
 		if evt := catBefore.eventTriggers[oid]; evt != nil {
 			_, result.EventTriggers = popEventTriggerByName(result.EventTriggers, evt.Name)
 		}
+		if fdw := fdwByOID(catBefore, oid); fdw != nil {
+			result.ForeignDataWrappers = slices.DeleteFunc(result.ForeignDataWrappers, func(f *metadatapb.ForeignDataWrapperMetadata) bool {
+				return f.Name == fdw.Name
+			})
+		}
+		if srv := foreignServerByOID(catBefore, oid); srv != nil {
+			result.ForeignServers = slices.DeleteFunc(result.ForeignServers, func(s *metadatapb.ForeignServerMetadata) bool {
+				return s.Name == srv.Name
+			})
+		}
+		if collSchema, coll := collationByOID(catBefore, oid); coll != nil {
+			if sm := findSchema(result, canonicalSchema(collSchema)); sm != nil {
+				_, sm.Collations = popCollationByName(sm.Collations, coll.Name)
+			}
+		}
 	}
 	for _, schemaName := range dropSchemas {
 		result.Schemas = slices.DeleteFunc(result.Schemas, func(s *metadatapb.SchemaMetadata) bool {
