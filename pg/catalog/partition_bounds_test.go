@@ -35,7 +35,14 @@ CREATE TABLE vk1 PARTITION OF vk FOR VALUES FROM ('a') TO ('abc  ');
 CREATE TABLE bl (b bool) PARTITION BY LIST (b);
 CREATE TABLE bl1 PARTITION OF bl FOR VALUES IN (true);
 CREATE TABLE ck (b text COLLATE "C") PARTITION BY LIST (b COLLATE "POSIX");
-CREATE TABLE ck1 PARTITION OF ck FOR VALUES IN ('x');`
+CREATE TABLE ck1 PARTITION OF ck FOR VALUES IN ('x');
+CREATE TABLE pt (k text) PARTITION BY LIST (k);
+CREATE TABLE pt1 PARTITION OF pt FOR VALUES IN ('now');
+CREATE TABLE pn (k numeric) PARTITION BY LIST (k);
+CREATE TABLE pn1 PARTITION OF pn FOR VALUES IN (1.234::numeric(3,1));
+CREATE TABLE pe (k int) PARTITION BY LIST ((k + 1));
+CREATE TABLE pe1 PARTITION OF pe FOR VALUES IN (NULL, 1);
+CREATE TABLE pr (k int) PARTITION BY RANGE ((k + 1));`
 	const ok = "ok"
 	tests := []struct {
 		name, sql string
@@ -76,6 +83,13 @@ CREATE TABLE ck1 PARTITION OF ck FOR VALUES IN ('x');`
 		{name: "bound collation of the key's own COLLATE", sql: `CREATE TABLE ck2 PARTITION OF ck FOR VALUES IN ('z' COLLATE "POSIX")`, pg18: ok, pg12: ok},
 		{name: "bound collation of the column under a key COLLATE", sql: `CREATE TABLE ck2 PARTITION OF ck FOR VALUES IN ('z' COLLATE "C")`, pg18: ok, pg12: CodeDatatypeMismatch},
 		{name: "list value twice under a key COLLATE", sql: "CREATE TABLE ck2 PARTITION OF ck FOR VALUES IN ('x')", pg18: CodeInvalidObjectDefinition, pg12: CodeInvalidObjectDefinition},
+		{name: "text 'now' twice", sql: "CREATE TABLE pt2 PARTITION OF pt FOR VALUES IN ('now')", pg18: CodeInvalidObjectDefinition, pg12: CodeInvalidObjectDefinition},
+		{name: "value beside one a typmod cast rounded", sql: "CREATE TABLE pn2 PARTITION OF pn FOR VALUES IN (1.234)", pg18: ok, pg12: ok},
+		{name: "expression key NULL twice", sql: "CREATE TABLE pe2 PARTITION OF pe FOR VALUES IN (NULL)", pg18: CodeInvalidObjectDefinition, pg12: CodeInvalidObjectDefinition},
+		{name: "expression key literal twice", sql: "CREATE TABLE pe2 PARTITION OF pe FOR VALUES IN ('1')", pg18: CodeInvalidObjectDefinition, pg12: CodeInvalidObjectDefinition},
+		{name: "expression key other literal", sql: "CREATE TABLE pe2 PARTITION OF pe FOR VALUES IN (2)", pg18: ok, pg12: ok},
+		{name: "expression key NULL in a range", sql: "CREATE TABLE pr1 PARTITION OF pr FOR VALUES FROM (NULL) TO (5)", pg18: CodeInvalidObjectDefinition, pg12: CodeInvalidObjectDefinition},
+		{name: "expression key empty range", sql: "CREATE TABLE pr1 PARTITION OF pr FOR VALUES FROM (5) TO (5)", pg18: CodeInvalidObjectDefinition, pg12: CodeInvalidObjectDefinition},
 		{name: "bound on a partitioned index", sql: "CREATE INDEX pi ON ONLY r (a); ALTER TABLE pi ATTACH PARTITION r1 FOR VALUES FROM (1) TO (2)", pg18: CodeInvalidObjectDefinition, pg12: CodeInvalidObjectDefinition},
 		{name: "detach from a plain index", sql: "CREATE TABLE p (a int); CREATE INDEX pli ON p (a); ALTER TABLE pli DETACH PARTITION p", pg18: CodeWrongObjectType, pg12: CodeInvalidObjectDefinition},
 		{name: "attach a partition's index", sql: "CREATE INDEX pi ON ONLY r (a); CREATE INDEX r1a ON r1 (a); ALTER INDEX pi ATTACH PARTITION r1a; ALTER INDEX pi ATTACH PARTITION r1a", pg18: ok, pg12: ok},

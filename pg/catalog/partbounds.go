@@ -273,7 +273,7 @@ func (c *Catalog) transformPartitionBoundValue(raw nodes.Node, key partKey) (bou
 		return boundDatum{}, err
 	}
 	if key.typ == 0 {
-		return boundDatum{}, nil
+		return expressionKeyConstant(value), nil
 	}
 	if collate, ok := value.(*CollateExprQ); ok {
 		if c.release.partitionBoundCollationChecked && collate.CollOID != 0 {
@@ -342,11 +342,38 @@ func (c *Catalog) refusePartitionBoundExpr(e AnalyzedExpr) error {
 	return refusal
 }
 
+// expressionKeyConstant reads a datum of an expression key, whose type the
+// catalog does not know: NULL, or a literal, which equals another literal
+// written the same once both are coerced to the key's type.
+func expressionKeyConstant(e AnalyzedExpr) boundDatum {
+	if collate, ok := e.(*CollateExprQ); ok {
+		e = collate.Arg
+	}
+	v, ok := e.(*ConstExpr)
+	switch {
+	case !ok:
+		return boundDatum{}
+	case v.IsNull:
+		return boundDatum{null: true, known: true}
+	case v.TypeMod >= 0:
+		return boundDatum{}
+	}
+	return boundDatum{lo: v.Value, hi: v.Value, known: true}
+}
+
 // boundConstant reads the constant a coerced bound value is, when it is a
 // literal or a literal cast from an integer type to a wider numeric one. A
-// number random() gives is from 0 up to 1, and as an integer 0 or 1.
+// number random() gives is from 0 up to 1, and as an integer 0 or 1. A cast
+// to a typmod, which may round or truncate the literal, gives a value the
+// catalog does not read.
 func (c *Catalog) boundConstant(e AnalyzedExpr, typ uint32) boundDatum {
 	for {
+		if e.exprTypMod() >= 0 {
+			if v, ok := e.(*ConstExpr); ok && v.IsNull {
+				return boundDatum{null: true, known: true}
+			}
+			return boundDatum{}
+		}
 		switch v := e.(type) {
 		case *RelabelExpr:
 			e = v.Arg
@@ -385,6 +412,16 @@ func (c *Catalog) isRandomCall(e AnalyzedExpr) bool {
 	return ok && f.FuncName == "random" && len(f.Args) == 0 && f.ResultType == FLOAT8OID && c.procNamespace(f.FuncOID) == PGCatalogNamespace
 }
 
+// isNowDependentType reports whether 'now' of type t, a date or time type
+// or the unknown type of an expression key, depends on when it is read.
+func isNowDependentType(t uint32) bool {
+	switch t {
+	case 0, DATEOID, TIMEOID, TIMETZOID, TIMESTAMPOID, TIMESTAMPTZOID:
+		return true
+	}
+	return false
+}
+
 func isIntegerType(t uint32) bool {
 	return t == INT2OID || t == INT4OID || t == INT8OID
 }
@@ -406,9 +443,10 @@ func compareBoundValues(key partKey, a, b string) (int, bool) {
 		a, b = strings.TrimRight(a, " "), strings.TrimRight(b, " ")
 	}
 	if a == b {
-		// 'now' is the time each statement reads it at.
+		// 'now' is, to a date or time type, the time each statement reads
+		// it at; an expression key may be of one.
 		// pg: src/backend/utils/adt/datetime.c — DecodeDateTime (DTK_NOW)
-		if strings.EqualFold(strings.TrimSpace(a), "now") {
+		if isNowDependentType(key.typ) && strings.EqualFold(strings.TrimSpace(a), "now") {
 			return 0, false
 		}
 		return 0, true
