@@ -323,22 +323,37 @@ func (c *Catalog) checkSQLFunctionResult(last *Query, kind byte, retType uint32,
 		}
 		return from == to || c.CanCoerce(from, to, 'a')
 	}
+	// A record column meets a composite type field by field, read in place
+	// unless the query is a set operation or sorts or groups by the column,
+	// when it is read as a column and has no fields.
+	// pg: src/backend/executor/functions.c — coerce_fn_result_column
+	ac := &analyzeCtx{catalog: c, query: last}
+	fits := func(i int, to uint32) (bool, error) {
+		te := last.output()[i]
+		if from := te.Expr.exprType(); from != RECORDOID || c.typeRelation(to) == nil {
+			return coercible(from, to), nil
+		}
+		if !c.release.sqlFunctionResultCoerced {
+			return false, nil
+		}
+		e := te.Expr
+		if last.DML == nil && last.SetOp != SetOpNone || te.ResSortGroupRef != 0 {
+			e = sourceColumn(te, i+1)
+		}
+		_, err := ac.coerceRecordToComplex(e, to, 'a', 'i')
+		return err == nil, err
+	}
 	typ := c.typeByOID[retType]
 	if typ == nil {
 		return nil
 	}
 	switch {
 	case typ.Type == 'c' || retType == RECORDOID:
-		if len(cols) == 1 && cols[0] == RECORDOID && retType != RECORDOID {
-			ac := &analyzeCtx{catalog: c, query: last}
-			if rel := c.relationByOID[typ.RelID]; rel != nil {
-				// pg: src/backend/executor/functions.c — coerce_fn_result_column
-				_, err := ac.coerceRecordToComplex(last.output()[0].Expr, retType, 'a', 'i')
+		// One column may be the result itself.
+		if len(cols) == 1 && cols[0] != 0 {
+			if ok, err := fits(0, retType); ok || err != nil {
 				return err
 			}
-		}
-		if len(cols) == 1 && kind != 'p' && cols[0] != 0 && (cols[0] == RECORDOID || coercible(cols[0], retType)) {
-			return nil
 		}
 		var want []uint32
 		if retType == RECORDOID {
@@ -355,11 +370,15 @@ func (c *Catalog) checkSQLFunctionResult(last *Query, kind byte, retType uint32,
 				want = append(want, col.TypeOID)
 			}
 		}
-		if len(cols) > len(want) {
-			return mismatch("Final statement returns too many columns.")
-		}
 		for i, t := range cols {
-			if !coercible(t, want[i]) {
+			if i == len(want) {
+				return mismatch("Final statement returns too many columns.")
+			}
+			ok, err := fits(i, want[i])
+			if err != nil {
+				return err
+			}
+			if !ok {
 				return mismatch(fmt.Sprintf("Final statement returns %s instead of %s at column %d.", c.FormatType(t, -1), c.FormatType(want[i], -1), i+1))
 			}
 		}
@@ -372,7 +391,11 @@ func (c *Catalog) checkSQLFunctionResult(last *Query, kind byte, retType uint32,
 		if len(cols) != 1 {
 			return mismatch("Final statement must return exactly one column.")
 		}
-		if !coercible(cols[0], retType) {
+		ok, err := fits(0, retType)
+		if err != nil {
+			return err
+		}
+		if !ok {
 			return mismatch(fmt.Sprintf("Actual return type is %s.", c.FormatType(cols[0], -1)))
 		}
 	}

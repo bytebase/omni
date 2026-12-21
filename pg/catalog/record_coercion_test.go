@@ -15,6 +15,9 @@ CREATE TABLE t (a int, b text);
 CREATE TABLE tc (c comp);
 CREATE DOMAIN dc AS comp;
 CREATE FUNCTION f(comp) RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION opfn(comp, int) RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE OPERATOR ## (LEFTARG = comp, RIGHTARG = int, FUNCTION = opfn);
+CREATE TYPE pair AS (c comp, n int);
 CREATE FUNCTION f_rec() RETURNS record LANGUAGE sql AS 'SELECT 1, ''x''::text';
 PREPARE p(comp) AS SELECT $1;
 `
@@ -57,6 +60,12 @@ func TestRecordCoercion(t *testing.T) {
 		{"argument bigint field", "CREATE VIEW v AS SELECT f(ROW(1::int8, 'x'))", CodeCannotCoerce},
 		{"argument whole row", "CREATE VIEW v AS SELECT f(s) FROM (SELECT 1 AS a, 'x'::text AS b) s", ""},
 		{"argument whole row too few", "CREATE VIEW v AS SELECT f(s) FROM (SELECT 1 AS a) s", CodeCannotCoerce},
+		// So is an operator's.
+		{"operator row", "CREATE VIEW v AS SELECT ROW(1, 'x') ## 1", ""},
+		{"operator numeric field", "CREATE VIEW v AS SELECT ROW(1.5, 'x') ## 1", CodeCannotCoerce},
+		{"operator whole row", "CREATE VIEW v AS SELECT s ## 1 FROM (SELECT 1 AS a, 'x'::text AS b) s", ""},
+		{"operator whole row too few", "CREATE VIEW v AS SELECT s ## 1 FROM (SELECT 1 AS a) s", CodeCannotCoerce},
+		{"operator record function", "CREATE VIEW v AS SELECT f_rec() ## 1", CodeCannotCoerce},
 		// A cast is explicit.
 		{"cast boolean field", "CREATE VIEW v AS SELECT ROW(true, 'x')::comp", ""},
 		{"cast too few", "CREATE VIEW v AS SELECT ROW(1)::comp", CodeCannotCoerce},
@@ -78,20 +87,53 @@ func TestRecordCoercion(t *testing.T) {
 	}
 	for _, v := range []Version{PG12, PG18} {
 		for _, tt := range tests {
-			t.Run(fmt.Sprintf("%d/%s", v, tt.name), func(t *testing.T) {
-				c := NewWithVersion(v)
-				execSQL(t, c, recordCoercionSetup)
-				err := execSQLErr(c, tt.sql)
-				if tt.want == "" {
-					if err != nil {
-						t.Fatal(err)
-					}
-					return
-				}
-				assertCode(t, err, tt.want)
-			})
+			runRecordCase(t, v, tt.name, tt.sql, tt.want)
 		}
 	}
+}
+
+// TestRecordFunctionResult holds what a SQL function's result does with a
+// record: from 13 it is coerced to a composite type by assignment, in place
+// unless the query is a set operation; before, it is never a composite type.
+//
+// pg: src/backend/executor/functions.c — check_sql_fn_retval
+func TestRecordFunctionResult(t *testing.T) {
+	tests := []struct{ name, sql, pg12, pg18 string }{
+		{"row", "CREATE FUNCTION r() RETURNS comp LANGUAGE sql AS 'SELECT ROW(1, ''x'')'", CodeInvalidFunctionDefinition, ""},
+		{"record function", "CREATE FUNCTION r() RETURNS comp LANGUAGE sql AS 'SELECT f_rec()'", CodeInvalidFunctionDefinition, CodeCannotCoerce},
+		{"union", "CREATE FUNCTION r() RETURNS comp LANGUAGE sql AS 'SELECT ROW(1, ''x'') UNION ALL SELECT ROW(2, ''y'')'", CodeInvalidFunctionDefinition, CodeCannotCoerce},
+		{"column boolean field", "CREATE FUNCTION r() RETURNS pair LANGUAGE sql AS 'SELECT ROW(true), 1'", CodeInvalidFunctionDefinition, CodeCannotCoerce},
+		{"column row", "CREATE FUNCTION r() RETURNS pair LANGUAGE sql AS 'SELECT ROW(1, ''x''), 1'", CodeInvalidFunctionDefinition, ""},
+		{"column numeric field", "CREATE FUNCTION r() RETURNS pair LANGUAGE sql AS 'SELECT ROW(1.5, ''x''), 1'", CodeInvalidFunctionDefinition, ""},
+		{"column record function", "CREATE FUNCTION r() RETURNS pair LANGUAGE sql AS 'SELECT f_rec(), 1'", CodeInvalidFunctionDefinition, CodeCannotCoerce},
+		{"out too few", "CREATE FUNCTION r(OUT c comp, OUT n int) LANGUAGE sql AS 'SELECT ROW(1), 1'", CodeInvalidFunctionDefinition, CodeCannotCoerce},
+		{"out row", "CREATE FUNCTION r(OUT c comp, OUT n int) LANGUAGE sql AS 'SELECT ROW(1, ''x''), 1'", CodeInvalidFunctionDefinition, ""},
+		{"table boolean field", "CREATE FUNCTION r() RETURNS TABLE (c comp, n int) LANGUAGE sql AS 'SELECT ROW(true, ''x''), 1'", CodeInvalidFunctionDefinition, CodeCannotCoerce},
+		{"domain row", "CREATE FUNCTION r() RETURNS dcomp LANGUAGE sql AS 'SELECT ROW(1, ''x'')'", CodeInvalidFunctionDefinition, ""},
+		{"domain boolean field", "CREATE FUNCTION r() RETURNS dcomp LANGUAGE sql AS 'SELECT ROW(true, ''x'')'", CodeInvalidFunctionDefinition, CodeCannotCoerce},
+		{"ordered", "CREATE FUNCTION r() RETURNS comp LANGUAGE sql AS 'SELECT ROW(1, ''x'') ORDER BY 1'", CodeInvalidFunctionDefinition, CodeCannotCoerce},
+		{"returning", "CREATE FUNCTION r() RETURNS comp LANGUAGE sql AS 'INSERT INTO t VALUES (1, ''x'') RETURNING ROW(a, b)'", CodeInvalidFunctionDefinition, ""},
+	}
+	for _, tt := range tests {
+		runRecordCase(t, PG12, tt.name, tt.sql, tt.pg12)
+		runRecordCase(t, PG18, tt.name, tt.sql, tt.pg18)
+	}
+}
+
+func runRecordCase(t *testing.T, v Version, name, sql, want string) {
+	t.Helper()
+	t.Run(fmt.Sprintf("%d/%s", v, name), func(t *testing.T) {
+		c := NewWithVersion(v)
+		execSQL(t, c, recordCoercionSetup)
+		err := execSQLErr(c, sql)
+		if want == "" {
+			if err != nil {
+				t.Fatal(err)
+			}
+			return
+		}
+		assertCode(t, err, want)
+	})
 }
 
 // TestRecordCoercionDetail holds the detail PostgreSQL gives for each
