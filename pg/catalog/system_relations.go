@@ -43,10 +43,7 @@ var (
 )
 
 func (c *Catalog) systemRelations() *systemRelations {
-	if c.Version() >= PG18 {
-		return systemRelations18()
-	}
-	return systemRelations17()
+	return c.release.systemRelations()
 }
 
 func readSystemRelations(pg18 bool) *systemRelations {

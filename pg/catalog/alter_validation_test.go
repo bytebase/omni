@@ -256,7 +256,7 @@ func TestRenameTriggerDuplicate(t *testing.T) {
 }
 
 func TestRenameConstraintDuplicateValidation(t *testing.T) {
-	c := New()
+	c := NewWithVersion(PG17)
 	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
 		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
 		{Name: "name", Type: TypeName{Name: "text", TypeMod: -1}},

@@ -13,8 +13,8 @@ import (
 //
 // pg: src/backend/tcop/utility.c — standard_ProcessUtility
 func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
-	if c.Version() < PG18 && !c.installingSnapshot {
-		if err := refusePG18Syntax(stmt); err != nil {
+	if c.release.refuseSyntax != nil && !c.installingSnapshot {
+		if err := c.release.refuseSyntax(stmt); err != nil {
 			return err
 		}
 	}

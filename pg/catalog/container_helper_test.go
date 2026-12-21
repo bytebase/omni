@@ -955,20 +955,20 @@ func assertOracleRoundtrip(t *testing.T, o *pgContainer, beforeDDL, afterDDL str
 	}
 
 	// 2. Generate migration via omni.
-	fromCat := New()
+	fromCat := NewWithVersion(PG17)
 	if beforeDDL != "" {
 		var err error
-		fromCat, err = LoadSQL(beforeDDL)
+		fromCat, err = loadSQL17(beforeDDL)
 		if err != nil {
-			t.Fatalf("LoadSQL(before) failed: %v", err)
+			t.Fatalf("loadSQL17(before) failed: %v", err)
 		}
 	}
-	toCat := New()
+	toCat := NewWithVersion(PG17)
 	if afterDDL != "" {
 		var err error
-		toCat, err = LoadSQL(afterDDL)
+		toCat, err = loadSQL17(afterDDL)
 		if err != nil {
-			t.Fatalf("LoadSQL(after) failed: %v", err)
+			t.Fatalf("loadSQL17(after) failed: %v", err)
 		}
 	}
 	diff := Diff(fromCat, toCat)

@@ -143,9 +143,9 @@ func (c *Catalog) transformAddConstraint(schema *Schema, rel *Relation, p pendin
 			}
 		}
 	}
-	if con.Contype == nodes.CONSTR_PRIMARY && (c.Version() < PG18 || con.Indexname != "") {
+	if con.Contype == nodes.CONSTR_PRIMARY && (!c.release.notNullConstraints || con.Indexname != "") {
 		for _, key := range keys {
-			out = append(out, primaryKeyNotNullCmd(c.Version(), key, false))
+			out = append(out, primaryKeyNotNullCmd(c.release.notNullConstraints, key, false))
 		}
 	}
 	p.pass = atPassAddIndexConstr
@@ -153,11 +153,11 @@ func (c *Catalog) transformAddConstraint(schema *Schema, rel *Relation, p pendin
 }
 
 // primaryKeyNotNullCmd is the subcommand that makes a primary key's column
-// not-null: SET NOT NULL at PostgreSQL 17, an unnamed not-null constraint at
-// 18, run in atPassColAttrs.
-func primaryKeyNotNullCmd(v Version, column string, forceRecurse bool) pendingATCmd {
+// not-null, run in atPassColAttrs: SET NOT NULL, or an unnamed not-null
+// constraint in a release that keeps not-null constraints.
+func primaryKeyNotNullCmd(notNullConstraints bool, column string, forceRecurse bool) pendingATCmd {
 	cmd := &nodes.AlterTableCmd{Subtype: int(nodes.AT_SetNotNull), Name: column, Loc: nodes.NoLoc()}
-	if v >= PG18 {
+	if notNullConstraints {
 		cmd = &nodes.AlterTableCmd{Subtype: int(nodes.AT_AddConstraint), Loc: nodes.NoLoc(), Def: &nodes.Constraint{
 			Contype:        nodes.CONSTR_NOTNULL,
 			Keys:           &nodes.List{Items: []nodes.Node{&nodes.String{Str: column}}},
@@ -177,7 +177,7 @@ func primaryKeyNotNullCmd(v Version, column string, forceRecurse bool) pendingAT
 //
 // pg: src/backend/commands/tablecmds.c — ATPrepAddPrimaryKey, verifyNotNullPKCompatible
 func (c *Catalog) primaryKeyNotNulls(rel *Relation, cmds []pendingATCmd, recurse bool) ([]pendingATCmd, error) {
-	if c.Version() < PG18 {
+	if !c.release.notNullConstraints {
 		return nil, nil
 	}
 	var out []pendingATCmd
@@ -209,7 +209,7 @@ func (c *Catalog) primaryKeyNotNulls(rel *Relation, cmds []pendingATCmd, recurse
 					}
 				}
 			}
-			out = append(out, primaryKeyNotNullCmd(PG18, key, true))
+			out = append(out, primaryKeyNotNullCmd(true, key, true))
 		}
 	}
 	return out, nil
@@ -645,7 +645,7 @@ func (c *Catalog) runAlterTableCmd(schema *Schema, rel *Relation, relName string
 			// constraints and propagates NOT NULL drops to descendants by column.
 			return nil
 		}
-		if (subtype == nodes.AT_SetNotNull || subtype == nodes.AT_DropNotNull) && c.Version() >= PG18 {
+		if (subtype == nodes.AT_SetNotNull || subtype == nodes.AT_DropNotNull) && c.release.notNullConstraints {
 			// PG 18 SET/DROP NOT NULL propagates through setNotNullTree /
 			// dropNotNullConstraintTree with ConIsLocal and ConInhCount tracking.
 			return nil
@@ -769,7 +769,7 @@ func (c *Catalog) nameInlineChecks(rel *Relation, beforeCons int, atc *nodes.Alt
 
 // setNotNullDown makes the column NOT NULL on rel and its descendants.
 func (c *Catalog) setNotNullDown(rel *Relation, name string) error {
-	if c.Version() >= PG18 {
+	if c.release.notNullConstraints {
 		return c.setNotNullTree(rel, name, true, true)
 	}
 	visited := make(map[uint32]bool)
@@ -849,7 +849,7 @@ func (c *Catalog) relationHasCommandTarget(rel *Relation, atc *nodes.AlterTableC
 //
 // pg: src/backend/commands/tablecmds.c — ATSimplePermissions
 func (c *Catalog) checkAlterTableCmdRelKind(rel *Relation, relName string, subtype nodes.AlterTableType) error {
-	if c.Version() >= PG18 {
+	if c.release.partitionCmdsCheckRelKind {
 		switch subtype {
 		case nodes.AT_AttachPartition, nodes.AT_DetachPartition, nodes.AT_DetachPartitionFinalize:
 			if rel.RelKind != 'p' {
@@ -1240,7 +1240,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if err != nil {
 			return err
 		}
-		if c.Version() >= PG18 {
+		if c.release.notNullConstraints {
 			if !recursing {
 				// Parse analysis refuses a NO INHERIT not-null constraint a
 				// partitioned table or a key, serial or identity column cannot
@@ -1479,13 +1479,13 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		return c.atDropDefault(rel, atc.Name)
 
 	case nodes.AT_DropNotNull:
-		if c.Version() >= PG18 && !recursing {
+		if c.release.notNullConstraints && !recursing {
 			return c.dropNotNullConstraintTree(rel, atc.Name, recurse, false)
 		}
 		return c.atDropNotNull(rel, atc.Name)
 
 	case nodes.AT_SetNotNull:
-		if c.Version() >= PG18 && !recursing {
+		if c.release.notNullConstraints && !recursing {
 			return c.setNotNullTree(rel, atc.Name, recurse, false)
 		}
 		if !recurse && !recursing && rel.RelKind == 'p' {
@@ -1540,7 +1540,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				if idx, ok := child.colByName[atc.Name]; ok && child.Columns[idx].InhCount > 0 {
 					child.Columns[idx].InhCount--
 					child.Columns[idx].IsLocal = true
-					if hadNotNull && c.Version() >= PG18 {
+					if hadNotNull && c.release.notNullConstraints {
 						c.decrementNotNullInheritance(child, child.Columns[idx].AttNum)
 					}
 				}
@@ -1578,7 +1578,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 					Message: fmt.Sprintf("cannot use ONLY for foreign key on partitioned table %q referencing relation %q", rel.Name, con.Pktable.Relname)}
 			}
 			// pg: src/backend/commands/tablecmds.c:10286 (REL_17_12) — ATAddForeignKeyConstraint
-			if c.Version() < PG18 && con.SkipValidation && !con.InitiallyValid {
+			if !c.release.notValidPartitionedForeignKeys && con.SkipValidation && !con.InitiallyValid {
 				return &Error{Code: CodeWrongObjectType,
 					Message: fmt.Sprintf("cannot add NOT VALID foreign key on partitioned table %q referencing relation %q", rel.Name, con.Pktable.Relname)}
 			}
@@ -2985,7 +2985,7 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 			return err
 		}
 	}
-	if c.Version() >= PG18 && (colDef.NotNull || colDef.Identity == 'a' || colDef.Identity == 'd') && colDef.NotNullConName != "" {
+	if c.release.notNullConstraints && (colDef.NotNull || colDef.Identity == 'a' || colDef.Identity == 'd') && colDef.NotNullConName != "" {
 		if err := c.checkExplicitConstraintNameFree(rel.OID, colDef.NotNullConName); err != nil {
 			return err
 		}
@@ -3092,7 +3092,7 @@ func (c *Catalog) atDropColumnWithParentNotNull(schema *Schema, rel *Relation, c
 	col := rel.Columns[idx]
 	if recursing && (col.InhCount > 1 || col.InhCount == 1 && col.IsLocal) {
 		col.InhCount--
-		if parentNotNull && c.Version() >= PG18 {
+		if parentNotNull && c.release.notNullConstraints {
 			if err := c.dropNotNullConstraintTree(rel, colName, true, true); err != nil {
 				return err
 			}
@@ -3468,7 +3468,7 @@ func (c *Catalog) atDropNotNull(rel *Relation, colName string) error {
 // isNotNullNoInherit reports whether rel's PG 18 NOT NULL constraint for attnum
 // is marked NO INHERIT.
 func (c *Catalog) isNotNullNoInherit(rel *Relation, attnum int16) bool {
-	if c.Version() < PG18 || rel == nil {
+	if !c.release.notNullConstraints || rel == nil {
 		return false
 	}
 	for _, con := range c.consByRel[rel.OID] {
@@ -3482,7 +3482,7 @@ func (c *Catalog) isNotNullNoInherit(rel *Relation, attnum int16) bool {
 // notNullConstraintName returns the name of rel's PG 18 NOT NULL constraint for
 // attnum, or "" if none exists.
 func (c *Catalog) notNullConstraintName(rel *Relation, attnum int16) string {
-	if c.Version() < PG18 || rel == nil {
+	if !c.release.notNullConstraints || rel == nil {
 		return ""
 	}
 	for _, con := range c.consByRel[rel.OID] {
@@ -3496,7 +3496,7 @@ func (c *Catalog) notNullConstraintName(rel *Relation, attnum int16) string {
 // inheritedNotNullConstraintName looks up a direct parent's PG 18 NOT NULL
 // constraint name for colName on rel (used when ADD COLUMN recurses to children).
 func (c *Catalog) inheritedNotNullConstraintName(rel *Relation, colName string) string {
-	if c.Version() < PG18 || rel == nil {
+	if !c.release.notNullConstraints || rel == nil {
 		return ""
 	}
 	var parentOIDs []uint32
@@ -4209,7 +4209,7 @@ func (c *Catalog) atAddIdentity(schema *Schema, rel *Relation, relName, colName 
 	}
 	// PostgreSQL 18 refuses identity over a NOT VALID not-null constraint.
 	// pg: src/backend/commands/tablecmds.c — ATExecAddIdentity
-	if nn := c.findNotNullConstraint(rel, col.AttNum); c.Version() >= PG18 && nn != nil && !nn.Validated {
+	if nn := c.findNotNullConstraint(rel, col.AttNum); c.release.notNullConstraints && nn != nil && !nn.Validated {
 		return &Error{Code: CodeObjectNotInPrerequisiteState,
 			Message: fmt.Sprintf("incompatible NOT VALID constraint %q on relation %q", nn.Name, rel.Name)}
 	}
@@ -4415,8 +4415,8 @@ func (c *Catalog) atAlterConstraint(rel *Relation, con *nodes.Constraint) error 
 // pg: src/backend/commands/tablecmds.c — ATExecAlterConstraint,
 // ATExecAlterConstraintInternal, AlterConstrUpdateConstraintEntry
 func (c *Catalog) atAlterConstraintCmd(rel *Relation, cmd *nodes.ATAlterConstraint, recurse bool) error {
-	pg18 := c.Version() >= PG18
-	if pg18 && rel.RelKind == 'p' && !recurse {
+	clauses := c.release.alterConstraintClauses
+	if clauses && rel.RelKind == 'p' && !recurse {
 		return &Error{Code: CodeInvalidTableDefinition, Message: "constraint must be altered in child tables too"}
 	}
 	var con *Constraint
@@ -4432,19 +4432,19 @@ func (c *Catalog) atAlterConstraintCmd(rel *Relation, cmd *nodes.ATAlterConstrai
 			Message: fmt.Sprintf("constraint %q of relation %q does not exist", cmd.Conname, rel.Name),
 		}
 	}
-	if (!pg18 || cmd.AlterDeferrability) && con.Type != ConstraintFK {
+	if (!clauses || cmd.AlterDeferrability) && con.Type != ConstraintFK {
 		return &Error{
 			Code:    CodeWrongObjectType,
 			Message: fmt.Sprintf("constraint %q of relation %q is not a foreign key constraint", cmd.Conname, rel.Name),
 		}
 	}
-	if pg18 && cmd.AlterEnforceability && con.Type != ConstraintFK {
+	if clauses && cmd.AlterEnforceability && con.Type != ConstraintFK {
 		return &Error{
 			Code:    CodeWrongObjectType,
 			Message: fmt.Sprintf("cannot alter enforceability of constraint %q of relation %q", cmd.Conname, rel.Name),
 		}
 	}
-	if pg18 && cmd.AlterInheritability {
+	if clauses && cmd.AlterInheritability {
 		if con.Type != ConstraintNotNull {
 			return &Error{
 				Code:    CodeWrongObjectType,
@@ -4467,7 +4467,7 @@ func (c *Catalog) atAlterConstraintCmd(rel *Relation, cmd *nodes.ATAlterConstrai
 	if con.ConParentID != 0 {
 		// PostgreSQL 17 raised it with no SQLSTATE of its own.
 		code := CodeObjectNotInPrerequisiteState
-		if !pg18 {
+		if !clauses {
 			code = CodeInternalError
 		}
 		return &Error{
@@ -4475,7 +4475,7 @@ func (c *Catalog) atAlterConstraintCmd(rel *Relation, cmd *nodes.ATAlterConstrai
 			Message: fmt.Sprintf("cannot alter constraint %q on relation %q", cmd.Conname, rel.Name),
 		}
 	}
-	if pg18 && cmd.AlterInheritability {
+	if clauses && cmd.AlterInheritability {
 		// Only a not-null constraint gets here, which no deferrability or
 		// enforceability change does.
 		return c.alterNotNullInheritability(rel, con, cmd.Noinherit)
@@ -4484,7 +4484,7 @@ func (c *Catalog) atAlterConstraintCmd(rel *Relation, cmd *nodes.ATAlterConstrai
 	setDeferrability := func(k *Constraint) {
 		k.Deferrable, k.Deferred = cmd.Deferrable, cmd.Initdeferred
 	}
-	if !pg18 {
+	if !clauses {
 		for _, k := range tree {
 			setDeferrability(k)
 		}
@@ -4718,7 +4718,7 @@ func (c *Catalog) atExecAttachPartition(schema *Schema, parent *Relation, pc *no
 	// indexes so a partition column inherits the parent relationship once
 	// (ConIsLocal=false, ConInhCount=1).
 	// pg: src/backend/commands/tablecmds.c — MergeConstraintsIntoExisting (partition merge)
-	if c.Version() >= PG18 {
+	if c.release.notNullConstraints {
 		for _, pcol := range parent.Columns {
 			if !pcol.NotNull {
 				continue
@@ -5685,7 +5685,7 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 			pcolInheritableNN := pcol.NotNull && !c.isNotNullNoInherit(parent, pcol.AttNum)
 			if pcolInheritableNN {
 				childCol.NotNull = true
-				if c.Version() >= PG18 {
+				if c.release.notNullConstraints {
 					var existing *Constraint
 					for _, con := range c.consByRel[rel.OID] {
 						if con.Type == ConstraintNotNull && len(con.Columns) == 1 && con.Columns[0] == childCol.AttNum {
@@ -5793,7 +5793,7 @@ func (c *Catalog) atDropInherit(rel *Relation, rv *nodes.RangeVar) error {
 				childCol.IsLocal = true
 				childCol.InhCount = 0
 			}
-			if pcol.NotNull && !c.isNotNullNoInherit(parent, pcol.AttNum) && c.Version() >= PG18 {
+			if pcol.NotNull && !c.isNotNullNoInherit(parent, pcol.AttNum) && c.release.notNullConstraints {
 				for _, con := range c.consByRel[rel.OID] {
 					if con.Type == ConstraintNotNull && len(con.Columns) == 1 && con.Columns[0] == childCol.AttNum {
 						if con.ConInhCount > 0 {

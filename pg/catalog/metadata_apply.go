@@ -3293,7 +3293,7 @@ func partitionNotNullConstraints(c *Catalog, rel *Relation) []*metadatapb.NotNul
 // list the script changed otherwise, by renaming or dropping a column it
 // names, is returned too, as the list names its constraints by column.
 func notNullFactsChangedColumns(catBefore, catAfter *Catalog) map[*Relation][]*Column {
-	if catBefore == nil || catAfter == nil || catAfter.Version() < PG18 {
+	if catBefore == nil || catAfter == nil || !catAfter.release.notNullConstraints {
 		return nil
 	}
 	changed := make(map[*Relation][]*Column)

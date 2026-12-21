@@ -329,7 +329,7 @@ func TestIndexOnMatviewAllowed(t *testing.T) {
 }
 
 func TestATAddIndexConstraint(t *testing.T) {
-	c := New()
+	c := NewWithVersion(PG17)
 
 	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
 		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},

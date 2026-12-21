@@ -16,7 +16,7 @@ import (
 //
 // The pipeline: parse → validate → collectDeclared → extractDeps → topoSort → execute.
 func LoadSDL(sql string) (*Catalog, error) {
-	return LoadSDLWithVersion(sql, PG17)
+	return LoadSDLWithVersion(sql, defaultVersion)
 }
 
 // LoadSDLWithVersion is LoadSDL into a Catalog configured for the given
@@ -117,7 +117,7 @@ func LoadSDLWithVersion(sql string, v Version) (*Catalog, error) {
 // ... NOT VALID makes them. CREATE TABLE validates what it declares, but an
 // SDL has no ALTER TABLE to add one after (sdlNotValidNotNulls).
 func (c *Catalog) markSDLNotValidNotNulls(stmts []nodes.Node) {
-	if c.Version() < PG18 {
+	if !c.release.notNullConstraints {
 		return
 	}
 	for _, stmt := range stmts {

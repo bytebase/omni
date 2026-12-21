@@ -13,7 +13,7 @@ import (
 func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	var ops []MigrationOp
 	var nnTracker *nnMigrationNameTracker
-	if to != nil && to.Version() >= PG18 {
+	if to != nil && to.release.notNullConstraints {
 		nnTracker = newNNMigrationNameTracker(from, to, diff)
 	}
 	rebuilds := generatedRebuilds(from, to, diff)
@@ -713,7 +713,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 	// merges with it, where the descendant's would find the table's copy and
 	// be refused (55000) or merge into it under the table's name.
 	descendantAdds := func(inherited string) (before, after []MigrationOp) {
-		if alterStmt != "ALTER TABLE" || to.Version() < PG18 {
+		if alterStmt != "ALTER TABLE" || !to.release.notNullConstraints {
 			return nil, nil
 		}
 		return descendantNotNullAddOps(from, to, nnTracker, fromRel, newCol.Name, inherited)
@@ -776,7 +776,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 				Transactional: true,
 			}
 			var rename *MigrationOp
-			if alterStmt == "ALTER TABLE" && to != nil && to.Version() >= PG18 {
+			if alterStmt == "ALTER TABLE" && to != nil && to.release.notNullConstraints {
 				toRel := to.GetRelation(schemaName, relName)
 				var fromRel *Relation
 				if from != nil {
@@ -840,7 +840,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 				SQL:           fmt.Sprintf("%s DROP NOT NULL", colRef),
 				Transactional: true,
 			})
-			if nnTracker != nil && from != nil && from.Version() >= PG18 {
+			if nnTracker != nil && from != nil && from.release.notNullConstraints {
 				if fromRel := from.GetRelation(schemaName, relName); fromRel != nil && fromRel.Schema != nil {
 					if oldNN := from.notNullConstraintName(fromRel, oldCol.AttNum); oldNN != "" {
 						nnTracker.remove(fromRel.Schema.OID, oldNN)
@@ -952,7 +952,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 // descendantNotNullAddOps: an ancestor gains a constraint on the column too,
 // and adds the table's before its own (PostgreSQL 18).
 func notNullAddedForAncestor(from, to *Catalog, diff *SchemaDiff, fromRel, toRel *Relation, col *Column) bool {
-	if to.Version() < PG18 {
+	if !to.release.notNullConstraints {
 		return false
 	}
 	nn := to.findNotNullConstraint(toRel, col.AttNum)
@@ -1055,7 +1055,7 @@ func descendantNotNullAddOps(from, to *Catalog, nnTracker *nnMigrationNameTracke
 // the name the statement chooses, with no ancestor setting one too. It
 // returns "" otherwise.
 func notNullSetPassesDown(from, to *Catalog, diff *SchemaDiff, nnTracker *nnMigrationNameTracker, fromRel, toRel *Relation, col *Column) string {
-	if to == nil || to.Version() < PG18 || fromRel == nil || toRel == nil || ancestorSettingNotNull(from, diff, fromRel, col.Name) {
+	if to == nil || !to.release.notNullConstraints || fromRel == nil || toRel == nil || ancestorSettingNotNull(from, diff, fromRel, col.Name) {
 		return ""
 	}
 	nn := to.findNotNullConstraint(toRel, col.AttNum)

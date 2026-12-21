@@ -229,7 +229,7 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 	effectiveTablespace := c.effectiveIndexTablespace(def.IndexSpace, rel)
 
 	isPrimary := typ == ConstraintPK
-	if isPrimary && c.Version() >= PG18 && !c.installingSnapshot {
+	if isPrimary && c.release.notNullConstraints && !c.installingSnapshot {
 		// A key column's not-null constraint must be inheritable and valid.
 		// A snapshot's key is installed after its table, whose constraint
 		// may since have been made NO INHERIT (ALTER CONSTRAINT), which
@@ -1409,7 +1409,7 @@ func (c *Catalog) validateExclusionOpFamilyMember(am *AccessMethod, opcOID, opOI
 // chooseConstraintAndIndexName picks a free name in both the relation/index
 // namespace and the relation's constraint list, matching ChooseRelationName.
 // ensureNotNullConstraint records a locally defined PG 18 cataloged NOT NULL
-// constraint (pg_constraint.contype = 'n') for col when c.Version() >= PG18.
+// constraint (pg_constraint.contype = 'n') for col, in a release that keeps them.
 func (c *Catalog) ensureNotNullConstraint(schema *Schema, rel *Relation, col *Column, conName string) error {
 	return c.ensureNotNullConstraintWithInh(schema, rel, col, conName, true, 0)
 }
@@ -1420,7 +1420,7 @@ func (c *Catalog) ensureNotNullConstraint(schema *Schema, rel *Relation, col *Co
 //
 // pg: src/backend/commands/tablecmds.c — StoreRelNotNull
 func (c *Catalog) ensureNotNullConstraintWithInh(schema *Schema, rel *Relation, col *Column, conName string, isLocal bool, inhCount int16) error {
-	if c.Version() < PG18 || schema == nil || rel == nil || rel.RelKind == 'c' || col == nil || !col.NotNull {
+	if !c.release.notNullConstraints || schema == nil || rel == nil || rel.RelKind == 'c' || col == nil || !col.NotNull {
 		return nil
 	}
 	for _, existing := range c.consByRel[rel.OID] {
@@ -1475,7 +1475,7 @@ func (c *Catalog) removeNotNullConstraint(schema *Schema, rel *Relation, attnum 
 // checkNotNullConstraintNameFree rejects an explicit table constraint name
 // that collides with an already-registered PG 18 NOT NULL constraint on rel.
 func (c *Catalog) checkNotNullConstraintNameFree(relOID uint32, name string) error {
-	if c.Version() < PG18 || name == "" {
+	if !c.release.notNullConstraints || name == "" {
 		return nil
 	}
 	c.yieldGuessedName(relOID, name)

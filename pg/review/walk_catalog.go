@@ -53,7 +53,7 @@ var catalogCodes = map[string]review.FindingCode{
 
 // catalogRefusal replays steps, the part of the change the walk reached,
 // in a pg/catalog of the release target.EngineVersion names (PostgreSQL
-// 17's when it is unknown) loaded from the synced schema, and returns a
+// 18's when it is unknown) loaded from the synced schema, and returns a
 // violation at the first statement the catalog refuses with one of
 // catalogCodes, when catalogJudges it, in the session the walk knows for
 // each step. It is asked only when the walk found nothing. The replay judges nothing where

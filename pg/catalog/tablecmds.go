@@ -57,7 +57,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// refusing the ones that conflict, before anything the elements name is
 	// looked up.
 	var notNulls []notNullSpec
-	if c.Version() >= PG18 && relkind != 'c' {
+	if c.release.notNullConstraints && relkind != 'c' {
 		var err error
 		if notNulls, err = c.collectNotNullSpecs(stmt); err != nil {
 			return err
@@ -2868,7 +2868,7 @@ func createTableConstraintOrder(defs []ConstraintDef) []ConstraintDef {
 //
 // pg: src/backend/catalog/heap.c — AddRelationNotNullConstraints
 func (c *Catalog) addCreateTableNotNulls(schema *Schema, rel *Relation, columns []*Column, colDefs []ColumnDef, order []int) error {
-	if c.Version() < PG18 {
+	if !c.release.notNullConstraints {
 		return nil
 	}
 	made := make(map[int]bool, len(columns))

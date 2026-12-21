@@ -341,7 +341,7 @@ func commentDroppedWithNotNullConstraint(from, to *Catalog, entry CommentDiffEnt
 // a comment targets a PG 18 cataloged NOT NULL constraint whose column was
 // already NOT NULL in from under a different constraint name.
 func renameNotNullForComment(from, to *Catalog, entry CommentDiffEntry) (MigrationOp, bool) {
-	if from == nil || to == nil || from.Version() < PG18 || to.Version() < PG18 || entry.ObjType != 'c' || len(entry.objParts) < 3 {
+	if from == nil || to == nil || !from.release.notNullConstraints || !to.release.notNullConstraints || entry.ObjType != 'c' || len(entry.objParts) < 3 {
 		return MigrationOp{}, false
 	}
 	schemaName, relName, conName := entry.objParts[0], entry.objParts[1], entry.objParts[2]

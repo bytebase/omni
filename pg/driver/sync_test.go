@@ -1676,11 +1676,13 @@ ALTER INDEX st.keyed_2_pkey SET (fillfactor = 50);
 // that differ in table inheritance and domains, through the metadata migration
 // and through SDL, applies each migration on the server, and holds the result
 // to the target. The children's names sort before their parents' on purpose.
+// Each migration is asked for the server's version, as Bytebase asks.
 func TestSyncedInheritanceAndDomainsMigrates(t *testing.T) {
 	ctx := context.Background()
 	changed := inheritanceDomainSchema + inheritanceDomainChange
 	for _, role := range []string{"pg16", testcontainer.Default} {
 		t.Run(role, func(t *testing.T) {
+			version := catalog.ParseVersion(testcontainer.ServerVersion(t, role))
 			for _, dir := range []struct{ name, from, to string }{
 				{"forward", inheritanceDomainSchema, changed},
 				{"reverse", changed, inheritanceDomainSchema},
@@ -1688,7 +1690,7 @@ func TestSyncedInheritanceAndDomainsMigrates(t *testing.T) {
 				target := syncSetup(t, role, "omni_inh_"+dir.name+"_target", dir.to)
 				migrations := map[string]func(from *metadatapb.DatabaseSchemaMetadata) (string, error){
 					"metadata": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
-						return catalog.MetadataMigration(ctx, from, target.meta, catalog.MetadataMigrationOptions{})
+						return catalog.MetadataMigration(ctx, from, target.meta, catalog.MetadataMigrationOptions{Version: version})
 					},
 					"sdl": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
 						source, err := sdlDefinition(from)
@@ -1699,7 +1701,7 @@ func TestSyncedInheritanceAndDomainsMigrates(t *testing.T) {
 						if err != nil {
 							return "", err
 						}
-						plan, err := catalog.BuildSDLMigrationPlan(source, want, catalog.SDLMigrationOptions{})
+						plan, err := catalog.BuildSDLMigrationPlan(source, want, catalog.SDLMigrationOptions{Version: version})
 						if err != nil {
 							return "", err
 						}

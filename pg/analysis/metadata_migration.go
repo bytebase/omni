@@ -13,7 +13,7 @@ var _ analysis.MetadataMigrator = Engine
 // MetadataMigration generates the migration with catalog.MetadataMigration,
 // each side resolving names on its own synced search_path, for the release
 // request.EngineVersion names (catalog.ParseVersion). An unknown version
-// builds PostgreSQL 17's catalogs and refuses no PostgreSQL 18 syntax.
+// builds PostgreSQL 18's catalogs and refuses no syntax.
 func (engine) MetadataMigration(ctx context.Context, request analysis.MetadataMigrationRequest) (string, error) {
 	return catalog.MetadataMigration(ctx, databaseMetadata(request.From), databaseMetadata(request.To), catalog.MetadataMigrationOptions{
 		SourceSearchPath: migrationSearchPath(request.From),

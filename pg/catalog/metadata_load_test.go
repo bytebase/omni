@@ -13,7 +13,7 @@ import (
 
 func loadSnapshot(t *testing.T, full bool, schemas ...*metadata.SchemaMetadata) (*Catalog, *LoadMetadataReport) {
 	t.Helper()
-	c := New()
+	c := NewWithVersion(PG17)
 	c.SetSearchPath([]string{"public"})
 	report, err := c.LoadMetadata(context.Background(), &metadata.DatabaseSchemaMetadata{Schemas: schemas}, LoadMetadataOptions{Full: full})
 	if err != nil {

@@ -311,19 +311,19 @@ func execCodeVersion(t *testing.T, v Version, setupSQL, stmt string) (string, *C
 func TestPG18CatalogVersionSemantics(t *testing.T) {
 	t.Run("version_default_and_clone", func(t *testing.T) {
 		c := New()
-		if c.Version() != PG17 {
-			t.Fatalf("New().Version() = %d, want %d", c.Version(), PG17)
+		if c.Version() != PG18 {
+			t.Fatalf("New().Version() = %d, want %d", c.Version(), PG18)
 		}
-		c18 := NewWithVersion(PG18)
-		if c18.Version() != PG18 {
-			t.Fatalf("NewWithVersion(PG18).Version() = %d, want %d", c18.Version(), PG18)
+		c17 := NewWithVersion(PG17)
+		if c17.Version() != PG17 {
+			t.Fatalf("NewWithVersion(PG17).Version() = %d, want %d", c17.Version(), PG17)
 		}
-		if cloned := c18.Clone(); cloned.Version() != PG18 {
-			t.Fatalf("Clone().Version() = %d, want %d", cloned.Version(), PG18)
+		if cloned := c17.Clone(); cloned.Version() != PG17 {
+			t.Fatalf("Clone().Version() = %d, want %d", cloned.Version(), PG17)
 		}
-		c18.SetVersion(0)
-		if c18.Version() != PG17 {
-			t.Fatalf("SetVersion(0).Version() = %d, want %d", c18.Version(), PG17)
+		c17.SetVersion(0)
+		if c17.Version() != PG18 {
+			t.Fatalf("SetVersion(0).Version() = %d, want %d", c17.Version(), PG18)
 		}
 	})
 

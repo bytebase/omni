@@ -314,7 +314,7 @@ func TestDependencyPG17Oracle(t *testing.T) {
 	oracle := startLoaderCompatOracle(t)
 	for i, tc := range dependencyOracleCases() {
 		t.Run(tc.name, func(t *testing.T) {
-			c := New()
+			c := NewWithVersion(PG17)
 			results, err := c.Exec(tc.sql, &ExecOptions{ContinueOnError: true})
 			if err != nil {
 				t.Fatalf("catalog Exec: %v", err)

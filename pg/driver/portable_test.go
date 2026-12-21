@@ -213,9 +213,10 @@ type outputForm struct {
 	render    func(source, empty *metadatapb.DatabaseSchemaMetadata) (string, error)
 }
 
-// for18 reports whether the form is a migration asked for PostgreSQL 18.
+// for18 reports whether the form is a migration asked for PostgreSQL 18, or
+// for an unknown release, which omni reads as 18's.
 func (f outputForm) for18(t *testing.T) bool {
-	return f.migration && f.version == testcontainer.ServerVersion(t, testcontainer.PG18)
+	return f.migration && (f.version == "" || f.version == testcontainer.ServerVersion(t, testcontainer.PG18))
 }
 
 // view returns m as the form writes it: on its schemas, without foreign
@@ -592,9 +593,9 @@ func formatRefusals(refused []refusal) string {
 // on PostgreSQL 18, so its snapshot records the NOT NULL constraints 18
 // catalogs; each form of the snapshot runs in an empty database on 12.22,
 // 17.12 and 18.7, and the database syncs as the schema created there
-// directly does. A migration asked for PostgreSQL 18 runs on all three, its
-// text using only what every release takes; one asked for 17 or an unknown
-// release, which omni reads as 17's, runs on 12 and 17.
+// directly does. A migration asked for PostgreSQL 18, or for an unknown
+// release, which omni reads as 18's, runs on all three, its text using only
+// what every release takes; one asked for 17 runs on 12 and 17.
 func TestPortableDefinitions(t *testing.T) {
 	checkPortable(t, "omni_portable", portableSchema, []string{"public", "inh"}, false)
 }
@@ -668,11 +669,10 @@ func checkPortable(t *testing.T, prefix, setup string, tables []string, sdl18 bo
 // pg18OnlySchema's forms run on PostgreSQL 18.7 and restore the source's
 // facts; on 17.12 the server refuses only statements in syntax 18 added, the
 // comments on NOT NULL constraints, which 17 does not catalog, and what
-// depends on what they create. omni refuses a migration asked for 17,
-// and an SDL migration asked for an unknown release, whose SDL it reads with
-// 17's grammar. A metadata migration asked for an unknown release reads the
-// snapshot as 17's, which holds no NOT NULL constraint, and writes the rest:
-// on 17.12 too, only statements in syntax 18 added are refused.
+// depends on what they create. omni refuses a migration asked for 17. One
+// asked for an unknown release reads the snapshot, or the SDL, as 18's and
+// writes what an 18 server takes: on 17.12, only statements in syntax 18
+// added are refused.
 
 func TestPG18OnlyDefinitions(t *testing.T) {
 	source := syncSetup(t, testcontainer.PG18, "omni_pg18only_source", pg18OnlySchema)
@@ -686,7 +686,7 @@ func TestPG18OnlyDefinitions(t *testing.T) {
 				}
 				t.Run(form.name, func(t *testing.T) {
 					text, err := form.render(source.meta, empty)
-					if form.migration && (form.version != "" || form.sdl) && !form.for18(t) {
+					if form.migration && !form.for18(t) {
 						if err == nil {
 							t.Fatalf("the migration asked for %q writes PostgreSQL 18's facts:\n%s", form.version, text)
 						}

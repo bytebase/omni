@@ -262,20 +262,20 @@ func inheritedColumnOverride(from, c *Catalog, schemaName string, rel *Relation,
 		sqls = append(sqls, colRef+" DROP DEFAULT")
 	}
 	nn := c.findNotNullConstraint(rel, col.AttNum)
-	pg18Own := c.Version() >= PG18 && nn != nil && nn.ConIsLocal
+	ownNotNull := c.release.notNullConstraints && nn != nil && nn.ConIsLocal
 	switch {
 	case !col.NotNull:
-	case !parentNotNull && pg18Own && (!notNullSetMakes(nn, makePGObjectName(rel.Name, col.Name, "not_null")) || !notNullSetNameFree(from, c, rel, col.Name, nn.Name, false)):
+	case !parentNotNull && ownNotNull && (!notNullSetMakes(nn, makePGObjectName(rel.Name, col.Name, "not_null")) || !notNullSetNameFree(from, c, rel, col.Name, nn.Name, false)):
 		// In PostgreSQL 18, SET NOT NULL makes a valid inheritable
 		// constraint under the default name, where no other constraint of
 		// the schema holds it; any other the table holds is added as it is.
 		sqls = append(sqls, notNullAddConstraintSQL("ALTER TABLE", formatRelationTargetName(schemaName, rel), nn, col.Name))
-	case !parentNotNull && pg18Own && hasInheritanceChildren(c, rel):
+	case !parentNotNull && ownNotNull && hasInheritanceChildren(c, rel):
 		// Under ONLY it would be NO INHERIT where the table has children.
 		sqls = append(sqls, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", formatRelationTargetName(schemaName, rel), quoteIdentifier(col.Name)))
 	case !parentNotNull:
 		sqls = append(sqls, colRef+" SET NOT NULL")
-	case pg18Own:
+	case ownNotNull:
 		// The table holds the constraint it inherits as its own too: SET
 		// NOT NULL makes the copy it takes its own, under the name it has.
 		// Under another name, CREATE TABLE declares it
@@ -337,7 +337,7 @@ func inheritedNotNull(c *Catalog, parents []*Relation, name string) *Constraint 
 // renamed (42P16). It returns nil otherwise, and inheritedColumnOverride
 // sets the rest.
 func ownNotNullOverInherited(c *Catalog, rel *Relation, col *Column) *Constraint {
-	if c.Version() < PG18 || !col.NotNull {
+	if !c.release.notNullConstraints || !col.NotNull {
 		return nil
 	}
 	nn := c.findNotNullConstraint(rel, col.AttNum)
@@ -356,7 +356,7 @@ func ownNotNullOverInherited(c *Catalog, rel *Relation, col *Column) *Constraint
 // (42P16) and a second constraint is refused (55000), so the parent's is
 // added after the descendants' (PostgreSQL 18). It returns nil otherwise.
 func deferredRootNotNull(to *Catalog, rel *Relation, col *Column, restores []inheritedColumnRestore) *Constraint {
-	if to.Version() < PG18 || !col.NotNull {
+	if !to.release.notNullConstraints || !col.NotNull {
 		return nil
 	}
 	root := to.findNotNullConstraint(rel, col.AttNum)
@@ -404,7 +404,7 @@ func inheritedColumnRestoreOps(from, to *Catalog, r inheritedColumnRestore, pare
 		other = append(other, op(fmt.Sprintf("%s SET EXPRESSION AS (%s)", colRef, col.GenerationExpr)))
 	}
 	if col.NotNull {
-		if to.Version() >= PG18 {
+		if to.release.notNullConstraints {
 			pnn := to.findNotNullConstraint(parent, parentCol.AttNum)
 			given := parentGives && pnn != nil && !pnn.ConNoInherit
 			switch nn := to.findNotNullConstraint(rel, col.AttNum); {

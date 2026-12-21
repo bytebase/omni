@@ -3,7 +3,6 @@ package catalog
 import (
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
@@ -40,19 +39,12 @@ type preparedStmt struct {
 	resultCols    []preparedResultCol
 }
 
-// Version identifies the PostgreSQL major release whose DDL and catalog
-// semantics a Catalog simulates. Zero defaults to PG17 (matching the parser's
-// default pin).
-type Version int
-
-const (
-	PG17 Version = 17
-	PG18 Version = 18
-)
-
 // Catalog is the in-memory PostgreSQL catalog.
 type Catalog struct {
 	version Version
+	// release is what version does that another release does not
+	// (release.go).
+	release release
 	oidGen  *OIDGenerator
 
 	// Schema indexes.
@@ -219,7 +211,8 @@ type Catalog struct {
 // New creates a fully initialized Catalog with all built-in data indexed.
 func New() *Catalog {
 	c := &Catalog{
-		version:            PG17,
+		version:            defaultVersion,
+		release:            newRelease(defaultVersion),
 		oidGen:             NewOIDGenerator(),
 		schemas:            make(map[uint32]*Schema),
 		schemaByName:       make(map[string]*Schema),
@@ -751,63 +744,11 @@ func (c *Catalog) TypeIsVisible(typOID uint32) bool {
 	return false
 }
 
-// NewWithVersion creates a Catalog configured for the given PostgreSQL major
-// version. Zero defaults to PG17.
-func NewWithVersion(v Version) *Catalog {
-	c := New()
-	c.SetVersion(v)
-	return c
-}
-
-// Version returns the PostgreSQL major version this catalog simulates.
-func (c *Catalog) Version() Version {
-	if c.version == 0 {
-		return PG17
-	}
-	return c.version
-}
-
-// SetVersion sets the PostgreSQL major version this catalog simulates.
-// Zero resets to PG17.
-func (c *Catalog) SetVersion(v Version) {
-	if v == 0 {
-		v = PG17
-	}
-	c.version = v
-}
-
-// ParseVersion returns the release a catalog simulates for a server whose
-// version is serverVersion, as pg/driver's SyncInstance records it: major,
-// minor and patch from server_version_num, "18.0.7" for PostgreSQL 18.7. It
-// also reads server_version's form ("18.7", "18beta1", "18.7 (Debian ...)")
-// and a bare server_version_num ("180007"). PostgreSQL 18 and later is PG18
-// and an earlier release PG17. It returns zero, which a catalog reads as
-// PG17 and an option leaves unknown, for an empty or unreadable version.
-func ParseVersion(serverVersion string) Version {
-	s := strings.TrimSpace(serverVersion)
-	end := 0
-	for end < len(s) && s[end] >= '0' && s[end] <= '9' {
-		end++
-	}
-	major, err := strconv.Atoi(s[:end])
-	if err != nil || major == 0 {
-		return 0
-	}
-	if end == len(s) && major >= 10000 {
-		// server_version_num: 180007 for 18.7, 90624 for 9.6.24.
-		major /= 10000
-	}
-	if major >= 18 {
-		return PG18
-	}
-	return PG17
-}
-
 // LoadSQL parses SQL and executes all statements into a new Catalog.
 // Returns the catalog and the first error encountered (if any).
 // On error, the catalog reflects all statements that succeeded before the failure.
 func LoadSQL(sql string) (*Catalog, error) {
-	return LoadSQLWithVersion(sql, PG17)
+	return LoadSQLWithVersion(sql, defaultVersion)
 }
 
 // LoadSQLWithVersion parses SQL and executes all statements into a new Catalog

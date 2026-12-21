@@ -54,7 +54,7 @@ type notNullRenameTarget struct {
 // pg: src/backend/commands/tablecmds.c — rename_constraint_internal
 func planNotNullRenames(from, to *Catalog, rel *Relation) *notNullRenamePlan {
 	plan := &notNullRenamePlan{renamed: map[string]string{}, freeing: map[string]bool{}}
-	if from == nil || to == nil || rel == nil || rel.Schema == nil || from.Version() < PG18 || to.Version() < PG18 {
+	if from == nil || to == nil || rel == nil || rel.Schema == nil || !from.release.notNullConstraints || !to.release.notNullConstraints {
 		return plan
 	}
 	toRel := to.GetRelation(rel.Schema.Name, rel.Name)

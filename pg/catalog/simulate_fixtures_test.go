@@ -7,9 +7,9 @@ import (
 
 func execCode(t *testing.T, setupSQL, stmt string) (string, *Catalog) {
 	t.Helper()
-	c, err := LoadSQL(setupSQL)
+	c, err := loadSQL17(setupSQL)
 	if err != nil {
-		t.Fatalf("LoadSQL(%q): %v", setupSQL, err)
+		t.Fatalf("loadSQL17(%q): %v", setupSQL, err)
 	}
 	results, err := c.Exec(stmt, nil)
 	if err != nil {
