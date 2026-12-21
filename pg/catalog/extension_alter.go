@@ -193,8 +193,38 @@ func (c *Catalog) alterExtensionContents(stmt *nodes.AlterExtensionContentsStmt)
 		for _, oid := range m.dependents {
 			drop(oid)
 		}
+	} else {
+		// Before 17, the implicit arrays and the row type that go with the
+		// object were never members of their own, unless ADD named them:
+		// the catalog marked them with the rest of the extension's script.
+		for _, oid := range m.dependents {
+			if bt := c.typeByOID[oid]; bt != nil && c.inferredDependentMember(bt) {
+				if owner, ok := c.extensionMembers[oid]; ok && (owner == "" || owner == ext.Name) {
+					delete(c.extensionMembers, oid)
+				}
+			}
+		}
 	}
 	return nil
+}
+
+// inferredDependentMember reports whether bt is an implicit array or a
+// relation's row type, other than a multirange's array, whose membership
+// ALTER EXTENSION did not record: before 17 it is a member only through
+// what it belongs to.
+func (c *Catalog) inferredDependentMember(bt *BuiltinType) bool {
+	if c.extensionMembershipMoved[bt.OID] {
+		return false
+	}
+	switch {
+	case bt.Elem != 0 && bt.Category == 'A':
+		elem := c.typeByOID[bt.Elem]
+		return elem == nil || elem.Type != 'm'
+	case bt.Type == 'c' && bt.RelID != 0:
+		rel := c.relationByOID[bt.RelID]
+		return rel != nil && rel.RelKind != 'c'
+	}
+	return false
 }
 
 // noteMembershipMoved records that ALTER EXTENSION moved the object oid into

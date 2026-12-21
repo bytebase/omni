@@ -116,6 +116,17 @@ func TestAlterExtension(t *testing.T) {
 		{name: "added_array_cascade_drops_owner_extension", setup: ext + "CREATE EXTENSION hstore; CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION hstore ADD TYPE e; ALTER EXTENSION fuzzystrmatch ADD TYPE e[]; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore", want: [3]string{"", "", "-"}},
 		{name: "added_array_owner_extension_holds", setup: ext + "CREATE EXTENSION hstore; CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION hstore ADD TYPE e; ALTER EXTENSION fuzzystrmatch ADD TYPE e[]", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "-"}},
 		{name: "added_rowtype_cascade_drops_table_extension", setup: ext + "CREATE EXTENSION hstore; CREATE TABLE t (a int); ALTER EXTENSION hstore ADD TABLE t; ALTER EXTENSION fuzzystrmatch ADD TYPE t; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore", want: [3]string{"", "", "-"}},
+		{name: "member_schema_object_pinned_extension", setup: ext + "CREATE EXTENSION hstore; CREATE SCHEMA s; CREATE TABLE s.t (a int); ALTER EXTENSION fuzzystrmatch ADD SCHEMA s; ALTER EXTENSION hstore ADD TABLE s.t; ALTER EXTENSION hstore ADD TYPE int4", sql: "DROP EXTENSION fuzzystrmatch CASCADE", want: [3]string{"2BP01", "2BP01", "2BP01"}},
+		{name: "member_schema_object_cascade_drops_extension", setup: ext + "CREATE EXTENSION hstore; CREATE SCHEMA s; CREATE TABLE s.t (a int); ALTER EXTENSION fuzzystrmatch ADD SCHEMA s; ALTER EXTENSION hstore ADD TABLE s.t; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore"},
+		{name: "member_schema_function_cascade_drops_extension", setup: ext + "CREATE EXTENSION hstore; CREATE SCHEMA s; CREATE FUNCTION s.f() RETURNS int LANGUAGE sql AS 'SELECT 1'; ALTER EXTENSION fuzzystrmatch ADD SCHEMA s; ALTER EXTENSION hstore ADD FUNCTION s.f(); DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore"},
+
+		// A type the script made, once DROP releases it, takes its array
+		// out of the extension: before 17 it was never a member, and from 17
+		// DROP takes it along. An array ADD named stays.
+		{name: "released_script_composite", setup: "CREATE EXTENSION tablefunc; ALTER EXTENSION tablefunc DROP TYPE tablefunc_crosstab_2", sql: "DROP EXTENSION tablefunc"},
+		{name: "released_script_composite_keeps_type", setup: "CREATE EXTENSION tablefunc; ALTER EXTENSION tablefunc DROP TYPE tablefunc_crosstab_2; DROP EXTENSION tablefunc", sql: "CREATE TYPE tablefunc_crosstab_2 AS (a int)", want: [3]string{"42710", "42710", "42710"}},
+		{name: "released_script_composite_array_not_member", setup: "CREATE EXTENSION tablefunc; ALTER EXTENSION tablefunc DROP TYPE tablefunc_crosstab_2", sql: "ALTER EXTENSION tablefunc DROP TYPE tablefunc_crosstab_2[]", want: [3]string{"55000", "55000", "55000"}},
+		{name: "released_added_array_kept", setup: ext + "CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION fuzzystrmatch ADD TYPE e[]; ALTER EXTENSION fuzzystrmatch ADD TYPE e; ALTER EXTENSION fuzzystrmatch DROP TYPE e", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "-"}},
 		{name: "drop_extension_drops_added", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TABLE t; DROP EXTENSION fuzzystrmatch", sql: "CREATE TABLE t (a int)"},
 
 		{name: "update_missing", sql: "ALTER EXTENSION nosuch UPDATE", want: [3]string{"42704", "42704", "42704"}},

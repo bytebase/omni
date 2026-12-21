@@ -1068,8 +1068,8 @@ func (c *Catalog) memberNamespace(oid uint32) (uint32, bool) {
 
 // extensionsReachedByDrop returns the extensions outside names that a
 // CASCADE drop of names removes as well, found before anything is removed
-// so that each is checked first: one that lives in a member schema, one
-// that holds a server using a member wrapper, a foreign table using such a
+// so that each is checked first: one that lives in a member schema or holds
+// an object there, one that holds a server using a member wrapper, a foreign table using such a
 // server or a member server, or an object using a member collation, and one
 // that holds the type or relation a member array, multirange or row type
 // belongs to. A column that uses a member collation is dropped alone.
@@ -1088,13 +1088,22 @@ func (c *Catalog) extensionsReachedByDrop(names map[string]bool) []string {
 			out = append(out, name)
 		}
 	}
+	memberSchemas := map[uint32]bool{}
 	for _, s := range c.schemas {
 		if !inDrop(s.OID) || s.OID == PGCatalogNamespace || s.OID == PGToastNamespace {
 			continue
 		}
+		memberSchemas[s.OID] = true
 		for _, ext := range c.extensions {
 			if ext.SchemaOID == s.OID {
 				add(ext.Name)
+			}
+		}
+	}
+	if len(memberSchemas) > 0 {
+		for oid, name := range c.extensionMembers {
+			if ns, ok := c.memberNamespace(oid); ok && memberSchemas[ns] {
+				add(name)
 			}
 		}
 	}
