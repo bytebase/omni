@@ -7,17 +7,16 @@ import (
 	pgparser "github.com/bytebase/omni/pg/parser"
 )
 
-func TestAlterTypeStmtNoOp(t *testing.T) {
+func TestAlterTypeStmtTarget(t *testing.T) {
 	c := New()
 	if err := c.DefineEnum(makeCreateEnumStmt("", "myenum", []string{"a"})); err != nil {
 		t.Fatal(err)
 	}
+	// ALTER TYPE ... SET changes a base type alone.
 	err := c.ProcessUtility(&nodes.AlterTypeStmt{
 		TypeName: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "myenum"}}},
 	})
-	if err != nil {
-		t.Fatalf("ALTER TYPE with valid target should succeed, got: %v", err)
-	}
+	assertCode(t, err, CodeWrongObjectType)
 	err = c.ProcessUtility(&nodes.AlterTypeStmt{
 		TypeName: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "missing_type"}}},
 	})
