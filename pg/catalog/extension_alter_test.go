@@ -366,3 +366,37 @@ func TestAlterExtensionAddDomainMetadata(t *testing.T) {
 	require.True(t, schema.Domains[0].SkipDump, "a member domain is skipped")
 	require.True(t, schema.Domains[0].NotNull, "the change to the member domain is kept")
 }
+
+// TestAlterExtensionAddMemberChangesMetadata checks that an event trigger,
+// wrapper or server ADD makes a member keeps in the metadata what the change
+// then did to it, and that the event trigger is skipped.
+func TestAlterExtensionAddMemberChangesMetadata(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{
+		Name:       "postgres",
+		Extensions: []*metadatapb.ExtensionMetadata{{Name: "fuzzystrmatch", Schema: "public", Version: "1.2"}},
+		Schemas:    []*metadatapb.SchemaMetadata{{Name: "public"}},
+	}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	execSQL(t, before, `CREATE FUNCTION public.etf() RETURNS event_trigger LANGUAGE plpgsql AS $$BEGIN END$$;
+		CREATE EVENT TRIGGER et ON ddl_command_start EXECUTE FUNCTION public.etf();
+		CREATE FOREIGN DATA WRAPPER w;
+		CREATE SERVER srv FOREIGN DATA WRAPPER w;`)
+	base := ApplyDiffToMetadata(meta, New(), before, Diff(New(), before))
+	after := before.Clone()
+	execSQL(t, after, `ALTER EXTENSION fuzzystrmatch ADD EVENT TRIGGER et;
+		ALTER EXTENSION fuzzystrmatch ADD FOREIGN DATA WRAPPER w;
+		ALTER EXTENSION fuzzystrmatch ADD SERVER srv;
+		ALTER EVENT TRIGGER et DISABLE;
+		ALTER FOREIGN DATA WRAPPER w OPTIONS (ADD a '1');
+		ALTER SERVER srv OPTIONS (ADD b '2');`)
+	out := ApplyDiffToMetadata(base, before, after, Diff(before, after))
+	require.Len(t, out.EventTriggers, 1)
+	require.False(t, out.EventTriggers[0].Enabled, "the member event trigger is disabled")
+	require.True(t, out.EventTriggers[0].SkipDump, "the member event trigger is skipped")
+	require.Len(t, out.ForeignDataWrappers, 1)
+	require.NotEmpty(t, out.ForeignDataWrappers[0].Options, "the member wrapper keeps its options")
+	require.Len(t, out.ForeignServers, 1)
+	require.NotEmpty(t, out.ForeignServers[0].Options, "the member server keeps its options")
+}

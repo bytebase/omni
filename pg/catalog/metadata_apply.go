@@ -4696,6 +4696,21 @@ func hasExtensionMemberChange(catBefore, catAfter *Catalog) bool {
 				return true
 			}
 		}
+		if fromEvt, toEvt := catBefore.eventTriggers[oid], catAfter.eventTriggers[oid]; fromEvt != nil || toEvt != nil {
+			if fromEvt == nil || toEvt == nil || fromEvt.Name != toEvt.Name || eventTriggersChanged(catBefore, catAfter, fromEvt, toEvt) {
+				return true
+			}
+		}
+		if fromFdw, toFdw := fdwByOID(catBefore, oid), fdwByOID(catAfter, oid); fromFdw != nil || toFdw != nil {
+			if fromFdw == nil || toFdw == nil || fromFdw.Name != toFdw.Name || fdwChanged(fromFdw, toFdw) {
+				return true
+			}
+		}
+		if fromSrv, toSrv := foreignServerByOID(catBefore, oid), foreignServerByOID(catAfter, oid); fromSrv != nil || toSrv != nil {
+			if fromSrv == nil || toSrv == nil || fromSrv.Name != toSrv.Name || foreignServerChanged(fromSrv, toSrv) {
+				return true
+			}
+		}
 		fromCollSchema, fromColl := collationByOID(catBefore, oid)
 		toCollSchema, toColl := collationByOID(catAfter, oid)
 		if fromColl != nil || toColl != nil {
@@ -4770,6 +4785,9 @@ func applyExtensionMemberChanges(result, original *metadatapb.DatabaseSchemaMeta
 	var rtEntries []RangeDiffEntry
 	var collEntries []CollationDiffEntry
 	var domEntries []DomainDiffEntry
+	var evtEntries []EventTriggerDiffEntry
+	var fdwEntries []ForeignDataWrapperDiffEntry
+	var srvEntries []ForeignServerDiffEntry
 
 	for _, oid := range collectExtensionMemberOIDs(catBefore, catAfter) {
 		inBefore := catBefore.isExtensionMember(oid)
@@ -4920,6 +4938,45 @@ func applyExtensionMemberChanges(result, original *metadatapb.DatabaseSchemaMeta
 				} else if funcChanged(catBefore, catAfter, fromUP, toUP) {
 					fnEntries = append(fnEntries, FunctionDiffEntry{Action: DiffModify, SchemaName: toSchema, Identity: toID, From: fromUP, To: toUP})
 				}
+			}
+		}
+
+		// A member's event trigger, wrapper or server keeps what the change
+		// did to it, which Diff leaves out.
+		if fromEvt, toEvt := catBefore.eventTriggers[oid], catAfter.eventTriggers[oid]; toEvt != nil && inAfter {
+			switch {
+			case fromEvt == nil:
+				evtEntries = append(evtEntries, EventTriggerDiffEntry{Action: DiffAdd, Name: toEvt.Name, To: toEvt})
+			case fromEvt.Name != toEvt.Name:
+				evtEntries = append(evtEntries,
+					EventTriggerDiffEntry{Action: DiffDrop, Name: fromEvt.Name, From: fromEvt},
+					EventTriggerDiffEntry{Action: DiffAdd, Name: toEvt.Name, To: toEvt})
+			case eventTriggersChanged(catBefore, catAfter, fromEvt, toEvt):
+				evtEntries = append(evtEntries, EventTriggerDiffEntry{Action: DiffModify, Name: toEvt.Name, From: fromEvt, To: toEvt})
+			}
+		}
+		if fromFdw, toFdw := fdwByOID(catBefore, oid), fdwByOID(catAfter, oid); toFdw != nil && inAfter {
+			switch {
+			case fromFdw == nil:
+				fdwEntries = append(fdwEntries, ForeignDataWrapperDiffEntry{Action: DiffAdd, Name: toFdw.Name, To: toFdw})
+			case fromFdw.Name != toFdw.Name:
+				fdwEntries = append(fdwEntries,
+					ForeignDataWrapperDiffEntry{Action: DiffDrop, Name: fromFdw.Name, From: fromFdw},
+					ForeignDataWrapperDiffEntry{Action: DiffAdd, Name: toFdw.Name, To: toFdw})
+			case fdwChanged(fromFdw, toFdw):
+				fdwEntries = append(fdwEntries, ForeignDataWrapperDiffEntry{Action: DiffModify, Name: toFdw.Name, From: fromFdw, To: toFdw})
+			}
+		}
+		if fromSrv, toSrv := foreignServerByOID(catBefore, oid), foreignServerByOID(catAfter, oid); toSrv != nil && inAfter {
+			switch {
+			case fromSrv == nil:
+				srvEntries = append(srvEntries, ForeignServerDiffEntry{Action: DiffAdd, Name: toSrv.Name, To: toSrv})
+			case fromSrv.Name != toSrv.Name:
+				srvEntries = append(srvEntries,
+					ForeignServerDiffEntry{Action: DiffDrop, Name: fromSrv.Name, From: fromSrv},
+					ForeignServerDiffEntry{Action: DiffAdd, Name: toSrv.Name, To: toSrv})
+			case foreignServerChanged(fromSrv, toSrv):
+				srvEntries = append(srvEntries, ForeignServerDiffEntry{Action: DiffModify, Name: toSrv.Name, From: fromSrv, To: toSrv})
 			}
 		}
 
@@ -5080,6 +5137,9 @@ func applyExtensionMemberChanges(result, original *metadatapb.DatabaseSchemaMeta
 	applyFunctionDiffs(result, catAfter, fnEntries, canonicalSchema)
 	applyRangeDiffs(result, catAfter, rtEntries, canonicalSchema)
 	applyDomainDiffs(result, catAfter, domEntries, nil, canonicalSchema)
+	applyEventTriggerDiffs(result, catBefore, catAfter, evtEntries)
+	applyForeignDataWrapperDiffs(result, fdwEntries)
+	applyForeignServerDiffs(result, srvEntries)
 	applyCollationDiffs(result, catAfter, collEntries, nil, canonicalSchema)
 	applyForeignTableDiffs(result, catBefore, catAfter, ftEntries, canonicalSchema)
 
@@ -5237,6 +5297,11 @@ func setExtensionObjectSkipDump(result *metadatapb.DatabaseSchemaMetadata, catAf
 			if c := findCollationInSchema(sm, uc.Name); c != nil {
 				c.SkipDump = skipDump
 			}
+		}
+	}
+	if evt := catAfter.eventTriggers[oid]; evt != nil {
+		if et := findEventTrigger(result, evt.Name); et != nil {
+			et.SkipDump = skipDump
 		}
 	}
 }
