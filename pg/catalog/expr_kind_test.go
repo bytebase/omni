@@ -95,6 +95,24 @@ PREPARE p(int) AS SELECT $1;`
 	}
 }
 
+// TestRefusedDomainKeepsArrayName holds a CREATE DOMAIN whose CHECK is
+// refused to PostgreSQL 12.22's and 18.7's answer: the domain is gone and
+// the array type it moved out of its way takes its name back.
+func TestRefusedDomainKeepsArrayName(t *testing.T) {
+	for _, v := range []Version{PG12, PG18} {
+		t.Run(fmt.Sprint(v), func(t *testing.T) {
+			c := NewWithVersion(v)
+			execSQL(t, c, "CREATE TYPE d AS ENUM ('x')")
+			assertCode(t, execSQLErr(c, "CREATE DOMAIN _d AS int CHECK (1)"), CodeDatatypeMismatch)
+			execSQL(t, c, "CREATE TABLE t (a _d)")
+			col := c.GetRelation("public", "t").Columns[0]
+			if got := c.FormatType(col.TypeOID, col.TypeMod); got != "d[]" {
+				t.Fatalf("column type: got %s, want d[]", got)
+			}
+		})
+	}
+}
+
 // TestInlinedSQLFunctionMutability holds the mutability check of an index
 // expression and a generation expression to PostgreSQL 12.22's, 14.20's
 // and 18.7's answers where the planner inlines a SQL function: a call is
@@ -145,6 +163,9 @@ CREATE FUNCTION poly(anyelement) RETURNS anyelement LANGUAGE sql VOLATILE AS 'SE
 		{"parameter left to an immutable default read twice", "CREATE FUNCTION fd2(x int, y int DEFAULT 1) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT x + y + y'; CREATE INDEX ON t ((fd2(a)))", "", true},
 		{"generation expression reading an immutable default", "CREATE FUNCTION fd3(x int, y int DEFAULT 1) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT x + y'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (fd3(a)) STORED)", "", true},
 		{"parameter left to a volatile default read", "CREATE FUNCTION dflt2(a int, b float8 DEFAULT random()) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT $1 + $2'; CREATE INDEX ON t ((dflt2(a)))", refused, true},
+		{"default resolved on the path the function was created on", "CREATE SCHEMA s; CREATE FUNCTION s.def() RETURNS int LANGUAGE sql VOLATILE AS 'SELECT random()::int'; SET search_path = s, public; CREATE FUNCTION public.fdp(x int DEFAULT def()) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT x'; SET search_path = public; CREATE FUNCTION public.def() RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT 1'; CREATE INDEX ON t ((public.fdp()))", refused, true},
+		{"volatile argument folded away before a body reading it twice", "CREATE INDEX ON t ((twice(CASE WHEN false THEN random()::int ELSE a END)))", "", true},
+		{"generation expression folding away a volatile argument read twice", "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (twice(CASE WHEN false THEN random()::int ELSE a END)) STORED)", "", true},
 		{"volatile RETURN body", "CREATE FUNCTION retr(x int) RETURNS float8 LANGUAGE sql VOLATILE RETURN random() + x; CREATE INDEX ON t ((retr(a)))", refused, false},
 		{"immutable RETURN body", "CREATE FUNCTION retf(x int) RETURNS int LANGUAGE sql VOLATILE RETURN x + 1; CREATE INDEX ON t ((retf(a)))", "", false},
 		{"generation expression of a volatile body", "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (vr(a)) STORED)", "generation expression is not immutable", true},

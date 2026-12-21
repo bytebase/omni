@@ -428,7 +428,7 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mu
 		case arg == nil && uses[i] > 0:
 			// A default the catalog cannot read stands for nothing known.
 			return false, false
-		case uses[i] > 1 && (m.argCost(arg) > 10 || m.argCallsVolatile(arg)):
+		case uses[i] > 1 && (m.argCost(arg) > 10 || m.mutable1(arg) && m.argCallsVolatile(arg)):
 			return false, false
 		}
 	}
@@ -439,11 +439,19 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mu
 
 // paramDefault returns the default of the i-th parameter of up as a call
 // that leaves the parameter out is given it, coerced to the parameter's
-// type, or nil when the function has none or the catalog cannot read it.
+// type, or nil when the function has none or the catalog cannot read it:
+// as analyzed when the function was created, or else read again from its
+// text.
 //
 // pg: src/backend/optimizer/util/clauses.c — add_function_defaults
 func (c *Catalog) paramDefault(up *UserProc, i int) AnalyzedExpr {
-	if i >= len(up.ArgDefaults) || i >= len(up.ArgTypes) || up.ArgDefaults[i] == "" {
+	if i >= len(up.ArgTypes) {
+		return nil
+	}
+	if i < len(up.argDefaultExprs) && up.argDefaultExprs[i] != nil {
+		return c.coerceDefault(up.argDefaultExprs[i], up.ArgTypes[i])
+	}
+	if i >= len(up.ArgDefaults) || up.ArgDefaults[i] == "" {
 		return nil
 	}
 	list, err := c.parseSQL("SELECT " + up.ArgDefaults[i])
@@ -462,12 +470,20 @@ func (c *Catalog) paramDefault(up *UserProc, i int) AnalyzedExpr {
 	if err != nil || def == nil {
 		return nil
 	}
-	if t := up.ArgTypes[i]; !isPolymorphic(t) && def.exprType() != t {
-		if def, err = c.coerceToTargetType(def, def.exprType(), t, 'a'); err != nil {
-			return nil
-		}
+	return c.coerceDefault(def, up.ArgTypes[i])
+}
+
+// coerceDefault coerces a parameter's default to the parameter's type t, or
+// returns nil when it cannot be.
+func (c *Catalog) coerceDefault(def AnalyzedExpr, t uint32) AnalyzedExpr {
+	if isPolymorphic(t) || def.exprType() == t {
+		return def
 	}
-	return def
+	coerced, err := c.coerceToTargetType(def, def.exprType(), t, 'a')
+	if err != nil {
+		return nil
+	}
+	return coerced
 }
 
 // callParams returns the arguments of a call of a function of n parameters
