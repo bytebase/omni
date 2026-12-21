@@ -390,16 +390,9 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mu
 		up.RetType == RECORDOID || len(up.SetConfig) > 0 {
 		return false, false
 	}
-	params, ok := callParams(args, len(up.ArgTypes))
+	params, ok := c.expandedArgs(up, args)
 	if !ok {
 		return false, false
-	}
-	// A parameter the call leaves out takes its default, as the planner
-	// expands it before inlining.
-	for i, arg := range params {
-		if arg == nil {
-			params[i] = c.paramDefault(up, i)
-		}
 	}
 	for o := m; o != nil; o = o.outer {
 		if o.fn == fn {
@@ -512,6 +505,25 @@ func (c *Catalog) coerceDefault(def AnalyzedExpr, t uint32) AnalyzedExpr {
 // as variadic arguments do not.
 //
 // pg: src/backend/optimizer/util/clauses.c — reorder_function_arguments
+// expandedArgs are the arguments a call of up with args passes, as the
+// planner expands them before it folds or inlines the call: a named one in
+// its parameter's place, and a parameter the call leaves out given its
+// default, or nil where the catalog cannot read it.
+//
+// pg: src/backend/optimizer/util/clauses.c — expand_function_arguments
+func (c *Catalog) expandedArgs(up *UserProc, args []AnalyzedExpr) ([]AnalyzedExpr, bool) {
+	params, ok := callParams(args, len(up.ArgTypes))
+	if !ok {
+		return nil, false
+	}
+	for i, arg := range params {
+		if arg == nil {
+			params[i] = c.paramDefault(up, i)
+		}
+	}
+	return params, true
+}
+
 func callParams(args []AnalyzedExpr, n int) (params []AnalyzedExpr, ok bool) {
 	if len(args) > n {
 		return nil, false
@@ -775,7 +787,13 @@ func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
 		case *CoerceViaIOExpr:
 			got = m.foldsToNull(v.Arg)
 		case *FuncCallExpr:
-			got = m.strictCall(v.FuncOID) && slices.ContainsFunc(v.Args, m.foldsToNull)
+			args := v.Args
+			if up := m.c.userProcs[v.FuncOID]; up != nil {
+				if expanded, ok := m.c.expandedArgs(up, args); ok {
+					args = expanded
+				}
+			}
+			got = m.strictCall(v.FuncOID) && slices.ContainsFunc(args, m.foldsToNull)
 		case *OpExpr:
 			got = m.strictCall(m.c.operatorFunction(v.OpOID)) && slices.ContainsFunc(operands(v), m.foldsToNull)
 		case *ParamExpr:
