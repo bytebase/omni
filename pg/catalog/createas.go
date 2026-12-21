@@ -248,6 +248,14 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 	if err != nil {
 		return err
 	}
+	// A materialized view's query is its rule's, whose dependencies are
+	// recorded; a table's is run once and kept by nothing.
+	// pg: src/backend/rewrite/rewriteDefine.c — InsertRule (recordDependencyOnExpr)
+	if relkind == 'm' {
+		if err := c.checkQueryReferences(analyzedQuery); err != nil {
+			return err
+		}
+	}
 
 	// Allocate OIDs.
 	relOID := c.oidGen.Next()
@@ -332,9 +340,22 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 	c.typeByOID[arrayOID] = arrayType
 	c.typeByName[typeKey{ns: schema.OID, name: arrayType.TypeName}] = arrayType
 
-	// Record dependencies on source tables.
-	// pg: src/backend/catalog/dependency.c — recordDependencyOnExpr
-	c.recordQueryDeps('r', relOID, analyzedQuery)
+	// A materialized view depends on what its query reads, through its
+	// rule. A table CREATE TABLE AS makes keeps only the rows, and depends
+	// on nothing the query read, but each of its columns depends on its
+	// collation, as every table's do. A materialized view's columns take
+	// theirs from what the query reads, which its rule depends on.
+	// pg: src/backend/commands/createas.c — create_ctas_internal (StoreViewQuery for a matview)
+	// pg: src/backend/catalog/heap.c — AddNewAttributeTuples
+	if relkind == 'm' {
+		c.recordQueryDeps('r', relOID, analyzedQuery)
+	} else {
+		for _, col := range columns {
+			if col.Collation >= FirstNormalObjectId {
+				c.recordDependency('r', relOID, int32(col.AttNum), 'L', col.Collation, 0, DepNormal)
+			}
+		}
+	}
 
 	return nil
 }

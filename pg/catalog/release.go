@@ -425,12 +425,35 @@ type release struct {
 	// childGeneratedIffParent (16): a column that becomes a parent's child
 	// column by ATTACH PARTITION or INHERIT is generated exactly when the
 	// parent's is (42804), and a generated one need not have the parent's
-	// expression. Before, a child column may be generated under a plain
-	// parent column, and two generated columns' expressions must match
-	// (42804).
+	// expression. CREATE TABLE ... INHERITS likewise refuses a generation
+	// expression for a column of a plain parent column (42611). Before, a
+	// child column may be generated under a plain parent column, two
+	// generated columns' expressions must match (42804), and CREATE TABLE
+	// refuses a generation expression for a column of a generated parent
+	// column (42611), which the catalog judges only for one LIKE copies.
 	//
-	// pg: src/backend/commands/tablecmds.c — MergeAttributesIntoExisting
+	// pg: src/backend/commands/tablecmds.c — MergeAttributesIntoExisting, MergeAttributes
 	childGeneratedIffParent bool
+
+	// generationExpressionsInternal (15): a generated column's expression
+	// (its pg_attrdef row) depends internally on the column, so nothing
+	// drops it alone: CREATE TABLE ... LIKE, storing a copied default or
+	// generation expression over the one a column inherits as generated,
+	// fails (2BP01). Before, the dependency is automatic, and the copied
+	// expression replaces the generation expression.
+	//
+	// pg: src/backend/catalog/pg_attrdef.c — StoreAttrDefault
+	generationExpressionsInternal bool
+
+	// selfReferencingKeysCloned (13): a partition created or attached
+	// under a partitioned table that a foreign key of its own tree
+	// references gets that key's row, as for any other key referencing the
+	// table, so dropping the partition needs the key gone. Before,
+	// CloneFkReferenced skips a key whose table is the parent or the
+	// partition, and the partition is dropped alone.
+	//
+	// pg: src/backend/commands/tablecmds.c:9188 (REL_12_22) — CloneFkReferenced
+	selfReferencingKeysCloned bool
 
 	// partitionedExclusion (17): a partitioned table takes an exclusion
 	// constraint. Before, transformTableConstraint refuses one (0A000).
@@ -515,6 +538,7 @@ func newRelease(v Version) release {
 		partitionCmdTransformedFirst:     v < PG13,
 		attachRefusesIdentity:            v >= PG17,
 		childGeneratedIffParent:          v >= PG16,
+		generationExpressionsInternal:    v >= PG15,
 		postfixOperators:                 v < PG14,
 		operatorLinkChecks:               v >= PG14,
 		alterOperatorLinks:               v >= PG17,
@@ -524,6 +548,7 @@ func newRelease(v Version) release {
 		baseTypeShellRequired:            v >= PG13,
 		typeSubscripting:                 v >= PG14,
 		partitionGenerationExpressions:   v >= PG16,
+		selfReferencingKeysCloned:        v >= PG13,
 		partitionedExclusion:             v >= PG17,
 		partitionedAccessMethod:          v >= PG17,
 		unloggedPartitionedRefused:       v >= PG18,
