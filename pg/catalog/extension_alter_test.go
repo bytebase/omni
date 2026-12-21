@@ -108,6 +108,14 @@ func TestAlterExtension(t *testing.T) {
 		{name: "added_server_cascade_drops_table_extension", setup: ext + "CREATE EXTENSION hstore; CREATE FOREIGN DATA WRAPPER w; CREATE SERVER srv FOREIGN DATA WRAPPER w; CREATE FOREIGN TABLE ft (a int) SERVER srv; ALTER EXTENSION fuzzystrmatch ADD SERVER srv; ALTER EXTENSION hstore ADD FOREIGN TABLE ft; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore"},
 		{name: "added_collation_cascade_drops_domain_extension", setup: ext + "CREATE EXTENSION hstore; CREATE COLLATION coll (provider = icu, locale = 'und'); CREATE DOMAIN d AS text COLLATE coll; ALTER EXTENSION fuzzystrmatch ADD COLLATION coll; ALTER EXTENSION hstore ADD DOMAIN d; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore"},
 		{name: "added_collation_cascade_keeps_column_extension", setup: ext + "CREATE EXTENSION hstore; CREATE COLLATION coll (provider = icu, locale = 'und'); CREATE TABLE tc (a text COLLATE coll, b int); ALTER EXTENSION fuzzystrmatch ADD COLLATION coll; ALTER EXTENSION hstore ADD TABLE tc; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore", want: [3]string{"42710", "42710", "42710"}},
+		// Before 17, an array or row type ADD made a member alone may belong
+		// to another extension than its type or table, which CASCADE drops
+		// too. From 17 the type's ADD has taken the array along, and the
+		// setup is refused.
+		{name: "added_array_owner_pinned_extension", setup: ext + "CREATE EXTENSION hstore; CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION hstore ADD TYPE e; ALTER EXTENSION fuzzystrmatch ADD TYPE e[]; ALTER EXTENSION hstore ADD TYPE int4", sql: "DROP EXTENSION fuzzystrmatch CASCADE", want: [3]string{"2BP01", "2BP01", "-"}},
+		{name: "added_array_cascade_drops_owner_extension", setup: ext + "CREATE EXTENSION hstore; CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION hstore ADD TYPE e; ALTER EXTENSION fuzzystrmatch ADD TYPE e[]; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore", want: [3]string{"", "", "-"}},
+		{name: "added_array_owner_extension_holds", setup: ext + "CREATE EXTENSION hstore; CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION hstore ADD TYPE e; ALTER EXTENSION fuzzystrmatch ADD TYPE e[]", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "-"}},
+		{name: "added_rowtype_cascade_drops_table_extension", setup: ext + "CREATE EXTENSION hstore; CREATE TABLE t (a int); ALTER EXTENSION hstore ADD TABLE t; ALTER EXTENSION fuzzystrmatch ADD TYPE t; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE EXTENSION hstore", want: [3]string{"", "", "-"}},
 		{name: "drop_extension_drops_added", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TABLE t; DROP EXTENSION fuzzystrmatch", sql: "CREATE TABLE t (a int)"},
 
 		{name: "update_missing", sql: "ALTER EXTENSION nosuch UPDATE", want: [3]string{"42704", "42704", "42704"}},

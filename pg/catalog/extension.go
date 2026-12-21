@@ -1068,10 +1068,11 @@ func (c *Catalog) memberNamespace(oid uint32) (uint32, bool) {
 
 // extensionsReachedByDrop returns the extensions outside names that a
 // CASCADE drop of names removes as well, found before anything is removed
-// so that each is checked first: one that lives in a member schema, and one
+// so that each is checked first: one that lives in a member schema, one
 // that holds a server using a member wrapper, a foreign table using such a
-// server or a member server, or an object using a member collation. A
-// column that uses a member collation is dropped alone.
+// server or a member server, or an object using a member collation, and one
+// that holds the type or relation a member array, multirange or row type
+// belongs to. A column that uses a member collation is dropped alone.
 //
 // pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_EXTENSION)
 func (c *Catalog) extensionsReachedByDrop(names map[string]bool) []string {
@@ -1117,6 +1118,18 @@ func (c *Catalog) extensionsReachedByDrop(names map[string]bool) []string {
 					add(c.extensionMembers[dep.ObjOID])
 				}
 			}
+		}
+	}
+	for _, bt := range c.typeByOID {
+		if bt.OID < FirstNormalObjectId || !inDrop(bt.OID) {
+			continue
+		}
+		ownerType, ownerRel := c.dependentTypeOwner(bt)
+		if ownerType != nil {
+			add(c.extensionMembers[ownerType.OID])
+		}
+		if ownerRel != nil {
+			add(c.extensionMembers[ownerRel.OID])
 		}
 	}
 	sort.Strings(out)
