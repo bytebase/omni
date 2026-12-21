@@ -1317,16 +1317,6 @@ func (c *Catalog) resolveDefaultBtreeOpClass(subtypeOID uint32) (uint32, bool) {
 //
 // pg: src/backend/commands/typecmds.c — DefineType
 func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
-	if stmt.Defnames != nil && len(stmt.Defnames.Items) > 2 {
-		parts := make([]string, len(stmt.Defnames.Items))
-		for i, item := range stmt.Defnames.Items {
-			parts[i] = stringVal(item)
-		}
-		return &Error{
-			Code:    CodeFeatureNotSupported,
-			Message: fmt.Sprintf("cross-database references are not implemented: %s", strings.Join(parts, ".")),
-		}
-	}
 	schemaName, name := qualifiedName(stmt.Defnames)
 
 	schema, err := c.resolveTargetSchema(schemaName)

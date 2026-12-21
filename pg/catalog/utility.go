@@ -18,6 +18,9 @@ func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
 			return err
 		}
 	}
+	if err := c.checkDatabaseQualifiers(stmt); err != nil {
+		return err
+	}
 	switch s := stmt.(type) {
 	case *nodes.CreateSchemaStmt:
 		return c.CreateSchemaCommand(s)
