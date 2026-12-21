@@ -3194,9 +3194,9 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 	for i := range args {
 		if argTypes[i] != declared[i] && !isPolymorphic(declared[i]) {
 			if na, ok := args[i].(*NamedArgExprQ); ok {
-				na.Arg, err = ac.catalog.coerceToTargetType(na.Arg, argTypes[i], declared[i], 'i')
+				na.Arg, err = ac.coerceToTargetType(na.Arg, argTypes[i], declared[i], 'i', 'i')
 			} else {
-				args[i], err = ac.catalog.coerceToTargetType(args[i], argTypes[i], declared[i], 'i')
+				args[i], err = ac.coerceToTargetType(args[i], argTypes[i], declared[i], 'i', 'i')
 			}
 			if err != nil {
 				return nil, err
@@ -3905,10 +3905,8 @@ func (ac *analyzeCtx) castTo(arg AnalyzedExpr, targetOID uint32, targetTypMod in
 // pg: src/backend/parser/parse_coerce.c — coerce_type
 func (ac *analyzeCtx) castExpr(expr AnalyzedExpr, target uint32, format byte) (AnalyzedExpr, error) {
 	c, from := ac.catalog, expr.exprType()
-	if from == RECORDOID && target != RECORDOID {
-		if rel := c.typeRelation(target); rel != nil {
-			return ac.coerceRecordToComplex(expr, target, rel, 'e')
-		}
+	if from == RECORDOID && c.typeRelation(target) != nil {
+		return ac.coerceRecordToComplex(expr, target, 'e', 'e')
 	}
 	if from != UNKNOWNOID && (target != RECORDOID || !c.IsBinaryCoercible(from, RECORDOID)) {
 		if !c.CanCoerce(from, target, 'e') {
@@ -3918,48 +3916,66 @@ func (ac *analyzeCtx) castExpr(expr AnalyzedExpr, target uint32, format byte) (A
 	return c.coerceToTargetTypeWithFormat(expr, from, target, 'e', format)
 }
 
-// coerceRecordToComplex casts a record to the composite type rel defines,
-// each field to its column's type. Only the fields of a ROW constructor and
-// of a whole-row reference are known.
+// coerceToTargetType coerces expr, of type from, to target in context,
+// writing the coercion in format: a record to a composite type field by
+// field, with a whole-row reference to a FROM item of this query read as
+// its columns.
+//
+// pg: src/backend/parser/parse_coerce.c — coerce_to_target_type
+func (ac *analyzeCtx) coerceToTargetType(expr AnalyzedExpr, from, target uint32, context, format byte) (AnalyzedExpr, error) {
+	if from == RECORDOID && ac.catalog.typeRelation(target) != nil {
+		return ac.coerceRecordToComplex(expr, target, context, format)
+	}
+	return ac.catalog.coerceToTargetTypeWithFormat(expr, from, target, context, format)
+}
+
+// coerceRecordToComplex coerces a record to target, a composite type or a
+// domain over one, each field to its column's type in context. Only the
+// fields of a ROW constructor and of a whole-row reference are known: any
+// other record is refused, except a whole-row reference this context cannot
+// read, which passes. A field that cannot be coerced is refused before the
+// count of the fields is, and the coercion of one may refuse it on its own.
 //
 // pg: src/backend/parser/parse_coerce.c — coerce_record_to_complex
-func (ac *analyzeCtx) coerceRecordToComplex(arg AnalyzedExpr, targetOID uint32, rel *Relation, format byte) (AnalyzedExpr, error) {
+func (ac *analyzeCtx) coerceRecordToComplex(arg AnalyzedExpr, target uint32, context, format byte) (AnalyzedExpr, error) {
+	c := ac.catalog
 	refuse := func(detail string) error {
-		return &Error{Code: CodeCannotCoerce, Message: fmt.Sprintf("cannot cast type record to %s%s", ac.catalog.typeName(targetOID), detail)}
+		return &Error{Code: CodeCannotCoerce, Message: fmt.Sprintf("cannot cast type record to %s%s", c.formatType(target, -1), detail)}
 	}
-	row, ok := arg.(*RowExprQ)
-	if v, _ := ac.wholeRow(arg); v != nil {
-		row, ok = &RowExprQ{ResultType: RECORDOID}, true
+	var fields []AnalyzedExpr
+	if row, ok := arg.(*RowExprQ); ok {
+		fields = row.Args
+	} else if v, _ := ac.wholeRow(arg); v != nil {
 		_, columns := ac.wholeRowColumns(arg)
 		for _, column := range columns {
-			row.Args = append(row.Args, column)
+			fields = append(fields, column)
 		}
-	}
-	if !ok {
-		if ac.strict() {
-			return nil, refuse("")
+	} else {
+		if v, ok := arg.(*VarExpr); ok && v.AttNum == 0 || !ac.strict() {
+			return &RelabelExpr{Arg: arg, ResultType: target, TypeMod: -1, Format: format}, nil
 		}
-		return &RelabelExpr{Arg: arg, ResultType: targetOID, TypeMod: -1, Format: 'e'}, nil
+		return nil, refuse("")
 	}
-	if len(row.Args) < len(rel.Columns) {
-		return nil, refuse(": Input has too few columns.")
-	}
-	if len(row.Args) > len(rel.Columns) {
-		return nil, refuse(": Input has too many columns.")
-	}
-	fields := make([]AnalyzedExpr, len(row.Args))
-	for i, field := range row.Args {
-		field, err := ac.castExpr(field, rel.Columns[i].TypeOID, 'i')
-		var refusal *Error
-		if errors.As(err, &refusal) && refusal.Code == CodeCannotCoerce {
-			return nil, refuse(fmt.Sprintf(": Cannot cast type %s to %s in column %d.", ac.catalog.typeName(row.Args[i].exprType()), ac.catalog.typeName(rel.Columns[i].TypeOID), i+1))
+	columns := c.typeRelation(target).Columns
+	out := make([]AnalyzedExpr, len(columns))
+	for i, col := range columns {
+		if i == len(fields) {
+			return nil, refuse("\nDetail: Input has too few columns.")
 		}
+		from := fields[i].exprType()
+		if from != col.TypeOID && from != UNKNOWNOID && !c.CanCoerce(from, col.TypeOID, context) {
+			return nil, refuse(fmt.Sprintf("\nDetail: Cannot cast type %s to %s in column %d.", c.formatType(from, -1), c.formatType(col.TypeOID, -1), i+1))
+		}
+		field, err := ac.coerceToTargetType(fields[i], from, col.TypeOID, context, 'i')
 		if err != nil {
 			return nil, err
 		}
-		fields[i] = field
+		out[i] = field
 	}
-	return &RowExprQ{Args: fields, ResultType: targetOID, CastFormat: format}, nil
+	if len(fields) > len(columns) {
+		return nil, refuse("\nDetail: Input has too many columns.")
+	}
+	return &RowExprQ{Args: out, ResultType: target, CastFormat: format}, nil
 }
 
 // transformBoolExpr transforms AND/OR/NOT expressions.
@@ -5644,6 +5660,12 @@ func (c *Catalog) coerceToTargetTypeWithFormat(expr AnalyzedExpr, srcType, targe
 			ResultType: targetType,
 			Format:     format,
 		}, nil
+	}
+	// A record is coerced to a composite type, or a domain over one, field
+	// by field.
+	// pg: src/backend/parser/parse_coerce.c — coerce_type
+	if srcType == RECORDOID && c.typeRelation(targetType) != nil {
+		return (&analyzeCtx{catalog: c, query: &Query{}}).coerceRecordToComplex(expr, targetType, context, format)
 	}
 	if c.rowtypeConverts(srcType, targetType) {
 		// A ConvertRowtypeExpr, from a domain's base type, which prints as a

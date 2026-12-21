@@ -4108,6 +4108,12 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 				colName, c.typeName(newOID),
 			))
 		}
+		// A record is coerced field by field, which may refuse it.
+		if using.exprType() == RECORDOID && newOID != RECORDOID {
+			if _, err := c.coerceToTargetTypeWithFormat(using, RECORDOID, newOID, 'a', 'i'); err != nil {
+				return err
+			}
+		}
 		// An untyped literal takes the new type, so it must read as one.
 		if k, ok := using.(*ConstExpr); ok && k.TypeOID == UNKNOWNOID && !k.IsNull {
 			if err := c.validateLiteralForType(k.Value, newOID); err != nil {

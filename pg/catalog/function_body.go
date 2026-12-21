@@ -332,7 +332,8 @@ func (c *Catalog) checkSQLFunctionResult(last *Query, kind byte, retType uint32,
 		if len(cols) == 1 && cols[0] == RECORDOID && retType != RECORDOID {
 			ac := &analyzeCtx{catalog: c, query: last}
 			if rel := c.relationByOID[typ.RelID]; rel != nil {
-				_, err := ac.coerceRecordToComplex(last.output()[0].Expr, retType, rel, 'i')
+				// pg: src/backend/executor/functions.c — coerce_fn_result_column
+				_, err := ac.coerceRecordToComplex(last.output()[0].Expr, retType, 'a', 'i')
 				return err
 			}
 		}

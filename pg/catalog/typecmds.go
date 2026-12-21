@@ -654,6 +654,14 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 				if analyzed != nil {
 					setDefault = c.DeparseExpr(analyzed, nil, false)
 				}
+				// The default must cast to the base type by assignment. A
+				// synced default is restored as it was.
+				// pg: src/backend/catalog/heap.c — cookDefault
+				if analyzed != nil && !c.installingSnapshot {
+					if _, err := c.coerceToTargetTypeWithFormat(analyzed, analyzed.exprType(), dt.BaseTypeOID, 'a', 'i'); err != nil {
+						return err
+					}
+				}
 			}
 			c.removeDomainDefaultDependencies(bt.OID, dt)
 			if analyzed != nil {
