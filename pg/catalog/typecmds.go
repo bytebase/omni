@@ -1170,6 +1170,26 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 	if slices.Contains(unseen, multirangeArrayName) {
 		return errTypeNameIndex()
 	}
+	// The range's constructors, and the multirange's, are made in the
+	// range's schema once the types are: a routine of the same name and
+	// argument types there refuses them. The multirange's take the range,
+	// which only a shell the range fills may have been given already, and
+	// an array of it, which nothing has been.
+	// pg: src/backend/commands/typecmds.c — makeRangeConstructors, makeMultirangeConstructors
+	// pg: src/backend/catalog/pg_proc.c — ProcedureCreate
+	type constructor struct {
+		name string
+		args []uint32
+	}
+	constructors := []constructor{{name, []uint32{subtypeOID, subtypeOID}}, {name, []uint32{subtypeOID, subtypeOID, TEXTOID}}}
+	if c.release.multirangeConstructors {
+		constructors = append(constructors, constructor{multirangeName, nil}, constructor{multirangeName, []uint32{typeOID}})
+	}
+	for _, ctor := range constructors {
+		if c.procWithArgs(schema.OID, ctor.name, ctor.args) != nil {
+			return &Error{Code: CodeDuplicateFunction, Message: fmt.Sprintf("function %q already exists with same argument types", ctor.name)}
+		}
+	}
 
 	arrayOID := c.oidGen.Next()
 	if rangeUserCollOID != 0 {
