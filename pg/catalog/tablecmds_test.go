@@ -1220,7 +1220,7 @@ func TestPartitionMaxKeysLimit(t *testing.T) {
 	}
 
 	err := c.DefineRelation(stmt, 'r')
-	assertErrorCode(t, err, CodeProgramLimitExceeded)
+	assertErrorCode(t, err, CodeTooManyColumns)
 	if !strings.Contains(err.Error(), "cannot partition using more than") {
 		t.Errorf("unexpected message: %s", err)
 	}

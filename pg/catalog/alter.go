@@ -1824,7 +1824,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 
 	case nodes.AT_SetRelOptions, nodes.AT_ReplaceRelOptions:
 		opts, _ := atc.Def.(*nodes.List)
-		if err := c.validateRelOptionsForCols(opts, rel.RelKind, rel.AccessMethod, columnsNeedToastTable(rel.Columns)); err != nil {
+		if err := c.validateRelOptionsForCols(opts, rel.RelKind, rel.AccessMethod, rel.RelKind != 'p' && columnsNeedToastTable(rel.Columns)); err != nil {
 			return err
 		}
 		if rel.RelKind == 'v' && opts != nil {
