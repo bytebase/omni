@@ -1,6 +1,9 @@
 package catalog
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // FirstUnpinnedObjectId is the first OID initdb gives an object it does not
 // pin. PostgreSQL 18 reads an OID at or above it as user-defined when it
@@ -9,27 +12,104 @@ import "fmt"
 // pg: src/include/access/transam.h — FirstUnpinnedObjectId
 const FirstUnpinnedObjectId uint32 = 12000
 
-// checkVirtualColumnType refuses a type a virtual generated column cannot
-// have: a domain, whose constraints the column's values would escape, or any
-// other user-defined type. It is the part of CheckAttributeType that
-// CHKATYPE_IS_VIRTUAL turns on; an array is checked through its element, as
-// CheckAttributeType recurses into it.
+// checkAttributeType refuses a type a column, a composite type's attribute
+// or a stored expression cannot have, as CheckAttributeType does: a
+// pseudo-type; a composite type that would contain one of containing, the
+// row types the value is made a member of; and, through a domain's base
+// type, a composite's attributes, a range's subtype, a multirange's range
+// and an array's element, any of those. attname is the column's name, or ""
+// for an expression. noCollation says the value derived no collation, which
+// a collatable type cannot have; it reaches a domain's base type and an
+// array's element, and not a composite's attributes or a range's subtype,
+// which have their own. virtual says the column is a virtual generated one,
+// which cannot have a domain type or any other user-defined type.
 //
-// pg: src/backend/catalog/heap.c:606 and :705 (REL_18_7) — CheckAttributeType
-func (c *Catalog) checkVirtualColumnType(colName string, typeOID uint32) error {
+// A shell type, which the catalog keeps as an undefined pseudo-type, is
+// not refused here: typenameType refuses it with another code.
+//
+// pg: src/backend/catalog/heap.c:555 (REL_18_7) — CheckAttributeType
+func (c *Catalog) checkAttributeType(attname string, typeOID uint32, noCollation bool, containing []uint32, virtual bool) error {
 	bt := c.typeByOID[typeOID]
-	if bt != nil && bt.Type == 'd' {
-		return &Error{Code: CodeFeatureNotSupported,
-			Message: fmt.Sprintf("virtual generated column %q cannot have a domain type", colName)}
+	if bt == nil || !bt.IsDefined {
+		return nil
 	}
-	if bt != nil && bt.Category == 'A' && bt.Elem != 0 {
-		if err := c.checkVirtualColumnType(colName, bt.Elem); err != nil {
+	switch elem := c.elementType(typeOID); {
+	case bt.Type == 'p':
+		if attname == "" {
+			return &Error{Code: CodeInvalidTableDefinition,
+				Message: fmt.Sprintf("expression has pseudo-type %s", c.formatType(typeOID, -1))}
+		}
+		return &Error{Code: CodeInvalidTableDefinition,
+			Message: fmt.Sprintf("column %q has pseudo-type %s", attname, c.formatType(typeOID, -1))}
+	case bt.Type == 'd':
+		if virtual {
+			return &Error{Code: CodeFeatureNotSupported,
+				Message: fmt.Sprintf("virtual generated column %q cannot have a domain type", attname)}
+		}
+		if err := c.checkAttributeType(attname, c.getBaseType(typeOID), noCollation, containing, virtual); err != nil {
+			return err
+		}
+	case bt.Type == 'c':
+		if slices.Contains(containing, typeOID) {
+			return &Error{Code: CodeInvalidTableDefinition,
+				Message: fmt.Sprintf("composite type %s cannot be made a member of itself", c.formatType(typeOID, -1))}
+		}
+		if rel := c.relationByOID[bt.RelID]; rel != nil {
+			containing = append(slices.Clip(containing), typeOID)
+			for _, col := range rel.Columns {
+				if err := c.checkAttributeType(col.Name, col.TypeOID, false, containing, virtual); err != nil {
+					return err
+				}
+			}
+		}
+	case bt.Type == 'r':
+		if err := c.checkAttributeType(attname, c.rangeSubtype(typeOID), false, containing, virtual); err != nil {
+			return err
+		}
+	case bt.Type == 'm':
+		if err := c.checkAttributeType(attname, c.multirangeRange(typeOID), false, containing, virtual); err != nil {
+			return err
+		}
+	case elem != 0:
+		if err := c.checkAttributeType(attname, elem, noCollation, containing, virtual); err != nil {
 			return err
 		}
 	}
-	if typeOID >= FirstUnpinnedObjectId {
+	if virtual && typeOID >= FirstUnpinnedObjectId {
 		return &Error{Code: CodeFeatureNotSupported,
-			Message: fmt.Sprintf("virtual generated column %q cannot have a user-defined type", colName)}
+			Message: fmt.Sprintf("virtual generated column %q cannot have a user-defined type", attname)}
+	}
+	if noCollation && c.typeCollation(typeOID) != 0 {
+		if attname == "" {
+			return &Error{Code: CodeInvalidTableDefinition,
+				Message: fmt.Sprintf("no collation was derived for expression with collatable type %s", c.formatType(typeOID, -1))}
+		}
+		return &Error{Code: CodeInvalidTableDefinition,
+			Message: fmt.Sprintf("no collation was derived for column %q with collatable type %s", attname, c.formatType(typeOID, -1))}
+	}
+	return nil
+}
+
+// checkAttributeNamesTypes refuses the columns a new relation of relkind
+// cannot have, as CheckAttributeNamesTypes does once the relation's columns
+// are built: one named as a system column, in a relation that has system
+// columns, and one whose type checkAttributeType refuses. virtual reports
+// whether the column at an index is a virtual generated one.
+//
+// pg: src/backend/catalog/heap.c:455 (REL_18_7) — CheckAttributeNamesTypes
+func (c *Catalog) checkAttributeNamesTypes(columns []*Column, relkind byte, virtual func(int) bool) error {
+	if relkind != 'v' && relkind != 'c' {
+		for _, col := range columns {
+			if isSystemColumnName(col.Name) {
+				return &Error{Code: CodeDuplicateColumn,
+					Message: fmt.Sprintf("column name %q conflicts with a system column name", col.Name)}
+			}
+		}
+	}
+	for i, col := range columns {
+		if err := c.checkAttributeType(col.Name, col.TypeOID, false, nil, virtual != nil && virtual(i)); err != nil {
+			return err
+		}
 	}
 	return nil
 }
