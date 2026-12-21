@@ -1008,14 +1008,51 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 		}
 	}
 
-	// Only this extension's members move.
-	var members []uint32
+	// Only this extension's members move, each with what moves with it
+	// whether or not it is a member itself: a relation's row type, array
+	// type, indexes and owned sequences, a type's array, and a composite
+	// type's relation. ALTER EXTENSION ADD makes only the object it names a
+	// member before 17, and never a table's indexes.
+	//
+	// pg: src/backend/commands/alter.c — AlterObjectNamespace_oid
+	moving := map[uint32]bool{}
+	movingRels := map[uint32]bool{}
 	for oid, extName := range c.extensionMembers {
-		if extName == ext.Name {
-			members = append(members, oid)
+		if extName != ext.Name {
+			continue
+		}
+		moving[oid] = true
+		rel := c.relationByOID[oid]
+		if bt := c.typeByOID[oid]; bt != nil {
+			if bt.Array != 0 {
+				moving[bt.Array] = true
+			}
+			if bt.Type == 'c' && bt.RelID != 0 {
+				if r := c.relationByOID[bt.RelID]; r != nil && r.RelKind == 'c' {
+					rel = r
+				}
+			}
+		}
+		if rel == nil {
+			continue
+		}
+		moving[rel.OID] = true
+		movingRels[rel.OID] = true
+		for _, dep := range []uint32{rel.RowTypeOID, rel.ArrayOID} {
+			if dep != 0 {
+				moving[dep] = true
+			}
+		}
+		for _, idx := range c.indexesByRel[rel.OID] {
+			moving[idx.OID] = true
 		}
 	}
-	sort.Slice(members, func(i, j int) bool { return members[i] < members[j] })
+	for _, seq := range c.sequenceByOID {
+		if movingRels[seq.OwnerRelOID] {
+			moving[seq.OID] = true
+		}
+	}
+	members := slices.Sorted(maps.Keys(moving))
 
 	// Preflight the target relation namespace before mutating either schema.
 	for _, oid := range members {

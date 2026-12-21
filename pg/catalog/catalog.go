@@ -124,6 +124,10 @@ type Catalog struct {
 	// extensionMembers maps the OIDs of the objects that belong to an
 	// extension to its name, "" when unknown (isExtensionMember).
 	extensionMembers map[uint32]string
+	// extensionMembershipMoved records the objects ALTER EXTENSION ADD or
+	// DROP moved into or out of an extension, which Diff takes for the same
+	// object on both sides (diffMemberFilters).
+	extensionMembershipMoved map[uint32]bool
 	// extensionComments holds the comments extension scripts set, the
 	// baseline a member's comment is compared with.
 	extensionComments map[commentKey]string

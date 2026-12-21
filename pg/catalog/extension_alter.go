@@ -153,6 +153,7 @@ func (c *Catalog) alterExtensionContents(stmt *nodes.AlterExtensionContentsStmt)
 		}
 		for _, oid := range m.oids {
 			c.extensionMembers[oid] = ext.Name
+			c.noteMembershipMoved(oid)
 		}
 		if m.cast != nil {
 			c.extensionCasts[*m.cast] = ext.Name
@@ -160,6 +161,7 @@ func (c *Catalog) alterExtensionContents(stmt *nodes.AlterExtensionContentsStmt)
 		if recurse {
 			for _, oid := range m.dependents {
 				c.extensionMembers[oid] = ext.Name
+				c.noteMembershipMoved(oid)
 			}
 		}
 		return nil
@@ -173,6 +175,7 @@ func (c *Catalog) alterExtensionContents(stmt *nodes.AlterExtensionContentsStmt)
 	drop := func(oid uint32) {
 		if owner, ok := c.extensionMembers[oid]; ok && (owner == "" || owner == ext.Name) {
 			delete(c.extensionMembers, oid)
+			c.noteMembershipMoved(oid)
 		}
 	}
 	for _, oid := range m.oids {
@@ -187,6 +190,122 @@ func (c *Catalog) alterExtensionContents(stmt *nodes.AlterExtensionContentsStmt)
 		}
 	}
 	return nil
+}
+
+// noteMembershipMoved records that ALTER EXTENSION moved the object oid into
+// or out of an extension.
+func (c *Catalog) noteMembershipMoved(oid uint32) {
+	if c.extensionMembershipMoved == nil {
+		c.extensionMembershipMoved = map[uint32]bool{}
+	}
+	c.extensionMembershipMoved[oid] = true
+}
+
+// A diffKey names an object the way Diff matches it across catalogs: by
+// kind and qualified name, or by identity for a routine.
+type diffKey struct {
+	kind         byte // 'c' relation or sequence, 't' type, 'f' routine, 'a' access method, 'o' collation
+	schema, name string
+}
+
+// diffKeyOf returns the diffKey of the object oid, for the kinds Diff leaves
+// out as extension members.
+func (c *Catalog) diffKeyOf(oid uint32) (diffKey, bool) {
+	if rel := c.relationByOID[oid]; rel != nil && rel.Schema != nil {
+		return diffKey{'c', rel.Schema.Name, rel.Name}, true
+	}
+	if seq := c.sequenceByOID[oid]; seq != nil && seq.Schema != nil {
+		return diffKey{'c', seq.Schema.Name, seq.Name}, true
+	}
+	if bt := c.typeByOID[oid]; bt != nil {
+		if s := c.schemas[bt.Namespace]; s != nil {
+			return diffKey{'t', s.Name, bt.TypeName}, true
+		}
+	}
+	if up := c.userProcs[oid]; up != nil {
+		return diffKey{kind: 'f', name: funcIdentity(c, up)}, true
+	}
+	if am := c.accessMethods[oid]; am != nil {
+		return diffKey{kind: 'a', name: am.Name}, true
+	}
+	if schema, uc := collationByOID(c, oid); uc != nil {
+		return diffKey{'o', schema, uc.Name}, true
+	}
+	return diffKey{}, false
+}
+
+// objectByDiffKey finds the object of c that key names.
+func (c *Catalog) objectByDiffKey(key diffKey) (uint32, bool) {
+	switch key.kind {
+	case 'a':
+		if am := c.accessMethodByName[key.name]; am != nil {
+			return am.OID, true
+		}
+		return 0, false
+	case 'f':
+		for _, up := range c.userProcs {
+			if funcIdentity(c, up) == key.name {
+				return up.OID, true
+			}
+		}
+		return 0, false
+	}
+	s := c.schemaByName[key.schema]
+	if s == nil {
+		return 0, false
+	}
+	switch key.kind {
+	case 'c':
+		if rel := s.Relations[key.name]; rel != nil {
+			return rel.OID, true
+		}
+		if seq := s.Sequences[key.name]; seq != nil {
+			return seq.OID, true
+		}
+	case 't':
+		if bt := c.typeByName[typeKey{ns: s.OID, name: key.name}]; bt != nil {
+			return bt.OID, true
+		}
+	case 'o':
+		if uc := s.Collations[key.name]; uc != nil {
+			return uc.OID, true
+		}
+	}
+	return 0, false
+}
+
+// diffMemberFilters returns whether Diff leaves an object of from, and one
+// of to, out as an extension's member, which the extension creates and
+// drops. An object ALTER EXTENSION ADD or DROP moved into or out of an
+// extension on either side is the same object on both, whose membership no
+// migration statement changes: to decides for both sides, so that Diff
+// leaves it out on both when it ends a member and compares it on both when
+// it does not, and no migration creates or drops it.
+func diffMemberFilters(from, to *Catalog) (skipFrom, skipTo func(oid uint32) bool) {
+	skipFrom, skipTo = from.isExtensionMember, to.isExtensionMember
+	if from == nil || to == nil {
+		return skipFrom, skipTo
+	}
+	moved := map[diffKey]bool{}
+	for _, c := range []*Catalog{from, to} {
+		for oid := range c.extensionMembershipMoved {
+			if key, ok := c.diffKeyOf(oid); ok {
+				moved[key] = true
+			}
+		}
+	}
+	if len(moved) == 0 {
+		return skipFrom, skipTo
+	}
+	skipFrom = func(oid uint32) bool {
+		if key, ok := from.diffKeyOf(oid); ok && moved[key] {
+			if toOID, ok := to.objectByDiffKey(key); ok {
+				return to.isExtensionMember(toOID)
+			}
+		}
+		return from.isExtensionMember(oid)
+	}
+	return skipFrom, skipTo
 }
 
 // memberExtension returns the extension m belongs to, "" for one the catalog

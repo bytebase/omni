@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -173,9 +174,109 @@ func TestAlterExtensionAddTableMetadata(t *testing.T) {
 		schema := findSchema(ApplyDiffToMetadata(meta, before, after, Diff(before, after)), "public")
 		require.NotNil(t, schema)
 		require.Empty(t, schema.CompositeTypes, "PG%d: a table's row type is no composite type", v)
+		require.Len(t, schema.Tables, 1)
 		table := findTable(schema, "t")
 		require.NotNil(t, table)
 		require.True(t, table.SkipDump, "PG%d: a member table is skipped", v)
 		require.Len(t, table.Columns, 2)
+	}
+}
+
+// TestAlterExtensionSetSchemaMovesAddedMembers checks that SET SCHEMA moves
+// an object ADD made a member with everything that moves with it, as
+// PostgreSQL 13.23, 16.16 and 18.7 did: a table's row type, array type,
+// index and owned sequence, and an enum's array type.
+func TestAlterExtensionSetSchemaMovesAddedMembers(t *testing.T) {
+	for _, v := range []Version{PG13, PG16, PG18} {
+		c := NewWithVersion(v)
+		execSQL(t, c, `CREATE EXTENSION fuzzystrmatch;
+			CREATE TABLE t (a serial PRIMARY KEY);
+			CREATE TYPE e AS ENUM ('x');
+			ALTER EXTENSION fuzzystrmatch ADD TABLE t;
+			ALTER EXTENSION fuzzystrmatch ADD TYPE e;
+			CREATE SCHEMA s;
+			ALTER EXTENSION fuzzystrmatch SET SCHEMA s;`)
+		s := c.schemaByName["s"]
+		for _, name := range []string{"t", "_t", "e", "_e"} {
+			if c.typeByName[typeKey{ns: s.OID, name: name}] == nil {
+				t.Errorf("PG%d: type %s is not in schema s", v, name)
+			}
+		}
+		if s.Relations["t"] == nil || s.Indexes["t_pkey"] == nil || s.Sequences["t_a_seq"] == nil {
+			t.Errorf("PG%d: table t, index t_pkey and sequence t_a_seq are not all in schema s", v)
+		}
+	}
+}
+
+// TestAlterExtensionMembershipMigration checks that a migration between a
+// catalog and the one ALTER EXTENSION ADD or DROP changed creates and drops
+// nothing: the object is the same on both sides, and only its membership,
+// which no migration statement here changes, differs.
+func TestAlterExtensionMembershipMigration(t *testing.T) {
+	const setup = `CREATE EXTENSION fuzzystrmatch;
+		CREATE TABLE t (a int);
+		CREATE VIEW v AS SELECT 1 AS a;
+		CREATE SEQUENCE s;
+		CREATE TYPE e AS ENUM ('x');
+		CREATE TYPE c AS (a int);
+		CREATE DOMAIN d AS int;
+		CREATE TYPE r AS RANGE (subtype = int4);
+		CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'SELECT 1';
+		CREATE COLLATION coll (provider = icu, locale = 'und');`
+	change := func(action string) string {
+		var b strings.Builder
+		for _, object := range []string{"TABLE t", "VIEW v", "SEQUENCE s", "TYPE e", "TYPE c", "DOMAIN d", "TYPE r", "FUNCTION f()", "COLLATION coll"} {
+			fmt.Fprintf(&b, "ALTER EXTENSION fuzzystrmatch %s %s;\n", action, object)
+		}
+		return b.String()
+	}
+	for _, tc := range []struct {
+		name, before, after string
+	}{
+		{name: "add", before: setup, after: change("ADD")},
+		{name: "drop", before: setup + change("ADD"), after: change("DROP")},
+	} {
+		before := New()
+		execSQL(t, before, tc.before)
+		after := before.Clone()
+		execSQL(t, after, tc.after)
+		if sql := GenerateMigration(before, after, Diff(before, after)).SQL(); strings.TrimSpace(sql) != "" {
+			t.Errorf("%s: migration\n%s\nwant none", tc.name, sql)
+		}
+
+		// A catalog that ran the same statements from the start is the
+		// same schema too.
+		fresh := New()
+		execSQL(t, fresh, tc.before+"\n"+tc.after)
+		if sql := GenerateMigration(before, fresh, Diff(before, fresh)).SQL(); strings.TrimSpace(sql) != "" {
+			t.Errorf("%s from a fresh catalog: migration\n%s\nwant none", tc.name, sql)
+		}
+	}
+
+	// An object DROP took out of an extension is compared on both sides,
+	// and an object ADD put in one on neither.
+	before := New()
+	execSQL(t, before, setup+"\nALTER EXTENSION fuzzystrmatch ADD TABLE t;")
+	after := before.Clone()
+	execSQL(t, after, "ALTER EXTENSION fuzzystrmatch DROP TABLE t; ALTER TABLE t ADD COLUMN b int;")
+	if sql := GenerateMigration(before, after, Diff(before, after)).SQL(); !strings.Contains(sql, "ADD COLUMN b") || strings.Contains(sql, "CREATE TABLE") {
+		t.Errorf("after DROP: migration\n%s\nwant the column added", sql)
+	}
+	before = New()
+	execSQL(t, before, setup)
+	after = before.Clone()
+	execSQL(t, after, "ALTER EXTENSION fuzzystrmatch ADD TABLE t; ALTER TABLE t ADD COLUMN b int;")
+	if sql := GenerateMigration(before, after, Diff(before, after)).SQL(); strings.TrimSpace(sql) != "" {
+		t.Errorf("after ADD: migration\n%s\nwant none", sql)
+	}
+
+	// A routine CREATE EXTENSION makes in place of one of the same name
+	// is another object, which the migration drops first.
+	before = New()
+	execSQL(t, before, "CREATE FUNCTION soundex(text) RETURNS text LANGUAGE sql AS 'SELECT $1';")
+	after = before.Clone()
+	execSQL(t, after, "DROP FUNCTION soundex(text); CREATE EXTENSION fuzzystrmatch;")
+	if sql := GenerateMigration(before, after, Diff(before, after)).SQL(); !strings.Contains(sql, "DROP FUNCTION") {
+		t.Errorf("CREATE EXTENSION in place of a routine: migration\n%s\nwant the routine dropped", sql)
 	}
 }

@@ -11,8 +11,9 @@ import (
 func diffFunctions(from, to *Catalog) []FunctionDiffEntry {
 	// Build identity-based maps.
 	// Identity: schema + name + formatted input arg types, e.g. "public.myfunc(integer,text)"
-	fromMap := buildFuncIdentityMap(from)
-	toMap := buildFuncIdentityMap(to)
+	skipFrom, skipTo := diffMemberFilters(from, to)
+	fromMap := buildFuncIdentityMap(from, skipFrom)
+	toMap := buildFuncIdentityMap(to, skipTo)
 
 	var entries []FunctionDiffEntry
 
@@ -68,11 +69,12 @@ func diffFunctions(from, to *Catalog) []FunctionDiffEntry {
 	return entries
 }
 
-// buildFuncIdentityMap builds a map from identity string to UserProc.
-func buildFuncIdentityMap(c *Catalog) map[string]*UserProc {
+// buildFuncIdentityMap builds a map from identity string to UserProc,
+// leaving out those skip names.
+func buildFuncIdentityMap(c *Catalog, skip func(uint32) bool) map[string]*UserProc {
 	m := make(map[string]*UserProc, len(c.userProcs))
 	for _, up := range c.userProcs {
-		if c.isExtensionMember(up.OID) {
+		if skip(up.OID) {
 			continue
 		}
 		id := funcIdentity(c, up)
