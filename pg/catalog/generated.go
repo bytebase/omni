@@ -356,7 +356,7 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr) (mutable, ok bool) 
 		return false, false
 	}
 	if !strings.EqualFold(up.Language, "sql") || up.Kind != 'f' || up.SecDef || up.RetSet ||
-		up.RetType == RECORDOID || len(up.SetConfig) > 0 || len(args) != len(up.ArgTypes) {
+		up.RetType == RECORDOID || len(up.SetConfig) > 0 || len(args) > len(up.ArgTypes) {
 		return false, false
 	}
 	for o := m; o != nil; o = o.outer {
@@ -383,13 +383,21 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr) (mutable, ok bool) 
 	if up.IsStrict && !c.strictExpr(body) {
 		return false, false
 	}
-	uses := make([]int, len(args))
+	// A parameter the call leaves to its default is read as that default,
+	// which the catalog does not analyze here, so a body reading one is
+	// left uninlined.
+	uses := make([]int, len(up.ArgTypes))
 	WalkAnalyzedExpr(body, func(n AnalyzedExpr) bool {
 		if p, ok := n.(*ParamExpr); ok && p.ParamNum >= 1 && p.ParamNum <= len(uses) {
 			uses[p.ParamNum-1]++
 		}
 		return true
 	})
+	for i := len(args); i < len(uses); i++ {
+		if uses[i] > 0 || up.IsStrict {
+			return false, false
+		}
+	}
 	for i, arg := range args {
 		switch {
 		case uses[i] == 0 && up.IsStrict:

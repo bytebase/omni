@@ -101,7 +101,9 @@ PREPARE p(int) AS SELECT $1;`
 // read as the expression its body selects, with the call's arguments,
 // unless the body is more volatile than the function, a strict function's
 // body is not strict or leaves a parameter unread, a parameter read twice
-// is given a volatile argument, or the body is more than one expression.
+// is given a volatile argument, or the body is more than one expression. A
+// call that leaves a parameter to its default is inlined only when the
+// body does not read that parameter.
 func TestInlinedSQLFunctionMutability(t *testing.T) {
 	const setup = `CREATE TABLE t (a int);
 CREATE FUNCTION vr(x int) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT random() + x';
@@ -130,6 +132,8 @@ CREATE FUNCTION fromf(int) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT x FROM g
 		{"volatile argument the body reads twice", "CREATE INDEX ON t ((twice(random()::int)))", refused, true},
 		{"column the body reads twice", "CREATE INDEX ON t ((twice(a)))", "", true},
 		{"body reading a table", "CREATE INDEX ON t ((fromf(a)))", refused, true},
+		{"parameter left to its default unread", "CREATE FUNCTION dflt(a int, b int DEFAULT 1) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT $1'; CREATE INDEX ON t ((dflt(a)))", "", true},
+		{"parameter left to a volatile default read", "CREATE FUNCTION dflt2(a int, b float8 DEFAULT random()) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT $1 + $2'; CREATE INDEX ON t ((dflt2(a)))", refused, true},
 		{"volatile RETURN body", "CREATE FUNCTION retr(x int) RETURNS float8 LANGUAGE sql VOLATILE RETURN random() + x; CREATE INDEX ON t ((retr(a)))", refused, false},
 		{"immutable RETURN body", "CREATE FUNCTION retf(x int) RETURNS int LANGUAGE sql VOLATILE RETURN x + 1; CREATE INDEX ON t ((retf(a)))", "", false},
 		{"generation expression of a volatile body", "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (vr(a)) STORED)", "generation expression is not immutable", true},
