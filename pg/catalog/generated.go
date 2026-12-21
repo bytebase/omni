@@ -165,9 +165,10 @@ type mutability struct {
 // maxInlinedBodies bounds the SQL function bodies one check puts in place
 // of calls. The planner inlines each call on its own, so a body that calls
 // a function twice whose body does the same doubles the work at every level
-// (PostgreSQL 18.7 takes 7 seconds on 18 levels); past the bound the check
-// reads a call as calling nothing mutable, as it cannot tell.
-const maxInlinedBodies = 1000
+// (PostgreSQL 18.7 takes 7 seconds on 18 levels, 2^19 bodies); past the
+// bound a call keeps its function's own volatility, as a call the planner
+// does not inline does.
+const maxInlinedBodies = 10000
 
 func (m *mutability) root() *mutability {
 	for m.outer != nil {
@@ -408,7 +409,7 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mu
 	if root := m.root(); root.inlinedBodies < maxInlinedBodies {
 		root.inlinedBodies++
 	} else {
-		return false, true
+		return false, false
 	}
 	body, err := c.inlinableBody(up, params, retType, m.restricted)
 	if err != nil {

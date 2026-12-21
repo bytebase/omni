@@ -199,10 +199,12 @@ CREATE FUNCTION poly(anyelement) RETURNS anyelement LANGUAGE sql VOLATILE AS 'SE
 // TestInlinedSQLFunctionChain holds the mutability check to a bound on the
 // bodies it inlines: each level of this chain calls the one below twice,
 // which PostgreSQL 18.7 expands 2^n times (7 seconds at 18 levels) and
-// accepts. Without the bound, 40 levels would not finish.
+// accepts at 10 levels, with a volatile call beside it refused. Past the
+// bound a call keeps the VOLATILE its function declares; without the bound,
+// 40 levels would not finish.
 func TestInlinedSQLFunctionChain(t *testing.T) {
 	var b strings.Builder
-	b.WriteString("CREATE TABLE t (a int);\nCREATE FUNCTION f0(x int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT x';\n")
+	b.WriteString("CREATE TABLE t (a int);\nCREATE FUNCTION f0(x int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT x';\nCREATE FUNCTION v(x int) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT random() + x';\n")
 	for i := 1; i <= 40; i++ {
 		fmt.Fprintf(&b, "CREATE FUNCTION f%d(x int) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT public.f%d(x) + public.f%d(x)';\n", i, i-1, i-1)
 	}
@@ -210,7 +212,14 @@ func TestInlinedSQLFunctionChain(t *testing.T) {
 		t.Run(fmt.Sprint(v), func(t *testing.T) {
 			c := NewWithVersion(v)
 			execSQL(t, c, b.String())
-			execSQL(t, c, "CREATE INDEX ON t ((f6(a)));\nCREATE INDEX ON t ((f40(a)));\nCREATE TABLE g (a int, b int GENERATED ALWAYS AS (f40(a)) STORED)")
+			execSQL(t, c, "CREATE INDEX ON t ((f10(a)))")
+			for _, sql := range []string{
+				"CREATE INDEX ON t ((f10(a) + v(a)))",
+				"CREATE INDEX ON t ((f40(a)))",
+				"CREATE TABLE g (a int, b int GENERATED ALWAYS AS (f40(a)) STORED)",
+			} {
+				assertCode(t, execSQLErr(c, sql), CodeInvalidObjectDefinition)
+			}
 		})
 	}
 }
