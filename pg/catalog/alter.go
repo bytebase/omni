@@ -546,14 +546,14 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		addsSerialColumn(pending)
 	// The indexes and constraints ALTER COLUMN TYPE and SET EXPRESSION
 	// build again are dropped once their pass has run, which an object that
-	// depends on one refuses.
+	// depends on one refuses. What a pass rebuilds is judged on the catalog
+	// the passes before it leave, so a DROP in the statement can remove the
+	// object that would refuse it; one the statement starts with refuses
+	// nothing a later pass meets.
 	// pg: src/backend/commands/tablecmds.c — ATRewriteCatalogs (ATPostAlterTypeCleanup)
-	rebuildRefusals := map[int]error{
-		atPassAlterType:     c.alterTypeRebuildRefusal(rel, pending, nodes.AT_AlterColumnType),
-		atPassSetExpression: c.alterTypeRebuildRefusal(rel, pending, nodes.AT_SetExpression),
-	}
-	for _, err := range rebuildRefusals {
-		needsRollback = needsRollback || err != nil
+	rebuildKinds := map[int]nodes.AlterTableType{atPassAlterType: nodes.AT_AlterColumnType, atPassSetExpression: nodes.AT_SetExpression}
+	for _, kind := range rebuildKinds {
+		needsRollback = needsRollback || c.alterTypeRebuildRefusal(rel, pending, kind) != nil
 	}
 	restore := func() {}
 	if needsRollback {
@@ -570,6 +570,10 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		queues[p.pass] = append(queues[p.pass], p)
 	}
 	for pass := range atNumPasses {
+		var rebuildRefusal error
+		if kind, ok := rebuildKinds[pass]; ok && needsRollback {
+			rebuildRefusal = c.alterTypeRebuildRefusal(rel, queues[pass], kind)
+		}
 		for i := 0; i < len(queues[pass]); i++ {
 			p := queues[pass][i]
 			if pass == atPassAddConstr && nodes.AlterTableType(p.cmd.Subtype) == nodes.AT_AddConstraint {
@@ -588,9 +592,9 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 				return err
 			}
 		}
-		if err := rebuildRefusals[pass]; err != nil {
+		if rebuildRefusal != nil {
 			restore()
-			return err
+			return rebuildRefusal
 		}
 		if pass == atPassAddConstr {
 			notNulls, err := c.primaryKeyNotNulls(rel, queues[pass], recurse)
