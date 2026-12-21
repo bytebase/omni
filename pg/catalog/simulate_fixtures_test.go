@@ -108,7 +108,7 @@ func TestAlterSequenceOptionsValidation(t *testing.T) {
 		want string
 	}{
 		{"ALTER SEQUENCE a AS no_such_type", CodeUndefinedObject},
-		{"ALTER SEQUENCE a AS text", CodeFeatureNotSupported},
+		{"ALTER SEQUENCE a AS text", CodeInvalidParameterValue},
 		{"ALTER SEQUENCE a AS smallint", ""},
 		{"ALTER SEQUENCE a CACHE 1.5", CodeInvalidTextRepresentation},
 		{"ALTER SEQUENCE a INCREMENT 1.5", CodeInvalidTextRepresentation},
