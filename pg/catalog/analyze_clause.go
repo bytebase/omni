@@ -51,7 +51,7 @@ func (ac *analyzeCtx) transformSortClause(list *nodes.List, clause *queryClause)
 // text.
 func (ac *analyzeCtx) textIfUnknown(tle *TargetEntry) (err error) {
 	if tle.Expr.exprType() == UNKNOWNOID {
-		tle.Expr, err = ac.catalog.coerceToTargetTypeWithFormat(tle.Expr, UNKNOWNOID, TEXTOID, 'i', 'i')
+		tle.Expr, err = ac.coerceToTargetType(tle.Expr, UNKNOWNOID, TEXTOID, 'i', 'i')
 	}
 	return err
 }
@@ -487,7 +487,7 @@ func (ac *analyzeCtx) transformFrameOffsets(wc *WindowClauseQ, wd *nodes.WindowD
 		if mode == "RANGE" && typ != UNKNOWNOID {
 			return expr, nil
 		}
-		out, err := ac.catalog.coerceToTargetTypeWithFormat(expr, typ, target, 'a', 'i')
+		out, err := ac.coerceToTargetType(expr, typ, target, 'a', 'i')
 		if err != nil && typ != UNKNOWNOID {
 			return nil, errDatatypeMismatch(fmt.Sprintf("argument of %s must be type %s, not type %s", mode, ac.catalog.typeName(target), ac.catalog.typeName(typ)))
 		}
@@ -667,7 +667,7 @@ func (ac *analyzeCtx) transformSearchCycle(out *CommonTableExprQ, cte *nodes.Com
 			return err
 		}
 		for _, e := range []*AnalyzedExpr{&q.MarkValue, &q.MarkDefault} {
-			if *e, err = ac.catalog.coerceToTargetTypeWithFormat(*e, (*e).exprType(), common, 'i', 'i'); err != nil {
+			if *e, err = ac.coerceToTargetType(*e, (*e).exprType(), common, 'i', 'i'); err != nil {
 				return err
 			}
 		}
