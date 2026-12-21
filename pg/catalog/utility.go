@@ -225,11 +225,9 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 	case *nodes.CreateAmStmt:
 		return c.CreateAccessMethod(s)
 	case *nodes.CreatePublicationStmt:
-		// CREATE PUBLICATION: no-op for pgddl
-		return nil
+		return c.CreatePublication(s)
 	case *nodes.AlterPublicationStmt:
-		// ALTER PUBLICATION: no-op for pgddl
-		return nil
+		return c.AlterPublication(s)
 	case *nodes.CreateSubscriptionStmt:
 		// CREATE SUBSCRIPTION: no-op for pgddl
 		return nil

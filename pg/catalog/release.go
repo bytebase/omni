@@ -186,6 +186,34 @@ type release struct {
 	// pg: src/backend/parser/parse_func.c — LookupFuncName
 	lookupFuncNameSkipsProcedures bool
 
+	// publishPartitionedTables (13): a publication takes a partitioned
+	// table, whose partitions it publishes without adding them, and the
+	// option publish_via_partition_root. Before, it refuses a partitioned
+	// table (0A000) and does not know the option (42601).
+	//
+	// pg: src/backend/catalog/pg_publication.c — check_publication_add_relation
+	// pg: src/backend/commands/publicationcmds.c — parse_publication_options, OpenTableList
+	publishPartitionedTables bool
+
+	// publishGeneratedColumns (18): a publication's column list may name a
+	// stored generated column, and the option publish_generated_columns
+	// says whether one is published without a list. Before, a column list
+	// refuses every generated column (42P10), and the option is unknown
+	// (42601).
+	//
+	// pg: src/backend/catalog/pg_publication.c — pub_collist_validate
+	// pg: src/backend/commands/publicationcmds.c — parse_publication_options
+	publishGeneratedColumns bool
+
+	// publicationSetChecksColumnLists (18): ALTER PUBLICATION ... SET TABLE
+	// checks the column list of every table it names. Before, it keeps a
+	// table the publication holds with the same columns and row filter
+	// without checking its list, so a column the list names twice passes
+	// there.
+	//
+	// pg: src/backend/commands/publicationcmds.c — AlterPublicationTables
+	publicationSetChecksColumnLists bool
+
 	// systemRelations are the release's system catalogs and the views of
 	// pg_catalog and information_schema (system_relations.tsv): 17's columns
 	// stand for 12 to 16's, and 15 added pg_parameter_acl and
@@ -209,6 +237,9 @@ func newRelease(v Version) release {
 		notValidPartitionedForeignKeys:   v >= PG18,
 		partitionForeignKeyNumberedNames: v >= PG18,
 		returningOldNew:                  v >= PG18,
+		publishGeneratedColumns:          v >= PG18,
+		publicationSetChecksColumnLists:  v >= PG18,
+		publishPartitionedTables:         v >= PG13,
 		addColumnTransformedAtRun:        v >= PG13,
 		arrayNameSuffixes:                v >= PG16,
 		matviewCreatedRestricted:         v < PG17,
