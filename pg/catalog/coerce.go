@@ -102,10 +102,14 @@ func (c *Catalog) getBaseType(typeOID uint32) uint32 {
 	return typeOID
 }
 
-// CanCoerce returns true if source can be coerced to target in the given context.
+// CanCoerce returns true if source can be coerced to target in the given
+// context. A record may be coerced to any composite type, or domain over
+// one, which its fields then are.
+//
+// pg: src/backend/parser/parse_coerce.c — can_coerce_type
 func (c *Catalog) CanCoerce(source, target uint32, context byte) bool {
 	p, _ := c.FindCoercionPathway(source, target, context)
-	return p != CoercionNone || c.rowtypeConverts(source, target)
+	return p != CoercionNone || c.rowtypeConverts(source, target) || source == RECORDOID && c.typeRelation(target) != nil
 }
 
 // rowtypeConverts reports whether a row of source converts to target in any

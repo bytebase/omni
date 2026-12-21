@@ -183,6 +183,17 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c — CloneRowTriggersToPartition (12)
 	wholeRowTriggerWhenCloned bool
 
+	// sqlFunctionResultCoerced (13): a SQL function's result columns are
+	// coerced to the types it returns by assignment, so a record becomes a
+	// composite type field by field and may be refused for a field (42846).
+	// Before, a column must be binary coercible to its type, which a record
+	// never is to a composite type (42P13). omni holds other types to
+	// assignment on every release.
+	//
+	// pg: src/backend/executor/functions.c — check_sql_fn_retval,
+	// coerce_fn_result_column (13)
+	sqlFunctionResultCoerced bool
+
 	// foreignTableTruncateTriggers (16): a foreign table may have a TRUNCATE
 	// trigger. Before, it is refused (42809).
 	//
@@ -622,6 +633,7 @@ func newRelease(v Version) release {
 		unloggedSequences:                 v >= PG15,
 		partitionedBeforeRowTriggers:      v >= PG13,
 		wholeRowTriggerWhenCloned:         v >= PG13,
+		sqlFunctionResultCoerced:          v >= PG13,
 		foreignTableTruncateTriggers:      v >= PG16,
 		partitionBoundCollationChecked:    v < PG14,
 		partitionCmdTransformedFirst:      v < PG13,

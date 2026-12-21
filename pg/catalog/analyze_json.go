@@ -53,7 +53,7 @@ func (ac *analyzeCtx) jsonInput(out *JsonExprQ, item *nodes.JsonValueExpr, path 
 			return err
 		}
 		typ := expr.exprType()
-		if out.Path, err = ac.catalog.coerceToTargetTypeWithFormat(expr, typ, JSONPATHOID, 'e', 'i'); err != nil {
+		if out.Path, err = ac.coerceToTargetType(expr, typ, JSONPATHOID, 'e', 'i'); err != nil {
 			if typ == UNKNOWNOID {
 				return err
 			}
@@ -142,7 +142,7 @@ func (ac *analyzeCtx) transformJsonBehavior(out *JsonExprQ, b *nodes.JsonBehavio
 	if readsThisLevel(expr) {
 		return nil, errDatatypeMismatch("DEFAULT expression must not contain column references")
 	}
-	q.Expr, err = ac.catalog.coerceToTargetTypeWithFormat(expr, expr.exprType(), out.ResultType, 'e', 'i')
+	q.Expr, err = ac.coerceToTargetType(expr, expr.exprType(), out.ResultType, 'e', 'i')
 	return q, err
 }
 

@@ -134,7 +134,7 @@ func (ac *analyzeCtx) analyzeInsert(s *nodes.InsertStmt) (*Query, error) {
 			return nil, err
 		}
 		for i, te := range output {
-			if _, err := ac.assign(rel, columns[i], te.Expr); err != nil {
+			if _, err := ac.assign(rel, columns[i], sourceColumn(te, i+1)); err != nil {
 				return nil, err
 			}
 		}
@@ -332,22 +332,33 @@ func (ac *analyzeCtx) assign(rel *Relation, a *AssignmentQ, value AnalyzedExpr) 
 	if !ac.strict() {
 		return value, nil
 	}
+	// Only a value that cannot be coerced at all is refused for its column;
+	// a coercion that is attempted, as a record's to a composite type is,
+	// refuses it for its own reason.
 	var refusal *Error
-	if errors.As(err, &refusal) && refusal.Code != CodeDatatypeMismatch && refusal.Code != CodeCannotCoerce {
+	if errors.As(err, &refusal) && (refusal.Code != CodeDatatypeMismatch && refusal.Code != CodeCannotCoerce || c.CanCoerce(from, typ, 'a')) {
 		return nil, err
 	}
 	return nil, errDatatypeMismatch(fmt.Sprintf("%s is of type %s but expression is of type %s", what, c.typeName(typ), c.typeName(from)))
 }
 
+// sourceColumn is what a column assigned from output column n of a subquery
+// reads: a reference to the column rather than its expression, so a record
+// there has no fields a composite type could take.
+//
+// pg: src/backend/parser/analyze.c — transformInsertStmt (the Vars of the
+// source), transformUpdateTargetList (a MULTIEXPR Param)
+func sourceColumn(te *TargetEntry, n int) AnalyzedExpr {
+	if te.Expr.exprType() == RECORDOID {
+		return &VarExpr{RangeIdx: -1, AttNum: int16(n), TypeOID: RECORDOID, TypeMod: -1}
+	}
+	return te.Expr
+}
+
 // coerceAssigned casts a value as an assignment does, a row to the composite
 // type of its column field by field.
 func (ac *analyzeCtx) coerceAssigned(value AnalyzedExpr, typ uint32) (AnalyzedExpr, error) {
-	if value.exprType() == RECORDOID && typ != RECORDOID {
-		if rel := ac.catalog.typeRelation(ac.catalog.getBaseType(typ)); rel != nil {
-			return ac.coerceRecordToComplex(value, typ, rel, 'i')
-		}
-	}
-	return ac.catalog.coerceToTargetTypeWithFormat(value, value.exprType(), typ, 'a', 'i')
+	return ac.coerceToTargetType(value, value.exprType(), typ, 'a', 'i')
 }
 
 // pg: src/backend/parser/analyze.c — transformUpdateStmt
@@ -457,7 +468,7 @@ func (ac *analyzeCtx) analyzeSet(rel *Relation, list *nodes.List) ([]*Assignment
 			case isMulti && sublink != nil:
 				a.MultiSource, a.MultiCol = sublink, multi.Colno
 				te := nonJunkTargetEntry(sublink.SubQuery.TargetList, multi.Colno)
-				if _, err := ac.assign(rel, a, te.Expr); err != nil {
+				if _, err := ac.assign(rel, a, sourceColumn(te, multi.Colno)); err != nil {
 					return err
 				}
 				out = append(out, a)
