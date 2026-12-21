@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"errors"
+	"math"
 	"strings"
 	"testing"
 
@@ -1246,29 +1247,47 @@ func TestPartitionWithinKeysLimit(t *testing.T) {
 	}
 }
 
+// TestArrayDimensionLimit holds a column type's array bounds to what
+// attndims holds from 16, and to nothing before: six dimensions limit array
+// values, not types (PostgreSQL 12.22 and 18.7 take int[][][][][][][][]).
+//
+// pg: src/backend/commands/tablecmds.c — BuildDescForRelation
 func TestArrayDimensionLimit(t *testing.T) {
-	c := New()
-	// 7 dimensions — should fail.
-	var bounds []nodes.Node
-	for i := 0; i < 7; i++ {
-		bounds = append(bounds, &nodes.Integer{Ival: -1})
-	}
-	stmt := &nodes.CreateStmt{
-		Relation: &nodes.RangeVar{Relname: "arr_tbl"},
-		TableElts: &nodes.List{Items: []nodes.Node{
-			&nodes.ColumnDef{
-				Colname: "arr",
-				TypeName: &nodes.TypeName{
-					Names:       &nodes.List{Items: []nodes.Node{&nodes.String{Str: "int4"}}},
-					ArrayBounds: &nodes.List{Items: bounds},
+	for _, tc := range []struct {
+		v    Version
+		dims int
+		want string
+	}{
+		{PG18, 8, ""},
+		{PG18, math.MaxInt16, ""},
+		{PG18, math.MaxInt16 + 1, CodeProgramLimitExceeded},
+		{PG15, math.MaxInt16 + 1, ""},
+	} {
+		c := NewWithVersion(tc.v)
+		bounds := make([]nodes.Node, tc.dims)
+		for i := range bounds {
+			bounds[i] = &nodes.Integer{Ival: -1}
+		}
+		stmt := &nodes.CreateStmt{
+			Relation: &nodes.RangeVar{Relname: "arr_tbl"},
+			TableElts: &nodes.List{Items: []nodes.Node{
+				&nodes.ColumnDef{
+					Colname: "arr",
+					TypeName: &nodes.TypeName{
+						Names:       &nodes.List{Items: []nodes.Node{&nodes.String{Str: "int4"}}},
+						ArrayBounds: &nodes.List{Items: bounds},
+					},
 				},
-			},
-		}},
-	}
-	err := c.DefineRelation(stmt, 'r')
-	assertErrorCode(t, err, CodeProgramLimitExceeded)
-	if !strings.Contains(err.Error(), "number of array dimensions") {
-		t.Errorf("unexpected message: %s", err)
+			}},
+		}
+		err := c.DefineRelation(stmt, 'r')
+		if tc.want == "" {
+			if err != nil {
+				t.Errorf("%d, %d dimensions: %v", tc.v, tc.dims, err)
+			}
+			continue
+		}
+		assertErrorCode(t, err, tc.want)
 	}
 }
 
@@ -1639,7 +1658,8 @@ func TestDropNotNullIdentityColumn(t *testing.T) {
 
 	stmts = parseStmts(t, "ALTER TABLE t ALTER COLUMN id DROP NOT NULL")
 	err := c.ProcessUtility(stmts[0])
-	assertErrorCode(t, err, CodeInvalidObjectDefinition)
+	// 42601 on 12-18 (at.drop_not_null.identity).
+	assertErrorCode(t, err, CodeSyntaxError)
 }
 
 // TestDropColumnPartitionKey tests that dropping a partition key column

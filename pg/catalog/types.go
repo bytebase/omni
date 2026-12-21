@@ -82,6 +82,7 @@ type ConstraintDef struct {
 	PKWithPeriod     bool         // FK only: last referenced column is PERIOD (PostgreSQL 18)
 	FKUpdAction      byte         // FK only: 'a', 'r', 'c', 'n', 'd'
 	FKDelAction      byte         // FK only: 'a', 'r', 'c', 'n', 'd'
+	DeleteSetColumns []string     // FK only: ON DELETE SET NULL or SET DEFAULT's column list, checked and not kept
 	FKMatchType      byte         // FK only: 's', 'f', 'p'
 	Deferrable       bool         // DEFERRABLE
 	Deferred         bool         // INITIALLY DEFERRED

@@ -3,6 +3,7 @@ package catalog
 import (
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -457,9 +458,9 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 						}
 						conflictDefaults[pcol.Name] = true
 					}
-					// Partitions inherit identity from parent.
+					// Partitions inherit identity from parent, from 17.
 					// pg: src/backend/commands/tablecmds.c — MergeAttributes (identity merge)
-					if isPartition && pcol.Identity != 0 {
+					if isPartition && pcol.Identity != 0 && c.release.partitionedIdentity {
 						existCD.Identity = pcol.Identity
 					}
 					existCD.InhCount++
@@ -490,9 +491,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 						CollationName:    pcol.CollationName,
 						UserCollationOID: pcol.UserCollationOID,
 					}
-					// Partitions inherit identity; regular inheritance does not.
-					// pg: src/backend/commands/tablecmds.c — MergeAttributes (identity handling)
-					if isPartition {
+					// Partitions inherit identity from 17; regular inheritance
+					// does not.
+					// pg: src/backend/commands/tablecmds.c:2727 (REL_17_12) — MergeAttributes
+					if isPartition && c.release.partitionedIdentity {
 						newCD.Identity = pcol.Identity
 					}
 					inhDefault[pcol.Name] = pcol.Default
@@ -795,6 +797,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (moveArrayTypeName)
 	shell, err := c.claimTypeName(schema.OID, relName)
 	if err != nil {
+		return err
+	}
+	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (heap_create)
+	if err := c.checkRelationCreatable(schema, relName); err != nil {
 		return err
 	}
 	if err := c.checkShellOwner(shell); err != nil {
@@ -1122,7 +1128,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				rollbackRelation()
 				return err
 			}
-			partInfo.KeyExprs = nil
+			partInfo.KeyExprs, partInfo.keyExprTypes, partInfo.keyTypeRefs = nil, nil, nil
 			keyAnalyzed = nil
 			break
 		}
@@ -1132,6 +1138,11 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 		keyAnalyzed = append(keyAnalyzed, analyzed)
 		partInfo.KeyExprs = append(partInfo.KeyExprs, c.DeparseExpr(analyzed, []*RangeTableEntry{c.buildRelationRTE(rel)}, true))
+		partInfo.keyExprTypes = append(partInfo.keyExprTypes, analyzed.exprType())
+		if partInfo.keyTypeRefs == nil {
+			partInfo.keyTypeRefs = map[uint32]bool{}
+		}
+		exprTypeRefs(analyzed, partInfo.keyTypeRefs)
 	}
 	// An expression key's type must be one a column could have, and take its
 	// collation and operator class.
@@ -1774,13 +1785,11 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 
 		isArray := cd.TypeName.ArrayBounds != nil && len(cd.TypeName.ArrayBounds.Items) > 0
 
-		// Array dimension limit.
-		// pg: src/backend/commands/tablecmds.c — BuildDescForRelation (MAXDIM check)
-		if cd.TypeName.ArrayBounds != nil && len(cd.TypeName.ArrayBounds.Items) > 6 {
-			return ColumnDef{}, nil, &Error{
-				Code:    CodeProgramLimitExceeded,
-				Message: fmt.Sprintf("number of array dimensions (%d) exceeds the maximum allowed (%d)", len(cd.TypeName.ArrayBounds.Items), 6),
-			}
+		// A column's array bounds are only recorded, in an int16; the
+		// limit of six dimensions holds for array values, not types.
+		// pg: src/backend/commands/tablecmds.c — BuildDescForRelation
+		if c.release.arrayDimensionsLimited && cd.TypeName.ArrayBounds != nil && len(cd.TypeName.ArrayBounds.Items) > math.MaxInt16 {
+			return ColumnDef{}, nil, &Error{Code: CodeProgramLimitExceeded, Message: "too many array dimensions"}
 		}
 
 		result.Type = TypeName{

@@ -379,8 +379,9 @@ CREATE TABLE a (
 	if got, _ := execCodeVersion(t, PG18, setup, "ALTER TABLE a DROP CONSTRAINT a_b_not_null"); got != CodeInvalidTableDefinition {
 		t.Fatalf("PG18 DROP CONSTRAINT on PK NOT NULL: got %q, want %q", got, CodeInvalidTableDefinition)
 	}
-	if got, _ := execCodeVersion(t, PG18, setup, "ALTER TABLE a DROP CONSTRAINT a_e_not_null"); got != CodeInvalidObjectDefinition {
-		t.Fatalf("PG18 DROP CONSTRAINT on identity NOT NULL: got %q, want %q", got, CodeInvalidObjectDefinition)
+	// 55000 on 18 (at.drop_constraint.not_null_identity).
+	if got, _ := execCodeVersion(t, PG18, setup, "ALTER TABLE a DROP CONSTRAINT a_e_not_null"); got != CodeObjectNotInPrerequisiteState {
+		t.Fatalf("PG18 DROP CONSTRAINT on identity NOT NULL: got %q, want %q", got, CodeObjectNotInPrerequisiteState)
 	}
 
 	// Dropping a normal NOT NULL constraint clears NotNull and removes the constraint.

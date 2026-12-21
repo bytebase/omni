@@ -389,6 +389,7 @@ func convertConstraintNode(con *nodes.Constraint) (ConstraintDef, bool) {
 		}
 		def.FKUpdAction = normalizeFKAction(con.FkUpdaction)
 		def.FKDelAction = normalizeFKAction(con.FkDelaction)
+		def.DeleteSetColumns = stringListItems(con.FkDelsetcols)
 		def.FKMatchType = normalizeFKMatch(con.FkMatchtype)
 	case ConstraintCheck:
 		def.RawCheckExpr = con.RawExpr
