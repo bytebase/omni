@@ -1265,8 +1265,14 @@ func (c *Catalog) findTriggerTargetRelation(schemaName, relName string) (*Relati
 	return nil, errUndefinedTable(relName)
 }
 
+// funcMaxArgs is the most arguments a routine may take.
+//
+// pg: src/include/pg_config_manual.h — FUNC_MAX_ARGS
+const funcMaxArgs = 100
+
 // lookupFuncWithArgs resolves an ObjectWithArgs across user-defined and
-// built-in routines using PostgreSQL's LookupFuncWithArgs rules.
+// built-in routines using PostgreSQL's LookupFuncWithArgs rules, which
+// refuse more than FUNC_MAX_ARGS arguments before they look a type up.
 //
 // pg: src/backend/parser/parse_func.c — LookupFuncWithArgs
 func (c *Catalog) lookupFuncWithArgs(objType nodes.ObjectType, owa *nodes.ObjectWithArgs) (*BuiltinProc, error) {
@@ -1281,6 +1287,13 @@ func (c *Catalog) lookupFuncWithArgs(objType nodes.ObjectType, owa *nodes.Object
 	}
 
 	schemaName, funcName := qualifiedName(owa.Objname)
+	if owa.Objargs != nil && len(owa.Objargs.Items) > funcMaxArgs {
+		kinds := "functions"
+		if objType == nodes.OBJECT_PROCEDURE {
+			kinds = "procedures"
+		}
+		return nil, &Error{Code: CodeTooManyArguments, Message: fmt.Sprintf("%s cannot have more than %d arguments", kinds, funcMaxArgs)}
+	}
 	argOIDs, err := c.routineArgOIDs(owa)
 	if err != nil {
 		return nil, err

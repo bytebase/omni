@@ -186,6 +186,32 @@ type release struct {
 	// pg: src/backend/parser/parse_func.c — LookupFuncName
 	lookupFuncNameSkipsProcedures bool
 
+	// indexAMs are what the handlers of PostgreSQL's index access methods
+	// answer CREATE OPERATOR CLASS and ALTER OPERATOR FAMILY, by handler
+	// name: 13 added the options support function to every method and the
+	// equal-image function to btree; 14 added amadjustmembers, a gist
+	// support function and spgist's storage type; 18 added btree's skip
+	// support and a gist support function.
+	//
+	// pg: src/backend/access/nbtree/nbtree.c — bthandler (and the other handlers)
+	indexAMs map[string]indexAMRoutine
+
+	// amPropertySupportChecks (18): assignProcTypes checks the support
+	// functions of an access method that orders or hashes by what its handler
+	// answers (amcanorder, amcanhash), and its messages say "ordering".
+	// Before, it checks those of the built-in btree and hash methods alone, by
+	// their OIDs, and says "btree".
+	//
+	// pg: src/backend/commands/opclasscmds.c — assignProcTypes
+	amPropertySupportChecks bool
+
+	// builtinOpFamily reports whether pg_catalog has an operator family of
+	// an access method and a name: 13 added xid8's, 14 multirange's, hash
+	// record_ops and brin's bloom and minmax-multi families.
+	//
+	// pg: src/include/catalog/pg_opfamily.dat
+	builtinOpFamily func(am, name string) bool
+
 	// publishPartitionedTables (13): a publication takes a partitioned
 	// table, whose partitions it publishes without adding them, and the
 	// option publish_via_partition_root. Before, it refuses a partitioned
@@ -257,6 +283,38 @@ func newRelease(v Version) release {
 		r.systemRelations = systemRelations18
 	} else {
 		r.refuseSyntax = refusePG18Syntax
+	}
+
+	r.amPropertySupportChecks = v >= PG18
+	bt := indexAMRoutine{strategies: 5, support: 6, optsProc: 5, canOrder: true, adjust: amAdjustBtree}
+	hash := indexAMRoutine{strategies: 1, support: 3, optsProc: 3, canHash: true, adjust: amAdjustHash}
+	gist := indexAMRoutine{support: 12, optsProc: 10, canOrderByOp: true, storage: true, adjust: amAdjustGist}
+	gin := indexAMRoutine{support: 7, optsProc: 7, storage: true, adjust: amAdjustGin}
+	spgist := indexAMRoutine{support: 7, optsProc: 7, canOrderByOp: true, storage: true, adjust: amAdjustSpgist}
+	brin := indexAMRoutine{support: 15, optsProc: 5, storage: true}
+	if v < PG18 {
+		bt.support, gist.support = 5, 11
+	}
+	if v < PG14 {
+		gist.support, spgist.storage = 10, false
+		for _, am := range []*indexAMRoutine{&bt, &hash, &gist, &gin, &spgist} {
+			am.adjust = amAdjustNone
+		}
+	}
+	if v < PG13 {
+		bt.support, hash.support, gist.support, gin.support, spgist.support = 3, 2, 9, 6, 6
+		for _, am := range []*indexAMRoutine{&bt, &hash, &gist, &gin, &spgist, &brin} {
+			am.optsProc = 0
+		}
+	}
+	r.indexAMs = map[string]indexAMRoutine{
+		"bthandler": bt, "hashhandler": hash, "gisthandler": gist,
+		"ginhandler": gin, "spghandler": spgist, "brinhandler": brin,
+	}
+	r.builtinOpFamily = func(am, name string) bool {
+		key := [2]string{am, name}
+		return builtinOpFamilies12[key] || v >= PG13 && builtinOpFamiliesAdded13[key] ||
+			v >= PG14 && builtinOpFamiliesAdded14[key]
 	}
 	return r
 }

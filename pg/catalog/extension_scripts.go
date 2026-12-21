@@ -533,29 +533,29 @@ CREATE ACCESS METHOD ivfflat TYPE INDEX HANDLER ivfflathandler;
 
 -- Operator classes for vector
 CREATE OPERATOR CLASS vector_l2_ops DEFAULT FOR TYPE vector USING hnsw AS
-    OPERATOR 1 <-> (vector, vector);
+    OPERATOR 1 <-> (vector, vector) FOR ORDER BY float_ops;
 CREATE OPERATOR CLASS vector_cosine_ops FOR TYPE vector USING hnsw AS
-    OPERATOR 1 <=> (vector, vector);
+    OPERATOR 1 <=> (vector, vector) FOR ORDER BY float_ops;
 CREATE OPERATOR CLASS vector_ip_ops FOR TYPE vector USING hnsw AS
-    OPERATOR 1 <#> (vector, vector);
+    OPERATOR 1 <#> (vector, vector) FOR ORDER BY float_ops;
 
 -- Operator classes for halfvec
 CREATE OPERATOR CLASS halfvec_l2_ops DEFAULT FOR TYPE halfvec USING hnsw AS
-    OPERATOR 1 <-> (halfvec, halfvec);
+    OPERATOR 1 <-> (halfvec, halfvec) FOR ORDER BY float_ops;
 CREATE OPERATOR CLASS halfvec_cosine_ops FOR TYPE halfvec USING hnsw AS
-    OPERATOR 1 <=> (halfvec, halfvec);
+    OPERATOR 1 <=> (halfvec, halfvec) FOR ORDER BY float_ops;
 CREATE OPERATOR CLASS halfvec_ip_ops FOR TYPE halfvec USING hnsw AS
-    OPERATOR 1 <#> (halfvec, halfvec);
+    OPERATOR 1 <#> (halfvec, halfvec) FOR ORDER BY float_ops;
 
 -- ivfflat operator classes
 CREATE OPERATOR CLASS vector_l2_ops DEFAULT FOR TYPE vector USING ivfflat AS
-    OPERATOR 1 <-> (vector, vector);
+    OPERATOR 1 <-> (vector, vector) FOR ORDER BY float_ops;
 CREATE OPERATOR CLASS vector_cosine_ops FOR TYPE vector USING ivfflat AS
-    OPERATOR 1 <=> (vector, vector);
+    OPERATOR 1 <=> (vector, vector) FOR ORDER BY float_ops;
 CREATE OPERATOR CLASS halfvec_l2_ops DEFAULT FOR TYPE halfvec USING ivfflat AS
-    OPERATOR 1 <-> (halfvec, halfvec);
+    OPERATOR 1 <-> (halfvec, halfvec) FOR ORDER BY float_ops;
 CREATE OPERATOR CLASS halfvec_cosine_ops FOR TYPE halfvec USING ivfflat AS
-    OPERATOR 1 <=> (halfvec, halfvec);
+    OPERATOR 1 <=> (halfvec, halfvec) FOR ORDER BY float_ops;
 `
 
 // ltreeSQL is the DDL subset for the ltree extension.
@@ -729,8 +729,8 @@ CREATE FUNCTION g_int_penalty(internal, internal, internal) RETURNS internal AS 
 CREATE FUNCTION g_int_picksplit(internal, internal) RETURNS internal AS 'g_int_picksplit' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
 CREATE FUNCTION g_int_same(integer[], integer[], internal) RETURNS internal AS 'g_int_same' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
 
-CREATE OPERATOR CLASS gist__int_ops DEFAULT FOR TYPE integer[] USING gist AS OPERATOR 3 &&, OPERATOR 6 =, OPERATOR 7 @>, OPERATOR 8 <@, FUNCTION 1 g_int_consistent(internal, integer[], smallint, oid, internal);
-CREATE OPERATOR CLASS gin__int_ops FOR TYPE integer[] USING gin AS OPERATOR 3 &&, OPERATOR 6 =, OPERATOR 7 @>, OPERATOR 8 <@, FUNCTION 1 ginint4_queryextract(integer[], internal, smallint, internal, internal, internal, internal);
+CREATE OPERATOR CLASS gist__int_ops DEFAULT FOR TYPE integer[] USING gist AS OPERATOR 3 &&, OPERATOR 6 = (anyarray, anyarray), OPERATOR 7 @>, OPERATOR 8 <@, FUNCTION 1 g_int_consistent(internal, integer[], smallint, oid, internal);
+CREATE OPERATOR CLASS gin__int_ops FOR TYPE integer[] USING gin AS OPERATOR 3 &&, OPERATOR 6 = (anyarray, anyarray), OPERATOR 7 @>, OPERATOR 8 <@, FUNCTION 1 ginint4_queryextract(integer[], internal, smallint, internal, internal, internal, internal);
 `
 
 // pgTrgmSQL is the DDL subset for the pg_trgm extension.
@@ -872,7 +872,7 @@ CREATE OPERATOR CLASS gist_numeric_ops DEFAULT FOR TYPE numeric USING gist AS OP
 CREATE OPERATOR CLASS gist_bit_ops DEFAULT FOR TYPE bit USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_bit_consistent(internal, bit, smallint, oid, internal);
 CREATE OPERATOR CLASS gist_vbit_ops DEFAULT FOR TYPE bit varying USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_bit_consistent(internal, bit, smallint, oid, internal);
 CREATE OPERATOR CLASS gist_inet_ops DEFAULT FOR TYPE inet USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_inet_consistent(internal, inet, smallint, oid, internal);
-CREATE OPERATOR CLASS gist_cidr_ops DEFAULT FOR TYPE cidr USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_inet_consistent(internal, inet, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_cidr_ops DEFAULT FOR TYPE cidr USING gist AS OPERATOR 1 < (inet, inet), OPERATOR 2 <= (inet, inet), OPERATOR 3 = (inet, inet), OPERATOR 4 >= (inet, inet), OPERATOR 5 > (inet, inet), FUNCTION 1 gbt_inet_consistent(internal, inet, smallint, oid, internal);
 CREATE OPERATOR CLASS gist_uuid_ops DEFAULT FOR TYPE uuid USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_uuid_consistent(internal, uuid, smallint, oid, internal);
 CREATE OPERATOR CLASS gist_macaddr8_ops DEFAULT FOR TYPE macaddr8 USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_macad8_consistent(internal, macaddr8, smallint, oid, internal);
 CREATE OPERATOR CLASS gist_enum_ops DEFAULT FOR TYPE anyenum USING gist AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 gbt_enum_consistent(internal, anyenum, smallint, oid, internal);
@@ -955,7 +955,7 @@ CREATE FUNCTION g_cube_consistent(internal, cube, smallint, oid, internal) RETUR
 CREATE FUNCTION g_cube_distance(internal, cube, smallint, oid, internal) RETURNS double precision AS 'g_cube_distance' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
 
 CREATE OPERATOR CLASS cube_ops DEFAULT FOR TYPE cube USING btree AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 cube_cmp(cube, cube);
-CREATE OPERATOR CLASS gist_cube_ops DEFAULT FOR TYPE cube USING gist AS OPERATOR 3 &&, OPERATOR 6 =, OPERATOR 7 @>, OPERATOR 8 <@, OPERATOR 17 <-> (cube, cube), FUNCTION 1 g_cube_consistent(internal, cube, smallint, oid, internal);
+CREATE OPERATOR CLASS gist_cube_ops DEFAULT FOR TYPE cube USING gist AS OPERATOR 3 &&, OPERATOR 6 =, OPERATOR 7 @>, OPERATOR 8 <@, OPERATOR 17 <-> (cube, cube) FOR ORDER BY float_ops, FUNCTION 1 g_cube_consistent(internal, cube, smallint, oid, internal);
 `
 
 // earthdistanceSQL is the DDL subset for the earthdistance extension.

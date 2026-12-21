@@ -72,6 +72,7 @@ const (
 	CodeInternalError                = "XX000"
 	CodeInvalidGrantOperation        = "0LP01"
 	CodeProgramLimitExceeded         = "54000"
+	CodeTooManyArguments             = "54023"
 	CodeReservedName                 = "42939"
 	CodeRaiseException               = "P0001"
 	CodeActiveSQLTransaction         = "25001"
