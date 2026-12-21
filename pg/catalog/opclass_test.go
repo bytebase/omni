@@ -328,3 +328,22 @@ func TestOpFamilyMembers(t *testing.T) {
 		}
 	}
 }
+
+// TestExclusionOperatorLeftFamily holds an exclusion constraint to the
+// operators its class's family holds, as PostgreSQL 18.7 does: from 14 a
+// gist class's operator is loose in the family and goes with its
+// operator, so the operator made again is no member.
+func TestExclusionOperatorLeftFamily(t *testing.T) {
+	c := NewWithVersion(PG18)
+	execSQL(t, c, `CREATE SCHEMA op;
+		CREATE OPERATOR op.&&& (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, COMMUTATOR = OPERATOR(op.&&&));
+		CREATE OPERATOR CLASS op.c FOR TYPE integer USING gist AS OPERATOR 1 op.&&&, FUNCTION 1 gist_box_consistent(internal, box, smallint, oid, internal);
+		CREATE TABLE op.t (a integer);
+		DROP OPERATOR op.&&& (integer, integer);
+		CREATE OPERATOR op.&&& (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, COMMUTATOR = OPERATOR(op.&&&));`)
+	err := execSQLErr(c, "ALTER TABLE op.t ADD EXCLUDE USING gist (a op.c WITH OPERATOR(op.&&&));")
+	assertCode(t, err, CodeWrongObjectType)
+	if want := `operator op.&&&(integer,integer) is not a member of operator family "c"`; err != nil && !strings.Contains(err.Error(), want) {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}

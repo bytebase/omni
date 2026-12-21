@@ -1372,6 +1372,16 @@ func (c *Catalog) validateExclusionOpFamilyMember(am *AccessMethod, opcOID, opOI
 		if opc == nil {
 			return nil
 		}
+		// A family the catalog holds knows its operators.
+		//
+		// pg: src/backend/commands/indexcmds.c — ComputeIndexAttrs
+		if fam := c.opFamilies[opc.FamilyOID]; fam != nil && c.operByOID[opOID] != nil {
+			if !slices.ContainsFunc(fam.Members, func(m OpFamilyMember) bool { return !m.IsFunction && m.Object == opOID }) {
+				return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("operator %s is not a member of operator family \"%s\"",
+					c.memberObjectDescription(OpFamilyMember{Object: opOID}), fam.Name)}
+			}
+			return nil
+		}
 		inFamily := opc.Operators[opName]
 		hasDeclared := len(opc.Operators) > 0
 		if opc.FamilyOID != 0 {

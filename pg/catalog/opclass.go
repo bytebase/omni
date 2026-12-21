@@ -454,8 +454,10 @@ func (c *Catalog) DefineOpClass(stmt *nodes.CreateOpClassStmt) error {
 	if fam != nil {
 		opc.FamilyOID = fam.OID
 		c.addOpFamilyMembers(fam, members)
+		// The class lists the operators bound to it; a loose one is the
+		// family's alone, and goes with its operator.
 		for _, m := range members {
-			if op := c.operByOID[m.Object]; op != nil && !m.IsFunction {
+			if op := c.operByOID[m.Object]; op != nil && !m.IsFunction && m.Class == opc.OID {
 				if opc.Operators == nil {
 					opc.Operators = make(map[string]bool)
 				}
