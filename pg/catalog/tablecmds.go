@@ -915,6 +915,13 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		seq := c.createSequenceInternal(schema, si.seqName, si.typeOID)
 		createdSeqs = append(createdSeqs, seq)
 	}
+	// The sequences are created before the table, so one whose name
+	// truncates to the table's takes the name from it.
+	// pg: src/backend/catalog/heap.c — heap_create_with_catalog
+	if _, held := relationNamespaceKind(schema, relName); held {
+		cleanupCreatedSeqs()
+		return errDuplicateTable(relName)
+	}
 
 	// Allocate OIDs.
 	relOID := c.oidGen.Next()

@@ -63,6 +63,16 @@ func TestColumnDefinition(t *testing.T) {
 		{name: "two serials whose sequence names truncate alike",
 			sql:  fmt.Sprintf("CREATE TABLE %s (%s1 serial, %s2 serial)", long1, long2, long2),
 			pg12: "42P07", pg18: "42P07"},
+		{name: "a serial's sequence named as the table",
+			sql:  fmt.Sprintf("CREATE TABLE %s_%s_seq (%s serial)", long1[:29], long2[:29], long2),
+			pg12: "42P07", pg18: "42P07"},
+		{name: "ADD ATTRIBUTE serial", setup: "CREATE TYPE ct AS (a int);", sql: "ALTER TYPE ct ADD ATTRIBUTE b serial", pg12: "42809", pg18: "42809"},
+		// A later NOT NULL names the first; one naming it otherwise is an
+		// elog. 12 takes and drops the names.
+		{name: "ADD COLUMN NOT NULL named twice", setup: "CREATE TABLE t (a int);",
+			sql: "ALTER TABLE t ADD COLUMN c int NOT NULL CONSTRAINT n1 NOT NULL CONSTRAINT n2 NOT NULL", pg18: "XX000"},
+		{name: "ADD COLUMN NOT NULL named alike", setup: "CREATE TABLE t (a int);",
+			sql: "ALTER TABLE t ADD COLUMN c int NOT NULL CONSTRAINT n1 NOT NULL CONSTRAINT n1 NOT NULL"},
 		{name: "ADD COLUMN array of serial", setup: "CREATE TABLE t (a int);", sql: "ALTER TABLE t ADD COLUMN c serial[]", pg12: "0A000", pg18: "0A000"},
 		{name: "ADD COLUMN serial NULL", setup: "CREATE TABLE t (a int);", sql: "ALTER TABLE t ADD COLUMN c serial NULL", pg12: "42601", pg18: "42601"},
 		{name: "ADD COLUMN NULL PRIMARY KEY", setup: "CREATE TABLE t (a int);", sql: "ALTER TABLE t ADD COLUMN c int NULL PRIMARY KEY", pg18: "42601"},

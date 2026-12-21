@@ -604,7 +604,7 @@ func (c *Catalog) runAlterTableCmd(schema *Schema, rel *Relation, relName string
 			colName := transformed.Def.(*nodes.ColumnDef).Colname
 			defer func() {
 				if err == nil {
-					c.ownSerialSequence(seq, rel, colName)
+					err = c.ownSerialSequence(seq, rel, colName)
 				}
 			}()
 		}

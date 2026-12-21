@@ -87,7 +87,10 @@ func (c *Catalog) transformColumnDefinition(cd *nodes.ColumnDef, cxt columnDefin
 	const conflictingNull = "conflicting NULL/NOT NULL declarations for column %q of table %q"
 	isNotNull := cd.IsNotNull
 	var sawNullable, sawDefault, sawIdentity, sawGenerated bool
+	// The first NOT NULL the column writes, and the name it takes: its own,
+	// or the first a later one gives.
 	var notNull *nodes.Constraint
+	var notNullName string
 	for _, con := range constraints {
 		switch con.Contype {
 		case nodes.CONSTR_NULL:
@@ -113,15 +116,18 @@ func (c *Catalog) transformColumnDefinition(cd *nodes.ColumnDef, cxt columnDefin
 			}
 			if !isNotNull {
 				isNotNull, sawNullable, needNotNull = true, true, false
-				notNull = con
+				notNull, notNullName = con, con.Conname
 			} else if notNull != nil {
-				if con.Conname != "" && notNull.Conname != "" && con.Conname != notNull.Conname {
+				if con.Conname != "" && notNullName != "" && con.Conname != notNullName {
 					// An elog, which carries no SQLSTATE of its own.
 					return 0, &Error{Code: CodeInternalError,
-						Message: fmt.Sprintf("conflicting not-null constraint names %q and %q", notNull.Conname, con.Conname)}
+						Message: fmt.Sprintf("conflicting not-null constraint names %q and %q", notNullName, con.Conname)}
 				}
 				if con.IsNoInherit != notNull.IsNoInherit {
 					return 0, conflictingNoInherit
+				}
+				if notNullName == "" {
+					notNullName = con.Conname
 				}
 			}
 		case nodes.CONSTR_DEFAULT:
@@ -316,18 +322,26 @@ func (c *Catalog) transformAddColumn(schema *Schema, rel *Relation, atc *nodes.A
 
 // ownSerialSequence makes the sequence of a serial ADD COLUMN created owned
 // by the column of rel the subcommand named, as the ALTER SEQUENCE ...
-// OWNED BY that follows the subcommand does.
+// OWNED BY that follows the subcommand does. It refuses a relation that is
+// not a table, foreign table, view or partitioned table: ALTER TYPE ... ADD
+// ATTRIBUTE of a serial adds the attribute, and then fails here.
 //
 // pg: src/backend/commands/sequence.c — process_owned_by
-func (c *Catalog) ownSerialSequence(seq *Sequence, rel *Relation, colName string) {
+func (c *Catalog) ownSerialSequence(seq *Sequence, rel *Relation, colName string) error {
+	switch rel.RelKind {
+	case 'r', 'f', 'v', 'p':
+	default:
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("sequence cannot be owned by relation %q", rel.Name)}
+	}
 	idx, ok := rel.colByName[colName]
 	if !ok || c.sequenceByOID[seq.OID] == nil {
-		return
+		return nil
 	}
 	attnum := rel.Columns[idx].AttNum
 	seq.OwnerRelOID = rel.OID
 	seq.OwnerAttNum = attnum
 	c.recordDependency('s', seq.OID, 0, 'r', rel.OID, int32(attnum), DepAuto)
+	return nil
 }
 
 // qualifiedNameList is the name list of a qualified name.
