@@ -444,9 +444,14 @@ func (c *Catalog) typeOwningType(bt *BuiltinType) *BuiltinType {
 
 // refuseIdentitySequenceDrop refuses to drop the sequence of an identity
 // column, which is part of the column and goes only with it, CASCADE or not.
+// Another sequence OWNED BY the column is only auto-dependent on it and drops
+// alone.
 //
 // pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_INTERNAL)
 func (c *Catalog) refuseIdentitySequenceDrop(seq *Sequence) error {
+	if !seq.Identity {
+		return nil
+	}
 	rel := c.relationByOID[seq.OwnerRelOID]
 	if rel == nil {
 		return nil

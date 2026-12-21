@@ -340,10 +340,19 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 
 	// A materialized view depends on what its query reads, through its
 	// rule. A table CREATE TABLE AS makes keeps only the rows, and depends
-	// on nothing the query read.
+	// on nothing the query read, but each of its columns depends on its
+	// collation, as every table's do. A materialized view's columns take
+	// theirs from what the query reads, which its rule depends on.
 	// pg: src/backend/commands/createas.c — create_ctas_internal (StoreViewQuery for a matview)
+	// pg: src/backend/catalog/heap.c — AddNewAttributeTuples
 	if relkind == 'm' {
 		c.recordQueryDeps('r', relOID, analyzedQuery)
+	} else {
+		for _, col := range columns {
+			if col.Collation >= FirstNormalObjectId {
+				c.recordDependency('r', relOID, int32(col.AttNum), 'L', col.Collation, 0, DepNormal)
+			}
+		}
 	}
 
 	return nil

@@ -223,6 +223,14 @@ func TestDependentObjectsBlockDrop(t *testing.T) {
 			setup: "CREATE TABLE ti (a int GENERATED ALWAYS AS IDENTITY, b int); ALTER TABLE ti ALTER b SET DEFAULT nextval('ti_a_seq'); ALTER TABLE ti ALTER b DROP DEFAULT;",
 			sql:   "ALTER TABLE ti ALTER a DROP IDENTITY"},
 		{name: "CREATE TABLE AS source", setup: "CREATE TABLE base (a int); CREATE TABLE c2 AS SELECT a, 'postgres'::regrole AS r FROM base;", sql: "DROP TABLE base"},
+		{name: "CREATE TABLE AS collation", setup: `CREATE COLLATION coll FROM "C"; CREATE TABLE c3 AS SELECT 'x'::text COLLATE coll AS a;`, sql: "DROP COLLATION coll", pg12: "2BP01", pg18: "2BP01"},
+		{name: "CREATE TABLE AS collation of a dropped source",
+			setup: `CREATE COLLATION coll FROM "C"; CREATE TABLE base (a text COLLATE coll); CREATE TABLE c3 AS SELECT a FROM base; DROP TABLE base;`,
+			sql:   "DROP COLLATION coll", pg12: "2BP01", pg18: "2BP01"},
+		{name: "sequence owned by an identity column", setup: "CREATE TABLE ti (a int GENERATED ALWAYS AS IDENTITY); CREATE SEQUENCE extra OWNED BY ti.a;", sql: "DROP SEQUENCE extra"},
+		{name: "table typed again", setup: "CREATE TYPE comp AS (x int); CREATE TYPE comp2 AS (x int); CREATE TABLE tt OF comp; ALTER TABLE tt OF comp2;", sql: "DROP TYPE comp"},
+		{name: "table typed again by its new type", setup: "CREATE TYPE comp AS (x int); CREATE TYPE comp2 AS (x int); CREATE TABLE tt OF comp; ALTER TABLE tt OF comp2;", sql: "DROP TYPE comp2", pg12: "2BP01", pg18: "2BP01"},
+		{name: "table typed again by the same type", setup: "CREATE TYPE comp AS (x int); CREATE TABLE tt OF comp; ALTER TABLE tt OF comp;", sql: "DROP TYPE comp", pg12: "2BP01", pg18: "2BP01"},
 	}
 	runDependencyCases(t, "", tests)
 
@@ -240,6 +248,13 @@ func TestDependentObjectsBlockDrop(t *testing.T) {
 		execStatements(t, c, "CREATE TYPE comp AS (x int); CREATE TABLE tt OF comp; DROP TYPE comp CASCADE;")
 		if c.GetRelation("", "tt") != nil {
 			t.Errorf("%d: typed table left after DROP TYPE comp CASCADE", v)
+		}
+		// CASCADE takes the column of a CREATE TABLE AS table its collation
+		// gives the column, and leaves the others.
+		c = NewWithVersion(v)
+		execStatements(t, c, `CREATE COLLATION coll FROM "C"; CREATE TABLE c3 AS SELECT 'x'::text COLLATE coll AS a, 1 AS b; DROP COLLATION coll CASCADE;`)
+		if rel := c.GetRelation("", "c3"); rel == nil || len(rel.Columns) != 1 || rel.Columns[0].Name != "b" {
+			t.Errorf("%d: c3 after DROP COLLATION coll CASCADE is %v, want only column b", v, rel)
 		}
 	}
 }

@@ -6286,6 +6286,11 @@ func (c *Catalog) atAddOf(rel *Relation, atc *nodes.AlterTableCmd) error {
 		}
 	}
 
+	// A table already typed leaves its old type for the new one.
+	// pg: src/backend/commands/tablecmds.c — ATExecAddOf (drop_parent_dependency)
+	if rel.OfTypeOID != 0 {
+		c.removeDep('r', rel.OID, 't', rel.OfTypeOID)
+	}
 	rel.OfTypeOID = typeOID
 	c.recordDependency('r', rel.OID, 0, 't', typeOID, 0, DepNormal)
 	return nil
