@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/bytebase/omni/enginetest"
 )
 
 // Answers is what the answer files hold: each case's answer text on each
@@ -224,13 +226,24 @@ func (a *Answers) Result(id string, release int) (string, bool) {
 }
 
 // Merge replaces a release's answers with a recording's: the cases it ran
-// get their new answers, and cases it no longer runs lose that release; so
-// do the setups. It fails when one setup changed two cases' catalogs
-// otherwise, which the clones should make impossible.
+// get their new answers, and cases it was asked for and no longer runs lose
+// that release; so do the setups. A recording of some cases (Match) leaves
+// every other case's answer, and each setup another case still runs, as it
+// was. It fails when one setup changed two cases' catalogs otherwise, which
+// the clones should make impossible.
 func (a *Answers) Merge(rec *Recording) error {
+	asked := func(id string) bool { return rec.Match == nil || rec.Match.MatchString(id) }
+	kept := map[string]bool{} // family + setup key, which a case not asked for runs
+	for id, byRelease := range a.Text {
+		if text, ok := byRelease[rec.Release]; ok && !asked(id) {
+			kept[a.Family[id]+"\x00"+setupKeyOf(text)] = true
+		}
+	}
 	for fam, bySetup := range a.Setups {
 		for key, byRelease := range bySetup {
-			delete(byRelease, rec.Release)
+			if !kept[fam+"\x00"+key] {
+				delete(byRelease, rec.Release)
+			}
 			if len(byRelease) == 0 {
 				delete(bySetup, key)
 			}
@@ -267,7 +280,7 @@ func (a *Answers) Merge(rec *Recording) error {
 		a.Setups[g.Family][key][rec.Release] = ans.SetupText()
 	}
 	for id, byRelease := range a.Text {
-		if !ran[id] {
+		if !ran[id] && asked(id) {
 			delete(byRelease, rec.Release)
 		}
 		if len(byRelease) == 0 {
@@ -435,11 +448,40 @@ func WriteRelease(dir string, rec *Recording) error {
 // releaseFiles is what WriteRelease writes: the release's baseline and the
 // objects its cases were generated from.
 func releaseFiles(dir string, rec *Recording) []struct{ path, text string } {
-	header := fmt.Sprintf("# PostgreSQL %d (%s): every catalog row that names an object of the fixture, before any case.\n", rec.Release, rec.Pin)
 	return []struct{ path, text string }{
-		{baselinePath(dir, rec.Release), header + rec.Baseline},
+		{baselinePath(dir, rec.Release), baselineHeader(rec.Release, rec.Pin) + rec.Baseline},
 		{objectsPath(dir, rec.Release), rec.Objects.Text()},
 	}
+}
+
+// baselineHeader opens a release's baseline, naming the pin it was read on.
+func baselineHeader(release int, pin enginetest.Pin) string {
+	return fmt.Sprintf("# PostgreSQL %d (%s): every catalog row that names an object of the fixture, before any case.\n", release, pin)
+}
+
+// RecordedOn reports whether release's committed answers were recorded on
+// pin, as its baseline's header names it.
+func RecordedOn(dir string, release int, pin enginetest.Pin) bool {
+	b, err := os.ReadFile(baselinePath(dir, release))
+	return err == nil && strings.HasPrefix(string(b), baselineHeader(release, pin))
+}
+
+// CheckReleaseFiles fails a recording whose baseline or objects differ from
+// the committed ones, which a recording of some cases leaves as they are:
+// its answers would then not be the answers of the committed fixture.
+func CheckReleaseFiles(dir string, rec *Recording) []string {
+	var problems []string
+	for _, f := range releaseFiles(dir, rec) {
+		b, err := os.ReadFile(f.path)
+		if err != nil {
+			problems = append(problems, err.Error())
+			continue
+		}
+		if string(b) != f.text {
+			problems = append(problems, fmt.Sprintf("PostgreSQL %d writes %s otherwise than it is committed:\n%s", rec.Release, f.path, lineDiff(string(b), f.text)))
+		}
+	}
+	return problems
 }
 
 // ReadBaseline reads a release's committed baseline, "" when there is none.

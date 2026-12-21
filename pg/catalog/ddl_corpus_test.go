@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -42,6 +43,13 @@ var updateDifferences = flag.Bool("update-differences", false, "write testdata/e
 // whose fixture check passes;
 // OMNI_RECORD=verify records and compares without writing. OMNI_DDL_WORKERS sets how many cases run at once
 // on each server (4).
+//
+// OMNI_DDL_CASES=<regexp> records only the cases whose ids match, on the
+// releases OMNI_DDL_RELEASES names, and replaces only their answers. It is
+// refused when the fixture, the readout or a release's pin changed since the
+// answers were recorded, which changes every case's answer, and a release
+// whose baseline or objects come out otherwise than committed writes
+// nothing.
 //
 // OMNI_DDL_TRY=<regexp>, with no recording, is a trial (design §6.3): the
 // cases whose ids match run once on warm servers of the releases
@@ -89,6 +97,24 @@ func TestDDLCorpus(t *testing.T) {
 	if old.Fixture != "" && newFixture && len(releases) != len(ddlcorpus.Releases) {
 		t.Fatalf("the fixture or the readout changed, so every release records again: OMNI_DDL_RELEASES=all")
 	}
+	// A recording of some cases keeps every other case's answer, which holds
+	// only while what every answer depends on beyond its case's row holds.
+	var match *regexp.Regexp
+	if pattern := os.Getenv("OMNI_DDL_CASES"); pattern != "" {
+		if match, err = regexp.Compile(pattern); err != nil {
+			t.Fatalf("OMNI_DDL_CASES=%q: %v", pattern, err)
+		}
+		if old.Fixture == "" || newFixture {
+			t.Fatalf("OMNI_DDL_CASES records some cases, but the fixture or the readout changed since the answers were recorded: record every case, OMNI_DDL_RELEASES=all")
+		}
+		// A pattern that names no case row and no answer is a mistake; one
+		// that names only answers drops them.
+		if !slices.ContainsFunc(c.Families, func(f *ddlcorpus.Family) bool {
+			return slices.ContainsFunc(f.Cases, func(cs ddlcorpus.Case) bool { return match.MatchString(cs.ID) })
+		}) && !slices.ContainsFunc(slices.Collect(maps.Keys(old.Text)), match.MatchString) {
+			t.Fatalf("OMNI_DDL_CASES=%q matches no case and no answer", pattern)
+		}
+	}
 	verify := enginetest.Verifying(t)
 	merged, err := ddlcorpus.ReadAnswers(ddlCorpus)
 	if err != nil {
@@ -106,8 +132,11 @@ func TestDDLCorpus(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if match != nil && !ddlcorpus.RecordedOn(ddlCorpus, r, pin) {
+			t.Fatalf("OMNI_DDL_CASES records some cases, but PostgreSQL %d's answers were recorded on another pin than %s: record every case, OMNI_DDL_RELEASES=all", r, pin)
+		}
 		root := pgsource.Tree(t, pin.Tag)
-		opts := ddlcorpus.Options{Workers: workers, Log: t.Logf}
+		opts := ddlcorpus.Options{Workers: workers, Log: t.Logf, Match: match}
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -136,6 +165,12 @@ func TestDDLCorpus(t *testing.T) {
 			t.Error(p)
 		}
 		problems := ddlcorpus.CheckFixture(c, ddlCorpus, old, rec)
+		if match != nil {
+			problems = append(problems, ddlcorpus.CheckSelection(old, rec)...)
+			if !verify {
+				problems = append(problems, ddlcorpus.CheckReleaseFiles(ddlCorpus, rec)...)
+			}
+		}
 		for _, p := range problems {
 			t.Error(p)
 		}
@@ -152,9 +187,9 @@ func TestDDLCorpus(t *testing.T) {
 	// The form check fails from the end of batch 1 (design §7). It asks
 	// only of the operations the corpus has cases of, against the newest
 	// release's grammar, and reads the trees a recording prints, which no
-	// answer file keeps, so it runs when the newest release records and not
-	// on a replay.
-	if i := slices.Index(releases, ddlcorpus.Releases[len(ddlcorpus.Releases)-1]); i >= 0 {
+	// answer file keeps, so it runs when the newest release records every
+	// case and not on a replay.
+	if i := slices.Index(releases, ddlcorpus.Releases[len(ddlcorpus.Releases)-1]); i >= 0 && match == nil {
 		for _, p := range ddlcorpus.CheckForms(recs, forms[i], exempt) {
 			t.Error("form check: " + p)
 		}
