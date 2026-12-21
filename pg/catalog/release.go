@@ -293,15 +293,41 @@ type release struct {
 	// its own family, anyelement's or anycompatible's, and an anyrange or
 	// anymultirange result an argument of one of those two
 	// (check_valid_polymorphic_signature); an unknown argument where no
-	// range settles anyrange fails with 42804. Before, any polymorphic
-	// argument lets a polymorphic result be, ProcedureCreate wants an
-	// anyrange argument for an anyrange result, and that unknown argument
-	// fails with 42704.
+	// range settles anyrange fails with 42804. A call passing an argument of
+	// type anyarray itself settles anyarray only where no other argument
+	// and no result of the family needs the element type, and one of type
+	// anyrange settles nothing. Before, any polymorphic argument lets a
+	// polymorphic result be, ProcedureCreate wants an anyrange argument for
+	// an anyrange result, that unknown argument fails with 42704, and an
+	// anyarray or anyrange argument settles its family wherever no
+	// anyelement, anynonarray or anyenum parameter or result is.
 	//
 	// pg: src/backend/parser/parse_coerce.c — check_valid_polymorphic_signature, enforce_generic_type_consistency
 	// pg: src/backend/catalog/pg_aggregate.c — AggregateCreate (12: hasPolyArg)
 	// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (12: anyrangeInParam)
 	polymorphicFamilies bool
+
+	// internalCallsRefused (14): a call of a function that takes or returns
+	// type internal is refused (0A000) once its argument and result types
+	// are settled. Before, nothing refuses it there, and the internal value
+	// fails where it is used.
+	//
+	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn
+	internalCallsRefused bool
+
+	// aggregateArgLimit (14): an aggregate call, as a window function too,
+	// takes at most FUNC_MAX_ARGS - 1 (99) arguments (54023), as
+	// AggregateCreate allows. Before, a call takes up to FUNC_MAX_ARGS.
+	//
+	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn
+	aggregateArgLimit bool
+
+	// mergeAction (17): MERGE_ACTION() is the MERGE support function, a
+	// keyword of the grammar. Before, it is a call of a function named
+	// merge_action.
+	//
+	// pg: src/backend/parser/gram.y — func_expr_common_subexpr (MERGE_ACTION)
+	mergeAction bool
 
 	// attachRefusesIdentity (17): ATTACH PARTITION refuses a table with an
 	// identity column (55000), which a partition takes from its parent.
@@ -348,6 +374,9 @@ func newRelease(v Version) release {
 		publishPartitionedTables:         v >= PG13,
 		addColumnTransformedAtRun:        v >= PG13,
 		polymorphicFamilies:              v >= PG13,
+		internalCallsRefused:             v >= PG14,
+		aggregateArgLimit:                v >= PG14,
+		mergeAction:                      v >= PG17,
 		addColumnRefusesSetof:            v >= PG17,
 		arrayNameSuffixes:                v >= PG16,
 		matviewCreatedRestricted:         v < PG17,

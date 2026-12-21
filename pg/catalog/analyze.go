@@ -1984,6 +1984,15 @@ func (ac *analyzeCtx) transformExpr(n nodes.Node) (AnalyzedExpr, error) {
 			Message: "DEFAULT is not allowed in this context",
 		}
 	case *nodes.MergeSupportFunc:
+		if !ac.catalog.release.mergeAction {
+			// A release before 17 reads MERGE_ACTION() as a call of a
+			// function of that name.
+			return ac.transformFuncCall(&nodes.FuncCall{
+				Funcname:   &nodes.List{Items: []nodes.Node{&nodes.String{Str: "merge_action"}}},
+				FuncFormat: int(nodes.COERCE_EXPLICIT_CALL),
+				Loc:        v.Loc,
+			})
+		}
 		// pg: src/backend/parser/parse_expr.c — transformMergeSupportFunc
 		for level := ac; level != nil; level = level.parent {
 			if level.clause == clauseReturning && level.query.DML.Command == nodes.CMD_MERGE {
@@ -3026,16 +3035,20 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 			argTypes = append(argTypes, sb.Expr.exprType())
 		}
 	}
-	argNames, err := callArgNames(args)
-	if err != nil {
-		return nil, err
-	}
 	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (agg_filter)
 	var aggFilter AnalyzedExpr
 	if fc.AggFilter != nil {
 		if aggFilter, err = ac.transformCondition(fc.AggFilter, clauseFilter, "FILTER"); err != nil {
 			return nil, err
 		}
+	}
+	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (FUNC_MAX_ARGS)
+	if len(args) > funcMaxArgs {
+		return nil, &Error{Code: CodeTooManyArguments, Message: fmt.Sprintf("cannot pass more than %d arguments to a function", funcMaxArgs)}
+	}
+	argNames, err := callArgNames(args)
+	if err != nil {
+		return nil, err
 	}
 
 	// count(*) special case.
@@ -3046,7 +3059,10 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		countOID := ac.catalog.countStarOID()
 		// If OVER is present, it's a window function.
 		if fc.Over != nil {
-			if err := ac.checkWindowCall([]AnalyzedExpr{aggFilter}, srfs); err != nil {
+			if ac.srfs != srfs && ac.strict() {
+				return nil, errWindowHoldsSRF
+			}
+			if err := ac.checkWindowCall([]AnalyzedExpr{aggFilter}); err != nil {
 				return nil, err
 			}
 			winRef, err := ac.resolveWindowDef(fc.Over)
@@ -3097,7 +3113,7 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		return nil, errUndefinedFunction(funcName, argTypes)
 	}
 
-	proc, matchedArgTypes, err := ac.catalog.resolveFuncOverload(procs, argTypes, argNames, fc.AggStar, fc.FuncVariadic)
+	proc, declared, err := ac.catalog.resolveFuncOverload(procs, argTypes, argNames, fc.AggStar, fc.FuncVariadic)
 	if err != nil {
 		if ac.opts.OpaqueUnknownFunctions {
 			return ac.opaqueFuncCall(fc, funcName, args, nDirect, aggOrder, aggFilter)
@@ -3105,22 +3121,82 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		return nil, err
 	}
 
-	if proc.Kind == 'a' && fc.AggWithinGroup && ac.catalog.aggKind(proc) == 'h' {
-		if err := ac.catalog.unifyHypotheticalArgs(args, argTypes, nDirect); err != nil {
+	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (FUNCDETAIL_PROCEDURE)
+	if proc.Kind == PROKIND_PROCEDURE && !ac.lenientCalls() {
+		return nil, &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%s is a procedure", ac.catalog.funcSignatureString(fc.Funcname, argNames, argTypes))}
+	}
+	aggKind := ac.catalog.aggKind(proc)
+	if err := checkFuncCallClauses(fc, funcName, proc, aggKind, aggOrder, aggFilter); err != nil {
+		return nil, err
+	}
+	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (AGGKIND_IS_ORDERED_SET)
+	if proc.Kind == PROKIND_AGGREGATE && fc.AggWithinGroup {
+		if err := ac.catalog.checkOrderedSetArgs(proc, funcName, argTypes, nDirect, len(aggOrder)); err != nil {
 			return nil, err
+		}
+		if aggKind == 'h' {
+			if err := ac.catalog.unifyHypotheticalArgs(args, argTypes, nDirect); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	// A named argument records the parameter it fills.
+	// pg: src/backend/parser/parse_func.c — func_get_detail (argnumbers)
+	var positions []int
+	if argNames != nil {
+		positions, _ = namedCallPositions(proc, argNames, fc.FuncVariadic)
+		for i, pos := range positions {
+			if na, ok := args[i].(*NamedArgExprQ); ok {
+				na.ArgNum = pos
+			}
+		}
+	}
+
+	// The polymorphic parameters settle on the argument types, those of the
+	// defaults the call leaves to the routine after the call's own, and an
+	// unknown argument takes the type its parameter settles on.
+	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (argdefaults, enforce_generic_type_consistency)
+	defDeclared, defActual := ac.catalog.callDefaultTypes(proc, len(args), positions)
+	allDeclared := append(slices.Clone(declared), defDeclared...)
+	retType, err := ac.catalog.enforceGenericTypeConsistency(append(slices.Clone(argTypes), defActual...), allDeclared, proc.RetType, false)
+	if err != nil {
+		if !ac.lenientCalls() {
+			return nil, err
+		}
+		// The call is kept, its result type settled from whichever
+		// arguments are known.
+		retArgTypes := argTypes
+		if positions != nil {
+			retArgTypes = make([]uint32, proc.NArgs)
+			for i, pos := range positions {
+				retArgTypes[pos] = argTypes[i]
+			}
+		}
+		retType = ac.catalog.resolveReturnType(proc, ac.catalog.withDefaultArgTypes(proc, retArgTypes), !fc.FuncVariadic && len(args) >= int(proc.NArgs))
+		allDeclared = declared
+	}
+	declared = allDeclared[:len(args)]
+	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (INTERNALOID)
+	if ac.catalog.release.internalCallsRefused && !ac.lenientCalls() {
+		if slices.Contains(allDeclared, INTERNALOID) {
+			return nil, &Error{Code: CodeFeatureNotSupported, Message: `functions accepting type "internal" cannot be called explicitly`}
+		}
+		if retType == INTERNALOID {
+			return nil, &Error{Code: CodeFeatureNotSupported, Message: `functions returning type "internal" cannot be called explicitly`}
 		}
 	}
 
 	// Insert coercions for mismatched argument types, the trailing arguments
-	// of an expanded variadic call included, as make_fn_arguments does.
-	// Skip coercion when the target type is polymorphic — polymorphic types
-	// accept any actual type without coercion.
+	// of an expanded variadic call included. An argument whose parameter
+	// stays polymorphic is passed as it is.
+	// pg: src/backend/parser/parse_func.c — make_fn_arguments
 	for i := range args {
-		if i < len(matchedArgTypes) && argTypes[i] != matchedArgTypes[i] && !isPolymorphic(matchedArgTypes[i]) {
+		if argTypes[i] != declared[i] && !isPolymorphic(declared[i]) {
 			if na, ok := args[i].(*NamedArgExprQ); ok {
-				na.Arg, err = ac.catalog.coerceToTargetType(na.Arg, argTypes[i], matchedArgTypes[i], 'i')
+				na.Arg, err = ac.catalog.coerceToTargetType(na.Arg, argTypes[i], declared[i], 'i')
 			} else {
-				args[i], err = ac.catalog.coerceToTargetType(args[i], argTypes[i], matchedArgTypes[i], 'i')
+				args[i], err = ac.catalog.coerceToTargetType(args[i], argTypes[i], declared[i], 'i')
 			}
 			if err != nil {
 				return nil, err
@@ -3128,40 +3204,48 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		}
 	}
 
-	// A named argument records the parameter it fills, and the return type
-	// is resolved from the arguments in parameter order.
-	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (argnumber)
-	retArgTypes := argTypes
-	if argNames != nil {
-		if positions, ok := namedCallPositions(proc, argNames, fc.FuncVariadic); ok {
-			retArgTypes = make([]uint32, proc.NArgs)
-			for i, pos := range positions {
-				retArgTypes[pos] = argTypes[i]
-				if na, ok := args[i].(*NamedArgExprQ); ok {
-					na.ArgNum = pos
-				}
-			}
+	// VARIADIC on a function that is not variadic is forgotten, and a
+	// VARIADIC "any" argument must be an array.
+	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (vatype)
+	funcVariadic := fc.FuncVariadic && proc.Variadic != 0
+	if funcVariadic && proc.Variadic == ANYOID && len(args) > 0 {
+		if last := argTypes[len(args)-1]; ac.catalog.getBaseElementType(last) == 0 && (last != UNKNOWNOID || !ac.lenientCalls()) {
+			return nil, errDatatypeMismatch("VARIADIC argument must be an array")
 		}
 	}
-	retType := ac.catalog.resolveReturnType(proc, ac.catalog.withDefaultArgTypes(proc, retArgTypes), !fc.FuncVariadic && len(args) >= int(proc.NArgs))
 
-	if err := checkFuncCallClauses(fc, funcName, proc, ac.catalog.aggKind(proc), aggOrder, aggFilter); err != nil {
-		return nil, err
-	}
-	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (argnames)
-	if argNames != nil {
-		switch proc.Kind {
-		case 'a':
-			return nil, &Error{Code: CodeFeatureNotSupported, Message: "aggregates cannot use named arguments"}
-		case 'w':
-			return nil, &Error{Code: CodeFeatureNotSupported, Message: "window functions cannot use named arguments"}
+	// The arguments' set-returning calls, which a window function cannot
+	// hold, are counted before the call's own.
+	argSRFs := ac.srfs != srfs
+	if proc.RetSet {
+		if err := ac.checkSetReturningCall(srfs); err != nil {
+			return nil, err
 		}
 	}
+	tooManyAggArgs := &Error{Code: CodeTooManyArguments, Message: fmt.Sprintf("aggregates cannot have more than %d arguments", funcMaxArgs-1)}
+	starRequired := &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%s(*) must be used to call a parameterless aggregate function", funcName)}
 
 	// Window function: has OVER clause.
 	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (window function path)
 	if fc.Over != nil {
-		if err := ac.checkWindowCall(append(slices.Clone(args), aggFilter), srfs); err != nil {
+		winAgg := proc.Kind == PROKIND_AGGREGATE
+		switch {
+		case fc.AggDistinct:
+			return nil, &Error{Code: CodeFeatureNotSupported, Message: "DISTINCT is not implemented for window functions"}
+		case winAgg && ac.catalog.release.aggregateArgLimit && len(args) > funcMaxArgs-1:
+			return nil, tooManyAggArgs
+		case winAgg && len(args) == 0 && !fc.AggStar:
+			return nil, starRequired
+		case len(aggOrder) > 0:
+			return nil, &Error{Code: CodeFeatureNotSupported, Message: "aggregate ORDER BY is not implemented for window functions"}
+		case !winAgg && aggFilter != nil:
+			return nil, &Error{Code: CodeFeatureNotSupported, Message: "FILTER is not implemented for non-aggregate window functions"}
+		case argSRFs && ac.strict():
+			return nil, errWindowHoldsSRF
+		case proc.RetSet:
+			return nil, &Error{Code: CodeInvalidFunctionDefinition, Message: "window functions cannot return sets"}
+		}
+		if err := ac.checkWindowCall(append(slices.Clone(args), aggFilter)); err != nil {
 			return nil, err
 		}
 		winRef, err := ac.resolveWindowDef(fc.Over)
@@ -3189,7 +3273,17 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 	}
 
 	// Determine if this is an aggregate.
-	if proc.Kind == 'a' {
+	if proc.Kind == PROKIND_AGGREGATE {
+		switch {
+		case ac.catalog.release.aggregateArgLimit && len(args) > funcMaxArgs-1:
+			return nil, tooManyAggArgs
+		case len(args) == 0 && !fc.AggStar && !fc.AggWithinGroup:
+			return nil, starRequired
+		case proc.RetSet:
+			return nil, &Error{Code: CodeInvalidFunctionDefinition, Message: "aggregates cannot return sets"}
+		case argNames != nil:
+			return nil, &Error{Code: CodeFeatureNotSupported, Message: "aggregates cannot use named arguments"}
+		}
 		var aggColl uint32
 		if ac.catalog.typeCollation(retType) != 0 {
 			aggColl = resolveCollation(args...)
@@ -3197,12 +3291,10 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 				aggColl = ac.catalog.typeCollation(retType)
 			}
 		}
-		if fc.AggWithinGroup {
-			if err := ac.catalog.checkOrderedSetArgs(proc, funcName, argTypes, nDirect, len(aggOrder)); err != nil {
+		if !fc.AggWithinGroup {
+			if err := matchAggOrderToArgs(args, aggOrder, fc.AggDistinct); err != nil {
 				return nil, err
 			}
-		} else if err := matchAggOrderToArgs(args, aggOrder, fc.AggDistinct); err != nil {
-			return nil, err
 		}
 		agg := newAggExpr(fc, proc.OID, funcName, retType, aggColl, args, nDirect, aggOrder, aggFilter)
 		if fc.AggDistinct && ac.strict() {
@@ -3229,12 +3321,6 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		return agg, nil
 	}
 
-	if proc.RetSet {
-		if err := ac.checkSetReturningCall(srfs); err != nil {
-			return nil, err
-		}
-	}
-
 	// Determine result collation: if result type is collatable, derive from args.
 	var funcColl uint32
 	if ac.catalog.typeCollation(retType) != 0 {
@@ -3244,8 +3330,6 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		}
 	}
 
-	// VARIADIC on a function that is not variadic is forgotten.
-	funcVariadic := fc.FuncVariadic && proc.Variadic != 0
 	if !fc.FuncVariadic && argNames == nil {
 		var folded bool
 		if args, folded, err = ac.catalog.foldVariadicArgs(proc, args, argTypes); err != nil {
@@ -3264,6 +3348,14 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		SQLSyntax:    nodes.CoercionForm(fc.FuncFormat) == nodes.COERCE_SQL_SYNTAX,
 		FuncVariadic: funcVariadic,
 	}, nil
+}
+
+// lenientCalls reports whether a call keeps what the catalog cannot settle
+// of its routine rather than refuse it, as a definition the server holds,
+// or a query analyzed for what it reads, does: an argument of unknown type
+// there may be a call of a function the catalog does not know.
+func (ac *analyzeCtx) lenientCalls() bool {
+	return !ac.strict() || ac.opts.OpaqueUnknownFunctions
 }
 
 // foldVariadicArgs gathers the trailing arguments of a variadic call written
@@ -3325,10 +3417,11 @@ func newAggExpr(fc *nodes.FuncCall, oid uint32, name string, retType, coll uint3
 }
 
 // checkFuncCallClauses rejects the aggregate and window clauses a resolved
-// function cannot take, so that none of them is silently dropped.
+// function cannot take, so that none of them is silently dropped, as
+// PostgreSQL does once it has found the routine. The clauses a window call
+// cannot take are refused where it is built.
 //
 // pg: src/backend/parser/parse_func.c — ParseFuncOrColumn
-// pg: src/backend/parser/parse_agg.c — transformWindowFuncCall
 func checkFuncCallClauses(fc *nodes.FuncCall, name string, proc *BuiltinProc, aggKind byte, aggOrder []*AggSortBy, aggFilter AnalyzedExpr) error {
 	wrongType := func(format string, a ...any) error {
 		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(format, a...)}
@@ -3337,33 +3430,21 @@ func checkFuncCallClauses(fc *nodes.FuncCall, name string, proc *BuiltinProc, ag
 		return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf(format, a...)}
 	}
 	switch proc.Kind {
-	case 'a':
+	case PROKIND_AGGREGATE:
 		switch {
 		case aggKind == 'n' && fc.AggWithinGroup:
 			return errNotOrderedSetAggregate(name)
 		case aggKind != 'n' && !fc.AggWithinGroup:
 			return wrongType("WITHIN GROUP is required for ordered-set aggregate %s", name)
+		case aggKind != 'n' && fc.Over != nil:
+			return notSupported("OVER is not supported for ordered-set aggregate %s", name)
 		}
-		if fc.Over != nil {
-			if fc.AggWithinGroup {
-				return notSupported("OVER is not supported for ordered-set aggregate %s", name)
-			}
-			if len(aggOrder) > 0 {
-				return notSupported("aggregate ORDER BY is not implemented for window functions")
-			}
-		}
-	case 'w':
+	case PROKIND_WINDOW:
 		if fc.Over == nil {
 			return wrongType("window function %s requires an OVER clause", name)
 		}
 		if fc.AggWithinGroup {
 			return wrongType("window function %s cannot have WITHIN GROUP", name)
-		}
-		if len(aggOrder) > 0 {
-			return notSupported("aggregate ORDER BY is not implemented for window functions")
-		}
-		if aggFilter != nil {
-			return notSupported("FILTER is not implemented for non-aggregate window functions")
 		}
 	default:
 		switch {
@@ -3957,6 +4038,8 @@ func (ac *analyzeCtx) transformCaseExpr(ce *nodes.CaseExpr) (AnalyzedExpr, error
 		}
 	}
 
+	// The default result comes first when the common type is selected, so
+	// it is the most significant.
 	var defResult AnalyzedExpr
 	if ce.Defresult != nil {
 		var err error
@@ -3964,13 +4047,9 @@ func (ac *analyzeCtx) transformCaseExpr(ce *nodes.CaseExpr) (AnalyzedExpr, error
 		if err != nil {
 			return nil, err
 		}
-		resultExprs = append(resultExprs, defResult)
+		resultExprs = append([]AnalyzedExpr{defResult}, resultExprs...)
 	} else {
-		resultExprs = append(resultExprs, &ConstExpr{TypeOID: UNKNOWNOID})
-	}
-
-	if ac.srfs != srfs && ac.strict() {
-		return nil, errSetReturningNotAllowed("CASE")
+		resultExprs = append([]AnalyzedExpr{&ConstExpr{TypeOID: UNKNOWNOID}}, resultExprs...)
 	}
 
 	common, err := ac.catalog.selectCommonType(resultExprs, "CASE")
@@ -3978,30 +4057,30 @@ func (ac *analyzeCtx) transformCaseExpr(ce *nodes.CaseExpr) (AnalyzedExpr, error
 		return nil, err
 	}
 
-	// Coerce results to common type.
-	// pg: src/backend/parser/parse_expr.c — transformCaseExpr
-	// PG coerces ALL branch results including UNKNOWN (string literals).
-	for i, w := range whens {
-		rt := w.Result.exprType()
-		if rt != common {
-			whens[i].Result, err = ac.catalog.coerceToTargetType(w.Result, rt, common, 'i')
-			if err != nil {
-				return nil, err
-			}
-		}
-	}
+	// Coerce the default result, then each branch's, to the common type.
 	if defResult != nil {
-		dt := defResult.exprType()
-		if dt != common {
-			defResult, err = ac.catalog.coerceToTargetType(defResult, dt, common, 'i')
+		if defResult.exprType() != common {
+			defResult, err = ac.catalog.coerceToCommonType(defResult, common, "CASE/ELSE")
 			if err != nil {
 				return nil, err
 			}
 		}
 	} else {
-		// pg: transformCaseExpr — PG always adds an implicit ELSE NULL::resultType
-		// when there is no ELSE clause.
+		// PostgreSQL always adds an implicit ELSE NULL::resultType when
+		// there is no ELSE clause.
 		defResult = &ConstExpr{TypeOID: common, IsNull: true}
+	}
+	for i, w := range whens {
+		if w.Result.exprType() != common {
+			whens[i].Result, err = ac.catalog.coerceToCommonType(w.Result, common, "CASE/WHEN")
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	if ac.srfs != srfs && ac.strict() {
+		return nil, errSetReturningNotAllowed("CASE")
 	}
 
 	// Derive collation from all result expressions.
@@ -4061,7 +4140,7 @@ func (ac *analyzeCtx) transformCoalesceExpr(ce *nodes.CoalesceExpr) (AnalyzedExp
 	for i, arg := range args {
 		at := arg.exprType()
 		if at != common {
-			args[i], err = ac.catalog.coerceToTargetType(arg, at, common, 'i')
+			args[i], err = ac.catalog.coerceToCommonType(arg, common, "COALESCE")
 			if err != nil {
 				return nil, err
 			}
@@ -4234,7 +4313,7 @@ func (ac *analyzeCtx) transformMinMaxExpr(mme *nodes.MinMaxExpr) (AnalyzedExpr, 
 	for i, arg := range args {
 		at := arg.exprType()
 		if at != common {
-			args[i], err = ac.catalog.coerceToTargetType(arg, at, common, 'i')
+			args[i], err = ac.catalog.coerceToCommonType(arg, common, mmContext)
 			if err != nil {
 				return nil, err
 			}
@@ -6295,6 +6374,59 @@ func (c *Catalog) withDefaultArgTypes(proc *BuiltinProc, argTypes []uint32) []ui
 	return out
 }
 
+// callDefaultTypes returns the declared types of the parameters a call of
+// proc leaves to their defaults, in their order, and the types of those
+// defaults. positions holds the parameter each argument of a call in named
+// notation fills, and is nil for a call of nargs positional arguments. It
+// returns none when the types of proc's defaults are not known.
+//
+// pg: src/backend/parser/parse_func.c — func_get_detail (argdefaults)
+func (c *Catalog) callDefaultTypes(proc *BuiltinProc, nargs int, positions []int) (declared, actual []uint32) {
+	n := int(proc.NArgs)
+	up := c.userProcs[proc.OID]
+	if up == nil || len(up.ArgDefaultTypes) == 0 || n > len(proc.ArgTypes) || len(up.ArgDefaultTypes) > n {
+		return nil, nil
+	}
+	given := make([]bool, n)
+	if positions != nil {
+		for _, pos := range positions {
+			given[pos] = true
+		}
+	} else {
+		for i := range min(nargs, n) {
+			given[i] = true
+		}
+	}
+	first := n - len(up.ArgDefaultTypes)
+	for pos := first; pos < n; pos++ {
+		if !given[pos] {
+			declared = append(declared, proc.ArgTypes[pos])
+			actual = append(actual, up.ArgDefaultTypes[pos-first])
+		}
+	}
+	return declared, actual
+}
+
+// funcSignatureString writes a call's routine as PostgreSQL's messages name
+// it: its name as written and its argument types, each named argument with
+// its name.
+//
+// pg: src/backend/parser/parse_func.c — func_signature_string
+func (c *Catalog) funcSignatureString(name *nodes.List, argNames []string, argTypes []uint32) string {
+	var items []nodes.Node
+	if name != nil {
+		items = name.Items
+	}
+	parts := make([]string, len(argTypes))
+	for i, t := range argTypes {
+		parts[i] = c.formatType(t, -1)
+		if i < len(argNames) && argNames[i] != "" {
+			parts[i] = argNames[i] + " => " + parts[i]
+		}
+	}
+	return nameItemsString(items) + "(" + strings.Join(parts, ", ") + ")"
+}
+
 // callArgNames returns the name of each argument of a call, "" for a
 // positional one, or nil when no argument is named. Positional arguments must
 // come first, and no name may repeat.
@@ -6955,12 +7087,16 @@ func (c *Catalog) buildRelationRTE(rel *Relation) *RangeTableEntry {
 	return rte
 }
 
-// transformGroupingFunc transforms a GROUPING(...) expression.
+// transformGroupingFunc transforms a GROUPING(...) expression, which takes
+// at most 31 arguments, the bits of its result.
 //
-// pg: src/backend/parser/parse_expr.c — transformGroupingFunc
+// pg: src/backend/parser/parse_agg.c — transformGroupingFunc
 func (ac *analyzeCtx) transformGroupingFunc(gf *nodes.GroupingFunc) (AnalyzedExpr, error) {
 	var args []AnalyzedExpr
 	var refs []int
+	if gf.Args != nil && len(gf.Args.Items) > 31 {
+		return nil, &Error{Code: CodeTooManyArguments, Message: "GROUPING must have fewer than 32 arguments"}
+	}
 	if gf.Args != nil {
 		for _, a := range gf.Args.Items {
 			expr, err := ac.transformExpr(a)
@@ -7619,7 +7755,11 @@ func (ac *analyzeCtx) transformJsonAggClauses(c *nodes.JsonAggConstructor, args 
 			}
 			return
 		}
-		if err = ac.checkWindowCall(append(slices.Clone(args), aggFilter), srfs); err != nil {
+		if err = ac.checkWindowCall(append(slices.Clone(args), aggFilter)); err != nil {
+			return
+		}
+		if ac.srfs != srfs && ac.strict() {
+			err = errWindowHoldsSRF
 			return
 		}
 		winRef, err = ac.resolveWindowDef(c.Over)

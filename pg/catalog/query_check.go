@@ -224,12 +224,11 @@ func (ac *analyzeCtx) callLevel(what string, args, direct []AnalyzedExpr) (int, 
 	return level, nil
 }
 
-// checkWindowCall refuses a window call where its clause takes none, and one
-// that holds another window call or, when srfs set-returning calls came
-// before its arguments, a set-returning call.
+// checkWindowCall refuses a window call that holds another window call,
+// and one where its clause takes none.
 //
 // pg: src/backend/parser/parse_agg.c — transformWindowFuncCall
-func (ac *analyzeCtx) checkWindowCall(args []AnalyzedExpr, srfs int) error {
+func (ac *analyzeCtx) checkWindowCall(args []AnalyzedExpr) error {
 	if !ac.strict() {
 		return nil
 	}
@@ -241,15 +240,19 @@ func (ac *analyzeCtx) checkWindowCall(args []AnalyzedExpr, srfs int) error {
 		})
 	}
 	switch {
-	case ac.clause != nil && ac.clause.noWindows:
-		return &Error{Code: CodeWindowingError, Message: "window functions are not allowed in " + ac.clause.name}
 	case nested:
 		return &Error{Code: CodeWindowingError, Message: "window function calls cannot be nested"}
-	case ac.srfs != srfs:
-		return &Error{Code: CodeFeatureNotSupported, Message: "window function calls cannot contain set-returning function calls"}
+	case ac.clause != nil && ac.clause.noWindows:
+		return &Error{Code: CodeWindowingError, Message: "window functions are not allowed in " + ac.clause.name}
 	}
 	return nil
 }
+
+// errWindowHoldsSRF refuses a window call whose arguments hold a
+// set-returning call.
+//
+// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (p_last_srf)
+var errWindowHoldsSRF = &Error{Code: CodeFeatureNotSupported, Message: "window function calls cannot contain set-returning function calls"}
 
 // checkSetReturningCall refuses a set-returning call where its clause takes
 // none, and in FROM one whose arguments hold another.
