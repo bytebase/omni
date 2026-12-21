@@ -402,6 +402,50 @@ CREATE FUNCTION o(flag boolean) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT 
 	}
 }
 
+// TestPlannedCallArguments holds the mutability check to PostgreSQL
+// 12.22's and 18.7's answers where what a call's argument becomes decides
+// it: a simple CASE's comparison keeps the cast that brings its operand to
+// the = it resolves, a parameter read twice costs what its argument costs
+// once simplified, and a field of a row passed as an argument is the
+// expression written for it.
+func TestPlannedCallArguments(t *testing.T) {
+	const setup = `CREATE TYPE e AS ENUM ('x', 'y');
+CREATE FUNCTION e_int(e) RETURNS int VOLATILE LANGUAGE sql AS 'SELECT 1';
+CREATE CAST (e AS int) WITH FUNCTION e_int(e) AS IMPLICIT;
+CREATE FUNCTION f(x e) RETURNS int VOLATILE LANGUAGE sql AS 'SELECT CASE x WHEN 1 THEN 1 ELSE 0 END';
+CREATE FUNCTION twice(int) RETURNS int VOLATILE LANGUAGE sql AS 'SELECT $1 + $1';
+CREATE TYPE pair AS (x int, y float8);
+CREATE FUNCTION fx(p pair) RETURNS int VOLATILE LANGUAGE sql AS 'SELECT (p).x';
+CREATE FUNCTION fy(p pair) RETURNS float8 VOLATILE LANGUAGE sql AS 'SELECT (p).y';
+CREATE TABLE t (a int, b e);`
+	const refused = CodeInvalidObjectDefinition
+	tests := []struct {
+		name, sql, code string
+	}{
+		{"simple CASE by a volatile cast in an inlined body", "CREATE INDEX ON t ((f(b)))", refused},
+		{"simple CASE by a volatile cast", "CREATE INDEX ON t ((CASE b WHEN 1 THEN 1 ELSE 0 END))", refused},
+		{"costly call in a dropped arm of an argument read twice", "CREATE TABLE g (a int, c int GENERATED ALWAYS AS (twice(CASE WHEN false THEN length(to_tsvector('english'::regconfig, a::text)) ELSE a END)) STORED)", ""},
+		{"costly call in a kept arm of an argument read twice", "CREATE TABLE g (a int, c int GENERATED ALWAYS AS (twice(CASE WHEN a > 0 THEN length(to_tsvector('english'::regconfig, a::text)) ELSE a END)) STORED)", refused},
+		{"costly call of constants in an argument read twice", "CREATE TABLE g (a int, c int GENERATED ALWAYS AS (twice(length(to_tsvector('english'::regconfig, 'x')) + a)) STORED)", ""},
+		{"field of a row argument beside a volatile one", "CREATE TABLE g (a int, c int GENERATED ALWAYS AS (fx(ROW(a, random())::pair)) STORED)", ""},
+		{"volatile field of a row argument", "CREATE TABLE g (a int, c float8 GENERATED ALWAYS AS (fy(ROW(a, random())::pair)) STORED)", refused},
+	}
+	for _, tt := range tests {
+		for _, v := range []Version{PG12, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, tt.sql)
+				if tt.code != "" {
+					assertCode(t, err, tt.code)
+				} else if err != nil {
+					t.Fatal(err)
+				}
+			})
+		}
+	}
+}
+
 // TestSimpleCaseEquality holds CREATE INDEX's mutability check of a simple
 // CASE to PostgreSQL 12.22's and 18.7's answers where its comparison is not
 // a built-in immutable =: the planner calls an operator of another schema

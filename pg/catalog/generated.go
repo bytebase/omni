@@ -298,15 +298,19 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 			if m.mayFold(v.Arg) {
 				return m.simpleCaseMutable(v)
 			}
-			// Each comparison stays, its = called on the operand unless
-			// a strict one is given a NULL, and not inlined: the
-			// operand it reads stands for the CASE's.
+			// Each comparison stays, unless a strict = is given a NULL,
+			// and is not inlined: the operand it reads stands for the
+			// CASE's. Its = and the casts it puts on the operand and the
+			// value count as declared.
 			for _, w := range v.When {
-				if w == nil {
+				if w == nil || w.eq == nil {
 					continue
 				}
-				fn := c.operatorFunction(w.eqOp)
-				if c.isProcMutable(fn) && !(m.strictCall(fn) && m.foldsToNull(w.Condition)) {
+				fn := c.operatorFunction(w.eq.OpOID)
+				if m.strictCall(fn) && m.foldsToNull(w.Condition) {
+					continue
+				}
+				if c.isProcMutable(fn) || c.castsCall(w.eq.Left, v.Arg, 's') || c.castsCall(w.eq.Right, w.Condition, 's') {
 					return true
 				}
 			}
@@ -361,8 +365,8 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 		}
 	case *FieldSelectExprQ:
 		// A field of a ROW(...) is the expression written for it.
-		if row, ok := v.Arg.(*RowExprQ); ok && v.FieldNum >= 1 && int(v.FieldNum) <= len(row.Args) {
-			return m.mutable1(row.Args[v.FieldNum-1])
+		if field, in := m.rowField(v); field != nil {
+			return in.mutable1(field)
 		}
 	}
 	for _, child := range AnalyzedExprChildren(e) {
@@ -757,45 +761,67 @@ func sqlFnInputs(up *UserProc) *sqlFnParams {
 //
 // pg: src/backend/optimizer/util/clauses.c — contain_mutable_functions, contain_volatile_functions
 func (c *Catalog) callsMutable(e AnalyzedExpr, least byte) bool {
+	found := false
+	WalkAnalyzedExpr(e, func(n AnalyzedExpr) bool {
+		found = found || c.nodeCalls(n, least)
+		return !found
+	})
+	return found
+}
+
+// castsCall reports whether the casts coerced puts on operand, to reach
+// the type an operator takes, call a function whose volatility is at least
+// least; operand itself is not read.
+func (c *Catalog) castsCall(coerced, operand AnalyzedExpr, least byte) bool {
+	found := false
+	WalkAnalyzedExpr(coerced, func(n AnalyzedExpr) bool {
+		if n == operand || found {
+			return false
+		}
+		found = c.nodeCalls(n, least)
+		return !found
+	})
+	return found
+}
+
+// nodeCalls reports whether n itself, its arguments aside, calls a function
+// whose volatility is at least least, as callsMutable asks of each node.
+func (c *Catalog) nodeCalls(n AnalyzedExpr, least byte) bool {
 	reaches := func(fn uint32) bool {
 		bp := c.procByOID[fn]
 		return bp != nil && (bp.Volatile == 'v' || least == 's' && bp.Volatile == 's')
 	}
-	found := false
-	WalkAnalyzedExpr(e, func(n AnalyzedExpr) bool {
-		if found {
-			return false
-		}
-		switch v := n.(type) {
-		case *FuncCallExpr:
-			found = reaches(v.FuncOID)
-		case *OpExpr:
-			found = reaches(c.operatorFunction(v.OpOID))
-		case *DistinctExprQ:
-			found = reaches(c.operatorFunction(v.OpOID))
-		case *NullIfExprQ:
-			found = reaches(c.operatorFunction(v.OpOID))
-		case *ScalarArrayOpExpr:
-			found = reaches(c.operatorFunction(v.OpOID))
-		case *RowCompareExprQ:
-			found = slices.ContainsFunc(v.OpNos, func(op uint32) bool { return reaches(c.operatorFunction(op)) })
-		case *CaseExprQ:
-			// A simple CASE compares its operand by the = of each WHEN.
-			found = slices.ContainsFunc(v.When, func(w *CaseWhenQ) bool { return w != nil && reaches(c.operatorFunction(w.eqOp)) })
-		case *CoerceViaIOExpr:
-			if least == 's' {
-				var inType uint32
-				if v.Arg != nil {
-					inType = v.Arg.exprType()
-				}
-				found = c.typeIOMutable(inType, false) || c.typeIOMutable(v.ResultType, true)
+	switch v := n.(type) {
+	case *FuncCallExpr:
+		return reaches(v.FuncOID)
+	case *OpExpr:
+		return reaches(c.operatorFunction(v.OpOID))
+	case *DistinctExprQ:
+		return reaches(c.operatorFunction(v.OpOID))
+	case *NullIfExprQ:
+		return reaches(c.operatorFunction(v.OpOID))
+	case *ScalarArrayOpExpr:
+		return reaches(c.operatorFunction(v.OpOID))
+	case *RowCompareExprQ:
+		return slices.ContainsFunc(v.OpNos, func(op uint32) bool { return reaches(c.operatorFunction(op)) })
+	case *CaseExprQ:
+		// A simple CASE compares its operand by the = of each WHEN.
+		return slices.ContainsFunc(v.When, func(w *CaseWhenQ) bool {
+			return w != nil && w.eq != nil && (reaches(c.operatorFunction(w.eq.OpOID)) ||
+				c.castsCall(w.eq.Left, v.Arg, least) || c.castsCall(w.eq.Right, w.Condition, least))
+		})
+	case *CoerceViaIOExpr:
+		if least == 's' {
+			var inType uint32
+			if v.Arg != nil {
+				inType = v.Arg.exprType()
 			}
-		case *SQLValueFuncExpr:
-			found = least == 's'
+			return c.typeIOMutable(inType, false) || c.typeIOMutable(v.ResultType, true)
 		}
-		return !found
-	})
-	return found
+	case *SQLValueFuncExpr:
+		return least == 's'
+	}
+	return false
 }
 
 // strictExpr reports whether e is built only of what yields NULL when an
@@ -827,27 +853,12 @@ func (c *Catalog) strictExpr(e AnalyzedExpr) bool {
 	return strict
 }
 
-// callCost is what the planner estimates evaluating e costs, in units of
-// one operator: the cost of each function e calls.
-//
-// pg: src/backend/optimizer/path/costsize.c — cost_qual_eval
-func (c *Catalog) callCost(e AnalyzedExpr) float64 {
-	cost := 0.0
-	add := func(fn uint32) {
-		if bp := c.procByOID[fn]; bp != nil {
-			cost += float64(bp.Cost)
-		}
+// procCost is the cost declared for the function fn.
+func (c *Catalog) procCost(fn uint32) float64 {
+	if bp := c.procByOID[fn]; bp != nil {
+		return float64(bp.Cost)
 	}
-	WalkAnalyzedExpr(e, func(n AnalyzedExpr) bool {
-		switch v := n.(type) {
-		case *FuncCallExpr:
-			add(v.FuncOID)
-		case *OpExpr:
-			add(c.operatorFunction(v.OpOID))
-		}
-		return true
-	})
-	return cost
+	return 0
 }
 
 // operands returns the operands an operator is called with.
@@ -900,8 +911,8 @@ func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
 			got = m.caseFoldsToNull(v)
 		case *FieldSelectExprQ:
 			// A field of a ROW(...) is the expression written for it.
-			if row, ok := v.Arg.(*RowExprQ); ok && v.FieldNum >= 1 && int(v.FieldNum) <= len(row.Args) {
-				got = m.foldsToNull(row.Args[v.FieldNum-1])
+			if field, in := m.rowField(v); field != nil {
+				got = in.foldsToNull(field)
 			}
 		case *NullIfExprQ:
 			got = m.c.release.foldsNullIf && len(v.Args) == 2 &&
@@ -1008,8 +1019,11 @@ func (m *mutability) simpleCaseMutable(v *CaseExprQ) bool {
 		if w == nil {
 			continue
 		}
-		if !m.builtinImmutable(w.eqOp) {
-			cmp := &OpExpr{OpOID: w.eqOp, ResultType: BOOLOID, Left: v.Arg, Right: w.Condition}
+		if !m.settles(w) {
+			cmp := w.eq
+			if cmp == nil {
+				cmp = &OpExpr{ResultType: BOOLOID, Left: v.Arg, Right: w.Condition}
+			}
 			if m.foldsToNull(cmp) {
 				continue
 			}
@@ -1037,17 +1051,43 @@ func (m *mutability) simpleCaseMutable(v *CaseExprQ) bool {
 // actual returns e, or, when e is a parameter of an inlined body, the
 // argument it stands for, followed out through each inlining.
 func (m *mutability) actual(e AnalyzedExpr) AnalyzedExpr {
+	e, _ = m.actualIn(e)
+	return e
+}
+
+// actualIn is actual, with the context of the expression it returns.
+func (m *mutability) actualIn(e AnalyzedExpr) (AnalyzedExpr, *mutability) {
 	for {
 		p, ok := e.(*ParamExpr)
 		if !ok {
-			return e
+			return e, m
 		}
 		arg := m.arg(p)
 		if arg == nil {
-			return e
+			return e, m
 		}
 		e, m = arg, m.outer
 	}
+}
+
+// rowField returns the expression written for the field v selects of a
+// ROW(...), read through the parameters of inlined bodies, with its
+// context, or nil when v selects no field of one.
+//
+// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator (T_FieldSelect)
+func (m *mutability) rowField(v *FieldSelectExprQ) (AnalyzedExpr, *mutability) {
+	arg, in := m.actualIn(v.Arg)
+	if row, ok := arg.(*RowExprQ); ok && v.FieldNum >= 1 && int(v.FieldNum) <= len(row.Args) {
+		return row.Args[v.FieldNum-1], in
+	}
+	return nil, nil
+}
+
+// settles reports whether w's comparison of a simple CASE's operand is a
+// built-in immutable =, with no cast calling a mutable function, which
+// the constants it compares decide.
+func (m *mutability) settles(w *CaseWhenQ) bool {
+	return w.eq != nil && m.builtinImmutable(w.eq.OpOID) && !m.mutable1(w.eq.Left) && !m.mutable1(w.eq.Right)
 }
 
 // intConsts reads a and b as integer constants other than NULL.
@@ -1126,7 +1166,7 @@ func (m *mutability) caseFoldsToNull(v *CaseExprQ) bool {
 			continue
 		}
 		if v.Arg != nil {
-			if !m.builtinImmutable(w.eqOp) {
+			if !m.settles(w) {
 				return false
 			}
 			if m.foldsToNull(v.Arg) || m.foldsToNull(w.Condition) {
@@ -1181,20 +1221,94 @@ func (m *mutability) argCallsVolatile(arg AnalyzedExpr) bool {
 	return found
 }
 
-// argCost is callCost of arg, an argument of a call in m's expression,
-// with a parameter of an inlined body costing what the argument it stands
-// for does.
+// argCost is what planning leaves of arg, an argument of a call in m's
+// expression, costs: the functions it calls, less what folds to a constant
+// and the CASE arms and COALESCE arguments the folding drops, as the
+// planner simplifies an argument before inlining the call. A parameter of
+// an inlined body costs what the argument it stands for does.
+//
+// pg: src/backend/optimizer/util/clauses.c — simplify_function, inline_function
 func (m *mutability) argCost(arg AnalyzedExpr) float64 {
-	cost := m.c.callCost(arg)
-	WalkAnalyzedExpr(arg, func(n AnalyzedExpr) bool {
-		if p, ok := n.(*ParamExpr); ok {
-			if outer := m.arg(p); outer != nil {
-				cost += m.outer.argCost(outer)
+	if arg == nil || m.foldsToNull(arg) || m.mayFold(arg) {
+		return 0
+	}
+	cost := 0.0
+	parts := AnalyzedExprChildren(arg)
+	switch v := arg.(type) {
+	case *ParamExpr:
+		if outer := m.arg(v); outer != nil {
+			return m.outer.argCost(outer)
+		}
+	case *FieldSelectExprQ:
+		if field, in := m.rowField(v); field != nil {
+			return in.argCost(field)
+		}
+	case *FuncCallExpr:
+		cost = m.c.procCost(v.FuncOID)
+	case *OpExpr:
+		cost = m.c.procCost(m.c.operatorFunction(v.OpOID))
+	case *BoolExprQ:
+		if _, ok := m.foldedBool(v); ok {
+			return 0
+		}
+	case *CaseExprQ:
+		parts = m.keptCase(v)
+	case *CoalesceExprQ:
+		parts = nil
+		for _, a := range v.Args {
+			if m.foldsToNull(a) {
+				continue
+			}
+			parts = append(parts, a)
+			if m.foldsToValue(a) {
+				break
 			}
 		}
-		return true
-	})
+	}
+	for _, part := range parts {
+		cost += m.argCost(part)
+	}
 	return cost
+}
+
+// keptCase returns the parts of a CASE that folding keeps: an arm whose
+// condition folds to FALSE or NULL is dropped, and one folding to TRUE
+// ends the CASE with its result, as mutable1 reads them.
+func (m *mutability) keptCase(v *CaseExprQ) []AnalyzedExpr {
+	var parts []AnalyzedExpr
+	if v.Arg != nil {
+		parts = append(parts, v.Arg)
+	}
+	foldable := v.Arg != nil && m.mayFold(v.Arg)
+	for _, w := range v.When {
+		if w == nil {
+			continue
+		}
+		switch {
+		case v.Arg == nil:
+			if m.foldsToNull(w.Condition) {
+				continue
+			}
+			if value, ok := m.foldedBool(w.Condition); ok {
+				if value {
+					return append(parts, w.Result)
+				}
+				continue
+			}
+		case foldable && m.settles(w):
+			if m.foldsToNull(v.Arg) || m.foldsToNull(w.Condition) {
+				continue
+			}
+			if equal, known := constsEqual(m.actual(v.Arg), m.actual(w.Condition)); known {
+				if equal {
+					return append(parts, w.Result)
+				}
+				continue
+			}
+		}
+		parts = append(parts, w.Condition, w.Result)
+	}
+	return append(parts, v.Default)
 }
 
 // sameConst reports whether a and b are the same constant other than NULL,

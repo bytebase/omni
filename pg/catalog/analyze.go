@@ -4081,19 +4081,22 @@ func (ac *analyzeCtx) transformCaseExpr(ce *nodes.CaseExpr) (AnalyzedExpr, error
 			if err != nil {
 				return nil, err
 			}
-			var eqOp uint32
+			var eq *OpExpr
 			if caseArg != nil {
 				arg := caseArg
 				if arg.exprType() == UNKNOWNOID {
-					arg = &ConstExpr{TypeOID: TEXTOID, TypeMod: -1}
+					// An operand of unknown type is compared as text.
+					text := &ConstExpr{TypeOID: TEXTOID, TypeMod: -1}
+					if k, ok := arg.(*ConstExpr); ok {
+						text.Value, text.IsNull = k.Value, k.IsNull
+					}
+					arg = text
 				}
-				eq, err := ac.makeOp(opRef{name: "="}, arg, cond)
+				cmp, err := ac.makeOp(opRef{name: "="}, arg, cond)
 				if err != nil && ac.strict() {
 					return nil, err
 				}
-				if op, ok := eq.(*OpExpr); ok {
-					eqOp = op.OpOID
-				}
+				eq, _ = cmp.(*OpExpr)
 			}
 			if caseArg == nil {
 				if cond, err = ac.toBoolean(cond, "CASE/WHEN"); err != nil {
@@ -4104,7 +4107,7 @@ func (ac *analyzeCtx) transformCaseExpr(ce *nodes.CaseExpr) (AnalyzedExpr, error
 			if err != nil {
 				return nil, err
 			}
-			whens = append(whens, &CaseWhenQ{Condition: cond, Result: result, eqOp: eqOp})
+			whens = append(whens, &CaseWhenQ{Condition: cond, Result: result, eq: eq})
 			resultExprs = append(resultExprs, result)
 		}
 	}

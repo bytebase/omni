@@ -302,9 +302,10 @@ type CaseWhenQ struct {
 	Condition AnalyzedExpr
 	Result    AnalyzedExpr
 
-	// eqOp is the = a simple CASE compares its operand with Condition by,
-	// as transformCaseExpr resolves it; 0 when it was not resolved.
-	eqOp uint32
+	// eq is the comparison a simple CASE makes of its operand with
+	// Condition, as transformCaseExpr resolves it: the = and the operands
+	// coerced to the types it takes. It is nil when it was not resolved.
+	eq *OpExpr
 }
 
 // CoalesceExprQ represents an analyzed COALESCE expression.
