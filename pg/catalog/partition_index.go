@@ -702,7 +702,7 @@ func (c *Catalog) checkAttachSource(part *Relation) error {
 }
 
 // checkAttachTriggers refuses to attach part as a partition when it has a
-// row trigger with transition tables.
+// trigger with transition tables that a child table cannot have.
 //
 // pg: src/backend/commands/tablecmds.c — ATExecAttachPartition
 func (c *Catalog) checkAttachTriggers(part *Relation) error {
