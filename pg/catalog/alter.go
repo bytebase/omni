@@ -2281,20 +2281,9 @@ func (c *Catalog) ExecRenameStmt(stmt *nodes.RenameStmt) error {
 		return c.renameAttribute(stmt)
 	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT, nodes.OBJECT_TSCONFIGURATION,
 		nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE:
-		// The catalog keeps no conversion, extended statistics or text
-		// search object, so it cannot tell whether the one named exists or
-		// whether the new name is free; it checks the schema a qualified
-		// name gives, which the lookup resolves first.
+		// Nor can it tell whether the new name is free.
 		// pg: src/backend/commands/alter.c — ExecRenameStmt, AlterObjectRename_internal
-		// pg: src/backend/catalog/namespace.c — DeconstructQualifiedName, LookupExplicitNamespace
-		if names, ok := stmt.Object.(*nodes.List); ok {
-			if schemaName, _ := qualifiedName(names); schemaName != "" {
-				if _, err := c.resolveTargetSchema(schemaName); err != nil {
-					return err
-				}
-			}
-		}
-		return nil
+		return c.checkUnkeptObjectSchema(stmt.Object)
 	case nodes.OBJECT_LANGUAGE, nodes.OBJECT_PUBLICATION, nodes.OBJECT_SUBSCRIPTION:
 		// The catalog keeps none of these, so it cannot check the rename.
 		// pg: src/backend/commands/alter.c — ExecRenameStmt
@@ -2511,23 +2500,29 @@ func (c *Catalog) renameType(stmt *nodes.RenameStmt) error {
 		return errUndefinedType(typeName)
 	}
 
-	// Validate type kind.
+	// The type is looked up as one that is not a shell. Any type of any
+	// kind may be renamed but a table's row type and an array type, which
+	// follow their table and element; a built-in one too, which the
+	// catalog renames for itself alone.
+	// pg: src/backend/commands/typecmds.c — RenameType
+	// pg: src/backend/parser/parse_type.c — typenameTypeId
+	if !bt.IsDefined {
+		return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", writtenName(schemaName, typeName))}
+	}
 	if stmt.RenameType == nodes.OBJECT_DOMAIN && bt.Type != 'd' {
 		return errWrongObjectType(typeName, "a domain")
 	}
-	if stmt.RenameType == nodes.OBJECT_TYPE && bt.Type != 'e' && bt.Type != 'd' && bt.Type != 'r' && bt.Type != 'c' && !(bt.OID >= FirstNormalObjectId && bt.Elem == 0) {
-		return errWrongObjectType(typeName, "a type")
+	if c.isTableRowType(bt) {
+		return c.errTableRowType(bt)
+	}
+	if c.isImplicitArray(bt) {
+		return c.errAlterArrayType(bt)
 	}
 
-	// For composite types, rename the backing relation too; table/view row types
-	// cannot be renamed via ALTER TYPE.
-	if bt.Type == 'c' && bt.RelID != 0 {
-		if rel := c.relationByOID[bt.RelID]; rel != nil {
-			if rel.RelKind != 'c' {
-				return errWrongObjectType(typeName, "a composite type")
-			}
-			return c.renameRelation(rel.Schema, rel, newName)
-		}
+	// A composite type's relation is renamed with it.
+	if bt.Type == 'c' {
+		rel := c.relationByOID[bt.RelID]
+		return c.renameRelation(rel.Schema, rel, newName)
 	}
 
 	if err := c.renameTypeInternal(bt, newName); err != nil {
@@ -2833,9 +2828,9 @@ func (c *Catalog) renameConstraint(stmt *nodes.RenameStmt) error {
 	return nil
 }
 
-// renameFunction renames a user-defined routine (function, procedure, routine, or aggregate).
+// renameFunction renames a routine (function, procedure, routine, or aggregate).
 //
-// pg: src/backend/commands/functioncmds.c — RenameFunction
+// pg: src/backend/commands/alter.c — ExecRenameStmt, AlterObjectRename_internal
 func (c *Catalog) renameFunction(stmt *nodes.RenameStmt) error {
 	newName := stmt.Newname
 	if owa, ok := stmt.Object.(*nodes.ObjectWithArgs); ok {
@@ -2843,10 +2838,13 @@ func (c *Catalog) renameFunction(stmt *nodes.RenameStmt) error {
 		if err != nil {
 			return err
 		}
-		for _, other := range c.findUserProcsByName(schema, newName) {
-			if slices.Equal(c.procByOID[other.OID].ArgTypes, bp.ArgTypes) {
-				return errDuplicateFunction(newName)
-			}
+		if err := c.isThereFunctionInNamespace(newName, bp.ArgTypes, schema); err != nil {
+			return err
+		}
+		if up == nil {
+			// A built-in routine is shared by every catalog; what changes
+			// on one is not kept.
+			return nil
 		}
 		oldName := up.Name
 		list := c.procByName[oldName]
@@ -2938,6 +2936,11 @@ func (c *Catalog) renameDomainConstraint(stmt *nodes.RenameStmt) error {
 	}
 	if bt == nil {
 		return errUndefinedType(domainName)
+	}
+	// pg: src/backend/commands/tablecmds.c — RenameConstraint
+	// pg: src/backend/parser/parse_type.c — typenameTypeId
+	if !bt.IsDefined {
+		return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", writtenName(schemaName, domainName))}
 	}
 	if bt.Type != 'd' {
 		return errWrongObjectType(domainName, "a domain")
@@ -5282,6 +5285,40 @@ func (c *Catalog) ExecAlterObjectSchemaStmt(stmt *nodes.AlterObjectSchemaStmt) e
 	}
 }
 
+// unkeptObjectKind reports whether the catalog keeps no object of a kind
+// that a statement names by a qualified name: a conversion, extended
+// statistics, or a text search parser, dictionary, template or
+// configuration.
+func unkeptObjectKind(objtype nodes.ObjectType) bool {
+	switch objtype {
+	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT, nodes.OBJECT_TSCONFIGURATION,
+		nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE:
+		return true
+	}
+	return false
+}
+
+// checkUnkeptObjectSchema refuses the qualified name of an object of a kind
+// the catalog keeps none of (unkeptObjectKind) when the schema it gives
+// does not exist. The lookup of such an object resolves that schema before
+// anything else, and it is the one part of the name the catalog can judge:
+// whether the object exists it cannot tell, as Bytebase's metadata may not
+// hold it.
+//
+// pg: src/backend/catalog/namespace.c — get_conversion_oid, get_statistics_object_oid, get_ts_parser_oid, get_ts_dict_oid, get_ts_template_oid, get_ts_config_oid, LookupExplicitNamespace
+func (c *Catalog) checkUnkeptObjectSchema(object nodes.Node) error {
+	names, ok := object.(*nodes.List)
+	if !ok {
+		return nil
+	}
+	if schemaName, _ := qualifiedName(names); schemaName != "" {
+		if _, err := c.resolveTargetSchema(schemaName); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // checkSchemaMoveObject resolves the object a SET SCHEMA moves and checks
 // that its kind is the one the statement names. A missing object under IF
 // EXISTS skips the whole statement, before the target schema is read.
@@ -5370,12 +5407,16 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 			}
 			return false, errUndefinedType(tName)
 		}
+		// pg: src/backend/parser/parse_type.c — typenameTypeId
+		if !bt.IsDefined {
+			return false, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", writtenName(sName, tName))}
+		}
 		if stmt.ObjectType == nodes.OBJECT_DOMAIN && bt.Type != 'd' {
 			return false, errWrongObjectType(tName, "a domain")
 		}
 	case nodes.OBJECT_OPERATOR:
 		if owa, ok := stmt.Object.(*nodes.ObjectWithArgs); ok {
-			if _, err := c.lookupUserOperator(owa); err != nil {
+			if _, err := c.lookupOperWithArgs(owa); err != nil {
 				if stmt.MissingOk && missingObject(err) {
 					return true, nil
 				}
@@ -5413,6 +5454,11 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 			}
 			return false, err
 		}
+	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT, nodes.OBJECT_TSCONFIGURATION,
+		nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE:
+		// The grammar takes no IF EXISTS here.
+		// pg: src/backend/commands/alter.c — ExecAlterObjectSchemaStmt
+		return false, c.checkUnkeptObjectSchema(stmt.Object)
 	}
 	return false, nil
 }
@@ -5658,13 +5704,17 @@ func (c *Catalog) alterFunctionNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 		if oldSchema.OID == newSchema.OID {
 			return nil
 		}
+		// pg: src/backend/commands/alter.c — AlterObjectNamespace_internal
 		if err := c.checkSetNamespace(oldSchema, newSchema); err != nil {
 			return err
 		}
-		for _, other := range c.findUserProcsByName(newSchema, up.Name) {
-			if other.OID != up.OID && slices.Equal(c.procByOID[other.OID].ArgTypes, bp.ArgTypes) {
-				return errDuplicateFunction(up.Name)
-			}
+		if err := c.isThereFunctionInNamespace(bp.Name, bp.ArgTypes, newSchema); err != nil {
+			return err
+		}
+		if up == nil {
+			// A built-in routine is shared by every catalog; what changes
+			// on one is not kept.
+			return nil
 		}
 		up.Schema = newSchema
 		c.updateFdwRoutineRefs(up.OID, newSchema.Name, up.Name, true)
@@ -5745,18 +5795,29 @@ func (c *Catalog) alterTypeNamespace(stmt *nodes.AlterObjectSchemaStmt, newSchem
 	if stmt.ObjectType == nodes.OBJECT_DOMAIN && bt.Type != 'd' {
 		return errWrongObjectType(typeName, "a domain")
 	}
+	// An array type moves with its element, never on its own.
+	// pg: src/backend/commands/typecmds.c — AlterTypeNamespace_oid
+	if c.isImplicitArray(bt) {
+		return c.errAlterArrayType(bt)
+	}
+	// pg: src/backend/commands/typecmds.c — AlterTypeNamespaceInternal
+	if oldSchema.OID != newSchema.OID {
+		if err := c.checkSetNamespace(oldSchema, newSchema); err != nil {
+			return err
+		}
+		if c.typeByName[typeKey{ns: newSchema.OID, name: typeName}] != nil {
+			return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("type \"%s\" already exists in schema \"%s\"", typeName, newSchema.Name)}
+		}
+	}
+	// A table's row type moves with its table, even to the schema it is in.
+	if c.isTableRowType(bt) {
+		return c.errTableRowType(bt)
+	}
 	if oldSchema.OID == newSchema.OID {
 		return nil
 	}
-	// pg: src/backend/commands/typecmds.c — AlterTypeNamespaceInternal
-	if err := c.checkSetNamespace(oldSchema, newSchema); err != nil {
-		return err
-	}
 
-	// Check for name conflicts (including composite backing relation).
-	if c.typeByName[typeKey{ns: newSchema.OID, name: typeName}] != nil {
-		return errDuplicateObject("type", typeName)
-	}
+	// Check for name conflicts of the composite backing relation.
 	if bt.Type == 'c' && bt.RelID != 0 {
 		if rel := c.relationByOID[bt.RelID]; rel != nil && rel.Schema == oldSchema {
 			if _, exists := relationNamespaceKind(newSchema, rel.Name); exists {

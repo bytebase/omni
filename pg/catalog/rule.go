@@ -477,11 +477,25 @@ func (c *Catalog) renameRule(stmt *nodes.RenameStmt) error {
 	if rel.RelKind != 'r' && rel.RelKind != 'v' && rel.RelKind != 'p' {
 		return errWrongObjectType(rel.Name, "a table or view")
 	}
+	// The rule, then whether the new name is free, the rule's own too,
+	// then the names a rule may not take or leave.
+	// pg: src/backend/rewrite/rewriteDefine.c — RenameRewriteRule
+	errExists := &Error{
+		Code:    CodeDuplicateObject,
+		Message: fmt.Sprintf("rule %q for relation %q already exists", stmt.Newname, rel.Name),
+	}
 	var rule *Rule
 	if rel.Rules != nil {
 		rule = rel.Rules[stmt.Subname]
 	}
 	if rule == nil {
+		// A view's ON SELECT rule, which is not kept as a rule.
+		if stmt.Subname == "_RETURN" && rel.RelKind == 'v' {
+			if stmt.Newname == "_RETURN" || rel.Rules[stmt.Newname] != nil {
+				return errExists
+			}
+			return &Error{Code: CodeInvalidObjectDefinition, Message: "renaming an ON SELECT rule is not allowed"}
+		}
 		if c.snapshot {
 			return nil
 		}
@@ -490,11 +504,11 @@ func (c *Catalog) renameRule(stmt *nodes.RenameStmt) error {
 			Message: fmt.Sprintf("rule %q for relation %q does not exist", stmt.Subname, rel.Name),
 		}
 	}
-	if stmt.Newname != stmt.Subname && rel.Rules[stmt.Newname] != nil {
-		return &Error{
-			Code:    CodeDuplicateObject,
-			Message: fmt.Sprintf("rule %q for relation %q already exists", stmt.Newname, rel.Name),
-		}
+	if rel.Rules[stmt.Newname] != nil || stmt.Newname == "_RETURN" && rel.RelKind == 'v' {
+		return errExists
+	}
+	if stmt.Newname == "_RETURN" && c.release.renameRuleRefusesReturn {
+		return &Error{Code: CodeInvalidObjectDefinition, Message: fmt.Sprintf("non-view rule for %q must not be named \"_RETURN\"", rel.Name)}
 	}
 	delete(rel.Rules, stmt.Subname)
 	rule.Name = stmt.Newname
