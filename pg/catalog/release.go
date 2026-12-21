@@ -320,6 +320,38 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c — MergeAttributesIntoExisting
 	childGeneratedIffParent bool
 
+	// partitionedExclusion (17): a partitioned table takes an exclusion
+	// constraint. Before, transformTableConstraint refuses one (0A000).
+	//
+	// pg: src/backend/parser/parse_utilcmd.c:904 (REL_12_22) — transformTableConstraint
+	partitionedExclusion bool
+
+	// partitionedAccessMethod (17): a partitioned table takes a table access
+	// method, which its partitions inherit. Before, DefineRelation refuses
+	// USING on one (0A000).
+	//
+	// pg: src/backend/commands/tablecmds.c:845 (REL_12_22) — DefineRelation
+	partitionedAccessMethod bool
+
+	// unloggedPartitionedRefused (18): DefineRelation refuses an UNLOGGED
+	// partitioned table (0A000). Before, it makes one.
+	//
+	// pg: src/backend/commands/tablecmds.c:830 (REL_18_7) — DefineRelation
+	unloggedPartitionedRefused bool
+
+	// foreignTableLike (18): CREATE FOREIGN TABLE takes a LIKE clause. Before,
+	// transformTableLikeClause refuses one (0A000).
+	//
+	// pg: src/backend/parser/parse_utilcmd.c:968 (REL_12_22) — transformTableLikeClause
+	foreignTableLike bool
+
+	// partitionedRelOptionsRefused (16): a partitioned table's storage
+	// parameter is refused as one it cannot take (42809). Before, it is one
+	// partitioned_table_reloptions does not know (22023).
+	//
+	// pg: src/backend/access/common/reloptions.c:2120 (REL_18_7) — partitioned_table_reloptions
+	partitionedRelOptionsRefused bool
+
 	// systemRelations are the release's system catalogs and the views of
 	// pg_catalog and information_schema (system_relations.tsv): 17's columns
 	// stand for 12 to 16's, and 15 added pg_parameter_acl and
@@ -361,6 +393,11 @@ func newRelease(v Version) release {
 		alterOperatorLinks:               v >= PG17,
 		lookupFuncNameSkipsProcedures:    v >= PG14,
 		partitionGenerationExpressions:   v >= PG16,
+		partitionedExclusion:             v >= PG17,
+		partitionedAccessMethod:          v >= PG17,
+		unloggedPartitionedRefused:       v >= PG18,
+		foreignTableLike:                 v >= PG18,
+		partitionedRelOptionsRefused:     v >= PG16,
 		systemRelations:                  systemRelations17,
 	}
 	if v < PG15 {

@@ -235,7 +235,7 @@ func TestDryRunValidation_CreateTable(t *testing.T) {
 			parts += "c" + itoa(i)
 		}
 		sql := "CREATE TABLE t(" + cols + ") PARTITION BY RANGE (" + parts + ")"
-		dryRunExpectError(t, "", sql, CodeProgramLimitExceeded, "")
+		dryRunExpectError(t, "", sql, CodeTooManyColumns, "")
 	})
 
 	t.Run("ListPartitionMultiColumn", func(t *testing.T) {
