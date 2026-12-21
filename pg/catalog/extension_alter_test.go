@@ -75,6 +75,10 @@ func TestAlterExtension(t *testing.T) {
 		{name: "opclass_missing_am", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR CLASS int4_ops USING nosuch", want: [3]string{"42704", "42704", "42704"}},
 		{name: "opclass_missing", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR CLASS nosuch_ops USING btree", want: [3]string{"42704", "42704", "42704"}},
 		{name: "opclass_missing_pg_catalog", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR CLASS pg_catalog.nosuch_ops USING btree", want: [3]string{"42704", "42704", "42704"}},
+		{name: "opclass_user_am_missing", setup: ext + "CREATE ACCESS METHOD m TYPE INDEX HANDLER bthandler", sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR CLASS missing_ops USING m", want: [3]string{"42704", "42704", "42704"}},
+		{name: "opfamily_user_am_missing", setup: ext + "CREATE ACCESS METHOD m TYPE INDEX HANDLER bthandler", sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR FAMILY missing_ops USING m", want: [3]string{"42704", "42704", "42704"}},
+		{name: "opfamily_user_am_pg_catalog_missing", setup: ext + "CREATE ACCESS METHOD m TYPE INDEX HANDLER bthandler", sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR FAMILY pg_catalog.missing_ops USING m", want: [3]string{"42704", "42704", "42704"}},
+		{name: "opfamily_user_am_existing", setup: ext + "CREATE ACCESS METHOD m TYPE INDEX HANDLER bthandler; CREATE OPERATOR FAMILY f USING m", sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR FAMILY f USING m"},
 		{name: "opclass_table_am", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR CLASS int4_ops USING heap", want: [3]string{"55000", "55000", "55000"}},
 		{name: "builtin_collation", setup: ext, sql: `ALTER EXTENSION fuzzystrmatch ADD COLLATION "C"`},
 		{name: "information_schema", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD SCHEMA information_schema"},
@@ -461,6 +465,30 @@ func TestDropExtensionRemovesMemberMetadata(t *testing.T) {
 			require.NotEqual(t, "coll", coll.Name, "the member collation is gone")
 		}
 	}
+}
+
+// TestDropExtensionKeepsReleasedMemberMetadata checks that a table ALTER
+// EXTENSION DROP released stays in the metadata when its former extension
+// is dropped afterwards, as it stays in the database.
+func TestDropExtensionKeepsReleasedMemberMetadata(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{
+		Name:       "postgres",
+		Extensions: []*metadatapb.ExtensionMetadata{{Name: "fuzzystrmatch", Schema: "public", Version: "1.2"}},
+		Schemas:    []*metadatapb.SchemaMetadata{{Name: "public"}},
+	}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	execSQL(t, before, "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TABLE t;")
+	base := ApplyDiffToMetadata(meta, New(), before, Diff(New(), before))
+	require.NotNil(t, findTable(findSchema(base, "public"), "t"))
+	after := before.Clone()
+	execSQL(t, after, "ALTER EXTENSION fuzzystrmatch DROP TABLE t; DROP EXTENSION fuzzystrmatch;")
+	out := ApplyDiffToMetadata(base, before, after, Diff(before, after))
+	require.Empty(t, out.Extensions)
+	tbl := findTable(findSchema(out, "public"), "t")
+	require.NotNil(t, tbl, "the released table stays")
+	require.False(t, tbl.SkipDump, "the released table is dumped")
 }
 
 func TestAlterExtensionAddMemberChangesMetadata(t *testing.T) {

@@ -766,7 +766,7 @@ func applyExtensionDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore, c
 			result.Extensions = slices.DeleteFunc(result.Extensions, func(ext *metadatapb.ExtensionMetadata) bool {
 				return ext.Name == e.Name
 			})
-			removeExtensionMembers(result, catBefore, e.Name, canonicalSchema)
+			removeExtensionMembers(result, catBefore, catAfter, e.Name, canonicalSchema)
 		case DiffAdd:
 			if e.To == nil {
 				continue
@@ -808,7 +808,7 @@ func applyExtensionDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore, c
 	}
 }
 
-func removeExtensionMembers(result *metadatapb.DatabaseSchemaMetadata, catBefore *Catalog, extName string, canonicalSchema func(string) string) {
+func removeExtensionMembers(result *metadatapb.DatabaseSchemaMetadata, catBefore, catAfter *Catalog, extName string, canonicalSchema func(string) string) {
 	if result == nil || catBefore == nil || extName == "" {
 		return
 	}
@@ -816,6 +816,13 @@ func removeExtensionMembers(result *metadatapb.DatabaseSchemaMetadata, catBefore
 	for oid, memberExt := range catBefore.extensionMembers {
 		if memberExt != extName {
 			continue
+		}
+		// A member ALTER EXTENSION DROP released before the extension went
+		// is still there.
+		if catAfter != nil {
+			if _, ok := catAfter.diffKeyOf(oid); ok || catAfter.schemas[oid] != nil {
+				continue
+			}
 		}
 		if s := catBefore.schemas[oid]; s != nil && oid != PGCatalogNamespace && oid != PGToastNamespace {
 			dropSchemas = append(dropSchemas, canonicalSchema(s.Name))

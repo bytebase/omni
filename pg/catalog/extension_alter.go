@@ -566,8 +566,9 @@ func (c *Catalog) extensionMemberAddress(objtype nodes.ObjectType, object nodes.
 		if err != nil {
 			// The catalog holds no built-in operator class or family, but
 			// knows the names of the built-in classes of a built-in method.
-			if missingObject(err) && (schemaName == "" || schemaName == "pg_catalog") {
-				if objtype == nodes.OBJECT_OPCLASS && am.OID < FirstNormalObjectId && builtinOpClasses[[2]string{am.Name, name}] == nil {
+			// A method a user made has none built in.
+			if missingObject(err) && am.OID < FirstNormalObjectId && (schemaName == "" || schemaName == "pg_catalog") {
+				if objtype == nodes.OBJECT_OPCLASS && builtinOpClasses[[2]string{am.Name, name}] == nil {
 					return notCarried(err)
 				}
 				return none, nil
