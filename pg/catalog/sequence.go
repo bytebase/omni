@@ -561,6 +561,13 @@ func (c *Catalog) AlterSequenceStmt(stmt *nodes.AlterSeqStmt) error {
 					*seq = orig
 					return &Error{Code: CodeInternalError, Message: `option "logged" not recognized`}
 				}
+				// SET LOGGED and SET UNLOGGED are ALTER TABLE subcommands,
+				// which take a sequence from 15.
+				// pg: src/backend/commands/tablecmds.c — ATPrepCmd, ATSimplePermissions
+				if err := c.atSimplePermissions(seq.Name, 'S', nodes.AT_SetLogged); err != nil {
+					*seq = orig
+					return err
+				}
 				if seq.Persistence == 't' {
 					*seq = orig
 					return &Error{

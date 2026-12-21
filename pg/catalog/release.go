@@ -278,6 +278,26 @@ type release struct {
 	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionBoundValue
 	partitionBoundCollationChecked bool
 
+	// indexColumnOptions (12): ALTER INDEX ... ALTER COLUMN SET and RESET
+	// set an index column's options as a table column's. From 13 ATPrepCmd
+	// takes them on no index (42809).
+	//
+	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_SetOptions, AT_ResetOptions)
+	indexColumnOptions bool
+
+	// alterForeignTableByRelKind (13): ALTER TABLE transforms a foreign
+	// table's subcommands as a foreign table's whichever keyword names it,
+	// so a key, unique or exclusion constraint or a foreign key is refused
+	// as one a foreign table cannot have (0A000). Before, a foreign table is
+	// one only under ALTER FOREIGN TABLE: under ALTER TABLE a key, unique or
+	// exclusion constraint becomes an index, which ATPrepCmd refuses on a
+	// foreign table, and ATAddForeignKeyConstraint refuses a foreign key
+	// (42809 both).
+	//
+	// pg: src/backend/parser/parse_utilcmd.c — transformAlterTableStmt
+	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_AddIndex), addFkRecurseReferencing
+	alterForeignTableByRelKind bool
+
 	// partitionCmdTransformedFirst (12): ALTER TABLE transforms ATTACH and
 	// DETACH PARTITION before it checks the kind of relation it alters, so
 	// an index that is not partitioned is refused as one (42P17), and ALTER
@@ -337,6 +357,8 @@ func newRelease(v Version) release {
 		unloggedSequences:                v >= PG15,
 		partitionBoundCollationChecked:   v < PG14,
 		partitionCmdTransformedFirst:     v < PG13,
+		indexColumnOptions:               v < PG13,
+		alterForeignTableByRelKind:       v >= PG13,
 		postfixOperators:                 v < PG14,
 		operatorLinkChecks:               v >= PG14,
 		alterOperatorLinks:               v >= PG17,
@@ -354,9 +376,9 @@ func newRelease(v Version) release {
 	}
 
 	r.amPropertySupportChecks = v >= PG18
-	bt := indexAMRoutine{strategies: 5, support: 6, optsProc: 5, canOrder: true, adjust: amAdjustBtree}
+	bt := indexAMRoutine{strategies: 5, support: 6, optsProc: 5, canOrder: true, clusterable: true, adjust: amAdjustBtree}
 	hash := indexAMRoutine{strategies: 1, support: 3, optsProc: 3, canHash: true, adjust: amAdjustHash}
-	gist := indexAMRoutine{support: 12, optsProc: 10, canOrderByOp: true, storage: true, adjust: amAdjustGist}
+	gist := indexAMRoutine{support: 12, optsProc: 10, canOrderByOp: true, clusterable: true, storage: true, adjust: amAdjustGist}
 	gin := indexAMRoutine{support: 7, optsProc: 7, storage: true, adjust: amAdjustGin}
 	spgist := indexAMRoutine{support: 7, optsProc: 7, canOrderByOp: true, storage: true, adjust: amAdjustSpgist}
 	brin := indexAMRoutine{support: 15, optsProc: 5, storage: true}

@@ -444,6 +444,11 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		if err := c.checkAlterTableCmdRelKind(rel, relName, nodes.AlterTableType(atc.Subtype)); err != nil {
 			return err
 		}
+		if !c.release.alterForeignTableByRelKind && rel.RelKind == 'f' && objType != nodes.OBJECT_FOREIGN_TABLE {
+			if err := c.checkForeignTableConstraintsAsTable(relName, atc); err != nil {
+				return err
+			}
+		}
 		// pg: src/backend/commands/tablecmds.c — ATPrepChangePersistence
 		if st := nodes.AlterTableType(atc.Subtype); (st == nodes.AT_SetLogged || st == nodes.AT_SetUnLogged) && rel.Persistence == 't' {
 			return &Error{Code: CodeInvalidTableDefinition,
@@ -870,54 +875,57 @@ func (c *Catalog) relationHasCommandTarget(rel *Relation, atc *nodes.AlterTableC
 	return false
 }
 
-// checkAlterTableCmdRelKind enforces PostgreSQL's ATSimplePermissions relkind
-// checks for views, materialized views, and PG 18+ partitioned-table rules.
+// checkAlterTableCmdRelKind refuses a subcommand on a kind of relation
+// ATPrepCmd does not let it alter.
 //
-// pg: src/backend/commands/tablecmds.c — ATSimplePermissions
+// pg: src/backend/commands/tablecmds.c — ATPrepCmd, ATSimplePermissions
 func (c *Catalog) checkAlterTableCmdRelKind(rel *Relation, relName string, subtype nodes.AlterTableType) error {
 	switch subtype {
 	case nodes.AT_AttachPartition, nodes.AT_DetachPartition, nodes.AT_DetachPartitionFinalize:
-		// From 13 the subcommand takes a table, and from 18 a partitioned
-		// one; 12 transforms it first, refusing what is not partitioned.
-		if c.release.partitionCmdsCheckRelKind && rel.RelKind != 'p' {
-			return errWrongObjectType(relName, "a partitioned table")
-		}
-		if !c.release.partitionCmdTransformedFirst && rel.RelKind != 'r' && rel.RelKind != 'p' {
-			return errWrongObjectType(relName, "a table")
-		}
-	}
-	if c.release.partitionCmdsCheckRelKind {
-		switch subtype {
-		case nodes.AT_SetLogged, nodes.AT_SetUnLogged:
-			if rel.RelKind == 'p' {
-				return errWrongObjectType(relName, "a table")
+		// 12 transforms the subcommand first, refusing what is not
+		// partitioned, and what is no table with an internal error.
+		// pg: src/backend/parser/parse_utilcmd.c — transformPartitionCmd (12)
+		if c.release.partitionCmdTransformedFirst {
+			if rel.RelKind != 'r' && rel.RelKind != 'p' {
+				return &Error{Code: CodeInternalError, Message: fmt.Sprintf("%q is not a partitioned table or index", relName)}
 			}
+			return nil
 		}
 	}
-	switch rel.RelKind {
-	case 'v':
-		switch subtype {
-		case nodes.AT_ColumnDefault,
-			nodes.AT_AddIdentity, nodes.AT_SetIdentity, nodes.AT_DropIdentity,
-			nodes.AT_ChangeOwner,
-			nodes.AT_SetRelOptions, nodes.AT_ResetRelOptions, nodes.AT_ReplaceRelOptions:
-			return nil
-		default:
-			return errWrongObjectType(relName, "a table")
+	return c.atSimplePermissions(relName, rel.RelKind, subtype)
+}
+
+// checkForeignTableConstraintsAsTable refuses, before 13, the key, unique
+// and exclusion constraints and the foreign keys ALTER TABLE adds to a
+// foreign table it names with the TABLE keyword, which the release
+// transforms as a table's: a key, unique or exclusion constraint becomes an
+// index, which ATPrepCmd takes on no foreign table, and
+// addFkRecurseReferencing refuses a foreign key.
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformAlterTableStmt (12: cxt.isforeign)
+// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_AddIndex), addFkRecurseReferencing
+func (c *Catalog) checkForeignTableConstraintsAsTable(relName string, atc *nodes.AlterTableCmd) error {
+	var cons []nodes.Node
+	switch def := atc.Def.(type) {
+	case *nodes.Constraint:
+		if nodes.AlterTableType(atc.Subtype) == nodes.AT_AddConstraint {
+			cons = []nodes.Node{def}
 		}
-	case 'm':
-		switch subtype {
-		case nodes.AT_SetStatistics,
-			nodes.AT_SetOptions, nodes.AT_ResetOptions,
-			nodes.AT_SetStorage, nodes.AT_SetCompression,
-			nodes.AT_ClusterOn, nodes.AT_DropCluster,
-			nodes.AT_ChangeOwner,
-			nodes.AT_SetAccessMethod, nodes.AT_SetTableSpace,
-			nodes.AT_SetRelOptions, nodes.AT_ResetRelOptions, nodes.AT_ReplaceRelOptions,
-			nodes.AT_ReplicaIdentity:
-			return nil
-		default:
-			return errWrongObjectType(relName, "a table")
+	case *nodes.ColumnDef:
+		if nodes.AlterTableType(atc.Subtype) == nodes.AT_AddColumn && def.Constraints != nil {
+			cons = def.Constraints.Items
+		}
+	}
+	for _, n := range cons {
+		con, ok := n.(*nodes.Constraint)
+		if !ok {
+			continue
+		}
+		switch con.Contype {
+		case nodes.CONSTR_PRIMARY, nodes.CONSTR_UNIQUE, nodes.CONSTR_EXCLUSION:
+			return c.atSimplePermissions(relName, 'f', nodes.AT_AddIndex)
+		case nodes.CONSTR_FOREIGN:
+			return &Error{Code: CodeWrongObjectType, Message: "foreign key constraints are not supported on foreign tables"}
 		}
 	}
 	return nil
@@ -1097,6 +1105,11 @@ func (c *Catalog) execAlterIndexCmds(parentIdx *Index, cmds *nodes.List, allowAt
 		return nil
 	}
 
+	// An index on a partitioned table is a partitioned index.
+	relkind := byte('i')
+	if rel := c.findRelByOID(parentIdx.RelOID); rel != nil && rel.RelKind == 'p' {
+		relkind = 'I'
+	}
 	// Validate every subcommand before any of them runs, so a later failure
 	// leaves the index as PostgreSQL's statement rollback would.
 	for _, item := range cmds.Items {
@@ -1104,7 +1117,26 @@ func (c *Catalog) execAlterIndexCmds(parentIdx *Index, cmds *nodes.List, allowAt
 		if !ok {
 			continue
 		}
+		switch subtype := nodes.AlterTableType(atc.Subtype); subtype {
+		case nodes.AT_AttachPartition, nodes.AT_DetachPartition, nodes.AT_DetachPartitionFinalize:
+			// checkIndexPartitionCmd checks the kind as each release does.
+		default:
+			// pg: src/backend/commands/tablecmds.c — ATPrepCmd, ATSimplePermissions
+			if err := c.atSimplePermissions(parentIdx.Name, relkind, subtype); err != nil {
+				return err
+			}
+		}
 		switch nodes.AlterTableType(atc.Subtype) {
+		case nodes.AT_SetOptions, nodes.AT_ResetOptions:
+			// 12 sets an index column's options as a table column's.
+			// pg: src/backend/commands/tablecmds.c — ATExecSetOptions
+			if !slices.Contains(c.indexColumnNames(parentIdx), atc.Name) {
+				return errUndefinedColumn(atc.Name)
+			}
+			opts, _ := atc.Def.(*nodes.List)
+			if err := c.validateAttributeRelOptions(opts, nodes.AlterTableType(atc.Subtype) == nodes.AT_ResetOptions); err != nil {
+				return err
+			}
 		case nodes.AT_SetTableSpace:
 			if err := c.checkRelationTablespace(atc.Name); err != nil {
 				return err
@@ -2070,9 +2102,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		return nil
 
 	case nodes.AT_DropOids:
-		if rel.RelKind != 'r' && rel.RelKind != 'p' {
-			return errWrongObjectType(relName, "a table")
-		}
+		// No table has OIDs; ATPrepCmd checked the relation's kind.
 		return nil
 
 	case nodes.AT_SetLogged:
@@ -4736,6 +4766,11 @@ func (c *Catalog) atExecAttachPartition(schema *Schema, parent *Relation, pc *no
 	if err != nil {
 		return err
 	}
+	// pg: src/backend/commands/tablecmds.c — ATExecAttachPartition (ATSimplePermissions)
+	const partitionTargets = attTable | attPartitionedTable | attForeignTable
+	if c.atTarget(part.RelKind)&partitionTargets == 0 {
+		return errWrongObjectType(part.Name, atTargetsText(partitionTargets))
+	}
 
 	// Circular inheritance check (including attaching a table to itself).
 	// pg: src/backend/commands/tablecmds.c — ATExecAttachPartition
@@ -6021,13 +6056,38 @@ func (c *Catalog) atClusterOn(rel *Relation, indexName string) error {
 	if err != nil {
 		return err
 	}
-	if idx.RelOID != rel.OID {
-		return errUndefinedObject("index", indexName)
+	if err := c.checkIndexIsClusterable(rel, idx); err != nil {
+		return err
+	}
+	// pg: src/backend/commands/cluster.c — mark_index_clustered
+	if rel.RelKind == 'p' {
+		return &Error{Code: CodeFeatureNotSupported, Message: "cannot mark index clustered in partitioned table"}
 	}
 	for _, existing := range c.indexesByRel[rel.OID] {
 		existing.IsClustered = false
 	}
 	idx.IsClustered = true
+	return nil
+}
+
+// checkIndexIsClusterable refuses to cluster rel on idx when idx is not
+// rel's, its access method cannot cluster, or it is partial. (No index the
+// catalog holds is invalid but a partitioned table's, which
+// mark_index_clustered refuses with the same code.)
+//
+// pg: src/backend/commands/cluster.c — check_index_is_clusterable
+func (c *Catalog) checkIndexIsClusterable(rel *Relation, idx *Index) error {
+	if idx.RelOID != rel.OID {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is not an index for table %q", idx.Name, rel.Name)}
+	}
+	if am := c.accessMethodByName[idx.AccessMethod]; am != nil {
+		if r, ok := c.indexAMRoutine(am); ok && !r.clusterable {
+			return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("cannot cluster on index %q because access method does not support clustering", idx.Name)}
+		}
+	}
+	if idx.WhereClause != "" || idx.AnalyzedWhere != nil {
+		return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("cannot cluster on partial index %q", idx.Name)}
+	}
 	return nil
 }
 
@@ -6184,8 +6244,7 @@ func (c *Catalog) atAddOf(rel *Relation, atc *nodes.AlterTableCmd) error {
 	if !ok {
 		return errInvalidParameterValue("OF requires a type name")
 	}
-	typName := convertTypeNameToInternal(tn)
-	typeOID, _, err := c.ResolveType(typName)
+	typeOID, err := c.typenameTypeID(tn)
 	if err != nil {
 		return err
 	}
@@ -6194,20 +6253,33 @@ func (c *Catalog) atAddOf(rel *Relation, atc *nodes.AlterTableCmd) error {
 	if err != nil {
 		return err
 	}
-
-	// Verify columns match 1:1 with the composite type's relation.
-	if typeRel != nil {
-		if len(rel.Columns) != len(typeRel.Columns) {
-			return errDatatypeMismatch(fmt.Sprintf("table has %d columns but type has %d", len(rel.Columns), len(typeRel.Columns)))
-		}
-		for i, tcol := range typeRel.Columns {
-			rcol := rel.Columns[i]
-			if rcol.Name != tcol.Name || rcol.TypeOID != tcol.TypeOID {
-				return errDatatypeMismatch(fmt.Sprintf("table column %q does not match type column %q", rcol.Name, tcol.Name))
-			}
-		}
+	if len(rel.InhParents) > 0 || rel.PartitionOf != 0 {
+		return &Error{Code: CodeWrongObjectType, Message: "typed tables cannot inherit"}
 	}
 
+	// The table's columns must be the type's, in order, of its types,
+	// typmods and collations.
+	tableCols := rel.Columns
+	for _, tcol := range typeRel.Columns {
+		if len(tableCols) == 0 {
+			return errDatatypeMismatch(fmt.Sprintf("table is missing column %q", tcol.Name))
+		}
+		rcol := tableCols[0]
+		tableCols = tableCols[1:]
+		if rcol.Name != tcol.Name {
+			return errDatatypeMismatch(fmt.Sprintf("table has column %q where type requires %q", rcol.Name, tcol.Name))
+		}
+		if rcol.TypeOID != tcol.TypeOID || rcol.TypeMod != tcol.TypeMod || rcol.Collation != tcol.Collation {
+			return errDatatypeMismatch(fmt.Sprintf("table %q has different type for column %q", rel.Name, tcol.Name))
+		}
+	}
+	if len(tableCols) > 0 {
+		return errDatatypeMismatch(fmt.Sprintf("table has extra column %q", tableCols[0].Name))
+	}
+
+	if rel.OfTypeOID != 0 {
+		c.removeDep('r', rel.OID, 't', rel.OfTypeOID)
+	}
 	rel.OfTypeOID = typeOID
 	c.recordDependency('r', rel.OID, 0, 't', typeOID, 0, DepNormal)
 	return nil
