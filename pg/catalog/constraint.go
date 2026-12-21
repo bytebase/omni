@@ -427,7 +427,7 @@ func (c *Catalog) usingIndex(schema *Schema, rel *Relation, name string) (*Index
 	for i := range nKey {
 		sorted := i < len(idx.IndOption) && idx.IndOption[i] != 0
 		options := i < len(idx.OpClassOptions) && idx.OpClassOptions[i] != ""
-		collated := indexKeyCollation(rel, idx, i) != indexKeyCollation(rel, &Index{Columns: idx.Columns}, i)
+		collated := c.release.usingIndexChecksCollation && indexKeyCollation(rel, idx, i) != indexKeyCollation(rel, &Index{Columns: idx.Columns}, i)
 		opClass := i < len(idx.OpClasses) && idx.OpClasses[i] != "" && !c.isDefaultBtreeOpClass(named[i], defaults[i], am)
 		if sorted || options || collated || opClass {
 			return nil, &Error{Code: CodeWrongObjectType,

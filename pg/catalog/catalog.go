@@ -211,6 +211,11 @@ type Catalog struct {
 	// constraint naming until all explicit table constraints have reserved
 	// their names.
 	deferImplicitNotNull bool
+
+	// rowRewrites collects, while an ALTER TABLE runs, the tables whose
+	// rows it rewrites, for the row type check of its last phase; it is nil
+	// outside one.
+	rowRewrites *[]*Relation
 }
 
 // New creates a fully initialized Catalog with all built-in data indexed.

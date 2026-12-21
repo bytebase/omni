@@ -298,6 +298,39 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_AddIndex), addFkRecurseReferencing
 	alterForeignTableByRelKind bool
 
+	// rowTypeUsesWidened (14): changing a row type or domain is refused
+	// also for a foreign table's column of it, whose statistics hold values
+	// of it, and for an index expression yielding it. Before, the foreign
+	// table's own row type is looked through instead, and index expressions
+	// are not read.
+	//
+	// pg: src/backend/commands/tablecmds.c — check_composite_type_dependency, find_missing_composite_type_dependencies (14)
+	// pg: src/backend/commands/tablecmds.c — find_composite_type_dependencies (13)
+	rowTypeUsesWidened bool
+
+	// usingIndexChecksCollation (13): a key or unique constraint USING
+	// INDEX refuses an index whose column collation is not its column's
+	// (42809), as it refuses a non-default operator class or ordering.
+	// Before, the collation is not compared.
+	//
+	// pg: src/backend/parser/parse_utilcmd.c — transformIndexConstraint
+	usingIndexChecksCollation bool
+
+	// partitionedIdentity (17): a partitioned table's identity column is
+	// its partitions' too. ADD, SET and DROP IDENTITY reach every
+	// partition, and refuse ONLY on a partitioned table and a partition on
+	// its own (42P16). Before, each table's identity is its own.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATExecAddIdentity, ATExecSetIdentity, ATExecDropIdentity
+	partitionedIdentity bool
+
+	// rewriteChecksRowTypeUses (12): every table rewrite, SET LOGGED and SET
+	// UNLOGGED's too, refuses a table whose row type a stored column holds.
+	// From 14 only a rewrite that changes column values does.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATRewriteTables
+	rewriteChecksRowTypeUses bool
+
 	// partitionCmdTransformedFirst (12): ALTER TABLE transforms ATTACH and
 	// DETACH PARTITION before it checks the kind of relation it alters, so
 	// an index that is not partitioned is refused as one (42P17), and ALTER
@@ -376,6 +409,10 @@ func newRelease(v Version) release {
 		partitionCmdTransformedFirst:     v < PG13,
 		indexColumnOptions:               v < PG13,
 		alterForeignTableByRelKind:       v >= PG13,
+		rowTypeUsesWidened:               v >= PG14,
+		partitionedIdentity:              v >= PG17,
+		usingIndexChecksCollation:        v >= PG13,
+		rewriteChecksRowTypeUses:         v < PG14,
 		attachRefusesIdentity:            v >= PG17,
 		childGeneratedIffParent:          v >= PG16,
 		postfixOperators:                 v < PG14,

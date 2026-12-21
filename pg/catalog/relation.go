@@ -18,6 +18,11 @@ type PartitionInfo struct {
 	// keyCollations are the collations a COLLATE clause gives the keys, 0
 	// for a key without one (see partitionKeyCollation).
 	keyCollations []uint32
+	// keyExprTypes are the result types of the expression keys, and
+	// keyTypeRefs the user-defined types they record a dependency on (see
+	// exprTypeRefs). Neither is changed in place.
+	keyExprTypes []uint32
+	keyTypeRefs  map[uint32]bool
 }
 
 // PartitionBound stores partition bound for a partition child.

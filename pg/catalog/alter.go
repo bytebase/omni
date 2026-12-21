@@ -553,6 +553,12 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 
 	// Collect commands with pass numbers.
 	var pending []pendingATCmd
+	// A column's OPTIONS become an ALTER FOREIGN TABLE of their own, which
+	// only a foreign table takes: 12 adds it to the statement, so ATPrepCmd
+	// refuses it first; from 13 it runs once the statement's subcommands
+	// have.
+	// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition (fdwoptions)
+	columnOptionsRefused := false
 	for i, item := range stmt.Cmds.Items {
 		atc, ok := item.(*nodes.AlterTableCmd)
 		if !ok {
@@ -575,6 +581,13 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		// pg: src/backend/commands/tablecmds.c:7773 (REL_18_7) — ATPrepAddColumn
 		if nodes.AlterTableType(atc.Subtype) == nodes.AT_AddColumn && rel.OfTypeOID != 0 {
 			return &Error{Code: CodeWrongObjectType, Message: "cannot add column to typed table"}
+		}
+		if cd, ok := atc.Def.(*nodes.ColumnDef); ok && nodes.AlterTableType(atc.Subtype) == nodes.AT_AddColumn &&
+			cd.Fdwoptions != nil && len(cd.Fdwoptions.Items) > 0 && rel.RelKind != 'f' {
+			if !c.release.addColumnTransformedAtRun {
+				return errWrongObjectType(relName, "a foreign table")
+			}
+			columnOptionsRefused = true
 		}
 		// pg: src/backend/commands/tablecmds.c — ATPrepDropColumn
 		if nodes.AlterTableType(atc.Subtype) == nodes.AT_DropColumn && rel.OfTypeOID != 0 {
@@ -677,11 +690,15 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	// child relations.
 	needsRollback := len(pending) > 1 || len(c.findChildRelations(rel.OID)) > 0 && (recurse || retypesColumn(pending)) || retypesIdentity(rel, pending) ||
 		altersNotNullInheritability(pending) && len(c.findChildRelations(rel.OID)) > 0 || attachesPartition(pending) || addsPrimaryKey(pending) ||
-		addsSerialColumn(pending) || c.altersTypedTables(rel, pending)
+		addsSerialColumn(pending) || c.altersTypedTables(rel, pending) || c.mayRefuseRowRewrite(rel, pending) || columnOptionsRefused
 	restore := func() {}
 	if needsRollback {
 		restore = c.snapshotForAlterRollback()
 	}
+	var rewrites []*Relation
+	savedRewrites := c.rowRewrites
+	c.rowRewrites = &rewrites
+	defer func() { c.rowRewrites = savedRewrites }()
 
 	// Execute pass by pass, each pass's subcommands in the order they were
 	// queued. Transforming an ADD CONSTRAINT queues it again in the pass
@@ -724,7 +741,94 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 			queues[atPassColAttrs] = append(queues[atPassColAttrs], notNulls...)
 		}
 	}
+	if columnOptionsRefused {
+		restore()
+		return errWrongObjectType(relName, "a foreign table")
+	}
+	// A table whose rows were rewritten must not have its row type stored
+	// in another table's column.
+	// pg: src/backend/commands/tablecmds.c — ATRewriteTables
+	for _, r := range rewrites {
+		if err := c.findCompositeTypeDependencies(r.RowTypeOID, r, ""); err != nil {
+			restore()
+			return err
+		}
+	}
 	return nil
+}
+
+// rewritesRows reports whether a subcommand may rewrite a table's rows,
+// after which ATRewriteTables checks the table's row type.
+func (c *Catalog) rewritesRows(subtype nodes.AlterTableType) bool {
+	switch subtype {
+	case nodes.AT_AddColumn, nodes.AT_AlterColumnType, nodes.AT_SetExpression:
+		return true
+	case nodes.AT_SetLogged, nodes.AT_SetUnLogged:
+		return c.release.rewriteChecksRowTypeUses
+	}
+	return false
+}
+
+// mayRefuseRowRewrite reports whether one of pending may rewrite the rows
+// of rel, of a table below it or of a typed table of it, whose row type
+// another relation's column holds, which refuses the statement after
+// earlier subcommands ran.
+func (c *Catalog) mayRefuseRowRewrite(rel *Relation, pending []pendingATCmd) bool {
+	if !slices.ContainsFunc(pending, func(p pendingATCmd) bool { return c.rewritesRows(nodes.AlterTableType(p.cmd.Subtype)) }) {
+		return false
+	}
+	targets := []*Relation{rel}
+	typed, _ := c.typedTableDependencies(rel, nodes.DROP_CASCADE)
+	for _, r := range append([]*Relation{rel}, typed...) {
+		if r != rel {
+			targets = append(targets, r)
+		}
+		for _, inh := range c.findAllInheritors(r) {
+			targets = append(targets, inh.rel)
+		}
+	}
+	u := c.buildTypeUses()
+	for _, t := range targets {
+		if c.findCompositeTypeDependenciesWith(u, t.RowTypeOID, t, "") != nil {
+			return true
+		}
+	}
+	return false
+}
+
+// noteRowRewrite records that the running ALTER TABLE rewrites the rows of
+// rel, when rel stores rows.
+func (c *Catalog) noteRowRewrite(rel *Relation) {
+	if c.rowRewrites != nil && relKindHasStorage(rel.RelKind) && !slices.Contains(*c.rowRewrites, rel) {
+		*c.rowRewrites = append(*c.rowRewrites, rel)
+	}
+}
+
+// addedColumnValues reports whether a column ATExecAddColumn just added
+// takes a value in each existing row that phase 3 computes: an identity,
+// a generated value, a default other than a bare NULL, or its domain's
+// default or constraints.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecAddColumn (tab->newvals)
+func (c *Catalog) addedColumnValues(col *Column) bool {
+	if col.Identity != 0 || col.Generated != 0 {
+		return true
+	}
+	if col.HasDefault && col.DefaultAnalyzed != nil {
+		if k, ok := col.DefaultAnalyzed.(*ConstExpr); !ok || !k.IsNull {
+			return true
+		}
+	}
+	for oid := col.TypeOID; ; {
+		dt := c.domainTypes[oid]
+		if dt == nil {
+			return false
+		}
+		if dt.Default != "" || dt.NotNull || len(dt.Constraints) > 0 {
+			return true
+		}
+		oid = dt.BaseTypeOID
+	}
 }
 
 // runAlterTableCmd runs one subcommand of an ALTER TABLE on rel, and passes
@@ -1685,6 +1789,9 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			_ = c.ensureNotNullConstraintWithInh(schema, rel, addedCol, conName, isLocal, inhCount)
 			c.setNotNullNoInherit(rel, addedCol.AttNum, colDef.NotNullNoInherit)
 		}
+		if c.addedColumnValues(addedCol) {
+			c.noteRowRewrite(rel)
+		}
 		return nil
 
 	case nodes.AT_ColumnDefault:
@@ -2242,6 +2349,9 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if rel.RelKind == 'p' {
 			return nil
 		}
+		if rel.Persistence != 'p' && c.release.rewriteChecksRowTypeUses {
+			c.noteRowRewrite(rel)
+		}
 		rel.Persistence = 'p'
 		for _, seq := range c.sequenceByOID {
 			if seq != nil && seq.OwnerRelOID == rel.OID {
@@ -2269,6 +2379,9 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 					}
 				}
 			}
+		}
+		if rel.Persistence != 'u' && c.release.rewriteChecksRowTypeUses {
+			c.noteRowRewrite(rel)
 		}
 		rel.Persistence = 'u'
 		for _, seq := range c.sequenceByOID {
@@ -4373,6 +4486,14 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 			colName, newName, oldName,
 		))
 	}
+	// A table's rewritten rows are checked once the statement has run;
+	// a relation or column without storage is checked now.
+	// pg: src/backend/commands/tablecmds.c — ATPrepAlterColumnType, ATRewriteTables
+	if relKindHasStorage(rel.RelKind) && col.Generated != 'v' {
+		c.noteRowRewrite(rel)
+	} else if err := c.findCompositeTypeDependencies(rel.RowTypeOID, rel, ""); err != nil {
+		return err
+	}
 
 	// USING rewrites the rows, not the default or generation expression,
 	// which must cast to the new type by assignment on its own.
@@ -4481,12 +4602,15 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 //
 // pg: src/backend/commands/tablecmds.c — ATExecAddIdentity
 func (c *Catalog) atAddIdentity(schema *Schema, rel *Relation, relName, colName string, cd *nodes.ColumnDef, identityOptions *nodes.List, recurse, recursing bool) error {
-	isPartitioned := rel.RelKind == 'p'
+	// From 17 a partitioned table's identity is its partitions' too: the
+	// change reaches them, and neither ONLY nor a partition takes it alone.
+	// pg: src/backend/commands/tablecmds.c — ATExecAddIdentity, ATExecSetIdentity, ATExecDropIdentity (17)
+	isPartitioned := rel.RelKind == 'p' && c.release.partitionedIdentity
 	if isPartitioned && !recurse {
 		return &Error{Code: CodeInvalidTableDefinition,
 			Message: "cannot add identity to a column of only the partitioned table"}
 	}
-	if rel.PartitionOf != 0 && !recursing {
+	if rel.PartitionOf != 0 && !recursing && c.release.partitionedIdentity {
 		return &Error{Code: CodeInvalidTableDefinition,
 			Message: "cannot add identity to a column of a partition"}
 	}
@@ -4575,12 +4699,15 @@ func (c *Catalog) atAddIdentity(schema *Schema, rel *Relation, relName, colName 
 //
 // pg: src/backend/commands/tablecmds.c — ATExecSetIdentity
 func (c *Catalog) atSetIdentity(rel *Relation, colName string, def nodes.Node, recurse, recursing bool) error {
-	isPartitioned := rel.RelKind == 'p'
+	// From 17 a partitioned table's identity is its partitions' too: the
+	// change reaches them, and neither ONLY nor a partition takes it alone.
+	// pg: src/backend/commands/tablecmds.c — ATExecAddIdentity, ATExecSetIdentity, ATExecDropIdentity (17)
+	isPartitioned := rel.RelKind == 'p' && c.release.partitionedIdentity
 	if isPartitioned && !recurse {
 		return &Error{Code: CodeInvalidTableDefinition,
 			Message: "cannot change identity column of only the partitioned table"}
 	}
-	if rel.PartitionOf != 0 && !recursing {
+	if rel.PartitionOf != 0 && !recursing && c.release.partitionedIdentity {
 		return &Error{Code: CodeInvalidTableDefinition,
 			Message: "cannot change identity column of a partition"}
 	}
@@ -4637,12 +4764,15 @@ func (c *Catalog) atSetIdentity(rel *Relation, colName string, def nodes.Node, r
 //
 // pg: src/backend/commands/tablecmds.c — ATExecDropIdentity
 func (c *Catalog) atDropIdentity(rel *Relation, colName string, ifExists, recurse, recursing bool) error {
-	isPartitioned := rel.RelKind == 'p'
+	// From 17 a partitioned table's identity is its partitions' too: the
+	// change reaches them, and neither ONLY nor a partition takes it alone.
+	// pg: src/backend/commands/tablecmds.c — ATExecAddIdentity, ATExecSetIdentity, ATExecDropIdentity (17)
+	isPartitioned := rel.RelKind == 'p' && c.release.partitionedIdentity
 	if isPartitioned && !recurse {
 		return &Error{Code: CodeInvalidTableDefinition,
 			Message: "cannot drop identity from a column of only the partitioned table"}
 	}
-	if rel.PartitionOf != 0 && !recursing {
+	if rel.PartitionOf != 0 && !recursing && c.release.partitionedIdentity {
 		return &Error{Code: CodeInvalidTableDefinition,
 			Message: "cannot drop identity from a column of a partition"}
 	}
@@ -6559,6 +6689,11 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 		rte := c.buildRelationRTE(rel)
 		col.GenerationExpr = c.DeparseExpr(analyzed, []*RangeTableEntry{rte}, false)
 		col.Default = col.GenerationExpr
+	}
+	// A stored column's values are computed again.
+	// pg: src/backend/commands/tablecmds.c — ATExecSetExpression
+	if col.Generated == 's' {
+		c.noteRowRewrite(rel)
 	}
 	return nil
 }

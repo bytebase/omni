@@ -3,6 +3,7 @@ package catalog
 import (
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -1047,7 +1048,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	for _, expr := range keyExprs {
 		analyzed, err := c.AnalyzeStandaloneExpr(expr, rel)
 		if err != nil {
-			partInfo.KeyExprs = nil
+			partInfo.KeyExprs, partInfo.keyExprTypes, partInfo.keyTypeRefs = nil, nil, nil
 			break
 		}
 		if err := checkPartitionKeyExpr(rel, analyzed); err != nil {
@@ -1055,6 +1056,11 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			return err
 		}
 		partInfo.KeyExprs = append(partInfo.KeyExprs, c.DeparseExpr(analyzed, []*RangeTableEntry{c.buildRelationRTE(rel)}, true))
+		partInfo.keyExprTypes = append(partInfo.keyExprTypes, analyzed.exprType())
+		if partInfo.keyTypeRefs == nil {
+			partInfo.keyTypeRefs = map[uint32]bool{}
+		}
+		exprTypeRefs(analyzed, partInfo.keyTypeRefs)
 	}
 
 	// Store partition bound (PARTITION OF ... FOR VALUES clause), which the
@@ -1658,13 +1664,11 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 
 		isArray := cd.TypeName.ArrayBounds != nil && len(cd.TypeName.ArrayBounds.Items) > 0
 
-		// Array dimension limit.
-		// pg: src/backend/commands/tablecmds.c — BuildDescForRelation (MAXDIM check)
-		if cd.TypeName.ArrayBounds != nil && len(cd.TypeName.ArrayBounds.Items) > 6 {
-			return ColumnDef{}, nil, &Error{
-				Code:    CodeProgramLimitExceeded,
-				Message: fmt.Sprintf("number of array dimensions (%d) exceeds the maximum allowed (%d)", len(cd.TypeName.ArrayBounds.Items), 6),
-			}
+		// A column's array bounds are only recorded, in an int16; the
+		// limit of six dimensions holds for array values, not types.
+		// pg: src/backend/commands/tablecmds.c — BuildDescForRelation
+		if cd.TypeName.ArrayBounds != nil && len(cd.TypeName.ArrayBounds.Items) > math.MaxInt16 {
+			return ColumnDef{}, nil, &Error{Code: CodeProgramLimitExceeded, Message: "too many array dimensions"}
 		}
 
 		result.Type = TypeName{
