@@ -136,9 +136,11 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 	}
 
 	// A view is temporary when TEMP is written, when it reads a temporary
-	// relation, or when it is created in the temporary schema itself.
+	// relation, or when it is created in the temporary schema itself, named
+	// or reached first on the search path.
+	// pg: src/backend/catalog/namespace.c — RangeVarAdjustRelationPersistence
 	isTempView := (rv != nil && rv.Relpersistence == 't') || queryReferencesTempRelation(c, analyzedQuery) ||
-		(schemaName != "" && isTempSchemaName(schemaName))
+		(schemaName != "" && isTempSchemaName(schemaName)) || c.isTempSchema(schema)
 	if isTempView {
 		if schemaName != "" && !isTempSchemaName(schemaName) {
 			return &Error{

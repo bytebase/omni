@@ -381,6 +381,10 @@ func (c *Catalog) alterOperatorNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 	if oldNS == newSchema.OID {
 		return nil
 	}
+	// pg: src/backend/commands/alter.c — AlterObjectNamespace_internal
+	if err := c.checkSetNamespace(c.schemas[oldNS], newSchema); err != nil {
+		return err
+	}
 	for _, other := range c.operByKey[operKey{name: op.Name, left: op.Left, right: op.Right}] {
 		otherNS := uint32(PGCatalogNamespace)
 		if other.OID >= FirstNormalObjectId {

@@ -5071,7 +5071,7 @@ func (c *Catalog) checkSetNamespace(oldSchema, newSchema *Schema) error {
 	if c.isTempSchema(oldSchema) || c.isTempSchema(newSchema) {
 		return &Error{Code: CodeFeatureNotSupported, Message: "cannot move objects into or out of temporary schemas"}
 	}
-	if oldSchema.OID == PGToastNamespace || newSchema.OID == PGToastNamespace {
+	if (oldSchema != nil && oldSchema.OID == PGToastNamespace) || newSchema.OID == PGToastNamespace {
 		return &Error{Code: CodeFeatureNotSupported, Message: "cannot move objects into or out of TOAST schema"}
 	}
 	return nil
@@ -5307,6 +5307,10 @@ func (c *Catalog) alterCollationNamespace(stmt *nodes.AlterObjectSchemaStmt, new
 	}
 	if oldSchema == nil || uc == nil || oldSchema.OID == newSchema.OID {
 		return nil
+	}
+	// pg: src/backend/commands/alter.c — AlterObjectNamespace_internal
+	if err := c.checkSetNamespace(oldSchema, newSchema); err != nil {
+		return err
 	}
 	if (newSchema.Collations != nil && newSchema.Collations[uc.Name] != nil) || (newSchema.OID == PGCatalogNamespace && isBuiltinCollationName(uc.Name)) {
 		return errDuplicateObject("collation", uc.Name)

@@ -140,7 +140,13 @@ func (c *Catalog) predeclareReplaceableFunctions(list *nodes.List, pending []int
 		if c.checkDatabaseQualifiers(fn) != nil {
 			continue
 		}
+		// A failed declaration leaves no temporary schema behind, as a
+		// refused statement does not in ProcessUtility.
+		hadTempSchema := c.schemaByName["pg_temp"] != nil
 		if err := c.CreateFunctionStmt(fn); err != nil {
+			if !hadTempSchema {
+				c.dropUnusedTempSchema()
+			}
 			remaining = append(remaining, i)
 		}
 		c.DrainWarnings()
