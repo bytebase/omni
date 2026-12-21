@@ -295,7 +295,7 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 	case *CaseExprQ:
 		if v.Arg != nil {
 			if m.mayFold(v.Arg) {
-				return false
+				return m.simpleCaseMutable(v)
 			}
 			break
 		}
@@ -969,6 +969,35 @@ func (m *mutability) callDefaultsEndless(call *FuncCallExpr) bool {
 		}
 	}
 	return false
+}
+
+// simpleCaseMutable is mutable1 of a simple CASE whose operand may fold to
+// a constant, which the planner compares with each WHEN value in turn: an
+// arm is dropped when the operand or its value folds to NULL, and ends the
+// CASE when its value is the operand's constant written the same way. An
+// arm whose comparison may fold either way is taken as dropped with what
+// follows, as a searched CASE's is.
+//
+// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator (T_CaseExpr)
+func (m *mutability) simpleCaseMutable(v *CaseExprQ) bool {
+	if m.foldsToNull(v.Arg) {
+		return m.mutable1(v.Default)
+	}
+	for _, w := range v.When {
+		if w == nil || m.foldsToNull(w.Condition) {
+			continue
+		}
+		if sameConst(v.Arg, w.Condition) {
+			return m.mutable1(w.Result)
+		}
+		if m.mayFold(w.Condition) {
+			return false
+		}
+		if m.mutable1(w.Condition) || m.mutable1(w.Result) {
+			return true
+		}
+	}
+	return m.mutable1(v.Default)
 }
 
 // caseFoldsToNull reports whether a searched CASE folds to NULL: its arms
