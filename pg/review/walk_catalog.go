@@ -375,7 +375,8 @@ func failsLookup(message string, node ast.Node, snap *pgSnapshot) bool {
 	case *ast.AlterFunctionStmt, *ast.DropStmt, *ast.RenameStmt:
 		found := false
 		ast.Inspect(node, func(n ast.Node) bool {
-			if owa, ok := n.(*ast.ObjectWithArgs); ok && name(owa.Objname) != "" {
+			// Inspect goes on to the sibling targets, so a match holds.
+			if owa, ok := n.(*ast.ObjectWithArgs); ok && !found && name(owa.Objname) != "" {
 				found = routineNotFound(message, strings.Join(nameParts(owa.Objname), "."))
 			}
 			return !found
