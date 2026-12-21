@@ -13,6 +13,10 @@ type TypeName struct {
 	Name    string
 	TypeMod int32 // -1 = no typmod
 	IsArray bool
+	// pctType holds the name of a %TYPE reference (rel.col%TYPE), which
+	// stands for the type of the column it names; ResolveType then reads
+	// the column, not Schema and Name.
+	pctType *nodes.List
 }
 
 // ColumnDef describes a column in a CREATE TABLE statement.

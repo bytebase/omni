@@ -199,6 +199,11 @@ func (c *Catalog) resolveTypeName(tn *nodes.TypeName) (uint32, int32, error) {
 		return 0, -1, fmt.Errorf("NULL type name")
 	}
 
+	if tn.PctType {
+		oid, err := c.lookupPctType(tn.Names)
+		return oid, -1, err
+	}
+
 	// Extract schema and type name from Names list.
 	// The parser represents types as qualified names: e.g., ["pg_catalog", "int4"].
 	schema, name := typeNameParts(tn)
@@ -496,6 +501,15 @@ func normalizeFKMatch(matchType byte) byte {
 func convertTypeNameToInternal(tn *nodes.TypeName) TypeName {
 	if tn == nil {
 		return TypeName{TypeMod: -1}
+	}
+	if tn.PctType {
+		// Name is the reference as TypeNameToString writes it, for a
+		// message that shows the type name.
+		var items []nodes.Node
+		if tn.Names != nil {
+			items = tn.Names.Items
+		}
+		return TypeName{Name: nameItemsString(items) + "%TYPE", TypeMod: -1, pctType: tn.Names}
 	}
 	schema, name := typeNameParts(tn)
 	if schema == "pg_catalog" {

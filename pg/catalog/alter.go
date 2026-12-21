@@ -5079,7 +5079,15 @@ func (c *Catalog) ExecAlterObjectSchemaStmt(stmt *nodes.AlterObjectSchemaStmt) e
 	case nodes.OBJECT_TABLE, nodes.OBJECT_VIEW, nodes.OBJECT_MATVIEW, nodes.OBJECT_SEQUENCE, nodes.OBJECT_FOREIGN_TABLE:
 		return c.alterRelationNamespace(stmt, newSchema)
 	case nodes.OBJECT_FUNCTION, nodes.OBJECT_PROCEDURE, nodes.OBJECT_ROUTINE, nodes.OBJECT_AGGREGATE:
-		return c.alterFunctionNamespace(stmt, newSchema)
+		// checkSchemaMoveObject resolved the routine and gave the notices
+		// of a %TYPE argument, which PostgreSQL gives once: those of the
+		// move's own lookup are dropped.
+		notices := len(c.warnings)
+		err := c.alterFunctionNamespace(stmt, newSchema)
+		if len(c.warnings) > notices {
+			c.warnings = c.warnings[:notices]
+		}
+		return err
 	case nodes.OBJECT_TYPE, nodes.OBJECT_DOMAIN:
 		return c.alterTypeNamespace(stmt, newSchema)
 	case nodes.OBJECT_OPERATOR:
