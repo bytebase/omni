@@ -150,6 +150,42 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c — DefineRelation
 	matviewCreatedRestricted bool
 
+	// postfixOperators (12-13): an operator may take a left argument alone,
+	// a postfix operator (oprkind 'r'), and DefineOperator refuses one with
+	// no argument as "at least one of leftarg or rightarg must be
+	// specified". From 14 an operator needs its right argument, and
+	// LookupOperName refuses a lookup without one with 42601 rather than
+	// finding nothing (42883).
+	//
+	// pg: src/backend/commands/operatorcmds.c — DefineOperator
+	// pg: src/backend/parser/parse_oper.c — LookupOperName
+	postfixOperators bool
+
+	// operatorLinkChecks (14): OperatorCreate keeps the commutator and
+	// negator links of the shell it fills, refuses a link that would break
+	// one another operator holds or join operators of different result
+	// types, and refuses a shell as its own negator. Before, it checks the
+	// attributes against the arguments before it looks anything up, fills a
+	// shell's links in afresh, and links the other operators back only where
+	// they hold no link, with no error.
+	//
+	// pg: src/backend/catalog/pg_operator.c — OperatorCreate, UpdateOperatorLinks
+	operatorLinkChecks bool
+
+	// alterOperatorLinks (17): ALTER OPERATOR ... SET sets the commutator,
+	// the negator, MERGES and HASHES where they are not set yet. Before,
+	// only the estimators may change, and the others are refused (42601).
+	//
+	// pg: src/backend/commands/operatorcmds.c — AlterOperator
+	alterOperatorLinks bool
+
+	// lookupFuncNameSkipsProcedures (14): LookupFuncName, which finds the
+	// function of an operator and of an estimator, finds functions alone.
+	// Before, it finds a procedure too.
+	//
+	// pg: src/backend/parser/parse_func.c — LookupFuncName
+	lookupFuncNameSkipsProcedures bool
+
 	// publishPartitionedTables (13): a publication takes a partitioned
 	// table, whose partitions it publishes without adding them, and the
 	// option publish_via_partition_root. Before, it refuses a partitioned
@@ -229,6 +265,10 @@ func newRelease(v Version) release {
 		unloggedSequences:                v >= PG15,
 		partitionBoundCollationChecked:   v < PG14,
 		partitionCmdTransformedFirst:     v < PG13,
+		postfixOperators:                 v < PG14,
+		operatorLinkChecks:               v >= PG14,
+		alterOperatorLinks:               v >= PG17,
+		lookupFuncNameSkipsProcedures:    v >= PG14,
 		systemRelations:                  systemRelations17,
 	}
 	if v < PG15 {
