@@ -182,14 +182,6 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		colByName[rc.Name] = i
 
 		typ := c.typeByOID[rc.TypeOID]
-		// pg: src/backend/catalog/heap.c — CheckAttributeType
-		// View columns cannot have pseudo-types such as record (e.g. SELECT ROW()).
-		if typ != nil && typ.Type == 'p' {
-			return &Error{
-				Code:    CodeInvalidTableDefinition,
-				Message: fmt.Sprintf("column %q has pseudo-type %s", rc.Name, typ.TypeName),
-			}
-		}
 		coll := rc.Collation
 		if coll == 0 {
 			coll = c.typeCollation(rc.TypeOID)
@@ -211,6 +203,16 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		columns[i] = col
 	}
 
+	// A new view's columns are checked before heap_create_with_catalog
+	// finds the name taken; such as a record, which SELECT ROW() yields, no
+	// view column can have.
+	// pg: src/backend/catalog/heap.c:1479 (REL_18_7) — heap_create_with_catalog
+	if !replacing {
+		if err := c.checkAttributeNamesTypes(columns, 'v', nil); err != nil {
+			return err
+		}
+	}
+
 	// Check for existing relation with the same name.
 	if existing, exists := schema.Relations[viewName]; exists {
 		if !stmt.Replace {
@@ -223,6 +225,15 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		// checkViewColumns: validate column compatibility before mutating view options.
 		if err := c.checkViewColumns(cols, existing); err != nil {
 			return err
+		}
+		// The columns it adds are added as ALTER TABLE adds a column, which
+		// may not make the view's row type a member of itself.
+		// pg: src/backend/commands/view.c:166 (REL_18_7) — DefineVirtualRelation
+		// pg: src/backend/commands/tablecmds.c:7963 (REL_18_7) — ATExecAddColumn
+		for _, col := range columns[len(existing.Columns):] {
+			if err := c.checkAttributeType(col.Name, col.TypeOID, false, []uint32{existing.RowTypeOID}, false); err != nil {
+				return err
+			}
 		}
 		if err := c.validateRelOptions(stmt.Options, 'v', ""); err != nil {
 			return err

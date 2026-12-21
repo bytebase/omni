@@ -201,6 +201,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	var indOption []int16
 	var exprTexts []string // deparsed expressions for expression columns
 	var analyzedExprs []AnalyzedExpr
+	var exprColumns []int // the index column of each of analyzedExprs
 	var opClasses []string
 	var opClassOptions []string
 	var collations [][]string
@@ -261,6 +262,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 						rte := c.buildRelationRTE(rel)
 						exprTexts = append(exprTexts, c.DeparseExpr(analyzed, []*RangeTableEntry{rte}, true))
 						analyzedExprs = append(analyzedExprs, analyzed)
+						exprColumns = append(exprColumns, len(attnums)-1)
 						if analyzed != nil {
 							opClassTypeOID = analyzed.exprType()
 						}
@@ -492,6 +494,17 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 			return nil
 		}
 		return errDuplicateObject("index", name)
+	}
+	// An expression's type must be one a table column could have: an
+	// operator class takes a record, which an index may not store.
+	// pg: src/backend/catalog/index.c:410 (REL_18_7) — ConstructTupleDescriptor
+	for j, expr := range analyzedExprs {
+		if expr == nil {
+			continue
+		}
+		if err := c.checkAttributeType(chosenColNames[exprColumns[j]], expr.exprType(), false, nil, false); err != nil {
+			return err
+		}
 	}
 	// pg: src/backend/catalog/index.c — index_create (recordDependencyOnSingleRelExpr)
 	for _, e := range append(slices.Clone(analyzedExprs), analyzedWhere) {

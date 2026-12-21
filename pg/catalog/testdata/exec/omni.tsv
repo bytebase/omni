@@ -1388,7 +1388,7 @@ at.add_attribute/type:domain	12-18	ok	ok
 at.add_attribute/type:missing	12-18	42704	42704
 at.add_attribute/type:multirange	12-13	42704	ok
 at.add_attribute/type:multirange	14-18	ok	ok
-at.add_attribute/type:pseudo	12-18	42P16	ok
+at.add_attribute/type:pseudo	12-18	42P16	42P16
 at.add_attribute/type:shell	12-18	42704	ok
 at.add_column	12-18	ok	ok
 at.add_column.array_dimensions	12-18	ok	54000
@@ -1489,7 +1489,7 @@ at.add_column.foreign/type:domain	12-18	ok	ok
 at.add_column.foreign/type:missing	12-18	42704	42704
 at.add_column.foreign/type:multirange	12-13	42704	ok
 at.add_column.foreign/type:multirange	14-18	ok	ok
-at.add_column.foreign/type:pseudo	12-18	42P16	ok
+at.add_column.foreign/type:pseudo	12-18	42P16	42P16
 at.add_column.foreign/type:shell	12-18	42704	ok
 at.add_column.foreign_check	12-18	ok	ok
 at.add_column.foreign_check_enforced	18	ok	ok
@@ -1760,7 +1760,7 @@ at.add_column/type:domain	12-18	ok	ok
 at.add_column/type:missing	12-18	42704	42704
 at.add_column/type:multirange	12-13	42704	ok
 at.add_column/type:multirange	14-18	ok	ok
-at.add_column/type:pseudo	12-18	42P16	ok
+at.add_column/type:pseudo	12-18	42P16	42P16
 at.add_column/type:shell	12-18	42704	ok
 at.add_constraint	12-18	ok	ok
 at.add_constraint.check_conflicts_inherited	12-18	42P17	42710
@@ -2439,7 +2439,7 @@ at.alter_attribute/type:domain	12-18	ok	ok
 at.alter_attribute/type:missing	12-18	42704	42704
 at.alter_attribute/type:multirange	12-13	42704	42804
 at.alter_attribute/type:multirange	14-18	42804	42804
-at.alter_attribute/type:pseudo	12-18	42P16	42804
+at.alter_attribute/type:pseudo	12-18	42P16	42P16
 at.alter_attribute/type:shell	12-18	42704	42804
 at.alter_column_options	12-18	ok	ok
 at.alter_column_options.add_twice	12-18	42710	42710
@@ -2586,7 +2586,7 @@ at.alter_column_type.foreign/type:domain	12-18	ok	ok
 at.alter_column_type.foreign/type:missing	12-18	42704	42704
 at.alter_column_type.foreign/type:multirange	12-13	42704	42804
 at.alter_column_type.foreign/type:multirange	14-18	ok	42804
-at.alter_column_type.foreign/type:pseudo	12-18	42P16	42804
+at.alter_column_type.foreign/type:pseudo	12-18	42P16	42P16
 at.alter_column_type.foreign/type:shell	12-18	42704	42804
 at.alter_column_type.foreign_collate	12-18	ok	ok
 at.alter_column_type.foreign_key_collation	12-17	ok	ok
@@ -2753,7 +2753,7 @@ at.alter_column_type/type:domain	12-18	ok	ok
 at.alter_column_type/type:missing	12-18	42704	42704
 at.alter_column_type/type:multirange	12-13	42704	42804
 at.alter_column_type/type:multirange	14-18	42804	42804
-at.alter_column_type/type:pseudo	12-18	42P16	42804
+at.alter_column_type/type:pseudo	12-18	42P16	42P16
 at.alter_column_type/type:shell	12-18	42704	42804
 at.alter_constraint	12-18	ok	ok
 at.alter_constraint.deferrable_not_null	18	42809	42809
@@ -7979,7 +7979,7 @@ cmv.create_matview.options/long:mv_ctas_new=truncated_equal	12-18	42P07	42P07
 cmv.create_matview.options/opts:out_of_range	12-18	22023	22023
 cmv.create_matview.options/opts:unknown	12-18	22023	22023
 cmv.create_matview.options_unknown	12-18	22023	22023
-cmv.create_matview.pseudo_type	12-18	42P16	ok
+cmv.create_matview.pseudo_type	12-18	42P16	42P16
 cmv.create_matview.recursive_view	12-18	42P17	ok
 cmv.create_matview.regrole_constant	12-18	0A000	0A000
 cmv.create_matview.restricted_view	12-18	55000	ok
@@ -8505,7 +8505,7 @@ cst.create.expression	14-18	ok	ok
 cst.create.expression/expr:aggregate	14-18	42803	42803
 cst.create.expression/expr:column	14-18	ok	ok
 cst.create.expression/expr:grouping	14-18	42803	ok
-cst.create.expression/expr:parameter	14-18	42P02	ok
+cst.create.expression/expr:parameter	14-18	42P02	42P02
 cst.create.expression/expr:set_returning	14-18	0A000	0A000
 cst.create.expression/expr:subquery	14-18	0A000	0A000
 cst.create.expression/expr:system_column	14-18	0A000	0A000
@@ -8533,13 +8533,13 @@ cst.create.no_btree	12-18	0A000	ok
 cst.create.no_btree_expression	14-18	0A000	ok
 cst.create.no_btree_parens	14-18	0A000	ok
 cst.create.no_btree_single_expression	14-18	ok	ok
-cst.create.no_collation_expression	14-18	42P16	ok
+cst.create.no_collation_expression	14-18	42P16	42P16
 cst.create.no_schema	12-18	3F000	ok
 cst.create.one_column	12-18	42P17	42P17
 cst.create.other_table_expression	14-18	42P01	42P01
 cst.create.partitioned	12-18	ok	ok
 cst.create.pg_temp	12-18	ok	ok
-cst.create.pseudo_type_expression	14-18	42P16	ok
+cst.create.pseudo_type_expression	14-18	42P16	42P16
 cst.create.qualified_column	12-13	0A000	syntax
 cst.create.regrole_expression	14-18	0A000	0A000
 cst.create.subquery_from	12-18	0A000	0A000
@@ -9097,7 +9097,7 @@ ct.create.primary_key_twice	12-18	42P16	42P16
 ct.create.primary_key_twice_table	12-18	42P16	42P16
 ct.create.primary_key_using_index	12-18	0A000	55000
 ct.create.primary_key_without_overlaps	18	ok	ok
-ct.create.pseudo_type_record	12-18	42P16	ok
+ct.create.pseudo_type_record	12-18	42P16	42P16
 ct.create.search_path	12-18	ok	ok
 ct.create.serial	12-18	ok	ok
 ct.create.serial_default	12-18	42601	42601
@@ -9109,7 +9109,7 @@ ct.create.serial_sequence_taken	12-18	ok	ok
 ct.create.serial_temp	12-18	ok	ok
 ct.create.serial_typmod	12-18	42601	42601
 ct.create.serial_unlogged	12-18	ok	ok
-ct.create.system_column_name	12-18	42701	ok
+ct.create.system_column_name	12-18	42701	42701
 ct.create.table_deferrable_check	12-18	0A000	syntax
 ct.create.table_no_inherit_unique	12-18	0A000	syntax
 ct.create.table_not_enforced_unique	18	0A000	syntax
@@ -9208,7 +9208,7 @@ ct.create/type:domain	12-18	ok	ok
 ct.create/type:missing	12-18	42704	42704
 ct.create/type:multirange	12-13	42704	ok
 ct.create/type:multirange	14-18	ok	ok
-ct.create/type:pseudo	12-18	42P16	ok
+ct.create/type:pseudo	12-18	42P16	42P16
 ct.create/type:shell	12-18	42704	ok
 ct.create_foreign_table	12-18	ok	ok
 ct.create_foreign_table.catalog_schema	12-18	42501	ok
@@ -9275,7 +9275,7 @@ ct.create_foreign_table/type:domain	12-18	ok	ok
 ct.create_foreign_table/type:missing	12-18	42704	42704
 ct.create_foreign_table/type:multirange	12-13	42704	ok
 ct.create_foreign_table/type:multirange	14-18	ok	ok
-ct.create_foreign_table/type:pseudo	12-18	42P16	ok
+ct.create_foreign_table/type:pseudo	12-18	42P16	42P16
 ct.create_foreign_table/type:shell	12-18	42704	ok
 ctas.create_table_as	12-18	ok	ok
 ctas.create_table_as.access_method_index	12-18	55000	55000
@@ -9292,7 +9292,7 @@ ctas.create_table_as.duplicate_column_name	12-18	42701	42701
 ctas.create_table_as.exists	12-18	42P07	42P07
 ctas.create_table_as.exists_if_not_exists	12-18	ok	ok
 ctas.create_table_as.exists_view	12-18	42P07	42P07
-ctas.create_table_as.fewer_columns	12-18	ok	42601
+ctas.create_table_as.fewer_columns	12-18	ok	ok
 ctas.create_table_as.matview_source	12-18	ok	ok
 ctas.create_table_as.missing_schema	12-18	3F000	3F000
 ctas.create_table_as.no_collation	12-18	42P22	ok
@@ -9321,15 +9321,15 @@ ctas.create_table_as.options_oids_false	12-18	ok	22023
 ctas.create_table_as.options_real	12-18	22023	22023
 ctas.create_table_as.options_real_range	12-18	22023	22023
 ctas.create_table_as.options_twice	12-18	22023	22023
-ctas.create_table_as.pseudo_type	12-18	42P16	ok
-ctas.create_table_as.pseudo_type_no_data	12-18	42P16	ok
+ctas.create_table_as.pseudo_type	12-18	42P16	42P16
+ctas.create_table_as.pseudo_type_no_data	12-18	42P16	42P16
 ctas.create_table_as.recursive_search	14-18	ok	ok
 ctas.create_table_as.recursive_view	12-18	42P17	ok
 ctas.create_table_as.restricted_view	12-18	55000	ok
 ctas.create_table_as.rows	12-18	ok	ok
 ctas.create_table_as.search_subquery	14-18	0A000	ok
-ctas.create_table_as.system_column_list	12-18	42701	42601
-ctas.create_table_as.system_column_name	12-18	42701	ok
+ctas.create_table_as.system_column_list	12-18	42701	42701
+ctas.create_table_as.system_column_name	12-18	42701	42701
 ctas.create_table_as.system_schema	12-18	42501	ok
 ctas.create_table_as.tablespace	12-18	ok	ok
 ctas.create_table_as.tablespace_global	12-18	22023	22023
@@ -9818,7 +9818,7 @@ ctype.create.no_schema	12-18	3F000	3F000
 ctype.create.pg_catalog	12-18	42501	ok
 ctype.create.pg_global	12-18	22023	ok
 ctype.create.pg_temp	12-18	ok	ok
-ctype.create.pseudo_type	12-18	42P16	ok
+ctype.create.pseudo_type	12-18	42P16	42P16
 ctype.create.rowtype_attribute	12-18	ok	ok
 ctype.create.setof	12-18	42P16	42P16
 ctype.create.shell_type	12-18	42704	ok
@@ -9841,7 +9841,7 @@ ctype.create/type:domain	12-18	ok	ok
 ctype.create/type:missing	12-18	42704	42704
 ctype.create/type:multirange	12-13	42704	ok
 ctype.create/type:multirange	14-18	ok	ok
-ctype.create/type:pseudo	12-18	42P16	ok
+ctype.create/type:pseudo	12-18	42P16	42P16
 ctype.create/type:shell	12-18	42704	ok
 cum.create	12-18	ok	ok
 cum.create.current_role	14-18	ok	ok
@@ -9867,7 +9867,7 @@ cv.create.alias_too_many	12-18	42P10	42P10
 cv.create.array_type_names_taken	12-15	42710	42710
 cv.create.array_type_names_taken	16-18	ok	ok
 cv.create.cast_missing_type	12-18	42704	42704
-cv.create.cast_shell_type	12-18	42704	42P16
+cv.create.cast_shell_type	12-18	42704	42704
 cv.create.cast_shell_typmod	12-18	42601	42601
 cv.create.cast_typmod_expression	12-18	42601	syntax
 cv.create.cast_typmod_not_allowed	12-18	42601	42601
@@ -10028,7 +10028,7 @@ cv.or_replace.add_column	12-18	ok	ok
 cv.or_replace.add_column_dependent	12-18	ok	ok
 cv.or_replace.add_column_names	12-18	ok	ok
 cv.or_replace.add_existing_name	12-18	42701	42701
-cv.or_replace.add_self_member	12-18	42P16	ok
+cv.or_replace.add_self_member	12-18	42P16	42P16
 cv.or_replace.add_system_column_name	12-18	ok	ok
 cv.or_replace.add_too_many_columns	12-18	54011	ok
 cv.or_replace.check_option	12-18	ok	ok
@@ -10977,7 +10977,7 @@ ex.set_expression_compat_no_common_type	17-18	42804	42804
 ex.srf_default	12-18	0A000	0A000
 ex.subquery_default	12-18	0A000	0A000
 ex.type_missing	12-18	42704	42704
-ex.type_shell	12-18	42704	42804
+ex.type_shell	12-18	42704	42704
 ex.view_aggregate_direct_lower_variable	12-18	42803	42803
 ex.view_aggregate_direct_nested	12-18	42803	42803
 ex.view_aggregate_direct_nested_cte	12	ok	ok
@@ -11354,7 +11354,7 @@ ix.create_index.partitioned_whole_row	12-16	XX000	0A000
 ix.create_index.partitioned_whole_row	17-18	0A000	0A000
 ix.create_index.partitioned_whole_row_predicate	12-16	XX000	0A000
 ix.create_index.partitioned_whole_row_predicate	17-18	0A000	0A000
-ix.create_index.pseudo_type_expression	12-18	42P16	ok
+ix.create_index.pseudo_type_expression	12-18	42P16	42P16
 ix.create_index.qualified_opclass	12-18	ok	ok
 ix.create_index.rtree	12-18	ok	42704
 ix.create_index.shared_object_constant	12-18	0A000	0A000

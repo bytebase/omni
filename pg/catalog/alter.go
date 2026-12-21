@@ -3093,14 +3093,10 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 	if err != nil {
 		return err
 	}
-	if err := c.checkCompositeSelfReference(rel.RowTypeOID, typeOID, rel.Name); err != nil {
+	// The column may not make the relation's row type a member of itself.
+	// pg: src/backend/commands/tablecmds.c:7963 (REL_18_7) — ATExecAddColumn
+	if err := c.checkAttributeType(colDef.Name, typeOID, false, []uint32{rel.RowTypeOID}, colDef.Generated == 'v' && !c.installingSnapshot); err != nil {
 		return err
-	}
-	// pg: src/backend/commands/tablecmds.c:7965 (REL_18_7) — ATExecAddColumn
-	if colDef.Generated == 'v' && !c.installingSnapshot {
-		if err := c.checkVirtualColumnType(colDef.Name, typeOID); err != nil {
-			return err
-		}
 	}
 	if c.release.notNullConstraints && (colDef.NotNull || colDef.Identity == 'a' || colDef.Identity == 'd') && colDef.NotNullConName != "" {
 		if err := c.checkExplicitConstraintNameFree(rel.OID, colDef.NotNullConName); err != nil {
@@ -4109,42 +4105,6 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 		}
 	}
 
-	// Block if a view, a generated column or a trigger reads this column.
-	// Indexes and constraints on it are rebuilt.
-	// pg: src/backend/commands/tablecmds.c — RememberAllDependentForRebuilding
-	for _, d := range c.relationDependents(rel.OID, col.AttNum) {
-		switch d.ObjType {
-		case 'r':
-			if d.ObjOID == rel.OID {
-				return &Error{
-					Code:    CodeFeatureNotSupported,
-					Message: "cannot alter type of a column used by a generated column",
-				}
-			}
-			if dep := c.relationByOID[d.ObjOID]; dep != nil && (dep.RelKind == 'v' || dep.RelKind == 'm') {
-				return &Error{
-					Code:    CodeFeatureNotSupported,
-					Message: "cannot alter type of a column used by a view or rule",
-				}
-			}
-		case 'R':
-			return &Error{
-				Code:    CodeFeatureNotSupported,
-				Message: "cannot alter type of a column used by a view or rule",
-			}
-		case 'g':
-			return &Error{
-				Code:    CodeFeatureNotSupported,
-				Message: "cannot alter type of a column used in a trigger definition",
-			}
-		case 'f':
-			return &Error{
-				Code:    CodeFeatureNotSupported,
-				Message: "cannot alter type of a column used by a function or procedure",
-			}
-		}
-	}
-
 	newOID, newMod, err := c.ResolveType(newType)
 	if err != nil {
 		return err
@@ -4165,14 +4125,10 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 		collSchema = c.resolvedCollationSchema(cd.CollClause.Collname, collName, userCollOID)
 	}
 
-	if err := c.checkCompositeSelfReference(rel.RowTypeOID, newOID, rel.Name); err != nil {
-		return err
-	}
+	// The new type may not make the relation's row type a member of itself.
 	// pg: src/backend/commands/tablecmds.c:15115 (REL_18_7) — ATPrepAlterColumnType
-	if col.Generated == 'v' {
-		if err := c.checkVirtualColumnType(col.Name, newOID); err != nil {
-			return err
-		}
+	if err := c.checkAttributeType(colName, newOID, false, []uint32{rel.RowTypeOID}, col.Generated == 'v'); err != nil {
+		return err
 	}
 
 	if using != nil {
@@ -4217,6 +4173,44 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 				"%s for column %q cannot be cast automatically to type %s",
 				what, colName, c.typeName(newOID),
 			))
+		}
+	}
+
+	// Block if a view, a generated column or a trigger reads this column.
+	// Indexes and constraints on it are rebuilt. ATExecAlterColumnType finds
+	// them once ATPrepAlterColumnType has checked the new type and how the
+	// column casts to it, and the default.
+	// pg: src/backend/commands/tablecmds.c:15494 (REL_18_7) — ATExecAlterColumnType
+	for _, d := range c.relationDependents(rel.OID, col.AttNum) {
+		switch d.ObjType {
+		case 'r':
+			if d.ObjOID == rel.OID {
+				return &Error{
+					Code:    CodeFeatureNotSupported,
+					Message: "cannot alter type of a column used by a generated column",
+				}
+			}
+			if dep := c.relationByOID[d.ObjOID]; dep != nil && (dep.RelKind == 'v' || dep.RelKind == 'm') {
+				return &Error{
+					Code:    CodeFeatureNotSupported,
+					Message: "cannot alter type of a column used by a view or rule",
+				}
+			}
+		case 'R':
+			return &Error{
+				Code:    CodeFeatureNotSupported,
+				Message: "cannot alter type of a column used by a view or rule",
+			}
+		case 'g':
+			return &Error{
+				Code:    CodeFeatureNotSupported,
+				Message: "cannot alter type of a column used in a trigger definition",
+			}
+		case 'f':
+			return &Error{
+				Code:    CodeFeatureNotSupported,
+				Message: "cannot alter type of a column used by a function or procedure",
+			}
 		}
 	}
 
