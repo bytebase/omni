@@ -512,6 +512,13 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		AnalyzedWhere:     analyzedWhere,
 	}
 
+	// The copies on rel's partitions are checked before the index is made:
+	// PostgreSQL makes them in the same statement, which a refusal undoes.
+	if rel.RelKind == 'p' && alterTableRecurse(rv) {
+		if err := c.checkIndexPartitions(rel, idx); err != nil {
+			return err
+		}
+	}
 	c.registerIndex(schema, idx)
 	// pg: index_create() — whole-relation dep + per-column deps
 	c.recordDependency('i', idx.OID, 0, 'r', rel.OID, 0, DepAuto)

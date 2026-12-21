@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
 )
@@ -285,17 +286,13 @@ func (c *Catalog) attachPartitionIndex(cidx, pidx *Index) {
 // pg: src/backend/commands/indexcmds.c:1380 (REL_18_7) — DefineIndex
 // pg: src/backend/commands/tablecmds.c:21323 (REL_18_7) — AttachPartitionEnsureIndexes
 func (c *Catalog) ensurePartitionIndex(parent *Relation, pidx *Index, child *Relation, sameConstraintType bool) error {
-	pcon := c.constraints[pidx.ConstraintOID]
-	for _, cidx := range slices.Clone(c.indexesByRel[child.OID]) {
-		if cidx.ParentIndexOID != 0 || !c.partitionIndexesMatch(child, cidx, parent, pidx) {
-			continue
-		}
-		if pcon != nil {
-			ccon := c.constraints[cidx.ConstraintOID]
-			if ccon == nil || sameConstraintType && ccon.Type != pcon.Type {
-				continue
-			}
-		}
+	if child.RelKind == 'f' {
+		return refuseForeignPartitionIndex(parent, pidx, child, sameConstraintType)
+	}
+	if err := refuseWholeRowIndex(pidx); err != nil {
+		return err
+	}
+	if cidx := c.matchingPartitionIndex(parent, pidx, child, sameConstraintType); cidx != nil {
 		c.attachPartitionIndex(cidx, pidx)
 		if pidx.IsPrimary {
 			c.forcePartitionTreeKeyNotNull(parent, child, indexKeyAttnums(cidx, cidx.Columns))
@@ -310,6 +307,151 @@ func (c *Catalog) ensurePartitionIndex(parent *Relation, pidx *Index, child *Rel
 		if grandchild := c.relationByOID[oid]; grandchild != nil {
 			if err := c.ensurePartitionIndex(child, partIdx, grandchild, false); err != nil {
 				return err
+			}
+		}
+	}
+	return nil
+}
+
+// refuseForeignPartitionIndex refuses parent's index pidx for the foreign
+// table child, which takes no index: a unique one is refused, by ATTACH
+// PARTITION (attach) or by an index made on parent, and another is left
+// out.
+//
+// pg: src/backend/commands/tablecmds.c — AttachPartitionEnsureIndexes
+// pg: src/backend/commands/indexcmds.c — DefineIndex
+func refuseForeignPartitionIndex(parent *Relation, pidx *Index, child *Relation, attach bool) error {
+	switch {
+	case !pidx.IsUnique && !pidx.IsPrimary:
+		return nil
+	case attach:
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(
+			"cannot attach foreign table %q as partition of partitioned table %q\nDetail: Partitioned table %q contains unique indexes.", child.Name, parent.Name, parent.Name)}
+	default:
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(
+			"cannot create unique index on partitioned table %q\nDetail: Table %q contains partitions that are foreign tables.", parent.Name, parent.Name)}
+	}
+}
+
+// refuseForeignPartitionOf refuses a foreign table rel created as a
+// partition of parent, which takes no index, when parent has a unique index.
+//
+// pg: src/backend/commands/tablecmds.c:1301 (REL_18_7) — DefineRelation
+func (c *Catalog) refuseForeignPartitionOf(parent, rel *Relation) error {
+	if rel.RelKind != 'f' {
+		return nil
+	}
+	for _, pidx := range c.indexesByRel[parent.OID] {
+		if pidx.IsUnique || pidx.IsPrimary {
+			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(
+				"cannot create foreign partition of partitioned table %q\nDetail: Table %q contains indexes that are unique.", parent.Name, parent.Name)}
+		}
+	}
+	return nil
+}
+
+// matchingPartitionIndex returns child's index that parent's index pidx
+// takes as its partition: one attached to no index that matches pidx, and
+// backs a constraint when pidx does, for ATTACH PARTITION (sameConstraintType)
+// one of the same type. It returns nil when child has none.
+//
+// pg: src/backend/commands/tablecmds.c — AttachPartitionEnsureIndexes
+// pg: src/backend/commands/indexcmds.c — DefineIndex
+func (c *Catalog) matchingPartitionIndex(parent *Relation, pidx *Index, child *Relation, sameConstraintType bool) *Index {
+	pcon := c.constraints[pidx.ConstraintOID]
+	for _, cidx := range c.indexesByRel[child.OID] {
+		if cidx.ParentIndexOID != 0 || !c.partitionIndexesMatch(child, cidx, parent, pidx) {
+			continue
+		}
+		if pcon != nil {
+			ccon := c.constraints[cidx.ConstraintOID]
+			if ccon == nil || sameConstraintType && ccon.Type != pcon.Type {
+				continue
+			}
+		}
+		return cidx
+	}
+	return nil
+}
+
+// checkAttachClones refuses, before ATTACH PARTITION changes anything, what
+// copying parent's indexes, row triggers and foreign keys onto part would
+// refuse, in the order PostgreSQL copies them: a whole-row index, a unique
+// index on a foreign table or one a partitioned part would pass down to its
+// foreign partitions; a constraint trigger on a foreign table, or a row
+// trigger whose name part or one of its partitions has; a foreign key that
+// references part, or one on a foreign table.
+//
+// pg: src/backend/commands/tablecmds.c:21204 (REL_18_7) — ATExecAttachPartition (AttachPartitionEnsureIndexes, CloneRowTriggersToPartition, CloneForeignKeyConstraints)
+func (c *Catalog) checkAttachClones(parent, part *Relation) error {
+	for _, pidx := range c.indexesByRel[parent.OID] {
+		if part.RelKind == 'f' {
+			if err := refuseForeignPartitionIndex(parent, pidx, part, true); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := refuseWholeRowIndex(pidx); err != nil {
+			return err
+		}
+		if part.RelKind != 'p' || !pidx.IsUnique && !pidx.IsPrimary || c.matchingPartitionIndex(parent, pidx, part, true) != nil {
+			continue
+		}
+		if owner := c.foreignPartitionOwner(part); owner != nil {
+			return refuseForeignPartitionIndex(owner, pidx, nil, false)
+		}
+	}
+	for _, trig := range c.triggersByRel[parent.OID] {
+		if trig.ForEachRow && trig.IsConstraint {
+			if err := c.refuseForeignConstraintTrigger(part); err != nil {
+				return err
+			}
+			break
+		}
+	}
+	for _, trig := range c.triggersByRel[parent.OID] {
+		if !trig.ForEachRow || trig.IsConstraint {
+			continue
+		}
+		for _, existing := range c.triggersByRel[part.OID] {
+			if existing.Name == trig.Name {
+				return errDuplicateObject("trigger", trig.Name)
+			}
+		}
+		if part.RelKind == 'p' {
+			if err := c.checkPartitionTriggerName(part, trig.Name, false); err != nil {
+				return err
+			}
+		}
+	}
+	if err := c.checkAttachReferencedPartition(parent, part); err != nil {
+		return err
+	}
+	hasFK := func(rel *Relation) bool {
+		return slices.ContainsFunc(c.consByRel[rel.OID], func(con *Constraint) bool { return con.Type == ConstraintFK })
+	}
+	if hasFK(parent) {
+		// A partitioned part with a foreign key of its own may take the
+		// parent's as that one, which passes nothing down.
+		if part.RelKind == 'f' || part.RelKind == 'p' && !hasFK(part) && c.foreignPartitionOwner(part) != nil {
+			return &Error{Code: CodeWrongObjectType, Message: "foreign key constraints are not supported on foreign tables"}
+		}
+	}
+	return nil
+}
+
+// foreignPartitionOwner returns the partitioned table in rel's partition
+// tree, rel among them, that has a foreign table as a partition, or nil.
+func (c *Catalog) foreignPartitionOwner(rel *Relation) *Relation {
+	for _, oid := range c.findPartitionChildRelations(rel.OID) {
+		child := c.relationByOID[oid]
+		switch {
+		case child == nil:
+		case child.RelKind == 'f':
+			return rel
+		case child.RelKind == 'p':
+			if owner := c.foreignPartitionOwner(child); owner != nil {
+				return owner
 			}
 		}
 	}
@@ -383,6 +525,10 @@ func (c *Catalog) cloneForeignKeysToPartition(parent, part *Relation) error {
 // pg: src/backend/commands/tablecmds.c:11679 (REL_18_7) — addFkRecurseReferencing
 // pg: src/backend/commands/tablecmds.c:11363 (REL_18_7) — addFkConstraint
 func (c *Catalog) cloneForeignKeyToPartition(parent *Relation, pcon *Constraint, part *Relation) error {
+	// pg: src/backend/commands/tablecmds.c — CloneFkReferencing, addFkRecurseReferencing
+	if part.RelKind == 'f' {
+		return &Error{Code: CodeWrongObjectType, Message: "foreign key constraints are not supported on foreign tables"}
+	}
 	cols := c.mapColumnAttnums(parent, part, pcon.Columns)
 	if cols == nil {
 		return nil
@@ -510,29 +656,136 @@ func (c *Catalog) choosePartitionForeignKeyName(part *Relation, pcon *Constraint
 	}
 }
 
-// checkAttachColumns refuses to make child a child of parent, by ATTACH
-// PARTITION (partition) or INHERIT, when their columns do not fit: a column
-// of child's that parent lacks, for a partition, or an identity column; or a
-// column of parent's that child lacks, or holds with another type,
-// collation or generation, or without the NOT NULL parent's inheritable
-// not-null constraint asks for.
+// openTable refuses a relation table_openrv does not open: a composite type.
 //
-// pg: src/backend/commands/tablecmds.c:21170 (REL_18_7) — ATExecAttachPartition
-// pg: src/backend/commands/tablecmds.c:18223 (REL_18_7) — MergeAttributesIntoExisting
-// pg: src/backend/commands/tablecmds.c:16600 (REL_17_12) — MergeAttributesIntoExisting
-func (c *Catalog) checkAttachColumns(parent, child *Relation, partition bool) error {
-	if partition {
-		for _, col := range child.Columns {
-			if col.Identity != 0 {
-				return &Error{Code: CodeObjectNotInPrerequisiteState, Message: fmt.Sprintf(
-					"table %q being attached contains an identity column %q\nDetail: The new partition may not contain an identity column.", child.Name, col.Name)}
-			}
-			if _, ok := parent.colByName[col.Name]; !ok {
-				return errDatatypeMismatch(fmt.Sprintf(
-					"table %q contains column %q not found in parent %q\nDetail: The new partition may contain only the columns present in parent.", child.Name, col.Name, parent.Name))
+// pg: src/backend/access/table/table.c — table_openrv (validate_relation_kind)
+func openTable(rel *Relation) error {
+	if rel.RelKind == 'c' {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(
+			"cannot open relation %q\nDetail: This operation is not supported for composite types.", rel.Name)}
+	}
+	return nil
+}
+
+// checkAttachSource refuses to attach part as a partition when it is not a
+// table or foreign table, is a partition already, is typed, or is in an
+// inheritance tree other than as a partitioned table's parent.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecAttachPartition
+func (c *Catalog) checkAttachSource(part *Relation) error {
+	if err := openTable(part); err != nil {
+		return err
+	}
+	// pg: src/backend/commands/tablecmds.c — ATSimplePermissions (ATT_TABLE | ATT_PARTITIONED_TABLE | ATT_FOREIGN_TABLE)
+	if part.RelKind != 'r' && part.RelKind != 'p' && part.RelKind != 'f' {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("ALTER action ATTACH PARTITION cannot be performed on relation %q", part.Name)}
+	}
+	if part.PartitionOf != 0 {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is already a partition", part.Name)}
+	}
+	if part.OfTypeOID != 0 {
+		return &Error{Code: CodeWrongObjectType, Message: "cannot attach a typed table as partition"}
+	}
+	for _, e := range c.inhEntries {
+		if e.InhRelID == part.OID {
+			return &Error{Code: CodeWrongObjectType, Message: "cannot attach inheritance child as partition"}
+		}
+	}
+	if part.RelKind == 'r' {
+		for _, e := range c.inhEntries {
+			if e.InhParent == part.OID {
+				return &Error{Code: CodeWrongObjectType, Message: "cannot attach inheritance parent as partition"}
 			}
 		}
 	}
+	return nil
+}
+
+// checkAttachTriggers refuses to attach part as a partition when it has a
+// row trigger with transition tables.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecAttachPartition
+// pg: src/backend/commands/trigger.c — FindTriggerIncompatibleWithInheritance
+func (c *Catalog) checkAttachTriggers(part *Relation) error {
+	for _, trig := range c.triggersByRel[part.OID] {
+		if trig.ForEachRow && (trig.OldTransitionName != "" || trig.NewTransitionName != "") {
+			return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf(
+				"trigger %q prevents table %q from becoming a partition\nDetail: ROW triggers with transition tables are not supported on partitions.", trig.Name, part.Name)}
+		}
+	}
+	return nil
+}
+
+// checkAttachPartitionColumns refuses to attach child as a partition of
+// parent when child has a column parent lacks, or, from 17, an identity
+// column.
+//
+// pg: src/backend/commands/tablecmds.c:21170 (REL_18_7) — ATExecAttachPartition
+func (c *Catalog) checkAttachPartitionColumns(parent, child *Relation) error {
+	for _, col := range child.Columns {
+		if col.Identity != 0 && c.release.attachRefusesIdentity {
+			return &Error{Code: CodeObjectNotInPrerequisiteState, Message: fmt.Sprintf(
+				"table %q being attached contains an identity column %q\nDetail: The new partition may not contain an identity column.", child.Name, col.Name)}
+		}
+		if _, ok := parent.colByName[col.Name]; !ok {
+			return errDatatypeMismatch(fmt.Sprintf(
+				"table %q contains column %q not found in parent %q\nDetail: The new partition may contain only the columns present in parent.", child.Name, col.Name, parent.Name))
+		}
+	}
+	return nil
+}
+
+// inheritableChecks returns rel's CHECK constraints a child inherits, in
+// name order, as MergeConstraintsIntoExisting scans them.
+func (c *Catalog) inheritableChecks(rel *Relation) []*Constraint {
+	var checks []*Constraint
+	for _, con := range c.consByRel[rel.OID] {
+		if con.Type == ConstraintCheck && !con.ConNoInherit {
+			checks = append(checks, con)
+		}
+	}
+	slices.SortFunc(checks, func(a, b *Constraint) int { return strings.Compare(a.Name, b.Name) })
+	return checks
+}
+
+// checkMergeCheckConstraints refuses to make child a child of parent, by
+// ATTACH PARTITION, when a CHECK constraint parent passes on is missing from
+// child, is defined differently there, or is there NO INHERIT, NOT VALID
+// under a valid one, or NOT ENFORCED under an enforced one. Two definitions
+// differ when both expressions were read and print differently, each
+// against its own table's columns as they are named now.
+//
+// pg: src/backend/commands/tablecmds.c — MergeConstraintsIntoExisting, constraints_equivalent
+func (c *Catalog) checkMergeCheckConstraints(parent, child *Relation) error {
+	for _, pcon := range c.inheritableChecks(parent) {
+		con := c.checkConstraintNamed(child, pcon.Name)
+		if con == nil {
+			return errDatatypeMismatch(fmt.Sprintf("child table is missing constraint %q", pcon.Name))
+		}
+		if pcon.CheckAnalyzed != nil && con.CheckAnalyzed != nil && c.exprText(parent, pcon.CheckAnalyzed) != c.exprText(child, con.CheckAnalyzed) {
+			return errDatatypeMismatch(fmt.Sprintf("child table %q has different definition for check constraint %q", child.Name, pcon.Name))
+		}
+		if con.ConNoInherit {
+			return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with non-inherited constraint on child table %q", con.Name, child.Name))
+		}
+		if pcon.Validated && !con.NotEnforced && !con.Validated {
+			return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with NOT VALID constraint on child table %q", con.Name, child.Name))
+		}
+		if !pcon.NotEnforced && con.NotEnforced {
+			return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with NOT ENFORCED constraint on child table %q", con.Name, child.Name))
+		}
+	}
+	return nil
+}
+
+// checkAttachColumns refuses to make child a child of parent, by ATTACH
+// PARTITION or INHERIT, when a column of parent's is one child lacks, or
+// holds with another type, collation or generation, or without the NOT NULL
+// parent's inheritable not-null constraint asks for.
+//
+// pg: src/backend/commands/tablecmds.c:18223 (REL_18_7) — MergeAttributesIntoExisting
+// pg: src/backend/commands/tablecmds.c:16600 (REL_17_12) — MergeAttributesIntoExisting
+func (c *Catalog) checkAttachColumns(parent, child *Relation) error {
 	for _, pcol := range parent.Columns {
 		ci, ok := child.colByName[pcol.Name]
 		if !ok {
@@ -555,10 +808,56 @@ func (c *Catalog) checkAttachColumns(parent, child *Relation, partition bool) er
 		case pcol.Generated != 0 && col.Generated == 0:
 			return errDatatypeMismatch(fmt.Sprintf("column %q in child table must be a generated column", pcol.Name))
 		case pcol.Generated == 0 && col.Generated != 0:
-			return errDatatypeMismatch(fmt.Sprintf("column %q in child table must not be a generated column", pcol.Name))
+			if c.release.childGeneratedIffParent {
+				return errDatatypeMismatch(fmt.Sprintf("column %q in child table must not be a generated column", pcol.Name))
+			}
+		case pcol.Generated != 0 && !c.release.childGeneratedIffParent:
+			// Before 16 both columns' expressions must read the same, as
+			// each table prints its own; one the catalog did not read
+			// compares with nothing.
+			// pg: src/backend/commands/tablecmds.c:16219 (REL_15_20) — MergeAttributesIntoExisting
+			if pcol.DefaultAnalyzed != nil && col.DefaultAnalyzed != nil && c.exprText(parent, pcol.DefaultAnalyzed) != c.exprText(child, col.DefaultAnalyzed) {
+				return errDatatypeMismatch(fmt.Sprintf("column %q in child table has a conflicting generation expression", pcol.Name))
+			}
 		case pcol.Generated != col.Generated:
 			return errDatatypeMismatch(fmt.Sprintf("column %q inherits from generated column of different kind\nDetail: Parent column is %s, child column is %s.",
 				pcol.Name, generatedKindName(pcol.Generated), generatedKindName(col.Generated)))
+		}
+	}
+	return nil
+}
+
+// exprText prints an expression stored on rel, a constraint's or a
+// column's, against rel's columns as they are named now, as pg_get_expr
+// does.
+//
+// pg: src/backend/utils/adt/ruleutils.c — pg_get_expr
+func (c *Catalog) exprText(rel *Relation, e AnalyzedExpr) string {
+	return c.DeparseExpr(e, []*RangeTableEntry{c.buildRelationRTE(rel)}, false)
+}
+
+// checkIndexPartitions refuses, before CREATE INDEX makes anything, what
+// copying idx onto rel's partitions, and theirs, would refuse: a whole-row
+// index on a partition that takes a copy, and a unique one on a
+// partitioned table with a foreign partition.
+//
+// pg: src/backend/commands/indexcmds.c — DefineIndex (partition recursion)
+func (c *Catalog) checkIndexPartitions(rel *Relation, idx *Index) error {
+	for _, oid := range c.findPartitionChildRelations(rel.OID) {
+		child := c.relationByOID[oid]
+		switch {
+		case child == nil:
+		case child.RelKind == 'f':
+			if err := refuseForeignPartitionIndex(rel, idx, child, false); err != nil {
+				return err
+			}
+		default:
+			if err := refuseWholeRowIndex(idx); err != nil {
+				return err
+			}
+			if err := c.checkIndexPartitions(child, idx); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -571,6 +870,52 @@ func generatedKindName(kind byte) string {
 		return "STORED"
 	}
 	return "VIRTUAL"
+}
+
+// checkDetachConstraint refuses DETACH CONCURRENTLY of part when the CHECK
+// constraint it adds to part, its partition constraint, would hold a regrole
+// constant, which no stored expression may. The constraint is left out when
+// part's own CHECK constraints imply it, so the catalog judges only a part
+// with none, under a single regrole key column: a list bound of one value
+// besides NULL, which the constraint compares by equality (more go into an
+// array constant, which may be stored), or a range bound with a value. A hash
+// partition gets no constraint.
+//
+// pg: src/backend/commands/tablecmds.c:21747 (REL_18_7) — ATExecDetachPartition, DetachAddConstraintIfNeeded
+// pg: src/backend/partitioning/partbounds.c — get_qual_for_list, get_qual_for_range
+// pg: src/backend/catalog/dependency.c:2040 (REL_18_7) — find_expr_references_walker
+func (c *Catalog) checkDetachConstraint(parent, part *Relation) error {
+	bound, pi := part.PartitionBound, parent.PartitionInfo
+	if bound == nil || bound.datums == nil || bound.IsDefault || pi == nil {
+		return nil
+	}
+	if keys := c.partitionKeyColumns(parent); len(keys) != 1 || keys[0].typ != REGROLEOID {
+		return nil
+	}
+	for _, con := range c.consByRel[part.OID] {
+		if con.Type == ConstraintCheck {
+			return nil
+		}
+	}
+	var constant bool
+	switch pi.Strategy {
+	case 'l':
+		values := 0
+		for _, d := range bound.datums.list {
+			if !d.null {
+				values++
+			}
+		}
+		constant = values == 1
+	case 'r':
+		for _, d := range append(slices.Clone(bound.datums.lower), bound.datums.upper...) {
+			constant = constant || d.kind == rangeDatumValue
+		}
+	}
+	if constant {
+		return &Error{Code: CodeFeatureNotSupported, Message: "constant of the type regrole cannot be used here"}
+	}
+	return nil
 }
 
 // checkAttachReferencedPartition refuses to attach part to parent when one of
