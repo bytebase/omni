@@ -174,6 +174,9 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 	dropExtOIDs := map[uint32]bool{}
 	for _, obj := range stmt.Objects.Items {
 		_, extName := extractDropObjectName(obj)
+		if c.extensionsDropping[extName] {
+			continue
+		}
 		ext := c.extByName[extName]
 		if ext == nil {
 			if stmt.Missing_ok {
@@ -209,7 +212,7 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 				}
 			}
 			autoExtOIDs[d.ObjOID] = true
-			if ownerExtName := c.extensionMembers[d.ObjOID]; ownerExtName != "" && !dropExtNames[ownerExtName] {
+			if ownerExtName := c.extensionMembers[d.ObjOID]; ownerExtName != "" && !dropExtNames[ownerExtName] && !c.extensionsDropping[ownerExtName] {
 				if !cascade {
 					return errDependentObjects("extension", exts[0].Name)
 				}
@@ -225,6 +228,18 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 
 	if err := c.checkPinnedExtensionMembers(dropExtNames); err != nil {
 		return err
+	}
+	// A member schema may hold an extension this drop removes, which a
+	// schema of that one's may hold in turn: each is dropped once.
+	if c.extensionsDropping == nil {
+		c.extensionsDropping = map[string]bool{}
+	}
+	for name := range dropExtNames {
+		if c.extensionsDropping[name] {
+			continue
+		}
+		c.extensionsDropping[name] = true
+		defer delete(c.extensionsDropping, name)
 	}
 
 	inExtDrop := func(oid uint32) bool {
@@ -880,7 +895,9 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 	}
 	if cascade {
 		for _, s := range extSchemas {
-			c.cascadeDropSchemaContents(s)
+			if err := c.cascadeDropSchemaContents(s); err != nil {
+				return err
+			}
 		}
 	}
 	for _, trig := range trigs {
@@ -1166,6 +1183,11 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 	newSchema, err := c.creationSchema(stmt.Newschema)
 	if err != nil {
 		return err
+	}
+	// A schema the extension holds cannot hold the extension.
+	if c.extensionMembers[newSchema.OID] == ext.Name {
+		return &Error{Code: CodeObjectNotInPrerequisiteState,
+			Message: fmt.Sprintf("cannot move extension %q into schema %q because the extension contains the schema", ext.Name, newSchema.Name)}
 	}
 	if !ext.Relocatable {
 		return &Error{Code: CodeFeatureNotSupported,

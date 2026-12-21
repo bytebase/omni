@@ -4749,6 +4749,12 @@ func extensionTypeChanged(catBefore *Catalog, fromBT *BuiltinType, catAfter *Cat
 			return fromRT != toRT
 		}
 		return rangeChanged(catBefore, fromRT, catAfter, toRT)
+	case 'd':
+		fromDT, toDT := catBefore.domainTypes[fromBT.OID], catAfter.domainTypes[toBT.OID]
+		if fromDT == nil || toDT == nil {
+			return fromDT != toDT
+		}
+		return domainsChanged(fromDT, catBefore, toDT, catAfter)
 	}
 	return false
 }
@@ -4763,6 +4769,7 @@ func applyExtensionMemberChanges(result, original *metadatapb.DatabaseSchemaMeta
 	var fnEntries []FunctionDiffEntry
 	var rtEntries []RangeDiffEntry
 	var collEntries []CollationDiffEntry
+	var domEntries []DomainDiffEntry
 
 	for _, oid := range collectExtensionMemberOIDs(catBefore, catAfter) {
 		inBefore := catBefore.isExtensionMember(oid)
@@ -4997,6 +5004,19 @@ func applyExtensionMemberChanges(result, original *metadatapb.DatabaseSchemaMeta
 								}
 							}
 						}
+					case 'd':
+						fromDT, toDT := catBefore.domainTypes[oid], catAfter.domainTypes[oid]
+						if toDT != nil && (fromBT == nil || fromNS == nil || fromDT == nil || extensionTypeChanged(catBefore, fromBT, catAfter, toBT)) {
+							entry := DomainDiffEntry{Action: DiffModify, SchemaName: toNS.Name, Name: toBT.TypeName, From: fromDT, To: toDT}
+							switch {
+							case fromBT == nil || fromNS == nil || fromDT == nil:
+								entry.Action = DiffAdd
+							case fromNS.Name != toNS.Name || fromBT.TypeName != toBT.TypeName:
+								domEntries = append(domEntries, DomainDiffEntry{Action: DiffDrop, SchemaName: fromNS.Name, Name: fromBT.TypeName, From: fromDT})
+								entry.Action = DiffAdd
+							}
+							domEntries = append(domEntries, entry)
+						}
 					case 'r':
 						fromRT := catBefore.rangeTypes[oid]
 						toRT := catAfter.rangeTypes[oid]
@@ -5059,6 +5079,7 @@ func applyExtensionMemberChanges(result, original *metadatapb.DatabaseSchemaMeta
 	applySequenceDiffs(result, catAfter, seqEntries, nil, canonicalSchema)
 	applyFunctionDiffs(result, catAfter, fnEntries, canonicalSchema)
 	applyRangeDiffs(result, catAfter, rtEntries, canonicalSchema)
+	applyDomainDiffs(result, catAfter, domEntries, nil, canonicalSchema)
 	applyCollationDiffs(result, catAfter, collEntries, nil, canonicalSchema)
 	applyForeignTableDiffs(result, catBefore, catAfter, ftEntries, canonicalSchema)
 
@@ -5200,6 +5221,12 @@ func setExtensionObjectSkipDump(result *metadatapb.DatabaseSchemaMetadata, catAf
 				case 'r':
 					if rt := findRangeType(sm, bt.TypeName); rt != nil {
 						rt.SkipDump = skipDump
+					}
+				case 'd':
+					for _, d := range sm.Domains {
+						if d.Name == bt.TypeName {
+							d.SkipDump = skipDump
+						}
 					}
 				}
 			}

@@ -94,6 +94,10 @@ func TestAlterExtension(t *testing.T) {
 		{name: "set_schema_builtin_type", setup: ext + "ALTER EXTENSION fuzzystrmatch ADD TYPE int4; CREATE SCHEMA s", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s", want: [3]string{"0A000", "0A000", "0A000"}},
 		{name: "set_schema_builtin_function", setup: ext + "ALTER EXTENSION fuzzystrmatch ADD FUNCTION now(); CREATE SCHEMA s", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s", want: [3]string{"0A000", "0A000", "0A000"}},
 		{name: "set_schema_schema_member", setup: ext + "CREATE SCHEMA other; ALTER EXTENSION fuzzystrmatch ADD SCHEMA other; CREATE SCHEMA s", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s"},
+		{name: "set_schema_into_member_schema", setup: ext + "CREATE SCHEMA s; ALTER EXTENSION fuzzystrmatch ADD SCHEMA s", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s", want: [3]string{"55000", "55000", "55000"}},
+		{name: "drop_schema_pinned_member", setup: "CREATE SCHEMA s; CREATE EXTENSION fuzzystrmatch SCHEMA s; ALTER EXTENSION fuzzystrmatch ADD TYPE int4", sql: "DROP SCHEMA s CASCADE", want: [3]string{"2BP01", "2BP01", "2BP01"}},
+		{name: "member_schema_cycle", setup: "CREATE SCHEMA s1; CREATE SCHEMA s2; CREATE EXTENSION fuzzystrmatch SCHEMA s1; CREATE EXTENSION hstore SCHEMA s2; ALTER EXTENSION hstore ADD SCHEMA s1; ALTER EXTENSION fuzzystrmatch ADD SCHEMA s2; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE SCHEMA s1; CREATE SCHEMA s2; CREATE EXTENSION hstore"},
+		{name: "member_schema_cycle_restrict", setup: "CREATE SCHEMA s1; CREATE SCHEMA s2; CREATE EXTENSION fuzzystrmatch SCHEMA s1; CREATE EXTENSION hstore SCHEMA s2; ALTER EXTENSION hstore ADD SCHEMA s1; ALTER EXTENSION fuzzystrmatch ADD SCHEMA s2", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "2BP01"}},
 		{name: "drop_extension_drops_added", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TABLE t; DROP EXTENSION fuzzystrmatch", sql: "CREATE TABLE t (a int)"},
 
 		{name: "update_missing", sql: "ALTER EXTENSION nosuch UPDATE", want: [3]string{"42704", "42704", "42704"}},
@@ -333,4 +337,32 @@ func TestAlterExtensionDropSnapshotMember(t *testing.T) {
 	table := findTable(schema, "t")
 	require.NotNil(t, table)
 	require.False(t, table.SkipDump, "a table DROP took out of an extension is dumped")
+}
+
+// TestAlterExtensionAddDomainMetadata checks that a domain ADD makes a
+// member is skipped in the metadata a change produces, with what the change
+// did to it.
+func TestAlterExtensionAddDomainMetadata(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{
+		Name:       "postgres",
+		Extensions: []*metadatapb.ExtensionMetadata{{Name: "fuzzystrmatch", Schema: "public", Version: "1.2"}},
+		Schemas: []*metadatapb.SchemaMetadata{{
+			Name:    "public",
+			Domains: []*metadatapb.DomainMetadata{{Name: "d", BaseType: "integer"}},
+		}},
+	}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec("ALTER EXTENSION fuzzystrmatch ADD DOMAIN d; ALTER DOMAIN d SET NOT NULL;", &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+	schema := findSchema(ApplyDiffToMetadata(meta, before, after, Diff(before, after)), "public")
+	require.NotNil(t, schema)
+	require.Len(t, schema.Domains, 1)
+	require.True(t, schema.Domains[0].SkipDump, "a member domain is skipped")
+	require.True(t, schema.Domains[0].NotNull, "the change to the member domain is kept")
 }
