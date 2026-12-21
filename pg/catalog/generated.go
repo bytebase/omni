@@ -1112,17 +1112,36 @@ func parseBoolConst(s string) (value, ok bool) {
 	return false, false
 }
 
-// caseFoldsToNull reports whether a searched CASE folds to NULL: its arms
-// written FALSE or NULL dropped, it is left with one written TRUE whose
-// result does, or with none and an ELSE that does or is missing.
+// caseFoldsToNull reports whether a CASE folds to NULL: its arms whose
+// condition folds to FALSE or NULL dropped, it is left with one folding to
+// TRUE whose result does, or with none and an ELSE that does or is missing.
+// A simple CASE's arm is settled only by a built-in immutable =, dropped
+// when the operand or its value folds to NULL or is a constant the
+// operand's is not equal to, and taken when it is one equal to it.
 //
 // pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator (T_CaseExpr)
 func (m *mutability) caseFoldsToNull(v *CaseExprQ) bool {
-	if v.Arg != nil {
-		return false
-	}
 	for _, w := range v.When {
-		if w == nil || m.foldsToNull(w.Condition) {
+		if w == nil {
+			continue
+		}
+		if v.Arg != nil {
+			if !m.builtinImmutable(w.eqOp) {
+				return false
+			}
+			if m.foldsToNull(v.Arg) || m.foldsToNull(w.Condition) {
+				continue
+			}
+			equal, known := constsEqual(m.actual(v.Arg), m.actual(w.Condition))
+			if !known {
+				return false
+			}
+			if equal {
+				return m.foldsToNull(w.Result)
+			}
+			continue
+		}
+		if m.foldsToNull(w.Condition) {
 			continue
 		}
 		value, ok := m.foldedBool(w.Condition)
