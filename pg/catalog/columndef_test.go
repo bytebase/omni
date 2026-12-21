@@ -82,6 +82,13 @@ func TestColumnDefinition(t *testing.T) {
 		// 13 and later find it first.
 		{name: "ADD COLUMN of a name the table has", setup: "CREATE TABLE t (a int);", sql: "ALTER TABLE t ADD COLUMN a int NULL NOT NULL", pg12: "42601", pg18: "42701"},
 		{name: "ADD COLUMN serial of a name the table has", setup: "CREATE TABLE t (a int);", sql: "ALTER TABLE t ADD COLUMN a serial", pg12: "42701", pg18: "42701"},
+		// A serial keeps its SETOF, which CREATE TABLE refuses and ADD
+		// COLUMN refuses from 17; before, the column takes the element type.
+		{name: "SETOF serial", sql: "CREATE TABLE t (a SETOF serial)", pg12: "42P16", pg18: "42P16",
+			msg12: `column "a" cannot be declared SETOF`, msg18: `column "a" cannot be declared SETOF`},
+		{name: "ADD COLUMN SETOF serial", setup: "CREATE TABLE t (a int);", sql: "ALTER TABLE t ADD COLUMN c SETOF serial", pg18: "42P16",
+			msg18: `column "c" cannot be declared SETOF`},
+		{name: "ADD COLUMN SETOF", setup: "CREATE TABLE t (a int);", sql: "ALTER TABLE t ADD COLUMN c SETOF int", pg18: "42P16"},
 	}
 	for _, tt := range tests {
 		for _, r := range []struct {

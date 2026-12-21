@@ -1689,7 +1689,7 @@ at.add_column.sequence	12-18	42809	42809
 at.add_column.sequence.not_sequence	12-18	42809	42809
 at.add_column.serial	12-18	ok	ok
 at.add_column.serial_type_taken	12-18	ok	ok
-at.add_column.setof	12-16	ok	42P16
+at.add_column.setof	12-16	ok	ok
 at.add_column.setof	17-18	42P16	42P16
 at.add_column.storage	16-18	ok	ok
 at.add_column.storage_invalid	16-18	22023	22023

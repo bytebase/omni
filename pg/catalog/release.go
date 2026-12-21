@@ -124,6 +124,15 @@ type release struct {
 	// pg: src/backend/tcop/utility.c — ProcessUtilitySlow (12: transformAlterTableStmt)
 	addColumnTransformedAtRun bool
 
+	// addColumnRefusesSetof (17): ALTER TABLE ADD COLUMN and ALTER TYPE ADD
+	// ATTRIBUTE build the column with BuildDescForRelation, which refuses a
+	// SETOF column (42P16) as CREATE TABLE does. Before, ATExecAddColumn
+	// looked the type up itself and ignored SETOF: the column takes the
+	// element type.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATExecAddColumn, BuildDescForRelation
+	addColumnRefusesSetof bool
+
 	// partitionGenerationExpressions (16): a column definition of CREATE
 	// TABLE ... PARTITION OF may give a generation expression, which
 	// MergeAttributes then holds to the parent's column. Before, parse
@@ -270,6 +279,7 @@ func newRelease(v Version) release {
 		publishPartitionedTables:         v >= PG13,
 		addColumnTransformedAtRun:        v >= PG13,
 		polymorphicFamilies:              v >= PG13,
+		addColumnRefusesSetof:            v >= PG17,
 		arrayNameSuffixes:                v >= PG16,
 		matviewCreatedRestricted:         v < PG17,
 		unloggedSequences:                v >= PG15,

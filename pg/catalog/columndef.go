@@ -295,9 +295,12 @@ func (c *Catalog) transformAddColumn(schema *Schema, rel *Relation, atc *nodes.A
 	seq := schema.Sequences[seqName]
 
 	// The column takes the integer type, a DEFAULT nextval('schema.seq')
-	// and a NOT NULL after the constraints it writes.
+	// and a NOT NULL after the constraints it writes. Only the type's name
+	// changes: a SETOF stays for ADD COLUMN to judge.
 	def := *cd
-	def.TypeName = &nodes.TypeName{Names: qualifiedNameList("pg_catalog", typeName), Loc: cd.TypeName.Loc}
+	tn := *cd.TypeName
+	tn.Names = qualifiedNameList("pg_catalog", typeName)
+	def.TypeName = &tn
 	var items []nodes.Node
 	if cd.Constraints != nil {
 		items = append(items, cd.Constraints.Items...)

@@ -1262,6 +1262,14 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if !ok {
 			return fmt.Errorf("AT_AddColumn: expected ColumnDef")
 		}
+		if cd.TypeName != nil && cd.TypeName.Setof && !c.release.addColumnRefusesSetof {
+			// The column takes the element type.
+			tn := *cd.TypeName
+			tn.Setof = false
+			elem := *cd
+			elem.TypeName = &tn
+			cd = &elem
+		}
 		colDef, inlineCons, err := c.convertColumnDef(cd, relName, schema)
 		if err != nil {
 			return err
