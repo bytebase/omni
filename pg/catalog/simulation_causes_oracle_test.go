@@ -3015,7 +3015,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// operator class dependencies on cloned indexes when idx.OpClasses is nil.
 		RegisterExtensionSQL("test_like_def_opc_ext", `
 			CREATE TYPE like_dom AS (v int4);
-			CREATE OPERATOR CLASS like_dom_ops DEFAULT FOR TYPE int4 USING gist AS OPERATOR 1 &&, FUNCTION 1 btint4cmp(int4, int4);
+			CREATE OPERATOR CLASS like_dom_ops DEFAULT FOR TYPE int4 USING gist AS OPERATOR 1 =, FUNCTION 1 btint4cmp(int4, int4);
 		`)
 		defer delete(extensionScripts, "test_like_def_opc_ext")
 		c81 := NewWithVersion(PG17)

@@ -513,6 +513,7 @@ func (c *Catalog) Clone() *Catalog {
 	for oid, fam := range c.opFamilies {
 		cf := *fam
 		cf.Operators = maps.Clone(fam.Operators)
+		cf.Members = slices.Clone(fam.Members)
 		clone.opFamilies[oid] = &cf
 	}
 

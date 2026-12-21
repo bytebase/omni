@@ -3,6 +3,7 @@ package catalog
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"sort"
 
 	nodes "github.com/bytebase/omni/pg/ast"
@@ -1195,8 +1196,8 @@ func (c *Catalog) removeOperatorObjects(stmt *nodes.DropStmt) error {
 }
 
 // detachOperatorFromOpFamilies removes a dropped operator from the families
-// that list it as a loose member (ALTER OPERATOR FAMILY ... ADD), which
-// depend on it automatically: the family stays.
+// that hold it as a loose member, which depend on it automatically: the
+// family stays.
 func (c *Catalog) detachOperatorFromOpFamilies(op *BuiltinOperator) {
 	var fams []uint32
 	for _, d := range c.deps {
@@ -1210,19 +1211,10 @@ func (c *Catalog) detachOperatorFromOpFamilies(op *BuiltinOperator) {
 		if fam == nil {
 			continue
 		}
-		// Another overload of the same name may remain a member.
-		stillListed := false
-		for _, d := range c.deps {
-			if d.ObjType == 'Q' && d.ObjOID == famOID && d.RefType == 'O' && d.RefOID != op.OID {
-				if other := c.operByOID[d.RefOID]; other != nil && other.Name == op.Name {
-					stillListed = true
-					break
-				}
-			}
-		}
-		if !stillListed {
-			delete(fam.Operators, op.Name)
-		}
+		fam.Members = slices.DeleteFunc(fam.Members, func(m OpFamilyMember) bool {
+			return !m.IsFunction && !m.Hard && m.Object == op.OID
+		})
+		c.forgetOpFamilyOperatorName(fam, op.OID)
 	}
 }
 
