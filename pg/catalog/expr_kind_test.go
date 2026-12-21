@@ -815,3 +815,43 @@ CREATE FUNCTION fsx(p pair) RETURNS int LANGUAGE sql VOLATILE STRICT AS 'SELECT 
 		}
 	}
 }
+
+// TestCollatedConstants holds constants under COLLATE to PostgreSQL 12.22's
+// and 18.7's answers: planning folds COLLATE of a constant to the constant,
+// so a NULL one makes a strict call NULL, one other than NULL ends a
+// COALESCE, and an array one counts its elements.
+func TestCollatedConstants(t *testing.T) {
+	const setup = `CREATE TABLE t (a int, s text);
+CREATE FUNCTION twice(x boolean) RETURNS boolean VOLATILE LANGUAGE sql AS 'SELECT x OR x';`
+	const refused = CodeInvalidObjectDefinition
+	ints := func(n int) string {
+		var s []string
+		for i := 1; i <= n; i++ {
+			s = append(s, fmt.Sprintf("'%d'", i))
+		}
+		return strings.Join(s, ",")
+	}
+	tests := []struct {
+		name, sql, code string
+	}{
+		{"NULL under COLLATE in a strict call", `CREATE TABLE g (a int, b text GENERATED ALWAYS AS (random()::text || (NULL::text COLLATE "C")) STORED)`, ""},
+		{"value under COLLATE ending a COALESCE", `CREATE TABLE g (a int, b text GENERATED ALWAYS AS (COALESCE('x' COLLATE "C", random()::text)) STORED)`, ""},
+		{"column under COLLATE in a strict call", `CREATE TABLE g (s text, b text GENERATED ALWAYS AS (random()::text || (s COLLATE "C")) STORED)`, refused},
+		{"ARRAY of 20 under COLLATE read twice", `CREATE INDEX ON t ((twice(s = ANY(ARRAY[` + ints(20) + `] COLLATE "C"))))`, ""},
+		{"ARRAY of 22 under COLLATE read twice", `CREATE INDEX ON t ((twice(s = ANY(ARRAY[` + ints(22) + `] COLLATE "C"))))`, refused},
+	}
+	for _, tt := range tests {
+		for _, v := range []Version{PG12, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, tt.sql)
+				if tt.code != "" {
+					assertCode(t, err, tt.code)
+				} else if err != nil {
+					t.Fatal(err)
+				}
+			})
+		}
+	}
+}

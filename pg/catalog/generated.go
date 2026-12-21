@@ -911,11 +911,11 @@ func operands(op *OpExpr) []AnalyzedExpr {
 }
 
 // foldsToNull reports whether the planner folds e to a NULL constant: a
-// NULL, cast or not, a coercion of one, a call of a strict function one of
-// whose arguments folds to one, whatever the function's volatility, as
-// abs(NULL) in random() + abs(NULL::float8) does, a COALESCE of nothing
-// else, and from 14 a NULLIF of one or of a constant and itself under a
-// built-in immutable equality.
+// NULL, cast or not, a coercion or COLLATE of one, a call of a strict
+// function one of whose arguments folds to one, whatever the function's
+// volatility, as abs(NULL) in random() + abs(NULL::float8) does, a COALESCE
+// of nothing else, and from 14 a NULLIF of one or of a constant and itself
+// under a built-in immutable equality.
 //
 // pg: src/backend/optimizer/util/clauses.c — evaluate_function
 func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
@@ -929,6 +929,8 @@ func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
 	if !got {
 		switch v := e.(type) {
 		case *RelabelExpr:
+			got = m.foldsToNull(v.Arg)
+		case *CollateExprQ:
 			got = m.foldsToNull(v.Arg)
 		case *CoerceViaIOExpr:
 			got = m.foldsToNull(v.Arg)
@@ -1487,8 +1489,9 @@ func (c *Catalog) ioCost(typeOID uint32, input bool) float64 {
 }
 
 // arrayLength is the number of elements the planner, with no statistics to
-// read, takes the array e to hold once planning has simplified it: none for
-// NULL, a constant's, folded or written, the elements of a one-dimensional
+// read, takes the array e to hold once planning has simplified it, a
+// relabeling or COLLATE, which it makes one, looked through: none for NULL,
+// a constant's, folded or written, the elements of a one-dimensional
 // ARRAY[...], and ten otherwise.
 //
 // pg: src/backend/utils/adt/selfuncs.c — estimate_array_length
@@ -1496,11 +1499,13 @@ func (m *mutability) arrayLength(e AnalyzedExpr) float64 {
 	in := m
 	for {
 		e, in = in.actualIn(e)
-		r, ok := e.(*RelabelExpr)
-		if !ok {
+		if r, ok := e.(*RelabelExpr); ok {
+			e = r.Arg
+		} else if col, ok := e.(*CollateExprQ); ok {
+			e = col.Arg
+		} else {
 			break
 		}
-		e = r.Arg
 	}
 	if in.foldsToNull(e) {
 		return 0
@@ -1715,8 +1720,9 @@ func isNullConst(e AnalyzedExpr) bool {
 }
 
 // foldsToValue reports whether planning folds e to a constant other than
-// NULL: one written so, or one coerced by a built-in immutable strict cast
-// between scalar types, which answers a value for a value. A parameter of an
+// NULL: one written so, with a COLLATE or not, or one coerced by a built-in
+// immutable strict cast between scalar types, which answers a value for a
+// value. A parameter of an
 // inlined body is read as the argument it stands for, and a call the
 // planner inlines as its body.
 func (m *mutability) foldsToValue(e AnalyzedExpr) bool {
@@ -1737,6 +1743,8 @@ func (m *mutability) computeFoldsToValue(e AnalyzedExpr) bool {
 			return m.outer.foldsToValue(arg)
 		}
 	case *RelabelExpr:
+		return m.foldsToValue(v.Arg)
+	case *CollateExprQ:
 		return m.foldsToValue(v.Arg)
 	case *FuncCallExpr:
 		if body, in := m.inlinedIn(v); body != nil {
