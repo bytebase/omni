@@ -312,10 +312,10 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 			}
 			break
 		}
-		// A WHEN written as FALSE or NULL is dropped with its result, and
-		// one written as TRUE makes its result the CASE's, dropping what
-		// follows. A condition that may fold to a constant of another kind
-		// may do either, so what follows it is taken as dropped.
+		// A WHEN whose condition folds to FALSE or NULL is dropped with its
+		// result, and one folding to TRUE makes its result the CASE's,
+		// dropping what follows. A condition whose value is not known here
+		// may do either, so its result and what follows are read.
 		for _, w := range v.When {
 			if w == nil {
 				continue
@@ -323,14 +323,11 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 			if m.foldsToNull(w.Condition) {
 				continue
 			}
-			if value, ok := boolConst(w.Condition); ok {
+			if value, ok := m.foldedBool(w.Condition); ok {
 				if value {
 					return m.mutable1(w.Result)
 				}
 				continue
-			}
-			if m.mayFold(w.Condition) {
-				return false
 			}
 			if m.mutable1(w.Condition) || m.mutable1(w.Result) {
 				return true
@@ -338,8 +335,8 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 		}
 		return m.mutable1(v.Default)
 	case *CoalesceExprQ:
-		// A NULL is dropped, and an argument that may fold to a constant
-		// other than NULL ends the list: what follows it is never read.
+		// A NULL is dropped, and a constant other than NULL ends the list:
+		// what follows it is never read.
 		for _, arg := range v.Args {
 			if m.foldsToNull(arg) {
 				continue
@@ -347,15 +344,17 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 			if m.mutable1(arg) {
 				return true
 			}
-			if m.mayFold(arg) {
+			if m.foldsToValue(arg) {
 				return false
 			}
 		}
 		return false
 	case *BoolExprQ:
+		// An argument folding to FALSE in an AND, or TRUE in an OR, is
+		// the whole expression's value.
 		if v.Op != BoolNot {
 			for _, arg := range v.Args {
-				if !isNeutralBoolConst(v.Op, arg) && m.mayFold(arg) {
+				if value, ok := m.foldedBool(arg); ok && value == (v.Op == BoolOr) {
 					return false
 				}
 			}
@@ -995,9 +994,10 @@ func (m *mutability) callDefaultsEndless(call *FuncCallExpr) bool {
 // simpleCaseMutable is mutable1 of a simple CASE whose operand may fold to
 // a constant, which the planner compares with each WHEN value in turn. By a
 // built-in immutable =, an arm is dropped when the operand or its value
-// folds to NULL, and ends the CASE when its value is the operand's constant
-// written the same way; an arm whose comparison may fold either way is taken
-// as dropped with what follows, as a searched CASE's is. Any other = is
+// folds to NULL or is a constant the operand's is not equal to, and ends the
+// CASE when its value is a constant equal to the operand's; an arm whose
+// comparison is not known here is read with what follows, as a searched
+// CASE's is. Any other = is
 // called on the operand's constant, and its answer is not known here: the
 // comparison is checked as the planner leaves it, and its arm and what
 // follows are taken as reached unless a strict = is given a NULL.
@@ -1027,14 +1027,23 @@ func (m *mutability) simpleCaseMutable(v *CaseExprQ) bool {
 			}
 			continue
 		}
-		if m.mayFold(w.Condition) {
-			return false
-		}
 		if m.mutable1(w.Condition) || m.mutable1(w.Result) {
 			return true
 		}
 	}
 	return m.mutable1(v.Default)
+}
+
+// intConsts reads a and b as integer constants other than NULL.
+func intConsts(a, b AnalyzedExpr) (i, j int64, ok bool) {
+	x, ok1 := a.(*ConstExpr)
+	y, ok2 := b.(*ConstExpr)
+	if !ok1 || !ok2 || x.IsNull || y.IsNull || !isIntegerType(x.TypeOID) || !isIntegerType(y.TypeOID) {
+		return 0, 0, false
+	}
+	i, err1 := strconv.ParseInt(strings.TrimSpace(x.Value), 10, 64)
+	j, err2 := strconv.ParseInt(strings.TrimSpace(y.Value), 10, 64)
+	return i, j, err1 == nil && err2 == nil
 }
 
 // constsEqual reports whether the constants a and b are equal, known when
@@ -1100,7 +1109,7 @@ func (m *mutability) caseFoldsToNull(v *CaseExprQ) bool {
 		if w == nil || m.foldsToNull(w.Condition) {
 			continue
 		}
-		value, ok := boolConst(w.Condition)
+		value, ok := m.foldedBool(w.Condition)
 		if !ok {
 			return false
 		}
@@ -1214,30 +1223,78 @@ func isNullConst(e AnalyzedExpr) bool {
 	return false
 }
 
-// isNeutralBoolConst reports whether arg is a constant the planner drops
-// from an AND or OR without deciding it: TRUE in an AND, FALSE in an OR, or
-// NULL in either.
-//
-// pg: src/backend/optimizer/util/clauses.c — simplify_and_arguments, simplify_or_arguments
-func isNeutralBoolConst(op BoolOpType, arg AnalyzedExpr) bool {
-	if k, ok := arg.(*ConstExpr); ok && k.TypeOID == BOOLOID && k.IsNull {
-		return true
+// foldsToValue reports whether planning folds e to a constant other than
+// NULL: one written so, or one coerced by a built-in cast, an immutable
+// strict function that answers a value for a value.
+func (m *mutability) foldsToValue(e AnalyzedExpr) bool {
+	switch v := e.(type) {
+	case *ConstExpr:
+		return !v.IsNull
+	case *RelabelExpr:
+		return m.foldsToValue(v.Arg)
+	case *FuncCallExpr:
+		return v.CoerceFormat != 0 && v.FuncOID < FirstNormalObjectId && m.strictCall(v.FuncOID) &&
+			!m.c.isProcMutable(v.FuncOID) && len(v.Args) > 0 && !slices.ContainsFunc(v.Args, func(arg AnalyzedExpr) bool { return !m.foldsToValue(arg) })
 	}
-	value, ok := boolConst(arg)
-	return ok && value == (op == BoolAnd)
+	return false
 }
 
-// boolConst reads a boolean constant other than NULL.
-func boolConst(e AnalyzedExpr) (value, ok bool) {
-	k, isConst := e.(*ConstExpr)
-	if !isConst || k.TypeOID != BOOLOID || k.IsNull {
-		return false, false
-	}
-	switch strings.ToLower(k.Value) {
-	case "true", "t":
-		return true, true
-	case "false", "f":
-		return false, true
+// foldedBool reads the boolean other than NULL that planning folds e to,
+// known when e is such a constant, a built-in immutable = or <> of two
+// constants constsEqual decides, an ordering of two integer constants, or
+// NOT, AND or OR of what is known.
+//
+// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator
+func (m *mutability) foldedBool(e AnalyzedExpr) (value, ok bool) {
+	switch v := e.(type) {
+	case *ConstExpr:
+		if v.TypeOID == BOOLOID && !v.IsNull {
+			return parseBoolConst(v.Value)
+		}
+	case *OpExpr:
+		o := m.c.operByOID[v.OpOID]
+		if o == nil || v.Left == nil || !m.builtinImmutable(v.OpOID) {
+			return false, false
+		}
+		switch o.Name {
+		case "=", "<>":
+			equal, known := constsEqual(v.Left, v.Right)
+			return equal == (o.Name == "="), known
+		case "<", "<=", ">", ">=":
+			i, j, ok := intConsts(v.Left, v.Right)
+			if !ok {
+				return false, false
+			}
+			switch o.Name {
+			case "<":
+				return i < j, true
+			case "<=":
+				return i <= j, true
+			case ">":
+				return i > j, true
+			}
+			return i >= j, true
+		}
+	case *BoolExprQ:
+		if v.Op == BoolNot {
+			if len(v.Args) != 1 {
+				return false, false
+			}
+			value, ok := m.foldedBool(v.Args[0])
+			return !value, ok
+		}
+		// AND is FALSE once an argument is, and TRUE when every one is; OR
+		// the other way round.
+		absorbing := v.Op == BoolOr
+		known := len(v.Args) > 0
+		for _, arg := range v.Args {
+			value, ok := m.foldedBool(arg)
+			if ok && value == absorbing {
+				return absorbing, true
+			}
+			known = known && ok
+		}
+		return !absorbing, known
 	}
 	return false, false
 }
