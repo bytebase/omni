@@ -67,8 +67,8 @@ func TestEveryAnalyzedExprListed(t *testing.T) {
 	}
 }
 
-// TestAnalyzedExprChildrenCoversEveryField fills every expression field of
-// every node, including those inside nested helper structs such as
+// TestAnalyzedExprChildrenCoversEveryField fills every exported expression
+// field of every node, including those inside nested helper structs such as
 // CaseWhenQ, and checks AnalyzedExprChildren returns each one in field order.
 func TestAnalyzedExprChildrenCoversEveryField(t *testing.T) {
 	exprIface := reflect.TypeOf((*AnalyzedExpr)(nil)).Elem()
@@ -85,6 +85,11 @@ func TestAnalyzedExprChildrenCoversEveryField(t *testing.T) {
 			var fill func(v reflect.Value)
 			fill = func(v reflect.Value) {
 				for i := 0; i < v.NumField(); i++ {
+					if !v.Type().Field(i).IsExported() {
+						// What analysis derives beside the tree, as
+						// CaseWhenQ's resolved comparison, is no child.
+						continue
+					}
 					f := v.Field(i)
 					ft := f.Type()
 					switch {

@@ -2591,15 +2591,16 @@ func TestMigrationOrdering(t *testing.T) {
 	})
 
 	t.Run("4.2 CHECK cycle with function produces warning on inline CHECK", func(t *testing.T) {
-		// When a function RETURNS SETOF table and the table has an inline CHECK
-		// calling that function, both ops form a cycle. Since the CHECK is inlined
-		// in CREATE TABLE (not a separate AddConstraint op), it can't be deferred.
-		// The cycle handler produces a warning on both ops.
+		// When a function returns the table's row type and the table has an
+		// inline CHECK calling that function, both ops form a cycle. Since the
+		// CHECK is inlined in CREATE TABLE (not a separate AddConstraint op), it
+		// can't be deferred. The cycle handler produces a warning on both ops.
+		// (A set-returning function is refused in a CHECK: 0A000.)
 		fromSQL := ``
 		toSQL := `
 			CREATE TABLE t (id int, val int);
-			CREATE FUNCTION get_rows(v integer) RETURNS SETOF t LANGUAGE sql AS $$ SELECT * FROM t WHERE val > v $$;
-			ALTER TABLE t ADD CONSTRAINT chk_val CHECK (get_rows(val) IS NOT NULL);
+			CREATE FUNCTION get_row(v integer) RETURNS t LANGUAGE sql AS $$ SELECT * FROM t WHERE val > v LIMIT 1 $$;
+			ALTER TABLE t ADD CONSTRAINT chk_val CHECK (get_row(val) IS NOT NULL);
 		`
 		from, err := LoadSQL(fromSQL)
 		if err != nil {

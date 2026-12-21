@@ -141,6 +141,22 @@ type release struct {
 	// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition
 	partitionGenerationExpressions bool
 
+	// foldsNullIf (14): the planner folds a NULLIF: one whose first
+	// argument is NULL to it, and one of constants under an immutable
+	// equality to its value. Before, a NULLIF stays as written.
+	//
+	// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator (T_NullIfExpr)
+	foldsNullIf bool
+
+	// restrictedIndexSearchPath (17): CREATE INDEX checks its expressions
+	// and predicate with search_path set to pg_catalog, pg_temp, so the
+	// string body of a SQL function the planner inlines there is analyzed
+	// on that path, and one naming an object of another schema unqualified
+	// fails as the lookup does (42883 for a function).
+	//
+	// pg: src/backend/commands/indexcmds.c — DefineIndex (RestrictSearchPath)
+	restrictedIndexSearchPath bool
+
 	// dependentTypesExtensionMembers (17): an implicit array type, a
 	// multirange and a relation's row type are members of an extension of
 	// their own, and ALTER EXTENSION ADD and DROP take a type's array and
@@ -699,6 +715,8 @@ func newRelease(v Version) release {
 		statementTransitionTablesInherit:  v >= PG13,
 		childUsingReread:                  v >= PG13,
 		primaryKeyRefusesNullsNotDistinct: v >= PG16,
+		restrictedIndexSearchPath:         v >= PG17,
+		foldsNullIf:                       v >= PG14,
 		systemRelations:                   systemRelations17,
 	}
 	if v < PG15 {

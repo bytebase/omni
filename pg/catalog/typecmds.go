@@ -533,8 +533,16 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		return err
 	}
 	arrayOID := c.oidGen.Next()
-	if domUserCollOID != 0 {
-		c.recordDependency('t', typeOID, 0, 'L', domUserCollOID, 0, DepNormal)
+
+	// The DEFAULT is cooked as a column's is, before the domain exists.
+	// pg: src/backend/commands/typecmds.c — DefineDomain (cookDefault)
+	var defaultAnalyzed AnalyzedExpr
+	if defaultRawExpr != nil {
+		analyzed, err := c.AnalyzeDomainDefaultExpr(defaultRawExpr)
+		if err != nil && !c.installingSnapshot {
+			return err
+		}
+		defaultAnalyzed = analyzed
 	}
 
 	// Register the domain type.
@@ -595,19 +603,11 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 	c.typeByOID[arrayOID] = arrayType
 	c.typeByName[typeKey{ns: schema.OID, name: arrayType.TypeName}] = arrayType
 
-	// Analyze and deparse the DEFAULT expression if raw.
 	var defaultTypeRefs map[uint32]bool
-	if defaultRawExpr != nil {
-		if analyzed, err := c.AnalyzeDomainExpr(defaultRawExpr, baseOID, baseMod); err == nil && analyzed != nil {
-			defaultExpr = c.DeparseExpr(analyzed, nil, false)
-			defaultTypeRefs = c.domainDefaultTypeRefs(analyzed, baseOID)
-			// pg: src/backend/catalog/heap.c — StoreAttrDefault's counterpart
-			// for a domain, GenerateTypeDependencies, records what the default names.
-			c.recordDependencyOnExpr('t', typeOID, analyzed, DepNormal)
-		}
+	if defaultAnalyzed != nil {
+		defaultExpr = c.DeparseExpr(defaultAnalyzed, nil, false)
+		defaultTypeRefs = c.domainDefaultTypeRefs(defaultAnalyzed, baseOID)
 	}
-
-	// Create domain metadata.
 	dt := &DomainType{
 		TypeOID:          typeOID,
 		BaseTypeOID:      baseOID,
@@ -617,6 +617,45 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		CollationName:    domCollName,
 		UserCollationOID: domUserCollOID,
 		defaultTypeRefs:  defaultTypeRefs,
+	}
+	c.domainTypes[typeOID] = dt
+
+	// Each CHECK is analyzed and made boolean once the domain and its array
+	// exist, as a later one may name them and coerce to the domain; a
+	// refused one takes the domain back out.
+	// pg: src/backend/commands/typecmds.c — DefineDomain
+	// (domainAddCheckConstraint)
+	checksAnalyzed := make([]AnalyzedExpr, len(checkDefs))
+	for i, chk := range checkDefs {
+		if chk.rawExpr == nil {
+			continue
+		}
+		analyzed, err := c.analyzeDomainCheck(chk.rawExpr, baseOID, baseMod)
+		if err != nil && !c.installingSnapshot {
+			delete(c.domainTypes, typeOID)
+			delete(c.typeByOID, arrayOID)
+			delete(c.typeByName, typeKey{ns: schema.OID, name: arrayType.TypeName})
+			delete(c.typeOwners, arrayOID)
+			if shell != nil {
+				c.typeByOID[shell.OID] = shell
+				c.typeByName[typeKey{ns: schema.OID, name: name}] = shell
+			} else {
+				delete(c.typeByOID, typeOID)
+				delete(c.typeByName, typeKey{ns: schema.OID, name: name})
+				delete(c.typeOwners, typeOID)
+			}
+			return err
+		}
+		checksAnalyzed[i] = analyzed
+	}
+	if domUserCollOID != 0 {
+		c.recordDependency('t', typeOID, 0, 'L', domUserCollOID, 0, DepNormal)
+	}
+
+	// pg: src/backend/catalog/heap.c — StoreAttrDefault's counterpart
+	// for a domain, GenerateTypeDependencies, records what the default names.
+	if defaultAnalyzed != nil {
+		c.recordDependencyOnExpr('t', typeOID, defaultAnalyzed, DepNormal)
 	}
 
 	// Add CHECK constraints if provided (supports multiple).
@@ -637,20 +676,15 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 			CheckExpr:    chk.expr,
 			ConValidated: true, // pg: CREATE DOMAIN always creates validated constraints
 		}
-		// Analyze the CHECK expression using Tier 2 pipeline, then deparse.
-		if chk.rawExpr != nil {
-			if analyzed, err := c.AnalyzeDomainExpr(chk.rawExpr, baseOID, baseMod); err == nil && analyzed != nil {
-				dc.CheckAnalyzed = analyzed
-				dc.CheckExpr = c.DeparseExpr(analyzed, nil, true)
-				// pg: src/backend/catalog/pg_constraint.c:370-380
-				// Record dependencies from constraint to referenced functions/operators.
-				c.recordDependencyOnExpr('c', dc.OID, analyzed, DepNormal)
-			}
+		if analyzed := checksAnalyzed[i]; analyzed != nil {
+			dc.CheckAnalyzed = analyzed
+			dc.CheckExpr = c.DeparseExpr(analyzed, nil, true)
+			// pg: src/backend/catalog/pg_constraint.c:370-380
+			// Record dependencies from constraint to referenced functions/operators.
+			c.recordDependencyOnExpr('c', dc.OID, analyzed, DepNormal)
 		}
 		dt.Constraints = append(dt.Constraints, dc)
 	}
-
-	c.domainTypes[typeOID] = dt
 
 	// Domain depends on base type.
 	c.recordDependency('t', typeOID, 0, 't', baseOID, 0, DepNormal)
@@ -783,7 +817,7 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 				ConValidated: !con.SkipValidation, // pg: default true unless NOT VALID
 			}
 			if con.RawExpr != nil {
-				analyzed, err := c.AnalyzeDomainExpr(con.RawExpr, dt.BaseTypeOID, dt.BaseTypMod)
+				analyzed, err := c.analyzeDomainCheck(con.RawExpr, dt.BaseTypeOID, dt.BaseTypMod)
 				if err != nil {
 					return err
 				}
@@ -2255,6 +2289,18 @@ func procOID(proc *BuiltinProc) uint32 {
 		return 0
 	}
 	return proc.OID
+}
+
+// analyzeDomainCheck analyzes a domain's CHECK expression and makes it
+// boolean.
+//
+// pg: src/backend/commands/typecmds.c — domainAddCheckConstraint
+func (c *Catalog) analyzeDomainCheck(expr nodes.Node, baseOID uint32, baseMod int32) (AnalyzedExpr, error) {
+	analyzed, err := c.AnalyzeDomainExpr(expr, baseOID, baseMod)
+	if err != nil || analyzed == nil || c.installingSnapshot {
+		return analyzed, err
+	}
+	return c.coerceToBoolean(analyzed, "CHECK")
 }
 
 // writtenName joins a name and the schema a statement gave it, as

@@ -949,7 +949,7 @@ func (ac *analyzeCtx) usingCondition(l, r *VarExpr) (AnalyzedExpr, error) {
 		return nil, err
 	}
 	if op.Result != BOOLOID {
-		return nil, &Error{Code: CodeDatatypeMismatch, Message: fmt.Sprintf("argument of JOIN/USING must be type boolean, not type %s", ac.catalog.typeName(op.Result))}
+		return nil, &Error{Code: CodeDatatypeMismatch, Message: fmt.Sprintf("argument of JOIN/USING must be type boolean, not type %s", ac.catalog.formatType(op.Result, -1))}
 	}
 	var left, right AnalyzedExpr = l, r
 	if lType != l.TypeOID {
@@ -1926,7 +1926,11 @@ func (ac *analyzeCtx) transformExpr(n nodes.Node) (AnalyzedExpr, error) {
 
 	switch v := n.(type) {
 	case *nodes.ColumnRef:
-		return ac.transformColumnRef(v)
+		e, err := ac.transformColumnRef(v)
+		if err == nil {
+			err = ac.checkColumnRef(e)
+		}
+		return e, err
 	case *nodes.A_Const:
 		return ac.transformAConst(v)
 	case *nodes.FuncCall:
@@ -2055,8 +2059,8 @@ func (ac *analyzeCtx) transformColumnRef(cr *nodes.ColumnRef) (AnalyzedExpr, err
 
 	// pg: src/backend/parser/parse_expr.c — transformColumnRef
 	// EXPR_KIND_COLUMN_DEFAULT rejects ColumnRef before attempting resolution.
-	if ac.clause == clauseDefault {
-		return nil, errColumnReferenceInDefault()
+	if ac.clause != nil && ac.clause.columnRef != "" {
+		return nil, &Error{Code: CodeFeatureNotSupported, Message: "cannot use column reference in " + ac.clause.columnRef}
 	}
 
 	// Qualified whole-row star reference (rel.* or schema.rel.*).
@@ -3661,7 +3665,7 @@ func (c *Catalog) coerceToBoolean(expr AnalyzedExpr, construct string) (Analyzed
 		return nil, err // a literal boolean's input function refuses
 	}
 	if err != nil {
-		return nil, &Error{Code: CodeDatatypeMismatch, Message: fmt.Sprintf("argument of %s must be type boolean, not type %s", construct, c.typeName(typ))}
+		return nil, &Error{Code: CodeDatatypeMismatch, Message: fmt.Sprintf("argument of %s must be type boolean, not type %s", construct, c.formatType(typ, -1))}
 	}
 	return coerced, nil
 }
@@ -4077,14 +4081,22 @@ func (ac *analyzeCtx) transformCaseExpr(ce *nodes.CaseExpr) (AnalyzedExpr, error
 			if err != nil {
 				return nil, err
 			}
-			if caseArg != nil && ac.strict() {
+			var eq *OpExpr
+			if caseArg != nil {
 				arg := caseArg
 				if arg.exprType() == UNKNOWNOID {
-					arg = &ConstExpr{TypeOID: TEXTOID, TypeMod: -1}
+					// An operand of unknown type is compared as text.
+					text := &ConstExpr{TypeOID: TEXTOID, TypeMod: -1}
+					if k, ok := arg.(*ConstExpr); ok {
+						text.Value, text.IsNull = k.Value, k.IsNull
+					}
+					arg = text
 				}
-				if _, err := ac.makeOp(opRef{name: "="}, arg, cond); err != nil {
+				cmp, err := ac.makeOp(opRef{name: "="}, arg, cond)
+				if err != nil && ac.strict() {
 					return nil, err
 				}
+				eq, _ = cmp.(*OpExpr)
 			}
 			if caseArg == nil {
 				if cond, err = ac.toBoolean(cond, "CASE/WHEN"); err != nil {
@@ -4095,7 +4107,7 @@ func (ac *analyzeCtx) transformCaseExpr(ce *nodes.CaseExpr) (AnalyzedExpr, error
 			if err != nil {
 				return nil, err
 			}
-			whens = append(whens, &CaseWhenQ{Condition: cond, Result: result})
+			whens = append(whens, &CaseWhenQ{Condition: cond, Result: result, eq: eq})
 			resultExprs = append(resultExprs, result)
 		}
 	}
@@ -4225,8 +4237,8 @@ func (ac *analyzeCtx) transformCoalesceExpr(ce *nodes.CoalesceExpr) (AnalyzedExp
 //
 // pg: src/backend/parser/parse_expr.c — transformSubLink
 func (ac *analyzeCtx) transformSubLink(sl *nodes.SubLink) (AnalyzedExpr, error) {
-	if ac.clause == clauseDefault {
-		return nil, &Error{Code: CodeFeatureNotSupported, Message: "cannot use subquery in DEFAULT expression"}
+	if err := ac.checkSubquery(); err != nil {
+		return nil, err
 	}
 	sub, ok := sl.Subselect.(*nodes.SelectStmt)
 	if !ok {
@@ -6914,18 +6926,14 @@ func (c *Catalog) AnalyzeSelectStmtWithOptions(stmt *nodes.SelectStmt, opts Anal
 }
 
 // AnalyzeExprNoContext analyzes a raw expression node without any range table
-// context. Used for function parameter default expressions.
+// context, as the default of a function parameter.
 //
-// pg: src/backend/parser/parse_expr.c — transformExpr (no pstate relations)
+// pg: src/backend/commands/functioncmds.c — interpret_function_parameter_list
 func (c *Catalog) AnalyzeExprNoContext(expr nodes.Node) (AnalyzedExpr, error) {
 	if expr == nil {
 		return nil, nil
 	}
-	ac := &analyzeCtx{
-		catalog: c,
-		query:   &Query{},
-	}
-	return ac.transformExpr(expr)
+	return c.utilityExprCtx(clauseFunctionDefault, nil, false).transformExpr(expr)
 }
 
 // AnalyzeTriggerWhenExpr analyzes a trigger WHEN clause in the context of
@@ -6944,42 +6952,30 @@ func (c *Catalog) AnalyzeTriggerWhenExpr(expr nodes.Node, rel *Relation) (Analyz
 	ac := &analyzeCtx{
 		catalog:       c,
 		query:         &Query{RangeTable: []*RangeTableEntry{oldRTE, newRTE}},
+		clause:        clauseTriggerWhen,
 		systemColumns: true,
+		opts:          AnalyzeOptions{DisallowParams: true},
 	}
 	return ac.transformExpr(expr)
 }
 
-// AnalyzeStandaloneExpr analyzes a raw expression node in the context of a
-// relation's columns. Used for CHECK constraints, column defaults, and policy
-// expressions.
-//
-// pg: src/backend/parser/parse_expr.c — transformExpr (standalone context)
-func (c *Catalog) AnalyzeStandaloneExpr(expr nodes.Node, rel *Relation) (AnalyzedExpr, error) {
+// analyzeUtilityExpr analyzes an expression of a utility statement in
+// clause against rel's columns (none when rel is nil), its system columns
+// among them when systemColumns is set.
+func (c *Catalog) analyzeUtilityExpr(expr nodes.Node, clause *queryClause, rel *Relation, systemColumns bool) (AnalyzedExpr, error) {
 	if expr == nil {
 		return nil, nil
 	}
-	var rtes []*RangeTableEntry
-	if rel != nil {
-		rtes = []*RangeTableEntry{c.buildRelationRTE(rel)}
-	}
-	ac := &analyzeCtx{
-		catalog: c,
-		query:   &Query{RangeTable: rtes},
-	}
-	return ac.transformExpr(expr)
+	return c.utilityExprCtx(clause, rel, systemColumns).transformExpr(expr)
 }
 
-// analyzeIndexExpr analyzes an index expression or predicate against rel's
-// columns, its system columns among them, which DefineIndex then refuses.
+// analyzeIndexExpr analyzes an index expression or predicate, as clause
+// says, against rel's columns, its system columns among them, which
+// DefineIndex then refuses.
 //
 // pg: src/backend/parser/parse_utilcmd.c — transformIndexStmt
-func (c *Catalog) analyzeIndexExpr(expr nodes.Node, rel *Relation) (AnalyzedExpr, error) {
-	ac := &analyzeCtx{
-		catalog:       c,
-		query:         &Query{RangeTable: []*RangeTableEntry{c.buildRelationRTE(rel)}},
-		systemColumns: true,
-	}
-	return ac.transformExpr(expr)
+func (c *Catalog) analyzeIndexExpr(expr nodes.Node, clause *queryClause, rel *Relation) (AnalyzedExpr, error) {
+	return c.utilityExprCtx(clause, rel, true).transformExpr(expr)
 }
 
 // readsSystemColumn reports whether expr reads a system column of the
@@ -7065,13 +7061,7 @@ func (c *Catalog) AnalyzeColumnDefaultExpr(expr nodes.Node, rel *Relation) (Anal
 	if expr == nil {
 		return nil, nil
 	}
-	rte := c.buildRelationRTE(rel)
-	ac := &analyzeCtx{
-		catalog: c,
-		query:   &Query{RangeTable: []*RangeTableEntry{rte}},
-		clause:  clauseDefault,
-	}
-	analyzed, err := ac.transformExpr(expr)
+	analyzed, err := c.utilityExprCtx(clauseDefault, rel, false).transformExpr(expr)
 	if err != nil {
 		return nil, err
 	}
@@ -7115,12 +7105,7 @@ func (c *Catalog) AnalyzeDomainDefaultExpr(expr nodes.Node) (AnalyzedExpr, error
 	if expr == nil {
 		return nil, nil
 	}
-	ac := &analyzeCtx{
-		catalog: c,
-		query:   &Query{},
-		clause:  clauseDefault,
-	}
-	return ac.transformExpr(expr)
+	return c.utilityExprCtx(clauseDefault, nil, false).transformExpr(expr)
 }
 
 // AnalyzeDomainExpr analyzes a raw expression node in the context of a domain
@@ -7144,6 +7129,8 @@ func (c *Catalog) AnalyzeDomainExpr(expr nodes.Node, domainBaseTypeOID uint32, d
 		domainBaseTypeOID:   domainBaseTypeOID,
 		domainBaseTypMod:    domainBaseTypMod,
 		domainBaseCollation: coll,
+		clause:              clauseCheck,
+		opts:                AnalyzeOptions{DisallowParams: true},
 	}
 	return ac.transformExpr(expr)
 }
@@ -7773,8 +7760,8 @@ func (ac *analyzeCtx) transformJsonArrayConstructor(n *nodes.JsonArrayConstructo
 //
 // pg: src/backend/parser/parse_expr.c — transformJsonArrayQueryConstructor
 func (ac *analyzeCtx) transformJsonArrayQueryConstructor(n *nodes.JsonArrayQueryConstructor) (AnalyzedExpr, error) {
-	if ac.clause == clauseDefault {
-		return nil, &Error{Code: CodeFeatureNotSupported, Message: "cannot use subquery in DEFAULT expression"}
+	if err := ac.checkSubquery(); err != nil {
+		return nil, err
 	}
 	sub, ok := n.Query.(*nodes.SelectStmt)
 	if !ok {

@@ -230,6 +230,11 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 	var whenAnalyzed AnalyzedExpr
 	if stmt.WhenClause != nil {
 		analyzed, err := c.AnalyzeTriggerWhenExpr(stmt.WhenClause, rel)
+		// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn
+		// (transformWhereClause coerces the condition to boolean)
+		if err == nil && !c.installingSnapshot {
+			analyzed, err = c.coerceToBoolean(analyzed, "WHEN")
+		}
 		if err == nil {
 			err = checkTriggerWhenVars(analyzed, rel, forEachRow, events, timing == TriggerBefore)
 		}

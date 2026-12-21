@@ -51,6 +51,10 @@ type UserProc struct {
 	ArgDefaultTypes []uint32
 	// ArgDefaults stores deparsed default expressions parallel to ArgTypes.
 	ArgDefaults []string
+	// argDefaultExprs are the defaults as analyzed when the function was
+	// created, parallel to ArgTypes: what the planner adds to a call, with
+	// the objects they name resolved then.
+	argDefaultExprs []AnalyzedExpr
 }
 
 // CreateFunctionStmt creates a user-defined function or procedure from a pgparser AST.
@@ -471,6 +475,16 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			// default value must also have defaults"
 			// ---------------------------------------------------------------
 			if fp.Defexpr != nil {
+				if !isInput {
+					return errInvalidFunctionDefinition("only input parameters can have default values")
+				}
+				// pg: interpret_function_parameter_list — transformExpr
+				// (EXPR_KIND_FUNCTION_DEFAULT)
+				if !c.installingSnapshot {
+					if _, err := c.AnalyzeExprNoContext(fp.Defexpr); err != nil {
+						return err
+					}
+				}
 				haveDefaults = true
 				nArgDefaults++
 			} else {
@@ -677,7 +691,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		return c.checkSQLFunctionBody(body, fnParams, kind, retOID, outTypes)
 	}
 
-	argDefaults := c.paramDefaults(stmt.Parameters, len(argOIDs), int(nArgDefaults))
+	argDefaults, argDefaultExprs := c.paramDefaults(stmt.Parameters, len(argOIDs), int(nArgDefaults))
 	defaultTypes := c.paramDefaultTypes(stmt.Parameters, argOIDs, int(nArgDefaults))
 
 	// PG convention: proargnames is NULL when no parameter has a name, and
@@ -787,6 +801,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			up.NArgDefaults = nArgDefaults
 			up.ArgDefaultTypes = defaultTypes
 			up.ArgDefaults = argDefaults
+			up.argDefaultExprs = argDefaultExprs
 			existing.NArgDefaults = nArgDefaults
 			up.Volatile = volatile
 			up.Parallel = parallel
@@ -881,6 +896,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		AllArgTypes:     storedAllArgTypes,
 		ArgDefaultTypes: defaultTypes,
 		ArgDefaults:     argDefaults,
+		argDefaultExprs: argDefaultExprs,
 		NArgDefaults:    nArgDefaults,
 	}
 	fnParams.procOID = procOID
@@ -1099,11 +1115,12 @@ func (c *Catalog) paramDefaultTypes(params *nodes.List, argOIDs []uint32, nDefau
 	return types
 }
 
-func (c *Catalog) paramDefaults(params *nodes.List, nInputArgs, nDefaults int) []string {
+func (c *Catalog) paramDefaults(params *nodes.List, nInputArgs, nDefaults int) ([]string, []AnalyzedExpr) {
 	if params == nil || nDefaults == 0 || nDefaults > nInputArgs {
-		return nil
+		return nil, nil
 	}
 	defaults := make([]string, nInputArgs)
+	exprs := make([]AnalyzedExpr, nInputArgs)
 	inputIdx := 0
 	for _, item := range params.Items {
 		fp, ok := item.(*nodes.FunctionParameter)
@@ -1117,11 +1134,12 @@ func (c *Catalog) paramDefaults(params *nodes.List, nInputArgs, nDefaults int) [
 			analyzed, err := c.AnalyzeExprNoContext(fp.Defexpr)
 			if err == nil && analyzed != nil {
 				defaults[inputIdx] = c.DeparseExpr(analyzed, nil, false)
+				exprs[inputIdx] = analyzed
 			}
 		}
 		inputIdx++
 	}
-	return defaults
+	return defaults, exprs
 }
 
 func createFunctionStmtIsProcedure(stmt *nodes.CreateFunctionStmt) bool {

@@ -76,7 +76,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	// pg: src/backend/parser/parse_utilcmd.c:2842 (REL_17_12) — transformIndexStmt
 	var analyzedWhere AnalyzedExpr
 	if stmt.WhereClause != nil {
-		analyzed, aErr := c.analyzeIndexExpr(stmt.WhereClause, rel)
+		analyzed, aErr := c.analyzeIndexExpr(stmt.WhereClause, clauseIndexWhere, rel)
 		if aErr != nil {
 			return aErr
 		}
@@ -93,7 +93,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	if stmt.IndexParams != nil {
 		for _, item := range stmt.IndexParams.Items {
 			if elem, ok := item.(*nodes.IndexElem); ok && elem.Name == "" && elem.Expr != nil {
-				analyzed, aErr := c.analyzeIndexExpr(elem.Expr, rel)
+				analyzed, aErr := c.analyzeIndexExpr(elem.Expr, clauseIndex, rel)
 				if aErr != nil {
 					return aErr
 				}
@@ -185,9 +185,8 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	// DefineIndex runs CheckPredicate before index_reloptions.
 	// pg: src/backend/commands/indexcmds.c:895 (REL_17_12) — DefineIndex
 	if analyzedWhere != nil && !c.installingSnapshot {
-		if err := c.checkIndexExprImmutable(analyzedWhere); err != nil {
-			return &Error{Code: CodeInvalidObjectDefinition,
-				Message: "functions in index predicate must be marked IMMUTABLE"}
+		if err := c.checkIndexPredicateImmutable(analyzedWhere); err != nil {
+			return err
 		}
 	}
 	// pg: src/backend/commands/indexcmds.c:903 (REL_17_12) — DefineIndex
@@ -951,64 +950,45 @@ func (c *Catalog) chooseRelationName(schema *Schema, name1, name2, label string)
 	}
 }
 
-// checkIndexExprImmutable verifies that an analyzed index expression contains
-// no mutable (STABLE / VOLATILE) functions, operators, or SQLValueFunctions.
+// checkIndexExprImmutable refuses an index expression that calls a mutable
+// function once the planner has simplified it.
 //
-// pg: src/backend/commands/indexcmds.c — ComputeIndexAttrs (contain_mutable_functions)
+// pg: src/backend/commands/indexcmds.c — CheckMutability
 func (c *Catalog) checkIndexExprImmutable(expr AnalyzedExpr) error {
-	if expr == nil {
-		return nil
+	mutable, err := c.indexExprMutable(expr)
+	if err != nil {
+		return err
 	}
-	mutable := false
-	WalkAnalyzedExpr(expr, func(e AnalyzedExpr) bool {
-		if mutable {
-			return false
-		}
-		switch v := e.(type) {
-		case *SQLValueFuncExpr:
-			mutable = true
-			return false
-		case *FuncCallExpr:
-			if c.isProcMutable(v.FuncOID) {
-				mutable = true
-				return false
-			}
-		case *OpExpr:
-			if op := c.operByOID[v.OpOID]; op != nil && c.isProcMutable(op.Code) {
-				mutable = true
-				return false
-			}
-		case *DistinctExprQ:
-			if op := c.operByOID[v.OpOID]; op != nil && c.isProcMutable(op.Code) {
-				mutable = true
-				return false
-			}
-		case *NullIfExprQ:
-			if op := c.operByOID[v.OpOID]; op != nil && c.isProcMutable(op.Code) {
-				mutable = true
-				return false
-			}
-		case *ScalarArrayOpExpr:
-			if op := c.operByOID[v.OpOID]; op != nil && c.isProcMutable(op.Code) {
-				mutable = true
-				return false
-			}
-		case *CoerceViaIOExpr:
-			var inType uint32
-			if v.Arg != nil {
-				inType = v.Arg.exprType()
-			}
-			if c.isTypeIOFuncMutable(inType, false) || c.isTypeIOFuncMutable(v.ResultType, true) {
-				mutable = true
-				return false
-			}
-		}
-		return true
-	})
 	if mutable {
 		return errInvalidObjectDefinition("functions in index expression must be marked IMMUTABLE")
 	}
 	return nil
+}
+
+// checkIndexPredicateImmutable refuses an index predicate that calls a
+// mutable function once the planner has simplified it.
+//
+// pg: src/backend/commands/indexcmds.c — CheckPredicate
+func (c *Catalog) checkIndexPredicateImmutable(expr AnalyzedExpr) error {
+	mutable, err := c.indexExprMutable(expr)
+	if err != nil {
+		return err
+	}
+	if mutable {
+		return errInvalidObjectDefinition("functions in index predicate must be marked IMMUTABLE")
+	}
+	return nil
+}
+
+// indexExprMutable is plannedMutable as CREATE INDEX asks it, on the search
+// path it sets from 17; err is the failure of a SQL function's body there.
+//
+// pg: src/backend/commands/indexcmds.c — DefineIndex (RestrictSearchPath)
+func (c *Catalog) indexExprMutable(expr AnalyzedExpr) (bool, error) {
+	m := newMutability(c)
+	m.restricted = c.release.restrictedIndexSearchPath
+	mutable := m.mutable1(expr)
+	return mutable, m.err
 }
 
 func (c *Catalog) isProcMutable(procOID uint32) bool {
@@ -1017,41 +997,6 @@ func (c *Catalog) isProcMutable(procOID uint32) bool {
 	}
 	bp := c.procByOID[procOID]
 	return bp != nil && bp.Volatile != 0 && bp.Volatile != 'i'
-}
-
-func (c *Catalog) isTypeIOFuncMutable(typeOID uint32, isInput bool) bool {
-	if typeOID == 0 {
-		return false
-	}
-	for dt := c.domainTypes[typeOID]; dt != nil; dt = c.domainTypes[typeOID] {
-		typeOID = dt.BaseTypeOID
-	}
-	bt := c.typeByOID[typeOID]
-	if bt == nil {
-		return false
-	}
-	fnOID := bt.Output
-	if isInput {
-		fnOID = bt.Input
-	}
-	if c.isProcMutable(fnOID) {
-		return true
-	}
-	if bt.Elem != 0 {
-		if c.isTypeIOFuncMutable(bt.Elem, isInput) {
-			return true
-		}
-	}
-	if bt.RelID != 0 {
-		if rel := c.relationByOID[bt.RelID]; rel != nil {
-			for _, col := range rel.Columns {
-				if c.isTypeIOFuncMutable(col.TypeOID, isInput) {
-					return true
-				}
-			}
-		}
-	}
-	return false
 }
 
 // builtinOpClasses maps (amName, opcName) to the input type OIDs registered in

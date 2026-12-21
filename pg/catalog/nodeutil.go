@@ -394,7 +394,7 @@ func convertConstraintNode(con *nodes.Constraint) (ConstraintDef, bool) {
 	case ConstraintCheck:
 		def.RawCheckExpr = con.RawExpr
 		def.CheckExpr = con.CookedExpr
-		// Raw check expression text will be filled from AnalyzeStandaloneExpr + DeparseExpr
+		// Raw check expression text will be filled from analyzeUtilityExpr + DeparseExpr
 		// in addCheckConstraint.
 	case ConstraintExclude:
 		def.WhereClause = con.WhereClause
@@ -420,6 +420,8 @@ func convertConstraintNode(con *nodes.Constraint) (ConstraintDef, bool) {
 						if elem, ok := pair.Items[0].(*nodes.IndexElem); ok && exclusionElemColumn(elem) != "" {
 							def.Columns = append(def.Columns, exclusionElemColumn(elem))
 							def.ExclOpClasses = append(def.ExclOpClasses, indexElemOpClass(elem))
+						} else if ok && elem.Expr != nil {
+							def.ExclExprs = append(def.ExclExprs, elem.Expr)
 						}
 						if opList, ok := pair.Items[1].(*nodes.List); ok {
 							opSchema, opName := qualifiedName(opList)
@@ -433,6 +435,8 @@ func convertConstraintNode(con *nodes.Constraint) (ConstraintDef, bool) {
 						if elem, ok := items[i].(*nodes.IndexElem); ok && exclusionElemColumn(elem) != "" {
 							def.Columns = append(def.Columns, exclusionElemColumn(elem))
 							def.ExclOpClasses = append(def.ExclOpClasses, indexElemOpClass(elem))
+						} else if ok && elem.Expr != nil {
+							def.ExclExprs = append(def.ExclExprs, elem.Expr)
 						}
 						if opList, ok := items[i+1].(*nodes.List); ok {
 							opSchema, opName := qualifiedName(opList)

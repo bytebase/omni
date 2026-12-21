@@ -70,30 +70,31 @@ const (
 type ConstraintDef struct {
 	Name             string // empty = auto-generate
 	Type             ConstraintType
-	Columns          []string   // PK/UNIQUE/FK local columns
-	IncludeColumns   []string   // PK/UNIQUE/EXCLUDE INCLUDE columns
-	NullsNotDistinct bool       // UNIQUE NULLS NOT DISTINCT
-	WithoutOverlaps  bool       // PK/UNIQUE: last column WITHOUT OVERLAPS (PostgreSQL 18)
-	IndexName        string     // PK/UNIQUE: user-specified USING INDEX name
-	RefSchema        string     // FK only
-	RefTable         string     // FK only
-	RefColumns       []string   // FK only (empty = use PK of target)
-	FKWithPeriod     bool       // FK only: last referencing column is PERIOD (PostgreSQL 18)
-	PKWithPeriod     bool       // FK only: last referenced column is PERIOD (PostgreSQL 18)
-	FKUpdAction      byte       // FK only: 'a', 'r', 'c', 'n', 'd'
-	FKDelAction      byte       // FK only: 'a', 'r', 'c', 'n', 'd'
-	DeleteSetColumns []string   // FK only: ON DELETE SET NULL or SET DEFAULT's column list, checked and not kept
-	FKMatchType      byte       // FK only: 's', 'f', 'p'
-	Deferrable       bool       // DEFERRABLE
-	Deferred         bool       // INITIALLY DEFERRED
-	SkipValidation   bool       // NOT VALID (CHECK/FK only)
-	NotEnforced      bool       // NOT ENFORCED (CHECK/FK only, PostgreSQL 18)
-	NoInherit        bool       // CHECK ... NO INHERIT
-	Inherited        bool       // CHECK only: a parent's constraint copied to its child
-	CheckExpr        string     // CHECK only
-	RawCheckExpr     nodes.Node // raw AST node for CHECK expression (for analysis)
-	ExclOps          []string   // EXCLUDE only: operator names per column
-	ExclOpSchemas    []string   // EXCLUDE only: operator schema per column ("" when unqualified)
+	Columns          []string     // PK/UNIQUE/FK local columns
+	IncludeColumns   []string     // PK/UNIQUE/EXCLUDE INCLUDE columns
+	NullsNotDistinct bool         // UNIQUE NULLS NOT DISTINCT
+	WithoutOverlaps  bool         // PK/UNIQUE: last column WITHOUT OVERLAPS (PostgreSQL 18)
+	IndexName        string       // PK/UNIQUE: user-specified USING INDEX name
+	RefSchema        string       // FK only
+	RefTable         string       // FK only
+	RefColumns       []string     // FK only (empty = use PK of target)
+	FKWithPeriod     bool         // FK only: last referencing column is PERIOD (PostgreSQL 18)
+	PKWithPeriod     bool         // FK only: last referenced column is PERIOD (PostgreSQL 18)
+	FKUpdAction      byte         // FK only: 'a', 'r', 'c', 'n', 'd'
+	FKDelAction      byte         // FK only: 'a', 'r', 'c', 'n', 'd'
+	DeleteSetColumns []string     // FK only: ON DELETE SET NULL or SET DEFAULT's column list, checked and not kept
+	FKMatchType      byte         // FK only: 's', 'f', 'p'
+	Deferrable       bool         // DEFERRABLE
+	Deferred         bool         // INITIALLY DEFERRED
+	SkipValidation   bool         // NOT VALID (CHECK/FK only)
+	NotEnforced      bool         // NOT ENFORCED (CHECK/FK only, PostgreSQL 18)
+	NoInherit        bool         // CHECK ... NO INHERIT
+	Inherited        bool         // CHECK only: a parent's constraint copied to its child
+	CheckExpr        string       // CHECK only
+	RawCheckExpr     nodes.Node   // raw AST node for CHECK expression (for analysis)
+	ExclOps          []string     // EXCLUDE only: operator names per column
+	ExclExprs        []nodes.Node // EXCLUDE only: the elements written as expressions
+	ExclOpSchemas    []string     // EXCLUDE only: operator schema per column ("" when unqualified)
 	// ExclOpClasses holds, per EXCLUDE column, the operator class the statement
 	// named, dotted when qualified, or "" for the default.
 	ExclOpClasses []string

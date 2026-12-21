@@ -16,6 +16,9 @@ type queryClause struct {
 	name                      string
 	noAggs, noWindows, noSRFs bool
 	always                    bool // checked of a snapshot's definitions too
+	// subquery and columnRef name the clause in the refusal of a subquery
+	// and of a column reference, "" where it takes them.
+	subquery, columnRef string
 }
 
 var (
@@ -37,11 +40,65 @@ var (
 	clauseMergeWhen    = &queryClause{name: "MERGE WHEN conditions", noAggs: true, noWindows: true, noSRFs: true}
 	clauseReturning    = &queryClause{name: "RETURNING", noAggs: true, noWindows: true, noSRFs: true}
 	clauseCall         = &queryClause{name: "CALL arguments", noAggs: true, noWindows: true, noSRFs: true}
-	clauseIndex        = &queryClause{name: "index expressions", noAggs: true, noWindows: true, noSRFs: true}
+	clauseIndex        = &queryClause{name: "index expressions", noAggs: true, noWindows: true, noSRFs: true, subquery: "index expression"}
+	clauseIndexWhere   = &queryClause{name: "index predicates", noAggs: true, noWindows: true, noSRFs: true, subquery: "index predicate"}
 	clauseFromSubquery = &queryClause{name: "FROM clause of their own query level", noAggs: true}
 	clauseFromFunction = &queryClause{name: "functions in FROM", noAggs: true, noWindows: true}
-	clauseDefault      = &queryClause{name: "DEFAULT expressions", noAggs: true, noWindows: true, noSRFs: true, always: true}
+	clauseDefault      = &queryClause{name: "DEFAULT expressions", noAggs: true, noWindows: true, noSRFs: true, always: true,
+		subquery: "DEFAULT expression", columnRef: "DEFAULT expression"}
+	clauseFunctionDefault = &queryClause{name: "DEFAULT expressions", noAggs: true, noWindows: true, noSRFs: true, subquery: "DEFAULT expression"}
+	clauseCheck           = &queryClause{name: "check constraints", noAggs: true, noWindows: true, noSRFs: true, subquery: "check constraint"}
+	clausePolicy          = &queryClause{name: "policy expressions", noAggs: true, noWindows: true, noSRFs: true}
+	clauseTriggerWhen     = &queryClause{name: "trigger WHEN conditions", noAggs: true, noWindows: true, noSRFs: true, subquery: "trigger WHEN condition"}
+	clauseStats           = &queryClause{name: "statistics expressions", noAggs: true, noWindows: true, noSRFs: true, subquery: "statistics expression"}
+	clauseExecuteParam    = &queryClause{name: "EXECUTE parameters", noAggs: true, noWindows: true, noSRFs: true, subquery: "EXECUTE parameter"}
+	clausePartitionKey    = &queryClause{name: "partition key expressions", noAggs: true, noWindows: true, noSRFs: true, subquery: "partition key expression"}
 )
+
+// utilityExprCtx returns the analysis of an expression of a utility
+// statement in clause, against rel's columns (none when rel is nil), its
+// system columns among them when systemColumns is set. A utility statement
+// is analyzed with no parameter hook, so a $n in it is 42P02.
+//
+// pg: src/backend/parser/parse_expr.c — transformParamRef
+func (c *Catalog) utilityExprCtx(clause *queryClause, rel *Relation, systemColumns bool) *analyzeCtx {
+	var rtes []*RangeTableEntry
+	if rel != nil {
+		rtes = []*RangeTableEntry{c.buildRelationRTE(rel)}
+	}
+	return &analyzeCtx{
+		catalog:       c,
+		query:         &Query{RangeTable: rtes},
+		clause:        clause,
+		systemColumns: systemColumns,
+		opts:          AnalyzeOptions{DisallowParams: true},
+	}
+}
+
+// checkSubquery refuses a subquery in a clause that takes none.
+//
+// pg: src/backend/parser/parse_expr.c — transformSubLink
+func (ac *analyzeCtx) checkSubquery() error {
+	if ac.clause != nil && ac.clause.subquery != "" {
+		return &Error{Code: CodeFeatureNotSupported, Message: "cannot use subquery in " + ac.clause.subquery}
+	}
+	return nil
+}
+
+// checkColumnRef refuses a system column of the table a check constraint is
+// on, but tableoid.
+//
+// pg: src/backend/parser/parse_relation.c — scanRTEForColumn
+func (ac *analyzeCtx) checkColumnRef(e AnalyzedExpr) error {
+	v, ok := e.(*VarExpr)
+	if !ok || ac.clause != clauseCheck || v.LevelsUp != 0 || v.AttNum >= 0 {
+		return nil
+	}
+	if name := SystemColumnName(v.AttNum); name != "tableoid" {
+		return &Error{Code: CodeInvalidColumnReference, Message: fmt.Sprintf("system column %q reference in check constraint is invalid", name)}
+	}
+	return nil
+}
 
 // strict reports whether the analysis refuses what PostgreSQL's does. The
 // definitions of a snapshot have been taken by the server, so the analysis
