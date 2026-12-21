@@ -1003,6 +1003,60 @@ func TestSequenceInitParamsAndOwnedBy(t *testing.T) {
 // as postgres:12.22-alpine and postgres:18.7-alpine store them in
 // pg_sequence: a bound that was the old type's becomes the new type's, an
 // explicit one stays.
+// TestIdentitySequenceNamedIntoAnotherSchema follows an identity sequence
+// named into another schema that holds a table of the identity column's
+// table's name: PostgreSQL 12.22 and 18.7 link the sequence, as an identity
+// sequence, to that table's column, and leave the identity column with none.
+func TestIdentitySequenceNamedIntoAnotherSchema(t *testing.T) {
+	const setup = `CREATE SCHEMA o; CREATE TABLE o.t (b int, c int)`
+	cases := []struct {
+		name, create, sql string
+		code              string // "" is success
+		kept              bool   // o.s exists after sql
+	}{
+		{"drop the identity column's table", "", `DROP TABLE public.t`, "", true},
+		{"drop the other table", "", `DROP TABLE o.t`, "", false},
+		{"drop the other table's column", "", `ALTER TABLE o.t DROP COLUMN b`, "", false},
+		{"restart the identity column", "", `ALTER TABLE public.t ALTER COLUMN b RESTART`, "", true},
+		{"drop the identity", "", `ALTER TABLE public.t ALTER COLUMN b DROP IDENTITY`, "XX000", true},
+		{"owned by none", "", `ALTER SEQUENCE o.s OWNED BY NONE`, "0A000", true},
+		{"add column", `CREATE TABLE public.t (a int); ALTER TABLE public.t ADD COLUMN b int GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME o.s)`, `DROP TABLE o.t`, "", false},
+		{"add identity", `CREATE TABLE public.t (b int NOT NULL); ALTER TABLE public.t ALTER COLUMN b ADD GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME o.s)`, `DROP TABLE o.t`, "", false},
+	}
+	for _, tc := range cases {
+		for _, v := range []Version{PG12, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tc.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				create := tc.create
+				if create == "" {
+					create = `CREATE TABLE public.t (b int GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME o.s))`
+				}
+				execSQL(t, c, create)
+				seq, err := c.findSequence("o", "s")
+				if err != nil {
+					t.Fatal(err)
+				}
+				owner := c.GetRelation("o", "t")
+				if seq.OwnerRelOID != owner.OID || seq.OwnerAttNum != 1 || !seq.Identity {
+					t.Fatalf("o.s linked to %d.%d (identity %v), want o.t.b", seq.OwnerRelOID, seq.OwnerAttNum, seq.Identity)
+				}
+				err = execSQLErr(c, tc.sql)
+				if tc.code == "" {
+					if err != nil {
+						t.Fatalf("%s: %v", tc.sql, err)
+					}
+				} else {
+					assertCode(t, err, tc.code)
+				}
+				if _, err := c.findSequence("o", "s"); (err == nil) != tc.kept {
+					t.Errorf("o.s kept: got %v, want %v", err == nil, tc.kept)
+				}
+			})
+		}
+	}
+}
+
 func TestSequenceAlterTypeBounds(t *testing.T) {
 	cases := []struct {
 		setup, sql string

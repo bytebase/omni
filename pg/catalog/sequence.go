@@ -547,12 +547,17 @@ func sequenceInSchema(s *Schema, name string) (*Sequence, error) {
 	return nil, errUndefinedTable(name)
 }
 
+// findIdentitySequence returns the identity sequence of rel's column
+// attNum. An identity column whose sequence another schema's table took
+// (linkIdentitySequence) has none, which getIdentitySequence reports with
+// an elog.
+//
+// pg: src/backend/catalog/pg_depend.c — getIdentitySequence
 func (c *Catalog) findIdentitySequence(rel *Relation, attNum int16) (*Sequence, error) {
 	if seq := c.identitySequenceOf(rel, attNum); seq != nil {
 		return seq, nil
 	}
-	return nil, &Error{Code: CodeUndefinedObject,
-		Message: fmt.Sprintf("identity sequence for column %d of relation %q does not exist", attNum, rel.Name)}
+	return nil, &Error{Code: CodeInternalError, Message: "no owned sequence found"}
 }
 
 // identitySequenceOf returns the identity sequence of rel's column attNum,
@@ -782,19 +787,43 @@ func (c *Catalog) createIdentitySequence(tableSchema *Schema, relName, colName, 
 	// The sequence is marked owned by the column of the table its own schema
 	// holds under the table's name, so a sequence another schema holds finds
 	// no table there, or another table, which must take the link as OWNED BY
-	// requires. PostgreSQL then links the sequence to that table's column;
-	// the catalog keeps it the identity column's.
+	// requires. PostgreSQL links the sequence, as an identity sequence, to
+	// that table's column, and the identity column is left with none: the
+	// sequence goes with the other table, and DROP IDENTITY finds no
+	// sequence (linkIdentitySequence leaves it so).
 	// pg: src/backend/parser/parse_utilcmd.c — generateSerialExtraStmts (altseqstmt)
 	// pg: src/backend/commands/sequence.c — process_owned_by
 	if seqSchema.OID != tableSchema.OID {
-		if _, _, err := c.ownedByColumn(seq, []string{seqSchema.Name, relName, colName}); err != nil {
+		owner, attnum, err := c.ownedByColumn(seq, []string{seqSchema.Name, relName, colName})
+		if err != nil {
 			c.removeSequence(seqSchema, seq)
 			return nil, nil, false, err
+		}
+		if owner != nil && c.relationByOID[owner.OID] == owner {
+			seq.OwnerRelOID = owner.OID
+			seq.OwnerAttNum = attnum
+			c.recordDependency('s', seq.OID, 0, 'r', owner.OID, int32(attnum), DepAuto)
 		}
 	}
 
 	seq.Identity = true
 	return seq, stmt.Sequence, spec.explicitName, nil
+}
+
+// linkIdentitySequence links seq, which createIdentitySequence made for
+// rel's column attNum, to that column, as the OWNED BY that
+// generateSerialExtraStmts writes with the sequence's schema does. A
+// sequence another schema holds was linked to the column of that schema's
+// table of rel's name instead, and stays so.
+//
+// pg: src/backend/parser/parse_utilcmd.c — generateSerialExtraStmts (altseqstmt)
+func (c *Catalog) linkIdentitySequence(seq *Sequence, rel *Relation, attNum int16) {
+	if seq.Schema == nil || rel.Schema == nil || seq.Schema.OID != rel.Schema.OID {
+		return
+	}
+	seq.OwnerRelOID = rel.OID
+	seq.OwnerAttNum = attNum
+	c.recordDependency('s', seq.OID, 0, 'r', rel.OID, int32(attNum), DepAuto)
 }
 
 func (c *Catalog) identitySequenceSpec(tableSchema *Schema, relName, colName string, seqOptions *nodes.List) (identitySequenceSpec, error) {

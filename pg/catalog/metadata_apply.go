@@ -2557,6 +2557,10 @@ func sequenceToProto(cat *Catalog, seq *Sequence) *metadatapb.SequenceMetadata {
 					break
 				}
 			}
+			if seq.OwnerAttNum < 0 {
+				// OWNED BY may name a system column.
+				sm.OwnerColumn = resolveAttNum(ownerRel, seq.OwnerAttNum)
+			}
 		}
 	}
 	return sm
