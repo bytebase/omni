@@ -456,8 +456,8 @@ var builtinTextCasts = map[uint32]int{2003: 1, 2004: 0, 1285: 0, 1290: 0}
 // put it in place of a call with params: a body of one SELECT of one
 // expression, reading no table, that aggregates, groups, sorts, limits and
 // returns sets of nothing, and runs no subquery. A polymorphic parameter
-// takes its argument's type. It is nil otherwise, or when the body no
-// longer analyzes.
+// given an argument takes the argument's type. It is nil otherwise, or
+// when the body no longer analyzes.
 //
 // pg: src/backend/optimizer/util/clauses.c — inline_function
 // pg: src/backend/executor/functions.c — check_sql_fn_retval
@@ -465,13 +465,11 @@ func (c *Catalog) inlinableBody(up *UserProc, params []AnalyzedExpr, retType uin
 	fn := sqlFnInputs(up)
 	polymorphic := false
 	for i, t := range fn.types {
-		if !isPolymorphic(t) {
-			continue
+		// A parameter left to its default keeps its declared type: the
+		// body is inlined only if it does not read it.
+		if isPolymorphic(t) && i < len(params) && params[i] != nil {
+			fn.types[i], polymorphic = params[i].exprType(), true
 		}
-		if i >= len(params) || params[i] == nil {
-			return nil
-		}
-		fn.types[i], polymorphic = params[i].exprType(), true
 	}
 	var q *Query
 	if up.sqlBody != nil {
