@@ -48,6 +48,9 @@ type ColumnDef struct {
 	InheritedNNName  string               // parent's NOT NULL constraint name when inherited (PG 18+)
 	NotNullLocal     bool                 // locally declared NOT NULL (vs purely inherited)
 	NotNullInhCount  int16                // count of direct parents enforcing NOT NULL
+	// likeExpr marks a default or generation expression LIKE copied, which
+	// PostgreSQL stores once the table exists.
+	likeExpr bool
 }
 
 // ConstraintType identifies the kind of table constraint.

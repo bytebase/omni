@@ -1,5 +1,14 @@
 package catalog
 
+import (
+	"cmp"
+	"fmt"
+	"maps"
+	"slices"
+
+	nodes "github.com/bytebase/omni/pg/ast"
+)
+
 // DepType classifies a dependency.
 type DepType byte
 
@@ -335,4 +344,257 @@ func (c *Catalog) removeDepsOn(refType byte, refOID uint32) {
 		n++
 	}
 	c.deps = c.deps[:n]
+}
+
+// checkExprReferences refuses what recordDependencyOnExpr refuses to record
+// of an expression it stores: a regrole constant. Roles are shared by every
+// database of the cluster, and an object of one database depends on none of
+// them. A NULL regrole names no role and passes. A synced schema's
+// expressions are taken as the server took them.
+//
+// pg: src/backend/catalog/dependency.c — find_expr_references_walker (Const)
+func (c *Catalog) checkExprReferences(expr AnalyzedExpr) error {
+	if c.installingSnapshot || !holdsRoleConstant(expr, nil) {
+		return nil
+	}
+	return errRoleConstant()
+}
+
+// checkCoercedReferences is checkExprReferences for a default PostgreSQL
+// coerces to typeOID before it records what the default names, which makes
+// a literal for a regrole a regrole constant. A default that does not
+// coerce is checked as it is.
+//
+// pg: src/backend/catalog/heap.c — cookDefault
+// pg: src/backend/commands/functioncmds.c — interpret_function_parameter_list (coerce_to_specific_type)
+func (c *Catalog) checkCoercedReferences(expr AnalyzedExpr, typeOID uint32) error {
+	if expr != nil && typeOID != 0 && expr.exprType() != typeOID {
+		if coerced, err := c.coerceToTargetType(expr, expr.exprType(), typeOID, 'a'); err == nil {
+			expr = coerced
+		}
+	}
+	return c.checkExprReferences(expr)
+}
+
+// checkQueryReferences is checkExprReferences for the queries of a view, a
+// rule or a routine's body, through every level of them.
+func (c *Catalog) checkQueryReferences(queries ...*Query) error {
+	if c.installingSnapshot {
+		return nil
+	}
+	for _, q := range queries {
+		if holdsRoleConstant(nil, q) {
+			return errRoleConstant()
+		}
+	}
+	return nil
+}
+
+func errRoleConstant() error {
+	return &Error{Code: CodeFeatureNotSupported, Message: "constant of the type regrole cannot be used here"}
+}
+
+// holdsRoleConstant reports whether expr or q, or a query under either,
+// holds a non-NULL regrole constant.
+func holdsRoleConstant(expr AnalyzedExpr, q *Query) bool {
+	found := false
+	var inQuery func(*Query)
+	inExpr := func(e AnalyzedExpr) {
+		WalkAnalyzedExpr(e, func(n AnalyzedExpr) bool {
+			if found {
+				return false
+			}
+			switch v := n.(type) {
+			case *ConstExpr:
+				found = v.TypeOID == REGROLEOID && !v.IsNull
+			case *SubLinkExpr:
+				inQuery(v.SubQuery)
+			}
+			return !found
+		})
+	}
+	inQuery = func(q *Query) {
+		if q != nil && !found {
+			walkQueryParts(q, nil, inExpr, inQuery)
+		}
+	}
+	inExpr(expr)
+	inQuery(q)
+	return found
+}
+
+// typeOwningType returns the type bt was made for, which it depends on
+// internally: the element of an array type, or the range of a multirange.
+// It returns nil for any other type.
+//
+// pg: src/backend/catalog/pg_type.c — GenerateTypeDependencies (isImplicitArray, multirange)
+func (c *Catalog) typeOwningType(bt *BuiltinType) *BuiltinType {
+	if bt.Elem != 0 && bt.Category == 'A' {
+		if elem := c.typeByOID[bt.Elem]; elem != nil && elem.Array == bt.OID {
+			return elem
+		}
+	}
+	for _, rt := range c.rangeTypes {
+		if rt.MultirangeOID == bt.OID {
+			return c.typeByOID[rt.OID]
+		}
+	}
+	return nil
+}
+
+// refuseIdentitySequenceDrop refuses to drop the sequence of an identity
+// column, which is part of the column and goes only with it, CASCADE or not.
+//
+// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_INTERNAL)
+func (c *Catalog) refuseIdentitySequenceDrop(seq *Sequence) error {
+	rel := c.relationByOID[seq.OwnerRelOID]
+	if rel == nil {
+		return nil
+	}
+	i := indexOfAttNum(rel, seq.OwnerAttNum)
+	if i < 0 || rel.Columns[i].Identity == 0 {
+		return nil
+	}
+	table := c.qualifiedIfHidden(rel.Schema.OID, rel.Name)
+	return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf(
+		"cannot drop sequence %s because column %s of table %s requires it\nHint: You can drop column %s of table %s instead.",
+		c.qualifiedIfHidden(seq.Schema.OID, seq.Name), quoteIdentifier(rel.Columns[i].Name), table, quoteIdentifier(rel.Columns[i].Name), table)}
+}
+
+// alterTypeRebuildRefusal refuses the subcommands of kind (ALTER COLUMN TYPE
+// or SET EXPRESSION) in pending when an object depends on an index or
+// constraint they build again on rel and is not built again itself: a
+// foreign key on a unique index whose INCLUDE column changes type, say.
+// PostgreSQL drops what it rebuilds together, RESTRICT, after the
+// subcommands of the pass have run. The tables the subcommands reach below
+// rel are not judged.
+//
+// pg: src/backend/commands/tablecmds.c — RememberAllDependentForRebuilding, ATPostAlterTypeCleanup
+func (c *Catalog) alterTypeRebuildRefusal(rel *Relation, pending []pendingATCmd, kind nodes.AlterTableType) error {
+	cons := map[uint32]bool{}
+	indexes := map[uint32]bool{}
+	var objects []string
+	for _, p := range pending {
+		if nodes.AlterTableType(p.cmd.Subtype) != kind {
+			continue
+		}
+		ci, ok := rel.colByName[p.cmd.Name]
+		if !ok {
+			continue
+		}
+		for _, d := range c.relationDependents(rel.OID, rel.Columns[ci].AttNum) {
+			switch d.ObjType {
+			case 'i':
+				idx := c.indexes[d.ObjOID]
+				if idx == nil {
+					continue
+				}
+				// A constraint's index is rebuilt as the constraint.
+				if con := c.constraints[idx.ConstraintOID]; con != nil {
+					if !cons[con.OID] {
+						cons[con.OID] = true
+						objects = append(objects, c.constraintObjectDescription(con))
+					}
+				} else if !indexes[idx.OID] {
+					indexes[idx.OID] = true
+					objects = append(objects, "index "+c.qualifiedIfHidden(idx.Schema.OID, idx.Name))
+				}
+			case 'c':
+				if con := c.constraints[d.ObjOID]; con != nil && con.Type != ConstraintNotNull && !cons[con.OID] {
+					cons[con.OID] = true
+					objects = append(objects, c.constraintObjectDescription(con))
+				}
+			}
+		}
+	}
+	if len(objects) == 0 {
+		return nil
+	}
+	dropped := maps.Clone(indexes)
+	for conOID := range cons {
+		if con := c.constraints[conOID]; con != nil && con.IndexOID != 0 {
+			dropped[con.IndexOID] = true
+		}
+	}
+	// A partition's copy of a constraint goes with the constraint.
+	kept := func(dep DepEntry) bool {
+		switch dep.ObjType {
+		case 'c':
+			for con, seen := c.constraints[dep.ObjOID], 0; con != nil && seen < 1000; con, seen = c.constraints[con.ConParentID], seen+1 {
+				if cons[con.OID] {
+					return false
+				}
+			}
+		case 'i':
+			for idx, seen := c.indexes[dep.ObjOID], 0; idx != nil && seen < 1000; idx, seen = c.indexes[idx.ParentIndexOID], seen+1 {
+				if dropped[idx.OID] {
+					return false
+				}
+			}
+		}
+		return true
+	}
+	depended := false
+	for idxOID := range dropped {
+		for _, refType := range []byte{'r', 'i'} {
+			depended = depended || slices.ContainsFunc(c.findNormalDependents(refType, idxOID), kept)
+		}
+	}
+	for conOID := range cons {
+		depended = depended || slices.ContainsFunc(c.findNormalDependents('c', conOID), kept)
+	}
+	if !depended {
+		return nil
+	}
+	if len(objects) > 1 {
+		return &Error{Code: CodeDependentObjects, Message: "cannot drop desired object(s) because other objects depend on them"}
+	}
+	return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf("cannot drop %s because other objects depend on it", objects[0])}
+}
+
+// constraintObjectDescription names a constraint of a table as an object
+// description does.
+//
+// pg: src/backend/catalog/objectaddress.c — getObjectDescription (OCLASS_CONSTRAINT)
+func (c *Catalog) constraintObjectDescription(con *Constraint) string {
+	if rel := c.relationByOID[con.RelOID]; rel != nil {
+		return fmt.Sprintf("constraint %s on table %s", quoteIdentifier(con.Name), c.qualifiedIfHidden(rel.Schema.OID, rel.Name))
+	}
+	return "constraint " + quoteIdentifier(con.Name)
+}
+
+// partitionForeignKeys returns the foreign keys a partition holds a row of
+// because they reference one of its partitioned ancestors, each as its
+// topmost constraint, in OID order. PostgreSQL gives every partition of a
+// referenced partitioned table a pg_constraint row of each such key, which
+// depends normally on the partition and internally on the key: the
+// partition cannot be dropped without the key, and CASCADE takes the key
+// whole. Where a release gives a later partition no row of a key of its
+// own tree, such a key is left out, as the catalog does not know which
+// partitions came before it.
+//
+// pg: src/backend/commands/tablecmds.c — addFkRecurseReferenced, CloneFkReferenced
+func (c *Catalog) partitionForeignKeys(rel *Relation) []*Constraint {
+	ancestors := map[uint32]bool{}
+	for r := rel; r != nil && r.PartitionOf != 0 && !ancestors[r.PartitionOf]; r = c.relationByOID[r.PartitionOf] {
+		ancestors[r.PartitionOf] = true
+	}
+	if len(ancestors) == 0 {
+		return nil
+	}
+	tops := map[uint32]*Constraint{}
+	for _, con := range c.constraints {
+		if con == nil || con.Type != ConstraintFK || !ancestors[con.FRelOID] {
+			continue
+		}
+		top := con
+		for seen := 0; top.ConParentID != 0 && c.constraints[top.ConParentID] != nil && seen < 1000; seen++ {
+			top = c.constraints[top.ConParentID]
+		}
+		if !c.release.selfReferencingKeysCloned && (ancestors[top.RelOID] || top.RelOID == rel.OID) {
+			continue
+		}
+		tops[top.OID] = top
+	}
+	return slices.SortedFunc(maps.Values(tops), func(a, b *Constraint) int { return cmp.Compare(a.OID, b.OID) })
 }

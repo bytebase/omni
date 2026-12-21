@@ -573,8 +573,14 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			if !cd.IsLocal || cd.InhCount == 0 {
 				continue
 			}
+			if cd.likeExpr && inhGenerated[cd.Name] != 0 {
+				if err := c.mergeLikeExprIntoGenerated(cd, schema, relName, inhGenerated[cd.Name], inhGenerationExpr[cd.Name]); err != nil {
+					return err
+				}
+				continue
+			}
 			plainDefault := ownDefault[cd.Name] && cd.Generated == 0
-			if err := mergeChildGeneration(cd, inhGenerated[cd.Name], inhGenerationExpr[cd.Name], plainDefault); err != nil {
+			if err := c.mergeChildGeneration(cd, inhGenerated[cd.Name], inhGenerationExpr[cd.Name], plainDefault); err != nil {
 				return err
 			}
 		}
@@ -1067,6 +1073,11 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			c.recordDependency('r', relOID, 0, 'm', am.OID, 0, DepNormal)
 		}
 	}
+	// A typed table depends on its type, as ALTER TABLE ... OF records.
+	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (reloftypeid)
+	if ofTypeOID != 0 {
+		c.recordDependency('r', relOID, 0, 't', ofTypeOID, 0, DepNormal)
+	}
 
 	// Record inheritance entries and dependencies now that the child exists.
 	if len(parentOIDs) > 0 {
@@ -1102,16 +1113,19 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	}
 	// An expression key the analyzer cannot read keeps no text, as before, and
 	// the PARTITION BY it would print is left out.
+	var keyAnalyzed []AnalyzedExpr
 	for _, expr := range keyExprs {
 		analyzed, err := c.AnalyzeStandaloneExpr(expr, rel)
 		if err != nil {
 			partInfo.KeyExprs = nil
+			keyAnalyzed = nil
 			break
 		}
 		if err := checkPartitionKeyExpr(rel, analyzed); err != nil {
 			rollbackRelation()
 			return err
 		}
+		keyAnalyzed = append(keyAnalyzed, analyzed)
 		partInfo.KeyExprs = append(partInfo.KeyExprs, c.DeparseExpr(analyzed, []*RangeTableEntry{c.buildRelationRTE(rel)}, true))
 	}
 	// An expression key's type must be one a column could have, and take its
@@ -1123,6 +1137,13 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			continue
 		}
 		if err := c.checkPartitionKeyExprType(pe, analyzed, keyExprPositions[i], partInfo.Strategy); err != nil {
+			rollbackRelation()
+			return err
+		}
+	}
+	// pg: src/backend/catalog/heap.c — StorePartitionKey (recordDependencyOnSingleRelExpr)
+	for _, e := range keyAnalyzed {
+		if err := c.checkExprReferences(e); err != nil {
 			rollbackRelation()
 			return err
 		}
@@ -1374,6 +1395,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			if coerced != nil {
 				analyzed = coerced
 			}
+			if err := c.checkExprReferences(analyzed); err != nil {
+				rollbackRelation()
+				return err
+			}
 			columns[i].DefaultAnalyzed = analyzed
 			c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(columns[i].AttNum), analyzed, rel.OID,
 				DepNormal, DepNormal)
@@ -1415,6 +1440,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				}
 				if cerr == nil && coerced != nil {
 					analyzed = coerced
+				}
+				if err := c.checkExprReferences(analyzed); err != nil {
+					rollbackRelation()
+					return err
 				}
 				columns[i].DefaultAnalyzed = analyzed
 				c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(columns[i].AttNum), analyzed, rel.OID,
@@ -1641,6 +1670,11 @@ func (c *Catalog) RemoveRelations(stmt *nodes.DropStmt) error {
 					continue
 				}
 				return errDependentObjects(kind, t.name)
+			}
+			for _, con := range c.partitionForeignKeys(t.rel) {
+				if !dropRelOIDs[con.RelOID] {
+					return errDependentObjects(kind, t.name)
+				}
 			}
 			if t.rel.RowTypeOID != 0 {
 				if bt := c.typeByOID[t.rel.RowTypeOID]; bt != nil {
@@ -2070,12 +2104,14 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 		// Copy defaults if INCLUDING DEFAULTS or INCLUDING ALL.
 		if opts&tableLikeDefaults != 0 && col.HasDefault && col.Generated == 0 {
 			cd.Default = col.Default
+			cd.likeExpr = true
 		}
 
 		// Copy generated column expression if INCLUDING GENERATED or INCLUDING ALL.
 		if opts&tableLikeGenerated != 0 && col.Generated != 0 {
 			cd.Generated = col.Generated
 			cd.GenerationExpr = col.GenerationExpr
+			cd.likeExpr = true
 		}
 
 		// Copy identity if INCLUDING IDENTITY or INCLUDING ALL.

@@ -349,6 +349,11 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 		return errInvalidObjectDefinition(fmt.Sprintf("OLD TABLE name and NEW TABLE name cannot be the same"))
 	}
 
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (recordDependencyOnExpr)
+	if err := c.checkExprReferences(whenAnalyzed); err != nil {
+		return err
+	}
+
 	var trigOID uint32
 	var trig *Trigger
 	if existingOnRel != nil {

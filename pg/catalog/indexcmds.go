@@ -493,6 +493,12 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		}
 		return errDuplicateObject("index", name)
 	}
+	// pg: src/backend/catalog/index.c — index_create (recordDependencyOnSingleRelExpr)
+	for _, e := range append(slices.Clone(analyzedExprs), analyzedWhere) {
+		if err := c.checkExprReferences(e); err != nil {
+			return err
+		}
+	}
 	idx := &Index{
 		OID:               c.oidGen.Next(),
 		Name:              name,

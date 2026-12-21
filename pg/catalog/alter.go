@@ -544,6 +544,17 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	needsRollback := len(pending) > 1 || len(c.findChildRelations(rel.OID)) > 0 && (recurse || retypesColumn(pending)) || retypesIdentity(rel, pending) ||
 		altersNotNullInheritability(pending) && len(c.findChildRelations(rel.OID)) > 0 || attachesPartition(pending) || addsPrimaryKey(pending) ||
 		addsSerialColumn(pending)
+	// The indexes and constraints ALTER COLUMN TYPE and SET EXPRESSION
+	// build again are dropped once their pass has run, which an object that
+	// depends on one refuses.
+	// pg: src/backend/commands/tablecmds.c — ATRewriteCatalogs (ATPostAlterTypeCleanup)
+	rebuildRefusals := map[int]error{
+		atPassAlterType:     c.alterTypeRebuildRefusal(rel, pending, nodes.AT_AlterColumnType),
+		atPassSetExpression: c.alterTypeRebuildRefusal(rel, pending, nodes.AT_SetExpression),
+	}
+	for _, err := range rebuildRefusals {
+		needsRollback = needsRollback || err != nil
+	}
 	restore := func() {}
 	if needsRollback {
 		restore = c.snapshotForAlterRollback()
@@ -576,6 +587,10 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 				restore()
 				return err
 			}
+		}
+		if err := rebuildRefusals[pass]; err != nil {
+			restore()
+			return err
 		}
 		if pass == atPassAddConstr {
 			notNulls, err := c.primaryKeyNotNulls(rel, queues[pass], recurse)
@@ -1439,6 +1454,10 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				if coerced != nil {
 					analyzed = coerced
 				}
+				if err := c.checkExprReferences(analyzed); err != nil {
+					rollbackAddedCol(nil)
+					return err
+				}
 				addedCol.DefaultAnalyzed = analyzed
 				c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(addedCol.AttNum), analyzed, rel.OID,
 					DepNormal, DepNormal)
@@ -1479,6 +1498,10 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 					}
 				} else if coerced != nil {
 					analyzed = coerced
+				}
+				if err := c.checkExprReferences(analyzed); err != nil {
+					rollbackAddedCol(nil)
+					return err
 				}
 				addedCol.DefaultAnalyzed = analyzed
 				c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(addedCol.AttNum), analyzed, rel.OID,
@@ -1553,6 +1576,9 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				}
 				if coerced != nil {
 					analyzed = coerced
+				}
+				if err := c.checkExprReferences(analyzed); err != nil {
+					return err
 				}
 				c.clearColumnDefaultDeps(rel, col)
 				col.DefaultAnalyzed = analyzed
@@ -4465,6 +4491,11 @@ func (c *Catalog) atDropIdentity(rel *Relation, colName string, ifExists, recurs
 		if err != nil {
 			return err
 		}
+		// The sequence is dropped RESTRICT: what reads it keeps it.
+		// pg: src/backend/commands/tablecmds.c — ATExecDropIdentity (performDeletion, DROP_RESTRICT)
+		if seq != nil && len(c.findNormalDependents('s', seq.OID)) > 0 {
+			return errDependentObjects("sequence", seq.Name)
+		}
 	}
 
 	col.Identity = 0
@@ -6314,6 +6345,9 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 			analyzed = coerced
 		} else if cerr != nil && !c.installingSnapshot {
 			return cerr
+		}
+		if err := c.checkExprReferences(analyzed); err != nil {
+			return err
 		}
 		col.DefaultAnalyzed = analyzed
 		c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(col.AttNum), analyzed, rel.OID,
