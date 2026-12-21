@@ -1014,71 +1014,132 @@ func (c *Catalog) bodyOrderingDeps() []DepEntry {
 	return out
 }
 
-// CreateCast registers a user-defined cast.
+// CreateCast registers a user-defined cast, checking it as PostgreSQL does:
+// neither type a shell or a pseudo-type; a cast function of one to three
+// arguments, the first taking the source type and any second and third an
+// integer and a boolean, returning the target type, and neither an
+// aggregate, a window function nor one returning a set; a cast WITHOUT
+// FUNCTION between types of one physical layout, neither a composite, an
+// array, an enum nor a domain (nor, from 17, a range or multirange); and a
+// type cast to itself only by a function of two or three arguments. The
+// superuser and ownership checks are not made: the catalog keeps no roles'
+// privileges.
 //
-// pg: src/backend/commands/functioncmds.c — CreateCast
+// pg: src/backend/commands/functioncmds.c:1551 (REL_18_7) — CreateCast
+// pg: src/backend/catalog/pg_cast.c — CastCreate
 func (c *Catalog) CreateCast(stmt *nodes.CreateCastStmt) error {
-	// Resolve source type.
-	srcType := convertTypeNameToInternal(stmt.Sourcetype)
-	srcOID, _, err := c.ResolveType(srcType)
+	srcOID, err := c.typenameTypeID(stmt.Sourcetype)
+	if err != nil {
+		return err
+	}
+	tgtOID, err := c.typenameTypeID(stmt.Targettype)
 	if err != nil {
 		return err
 	}
 	srcBT := c.typeByOID[srcOID]
-
-	// Resolve target type.
-	tgtType := convertTypeNameToInternal(stmt.Targettype)
-	tgtOID, _, err := c.ResolveType(tgtType)
-	if err != nil {
-		return err
-	}
 	tgtBT := c.typeByOID[tgtOID]
-
-	// pg: CreateCast (line 1591-1599) — pseudo-type check
-	if srcBT != nil && srcBT.Type == 'p' {
-		return &Error{Code: CodeWrongObjectType,
-			Message: fmt.Sprintf("source data type %s is a pseudo-type", srcBT.TypeName)}
+	var srcKind, tgtKind byte
+	if srcBT != nil {
+		srcKind = srcBT.Type
 	}
-	if tgtBT != nil && tgtBT.Type == 'p' {
-		return &Error{Code: CodeWrongObjectType,
-			Message: fmt.Sprintf("target data type %s is a pseudo-type", tgtBT.TypeName)}
+	if tgtBT != nil {
+		tgtKind = tgtBT.Type
 	}
 
-	// pg: CreateCast (line 1603-1612) — domain warning
-	if srcBT != nil && srcBT.Type == 'd' {
+	if srcKind == 'p' {
+		return &Error{Code: CodeWrongObjectType,
+			Message: fmt.Sprintf("source data type %s is a pseudo-type", typeNameAsWritten(stmt.Sourcetype))}
+	}
+	if tgtKind == 'p' {
+		return &Error{Code: CodeWrongObjectType,
+			Message: fmt.Sprintf("target data type %s is a pseudo-type", typeNameAsWritten(stmt.Targettype))}
+	}
+
+	// Domains are allowed for historical reasons, but warned about.
+	if srcKind == 'd' {
 		c.addWarning(CodeWarning,
 			"cast will be ignored because the source data type is a domain")
-	}
-	if tgtBT != nil && tgtBT.Type == 'd' {
+	} else if tgtKind == 'd' {
 		c.addWarning(CodeWarning,
 			"cast will be ignored because the target data type is a domain")
 	}
 
-	// Determine cast method.
-	// pg: CreateCast (line 1617-1690)
 	var method byte
-	var funcOID uint32
-	if stmt.Func != nil {
+	switch {
+	case stmt.Func != nil:
 		method = 'f'
+	case stmt.Inout:
+		method = 'i'
+	default:
+		method = 'b'
+	}
+
+	var funcOID uint32
+	nargs := 0
+	if method == 'f' {
 		proc, err := c.lookupFuncWithArgs(nodes.OBJECT_FUNCTION, stmt.Func)
 		if err != nil {
 			return err
 		}
 		funcOID = proc.OID
-	} else if stmt.Inout {
-		method = 'i'
-	} else {
-		method = 'b'
+		nargs = len(proc.ArgTypes)
+		if nargs < 1 || nargs > 3 {
+			return errInvalidObjectDefinition("cast function must take one to three arguments")
+		}
+		if !c.IsBinaryCoercible(srcOID, proc.ArgTypes[0]) {
+			return errInvalidObjectDefinition("argument of cast function must match or be binary-coercible from source data type")
+		}
+		if nargs > 1 && proc.ArgTypes[1] != INT4OID {
+			return errInvalidObjectDefinition("second argument of cast function must be type integer")
+		}
+		if nargs > 2 && proc.ArgTypes[2] != BOOLOID {
+			return errInvalidObjectDefinition("third argument of cast function must be type boolean")
+		}
+		if !c.IsBinaryCoercible(proc.RetType, tgtOID) {
+			return errInvalidObjectDefinition("return data type of cast function must match or be binary-coercible to target data type")
+		}
+		if proc.Kind != 'f' {
+			return errInvalidObjectDefinition("cast function must be a normal function")
+		}
+		if proc.RetSet {
+			return errInvalidObjectDefinition("cast function must not return a set")
+		}
 	}
 
-	// pg: CreateCast (line 1697-1701) — same-type check
-	if srcOID == tgtOID && method != 'f' {
-		return &Error{Code: CodeInvalidObjectDefinition,
-			Message: fmt.Sprintf("source data type and target data type are the same")}
+	if method == 'b' {
+		// The types must agree in size, alignment and pass-by-value, a
+		// crude check that they are laid out alike.
+		if srcBT != nil && tgtBT != nil &&
+			(srcBT.Len != tgtBT.Len || srcBT.ByVal != tgtBT.ByVal || srcBT.Align != tgtBT.Align) {
+			return errInvalidObjectDefinition("source and target data types are not physically compatible")
+		}
+		// Composite, array, range and enum values embed OIDs, and a domain
+		// is cast to its base type already and from it through its
+		// constraints.
+		if srcKind == 'c' || tgtKind == 'c' {
+			return errInvalidObjectDefinition("composite data types are not binary-compatible")
+		}
+		if c.elementType(srcOID) != 0 || c.elementType(tgtOID) != 0 {
+			return errInvalidObjectDefinition("array data types are not binary-compatible")
+		}
+		if c.release.binaryCastRefusesRanges &&
+			(srcKind == 'r' || tgtKind == 'r' || srcKind == 'm' || tgtKind == 'm') {
+			return errInvalidObjectDefinition("range data types are not binary-compatible")
+		}
+		if srcKind == 'e' || tgtKind == 'e' {
+			return errInvalidObjectDefinition("enum data types are not binary-compatible")
+		}
+		if srcKind == 'd' || tgtKind == 'd' {
+			return errInvalidObjectDefinition("domain data types must not be marked binary-compatible")
+		}
 	}
 
-	// Map coercion context.
-	// pg: CreateCast (line 1711-1717)
+	// A type is cast to itself only by a length coercion function, which a
+	// function of more than one argument is taken to be.
+	if srcOID == tgtOID && nargs < 2 {
+		return errInvalidObjectDefinition("source data type and target data type are the same")
+	}
+
 	var ctx byte
 	switch stmt.Context {
 	case nodes.COERCION_IMPLICIT:
@@ -1089,8 +1150,6 @@ func (c *Catalog) CreateCast(stmt *nodes.CreateCastStmt) error {
 		ctx = 'e'
 	}
 
-	// Duplicate check.
-	// pg: CreateCast (line 1720-1726)
 	key := castKey{source: srcOID, target: tgtOID}
 	if c.castIndex[key] != nil {
 		return &Error{Code: CodeDuplicateObject,
@@ -1098,16 +1157,13 @@ func (c *Catalog) CreateCast(stmt *nodes.CreateCastStmt) error {
 				c.formatType(srcOID, -1), c.formatType(tgtOID, -1))}
 	}
 
-	// Register the cast.
-	cast := &BuiltinCast{
+	c.castIndex[key] = &BuiltinCast{
 		Source:  srcOID,
 		Target:  tgtOID,
 		Func:    funcOID,
 		Context: ctx,
 		Method:  method,
 	}
-	c.castIndex[key] = cast
-
 	return nil
 }
 
