@@ -56,9 +56,15 @@ type release struct {
 	// DROP NOT NULL walk the inheritance tree by those constraints, a
 	// primary key's columns get one, and merging a parent's into a child's
 	// checks them. Before, NOT NULL is the column's attnotnull alone.
+	// Parse analysis gives a serial, identity or primary key column the
+	// not-null constraint it needs unless it writes one, so a NULL anywhere
+	// beside one conflicts. Before, a serial appends NOT NULL after its
+	// default, which conflicts with a NULL written ahead of it, and a primary
+	// key takes NULL.
 	//
 	// pg: src/backend/catalog/heap.c — AddRelationNotNullConstraints
 	// pg: src/backend/commands/tablecmds.c — ATExecSetNotNull, dropNotNullConstraintTree, ATPrepAddPrimaryKey, MergeConstraintsIntoExisting
+	// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition
 	notNullConstraints bool
 
 	// domainNotNullOnce (18): CREATE DOMAIN refuses a second NOT NULL and a
@@ -117,6 +123,14 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c — ATParseTransformCmd
 	// pg: src/backend/tcop/utility.c — ProcessUtilitySlow (12: transformAlterTableStmt)
 	addColumnTransformedAtRun bool
+
+	// partitionGenerationExpressions (16): a column definition of CREATE
+	// TABLE ... PARTITION OF may give a generation expression, which
+	// MergeAttributes then holds to the parent's column. Before, parse
+	// analysis refuses it (0A000).
+	//
+	// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition
+	partitionGenerationExpressions bool
 
 	// returningOldNew (18): OLD and NEW in a RETURNING list, or the aliases
 	// RETURNING WITH (...) gives them, name the target's row before and after
@@ -263,6 +277,7 @@ func newRelease(v Version) release {
 		operatorLinkChecks:               v >= PG14,
 		alterOperatorLinks:               v >= PG17,
 		lookupFuncNameSkipsProcedures:    v >= PG14,
+		partitionGenerationExpressions:   v >= PG16,
 		systemRelations:                  systemRelations17,
 	}
 	if v < PG15 {
