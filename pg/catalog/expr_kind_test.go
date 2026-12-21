@@ -175,6 +175,8 @@ CREATE FUNCTION poly(anyelement) RETURNS anyelement LANGUAGE sql VOLATILE AS 'SE
 		{"strict PL/pgSQL call left to a NULL default", "CREATE FUNCTION pnd(x float8 DEFAULT NULL) RETURNS float8 LANGUAGE plpgsql VOLATILE STRICT AS $$begin return random(); end$$; CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (pnd()) STORED)", "", true},
 		{"strict PL/pgSQL call left to a default of one", "CREATE FUNCTION pd1(x float8 DEFAULT 1) RETURNS float8 LANGUAGE plpgsql VOLATILE STRICT AS $$begin return random(); end$$; CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (pd1()) STORED)", "generation expression is not immutable", true},
 		{"PL/pgSQL call left to a NULL default", "CREATE FUNCTION pnn(x float8 DEFAULT NULL) RETURNS float8 LANGUAGE plpgsql VOLATILE AS $$begin return random(); end$$; CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (pnn()) STORED)", "generation expression is not immutable", true},
+		{"non-strict cast of NULL", "CREATE TYPE ce AS ENUM ('x'); CREATE FUNCTION cast_ce(ce) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT random()'; CREATE CAST (ce AS float8) WITH FUNCTION cast_ce(ce); CREATE INDEX ON t (((NULL::ce)::float8))", refused, true},
+		{"strict cast of NULL", "CREATE TYPE ce AS ENUM ('x'); CREATE FUNCTION cast_ce(ce) RETURNS float8 LANGUAGE sql VOLATILE STRICT AS 'SELECT random()'; CREATE CAST (ce AS float8) WITH FUNCTION cast_ce(ce); CREATE INDEX ON t (((NULL::ce)::float8))", "", true},
 		{"volatile RETURN body", "CREATE FUNCTION retr(x int) RETURNS float8 LANGUAGE sql VOLATILE RETURN random() + x; CREATE INDEX ON t ((retr(a)))", refused, false},
 		{"immutable RETURN body", "CREATE FUNCTION retf(x int) RETURNS int LANGUAGE sql VOLATILE RETURN x + 1; CREATE INDEX ON t ((retf(a)))", "", false},
 		{"generation expression of a volatile body", "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (vr(a)) STORED)", "generation expression is not immutable", true},
@@ -229,6 +231,41 @@ func TestInlinedSQLFunctionChain(t *testing.T) {
 				assertCode(t, execSQLErr(c, sql), CodeInvalidObjectDefinition)
 			}
 		})
+	}
+}
+
+// TestEndlessDefaults holds a call whose defaults expand without end to
+// PostgreSQL 12.22's and 18.7's answer, which stop at their stack depth
+// limit (54001): the planner expands every default of a call before it
+// folds or inlines it, whether the body reads the parameter or not. A
+// function called on a call of itself that passes what it reads expands
+// once.
+func TestEndlessDefaults(t *testing.T) {
+	const loop = "CREATE FUNCTION f(x int DEFAULT 1) RETURNS int LANGUAGE sql %[1]s AS 'SELECT x'; CREATE OR REPLACE FUNCTION f(x int DEFAULT public.f()) RETURNS int LANGUAGE sql %[1]s AS 'SELECT x';"
+	tests := []struct {
+		name, sql, code string
+	}{
+		{"strict index", fmt.Sprintf(loop, "STRICT") + "CREATE INDEX ON t ((f()))", CodeStatementTooComplex},
+		{"index", fmt.Sprintf(loop, "") + "CREATE INDEX ON t ((f()))", CodeStatementTooComplex},
+		{"generation expression", fmt.Sprintf(loop, "STRICT") + "CREATE TABLE g (a int, b int GENERATED ALWAYS AS (f() + a) STORED)", CodeStatementTooComplex},
+		{"default unread", "CREATE FUNCTION f(x int, y int DEFAULT 1) RETURNS int LANGUAGE sql AS 'SELECT x'; CREATE OR REPLACE FUNCTION f(x int, y int DEFAULT public.f(1)) RETURNS int LANGUAGE sql AS 'SELECT x'; CREATE INDEX ON t ((f(a)))", CodeStatementTooComplex},
+		{"call of itself", "CREATE FUNCTION f(x int, y int DEFAULT 1) RETURNS int LANGUAGE sql STRICT AS 'SELECT x + y'; CREATE INDEX ON t ((f(f(a))))", ""},
+	}
+	for _, tt := range tests {
+		for _, v := range []Version{PG12, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, "CREATE TABLE t (a int)")
+				err := execSQLErr(c, tt.sql)
+				if tt.code == "" {
+					if err != nil {
+						t.Fatal(err)
+					}
+					return
+				}
+				assertCode(t, err, tt.code)
+			})
+		}
 	}
 }
 

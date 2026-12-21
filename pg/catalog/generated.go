@@ -84,7 +84,9 @@ func (c *Catalog) checkGenerationExpr(rel *Relation, expr AnalyzedExpr) error {
 	if err := checkNestedGenerated(rel, expr); err != nil {
 		return err
 	}
-	if c.plannedMutable(expr) {
+	if mutable, err := c.plannedMutable(expr); err != nil {
+		return err
+	} else if mutable {
 		return errInvalidObjectDefinition("generation expression is not immutable")
 	}
 	return nil
@@ -134,8 +136,10 @@ func checkNestedGenerated(rel *Relation, expr AnalyzedExpr) error {
 //
 // pg: src/backend/optimizer/util/clauses.c — contain_mutable_functions_after_planning
 // pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator
-func (c *Catalog) plannedMutable(expr AnalyzedExpr) bool {
-	return newMutability(c).mutable1(expr)
+func (c *Catalog) plannedMutable(expr AnalyzedExpr) (bool, error) {
+	m := newMutability(c)
+	mutable := m.mutable1(expr)
+	return mutable, m.err
 }
 
 // mutability answers plannedMutable for each node of one expression once,
@@ -158,9 +162,27 @@ type mutability struct {
 	restricted bool
 	err        error
 	// inlinedBodies counts, in the outermost mutability, the bodies the
-	// check has put in place of calls.
+	// check has put in place of calls, and defaults records for each
+	// parameter default it has followed whether its expansion ends.
 	inlinedBodies int
+	defaults      map[defaultParam]defaultExpansion
 }
+
+// defaultParam names the default of parameter i of the function fn.
+type defaultParam struct {
+	fn uint32
+	i  int
+}
+
+// defaultExpansion is how far the check has followed the expansion of a
+// default, and whether that expansion ends.
+type defaultExpansion int8
+
+const (
+	defaultExpanding defaultExpansion = iota + 1
+	defaultEnds
+	defaultEndless
+)
 
 // maxInlinedBodies bounds the SQL function bodies one check puts in place
 // of calls. The planner inlines each call on its own, so a body that calls
@@ -212,7 +234,7 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 	c := m.c
 	switch v := e.(type) {
 	case *FuncCallExpr:
-		if m.foldsToNull(e) {
+		if m.expandsEndlessly(v) || m.foldsToNull(e) {
 			return false
 		}
 		if mutable, ok := m.inlined(v.FuncOID, v.Args, v.exprType()); ok {
@@ -787,13 +809,7 @@ func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
 		case *CoerceViaIOExpr:
 			got = m.foldsToNull(v.Arg)
 		case *FuncCallExpr:
-			args := v.Args
-			if up := m.c.userProcs[v.FuncOID]; up != nil {
-				if expanded, ok := m.c.expandedArgs(up, args); ok {
-					args = expanded
-				}
-			}
-			got = m.strictCall(v.FuncOID) && slices.ContainsFunc(args, m.foldsToNull)
+			got = m.strictCall(v.FuncOID) && m.callArgsFoldToNull(v)
 		case *OpExpr:
 			got = m.strictCall(m.c.operatorFunction(v.OpOID)) && slices.ContainsFunc(operands(v), m.foldsToNull)
 		case *ParamExpr:
@@ -811,6 +827,85 @@ func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
 	}
 	m.null[e] = got
 	return got
+}
+
+// callArgsFoldToNull reports whether an argument of call folds to NULL, a
+// parameter it leaves out read as its default.
+//
+// pg: src/backend/optimizer/util/clauses.c — simplify_function (expand_function_arguments)
+func (m *mutability) callArgsFoldToNull(call *FuncCallExpr) bool {
+	args := call.Args
+	if up := m.c.userProcs[call.FuncOID]; up != nil && !m.expandsEndlessly(call) {
+		if expanded, ok := m.c.expandedArgs(up, args); ok {
+			args = expanded
+		}
+	}
+	return slices.ContainsFunc(args, m.foldsToNull)
+}
+
+// expandsEndlessly reports whether the planner, expanding the defaults call
+// leaves to its parameters, expands defaults without end: one calls a
+// function, leaving out a parameter whose default leads back to one being
+// expanded. PostgreSQL expands every default before it folds or inlines a
+// call, read or not, and stops at its stack depth limit, which the check
+// then fails with.
+//
+// pg: src/backend/optimizer/util/clauses.c — simplify_function (expand_function_arguments)
+// pg: src/backend/tcop/postgres.c — check_stack_depth
+func (m *mutability) expandsEndlessly(call *FuncCallExpr) bool {
+	if !m.callDefaultsEndless(call) {
+		return false
+	}
+	m.fail(&Error{Code: CodeStatementTooComplex, Message: "stack depth limit exceeded"})
+	return true
+}
+
+// defaultEndless reports whether expanding the default of parameter i of fn
+// leads back to a default being expanded. Each default is followed once.
+func (m *mutability) defaultEndless(fn uint32, i int) bool {
+	root := m.root()
+	if root.defaults == nil {
+		root.defaults = map[defaultParam]defaultExpansion{}
+	}
+	key := defaultParam{fn, i}
+	switch root.defaults[key] {
+	case defaultExpanding, defaultEndless:
+		return true
+	case defaultEnds:
+		return false
+	}
+	root.defaults[key] = defaultExpanding
+	endless := false
+	WalkAnalyzedExpr(m.c.paramDefault(m.c.userProcs[fn], i), func(n AnalyzedExpr) bool {
+		if call, ok := n.(*FuncCallExpr); ok && !endless {
+			endless = m.callDefaultsEndless(call)
+		}
+		return !endless
+	})
+	root.defaults[key] = defaultEnds
+	if endless {
+		root.defaults[key] = defaultEndless
+	}
+	return endless
+}
+
+// callDefaultsEndless reports whether a default of a parameter call leaves
+// out expands without end.
+func (m *mutability) callDefaultsEndless(call *FuncCallExpr) bool {
+	up := m.c.userProcs[call.FuncOID]
+	if up == nil || len(call.Args) >= len(up.ArgTypes) {
+		return false
+	}
+	params, ok := callParams(call.Args, len(up.ArgTypes))
+	if !ok {
+		return false
+	}
+	for i, arg := range params {
+		if arg == nil && m.defaultEndless(call.FuncOID, i) {
+			return true
+		}
+	}
+	return false
 }
 
 // caseFoldsToNull reports whether a searched CASE folds to NULL: its arms
@@ -936,8 +1031,6 @@ func isNullConst(e AnalyzedExpr) bool {
 		return isNullConst(v.Arg)
 	case *CoerceViaIOExpr:
 		return isNullConst(v.Arg)
-	case *FuncCallExpr:
-		return v.CoerceFormat != 0 && len(v.Args) > 0 && isNullConst(v.Args[0])
 	}
 	return false
 }
@@ -1007,7 +1100,9 @@ func (c *Catalog) checkPartitionKeyExpr(rel *Relation, expr AnalyzedExpr) error 
 	if v, ok := expr.(*VarExpr); ok && v.AttNum > 0 {
 		return nil
 	}
-	if c.plannedMutable(expr) {
+	if mutable, err := c.plannedMutable(expr); err != nil {
+		return err
+	} else if mutable {
 		return errInvalidObjectDefinition("functions in partition key expression must be marked IMMUTABLE")
 	}
 	return nil
