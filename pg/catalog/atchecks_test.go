@@ -140,6 +140,12 @@ func TestAlterTableSubcommandChecks(t *testing.T) {
 		{"alter_type_parent_qualified", "CREATE TABLE p (a int, b text); CREATE TABLE c (z int) INHERITS (p); ALTER TABLE p ALTER COLUMN b TYPE int USING length(p.b)", "", "42P01"},
 		// pg: tablecmds.c — ATExecAddIndexConstraint
 		{"using_index_partitioned", "CREATE TABLE p (k int) PARTITION BY LIST (k); CREATE UNIQUE INDEX pu ON p (k); ALTER TABLE p ADD CONSTRAINT u UNIQUE USING INDEX pu", "0A000", "0A000"},
+		// pg: tablecmds.c — ATAddForeignKeyConstraint, transformColumnNameList, transformFkeyGetPrimaryKey
+		{"fk_references_view", "CREATE TABLE t (a int); CREATE VIEW v AS SELECT 1 AS a; ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES v (a)", "42809", "42809"},
+		{"fk_references_view_missing_column", "CREATE TABLE t (a int); CREATE VIEW v AS SELECT 1 AS a; ALTER TABLE t ADD FOREIGN KEY (zz) REFERENCES v (a)", "42809", "42809"},
+		{"fk_references_composite", "CREATE TYPE ct AS (a int); CREATE TABLE t (a int); ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES ct (a)", "42809", "42809"},
+		{"fk_no_primary_key", "CREATE TABLE r (a int); CREATE TABLE t (a int); ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES r", "42704", "42704"},
+		{"fk_too_many_keys", "CREATE TABLE r (a int PRIMARY KEY); CREATE TABLE t (a int); ALTER TABLE t ADD FOREIGN KEY (a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a) REFERENCES r (a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a)", "54011", "54011"},
 		// pg: parse_utilcmd.c — transformTableConstraint
 		{"exclude_partitioned", "CREATE TABLE p (k int) PARTITION BY LIST (k); ALTER TABLE p ADD CONSTRAINT ex EXCLUDE (k WITH =)", "0A000", ""},
 	}
@@ -216,6 +222,10 @@ func TestAlterTableChecksSince15(t *testing.T) {
 		{"drop_expression_inherited", "CREATE TABLE p (a int, g int GENERATED ALWAYS AS (a * 2) STORED); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER COLUMN g DROP EXPRESSION", "42P16"},
 		{"drop_expression_missing_if_exists", "CREATE TABLE t (a int); ALTER TABLE t ALTER COLUMN z DROP EXPRESSION IF EXISTS", "42703"},
 		{"drop_expression_system_column", "CREATE TABLE t (a int); ALTER TABLE t ALTER COLUMN ctid DROP EXPRESSION", "0A000"},
+		// pg: tablecmds.c — ATAddForeignKeyConstraint, validateFkOnDeleteSetColumns (15+)
+		{"fk_set_null_missing", "CREATE TABLE r (a int PRIMARY KEY); CREATE TABLE t (a int, b int); ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES r (a) ON DELETE SET NULL (z)", "42703"},
+		{"fk_set_null_not_in_key", "CREATE TABLE r (a int PRIMARY KEY); CREATE TABLE t (a int, b int); ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES r (a) ON DELETE SET NULL (b)", "42P10"},
+		{"fk_set_null_key", "CREATE TABLE r (a int PRIMARY KEY); CREATE TABLE t (a int, b int); ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES r (a) ON DELETE SET NULL (a)", ""},
 		// pg: index.c — index_check_primary_key (16+)
 		{"primary_key_nulls_not_distinct", "CREATE TABLE t (a int NOT NULL); CREATE UNIQUE INDEX i ON t (a) NULLS NOT DISTINCT; ALTER TABLE t ADD CONSTRAINT pk PRIMARY KEY USING INDEX i", "42P16"},
 	}

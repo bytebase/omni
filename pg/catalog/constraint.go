@@ -602,6 +602,43 @@ func foreignKeyPersistenceRefusal(rel, ref byte) string {
 	return ""
 }
 
+// resolveForeignKeyColumns resolves a foreign key's column list on rel,
+// which holds at most INDEX_MAX_KEYS columns: the first past them is refused
+// once it is found.
+//
+// pg: src/backend/commands/tablecmds.c — transformColumnNameList
+func (c *Catalog) resolveForeignKeyColumns(rel *Relation, names []string) ([]int16, error) {
+	if len(names) > INDEX_MAX_KEYS {
+		if _, err := c.resolveColumnNames(rel, names[:INDEX_MAX_KEYS+1], refuseForeignKeySystemColumn); err != nil {
+			return nil, err
+		}
+		return nil, &Error{Code: CodeTooManyColumns, Message: fmt.Sprintf("cannot have more than %d keys in a foreign key", INDEX_MAX_KEYS)}
+	}
+	return c.resolveColumnNames(rel, names, refuseForeignKeySystemColumn)
+}
+
+// checkForeignKeyDeleteSetColumns refuses an ON DELETE SET NULL or SET
+// DEFAULT column list naming a column rel lacks or one not in the foreign
+// key.
+//
+// pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint, validateFkOnDeleteSetColumns
+func (c *Catalog) checkForeignKeyDeleteSetColumns(rel *Relation, names []string, keys []int16) error {
+	if len(names) == 0 || c.installingSnapshot {
+		return nil
+	}
+	attnums, err := c.resolveForeignKeyColumns(rel, names)
+	if err != nil {
+		return err
+	}
+	for i, attnum := range attnums {
+		if !slices.Contains(keys, attnum) {
+			return &Error{Code: CodeInvalidColumnReference,
+				Message: fmt.Sprintf("column %q referenced in ON DELETE SET action must be part of foreign key", names[i])}
+		}
+	}
+	return nil
+}
+
 func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintDef) error {
 	// A name the statement gives is the table's only constraint of it, a
 	// partition's copy of its parent's foreign key's among them. It is
@@ -613,15 +650,9 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		}
 	}
 
-	// Resolve local columns.
-	localAttnums, err := c.resolveColumnNames(rel, def.Columns, refuseForeignKeySystemColumn)
-	if err != nil {
-		return err
-	}
-
-	// Find referenced table. A system catalog is a table, which no foreign
-	// key may reference.
-	// pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint
+	// Find referenced table, which must be a table. A system catalog is a
+	// table, which no foreign key may reference.
+	// pg: src/backend/commands/tablecmds.c:10728 (REL_18_7) — ATAddForeignKeyConstraint
 	if c.protectedSystemCatalog(def.RefSchema, def.RefTable) {
 		return errSystemCatalog(def.RefTable)
 	}
@@ -629,12 +660,32 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 	if err != nil {
 		return err
 	}
+	if !c.installingSnapshot {
+		// pg: src/backend/access/table/table.c — table_openrv
+		if refRel.RelKind == 'c' {
+			return &Error{Code: CodeWrongObjectType,
+				Message: fmt.Sprintf("cannot open relation %q\nDetail: This operation is not supported for composite types.", refRel.Name)}
+		}
+		if refRel.RelKind != 'r' && refRel.RelKind != 'p' {
+			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("referenced relation %q is not a table", refRel.Name)}
+		}
+	}
 
 	// A permanent table references only permanent tables, an unlogged one
 	// no temporary table, and a temporary one only temporary tables.
 	// pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint (persistence check)
 	if msg := foreignKeyPersistenceRefusal(rel.Persistence, refRel.Persistence); msg != "" {
 		return &Error{Code: CodeInvalidTableDefinition, Message: msg}
+	}
+
+	// Resolve local columns, then the columns ON DELETE SET names among
+	// them.
+	localAttnums, err := c.resolveForeignKeyColumns(rel, def.Columns)
+	if err != nil {
+		return err
+	}
+	if err := c.checkForeignKeyDeleteSetColumns(rel, def.DeleteSetColumns, localAttnums); err != nil {
+		return err
 	}
 
 	// A foreign key that uses PERIOD, PostgreSQL 18's temporal one, uses it on
@@ -659,7 +710,7 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		// pg: src/backend/commands/tablecmds.c:14068 (REL_18_7) — transformFkeyGetPrimaryKey
 		pk := c.findPKConstraint(refRel.OID)
 		if pk == nil {
-			return errInvalidFK(fmt.Sprintf("there is no primary key for referenced table %q", def.RefTable))
+			return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("there is no primary key for referenced table %q", def.RefTable)}
 		}
 		if pk.Deferrable && !c.installingSnapshot {
 			return &Error{Code: CodeObjectNotInPrerequisiteState, Message: fmt.Sprintf("cannot use a deferrable primary key for referenced table %q", refRel.Name)}
@@ -675,7 +726,7 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 			return errInvalidFK("number of referencing and referenced columns for foreign key disagree")
 		}
 	} else {
-		refAttnums, err = c.resolveColumnNames(refRel, def.RefColumns, refuseForeignKeySystemColumn)
+		refAttnums, err = c.resolveForeignKeyColumns(refRel, def.RefColumns)
 		if err != nil {
 			return err
 		}
