@@ -379,6 +379,13 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mu
 	if !ok {
 		return false, false
 	}
+	// A parameter the call leaves out takes its default, as the planner
+	// expands it before inlining.
+	for i, arg := range params {
+		if arg == nil {
+			params[i] = c.paramDefault(up, i)
+		}
+	}
 	for o := m; o != nil; o = o.outer {
 		if o.fn == fn {
 			return false, false
@@ -419,8 +426,7 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mu
 		case uses[i] == 0 && up.IsStrict:
 			return false, false
 		case arg == nil && uses[i] > 0:
-			// A parameter the call leaves to its default is read as that
-			// default, which the catalog does not analyze here.
+			// A default the catalog cannot read stands for nothing known.
 			return false, false
 		case uses[i] > 1 && (m.argCost(arg) > 10 || m.argCallsVolatile(arg)):
 			return false, false
@@ -429,6 +435,39 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mu
 	inner := newMutability(c)
 	inner.fn, inner.args, inner.outer, inner.restricted = fn, params, m, m.restricted
 	return inner.mutable1(body), true
+}
+
+// paramDefault returns the default of the i-th parameter of up as a call
+// that leaves the parameter out is given it, coerced to the parameter's
+// type, or nil when the function has none or the catalog cannot read it.
+//
+// pg: src/backend/optimizer/util/clauses.c — add_function_defaults
+func (c *Catalog) paramDefault(up *UserProc, i int) AnalyzedExpr {
+	if i >= len(up.ArgDefaults) || i >= len(up.ArgTypes) || up.ArgDefaults[i] == "" {
+		return nil
+	}
+	list, err := c.parseSQL("SELECT " + up.ArgDefaults[i])
+	if err != nil || list == nil || len(list.Items) != 1 {
+		return nil
+	}
+	sel, ok := unwrapRawStmt(list.Items[0]).(*nodes.SelectStmt)
+	if !ok || sel.TargetList == nil || len(sel.TargetList.Items) != 1 {
+		return nil
+	}
+	target, ok := sel.TargetList.Items[0].(*nodes.ResTarget)
+	if !ok {
+		return nil
+	}
+	def, err := c.AnalyzeExprNoContext(target.Val)
+	if err != nil || def == nil {
+		return nil
+	}
+	if t := up.ArgTypes[i]; !isPolymorphic(t) && def.exprType() != t {
+		if def, err = c.coerceToTargetType(def, def.exprType(), t, 'a'); err != nil {
+			return nil
+		}
+	}
+	return def
 }
 
 // callParams returns the arguments of a call of a function of n parameters
@@ -484,8 +523,9 @@ func (c *Catalog) inlinableBody(up *UserProc, params []AnalyzedExpr, retType uin
 	fn := sqlFnInputs(up)
 	polymorphic := false
 	for i, t := range fn.types {
-		// A parameter left to its default keeps its declared type: the
-		// body is inlined only if it does not read it.
+		// A polymorphic parameter takes its argument's type, or its
+		// default's when the call leaves it out; one with neither keeps
+		// its declared type, and a body reading it is not inlined.
 		if isPolymorphic(t) && i < len(params) && params[i] != nil {
 			fn.types[i], polymorphic = params[i].exprType(), true
 		}

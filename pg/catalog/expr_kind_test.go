@@ -102,8 +102,7 @@ PREPARE p(int) AS SELECT $1;`
 // unless the body is more volatile than the function, a strict function's
 // body is not strict or leaves a parameter unread, a parameter read twice
 // is given a volatile argument, or the body is more than one expression. A
-// call that leaves a parameter to its default is inlined only when the
-// body does not read that parameter.
+// parameter the call leaves out is read as its default.
 func TestInlinedSQLFunctionMutability(t *testing.T) {
 	const setup = `CREATE TABLE t (a int);
 CREATE FUNCTION vr(x int) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT random() + x';
@@ -142,6 +141,9 @@ CREATE FUNCTION poly(anyelement) RETURNS anyelement LANGUAGE sql VOLATILE AS 'SE
 		{"field of a ROW holding a volatile call", "CREATE INDEX ON t (((ROW(random(), a)).f1))", refused, true},
 		{"column field of a ROW beside a volatile call", "CREATE INDEX ON t (((ROW(random(), a)).f2))", "", true},
 		{"parameter left to its default unread", "CREATE FUNCTION dflt(a int, b int DEFAULT 1) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT $1'; CREATE INDEX ON t ((dflt(a)))", "", true},
+		{"parameter left to an immutable default read", "CREATE FUNCTION fd(x int, y int DEFAULT 1) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT x + y'; CREATE INDEX ON t ((fd(a)))", "", true},
+		{"parameter left to an immutable default read twice", "CREATE FUNCTION fd2(x int, y int DEFAULT 1) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT x + y + y'; CREATE INDEX ON t ((fd2(a)))", "", true},
+		{"generation expression reading an immutable default", "CREATE FUNCTION fd3(x int, y int DEFAULT 1) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT x + y'; CREATE TABLE g (a int, b int GENERATED ALWAYS AS (fd3(a)) STORED)", "", true},
 		{"parameter left to a volatile default read", "CREATE FUNCTION dflt2(a int, b float8 DEFAULT random()) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT $1 + $2'; CREATE INDEX ON t ((dflt2(a)))", refused, true},
 		{"volatile RETURN body", "CREATE FUNCTION retr(x int) RETURNS float8 LANGUAGE sql VOLATILE RETURN random() + x; CREATE INDEX ON t ((retr(a)))", refused, false},
 		{"immutable RETURN body", "CREATE FUNCTION retf(x int) RETURNS int LANGUAGE sql VOLATILE RETURN x + 1; CREATE INDEX ON t ((retf(a)))", "", false},
