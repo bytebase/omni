@@ -283,6 +283,11 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			if !ok {
 				continue
 			}
+			// A system catalog has no partition key.
+			// pg: src/backend/commands/tablecmds.c — DefineRelation ("is not partitioned")
+			if isPartition && c.isSystemRelationName(rv.Schemaname, rv.Relname) {
+				return errInvalidObjectDefinition(fmt.Sprintf("%q is not partitioned", rv.Relname))
+			}
 			_, parent, err := c.findRelation(rv.Schemaname, rv.Relname)
 			if err != nil {
 				return err
@@ -838,12 +843,14 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 
 		var keyAttNums []int16
+		var keyCollations []uint32
 		if ps.PartParams != nil {
 			for _, p := range ps.PartParams.Items {
 				pe, ok := p.(*nodes.PartitionElem)
 				if !ok {
 					continue
 				}
+				keyCollations = append(keyCollations, partitionKeyCollation(pe.Collation))
 				if pe.Name == "" {
 					if pe.Expr == nil {
 						return &Error{Code: CodeSyntaxError,
@@ -880,9 +887,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			}
 		}
 		partInfo = &PartitionInfo{
-			Strategy:   strategy,
-			KeyAttNums: keyAttNums,
-			NKeyAttrs:  int16(len(keyAttNums)),
+			Strategy:      strategy,
+			KeyAttNums:    keyAttNums,
+			NKeyAttrs:     int16(len(keyAttNums)),
+			keyCollations: keyCollations,
 		}
 	}
 
@@ -1055,55 +1063,27 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		partInfo.KeyExprs = append(partInfo.KeyExprs, c.DeparseExpr(analyzed, []*RangeTableEntry{c.buildRelationRTE(rel)}, true))
 	}
 
-	// Store partition bound (PARTITION OF ... FOR VALUES clause).
+	// Store partition bound (PARTITION OF ... FOR VALUES clause), which the
+	// parent's partition key reads and its other partitions must leave room
+	// for.
 	// pg: src/backend/commands/tablecmds.c — DefineRelation (StorePartitionBound)
-	if stmt.Partbound != nil {
-		if bs, ok := stmt.Partbound.(*nodes.PartitionBoundSpec); ok {
-			// Validate partition bound strategy matches parent's partitioning strategy.
-			// pg: src/backend/partitioning/partbounds.c — check_new_partition_bound
-			if !bs.IsDefault && len(parentOIDs) > 0 {
-				parent := c.relationByOID[parentOIDs[0]]
-				if parent != nil && parent.PartitionInfo != nil {
-					parentStrat := parent.PartitionInfo.Strategy
-					switch parentStrat {
-					case 'l':
-						if bs.Listdatums == nil || len(bs.Listdatums.Items) == 0 {
-							// Allow — some LIST partitions may have empty bounds parsed differently
-						}
-					case 'r':
-						if (bs.Lowerdatums == nil || len(bs.Lowerdatums.Items) == 0) &&
-							(bs.Upperdatums == nil || len(bs.Upperdatums.Items) == 0) {
-							// Allow — may be special bound syntax
-						}
-					case 'h':
-						if bs.Modulus == 0 && bs.Remainder == 0 {
-							// Allow — may be default or special case
-						}
-					}
-				}
-			}
-
-			listVals, listKeywords := deparseDatumListWithKinds(bs.Listdatums)
-			lowerVals, lowerKeywords := deparseDatumListWithKinds(bs.Lowerdatums)
-			upperVals, upperKeywords := deparseDatumListWithKinds(bs.Upperdatums)
-			rel.PartitionBound = &PartitionBound{
-				Strategy:      bs.Strategy,
-				IsDefault:     bs.IsDefault,
-				ListValues:    listVals,
-				ListKeywords:  listKeywords,
-				LowerBound:    lowerVals,
-				LowerKeywords: lowerKeywords,
-				UpperBound:    upperVals,
-				UpperKeywords: upperKeywords,
-				Modulus:       bs.Modulus,
-				Remainder:     bs.Remainder,
-			}
+	if stmt.Partbound != nil && len(parentOIDs) > 0 {
+		parent := c.relationByOID[parentOIDs[0]]
+		if parent != nil && parent.RelKind != 'p' && !c.installingSnapshot {
+			rollbackRelation()
+			return errInvalidObjectDefinition(fmt.Sprintf("%q is not partitioned", parent.Name))
 		}
-		// Set PartitionOf to the parent table OID.
-		if len(parentOIDs) > 0 {
-			rel.PartitionOf = parentOIDs[0]
-			// Check for partition bound overlap with existing partitions of the same parent.
-			if err := c.checkPartitionBoundOverlap(parentOIDs[0], rel.OID, rel.PartitionBound); err != nil {
+		if bs, ok := stmt.Partbound.(*nodes.PartitionBoundSpec); ok {
+			bound, err := c.newPartitionBound(parent, bs)
+			if err != nil {
+				rollbackRelation()
+				return err
+			}
+			rel.PartitionBound = bound
+		}
+		rel.PartitionOf = parentOIDs[0]
+		if parent != nil {
+			if err := c.checkNewPartitionBound(relName, parent, rel.OID, rel.PartitionBound); err != nil {
 				rollbackRelation()
 				return err
 			}
@@ -1405,6 +1385,10 @@ func (c *Catalog) checkRelationPlacement(stmt *nodes.CreateStmt, relkind byte, i
 		for _, item := range stmt.InhRelations.Items {
 			rv, ok := item.(*nodes.RangeVar)
 			if !ok {
+				continue
+			}
+			if isPartition && c.isSystemRelationName(rv.Schemaname, rv.Relname) {
+				parents = append(parents, nil)
 				continue
 			}
 			_, parent, err := c.findRelation(rv.Schemaname, rv.Relname)
@@ -2062,105 +2046,6 @@ func parseCheckExpr(exprText string) nodes.Node {
 		return nil
 	}
 	return sel.WhereClause
-}
-
-// checkPartitionBoundOverlap checks for overlapping partition bounds among
-// existing partitions of the same parent.
-//
-// pg: src/backend/partitioning/partbounds.c — check_new_partition_bound
-func (c *Catalog) checkPartitionBoundOverlap(parentOID, selfOID uint32, newBound *PartitionBound) error {
-	if newBound == nil {
-		return nil
-	}
-
-	for _, e := range c.inhEntries {
-		if e.InhParent != parentOID || e.InhRelID == selfOID {
-			continue
-		}
-		existing := c.relationByOID[e.InhRelID]
-		if existing == nil || existing.PartitionBound == nil {
-			continue
-		}
-		eb := existing.PartitionBound
-
-		// DEFAULT partition: only one allowed.
-		if newBound.IsDefault && eb.IsDefault {
-			return errInvalidObjectDefinition("partition \"default\" would overlap with existing default partition")
-		}
-
-		// Skip overlap checks against default partition for non-default new partitions.
-		if eb.IsDefault || newBound.IsDefault {
-			continue
-		}
-
-		switch newBound.Strategy {
-		case 'l': // LIST
-			for i, nv := range newBound.ListValues {
-				newKw := i < len(newBound.ListKeywords) && newBound.ListKeywords[i]
-				for j, ev := range eb.ListValues {
-					evKw := j < len(eb.ListKeywords) && eb.ListKeywords[j]
-					if nv == ev && newKw == evKw {
-						return errInvalidObjectDefinition(
-							fmt.Sprintf("partition bound value %q already exists in partition %q", nv, existing.Name))
-					}
-				}
-			}
-		case 'r': // RANGE
-			// Overlap if: new.lower < existing.upper AND new.upper > existing.lower.
-			if !rangeAfter(newBound.LowerBound, eb.UpperBound) && !rangeAfter(eb.LowerBound, newBound.UpperBound) {
-				return errInvalidObjectDefinition(
-					fmt.Sprintf("partition bound overlaps with existing partition %q", existing.Name))
-			}
-		case 'h': // HASH
-			if newBound.Modulus == eb.Modulus && newBound.Remainder == eb.Remainder {
-				return errInvalidObjectDefinition(
-					fmt.Sprintf("partition hash bound (modulus %d, remainder %d) conflicts with partition %q",
-						newBound.Modulus, newBound.Remainder, existing.Name))
-			}
-		}
-	}
-	return nil
-}
-
-// rangeAfter returns true if bound a is >= bound b.
-// Uses numeric comparison when values are parseable as numbers,
-// falls back to string comparison otherwise.
-func rangeAfter(a, b []string) bool {
-	for i := 0; i < len(a) && i < len(b); i++ {
-		cmp := compareDatumStrings(a[i], b[i])
-		if cmp < 0 {
-			return false
-		}
-		if cmp > 0 {
-			return true
-		}
-	}
-	return true // equal = boundary point
-}
-
-// compareDatumStrings compares two deparsed datum values.
-// Returns -1, 0, or 1. Tries numeric comparison first.
-func compareDatumStrings(a, b string) int {
-	var ai, bi int64
-	if _, err := fmt.Sscanf(a, "%d", &ai); err == nil {
-		if _, err := fmt.Sscanf(b, "%d", &bi); err == nil {
-			if ai < bi {
-				return -1
-			}
-			if ai > bi {
-				return 1
-			}
-			return 0
-		}
-	}
-	// Fall back to string comparison.
-	if a < b {
-		return -1
-	}
-	if a > b {
-		return 1
-	}
-	return 0
 }
 
 // checkOfType validates that the given type OID refers to a composite type

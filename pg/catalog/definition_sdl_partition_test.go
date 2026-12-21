@@ -11,8 +11,8 @@ import (
 // partitionedMetadata is the synced snapshot of a schema whose tables are
 // partitioned every way PostgreSQL offers: a range partition sub-partitioned
 // by list with a default partition, a hash partition, a primary key that the
-// partition key completes, an index on each partitioned table, a partition
-// whose bounds are multi-column with MINVALUE and MAXVALUE, and a partition
+// partition key completes, an index on each partitioned table, partitions
+// of a two-column key whose bounds hold MINVALUE and MAXVALUE, and a partition
 // with a CHECK, a key, a unique index and an index of its own. Names are quoted
 // and mixed case, which
 // is what a dump that writes them inside double quotes must keep, and the
@@ -143,11 +143,32 @@ func partitionedMetadata() *metadatapb.DatabaseSchemaMetadata {
 							{
 								Name:       "Measure 2027",
 								Type:       metadatapb.TablePartitionMetadata_RANGE,
-								Expression: `RANGE ("City", "Day")`,
-								Value:      "FOR VALUES FROM (MINVALUE, '2027-01-01') TO (MAXVALUE, MAXVALUE)",
+								Expression: `RANGE ("Day")`,
+								Value:      "FOR VALUES FROM ('2027-01-01') TO (MAXVALUE)",
 								CheckConstraints: []*metadatapb.CheckConstraintMetadata{
 									check("Measure_city_check", `("City" > 0)`),
 								},
+							},
+						},
+					},
+					{
+						Name: "Reading",
+						Columns: []*metadatapb.ColumnMetadata{
+							{Name: "City", Type: "integer", Nullable: false},
+							{Name: "Day", Type: "date", Nullable: false},
+						},
+						Partitions: []*metadatapb.TablePartitionMetadata{
+							{
+								Name:       "Reading low",
+								Type:       metadatapb.TablePartitionMetadata_RANGE,
+								Expression: `RANGE ("City", "Day")`,
+								Value:      "FOR VALUES FROM (MINVALUE, MINVALUE) TO (100, '2027-01-01')",
+							},
+							{
+								Name:       "Reading high",
+								Type:       metadatapb.TablePartitionMetadata_RANGE,
+								Expression: `RANGE ("City", "Day")`,
+								Value:      "FOR VALUES FROM (100, '2027-01-01') TO (MAXVALUE, MAXVALUE)",
 							},
 						},
 					},
