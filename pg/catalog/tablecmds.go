@@ -88,8 +88,14 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		for _, elt := range stmt.TableElts.Items {
 			switch n := elt.(type) {
 			case *nodes.ColumnDef:
-				if err := checkColumnKindAllowed(n, stmt); err != nil {
-					return err
+				// A composite type's attributes are no column definitions
+				// parse analysis reads.
+				if relkind != 'c' {
+					cxt := columnDefinitionContext{relName: relName, partitioned: stmt.Partspec != nil,
+						ofType: stmt.OfTypename != nil, partition: stmt.Partbound != nil}
+					if _, err := c.transformColumnDefinition(n, cxt); err != nil {
+						return err
+					}
 				}
 				cd, inlineCons, err := c.convertColumnDef(n, relName, schema)
 				if err != nil {
@@ -596,20 +602,12 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		for i := range colDefs {
 			cd := &colDefs[i]
 			if cd.IsSerial != 0 {
-				var seqTypeOID uint32
-				var colTypeName string
-				switch cd.IsSerial {
-				case 2:
-					seqTypeOID = INT2OID
-					colTypeName = "int2"
-				case 4:
-					seqTypeOID = INT4OID
-					colTypeName = "int4"
-				default:
-					seqTypeOID = INT8OID
-					colTypeName = "int8"
-				}
-				seqName := fmt.Sprintf("%s_%s_seq", relName, cd.Name)
+				seqTypeOID, colTypeName := serialType(cd.IsSerial)
+				// Parse analysis names the sequence before any of the
+				// statement's is created, so two serials whose names
+				// truncate alike collide below.
+				// pg: src/backend/parser/parse_utilcmd.c — generateSerialExtraStmts
+				seqName := c.chooseRelationName(schema, relName, cd.Name, "seq")
 				cd.Type = TypeName{Name: colTypeName, TypeMod: -1}
 				cd.NotNull = true
 				seqRef := quoteIdentifier(seqName)
@@ -912,10 +910,17 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 		if _, exists := schema.Sequences[si.seqName]; exists {
 			cleanupCreatedSeqs()
-			return errDuplicateObject("sequence", si.seqName)
+			return errDuplicateTable(si.seqName)
 		}
 		seq := c.createSequenceInternal(schema, si.seqName, si.typeOID)
 		createdSeqs = append(createdSeqs, seq)
+	}
+	// The sequences are created before the table, so one whose name
+	// truncates to the table's takes the name from it.
+	// pg: src/backend/catalog/heap.c — heap_create_with_catalog
+	if _, held := relationNamespaceKind(schema, relName); held {
+		cleanupCreatedSeqs()
+		return errDuplicateTable(relName)
 	}
 
 	// Allocate OIDs.
@@ -1376,32 +1381,6 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	return nil
 }
 
-// checkColumnKindAllowed refuses a column of a typed table that is generated
-// or an identity column, and an identity column of a partition, as
-// transformColumnDefinition does before it reads the column's other clauses.
-//
-// pg: src/backend/parser/parse_utilcmd.c:830 and :880 (REL_18_7) — transformColumnDefinition
-func checkColumnKindAllowed(cd *nodes.ColumnDef, stmt *nodes.CreateStmt) error {
-	if (stmt.OfTypename == nil && stmt.Partbound == nil) || cd.Constraints == nil {
-		return nil
-	}
-	for _, item := range cd.Constraints.Items {
-		con, ok := item.(*nodes.Constraint)
-		if !ok {
-			continue
-		}
-		switch {
-		case con.Contype == nodes.CONSTR_IDENTITY && stmt.OfTypename != nil:
-			return &Error{Code: CodeFeatureNotSupported, Message: "identity columns are not supported on typed tables"}
-		case con.Contype == nodes.CONSTR_IDENTITY:
-			return &Error{Code: CodeFeatureNotSupported, Message: "identity columns are not supported on partitions"}
-		case con.Contype == nodes.CONSTR_GENERATED && stmt.OfTypename != nil:
-			return &Error{Code: CodeFeatureNotSupported, Message: "generated columns are not supported on typed tables"}
-		}
-	}
-	return nil
-}
-
 // checkRelationPlacement runs the checks DefineRelation makes between
 // resolving the parents' names and MergeAttributes: a parent named twice, the
 // tablespace, and the storage parameters. A name clash and a parent of the
@@ -1856,13 +1835,6 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 				last = len(cons) - 1
 				lastEnforceable = last
 			}
-		}
-	}
-
-	if result.Identity != 0 && (result.RawDefault != nil || result.Default != "") {
-		return ColumnDef{}, nil, &Error{
-			Code:    CodeSyntaxError,
-			Message: fmt.Sprintf("both default and identity specified for column %q of table %q", result.Name, relName),
 		}
 	}
 
