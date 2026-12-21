@@ -153,13 +153,6 @@ type release struct {
 	// pg: src/backend/commands/extension.c — ExecAlterExtensionContentsRecurse
 	dependentTypesExtensionMembers bool
 
-	// postfixOperatorsRemoved (14): an operator with no right operand is
-	// refused with 42601 where a lookup finds none. Before, it is a postfix
-	// operator, looked up as any other.
-	//
-	// pg: src/backend/parser/parse_oper.c — LookupOperName
-	postfixOperatorsRemoved bool
-
 	// returningOldNew (18): OLD and NEW in a RETURNING list, or the aliases
 	// RETURNING WITH (...) gives them, name the target's row before and after
 	// the change.
@@ -444,7 +437,6 @@ func newRelease(v Version) release {
 		publicationSetChecksColumnLists:  v >= PG18,
 		publishPartitionedTables:         v >= PG13,
 		dependentTypesExtensionMembers:   v >= PG17,
-		postfixOperatorsRemoved:          v >= PG14,
 		addColumnTransformedAtRun:        v >= PG13,
 		polymorphicFamilies:              v >= PG13,
 		internalCallsRefused:             v >= PG14,
