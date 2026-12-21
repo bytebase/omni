@@ -5,8 +5,9 @@ import "sort"
 // diffViews compares views (RelKind='v') and materialized views (RelKind='m')
 // between two catalogs. Returns RelationDiffEntry entries (same type as tables).
 func diffViews(from, to *Catalog) []RelationDiffEntry {
-	fromMap := buildViewMap(from)
-	toMap := buildViewMap(to)
+	skipFrom, skipTo := diffMemberFilters(from, to)
+	fromMap := buildViewMap(from, skipFrom)
+	toMap := buildViewMap(to, skipTo)
 
 	var result []RelationDiffEntry
 
@@ -55,12 +56,13 @@ func diffViews(from, to *Catalog) []RelationDiffEntry {
 	return result
 }
 
-// buildViewMap builds a map of (schema, name) -> *Relation for views and matviews.
-func buildViewMap(c *Catalog) map[relKey]*Relation {
+// buildViewMap builds a map of (schema, name) -> *Relation for views and
+// matviews, leaving out those skip names.
+func buildViewMap(c *Catalog, skip func(uint32) bool) map[relKey]*Relation {
 	m := make(map[relKey]*Relation)
 	for _, s := range c.UserSchemas() {
 		for _, rel := range s.Relations {
-			if rel.RelKind != 'v' && rel.RelKind != 'm' || c.isExtensionMember(rel.OID) {
+			if rel.RelKind != 'v' && rel.RelKind != 'm' || skip(rel.OID) {
 				continue
 			}
 			m[relKey{schema: s.Name, name: rel.Name}] = rel
