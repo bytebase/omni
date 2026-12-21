@@ -12825,7 +12825,7 @@ sext.set_schema.control_path_elsewhere	18	0A000	ok
 sext.set_schema.control_path_relative	18	42602	ok
 sext.set_schema.conversion_exists	12-18	42710	ok
 sext.set_schema.function_exists	12-18	42723	42723
-sext.set_schema.member_elsewhere	12-18	0A000	ok
+sext.set_schema.member_elsewhere	12-18	0A000	0A000
 sext.set_schema.member_schema	12-18	55000	ok
 sext.set_schema.missing_schema	12-18	3F000	3F000
 sext.set_schema.not_relocatable	12-18	0A000	0A000

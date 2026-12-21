@@ -86,6 +86,14 @@ func TestAlterExtension(t *testing.T) {
 		{name: "added_server_foreign_table_holds", setup: ext + "CREATE FOREIGN DATA WRAPPER f; CREATE SERVER s FOREIGN DATA WRAPPER f; CREATE FOREIGN TABLE ft (a int) SERVER s; ALTER EXTENSION fuzzystrmatch ADD SERVER s", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "2BP01"}},
 		{name: "drop_extension_drops_added_collation", setup: ext + "CREATE COLLATION coll (provider = icu, locale = 'und'); ALTER EXTENSION fuzzystrmatch ADD COLLATION coll; DROP EXTENSION fuzzystrmatch", sql: "CREATE COLLATION coll (provider = icu, locale = 'und')"},
 		{name: "added_collation_column_holds", setup: ext + "CREATE COLLATION coll (provider = icu, locale = 'und'); CREATE TABLE t (a text COLLATE coll); ALTER EXTENSION fuzzystrmatch ADD COLLATION coll", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "2BP01"}},
+		{name: "added_array_holds", setup: ext + "CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION fuzzystrmatch ADD TYPE e[]", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "2BP01"}},
+		{name: "added_array_cascade_drops_type", setup: ext + "CREATE TYPE e AS ENUM ('x'); ALTER EXTENSION fuzzystrmatch ADD TYPE e[]; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE TYPE e AS ENUM ('x')"},
+		{name: "added_rowtype_holds", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TYPE t", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "2BP01"}},
+		{name: "added_rowtype_cascade_drops_table", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TYPE t; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE TABLE t (a int)"},
+		{name: "set_schema_member_elsewhere", setup: ext + "CREATE SCHEMA other; CREATE TABLE other.t (a int); ALTER EXTENSION fuzzystrmatch ADD TABLE other.t; CREATE SCHEMA s", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s", want: [3]string{"0A000", "0A000", "0A000"}},
+		{name: "set_schema_builtin_type", setup: ext + "ALTER EXTENSION fuzzystrmatch ADD TYPE int4; CREATE SCHEMA s", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s", want: [3]string{"0A000", "0A000", "0A000"}},
+		{name: "set_schema_builtin_function", setup: ext + "ALTER EXTENSION fuzzystrmatch ADD FUNCTION now(); CREATE SCHEMA s", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s", want: [3]string{"0A000", "0A000", "0A000"}},
+		{name: "set_schema_schema_member", setup: ext + "CREATE SCHEMA other; ALTER EXTENSION fuzzystrmatch ADD SCHEMA other; CREATE SCHEMA s", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s"},
 		{name: "drop_extension_drops_added", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TABLE t; DROP EXTENSION fuzzystrmatch", sql: "CREATE TABLE t (a int)"},
 
 		{name: "update_missing", sql: "ALTER EXTENSION nosuch UPDATE", want: [3]string{"42704", "42704", "42704"}},
@@ -299,4 +307,30 @@ func TestAlterExtensionMembershipMigration(t *testing.T) {
 	if sql := GenerateMigration(before, after, Diff(before, after)).SQL(); !strings.Contains(sql, "DROP FUNCTION") {
 		t.Errorf("CREATE EXTENSION in place of a routine: migration\n%s\nwant the routine dropped", sql)
 	}
+}
+
+// TestAlterExtensionDropSnapshotMember checks that DROP takes a table out of
+// an extension a synced schema marks it a member of, whose name the snapshot
+// does not say, and that the metadata the change produces dumps it again.
+func TestAlterExtensionDropSnapshotMember(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{
+		Name:       "postgres",
+		Extensions: []*metadatapb.ExtensionMetadata{{Name: "fuzzystrmatch", Schema: "public", Version: "1.2"}},
+		Schemas: []*metadatapb.SchemaMetadata{{
+			Name:   "public",
+			Tables: []*metadatapb.TableMetadata{{Name: "t", SkipDump: true, Columns: []*metadatapb.ColumnMetadata{{Name: "a", Type: "integer", Position: 1}}}},
+		}},
+	}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec("ALTER EXTENSION fuzzystrmatch DROP TABLE public.t;", nil)
+	require.NoError(t, err)
+	require.NoError(t, results[0].Error)
+	schema := findSchema(ApplyDiffToMetadata(meta, before, after, Diff(before, after)), "public")
+	require.NotNil(t, schema)
+	table := findTable(schema, "t")
+	require.NotNil(t, table)
+	require.False(t, table.SkipDump, "a table DROP took out of an extension is dumped")
 }

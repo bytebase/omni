@@ -4654,7 +4654,11 @@ func hasExtensionMemberChange(catBefore, catAfter *Catalog) bool {
 		return false
 	}
 	for _, oid := range collectExtensionMemberOIDs(catBefore, catAfter) {
-		if catBefore.extensionMembers[oid] != catAfter.extensionMembers[oid] {
+		// A member of an unknown extension, "", that DROP released differs
+		// in presence alone.
+		before, inBefore := catBefore.extensionMembers[oid]
+		after, inAfter := catAfter.extensionMembers[oid]
+		if inBefore != inAfter || before != after {
 			return true
 		}
 		if !catAfter.isExtensionMember(oid) {

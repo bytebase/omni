@@ -380,6 +380,37 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 			}
 		}
 	}
+	// A type ADD made a member alone, an implicit array, a multirange or a
+	// relation's row type, belongs to the object it was made for, which the
+	// drop takes along under CASCADE and is refused for without.
+	//
+	// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_INTERNAL)
+	var ownedTypes bool
+	for _, bt := range c.typeByOID {
+		if !inExtDrop(bt.OID) || bt.OID < FirstNormalObjectId {
+			continue
+		}
+		ownerType, ownerRel := c.dependentTypeOwner(bt)
+		if ownerType != nil && !typeOIDs[ownerType.OID] && !inExtDrop(ownerType.OID) {
+			ownedTypes = true
+			if cascade {
+				types = append(types, ownerType)
+				for _, famOID := range c.typeFamilyOIDs(ownerType) {
+					typeOIDs[famOID] = true
+				}
+			}
+		}
+		if ownerRel != nil && !relOIDs[ownerRel.OID] {
+			ownedTypes = true
+			if cascade && ownerRel.Schema != nil {
+				rels = append(rels, memberRel{schema: ownerRel.Schema, rel: ownerRel})
+				relOIDs[ownerRel.OID] = true
+			}
+		}
+	}
+	if ownedTypes && !cascade {
+		return errDependentObjects("extension", exts[0].Name)
+	}
 	for _, x := range rels {
 		if x.rel.RowTypeOID != 0 {
 			typeOIDs[x.rel.RowTypeOID] = true
@@ -968,6 +999,72 @@ func (c *Catalog) removeExtensionMetadata(ext *Extension) {
 	}
 }
 
+// memberNamespace returns the schema of the object oid, for the kinds an
+// extension member may be that live in one.
+func (c *Catalog) memberNamespace(oid uint32) (uint32, bool) {
+	if rel := c.relationByOID[oid]; rel != nil && rel.Schema != nil {
+		return rel.Schema.OID, true
+	}
+	if seq := c.sequenceByOID[oid]; seq != nil && seq.Schema != nil {
+		return seq.Schema.OID, true
+	}
+	if idx := c.indexes[oid]; idx != nil && idx.Schema != nil {
+		return idx.Schema.OID, true
+	}
+	if bt := c.typeByOID[oid]; bt != nil {
+		return bt.Namespace, true
+	}
+	if c.procByOID[oid] != nil {
+		return c.procNamespace(oid), true
+	}
+	if c.operByOID[oid] != nil {
+		if oid < FirstNormalObjectId {
+			return PGCatalogNamespace, true
+		}
+		return c.operatorSchemas[oid], true
+	}
+	if opc := c.opClasses[oid]; opc != nil {
+		return opc.Schema, true
+	}
+	if fam := c.opFamilies[oid]; fam != nil {
+		return fam.Schema, true
+	}
+	if _, uc := collationByOID(c, oid); uc != nil {
+		for _, s := range c.schemas {
+			if s.Collations[uc.Name] == uc {
+				return s.OID, true
+			}
+		}
+	}
+	return 0, false
+}
+
+// dependentTypeOwner returns the object a dependent type goes with: the
+// user type an implicit array or a multirange belongs to, or the relation of
+// a row type or composite type, or of the type an array is of.
+func (c *Catalog) dependentTypeOwner(bt *BuiltinType) (*BuiltinType, *Relation) {
+	switch {
+	case bt.Elem != 0 && bt.Category == 'A':
+		elem := c.typeByOID[bt.Elem]
+		if elem == nil || elem.OID < FirstNormalObjectId {
+			return nil, nil
+		}
+		if _, rel := c.dependentTypeOwner(elem); rel != nil {
+			return nil, rel
+		}
+		return elem, nil
+	case bt.Type == 'm':
+		for _, rt := range c.rangeTypes {
+			if rt.MultirangeOID == bt.OID {
+				return c.typeByOID[rt.OID], nil
+			}
+		}
+	case bt.Type == 'c' && bt.RelID != 0:
+		return nil, c.relationByOID[bt.RelID]
+	}
+	return nil, nil
+}
+
 // checkPinnedExtensionMembers refuses to drop the extensions named when one
 // holds an object the database system requires, which only ALTER EXTENSION
 // ADD makes a member: a built-in object other than the public schema.
@@ -1084,6 +1181,24 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 	if oldSchema != nil {
 		if err := c.checkSetNamespace(oldSchema, newSchema); err != nil {
 			return err
+		}
+	}
+
+	// Every member in a schema must be in the extension's: ALTER EXTENSION
+	// ADD may have taken one from another, or a built-in one. An implicit
+	// array, a multirange or a row type moves with what it belongs to.
+	for oid, extName := range c.extensionMembers {
+		if extName != ext.Name {
+			continue
+		}
+		if bt := c.typeByOID[oid]; bt != nil {
+			if owner, rel := c.dependentTypeOwner(bt); owner != nil || rel != nil && rel.RelKind != 'c' {
+				continue
+			}
+		}
+		if ns, ok := c.memberNamespace(oid); ok && ns != oldOID {
+			return &Error{Code: CodeFeatureNotSupported,
+				Message: fmt.Sprintf("extension %q does not support SET SCHEMA", ext.Name)}
 		}
 	}
 
