@@ -858,12 +858,19 @@ func (c *Catalog) relationHasCommandTarget(rel *Relation, atc *nodes.AlterTableC
 //
 // pg: src/backend/commands/tablecmds.c — ATSimplePermissions
 func (c *Catalog) checkAlterTableCmdRelKind(rel *Relation, relName string, subtype nodes.AlterTableType) error {
+	switch subtype {
+	case nodes.AT_AttachPartition, nodes.AT_DetachPartition, nodes.AT_DetachPartitionFinalize:
+		// From 13 the subcommand takes a table, and from 18 a partitioned
+		// one; 12 transforms it first, refusing what is not partitioned.
+		if c.release.partitionCmdsCheckRelKind && rel.RelKind != 'p' {
+			return errWrongObjectType(relName, "a partitioned table")
+		}
+		if !c.release.partitionCmdTransformedFirst && rel.RelKind != 'r' && rel.RelKind != 'p' {
+			return errWrongObjectType(relName, "a table")
+		}
+	}
 	if c.release.partitionCmdsCheckRelKind {
 		switch subtype {
-		case nodes.AT_AttachPartition, nodes.AT_DetachPartition, nodes.AT_DetachPartitionFinalize:
-			if rel.RelKind != 'p' {
-				return errWrongObjectType(relName, "a partitioned table")
-			}
 		case nodes.AT_SetLogged, nodes.AT_SetUnLogged:
 			if rel.RelKind == 'p' {
 				return errWrongObjectType(relName, "a table")
@@ -1106,8 +1113,8 @@ func (c *Catalog) execAlterIndexCmds(parentIdx *Index, cmds *nodes.List, allowAt
 				return err
 			}
 		case nodes.AT_AttachPartition:
-			if !allowAttachPartition {
-				return errWrongObjectType(parentIdx.Name, "a table")
+			if err := c.checkIndexPartitionCmd(parentIdx, nodes.AT_AttachPartition, allowAttachPartition); err != nil {
+				return err
 			}
 			pc, ok := atc.Def.(*nodes.PartitionCmd)
 			if !ok {
@@ -1116,6 +1123,8 @@ func (c *Catalog) execAlterIndexCmds(parentIdx *Index, cmds *nodes.List, allowAt
 			if err := c.checkAttachIndexPartition(parentIdx, pc); err != nil {
 				return err
 			}
+		case nodes.AT_DetachPartition, nodes.AT_DetachPartitionFinalize:
+			return c.checkIndexPartitionCmd(parentIdx, nodes.AlterTableType(atc.Subtype), allowAttachPartition)
 		default:
 			return errWrongObjectType(parentIdx.Name, "a table")
 		}
@@ -1141,9 +1150,6 @@ func (c *Catalog) execAlterIndexCmds(parentIdx *Index, cmds *nodes.List, allowAt
 			opts, _ := atc.Def.(*nodes.List)
 			parentIdx.Options = setRelOptions(parentIdx.Options, opts, true, false)
 		case nodes.AT_AttachPartition:
-			if !allowAttachPartition {
-				return errWrongObjectType(parentIdx.Name, "a table")
-			}
 			pc, ok := atc.Def.(*nodes.PartitionCmd)
 			if !ok {
 				return fmt.Errorf("AT_AttachPartition: expected PartitionCmd")
@@ -1194,13 +1200,49 @@ func (c *Catalog) validateIndexSetStatistics(idx *Index, atc *nodes.AlterTableCm
 	return nil
 }
 
+// checkIndexPartitionCmd refuses ATTACH or DETACH PARTITION on index idx,
+// but for ATTACH on a partitioned index. alterIndex is true for ALTER INDEX,
+// false for ALTER TABLE naming an index, whose ATTACH carries a bound.
+//
+// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_AttachPartition, AT_DetachPartition)
+// pg: src/backend/parser/parse_utilcmd.c — transformPartitionCmd
+func (c *Catalog) checkIndexPartitionCmd(idx *Index, subtype nodes.AlterTableType, alterIndex bool) error {
+	rel := c.findRelByOID(idx.RelOID)
+	partitioned := rel != nil && rel.RelKind == 'p'
+	if c.release.partitionCmdTransformedFirst {
+		if !partitioned {
+			return errInvalidObjectDefinition(fmt.Sprintf("index %q is not partitioned", idx.Name))
+		}
+		if subtype == nodes.AT_AttachPartition {
+			return nil
+		}
+		return errWrongObjectType(idx.Name, "a table")
+	}
+	if subtype != nodes.AT_AttachPartition || !partitioned {
+		if alterIndex {
+			return errWrongObjectType(idx.Name, "a partitioned index")
+		}
+		return errWrongObjectType(idx.Name, "a table")
+	}
+	if !alterIndex {
+		return errInvalidObjectDefinition(fmt.Sprintf("%q is not a partitioned table", idx.Name))
+	}
+	return nil
+}
+
 func (c *Catalog) checkAttachIndexPartition(parentIdx *Index, pc *nodes.PartitionCmd) error {
 	_, _, err := c.resolveAttachIndexPartition(parentIdx, pc)
 	return err
 }
 
-// resolveAttachIndexPartition resolves the child index an ATTACH PARTITION
-// names and validates that it belongs to a partition of the parent's table.
+// resolveAttachIndexPartition resolves the index an ATTACH PARTITION names
+// and checks that it may become a partition of parentIdx: an index on a
+// partition of parentIdx's table, attached to no other index, beside no
+// other index attached to parentIdx, defined as parentIdx is, and backing a
+// constraint when parentIdx does. It returns nil for an index attached to
+// parentIdx already.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecAttachPartitionIdx, RangeVarCallbackForAttachIndex, refuseDupeIndexAttach
 func (c *Catalog) resolveAttachIndexPartition(parentIdx *Index, pc *nodes.PartitionCmd) (*Index, *Relation, error) {
 	if pc == nil || pc.Name == nil {
 		return nil, nil, errInvalidParameterValue("ATTACH PARTITION requires an index name")
@@ -1212,25 +1254,48 @@ func (c *Catalog) resolveAttachIndexPartition(parentIdx *Index, pc *nodes.Partit
 
 	_, childIdx, err := c.findIndexRelation(pc.Name.Schemaname, pc.Name.Relname)
 	if err != nil {
+		var refusal *Error
+		if errors.As(err, &refusal) && refusal.Code == CodeWrongObjectType {
+			return nil, nil, errInvalidObjectDefinition(fmt.Sprintf("%q is not an index", pc.Name.Relname))
+		}
 		return nil, nil, err
 	}
 	childRel := c.findRelByOID(childIdx.RelOID)
 	if childRel == nil {
 		return nil, nil, errUndefinedTable(pc.Name.Relname)
 	}
+	if childIdx.ParentIndexOID == parentIdx.OID {
+		return nil, nil, nil
+	}
+	cannotAttach := func(code, detail string) error {
+		return &Error{Code: code, Message: fmt.Sprintf("cannot attach index %q as a partition of index %q\nDetail: %s", childIdx.Name, parentIdx.Name, detail)}
+	}
+	for _, other := range c.indexesByRel[childRel.OID] {
+		if other != childIdx && other.ParentIndexOID == parentIdx.OID {
+			return nil, nil, cannotAttach(CodeObjectNotInPrerequisiteState, fmt.Sprintf("Another index is already attached for partition %q.", childRel.Name))
+		}
+	}
+	if childIdx.ParentIndexOID != 0 {
+		return nil, nil, cannotAttach(CodeObjectNotInPrerequisiteState, fmt.Sprintf("Index %q is already attached to another index.", childIdx.Name))
+	}
 	if childRel.PartitionOf != parentRel.OID {
-		return nil, nil, errInvalidObjectDefinition(fmt.Sprintf("index %q is not on a partition of %q", childIdx.Name, parentRel.Name))
+		return nil, nil, cannotAttach(CodeObjectNotInPrerequisiteState, fmt.Sprintf("Index %q is not an index on any partition of table %q.", childIdx.Name, parentRel.Name))
+	}
+	if !c.partitionIndexesMatch(childRel, childIdx, parentRel, parentIdx) {
+		return nil, nil, cannotAttach(CodeInvalidObjectDefinition, "The index definitions do not match.")
+	}
+	if c.constraints[parentIdx.ConstraintOID] != nil && c.constraints[childIdx.ConstraintOID] == nil {
+		return nil, nil, cannotAttach(CodeInvalidObjectDefinition, fmt.Sprintf("The index %q belongs to a constraint in table %q but no constraint exists for index %q.", parentIdx.Name, parentRel.Name, childIdx.Name))
 	}
 	return childIdx, childRel, nil
 }
 
 func (c *Catalog) atExecAttachIndexPartition(parentIdx *Index, pc *nodes.PartitionCmd) error {
 	childIdx, _, err := c.resolveAttachIndexPartition(parentIdx, pc)
-	if err != nil {
+	if err != nil || childIdx == nil {
 		return err
 	}
-	c.recordDependency('i', childIdx.OID, 0, 'i', parentIdx.OID, 0, DepInternal)
-	childIdx.ParentIndexOID = parentIdx.OID
+	c.attachPartitionIndex(childIdx, parentIdx)
 	return nil
 }
 
@@ -4633,34 +4698,19 @@ func (c *Catalog) atExecAttachPartition(schema *Schema, parent *Relation, pc *no
 	if pc.Name == nil {
 		return errInvalidParameterValue("ATTACH PARTITION requires a partition name")
 	}
+	// Parse analysis transforms the bound before the partition is opened.
+	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionCmd
+	var bound *PartitionBound
+	if pc.Bound != nil {
+		var err error
+		if bound, err = c.newPartitionBound(parent, pc.Bound); err != nil {
+			return err
+		}
+	}
 
 	_, part, err := c.findRelation(pc.Name.Schemaname, pc.Name.Relname)
 	if err != nil {
 		return err
-	}
-
-	// Validate partition bound specification before circularity/attachment.
-	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionBound
-	if pc.Bound != nil {
-		if !pc.Bound.IsDefault && pc.Bound.Strategy != parent.PartitionInfo.Strategy {
-			return &Error{
-				Code:    CodeInvalidTableDefinition,
-				Message: fmt.Sprintf("invalid bound specification for a %s partition", partitionStrategyName(parent.PartitionInfo.Strategy)),
-			}
-		}
-		for _, list := range []*nodes.List{pc.Bound.Listdatums, pc.Bound.Lowerdatums, pc.Bound.Upperdatums} {
-			if list == nil {
-				continue
-			}
-			for _, item := range list.Items {
-				if exprContainsColumnRef(item) {
-					return &Error{
-						Code:    CodeFeatureNotSupported,
-						Message: "cannot use column reference in partition bound expression",
-					}
-				}
-			}
-		}
 	}
 
 	// Circular inheritance check (including attaching a table to itself).
@@ -4708,23 +4758,13 @@ func (c *Catalog) atExecAttachPartition(schema *Schema, parent *Relation, pc *no
 		}
 	}
 
-	// Store partition bound.
-	if pc.Bound != nil {
-		listVals, listKeywords := deparseDatumListWithKinds(pc.Bound.Listdatums)
-		lowerVals, lowerKeywords := deparseDatumListWithKinds(pc.Bound.Lowerdatums)
-		upperVals, upperKeywords := deparseDatumListWithKinds(pc.Bound.Upperdatums)
-		part.PartitionBound = &PartitionBound{
-			Strategy:      pc.Bound.Strategy,
-			IsDefault:     pc.Bound.IsDefault,
-			ListValues:    listVals,
-			ListKeywords:  listKeywords,
-			LowerBound:    lowerVals,
-			LowerKeywords: lowerKeywords,
-			UpperBound:    upperVals,
-			UpperKeywords: upperKeywords,
-			Modulus:       pc.Bound.Modulus,
-			Remainder:     pc.Bound.Remainder,
-		}
+	// The bound must leave room for the parent's other partitions.
+	// pg: src/backend/commands/tablecmds.c — ATExecAttachPartition (check_new_partition_bound)
+	if err := c.checkNewPartitionBound(part.Name, parent, part.OID, bound); err != nil {
+		return err
+	}
+	if bound != nil {
+		part.PartitionBound = bound
 	}
 	part.PartitionOf = parent.OID
 	part.InhParents = []uint32{parent.OID}

@@ -105,6 +105,12 @@ func (c *Catalog) relationSchema(schema, name string) string {
 	return ""
 }
 
+// isSystemRelationName reports whether schema and name, as a statement
+// writes them, name a relation PostgreSQL itself defines.
+func (c *Catalog) isSystemRelationName(schema, name string) bool {
+	return c.systemRelations().byName[[2]string{c.relationSchema(schema, name), name}] != nil
+}
+
 // protectedSystemCatalog reports whether schema and name, as a statement
 // writes them, name a system catalog the session may not change: a table of
 // pg_catalog, which the search path holds ahead of its own schemas unless it

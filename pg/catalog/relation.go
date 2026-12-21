@@ -15,6 +15,9 @@ type PartitionInfo struct {
 	KeyAttNums []int16  // partition key column attnums
 	KeyExprs   []string // deparsed expression keys, in order, one per attnum 0
 	NKeyAttrs  int16
+	// keyCollations are the collations a COLLATE clause gives the keys, 0
+	// for a key without one (see partitionKeyCollation).
+	keyCollations []uint32
 }
 
 // PartitionBound stores partition bound for a partition child.
@@ -29,6 +32,9 @@ type PartitionBound struct {
 	UpperKeywords []bool   // true when the RANGE upper datum is an unquoted keyword (MINVALUE, MAXVALUE, NULL)
 	Modulus       int      // HASH modulus
 	Remainder     int      // HASH remainder
+	// datums are the bound's datums as transformPartitionBound read them,
+	// nil for a bound it did not read.
+	datums *boundDatums
 }
 
 // Column represents a table column.

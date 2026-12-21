@@ -178,6 +178,25 @@ type release struct {
 	// pg: src/backend/commands/publicationcmds.c — AlterPublicationTables
 	publicationSetChecksColumnLists bool
 
+	// partitionBoundCollationChecked (12-13): a partition bound's datum under
+	// COLLATE must name the key's collation, or the default one, and a key of
+	// a type with no collation takes no COLLATE. From 14 the bound takes the
+	// key's collation whatever COLLATE it has.
+	//
+	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionBoundValue
+	partitionBoundCollationChecked bool
+
+	// partitionCmdTransformedFirst (12): ALTER TABLE transforms ATTACH and
+	// DETACH PARTITION before it checks the kind of relation it alters, so
+	// an index that is not partitioned is refused as one (42P17), and ALTER
+	// TABLE attaches to a partitioned index as ALTER INDEX does. From 13 the
+	// kind is checked first (42809), and a bound refuses a partitioned
+	// index.
+	//
+	// pg: src/backend/tcop/utility.c — ProcessUtilitySlow (12: transformAlterTableStmt)
+	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionCmd
+	partitionCmdTransformedFirst bool
+
 	// systemRelations are the release's system catalogs and the views of
 	// pg_catalog and information_schema (system_relations.tsv): 17's columns
 	// stand for 12 to 16's, and 15 added pg_parameter_acl and
@@ -208,6 +227,8 @@ func newRelease(v Version) release {
 		arrayNameSuffixes:                v >= PG16,
 		matviewCreatedRestricted:         v < PG17,
 		unloggedSequences:                v >= PG15,
+		partitionBoundCollationChecked:   v < PG14,
+		partitionCmdTransformedFirst:     v < PG13,
 		systemRelations:                  systemRelations17,
 	}
 	if v < PG15 {
