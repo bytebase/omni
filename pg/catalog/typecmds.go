@@ -1454,219 +1454,271 @@ func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
 		return nil
 	}
 
-	// Full definition: must already have a shell type.
-	// pg: src/backend/commands/typecmds.c — DefineType (line 275-279)
-	// PostgreSQL reports ERRCODE_DUPLICATE_OBJECT (42710) with "type ... does not exist".
-	if existing == nil {
+	// Full definition: it fills the shell type its I/O functions were made
+	// for. Before 13 a missing one is made here, and no function takes it.
+	// pg: src/backend/commands/typecmds.c — DefineType
+	if existing == nil && c.release.baseTypeShellRequired {
 		return &Error{
 			Code:    CodeDuplicateObject,
 			Message: fmt.Sprintf("type \"%s\" does not exist", name),
 		}
 	}
 
-	// Parse parameters.
-	// pg: src/backend/commands/typecmds.c — DefineType (foreach loop, line 282-339)
-	var (
-		internalLength int16  = -1 // default: variable-length
-		inputName      string      // required
-		outputName     string      // required
-		receiveName    string
-		sendName       string
-		typmodinName   string
-		typmodoutName  string
-		analyzeFnName  string
-		category       byte = 'U' // TYPCATEGORY_USER
-		preferred      bool
-		delimiter      byte = ',' // DEFAULT_TYPDELIM
-		elemType       uint32
-		defaultValue   string
-		byValue        bool
-		alignment      byte = 'i' // TYPALIGN_INT
-		storage        byte = 'p' // TYPSTORAGE_PLAIN
-		collation      uint32
-	)
-
-	seenParams := make(map[string]bool)
+	// Each attribute is taken once, then read, so that LIKE gives way to
+	// the attributes written beside it wherever it stands.
+	// pg: src/backend/commands/typecmds.c — DefineType
+	defs := map[string]*nodes.DefElem{}
 	for _, item := range stmt.Definition.Items {
 		def, ok := item.(*nodes.DefElem)
 		if !ok {
 			continue
 		}
-		paramName := def.Defname
-
-		// Map analyse → analyze
-		if paramName == "analyse" {
-			paramName = "analyze"
-		}
-
-		// Check for duplicate parameters.
-		if seenParams[paramName] {
-			return errInvalidParameterValue("conflicting or redundant options")
-		}
-		seenParams[paramName] = true
-
-		switch paramName {
-		case "internallength":
-			if v, ok := defElemInt(def); ok {
-				internalLength = int16(v)
-			} else {
-				s := strings.ToLower(defElemString(def))
-				if s == "variable" {
-					internalLength = -1
-				}
-			}
-		case "input":
-			inputName = defElemString(def)
-		case "output":
-			outputName = defElemString(def)
-		case "receive":
-			receiveName = defElemString(def)
-		case "send":
-			sendName = defElemString(def)
-		case "typmod_in":
-			typmodinName = defElemString(def)
-		case "typmod_out":
-			typmodoutName = defElemString(def)
-		case "analyze":
-			analyzeFnName = defElemString(def)
+		key := def.Defname
+		switch key {
+		case "analyse":
+			key = "analyze"
 		case "subscript":
-			// Accepted but not tracked in pgddl.
-		case "category":
-			s := defElemString(def)
-			if len(s) > 0 {
-				ch := s[0]
-				if ch < 32 || ch > 126 {
-					return errInvalidParameterValue(fmt.Sprintf("invalid type category \"%s\": must be simple ASCII", s))
-				}
-				category = ch
+			if !c.release.typeSubscripting {
+				key = ""
 			}
-		case "preferred":
-			preferred = defElemBool(def)
-		case "delimiter":
-			s := defElemString(def)
-			if len(s) > 0 {
-				delimiter = s[0]
+		case "like", "internallength", "input", "output", "receive", "send", "typmod_in", "typmod_out", "analyze",
+			"category", "preferred", "delimiter", "element", "default", "passedbyvalue", "alignment", "storage", "collatable":
+		default:
+			key = ""
+		}
+		if key == "" {
+			// A WARNING, for backward compatibility.
+			c.addWarning(CodeSyntaxError, fmt.Sprintf("type attribute \"%s\" not recognized", def.Defname))
+			continue
+		}
+		if defs[key] != nil {
+			return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
+		}
+		defs[key] = def
+	}
+
+	var (
+		internalLength int16 = -1  // variable-length
+		category       byte  = 'U' // TYPCATEGORY_USER
+		preferred      bool
+		delimiter      byte = ',' // DEFAULT_TYPDELIM
+		elemType       uint32
+		byValue        bool
+		alignment      byte = 'i' // TYPALIGN_INT
+		storage        byte = 'p' // TYPSTORAGE_PLAIN
+		collation      uint32
+	)
+	names := map[string]*nodes.List{}
+	if def := defs["like"]; def != nil {
+		tn, err := defGetTypeName(def)
+		if err != nil {
+			return err
+		}
+		likeOID, _, err := c.resolveTypeName(tn)
+		if err != nil {
+			return err
+		}
+		if lt := c.typeByOID[likeOID]; lt != nil {
+			// pg: src/backend/parser/parse_type.c — typenameType
+			if !lt.IsDefined {
+				return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", lt.TypeName)}
 			}
-		case "element":
-			// Resolve element type.
-			if tn, ok := def.Arg.(*nodes.TypeName); ok {
-				oid, _, err := c.resolveTypeName(tn)
-				if err != nil {
-					return err
-				}
-				elemType = oid
-			} else {
-				elemName := defElemString(def)
-				oid, _, err := c.ResolveType(TypeName{Name: resolveAlias(elemName), TypeMod: -1})
-				if err != nil {
-					return err
-				}
-				elemType = oid
-			}
-			// Disallow arrays of pseudotypes.
-			// pg: src/backend/commands/typecmds.c — DefineType (line 402-407)
-			if elemType != 0 {
-				if et := c.typeByOID[elemType]; et != nil && et.Type == 'p' {
-					return errDatatypeMismatch(fmt.Sprintf("array element type cannot be %s", et.TypeName))
-				}
-			}
-		case "default":
-			defaultValue = defElemString(def)
-		case "passedbyvalue":
-			byValue = defElemBool(def)
-		case "alignment":
-			a := strings.ToLower(defElemString(def))
-			switch {
-			case a == "double" || a == "float8" || a == "pg_catalog.float8":
-				alignment = 'd'
-			case a == "int4" || a == "pg_catalog.int4":
-				alignment = 'i'
-			case a == "int2" || a == "pg_catalog.int2":
-				alignment = 's'
-			case a == "char" || a == "pg_catalog.bpchar":
-				alignment = 'c'
-			default:
-				return errInvalidParameterValue(fmt.Sprintf("alignment \"%s\" not recognized", a))
-			}
-		case "storage":
-			a := strings.ToLower(defElemString(def))
-			switch a {
-			case "plain":
-				storage = 'p'
-			case "external":
-				storage = 'e'
-			case "extended":
-				storage = 'x'
-			case "main":
-				storage = 'm'
-			default:
-				return errInvalidParameterValue(fmt.Sprintf("storage \"%s\" not recognized", a))
-			}
-		case "collatable":
-			if defElemBool(def) {
-				collation = DEFAULT_COLLATION_OID
-			}
-		case "like":
-			// LIKE type — copy properties from an existing type.
-			// pg: src/backend/commands/typecmds.c — DefineType (line 346-358)
-			var likeOID uint32
-			var err error
-			if tn, ok := def.Arg.(*nodes.TypeName); ok {
-				likeOID, _, err = c.resolveTypeName(tn)
-			} else {
-				likeOID, _, err = c.ResolveType(TypeName{Name: resolveAlias(defElemString(def)), TypeMod: -1})
-			}
-			if err != nil {
+			internalLength = lt.Len
+			byValue = lt.ByVal
+			alignment = lt.Align
+			storage = lt.Storage
+		}
+	}
+	if def := defs["internallength"]; def != nil {
+		if internalLength, err = defGetTypeLength(def); err != nil {
+			return err
+		}
+	}
+	for _, key := range []string{"input", "output", "receive", "send", "typmod_in", "typmod_out", "analyze", "subscript"} {
+		if def := defs[key]; def != nil {
+			if names[key], err = defGetQualifiedName(def); err != nil {
 				return err
 			}
-			if lt := c.typeByOID[likeOID]; lt != nil {
-				// pg: src/backend/parser/parse_type.c — typenameType
-				if !lt.IsDefined {
-					return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", lt.TypeName)}
-				}
-				internalLength = lt.Len
-				byValue = lt.ByVal
-				alignment = lt.Align
-				storage = lt.Storage
-			}
+		}
+	}
+	if def := defs["category"]; def != nil {
+		s, err := defGetStringValue(def)
+		if err != nil {
+			return err
+		}
+		// Its first byte, the terminator of an empty string included, must
+		// be printable ASCII.
+		category = 0
+		if *s != "" {
+			category = (*s)[0]
+		}
+		if category < 32 || category > 126 {
+			return errInvalidParameterValue(fmt.Sprintf("invalid type category \"%s\": must be simple ASCII", *s))
+		}
+	}
+	if def := defs["preferred"]; def != nil {
+		if preferred, err = defGetBoolean(def); err != nil {
+			return err
+		}
+	}
+	if def := defs["delimiter"]; def != nil {
+		s, err := defGetStringValue(def)
+		if err != nil {
+			return err
+		}
+		delimiter = 0
+		if *s != "" {
+			delimiter = (*s)[0]
+		}
+	}
+	if def := defs["element"]; def != nil {
+		tn, err := defGetTypeName(def)
+		if err != nil {
+			return err
+		}
+		if elemType, err = c.typenameTypeID(tn); err != nil {
+			return err
+		}
+		// Disallow arrays of pseudotypes.
+		if et := c.typeByOID[elemType]; et != nil && et.Type == 'p' {
+			return errDatatypeMismatch(fmt.Sprintf("array element type cannot be %s", c.formatType(elemType, -1)))
+		}
+	}
+	if def := defs["default"]; def != nil {
+		if _, err := defGetStringValue(def); err != nil {
+			return err
+		}
+	}
+	if def := defs["passedbyvalue"]; def != nil {
+		if byValue, err = defGetBoolean(def); err != nil {
+			return err
+		}
+	}
+	if def := defs["alignment"]; def != nil {
+		s, err := defGetStringValue(def)
+		if err != nil {
+			return err
+		}
+		// An unquoted name has been read as a type name, so the names the
+		// grammar gives the types are taken too.
+		switch strings.ToLower(*s) {
+		case "double", "float8", "pg_catalog.float8":
+			alignment = 'd'
+		case "int4", "pg_catalog.int4":
+			alignment = 'i'
+		case "int2", "pg_catalog.int2":
+			alignment = 's'
+		case "char", "pg_catalog.bpchar":
+			alignment = 'c'
 		default:
-			// PG issues WARNING for unrecognized attributes.
-			c.addWarning(CodeSyntaxError, fmt.Sprintf("type attribute \"%s\" not recognized", def.Defname))
+			return errInvalidParameterValue(fmt.Sprintf("alignment \"%s\" not recognized", *s))
+		}
+	}
+	if def := defs["storage"]; def != nil {
+		if storage, err = typeStorage(def); err != nil {
+			return err
+		}
+	}
+	if def := defs["collatable"]; def != nil {
+		collatable, err := defGetBoolean(def)
+		if err != nil {
+			return err
+		}
+		if collatable {
+			collation = DEFAULT_COLLATION_OID
 		}
 	}
 
-	// Validate required I/O functions.
-	// pg: src/backend/commands/typecmds.c — DefineType (line 462-474)
-	if inputName == "" {
+	if names["input"] == nil {
 		return errInvalidObjectDefinition("type input function must be specified")
 	}
-	if outputName == "" {
+	if names["output"] == nil {
 		return errInvalidObjectDefinition("type output function must be specified")
 	}
-	if typmodinName == "" && typmodoutName != "" {
+	if names["typmod_in"] == nil && names["typmod_out"] != nil {
 		return errInvalidObjectDefinition("type modifier output function is useless without a type modifier input function")
 	}
 
-	// Look up I/O function OIDs.
+	// The support functions, which a shell this statement makes cannot be
+	// taken by: its output function is missing.
 	// pg: src/backend/commands/typecmds.c — findTypeInputFunction etc.
-	// For pgddl: verify function exists in procByName and store OID.
-	inputOID := c.findProcByName(inputName)
-	outputOID := c.findProcByName(outputName)
-	var receiveOID, sendOID, typmodinOID, typmodoutOID, analyzeOID uint32
-	if receiveName != "" {
-		receiveOID = c.findProcByName(receiveName)
+	var typoid uint32
+	if existing != nil {
+		typoid = existing.OID
 	}
-	if sendName != "" {
-		sendOID = c.findProcByName(sendName)
+	input, err := c.findTypeInputFunction(names["input"], typoid)
+	if err != nil {
+		return err
 	}
-	if typmodinName != "" {
-		typmodinOID = c.findProcByName(typmodinName)
+	if existing == nil {
+		return &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("function %s(%s) does not exist",
+			nameListToString(names["output"]), quoteIdentifier(name))}
 	}
-	if typmodoutName != "" {
-		typmodoutOID = c.findProcByName(typmodoutName)
+	output, err := c.findTypeOutputFunction(names["output"], typoid)
+	if err != nil {
+		return err
 	}
-	if analyzeFnName != "" {
-		analyzeOID = c.findProcByName(analyzeFnName)
+	var receive, send, typmodin, typmodout, analyze, subscript *BuiltinProc
+	if names["receive"] != nil {
+		if receive, err = c.findTypeReceiveFunction(names["receive"], typoid); err != nil {
+			return err
+		}
+	}
+	if names["send"] != nil {
+		if send, err = c.findTypeSendFunction(names["send"], typoid); err != nil {
+			return err
+		}
+	}
+	// Before 13 the I/O functions' results are checked once all four are
+	// found.
+	// pg: src/backend/commands/typecmds.c — DefineType (12)
+	if !c.release.baseTypeShellRequired {
+		for _, check := range []struct {
+			proc *BuiltinProc
+			key  string
+			typ  uint32
+		}{{input, "input", typoid}, {output, "output", CSTRINGOID}, {receive, "receive", typoid}, {send, "send", BYTEAOID}} {
+			if err := c.checkTypeFunctionResult(check.proc, "type "+check.key+" function", names[check.key], check.typ); err != nil {
+				return err
+			}
+		}
+	}
+	if names["typmod_in"] != nil {
+		if typmodin, err = c.findTypeTypmodinFunction(names["typmod_in"]); err != nil {
+			return err
+		}
+	}
+	if names["typmod_out"] != nil {
+		if typmodout, err = c.findTypeTypmodoutFunction(names["typmod_out"]); err != nil {
+			return err
+		}
+	}
+	if names["analyze"] != nil {
+		if analyze, err = c.findTypeAnalyzeFunction(names["analyze"]); err != nil {
+			return err
+		}
+	}
+	// An ELEMENT with no SUBSCRIPT subscripts as raw_array_subscript_handler
+	// does, which needs a fixed-length type passed by reference over a
+	// fixed-length element.
+	// pg: src/backend/commands/typecmds.c — DefineType
+	var subscriptOID uint32
+	if names["subscript"] != nil {
+		if subscript, err = c.findTypeSubscriptingFunction(names["subscript"]); err != nil {
+			return err
+		}
+		subscriptOID = subscript.OID
+	} else if elemType != 0 && c.release.typeSubscripting {
+		if et := c.typeByOID[elemType]; internalLength <= 0 || byValue || et == nil || et.Len <= 0 {
+			return errInvalidParameterValue("element type cannot be specified without a subscripting function")
+		}
+		subscriptOID = rawArraySubscriptHandler
+	}
+
+	// The representation must be one PostgreSQL can store.
+	// pg: src/backend/catalog/pg_type.c — TypeCreate
+	if err := checkTypeRepresentation(internalLength, byValue, alignment, storage); err != nil {
+		return err
 	}
 
 	// pg: src/backend/catalog/pg_type.c — TypeCreate (shell ownership check)
@@ -1695,13 +1747,14 @@ func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
 	existing.IsPreferred = preferred
 	existing.IsDefined = true
 	existing.Delim = delimiter
-	existing.Input = inputOID
-	existing.Output = outputOID
-	existing.Receive = receiveOID
-	existing.Send = sendOID
-	existing.ModIn = typmodinOID
-	existing.ModOut = typmodoutOID
-	existing.Analyze = analyzeOID
+	existing.Input = input.OID
+	existing.Output = output.OID
+	existing.Receive = procOID(receive)
+	existing.Send = procOID(send)
+	existing.ModIn = procOID(typmodin)
+	existing.ModOut = procOID(typmodout)
+	existing.Analyze = procOID(analyze)
+	existing.Subscript = subscriptOID
 	existing.Elem = elemType
 	existing.Array = arrayOID
 	existing.Align = alignment
@@ -1730,24 +1783,23 @@ func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
 		Align:     arrayAlign,
 		Storage:   'x', // TYPSTORAGE_EXTENDED
 		TypeMod:   -1,
-		ModIn:     typmodinOID,
-		ModOut:    typmodoutOID,
+		ModIn:     existing.ModIn,
+		ModOut:    existing.ModOut,
 		Collation: collation,
 	}
 	c.typeByOID[arrayOID] = arrayType
 	c.typeByName[typeKey{ns: schema.OID, name: arrayTypeName}] = arrayType
 	c.recordTypeOwner(existing.OID)
 	c.recordTypeOwner(arrayOID)
-
-	_ = defaultValue // Default value is stored on the type but not tracked further in pgddl.
-	_ = preferred    // Already set on the type above.
-
 	return nil
 }
 
-// AlterTypeStmt validates ALTER TYPE ... SET (...).
+// AlterTypeStmt changes what ALTER TYPE ... SET may change of a base type:
+// its storage and its support functions other than input and output. The
+// type's implicit array takes its typmod functions, and the domains over it
+// its storage, send and analyze functions.
 //
-// pg: src/backend/commands/typecmds.c — AlterType
+// pg: src/backend/commands/typecmds.c — AlterType, AlterTypeRecurse
 func (c *Catalog) AlterTypeStmt(stmt *nodes.AlterTypeStmt) error {
 	schemaName, name := qualifiedName(stmt.TypeName)
 	var bt *BuiltinType
@@ -1768,35 +1820,373 @@ func (c *Catalog) AlterTypeStmt(stmt *nodes.AlterTypeStmt) error {
 	if bt == nil {
 		return errUndefinedType(name)
 	}
+	// pg: src/backend/parser/parse_type.c — typenameType
+	if !bt.IsDefined {
+		return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", writtenName(schemaName, name))}
+	}
+
+	// The options are read in order, each checked as it is read.
+	type update struct {
+		set bool
+		oid uint32
+	}
+	var storageSet bool
+	var storage byte
+	var receive, send, typmodin, typmodout, analyze, subscript update
+	var options []nodes.Node
 	if stmt.Options != nil {
-		for _, item := range stmt.Options.Items {
-			def, ok := item.(*nodes.DefElem)
-			if !ok {
-				continue
+		options = stmt.Options.Items
+	}
+	for _, item := range options {
+		def, ok := item.(*nodes.DefElem)
+		if !ok {
+			continue
+		}
+		// A function option without a value (NONE) removes the function.
+		find := func(target *update, lookup func(*nodes.List) (*BuiltinProc, error)) error {
+			*target = update{set: true}
+			if def.Arg == nil {
+				return nil
 			}
-			switch strings.ToLower(def.Defname) {
-			case "receive", "send", "typmod_in", "typmod_out", "analyze", "analyse", "subscript", "storage":
-				// Valid ALTER TYPE ... SET (...) attribute.
-			default:
-				return &Error{
-					Code:    CodeSyntaxError,
-					Message: fmt.Sprintf("type attribute %q not recognized", def.Defname),
+			names, err := defGetQualifiedName(def)
+			if err != nil {
+				return err
+			}
+			proc, err := lookup(names)
+			if err != nil {
+				return err
+			}
+			target.oid = proc.OID
+			return nil
+		}
+		var err error
+		switch def.Defname {
+		case "storage":
+			if storage, err = typeStorage(def); err != nil {
+				return err
+			}
+			// A type that is not varlena keeps PLAIN, and one that has
+			// left PLAIN cannot go back to it.
+			if storage != 'p' && bt.Len != -1 {
+				return errInvalidObjectDefinition("fixed-size types must have storage PLAIN")
+			}
+			if storage == 'p' && bt.Storage != 'p' {
+				return errInvalidObjectDefinition("cannot change type's storage to PLAIN")
+			}
+			storageSet = true
+		case "receive":
+			err = find(&receive, func(names *nodes.List) (*BuiltinProc, error) { return c.findTypeReceiveFunction(names, bt.OID) })
+		case "send":
+			err = find(&send, func(names *nodes.List) (*BuiltinProc, error) { return c.findTypeSendFunction(names, bt.OID) })
+		case "typmod_in":
+			err = find(&typmodin, c.findTypeTypmodinFunction)
+		case "typmod_out":
+			err = find(&typmodout, c.findTypeTypmodoutFunction)
+		case "analyze":
+			err = find(&analyze, c.findTypeAnalyzeFunction)
+		case "subscript":
+			if !c.release.typeSubscripting {
+				return &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("type attribute \"%s\" not recognized", def.Defname)}
+			}
+			err = find(&subscript, c.findTypeSubscriptingFunction)
+		case "input", "output", "internallength", "passedbyvalue", "alignment", "like", "category",
+			"preferred", "default", "element", "delimiter", "collatable":
+			return &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("type attribute \"%s\" cannot be changed", def.Defname)}
+		default:
+			return &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("type attribute \"%s\" not recognized", def.Defname)}
+		}
+		if err != nil {
+			return err
+		}
+	}
+
+	// Only a plain base type may change, not an array.
+	if bt.Type != 'b' || c.isImplicitArray(bt) {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%s is not a base type", c.formatType(bt.OID, -1))}
+	}
+
+	// A built-in type is shared by every catalog, so it is written as this
+	// catalog's copy.
+	var recurse func(t *BuiltinType, array bool)
+	recurse = func(t *BuiltinType, array bool) {
+		t = c.ownType(t)
+		if storageSet && !array {
+			t.Storage = storage
+		}
+		for _, u := range []struct {
+			update
+			field *uint32
+		}{{receive, &t.Receive}, {send, &t.Send}, {typmodin, &t.ModIn}, {typmodout, &t.ModOut}, {analyze, &t.Analyze}, {subscript, &t.Subscript}} {
+			if u.set && (!array || u.field == &t.ModIn || u.field == &t.ModOut) {
+				*u.field = u.oid
+			}
+		}
+		if array {
+			return
+		}
+		// The implicit array takes the typmod functions.
+		if arr := c.typeByOID[t.Array]; arr != nil && (typmodin.set || typmodout.set) {
+			recurse(arr, true)
+		}
+		// A domain keeps domain_recv, no typmod functions and no subscripting.
+		receive.set, typmodin.set, typmodout.set, subscript.set = false, false, false, false
+		if !storageSet && !send.set && !analyze.set {
+			return
+		}
+		for oid, dt := range c.domainTypes {
+			if dt.BaseTypeOID == t.OID {
+				if domain := c.typeByOID[oid]; domain != nil {
+					recurse(domain, false)
 				}
 			}
 		}
 	}
+	recurse(bt, false)
 	return nil
 }
 
-// findProcByName returns the OID of the first function matching the given name,
-// or 0 if not found.
+// typeStorage reads a type's STORAGE.
 //
-// (pgddl helper — PG uses findTypeInputFunction/findTypeOutputFunction etc.)
-func (c *Catalog) findProcByName(name string) uint32 {
-	if procs := c.procByName[name]; len(procs) > 0 {
-		return procs[0].OID
+// pg: src/backend/commands/typecmds.c — DefineType, AlterType
+func typeStorage(def *nodes.DefElem) (byte, error) {
+	s, err := defGetStringValue(def)
+	if err != nil {
+		return 0, err
 	}
-	return 0
+	switch strings.ToLower(*s) {
+	case "plain":
+		return 'p', nil
+	case "external":
+		return 'e', nil
+	case "extended":
+		return 'x', nil
+	case "main":
+		return 'm', nil
+	}
+	return 0, errInvalidParameterValue(fmt.Sprintf("storage \"%s\" not recognized", *s))
+}
+
+// defGetTypeLength reads INTERNALLENGTH: an integer, or VARIABLE for -1.
+//
+// pg: src/backend/commands/define.c — defGetTypeLength
+func defGetTypeLength(def *nodes.DefElem) (int16, error) {
+	switch v := def.Arg.(type) {
+	case nil:
+		return 0, &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("%s requires a parameter", def.Defname)}
+	case *nodes.Integer:
+		return int16(v.Ival), nil
+	case *nodes.Float:
+		return 0, &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("%s requires an integer value", def.Defname)}
+	case *nodes.String:
+		if strings.EqualFold(v.Str, "variable") {
+			return -1, nil
+		}
+	case *nodes.TypeName:
+		// The grammar may read VARIABLE as a type name.
+		if strings.EqualFold(typeNameAsWritten(v), "variable") {
+			return -1, nil
+		}
+	}
+	s, _ := defGetStringValue(def)
+	return 0, &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("invalid argument for %s: \"%s\"", def.Defname, *s)}
+}
+
+// checkTypeRepresentation checks a base type's size, alignment and storage
+// together: a size is positive, -1 (varlena) or -2 (cstring); a type passed
+// by value is 1, 2, 4 or 8 bytes long and aligned to its size; a varlena is
+// aligned to int4 or double and a cstring to char; and only a varlena may be
+// stored other than PLAIN.
+//
+// pg: src/backend/catalog/pg_type.c — TypeCreate
+func checkTypeRepresentation(size int16, byValue bool, align, storage byte) error {
+	if size <= 0 && size != -1 && size != -2 {
+		return errInvalidObjectDefinition(fmt.Sprintf("invalid type internal size %d", size))
+	}
+	if byValue {
+		want, ok := map[int16]byte{1: 'c', 2: 's', 4: 'i', 8: 'd'}[size]
+		if !ok {
+			return errInvalidObjectDefinition(fmt.Sprintf("internal size %d is invalid for passed-by-value type", size))
+		}
+		if align != want {
+			return errInvalidObjectDefinition(fmt.Sprintf("alignment \"%c\" is invalid for passed-by-value type of size %d", align, size))
+		}
+	} else if size == -1 && align != 'i' && align != 'd' || size == -2 && align != 'c' {
+		return errInvalidObjectDefinition(fmt.Sprintf("alignment \"%c\" is invalid for variable-length type", align))
+	}
+	if storage != 'p' && size != -1 {
+		return errInvalidObjectDefinition("fixed-size types must have storage PLAIN")
+	}
+	return nil
+}
+
+// findTypeInputFunction finds a base type's input function, which takes
+// cstring, or cstring, oid and integer, but not both.
+//
+// pg: src/backend/commands/typecmds.c — findTypeInputFunction
+func (c *Catalog) findTypeInputFunction(names *nodes.List, typoid uint32) (*BuiltinProc, error) {
+	proc, err := c.findTypeIOFunction(names, []uint32{CSTRINGOID, OIDOID, INT4OID}, "type input function")
+	if err != nil {
+		return nil, err
+	}
+	return proc, c.checkTypeIOResult(proc, "type input function", names, typoid)
+}
+
+// findTypeOutputFunction finds a base type's output function, which takes
+// the type.
+//
+// pg: src/backend/commands/typecmds.c — findTypeOutputFunction
+func (c *Catalog) findTypeOutputFunction(names *nodes.List, typoid uint32) (*BuiltinProc, error) {
+	proc, err := c.findTypeSupportFunction(names, typoid)
+	if err != nil {
+		return nil, err
+	}
+	return proc, c.checkTypeIOResult(proc, "type output function", names, CSTRINGOID)
+}
+
+// findTypeReceiveFunction finds a base type's receive function, which takes
+// internal, or internal, oid and integer, but not both.
+//
+// pg: src/backend/commands/typecmds.c — findTypeReceiveFunction
+func (c *Catalog) findTypeReceiveFunction(names *nodes.List, typoid uint32) (*BuiltinProc, error) {
+	proc, err := c.findTypeIOFunction(names, []uint32{INTERNALOID, OIDOID, INT4OID}, "type receive function")
+	if err != nil {
+		return nil, err
+	}
+	return proc, c.checkTypeIOResult(proc, "type receive function", names, typoid)
+}
+
+// findTypeSendFunction finds a base type's send function, which takes the
+// type.
+//
+// pg: src/backend/commands/typecmds.c — findTypeSendFunction
+func (c *Catalog) findTypeSendFunction(names *nodes.List, typoid uint32) (*BuiltinProc, error) {
+	proc, err := c.findTypeSupportFunction(names, typoid)
+	if err != nil {
+		return nil, err
+	}
+	return proc, c.checkTypeIOResult(proc, "type send function", names, BYTEAOID)
+}
+
+// findTypeTypmodinFunction finds a type's typmod input function, which
+// takes cstring[] and returns integer.
+//
+// pg: src/backend/commands/typecmds.c — findTypeTypmodinFunction
+func (c *Catalog) findTypeTypmodinFunction(names *nodes.List) (*BuiltinProc, error) {
+	proc, err := c.findTypeSupportFunction(names, CSTRINGARRAYOID)
+	if err != nil {
+		return nil, err
+	}
+	return proc, c.checkTypeFunctionResult(proc, "typmod_in function", names, INT4OID)
+}
+
+// findTypeTypmodoutFunction finds a type's typmod output function, which
+// takes integer and returns cstring.
+//
+// pg: src/backend/commands/typecmds.c — findTypeTypmodoutFunction
+func (c *Catalog) findTypeTypmodoutFunction(names *nodes.List) (*BuiltinProc, error) {
+	proc, err := c.findTypeSupportFunction(names, INT4OID)
+	if err != nil {
+		return nil, err
+	}
+	return proc, c.checkTypeFunctionResult(proc, "typmod_out function", names, CSTRINGOID)
+}
+
+// findTypeAnalyzeFunction finds a type's analyze function, which takes
+// internal and returns boolean.
+//
+// pg: src/backend/commands/typecmds.c — findTypeAnalyzeFunction
+func (c *Catalog) findTypeAnalyzeFunction(names *nodes.List) (*BuiltinProc, error) {
+	proc, err := c.findTypeSupportFunction(names, INTERNALOID)
+	if err != nil {
+		return nil, err
+	}
+	return proc, c.checkTypeFunctionResult(proc, "type analyze function", names, BOOLOID)
+}
+
+// findTypeSubscriptingFunction finds a type's subscripting function, which
+// takes and returns internal and is not array_subscript_handler, which only
+// an implicit array type may have.
+//
+// pg: src/backend/commands/typecmds.c — findTypeSubscriptingFunction
+func (c *Catalog) findTypeSubscriptingFunction(names *nodes.List) (*BuiltinProc, error) {
+	proc, err := c.findTypeSupportFunction(names, INTERNALOID)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.checkTypeFunctionResult(proc, "type subscripting function", names, INTERNALOID); err != nil {
+		return nil, err
+	}
+	if proc.OID == arraySubscriptHandler {
+		return nil, errInvalidObjectDefinition(fmt.Sprintf("user-defined types cannot use subscripting function %s", nameListToString(names)))
+	}
+	return proc, nil
+}
+
+// findTypeSupportFunction finds the function of names that takes arg alone.
+//
+// pg: src/backend/parser/parse_func.c — LookupFuncName
+func (c *Catalog) findTypeSupportFunction(names *nodes.List, arg uint32) (*BuiltinProc, error) {
+	proc, err := c.lookupFuncName(names, []uint32{arg}, true)
+	if err == nil && proc == nil {
+		err = c.errTypeFunctionMissing(names, arg)
+	}
+	return proc, err
+}
+
+// findTypeIOFunction finds the function of names that takes args or their
+// first alone, which must not both exist.
+//
+// pg: src/backend/commands/typecmds.c — findTypeInputFunction, findTypeReceiveFunction
+func (c *Catalog) findTypeIOFunction(names *nodes.List, args []uint32, what string) (*BuiltinProc, error) {
+	one, err := c.lookupFuncName(names, args[:1], true)
+	if err != nil {
+		return nil, err
+	}
+	three, err := c.lookupFuncName(names, args, true)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case one != nil && three != nil:
+		return nil, &Error{Code: CodeAmbiguousFunction, Message: fmt.Sprintf("%s %s has multiple matches", what, nameListToString(names))}
+	case one != nil:
+		return one, nil
+	case three != nil:
+		return three, nil
+	}
+	return nil, c.errTypeFunctionMissing(names, args[0])
+}
+
+// errTypeFunctionMissing reports that no function of names takes arg.
+func (c *Catalog) errTypeFunctionMissing(names *nodes.List, arg uint32) error {
+	return &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("function %s(%s) does not exist", nameListToString(names), c.FormatType(arg, -1))}
+}
+
+// checkTypeIOResult checks the result of an input, output, receive or send
+// function as it is found; before 13, DefineType checks them once all four
+// are found.
+func (c *Catalog) checkTypeIOResult(proc *BuiltinProc, what string, names *nodes.List, result uint32) error {
+	if !c.release.baseTypeShellRequired {
+		return nil
+	}
+	return c.checkTypeFunctionResult(proc, what, names, result)
+}
+
+// checkTypeFunctionResult refuses a type support function that does not
+// return result; a missing optional function passes.
+func (c *Catalog) checkTypeFunctionResult(proc *BuiltinProc, what string, names *nodes.List, result uint32) error {
+	if proc == nil || proc.RetType == result {
+		return nil
+	}
+	return errInvalidObjectDefinition(fmt.Sprintf("%s %s must return type %s", what, nameListToString(names), c.formatType(result, -1)))
+}
+
+// procOID is the OID of proc, 0 for none.
+func procOID(proc *BuiltinProc) uint32 {
+	if proc == nil {
+		return 0
+	}
+	return proc.OID
 }
 
 // writtenName joins a name and the schema a statement gave it, as
