@@ -200,6 +200,10 @@ func ownerDropped(from, to *Catalog, seq *Sequence) bool {
 	if toRel == nil || tableRebuilt(from, to, rel, toRel) {
 		return true
 	}
+	if seq.OwnerAttNum < 0 {
+		// A system column goes only with its table.
+		return false
+	}
 	name := resolveAttNum(rel, seq.OwnerAttNum)
 	if _, kept := toRel.colByName[name]; !kept {
 		return true
