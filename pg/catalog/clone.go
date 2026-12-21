@@ -13,6 +13,7 @@ import (
 func (c *Catalog) Clone() *Catalog {
 	clone := &Catalog{
 		version: c.version,
+		release: c.release,
 		oidGen:  &OIDGenerator{next: c.oidGen.next},
 	}
 

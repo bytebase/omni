@@ -28,11 +28,12 @@ import (
 	"github.com/bytebase/omni/pg/parser"
 )
 
-// Bytebase supports PostgreSQL 12 and later, yet pg/catalog simulates two
-// releases, 17 and 18: catalog.ParseVersion reads 12 to 16 as 17, so a
-// migration asked for a PostgreSQL 12 server is planned as one for 17. The
-// tests below run every output omni writes for a database on a server of each
-// release from 12 to 16, and hold what that release refuses to releaseGaps.
+// Bytebase supports PostgreSQL 12 and later. pg/catalog names each release
+// from 12 to 18, but so far tells only 18 apart: 12 to 16 do what 17 does
+// (newRelease in pg/catalog/release.go), so a migration asked for a
+// PostgreSQL 12 server is planned as one for 17. The tests below run every
+// output omni writes for a database on a server of each release from 12 to
+// 16, and hold what that release refuses to releaseGaps.
 //
 // Each release gets a corpus of what it can hold (releaseCorpus): corpus.sql,
 // which every release from 12 takes, and testdata/release/<major>.sql for
@@ -68,9 +69,9 @@ import (
 //   - create_database: CreateDatabase's script runs, statement by statement.
 //
 // A migration is asked for the version SyncInstance records for the server,
-// as Bytebase asks, and for an unknown one. While catalog.ParseVersion reads
-// both as 17 they write the same text, and the case runs once; when they
-// differ each runs under a name of its own (<case>/<version>, <case>/unknown).
+// as Bytebase asks, and for an unknown one. While the two write the same text
+// the case runs once; when they differ each runs under a name of its own
+// (<case>/<version>, <case>/unknown).
 func TestOutputsOnPG12(t *testing.T) { checkReleaseOutputs(t, "pg12") }
 
 func TestOutputsOnPG13(t *testing.T) { checkReleaseOutputs(t, "pg13") }

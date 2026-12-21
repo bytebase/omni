@@ -467,7 +467,7 @@ func (c *Catalog) tryAttachPartitionForeignKey(part *Relation, con, pcon *Constr
 		!slices.Equal(con.FColumns, pcon.FColumns) || !slices.Equal(con.PFEqOp, pcon.PFEqOp) {
 		return false, nil
 	}
-	if c.Version() >= PG18 && con.NotEnforced != pcon.NotEnforced {
+	if c.release.notEnforcedConstraints && con.NotEnforced != pcon.NotEnforced {
 		return false, &Error{Code: CodeInvalidObjectDefinition, Message: fmt.Sprintf(
 			"constraint %q enforceability conflicts with constraint %q on relation %q", pcon.Name, con.Name, part.Name)}
 	}
@@ -475,7 +475,7 @@ func (c *Catalog) tryAttachPartitionForeignKey(part *Relation, con, pcon *Constr
 		con.FKUpdAction != pcon.FKUpdAction || con.FKDelAction != pcon.FKDelAction || con.FKMatchType != pcon.FKMatchType {
 		return false, nil
 	}
-	if c.Version() < PG18 && !con.Validated {
+	if !c.release.notValidPartitionedForeignKeys && !con.Validated {
 		return false, nil
 	}
 	setParentConstraint(con, pcon)
@@ -493,7 +493,7 @@ func (c *Catalog) tryAttachPartitionForeignKey(part *Relation, con, pcon *Constr
 // pg: src/backend/commands/tablecmds.c:11395 (REL_18_7) — addFkConstraint
 // pg: src/backend/commands/tablecmds.c:10786 (REL_17_12) — addFkConstraint
 func (c *Catalog) choosePartitionForeignKeyName(part *Relation, pcon *Constraint, cols []int16) string {
-	if c.Version() < PG18 {
+	if !c.release.partitionForeignKeyNumberedNames {
 		names := make([]string, 0, len(cols))
 		for _, attnum := range cols {
 			if ci := indexOfAttNum(part, attnum); ci >= 0 {
@@ -546,7 +546,7 @@ func (c *Catalog) checkAttachColumns(parent, child *Relation, partition bool) er
 			return &Error{Code: CodeCollationMismatch, Message: fmt.Sprintf("child table %q has different collation for column %q", child.Name, pcol.Name)}
 		}
 		if pcol.NotNull && !col.NotNull && !c.isNotNullNoInherit(parent, pcol.AttNum) {
-			if c.Version() >= PG18 {
+			if c.release.notNullConstraints {
 				return errDatatypeMismatch(fmt.Sprintf("column %q in child table %q must be marked NOT NULL", pcol.Name, child.Name))
 			}
 			return errDatatypeMismatch(fmt.Sprintf("column %q in child table must be marked NOT NULL", pcol.Name))

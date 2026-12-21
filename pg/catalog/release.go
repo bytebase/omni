@@ -1,0 +1,197 @@
+package catalog
+
+import (
+	"strconv"
+	"strings"
+
+	nodes "github.com/bytebase/omni/pg/ast"
+)
+
+// Version identifies the PostgreSQL major release whose DDL and catalog
+// semantics a Catalog simulates. Zero stands for defaultVersion.
+type Version int
+
+// The major releases Bytebase supports, from the oldest.
+const (
+	PG12 Version = 12
+	PG13 Version = 13
+	PG14 Version = 14
+	PG15 Version = 15
+	PG16 Version = 16
+	PG17 Version = 17
+	PG18 Version = 18
+)
+
+// defaultVersion is the release a catalog simulates when it is given none,
+// as for a server whose version is unknown: the newest. A review then
+// refuses no statement for syntax or behavior an older release lacks, which
+// the server may well have, and what omni writes for such a server keeps to
+// what every release takes wherever the facts allow it.
+const defaultVersion = PG18
+
+// A release is what a PostgreSQL major release does that another does not,
+// in the terms the catalog's code asks. newRelease is the one place a
+// release number decides anything: code reads c.release, and never compares
+// c.Version() with a release.
+//
+// A difference between releases is written so:
+//   - A field is named for the behavior, not the release. Its comment says
+//     from which release it holds and where PostgreSQL made the change. The
+//     statements the catalog runs and the migrations it writes read the same
+//     field, so what the catalog refuses and what a migration avoids agree.
+//   - The branch on a field goes where PostgreSQL made the change, in the
+//     function that follows the one PostgreSQL changed.
+//   - The catalog keeps one model, in the newest release's shape. An older
+//     release restricts what a statement may write or see; it is not a second
+//     model.
+//   - Data that differs by release, such as the system relations or the
+//     syntax a release added, is chosen here, not where it is read.
+//
+// The DDL corpus in testdata/exec holds what each release from 12 to 18 does
+// with each statement, the evidence for each field.
+type release struct {
+	// notNullConstraints (18): a NOT NULL column holds a not-null constraint
+	// of its own (pg_constraint.contype 'n'), with a name, NO INHERIT, NOT
+	// VALID and the locality and inheritance count of its copies. SET and
+	// DROP NOT NULL walk the inheritance tree by those constraints, a
+	// primary key's columns get one, and merging a parent's into a child's
+	// checks them. Before, NOT NULL is the column's attnotnull alone.
+	//
+	// pg: src/backend/catalog/heap.c — AddRelationNotNullConstraints
+	// pg: src/backend/commands/tablecmds.c — ATExecSetNotNull, dropNotNullConstraintTree, ATPrepAddPrimaryKey, MergeConstraintsIntoExisting
+	notNullConstraints bool
+
+	// domainNotNullOnce (18): CREATE DOMAIN refuses a second NOT NULL and a
+	// NOT NULL marked NO INHERIT.
+	//
+	// pg: src/backend/commands/typecmds.c — DefineDomain
+	domainNotNullOnce bool
+
+	// partitionCmdsCheckRelKind (18): ALTER TABLE checks, with the other
+	// subcommands' relation kinds, that ATTACH and DETACH PARTITION name a
+	// partitioned table and that SET LOGGED and SET UNLOGGED do not. Before,
+	// later checks refused them, with other codes.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATPrepCmd, ATSimplePermissions
+	partitionCmdsCheckRelKind bool
+
+	// alterConstraintClauses (18): ALTER CONSTRAINT changes a constraint's
+	// enforceability and a not-null constraint's inheritability besides a
+	// foreign key's deferrability, refuses ONLY on a partitioned table, and
+	// refuses a partition's copy of a constraint with 55000. Before, it
+	// altered a foreign key alone, and refused a copy with XX000.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATExecAlterConstraint
+	alterConstraintClauses bool
+
+	// notEnforcedConstraints (18): attaching a partition refuses a foreign
+	// key whose enforceability differs from the parent's.
+	//
+	// pg: src/backend/commands/tablecmds.c — tryAttachPartitionForeignKey
+	notEnforcedConstraints bool
+
+	// notValidPartitionedForeignKeys (18): a partitioned table takes a NOT
+	// VALID foreign key, and attaching a partition takes the partition's NOT
+	// VALID foreign key as the copy of the parent's, valid when the parent's
+	// is. Before, the first is refused (42809), and the second is no copy, so
+	// the parent's is copied beside it.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint, tryAttachPartitionForeignKey
+	notValidPartitionedForeignKeys bool
+
+	// partitionForeignKeyNumberedNames (18): a partition's copy of a foreign
+	// key whose name the partition holds already is named with _1, _2, ...
+	// after the parent's name. Before, it is named from the partition and its
+	// columns, as an unnamed foreign key is.
+	//
+	// pg: src/backend/commands/tablecmds.c — addFkConstraint
+	partitionForeignKeyNumberedNames bool
+
+	// returningOldNew (18): OLD and NEW in a RETURNING list, or the aliases
+	// RETURNING WITH (...) gives them, name the target's row before and after
+	// the change.
+	//
+	// pg: src/backend/parser/parse_clause.c — transformReturningClause
+	returningOldNew bool
+
+	// systemRelations are the release's system catalogs and the views of
+	// pg_catalog and information_schema (system_relations.tsv).
+	systemRelations func() *systemRelations
+
+	// refuseSyntax refuses a statement written in syntax a later release
+	// added, as this release's grammar does (pg18_syntax.go). It is nil for a
+	// release that takes all the syntax the parser reads.
+	refuseSyntax func(nodes.Node) error
+}
+
+// newRelease returns what release v does.
+func newRelease(v Version) release {
+	r := release{
+		notNullConstraints:               v >= PG18,
+		domainNotNullOnce:                v >= PG18,
+		partitionCmdsCheckRelKind:        v >= PG18,
+		alterConstraintClauses:           v >= PG18,
+		notEnforcedConstraints:           v >= PG18,
+		notValidPartitionedForeignKeys:   v >= PG18,
+		partitionForeignKeyNumberedNames: v >= PG18,
+		returningOldNew:                  v >= PG18,
+		systemRelations:                  systemRelations17,
+	}
+	if v >= PG18 {
+		r.systemRelations = systemRelations18
+	} else {
+		r.refuseSyntax = refusePG18Syntax
+	}
+	return r
+}
+
+// NewWithVersion creates a Catalog configured for the given PostgreSQL major
+// version. Zero stands for defaultVersion.
+func NewWithVersion(v Version) *Catalog {
+	c := New()
+	c.SetVersion(v)
+	return c
+}
+
+// Version returns the PostgreSQL major version this catalog simulates.
+func (c *Catalog) Version() Version {
+	if c.version == 0 {
+		return defaultVersion
+	}
+	return c.version
+}
+
+// SetVersion sets the PostgreSQL major version this catalog simulates.
+// Zero resets to defaultVersion.
+func (c *Catalog) SetVersion(v Version) {
+	if v == 0 {
+		v = defaultVersion
+	}
+	c.version = v
+	c.release = newRelease(v)
+}
+
+// ParseVersion returns the release a catalog simulates for a server whose
+// version is serverVersion, as pg/driver's SyncInstance records it: major,
+// minor and patch from server_version_num, "18.0.7" for PostgreSQL 18.7. It
+// also reads server_version's form ("18.7", "18beta1", "18.7 (Debian ...)")
+// and a bare server_version_num ("180007"). A release from 12 to 18 is its
+// own; one before 12 is PG12, and one after 18 PG18. It returns zero, which a
+// catalog reads as defaultVersion and an option leaves unknown, for an empty
+// or unreadable version.
+func ParseVersion(serverVersion string) Version {
+	s := strings.TrimSpace(serverVersion)
+	end := 0
+	for end < len(s) && s[end] >= '0' && s[end] <= '9' {
+		end++
+	}
+	major, err := strconv.Atoi(s[:end])
+	if err != nil || major == 0 {
+		return 0
+	}
+	if end == len(s) && major >= 10000 {
+		// server_version_num: 180007 for 18.7, 90624 for 9.6.24.
+		major /= 10000
+	}
+	return min(max(Version(major), PG12), PG18)
+}

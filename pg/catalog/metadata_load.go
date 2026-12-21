@@ -1500,7 +1500,7 @@ func (c *Catalog) setInheritedColumnChanges(o *metadataObject) error {
 // snapshot that records no name, synced before PostgreSQL 18 or carried by
 // Bytebase's API, keeps the names the catalog guessed (yieldGuessedName).
 func (c *Catalog) setSnapshotNotNullConstraints(o *metadataObject) {
-	if c.Version() < PG18 {
+	if !c.release.notNullConstraints {
 		return
 	}
 	rel := c.GetRelation(o.schema, o.name)
@@ -1562,7 +1562,7 @@ func (c *Catalog) setSnapshotPartitionNotNullConstraints(o *metadataObject) {
 		if !ok || m.GetName() == "" {
 			continue
 		}
-		if c.Version() < PG18 {
+		if !c.release.notNullConstraints {
 			if !rel.Columns[idx].NotNull {
 				c.alterSnapshotTable("ALTER TABLE " + table + " ALTER COLUMN " + quoteIdent(m.GetColumn()) + " SET NOT NULL")
 			}

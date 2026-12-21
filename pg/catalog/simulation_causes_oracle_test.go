@@ -361,7 +361,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 	// A failed CREATE TABLE must not leave the implicit sequence a SERIAL or
 	// identity column made behind.
 	t.Run("a failed CREATE TABLE leaves no implicit sequence", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c, fixtures["index"]); code != "0" {
 			t.Fatalf("catalog refused fixture index with %s", code)
 		}
@@ -376,7 +376,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 	// A failed CREATE TABLE must not leave inheritance rows for a child that
 	// does not exist.
 	t.Run("a failed CREATE TABLE leaves no inheritance row", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c, fixtures["index"]); code != "0" {
 			t.Fatalf("catalog refused fixture index with %s", code)
 		}
@@ -391,7 +391,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 	// A DROP whose second target is not a table leaves the first target in
 	// place.
 	t.Run("a failed DROP leaves the relation before the failure", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c, fixtures["index"]); code != "0" {
 			t.Fatalf("catalog refused fixture index with %s", code)
 		}
@@ -406,7 +406,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 	// A table owner transfer reaches the table's indexes, and a new index
 	// takes the table's owner.
 	t.Run("indexes follow the table owner", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE TABLE a (b int)",
@@ -430,7 +430,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// CURRENT_USER in OWNER TO is the effective role, not the marker.
 	t.Run("OWNER TO CURRENT_USER records the effective role", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		c.SetSessionUser("alice")
 		for _, stmt := range []string{
 			"CREATE TABLE a (b int)",
@@ -447,7 +447,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// default_tablespace reaches indexes cloned by LIKE ... INCLUDING INDEXES.
 	t.Run("default_tablespace reaches cloned indexes", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
 			"SET default_tablespace = ts",
@@ -472,7 +472,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// default_tablespace places a relation with no TABLESPACE clause.
 	t.Run("default_tablespace places new relations", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
 			"SET default_tablespace = ts",
@@ -493,7 +493,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 	// A catalog loaded from a snapshot does not know the server's custom
 	// tablespaces, so it does not reject them.
 	t.Run("a snapshot catalog allows an unobserved tablespace", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		c.snapshot = true
 		if code := simulationCatalogCode(t, c, "CREATE TABLE a (b int) TABLESPACE fast"); code != "0" {
 			t.Fatalf("snapshot catalog refused an unobserved tablespace with %s", code)
@@ -502,7 +502,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// OWNED BY limits a bulk move to the named owners.
 	t.Run("a bulk move honors OWNED BY", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
@@ -528,7 +528,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A partition with no tablespace of its own takes its parent's.
 	t.Run("a partition inherits its parent's tablespace", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
 			"CREATE TABLE p (b int) PARTITION BY RANGE (b) TABLESPACE ts",
@@ -545,7 +545,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A constraint's tablespace is checked before a SERIAL sequence is made.
 	t.Run("a constraint tablespace error leaves no implicit sequence", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c, "CREATE TABLESPACE ts LOCATION '/tmp/ts'"); code != "0" {
 			t.Fatalf("catalog refused CREATE TABLESPACE with %s", code)
 		}
@@ -559,7 +559,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// User-defined type ownership reaches DROP ROLE, DROP OWNED and REASSIGN.
 	t.Run("type ownership follows the role lifecycle", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"SET ROLE alice",
@@ -583,7 +583,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// REASSIGN OWNED and ALTER ROLE RENAME move a type's owner too.
 	t.Run("type ownership follows REASSIGN and RENAME", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE ROLE bob",
@@ -607,7 +607,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// REASSIGN OWNED and ALTER ROLE RENAME move a function's owner too.
 	t.Run("function ownership follows REASSIGN and RENAME", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE ROLE bob",
@@ -631,7 +631,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// DROP OWNED drops a function the role owns.
 	t.Run("DROP OWNED drops an owned function", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"SET ROLE alice",
@@ -652,7 +652,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A composite type does not occupy a tablespace.
 	t.Run("a composite type does not occupy a tablespace", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
 			"SET default_tablespace = ts",
@@ -669,7 +669,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// An invalid tablespace is refused before an earlier subcommand runs.
 	t.Run("an invalid tablespace leaves no earlier ALTER mutation", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c, "CREATE TABLE a (b int)"); code != "0" {
 			t.Fatalf("catalog refused CREATE TABLE with %s", code)
 		}
@@ -687,7 +687,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A failed ALTER TABLE restores the owner as well as the tablespace.
 	t.Run("a failed ALTER TABLE restores the owner", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
@@ -708,7 +708,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A view records its owner, so DROP OWNED can find it.
 	t.Run("a view records its owner", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		c.SetSessionUser("alice")
 		for _, stmt := range []string{
 			"CREATE TABLE a (b int)",
@@ -726,7 +726,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 	// A snapshot catalog accepts lifecycle statements for tablespaces it
 	// cannot see.
 	t.Run("a snapshot catalog allows an unobserved tablespace lifecycle", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		c.snapshot = true
 		for _, stmt := range []string{
 			"ALTER TABLESPACE fast RENAME TO slow",
@@ -740,7 +740,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A later failing subcommand restores the tablespace of the relation.
 	t.Run("a failed ALTER TABLE restores the tablespace", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
 			"CREATE TABLE a (b int)",
@@ -759,7 +759,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A cloned LIKE index keeps the source's custom tablespace.
 	t.Run("LIKE INCLUDING INDEXES keeps the source tablespace", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE old LOCATION '/tmp/old'",
 			"CREATE TABLESPACE new LOCATION '/tmp/new'",
@@ -786,7 +786,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// RESET ALL clears default_tablespace.
 	t.Run("RESET ALL clears default_tablespace", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
 			"SET default_tablespace = ts",
@@ -804,7 +804,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// Bulk moves leave temporary relations alone.
 	t.Run("a bulk move leaves temporary relations alone", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
 			"CREATE TABLESPACE ts2 LOCATION '/tmp/ts2'",
@@ -826,7 +826,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A temporary CTAS relation is left out of a bulk move too.
 	t.Run("a bulk move leaves a temporary CTAS relation alone", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
 			"CREATE TABLESPACE ts2 LOCATION '/tmp/ts2'",
@@ -848,7 +848,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// An index with no tablespace uses the database default, not its table's.
 	t.Run("an index uses the database default tablespace", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
 			"CREATE TABLE a (b int) TABLESPACE ts",
@@ -865,7 +865,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A partition's cloned index keeps the parent index's tablespace.
 	t.Run("a partition index keeps the parent index's tablespace", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
 			"CREATE TABLE p (b int) PARTITION BY RANGE (b) TABLESPACE ts",
@@ -889,7 +889,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A role that still owns a relation cannot be dropped.
 	t.Run("a role that owns a relation cannot be dropped", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE TABLE a (b int)",
@@ -910,7 +910,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 	// DROP OWNED drops the owned relation, REASSIGN moves it, and a role
 	// rename follows both the registry and the objects it owns.
 	t.Run("role ownership changes follow DROP OWNED, REASSIGN and RENAME", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE ROLE bob",
@@ -943,14 +943,14 @@ func TestSimulationCausesOracle(t *testing.T) {
 	})
 
 	t.Run("a reserved role name is refused", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c, "CREATE ROLE pg_app"); code != CodeReservedName {
 			t.Fatalf("catalog answered %s, want %s", code, CodeReservedName)
 		}
 	})
 
 	t.Run("the current role cannot be dropped", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c, "DROP ROLE postgres"); code != CodeObjectNotInPrerequisiteState {
 			t.Fatalf("catalog answered %s, want %s", code, CodeObjectNotInPrerequisiteState)
 		}
@@ -958,7 +958,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A multi-role DROP resolves every role before removing any.
 	t.Run("a failed DROP ROLE leaves the earlier roles", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c, "CREATE ROLE alice"); code != "0" {
 			t.Fatalf("catalog refused CREATE ROLE with %s", code)
 		}
@@ -972,7 +972,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A failed constraint tablespace check leaves the column as it was.
 	t.Run("a failed primary key tablespace check keeps the column nullable", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c, "CREATE TABLE a (b int)"); code != "0" {
 			t.Fatalf("catalog refused CREATE TABLE with %s", code)
 		}
@@ -987,7 +987,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// SET TABLESPACE is only for tables, materialized views and indexes.
 	t.Run("SET TABLESPACE on a view", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE a (b int)",
 			"CREATE VIEW v AS SELECT b FROM a",
@@ -1004,7 +1004,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 	// A bulk move touches only the object class it names, and treats the
 	// empty tablespace as pg_default.
 	t.Run("bulk moves touch only their object class", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
 			"CREATE TABLESPACE ts2 LOCATION '/tmp/ts2'",
@@ -1035,7 +1035,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A constraint's backing index keeps the tablespace the constraint named.
 	t.Run("a constraint index keeps its tablespace", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
 			"CREATE TABLE a (b int, UNIQUE (b) USING INDEX TABLESPACE ts)",
@@ -1060,7 +1060,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// Renaming a tablespace updates the objects stored in it.
 	t.Run("renaming a tablespace updates its objects", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE old LOCATION '/tmp/old'",
 			"CREATE TABLE a (b int) TABLESPACE old",
@@ -1080,7 +1080,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// A tablespace that still holds a table cannot be dropped.
 	t.Run("a non-empty tablespace cannot be dropped", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE ts LOCATION '/tmp/ts'",
 			"CREATE TABLE a (b int) TABLESPACE ts",
@@ -1105,7 +1105,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 	// types succeed regardless of order, while an external dependency aborts
 	// without deleting unrelated owned objects.
 	t.Run("DROP OWNED preflights the complete owned set", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"SET ROLE alice",
@@ -1128,7 +1128,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("catalog refused DROP ROLE alice with %s", code)
 		}
 
-		c2 := New()
+		c2 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE ROLE bob",
@@ -1153,7 +1153,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 	// Ordinary DROP TYPE clears ownership for enums, domains, and ranges.
 	t.Run("DROP TYPE clears enum, domain and range ownership", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"SET ROLE alice",
@@ -1178,7 +1178,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 	// participate in DROP ROLE, ALTER ... OWNER TO, REASSIGN OWNED, DROP OWNED,
 	// and ALTER ROLE RENAME.
 	t.Run("role dependencies cover grants, policies, sequences, owners and tablespaces", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE ROLE bob",
@@ -1266,7 +1266,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 	// #106, #107, #109, #116: partition tablespace precedence, storage-free
 	// composite types, dropped default_tablespace fallback, and temp indexes.
 	t.Run("tablespace fallbacks for partitions, composite types and temp indexes", func(t *testing.T) {
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE parent_ts LOCATION '/tmp/parent_ts'",
 			"CREATE TABLESPACE child_ts LOCATION '/tmp/child_ts'",
@@ -1321,7 +1321,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 	t.Run("table-owned sequences, schema ownership, row-type deps and snapshot owners", func(t *testing.T) {
 		// #117: table-owned sequences reject independent owner changes (0A000)
 		// while allowing a no-op owner change to the existing owner.
-		c := New()
+		c := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE TABLE t (id serial)",
@@ -1340,7 +1340,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #118 & #119: schemas created without AUTHORIZATION record the current
 		// role, and DROP OWNED drops owned schemas including public.
-		c2 := New()
+		c2 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"SET ROLE alice",
@@ -1367,7 +1367,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #120: external tables using an owned ordinary table's composite row
 		// type block DROP OWNED RESTRICT without partial deletion.
-		c3 := New()
+		c3 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE ROLE bob",
@@ -1391,7 +1391,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #121: snapshot-loaded owners register in c.roles so CREATE ROLE sees
 		// duplicates and DROP ROLE checks dependencies.
-		c4 := New()
+		c4 := NewWithVersion(PG17)
 		_, err := c4.LoadMetadata(context.Background(), &metadata.DatabaseSchemaMetadata{
 			Schemas: []*metadata.SchemaMetadata{{
 				Name: "public",
@@ -1420,7 +1420,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #122: snapshot database owner blocks DROP ROLE, survives DROP OWNED,
 		// and follows RENAME and REASSIGN OWNED.
-		c5 := New()
+		c5 := NewWithVersion(PG17)
 		_, err = c5.LoadMetadata(context.Background(), &metadata.DatabaseSchemaMetadata{
 			Name:    "appdb",
 			Owner:   "db_alice",
@@ -1456,7 +1456,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #125: non-index CHECK constraints on storage-free foreign tables do
 		// not validate default_tablespace.
-		c6 := New()
+		c6 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"SET default_tablespace = pg_global",
 			"CREATE FOREIGN DATA WRAPPER dummy",
@@ -1470,7 +1470,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #126: DROP TABLE ... CASCADE takes the columns of its row type,
 		// not their tables.
-		c7 := New()
+		c7 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE hop_a (x int)",
 			"CREATE TABLE hop_b (x hop_a)",
@@ -1488,7 +1488,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #127: CREATE SCHEMA ... AUTHORIZATION registers the named role in
 		// c.roles so CREATE ROLE, REASSIGN OWNED, and DROP OWNED recognize it.
-		c8 := New()
+		c8 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c8, "CREATE SCHEMA auth_s AUTHORIZATION auth_role"); code != "0" {
 			t.Fatalf("CREATE SCHEMA AUTHORIZATION: %s", code)
 		}
@@ -1504,7 +1504,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #128: LoadMetadata after SetSessionUser does not invent session-user
 		// ownership for snapshot objects whose Owner field is empty.
-		c9 := New()
+		c9 := NewWithVersion(PG17)
 		c9.SetSessionUser("alice")
 		_, err = c9.LoadMetadata(context.Background(), &metadata.DatabaseSchemaMetadata{
 			Schemas: []*metadata.SchemaMetadata{{
@@ -1527,7 +1527,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #129: extensions track ownership and drop with their members as one
 		// unit during DROP OWNED.
-		c10 := New()
+		c10 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE ext_role",
 			"SET ROLE ext_role",
@@ -1560,7 +1560,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #132: an external index on an extension operator class is a RESTRICT
 		// dependent, and CASCADE drops it.
-		c13 := New()
+		c13 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION pg_trgm",
 			"CREATE TABLE trgm_t (t text)",
@@ -1584,7 +1584,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #133: extension-owned operators leave the catalog with the extension.
-		c14 := New()
+		c14 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c14, "CREATE EXTENSION pg_trgm"); code != "0" {
 			t.Fatalf("CREATE EXTENSION pg_trgm: %s", code)
 		}
@@ -1607,7 +1607,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #134: DROP OWNED of an extension owner preflights indexes that use
 		// the extension's operator class, and CASCADE drops them.
-		c15 := New()
+		c15 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE ext_role",
 			"SET ROLE ext_role",
@@ -1636,7 +1636,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// #143 & #139: an index that names no opclass depends on the default one
 		// its access method resolves for the column type, and an unqualified
 		// name resolves through the search path.
-		c16 := New()
+		c16 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION btree_gin",
 			"CREATE TABLE opc_t (t text)",
@@ -1658,7 +1658,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #136: ALTER DATABASE naming a database a snapshot does not hold is
 		// 3D000, not a silent reuse of the loaded database's owner.
-		c17 := New()
+		c17 := NewWithVersion(PG17)
 		_, err = c17.LoadMetadata(context.Background(), &metadata.DatabaseSchemaMetadata{
 			Owner:   "db_alice",
 			Schemas: []*metadata.SchemaMetadata{{Name: "public"}},
@@ -1677,7 +1677,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #137: dropping an extension from a clone leaves the source intact.
-		c18 := New()
+		c18 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c18, "CREATE EXTENSION pg_trgm"); code != "0" {
 			t.Fatalf("CREATE EXTENSION pg_trgm: %s", code)
 		}
@@ -1690,7 +1690,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #138: event-trigger ownership participates in the role lifecycle.
-		c19 := New()
+		c19 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE ROLE bob",
@@ -1719,7 +1719,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #140: a user-defined operator records its owner and participates in
 		// the role lifecycle.
-		c20 := New()
+		c20 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE FUNCTION op_cmp(int, int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT 1'",
@@ -1746,7 +1746,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #141: DROP SCHEMA ... CASCADE routes a contained extension through the
 		// extension's CASCADE path, so an external index on its opclass goes too.
-		c21 := New()
+		c21 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA ext_s",
 			"CREATE EXTENSION pg_trgm SCHEMA ext_s",
@@ -1766,7 +1766,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #142: casts an extension created leave castIndex with the extension.
-		c22 := New()
+		c22 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION citext",
 			"CREATE TABLE cast_t (c citext)",
@@ -1794,7 +1794,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #144: ALTER OPERATOR / ALTER EVENT TRIGGER OWNER TO move tracked
 		// ownership, so the old owner can be dropped and the new one cannot.
-		c23 := New()
+		c23 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE ROLE bob",
@@ -1820,7 +1820,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #145: an unqualified type or routine owner target resolves through the
 		// search path, not to the first schema.
-		c24 := New()
+		c24 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE ROLE bob",
@@ -1844,7 +1844,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #146: SET ROLE refuses a role the catalog does not hold.
-		c25 := New()
+		c25 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c25, "SET ROLE ghost"); code != CodeUndefinedObject {
 			t.Fatalf("SET ROLE ghost answered %s, want %s", code, CodeUndefinedObject)
 		}
@@ -1854,7 +1854,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #147: DROP OWNED removes an owned event trigger together with the
 		// function it calls under RESTRICT.
-		c26 := New()
+		c26 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE evt_role",
 			"SET ROLE evt_role",
@@ -1874,7 +1874,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #148: a grant's grantor is a role dependency and DROP OWNED revokes it.
-		c27 := New()
+		c27 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE ROLE bob",
@@ -1904,7 +1904,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #149: an exclusion constraint's backing index depends on the operator
 		// class its elements name.
-		c28 := New()
+		c28 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION pg_trgm",
 			"CREATE TABLE excl_t (txt text)",
@@ -1926,7 +1926,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #152: a failed ALTER INDEX subcommand rolls back an earlier SET
 		// TABLESPACE in the same statement.
-		c31 := New()
+		c31 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLESPACE alt_ts LOCATION '/tmp/alt_ts'",
 			"CREATE TABLE alt_p (a int) PARTITION BY RANGE (a)",
@@ -1957,7 +1957,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #154 & #158: GRANTED BY records the named grantor, and REVOKE removes
 		// only that grantor's grant.
-		c33 := New()
+		c33 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE grantor_a",
 			"CREATE ROLE grantor_b",
@@ -1989,7 +1989,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #157: a loaded catalog still checks sequence/table owner agreement
 		// when both owners are known.
-		c34 := New()
+		c34 := NewWithVersion(PG17)
 		_, err = c34.LoadMetadata(context.Background(), &metadata.DatabaseSchemaMetadata{
 			Schemas: []*metadata.SchemaMetadata{{
 				Name: "public",
@@ -2017,7 +2017,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #160: an external operator implemented by an extension function keeps
 		// the extension in use.
-		c35 := New()
+		c35 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION pg_trgm",
 			"CREATE OPERATOR ==== (LEFTARG = text, RIGHTARG = text, PROCEDURE = similarity_op)",
@@ -2035,7 +2035,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #163: CREATE OPERATOR in a schema that does not exist is refused
 		// before the operator is registered.
-		c36 := New()
+		c36 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c36, "CREATE OPERATOR missing.@@ (LEFTARG = int, RIGHTARG = int, PROCEDURE = int4eq)"); code != CodeUndefinedSchema {
 			t.Fatalf("CREATE OPERATOR in a missing schema answered %s, want %s", code, CodeUndefinedSchema)
 		}
@@ -2045,7 +2045,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #164 & #166: DROP OWNED removes an operator's dependency edges, and
 		// DROP FUNCTION ... CASCADE removes a dependent operator.
-		c37 := New()
+		c37 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE op_role",
 			"CREATE FUNCTION op_impl(int, int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT 1'",
@@ -2079,7 +2079,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #165: an unqualified ALTER OPERATOR picks the first search-path schema.
-		c38 := New()
+		c38 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE ROLE bob",
@@ -2105,7 +2105,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// with a CASCADE.
 		RegisterExtensionSQL("test_am_ext", "CREATE ACCESS METHOD test_am TYPE INDEX HANDLER bthandler;")
 		defer delete(extensionScripts, "test_am_ext")
-		c39 := New()
+		c39 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE am_role",
 			"SET ROLE am_role",
@@ -2132,7 +2132,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #170: ALTER EXTENSION ... SET SCHEMA moves the extension's schema.
-		c40 := New()
+		c40 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA ext_move",
 			"CREATE EXTENSION citext",
@@ -2157,7 +2157,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// target that already holds a member's name.
 		RegisterExtensionSQL("test_move_ext", "CREATE TABLE move_member (a int);")
 		defer delete(extensionScripts, "test_move_ext")
-		c41 := New()
+		c41 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA move_a",
 			"CREATE SCHEMA move_b",
@@ -2185,7 +2185,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// #174: DROP EXTENSION removes an event trigger its script created.
 		RegisterExtensionSQL("test_evt_ext", "CREATE FUNCTION evt_ext_fn() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END'; CREATE EVENT TRIGGER evt_ext_trig ON ddl_command_start EXECUTE FUNCTION evt_ext_fn();")
 		defer delete(extensionScripts, "test_evt_ext")
-		c42 := New()
+		c42 := NewWithVersion(PG17)
 		for _, stmt := range []string{"CREATE EXTENSION test_evt_ext", "DROP EXTENSION test_evt_ext"} {
 			if code := simulationCatalogCode(t, c42, stmt); code != "0" {
 				t.Fatalf("catalog refused %s with %s", stmt, code)
@@ -2199,7 +2199,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// access-method dependencies.
 		RegisterExtensionSQL("test_am_ext2", "CREATE ACCESS METHOD test_am2 TYPE INDEX HANDLER bthandler;")
 		defer delete(extensionScripts, "test_am_ext2")
-		c43 := New()
+		c43 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION test_am_ext2",
 			"CREATE TABLE am_src (a int)",
@@ -2216,7 +2216,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #177: a failed GRANT does not leave its grantee recorded.
-		c44 := New()
+		c44 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c44, "GRANT SELECT ON missing_table TO ghost"); code == "0" {
 			t.Fatal("GRANT on a missing table was accepted")
 		}
@@ -2225,7 +2225,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #178: a schema holding only a user operator is not empty.
-		c45 := New()
+		c45 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA op_s",
 			"CREATE FUNCTION op_s.cmp(int, int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT 1'",
@@ -2252,7 +2252,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// #179: a routine signature collision blocks ALTER EXTENSION SET SCHEMA.
 		RegisterExtensionSQL("test_routine_ext", "CREATE FUNCTION shared_fn(int) RETURNS int LANGUAGE sql AS 'SELECT 1';")
 		defer delete(extensionScripts, "test_routine_ext")
-		c46 := New()
+		c46 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA rsrc",
 			"CREATE SCHEMA rdst",
@@ -2272,7 +2272,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #180: DROP OWNED of a schema owner takes operators inside it, and
 		// RESTRICT reports one owned by another role.
-		c47 := New()
+		c47 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE schema_owner",
 			"CREATE ROLE op_owner",
@@ -2303,7 +2303,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// in use.
 		RegisterExtensionSQL("test_handler_ext", "CREATE FUNCTION handler_fn(internal) RETURNS table_am_handler LANGUAGE internal AS 'bthandler';")
 		defer delete(extensionScripts, "test_handler_ext")
-		c48 := New()
+		c48 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION test_handler_ext",
 			"CREATE ACCESS METHOD ext_am TYPE TABLE HANDLER handler_fn",
@@ -2323,7 +2323,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #182: an operator class on an extension access method keeps it in use.
-		c49 := New()
+		c49 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION btree_gist",
 			"CREATE OPERATOR FAMILY fam1 USING gist",
@@ -2336,7 +2336,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// #183: default_table_access_method reaches CREATE TABLE and CTAS.
 		RegisterExtensionSQL("test_tam_ext", "CREATE ACCESS METHOD test_tam TYPE TABLE HANDLER heap_tableam_handler;")
 		defer delete(extensionScripts, "test_tam_ext")
-		c50 := New()
+		c50 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION test_tam_ext",
 			"SET default_table_access_method = test_tam",
@@ -2355,7 +2355,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #184: a failed START crosscheck leaves the previous OWNED BY in place.
-		c51 := New()
+		c51 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE own_a (id int)",
 			"CREATE TABLE own_b (id int)",
@@ -2376,7 +2376,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #185: a failed CREATE SCHEMA does not record its AUTHORIZATION role.
-		c52 := New()
+		c52 := NewWithVersion(PG17)
 		// The second element repeats the first table's name, so the whole
 		// CREATE SCHEMA fails.
 		if code := simulationCatalogCode(t, c52, "CREATE SCHEMA failed_s AUTHORIZATION ghost_role CREATE TABLE t1 (a int) CREATE TABLE t1 (a int)"); code == "0" {
@@ -2388,7 +2388,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #186: a foreign-owned operator inside an owned schema blocks RESTRICT
 		// and only goes with CASCADE.
-		c53 := New()
+		c53 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE schema_owner",
 			"CREATE ROLE other_role",
@@ -2415,7 +2415,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #187 & #189: opclasses and families in an owned schema, and users of
 		// an owned extension's access method, follow DROP OWNED.
-		c54 := New()
+		c54 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE fam_owner",
 			"CREATE SCHEMA fam_s",
@@ -2434,7 +2434,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #190: DROP FUNCTION ... CASCADE removes an access method using it.
-		c55 := New()
+		c55 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE FUNCTION am_handler(internal) RETURNS table_am_handler LANGUAGE internal AS 'bthandler'",
 			"CREATE ACCESS METHOD cascade_am TYPE TABLE HANDLER am_handler",
@@ -2451,7 +2451,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// #192: a procedure and a function with the same signature collide.
 		RegisterExtensionSQL("test_proc_ext", "CREATE PROCEDURE shared_sig(int) LANGUAGE sql AS 'SELECT 1';")
 		defer delete(extensionScripts, "test_proc_ext")
-		c56 := New()
+		c56 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA psrc",
 			"CREATE SCHEMA pdst",
@@ -2467,7 +2467,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #193: a schema holding only an operator class or family is not empty.
-		c57 := New()
+		c57 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA only_opc",
 			"CREATE OPERATOR FAMILY only_opc.only_fam USING gist",
@@ -2492,7 +2492,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// block DROP OWNED of the extension owner.
 		RegisterExtensionSQL("test_self_am", "CREATE ACCESS METHOD self_am TYPE INDEX HANDLER bthandler; CREATE OPERATOR FAMILY self_fam USING self_am;")
 		defer delete(extensionScripts, "test_self_am")
-		c58 := New()
+		c58 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE self_owner",
 			"SET ROLE self_owner",
@@ -2510,7 +2510,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// #195: an operator class/family name collision blocks SET SCHEMA.
 		RegisterExtensionSQL("test_opc_ext", "CREATE OPERATOR FAMILY shared_fam USING gist;")
 		defer delete(extensionScripts, "test_opc_ext")
-		c59 := New()
+		c59 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA osrc",
 			"CREATE SCHEMA odst",
@@ -2526,13 +2526,13 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #198: a qualified ALTER OPERATOR names a missing schema with 3F000.
-		c60 := New()
+		c60 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c60, "ALTER OPERATOR missing.@@ (int, int) OWNER TO postgres"); code != CodeUndefinedSchema {
 			t.Fatalf("qualified ALTER OPERATOR on a missing schema answered %s, want %s", code, CodeUndefinedSchema)
 		}
 
 		// #199: an operator on an extension type keeps the extension in use.
-		c61 := New()
+		c61 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION citext",
 			"CREATE FUNCTION ct_cmp(citext, citext) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT 1'",
@@ -2547,7 +2547,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #200: dropping a relation clears its array type's comments and deps.
-		c62 := New()
+		c62 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE arr_t (a int)",
 			"COMMENT ON TYPE _arr_t IS 'array'",
@@ -2571,7 +2571,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// #201: an operator class on an extension type keeps the extension in
 		// use, and #202 an external index on a schema's opclass goes with the
 		// schema's CASCADE.
-		c63 := New()
+		c63 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION citext",
 			"CREATE OPERATOR CLASS ct_ops FOR TYPE citext USING btree AS OPERATOR 1 <, FUNCTION 1 bttextcmp(text, text)",
@@ -2584,7 +2584,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("DROP EXTENSION over an opclass on its type answered %s, want %s", code, CodeDependentObjects)
 		}
 
-		c64 := New()
+		c64 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA opc_s",
 			"CREATE OPERATOR CLASS opc_s.sops FOR TYPE int USING btree AS OPERATOR 1 <, FUNCTION 1 btint4cmp(int, int)",
@@ -2606,7 +2606,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// block DROP OWNED of the schema owner.
 		RegisterExtensionSQL("test_schema_ext", "CREATE OPERATOR FAMILY schema_fam USING gist;")
 		defer delete(extensionScripts, "test_schema_ext")
-		c65 := New()
+		c65 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE schema_ext_owner",
 			"CREATE SCHEMA ext_own_s",
@@ -2624,7 +2624,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #205: RESTRICT refuses revoking a grant the owner had passed on.
-		c66 := New()
+		c66 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE g_alice",
 			"CREATE ROLE g_bob",
@@ -2646,7 +2646,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #206: ALTER TABLE OWNER TO moves the grants with the object.
-		c67 := New()
+		c67 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE acl_old",
 			"CREATE ROLE acl_new",
@@ -2669,7 +2669,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// #207: the default table access method does not reach composite types.
 		RegisterExtensionSQL("test_tam_ext2", "CREATE ACCESS METHOD test_tam2 TYPE TABLE HANDLER heap_tableam_handler;")
 		defer delete(extensionScripts, "test_tam_ext2")
-		c68 := New()
+		c68 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION test_tam_ext2",
 			"SET default_table_access_method = test_tam2",
@@ -2686,7 +2686,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// #208: an operator class that joins an extension family keeps it in use.
 		RegisterExtensionSQL("test_family_ext", "CREATE OPERATOR FAMILY ext_fam USING btree;")
 		defer delete(extensionScripts, "test_family_ext")
-		c69 := New()
+		c69 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION test_family_ext",
 			"CREATE OPERATOR CLASS own_ops FOR TYPE int USING btree FAMILY ext_fam AS OPERATOR 1 <, FUNCTION 1 btint4cmp(int, int)",
@@ -2701,7 +2701,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #209: DROP OWNED CASCADE of a schema's opclass drops the external index
 		// that uses it.
-		c70 := New()
+		c70 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE opc_schema_owner",
 			"CREATE SCHEMA owned_opc_s",
@@ -2725,7 +2725,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #210: a failed grant-chain preflight does not delete owned objects.
-		c71 := New()
+		c71 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE chain_alice",
 			"CREATE ROLE chain_bob",
@@ -2750,7 +2750,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #211: REASSIGN OWNED moves the ACL identities too.
-		c72 := New()
+		c72 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE ra_alice",
 			"CREATE ROLE ra_bob",
@@ -2771,7 +2771,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #212: removing an AM user clears its dependency rows.
-		c73 := New()
+		c73 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA tmp_fam_s",
 			"CREATE OPERATOR FAMILY tmp_fam_s.tmp_fam USING gist",
@@ -2789,7 +2789,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #213: DROP SCHEMA CASCADE of an opclass removes the constraint that
 		// backed its index.
-		c74 := New()
+		c74 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA excl_opc_s",
 			// PostgreSQL has no &&(integer, integer); = is a commutative member.
@@ -2809,7 +2809,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// #214: DROP EXTENSION removes member triggers and policies.
 		RegisterExtensionSQL("test_member_ext", "CREATE FUNCTION member_fn() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END'; CREATE TABLE pre_made (a int); CREATE TRIGGER member_trig AFTER INSERT ON pre_made FOR EACH ROW EXECUTE FUNCTION member_fn();")
 		defer delete(extensionScripts, "test_member_ext")
-		c75 := New()
+		c75 := NewWithVersion(PG17)
 		for _, stmt := range []string{"CREATE EXTENSION test_member_ext", "DROP EXTENSION test_member_ext"} {
 			if code := simulationCatalogCode(t, c75, stmt); code != "0" {
 				t.Fatalf("catalog refused %s with %s", stmt, code)
@@ -2821,7 +2821,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #215: DROP SCHEMA CASCADE of a family takes external classes and their
 		// indexes with it.
-		c76 := New()
+		c76 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA fam_casc_s",
 			"CREATE OPERATOR FAMILY fam_casc_s.fam2 USING btree",
@@ -2839,7 +2839,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #216: snapshot dump policy roles are observed, so CREATE ROLE reports the duplicate.
-		c77 := New()
+		c77 := NewWithVersion(PG17)
 		c77.snapshot = true
 		for _, stmt := range []string{
 			"CREATE TABLE pol_t (a int, owner text)",
@@ -2855,7 +2855,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #130: failed ALTER SEQUENCE ... OWNED BY preserves the previous
 		// automatic column dependency.
-		c11 := New()
+		c11 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE ROLE bob",
@@ -2881,7 +2881,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #131: completing a shell type under another role fails with 42501.
-		c12 := New()
+		c12 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice",
 			"CREATE ROLE bob",
@@ -2901,7 +2901,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #218: operator class and family ownership is tracked across DROP ROLE,
 		// ALTER ... OWNER TO, RENAME ROLE, REASSIGN OWNED, and DROP OWNED.
-		c78 := New()
+		c78 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE opc_owner",
 			"CREATE ROLE opc_new",
@@ -2939,7 +2939,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			}
 		}
 
-		c78b := New()
+		c78b := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE fam_drop_role",
 			"SET ROLE fam_drop_role",
@@ -2957,7 +2957,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// #219: DROP OWNED CASCADE on an owned schema's operator family cascades
 		// external Q -> q operator classes and their o -> i indexes + constraints,
 		// and clears dependency rows.
-		c79 := New()
+		c79 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE fam_schema_owner",
 			"CREATE SCHEMA owned_fam_s AUTHORIZATION fam_schema_owner",
@@ -2996,7 +2996,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			CREATE OPERATOR CLASS ext_iam_ops DEFAULT FOR TYPE int4 USING ext_iam FAMILY ext_iam_fam AS STORAGE int4;
 		`)
 		defer delete(extensionScripts, "test_ext_dep_clean")
-		c80 := New()
+		c80 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION test_ext_dep_clean",
 			"DROP EXTENSION test_ext_dep_clean",
@@ -3018,7 +3018,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			CREATE OPERATOR CLASS like_dom_ops DEFAULT FOR TYPE int4 USING gist AS OPERATOR 1 &&, FUNCTION 1 btint4cmp(int4, int4);
 		`)
 		defer delete(extensionScripts, "test_like_def_opc_ext")
-		c81 := New()
+		c81 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION test_like_def_opc_ext",
 			"CREATE TABLE like_src (a int4)",
@@ -3044,7 +3044,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// chain + snapshot role/tablespace tombstones + SET SCHEMA preflights.
 		RegisterExtensionSQL("test_owned_fam_ext", "CREATE OPERATOR FAMILY owned_ext_fam USING btree;")
 		defer delete(extensionScripts, "test_owned_fam_ext")
-		c82 := New()
+		c82 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE ext_fam_r",
 			"SET ROLE ext_fam_r",
@@ -3066,7 +3066,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatal("DROP OWNED CASCADE left external opclass in owned ext family")
 		}
 
-		c83 := New()
+		c83 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE hop1",
 			"CREATE ROLE hop2",
@@ -3086,7 +3086,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			}
 		}
 
-		c84 := New()
+		c84 := NewWithVersion(PG17)
 		c84.snapshot = true
 		for _, stmt := range []string{
 			"CREATE ROLE snap_r",
@@ -3103,7 +3103,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("self RENAME ROLE on snapshot answered %s, want %s", code, CodeDuplicateObject)
 		}
 
-		c85 := New()
+		c85 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA mv_s1",
 			"CREATE SCHEMA mv_s2",
@@ -3127,7 +3127,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// Access method handler signature/return-type validation.
-		c86 := New()
+		c86 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE FUNCTION bad_am_h0() RETURNS void LANGUAGE sql AS 'SELECT 1'",
 			"CREATE FUNCTION bad_am_h1(internal) RETURNS int4 LANGUAGE internal AS 'bthandler'",
@@ -3153,7 +3153,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			CREATE OPERATOR = (LEFTARG = fk_ext_u, RIGHTARG = fk_ext_u, FUNCTION = fk_ff_eq, COMMUTATOR = =, HASHES, MERGES);
 		`)
 		defer delete(extensionScripts, "test_fk_ffeq_ext")
-		c87 := New()
+		c87 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TYPE fk_ext_u AS (v int4)",
 			"CREATE FUNCTION fk_pf_eq(int4, fk_ext_u) RETURNS bool LANGUAGE sql IMMUTABLE AS 'SELECT true'",
@@ -3177,7 +3177,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// Partitioned trigger creation preflights existing child trigger collisions.
-		c88 := New()
+		c88 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE FUNCTION pt_trig_fn() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END'",
 			"CREATE TABLE pt_par (a int) PARTITION BY LIST (a)",
@@ -3202,7 +3202,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// CREATE OR REPLACE TRIGGER on a partitioned parent updates an existing
 		// child trigger in place (preserving OID and comment), and DETACH PARTITION
 		// removes cloned triggers so a subsequent reattach succeeds.
-		c89 := New()
+		c89 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE FUNCTION pt_rep_fn() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END'",
 			"CREATE TABLE pt_rep (a int) PARTITION BY LIST (a)",
@@ -3239,7 +3239,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// DROP SCHEMA CASCADE removes stranded multirange companions and their
 		// owning range type in another schema.
-		c90 := New()
+		c90 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA mr_old",
 			"CREATE SCHEMA mr_new",
@@ -3261,7 +3261,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// DROP TABLE RESTRICT honors user casts referencing the table's row type.
-		c91 := New()
+		c91 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE cast_rel (a int)",
 			"CREATE CAST (cast_rel AS text) WITH INOUT",
@@ -3278,7 +3278,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// Failed ALTER POLICY preserves existing predicate and expression dependencies.
-		c92 := New()
+		c92 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE FUNCTION pol_guard_fn(int) RETURNS bool LANGUAGE sql AS 'SELECT true'",
 			"CREATE TABLE pol_guard_t (a int)",
@@ -3297,7 +3297,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// Identity sequences added via ALTER TABLE inherit the table owner rather
 		// than the executing role, so DROP OWNED BY the executing role leaves them intact.
-		c93 := New()
+		c93 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE id_owner",
 			"CREATE ROLE id_admin",
@@ -3321,7 +3321,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// ALTER OPERATOR (type, NONE) OWNER TO preserves the postfix unary signature
 		// rather than mutating a same-named prefix unary operator.
-		c94 := New()
+		c94 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE op_alice",
 			"CREATE ROLE op_bob",
@@ -3348,7 +3348,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// GRANT enforces routine/domain object kinds on built-in and user objects.
-		c95 := New()
+		c95 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c95, "GRANT EXECUTE ON PROCEDURE pg_catalog.abs(integer) TO PUBLIC"); code != CodeWrongObjectType {
 			t.Fatalf("GRANT EXECUTE ON PROCEDURE pg_catalog.abs(integer) answered %s, want %s", code, CodeWrongObjectType)
 		}
@@ -3369,7 +3369,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// RESTRICT when non-member objects reside in them, and are removed on DROP EXTENSION.
 		RegisterExtensionSQL("test_schema_ext", "CREATE SCHEMA ext_aux_ns; CREATE TABLE ext_aux_ns.ext_t (a int);")
 		defer delete(extensionScripts, "test_schema_ext")
-		c96 := New()
+		c96 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c96, "CREATE EXTENSION test_schema_ext"); code != "0" {
 			t.Fatalf("CREATE EXTENSION test_schema_ext: %s", code)
 		}
@@ -3401,7 +3401,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// CREATE OPERATOR only resolves unqualified implementation functions on search_path.
-		c97 := New()
+		c97 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA hidden_op_ns",
 			"CREATE FUNCTION hidden_op_ns.hid_add(int, int) RETURNS int LANGUAGE sql AS 'SELECT $1 + $2'",
@@ -3417,7 +3417,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// Partitions inherit their parent's explicit table access method when USING is omitted.
 		RegisterExtensionSQL("test_part_tam_ext", "CREATE ACCESS METHOD part_tam TYPE TABLE HANDLER heap_tableam_handler;")
 		defer delete(extensionScripts, "test_part_tam_ext")
-		c98 := New()
+		c98 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION test_part_tam_ext",
 			"CREATE TABLE p_tam (a int) PARTITION BY LIST (a) USING part_tam",
@@ -3438,7 +3438,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// leaves neither a relation nor a dependency on the access method behind.
 		RegisterExtensionSQL("test_bad_part_tam_ext", "CREATE ACCESS METHOD bad_part_tam TYPE TABLE HANDLER heap_tableam_handler;")
 		defer delete(extensionScripts, "test_bad_part_tam_ext")
-		c99 := New()
+		c99 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c99, "CREATE EXTENSION test_bad_part_tam_ext"); code != "0" {
 			t.Fatalf("CREATE EXTENSION test_bad_part_tam_ext: %s", code)
 		}
@@ -3454,7 +3454,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// Failed ALTER TABLE ADD COLUMN with an invalid inline CHECK rolls back
 		// both the added column and any identity sequence it created.
-		c100 := New()
+		c100 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c100, "CREATE TABLE add_rb (id int)"); code != "0" {
 			t.Fatalf("CREATE TABLE add_rb: %s", code)
 		}
@@ -3471,7 +3471,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// Index and UNIQUE INCLUDE naming deduplicates repeated column names
 		// across key and INCLUDE lists, and REPLICA IDENTITY FULL/NOTHING/DEFAULT
 		// round-trips through Diff.
-		c101 := New()
+		c101 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE inc_t (a int, b int)",
 			"CREATE INDEX ON inc_t (a, a)",
@@ -3490,7 +3490,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// CREATE TABLE ... AS EXECUTE creates a relation from the prepared SELECT
 		// query, and failed multi-subcommand ALTER TABLE restores REPLICA IDENTITY.
-		c102 := New()
+		c102 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"PREPARE p_ctas AS SELECT 1 AS id, 'ok'::text AS label",
 			"CREATE TABLE t_exec AS EXECUTE p_ctas",
@@ -3519,8 +3519,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 		//    index IsReplicaIdent flags.
 		// 5. WITH CHECK OPTION over a non-updatable view checks only the outer
 		//    query locally at definition time.
-		c103Base := New()
-		c103To := New()
+		c103Base := NewWithVersion(PG17)
+		c103To := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c103Base, "CREATE TABLE ex_inc (a int4range, b text)"); code != "0" {
 			t.Fatalf("c103Base setup: %s", code)
 		}
@@ -3538,7 +3538,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("expected zero remaining migration ops after applying EXCLUDE INCLUDE, got:\n%s", rem.SQL())
 		}
 
-		c103 := New()
+		c103 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"PREPARE p_keep AS SELECT 42 AS v",
 			"DISCARD PLANS",
@@ -3593,7 +3593,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// 2. Multi-action ALTER TABLE rolls back AT_SetStorage (and other column fields).
 		// 3. Failed REFRESH MATERIALIZED VIEW CONCURRENTLY leaves IsPopulated=false.
 		// 4. DROP COLLATION RESTRICT / CASCADE tracks column and index dependencies.
-		c104 := New()
+		c104 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"PREPARE q_typed(int4) AS SELECT $1 AS x",
 			"CREATE TABLE t_q_typed AS EXECUTE q_typed(1)",
@@ -3661,7 +3661,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		//    retaining any DEFAULT-expression collation dependency.
 		// 5. DROP COLLATION CASCADE on a DEFAULT expression drops only the default.
 		// 6. Auto-named index does not skip names held by standalone enum/domain types.
-		c105 := New()
+		c105 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c105, "PREPARE q_keep AS SELECT 1 AS a"); code != "0" {
 			t.Fatalf("PREPARE q_keep: %s", code)
 		}
@@ -3739,7 +3739,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// 5. User collations diff and emit in GenerateMigration in dependency order.
 		// 6. Renamed index columns (ALTER INDEX ... RENAME COLUMN) diff and migrate.
 		// 7. DEALLOCATE on a missing prepared statement fails with 26000.
-		c106 := New()
+		c106 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c106, "CREATE TABLE t_rb_struct (a int, b int)"); code != "0" {
 			t.Fatalf("CREATE TABLE t_rb_struct: %s", code)
 		}
@@ -3790,8 +3790,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("expected UNIQUE constraint index t_u_r4_a_key, got %v", c106.schemaByName["public"].Indexes)
 		}
 
-		c106From := New()
-		c106To := New()
+		c106From := NewWithVersion(PG17)
+		c106To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE t_sc_mod (a text, b text STORAGE EXTERNAL COMPRESSION lz4)",
 			"CREATE TABLE t_idx_ren (a int)",
@@ -3844,7 +3844,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		//    defaults, indexes, constraints, domains, and views reference it
 		//    detaches/rebuilds dependents before DROP COLLATION and restores them
 		//    after CREATE COLLATION.
-		c107 := New()
+		c107 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE COLLATION c_same_r5 (LOCALE = 'C')",
 			"CREATE DOMAIN d_keep_r5 AS text",
@@ -3862,8 +3862,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("DROP DOMAIN d_keep_r5 after DROP DEFAULT answered %s, want %s", code, CodeDependentObjects)
 		}
 
-		c107From := New()
-		c107To := New()
+		c107From := NewWithVersion(PG17)
+		c107To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE COLLATION coll_repl (LOCALE = 'C')",
 			"CREATE DOMAIN dom_repl AS text COLLATE coll_repl",
@@ -3901,7 +3901,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		//    registered collation; valid CREATE COLLATION FROM copies cleanly.
 		// 3. ALTER TABLE ... SET ACCESS METHOD diffs and round-trips through
 		//    GenerateMigration.
-		c108 := New()
+		c108 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c108, "CREATE COLLATION c_bad_r6 FROM missing_r6"); code != CodeUndefinedObject {
 			t.Fatalf("CREATE COLLATION FROM missing_r6 answered %s, want %s", code, CodeUndefinedObject)
 		}
@@ -3919,8 +3919,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 			}
 		}
 
-		c108From := New()
-		c108To := New()
+		c108From := NewWithVersion(PG17)
+		c108To := NewWithVersion(PG17)
 		tamSetup := []string{
 			"CREATE FUNCTION tam_handler_r6(internal) RETURNS table_am_handler LANGUAGE internal AS 'heap_tableam_handler'",
 			"CREATE ACCESS METHOD custom_tam_r6 TYPE TABLE HANDLER tam_handler_r6",
@@ -3973,7 +3973,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// 3. Domain collation change replaces the domain safely around dependent columns, constraints, and views.
 		// 4. Range type COLLATION is retained in RangeType, diffed, and emitted in GenerateMigration.
 		// 5. Stored generated column rebuilt for a modified collation preserves unchanged indexes, constraints, inbound FKs, triggers, policies, and views.
-		c109Part := New()
+		c109Part := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c109Part, "CREATE TABLE p_inc_r7 (k int, v int) PARTITION BY LIST (k)"); code != "0" {
 			t.Fatalf("c109Part CREATE TABLE failed: %s", code)
 		}
@@ -3984,8 +3984,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("unique index with partition key in key columns answered %s, want 0", code)
 		}
 
-		c109From := New()
-		c109To := New()
+		c109From := NewWithVersion(PG17)
+		c109To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			`CREATE COLLATION "a.b" (LOCALE = 'C')`,
 			`CREATE COLLATION coll_gen_r7 (LOCALE = 'C')`,
@@ -4019,14 +4019,14 @@ func TestSimulationCausesOracle(t *testing.T) {
 				t.Fatalf("c109To setup %s: %s", stmt, code)
 			}
 		}
-		migEmptyDot := GenerateMigration(New(), c109To, Diff(New(), c109To))
+		migEmptyDot := GenerateMigration(NewWithVersion(PG17), c109To, Diff(NewWithVersion(PG17), c109To))
 		if !strings.Contains(migEmptyDot.SQL(), `COLLATE public."a.b"`) {
 			t.Fatalf("expected index DDL to preserve quoted dot in collation name, got:\n%s", migEmptyDot.SQL())
 		}
 		if !strings.Contains(migEmptyDot.SQL(), `CREATE TYPE "public"."rng_r7" AS RANGE (SUBTYPE = text, COLLATION = "public"."a.b")`) {
 			t.Fatalf("expected range DDL to retain COLLATION, got:\n%s", migEmptyDot.SQL())
 		}
-		c109Empty := New()
+		c109Empty := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c109Empty, migEmptyDot.SQL()); code != "0" {
 			t.Fatalf("applying empty->c109To migration failed with %s:\n%s", code, migEmptyDot.SQL())
 		}
@@ -4048,7 +4048,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// 3. CREATE RULE propagates missing-relation (42P01), wrong-relkind (42809/0A000), and duplicate-rule (42710) errors.
 		// 4. CREATE COLLATION rejects RULES when provider != icu (42P17).
 		// 5. ALTER COLUMN ... TYPE resets Column.Compression to 0.
-		c110 := New()
+		c110 := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c110, "CREATE RULE r_missing AS ON INSERT TO missing_r8 DO NOTHING"); code != CodeUndefinedTable {
 			t.Fatalf("CREATE RULE on missing table answered %s, want %s", code, CodeUndefinedTable)
 		}
@@ -4096,8 +4096,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("expected ALTER COLUMN TYPE to reset Compression to 0, got %q", relAfter.Columns[0].Compression)
 		}
 
-		c110From := New()
-		c110To := New()
+		c110From := NewWithVersion(PG17)
+		c110To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA s1_r8",
 			"CREATE SCHEMA s2_r8",
@@ -4120,8 +4120,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 				t.Fatalf("c110To %s: %s", stmt, code)
 			}
 		}
-		migEmpty110 := GenerateMigration(New(), c110To, Diff(New(), c110To))
-		c110Empty := New()
+		migEmpty110 := GenerateMigration(NewWithVersion(PG17), c110To, Diff(NewWithVersion(PG17), c110To))
+		c110Empty := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c110Empty, migEmpty110.SQL()); code != "0" {
 			t.Fatalf("applying empty->c110To failed with %s:\n%s", code, migEmpty110.SQL())
 		}
@@ -4145,7 +4145,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// 2. RESET ALL preserves the active SET ROLE (unlike DISCARD ALL).
 		// 3. Dropped collations referenced only by a retained column's default
 		//    expression defer DROP COLLATION to PhaseLateDrop after DROP DEFAULT.
-		c111 := New()
+		c111 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE COLLATION c1_r9 (LOCALE = 'C')",
 			"CREATE COLLATION c2_r9 (LOCALE = 'POSIX')",
@@ -4178,8 +4178,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("expected RESET ALL to preserve active SET ROLE app_role_r9, got %+v", rel)
 		}
 
-		c111From := New()
-		c111To := New()
+		c111From := NewWithVersion(PG17)
+		c111To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE COLLATION c_dfl_r9 (LOCALE = 'C')",
 			"CREATE TABLE t_dfl_r9 (a text DEFAULT ('x' COLLATE c_dfl_r9))",
@@ -4214,7 +4214,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		//    compared in compareRelation and compareView, and emitted in
 		//    GenerateMigration (including rule renames, mode changes, and view
 		//    rebuilds).
-		c112 := New()
+		c112 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE t_vc1_r10 (v varchar(1))",
 			"CREATE TABLE t_vc501_r10 (v varchar(501))",
@@ -4317,8 +4317,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// 4. Rules diff and migration on tables and views (create, modify, rename, firing mode, drop, view rebuild).
-		c112From := New()
-		c112To := New()
+		c112From := NewWithVersion(PG17)
+		c112To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE t_rule_r10 (id int, val varchar(10))",
 			"CREATE TABLE t_rule_log_r10 (id int, val text)",
@@ -4349,8 +4349,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 				t.Fatalf("c112To %s: %s", stmt, code)
 			}
 		}
-		migEmpty112 := GenerateMigration(New(), c112To, Diff(New(), c112To))
-		c112Empty := New()
+		migEmpty112 := GenerateMigration(NewWithVersion(PG17), c112To, Diff(NewWithVersion(PG17), c112To))
+		c112Empty := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c112Empty, migEmpty112.SQL()); code != "0" {
 			t.Fatalf("applying empty->c112To failed with %s:\n%s", code, migEmpty112.SQL())
 		}
@@ -4376,7 +4376,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		//    migration DDL and diff against populated materialized views.
 		// 4. User collations record OwnerName and participate in DROP ROLE,
 		//    RENAME ROLE, REASSIGN OWNED, DROP OWNED, and ALTER COLLATION OWNER/RENAME.
-		c113To := New()
+		c113To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE src_r11 (a int)",
 			"CREATE TABLE dst_r11 (x int, rn bigint)",
@@ -4391,14 +4391,14 @@ func TestSimulationCausesOracle(t *testing.T) {
 				t.Fatalf("c113To %s: %s", stmt, code)
 			}
 		}
-		migEmpty113 := GenerateMigration(New(), c113To, Diff(New(), c113To))
+		migEmpty113 := GenerateMigration(NewWithVersion(PG17), c113To, Diff(NewWithVersion(PG17), c113To))
 		if !strings.Contains(migEmpty113.SQL(), "OVER (PARTITION BY") || !strings.Contains(migEmpty113.SQL(), "OVER w") {
 			t.Fatalf("expected OVER clauses in rule migration DDL, got:\n%s", migEmpty113.SQL())
 		}
 		if !strings.Contains(migEmpty113.SQL(), `CREATE MATERIALIZED VIEW "public"."mv_nodata_r11" AS`) || !strings.Contains(migEmpty113.SQL(), "WITH NO DATA") {
 			t.Fatalf("expected WITH NO DATA in unpopulated matview DDL, got:\n%s", migEmpty113.SQL())
 		}
-		c113Applied := New()
+		c113Applied := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c113Applied, migEmpty113.SQL()); code != "0" {
 			t.Fatalf("applying empty->c113To failed with %s:\n%s", code, migEmpty113.SQL())
 		}
@@ -4410,7 +4410,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// Collation role lifecycle checks.
-		c113Role := New()
+		c113Role := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE alice_r11",
 			"CREATE ROLE bob_r11",
@@ -4457,7 +4457,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		//    regenerate their retained standalone indexes.
 		// 5. Explicit or recreated heap tables/matviews emit USING "heap" when
 		//    custom table access methods or recreated tables are involved.
-		c114Rule := New()
+		c114Rule := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE t_r12 (a int, b int)",
 			"CREATE TABLE ref_r12 (x int, y int)",
@@ -4514,8 +4514,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// Matview population flip preserves indexes via REFRESH MATERIALIZED VIEW;
 		// matview query change recreates retained indexes.
-		c114MvFrom := New()
-		c114MvTo := New()
+		c114MvFrom := NewWithVersion(PG17)
+		c114MvTo := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE base_mv_r12 (id int, val text)",
 			"CREATE MATERIALIZED VIEW mv_pop_r12 AS SELECT id FROM base_mv_r12 WITH NO DATA",
@@ -4558,8 +4558,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// Explicit USING heap emitted when non-heap table AM is active or table is recreated.
 		RegisterExtensionSQL("test_tam_r12", "CREATE ACCESS METHOD tam_r12 TYPE TABLE HANDLER heap_tableam_handler;")
 		defer delete(extensionScripts, "test_tam_r12")
-		c114AmFrom := New()
-		c114AmTo := New()
+		c114AmFrom := NewWithVersion(PG17)
+		c114AmTo := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION test_tam_r12",
 			"SET default_table_access_method = tam_r12",
@@ -4598,8 +4598,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 		//    and diffed when deparsing rules.
 		// 2. Index COLLATE references update when a user collation is renamed
 		//    or moved to another schema.
-		c115XmlFrom := New()
-		c115XmlTo := New()
+		c115XmlFrom := NewWithVersion(PG17)
+		c115XmlTo := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE t_xml_r13 (id int, payload text)",
 			"CREATE TABLE audit_xml_r13 (doc xml, txt text)",
@@ -4618,11 +4618,11 @@ func TestSimulationCausesOracle(t *testing.T) {
 				t.Fatalf("c115XmlTo %s: %s", stmt, code)
 			}
 		}
-		migEmpty115Xml := GenerateMigration(New(), c115XmlTo, Diff(New(), c115XmlTo))
+		migEmpty115Xml := GenerateMigration(NewWithVersion(PG17), c115XmlTo, Diff(NewWithVersion(PG17), c115XmlTo))
 		if !strings.Contains(migEmpty115Xml.SQL(), "XMLPARSE(DOCUMENT '<b/>'::text STRIP WHITESPACE)") || !strings.Contains(migEmpty115Xml.SQL(), "XMLSERIALIZE(DOCUMENT") {
 			t.Fatalf("expected XML expressions in rule migration DDL, got:\n%s", migEmpty115Xml.SQL())
 		}
-		c115XmlApplied := New()
+		c115XmlApplied := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c115XmlApplied, migEmpty115Xml.SQL()); code != "0" {
 			t.Fatalf("applying empty->c115XmlTo failed with %s:\n%s", code, migEmpty115Xml.SQL())
 		}
@@ -4634,7 +4634,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("expected XML diff in rule migration, got:\n%s", mig115XmlDiff.SQL())
 		}
 
-		c115IdxColl := New()
+		c115IdxColl := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SCHEMA s_coll_r13",
 			"CREATE COLLATION c_idx_r13 (LOCALE = 'C')",
@@ -4647,11 +4647,11 @@ func TestSimulationCausesOracle(t *testing.T) {
 				t.Fatalf("c115IdxColl %s: %s", stmt, code)
 			}
 		}
-		migEmpty115Idx := GenerateMigration(New(), c115IdxColl, Diff(New(), c115IdxColl))
+		migEmpty115Idx := GenerateMigration(NewWithVersion(PG17), c115IdxColl, Diff(NewWithVersion(PG17), c115IdxColl))
 		if !strings.Contains(migEmpty115Idx.SQL(), "COLLATE s_coll_r13.d_idx_r13") {
 			t.Fatalf("expected updated index collation in migration DDL, got:\n%s", migEmpty115Idx.SQL())
 		}
-		c115IdxApplied := New()
+		c115IdxApplied := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c115IdxApplied, migEmpty115Idx.SQL()); code != "0" {
 			t.Fatalf("applying empty->c115IdxColl failed with %s:\n%s", code, migEmpty115Idx.SQL())
 		}
@@ -4669,8 +4669,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// 4. Retained rules referencing a modified collation are dropped in PhasePre
 		//    and recreated in PhaseMain around the collation replacement.
 		// 5. DROP COLLATION refuses direct drops of extension-owned collations (2BP01).
-		c116From := New()
-		c116To := New()
+		c116From := NewWithVersion(PG17)
+		c116To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE COLLATION c_mod_r14 (LOCALE = 'C')",
 			"CREATE TABLE t_r14 (id int CONSTRAINT t_r14_pkey PRIMARY KEY, v text)",
@@ -4692,14 +4692,14 @@ func TestSimulationCausesOracle(t *testing.T) {
 				t.Fatalf("c116To %s: %s", stmt, code)
 			}
 		}
-		migEmpty116 := GenerateMigration(New(), c116To, Diff(New(), c116To))
+		migEmpty116 := GenerateMigration(NewWithVersion(PG17), c116To, Diff(NewWithVersion(PG17), c116To))
 		if !strings.Contains(migEmpty116.SQL(), "generate_series(1, 2) WITH ORDINALITY g(x, ord)") {
 			t.Fatalf("expected RangeFunction in rule migration DDL, got:\n%s", migEmpty116.SQL())
 		}
 		if !strings.Contains(migEmpty116.SQL(), "RENAME COLUMN id TO pk_id") {
 			t.Fatalf("expected constraint-backed index column rename in empty->c116To DDL, got:\n%s", migEmpty116.SQL())
 		}
-		c116Applied := New()
+		c116Applied := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c116Applied, migEmpty116.SQL()); code != "0" {
 			t.Fatalf("applying empty->c116To failed with %s:\n%s", code, migEmpty116.SQL())
 		}
@@ -4728,7 +4728,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// Extension-owned collation cannot be dropped directly.
 		RegisterExtensionSQL("test_coll_ext_r14", "CREATE COLLATION ext_coll_r14 (LOCALE = 'C');")
 		defer delete(extensionScripts, "test_coll_ext_r14")
-		c116Ext := New()
+		c116Ext := NewWithVersion(PG17)
 		if code := simulationCatalogCode(t, c116Ext, "CREATE EXTENSION test_coll_ext_r14"); code != "0" {
 			t.Fatalf("CREATE EXTENSION test_coll_ext_r14: %s", code)
 		}
@@ -4748,7 +4748,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		//    matching target relation column count.
 		// 6. Three-component whole-row star references (otherdb.public.t.*) reject
 		//    cross-database catalog names (0A000).
-		c117 := New()
+		c117 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE t_r15 (id int, parent_id int, val text)",
 			"CREATE TABLE dst_r15 (id int, val text)",
@@ -4788,8 +4788,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// Recursive CTE SEARCH and CYCLE in rule action + collation owner diff.
-		c117From := New()
-		c117To := New()
+		c117From := NewWithVersion(PG17)
+		c117To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE ROLE owner_r15",
 			"CREATE COLLATION c_own_r15 (LOCALE = 'C')",
@@ -4843,7 +4843,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		//    and deparsed in rule queries.
 		// 8. Domains depending on rebuilt range types are dropped in PhasePre before
 		//    the range and recreated in PhaseMain after the range.
-		c118 := New()
+		c118 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE t1_r16 (a int, b text)",
 			"CREATE TABLE t2_r16 (a int, c text)",
@@ -4871,8 +4871,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 			}
 		}
 
-		c118From := New()
-		c118To := New()
+		c118From := NewWithVersion(PG17)
+		c118To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE COLLATION coll_r16 (LOCALE = 'C')",
 			"CREATE TYPE rng_r16 AS RANGE (SUBTYPE = text, COLLATION = coll_r16)",
@@ -4933,7 +4933,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// 5. USING and NATURAL join columns record column dependencies on both inputs.
 		// 6. Functional casts typename(expr) bind to the type OID and track renames/schema moves.
 		// 7. ORDER BY ... USING op binds the operator and records dependencies.
-		c119 := New()
+		c119 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE t1_r17 (id int, s text, CONSTRAINT uq_r17 UNIQUE (s))",
 			"CREATE TABLE t2_r17 (id int, s text)",
@@ -4965,8 +4965,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 			}
 		}
 
-		c119From := New()
-		c119To := New()
+		c119From := NewWithVersion(PG17)
+		c119To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE DOMAIN dom_r17_old AS text",
 			"CREATE TABLE t1_r17 (id int, s text, CONSTRAINT uq_r17_old UNIQUE (s))",
@@ -5014,7 +5014,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		//    the underlying table column is renamed.
 		// 5. JOIN ... USING (...) AS join_using_alias is bound in scope and deparsed.
 		// 6. Cross-database RangeVar catalog names in rules are rejected with 0A000.
-		c120 := New()
+		c120 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SEQUENCE seq_r18",
 			"CREATE TABLE t1_r18 (id int, val text)",
@@ -5043,8 +5043,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 			}
 		}
 
-		c120From := New()
-		c120To := New()
+		c120From := NewWithVersion(PG17)
+		c120To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SEQUENCE seq_r18_old",
 			"CREATE TABLE t1_r18 (id int, a int, val text)",
@@ -5087,7 +5087,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// 6. Require boolean rule qualifications (WHERE, HAVING, JOIN ON, WHEN) (42804).
 		// 7. Validate set-operation (UNION/INTERSECT/EXCEPT) column counts (42601) and type compatibility (42804).
 		// 8. Drop temporary tables, views, and sequences on DISCARD TEMP and DISCARD ALL.
-		c121 := New()
+		c121 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE t_r19 (id int, val text)",
 			"CREATE TABLE dst_r19 (id int, val text)",
@@ -5135,8 +5135,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 			}
 		}
 
-		c121From := New()
-		c121To := New()
+		c121From := NewWithVersion(PG17)
+		c121To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE src_r19 (id int, val text)",
 			"CREATE TABLE dst_r19 (id int, val text)",
@@ -5174,7 +5174,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		//    while allowing CREATE OR REPLACE RULE of the existing rule, and validate RETURNING column types (42804).
 		// 3. Validate recursive CTE SEARCH and CYCLE source/output column names in rule actions (42703 / 42701).
 		// 4. Reject CREATE/RENAME/SET SCHEMA of a collation colliding with a built-in collation name in pg_catalog (42710).
-		c122 := New()
+		c122 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE t_r20 (id int, val text)",
 			"CREATE TABLE dst_r20 (id int, val text)",
@@ -5398,7 +5398,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// A cloned operator family owns its member set.
-		cOpf := New()
+		cOpf := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE OPERATOR FAMILY f_clone_r33 USING btree",
 			"ALTER OPERATOR FAMILY f_clone_r33 USING btree ADD OPERATOR 1 < (int4, int4)",
@@ -5420,7 +5420,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// Round 34: a cloned primary key forces NOT NULL on its key columns
 		// only; a rolled-back ALTER TABLE leaves functions on the live schema;
 		// a materialized view changes access method in place.
-		c134 := New()
+		c134 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE TABLE pk_inc_r34 (a int, b int, PRIMARY KEY (a) INCLUDE (b)) PARTITION BY RANGE (a)",
 			"CREATE TABLE pk_inc_p1_r34 PARTITION OF pk_inc_r34 FOR VALUES FROM (0) TO (10)",
@@ -5453,7 +5453,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			}
 		}
 
-		c134From, c134To := New(), New()
+		c134From, c134To := NewWithVersion(PG17), NewWithVersion(PG17)
 		for i, cat := range []*Catalog{c134From, c134To} {
 			mvAM := ""
 			if i == 1 {
@@ -5486,7 +5486,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// class parameters.
 		roundTrip137 := func(name string, fromStmts, toStmts, wantFrags []string) {
 			t.Helper()
-			cFrom, cTo := New(), New()
+			cFrom, cTo := NewWithVersion(PG17), NewWithVersion(PG17)
 			for _, stmt := range fromStmts {
 				if code := simulationCatalogCode(t, cFrom, stmt); code != "0" {
 					t.Fatalf("%s from %s: %s", name, stmt, code)
@@ -5568,7 +5568,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			[]string{`DISABLE TRIGGER "tg_tm_r41"`})
 		// Round 42: Boolean options read as parse_bool does, and a snapshot
 		// catalog that knows its database refuses other databases.
-		c142 := New()
+		c142 := NewWithVersion(PG17)
 		for _, tc := range []struct{ sql, want string }{
 			{"CREATE TABLE bool_t_r42 (x int) WITH (autovacuum_enabled = 't')", "0"},
 			{"CREATE TABLE bool_tr_r42 (x int) WITH (autovacuum_enabled = 'tr')", "0"},
@@ -5584,7 +5584,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		if v := c142.GetRelation("public", "bool_v_r42"); v == nil || v.SecurityInvoker || !v.SecurityBarrier {
 			t.Fatalf("expected security_invoker off and security_barrier on, got %+v", v)
 		}
-		cSnap142 := New()
+		cSnap142 := NewWithVersion(PG17)
 		cSnap142.SetSearchPath([]string{"public"})
 		if _, err := cSnap142.LoadMetadata(context.Background(), &metadata.DatabaseSchemaMetadata{
 			Name: "appdb_r42",
@@ -5619,7 +5619,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			[]string{"CREATE TABLE ts_r37 (d tsvector)", "CREATE INDEX tsi_r37 ON ts_r37 USING gist (d tsvector_ops (siglen = 32))"},
 			[]string{"CREATE TABLE ts_r37 (d tsvector)", "CREATE INDEX tsi_r37 ON ts_r37 USING gist (d tsvector_ops (siglen = 40))"},
 			[]string{"tsvector_ops (siglen='40')"})
-		cView137 := New()
+		cView137 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE VIEW v_alter_sec_r37 WITH (security_invoker = true) AS SELECT 1 AS x",
 			"ALTER VIEW v_alter_sec_r37 SET (security_barrier = yes)",
@@ -5638,8 +5638,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// 2. Temporary views and sequences preserve CREATE TEMP / DROP without non-temp schema qualifier in GenerateMigration.
 		// 3. Sequence persistence changes emit ALTER SEQUENCE ... SET UNLOGGED / SET LOGGED.
 		// 4. Schema-qualified column references in rules track relation and column renames.
-		c123From := New()
-		c123To := New()
+		c123From := NewWithVersion(PG17)
+		c123To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE SEQUENCE seq_r23_persist",
 			"CREATE TEMP VIEW tv_r24_drop AS SELECT 1 AS id",
@@ -5690,7 +5690,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		if v := c122.GetRelation("public", "v_rep_col_chk_r25"); v == nil || v.CheckOption != 'l' {
 			t.Fatalf("expected failed CREATE OR REPLACE VIEW to preserve CheckOption='l', got %+v", v)
 		}
-		c125 := New()
+		c125 := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE VIEW v_shadow AS SELECT 1 AS a",
 			"CREATE OR REPLACE TEMP VIEW v_shadow AS SELECT 2 AS a",
@@ -5711,8 +5711,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatalf("expected permanent public.v_shadow to survive DISCARD TEMP, got %+v", vPerm)
 		}
 
-		c125From := New()
-		c125To := New()
+		c125From := NewWithVersion(PG17)
+		c125To := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE COLLATION c_ord_r25 (PROVIDER = libc, LOCALE = 'C')",
 			"CREATE COLLATION c_mod_r30 (LOCALE = 'C')",
@@ -5803,7 +5803,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// AlterObjectDependsStmt: Clone() isolates DepAutoExtension state and
 		// ALTER EXTENSION SET SCHEMA leaves auto-extension objects in place.
-		cDep := New()
+		cDep := NewWithVersion(PG17)
 		for _, stmt := range []string{
 			"CREATE EXTENSION hstore",
 			"CREATE SCHEMA s_ext_target",
@@ -5851,7 +5851,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 				t.Fatalf("postgres: %s answered %s, want %s", tc.stmt, engineCode, tc.code)
 			}
 
-			c := New()
+			c := NewWithVersion(PG17)
 			if code := simulationCatalogCode(t, c, fixtures[tc.fixture]); code != "0" {
 				t.Fatalf("catalog refused fixture %s with %s", tc.fixture, code)
 			}

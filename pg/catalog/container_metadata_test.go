@@ -452,13 +452,13 @@ CREATE MATERIALIZED VIEW mv AS SELECT * FROM (VALUES (1), (2)) AS x(a);`,
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			from, err := LoadSQL(setup + tt.before)
+			from, err := loadSQL17(setup + tt.before)
 			if err != nil {
-				t.Fatalf("LoadSQL(before): %v", err)
+				t.Fatalf("loadSQL17(before): %v", err)
 			}
-			to, err := LoadSQL(setup + tt.after)
+			to, err := loadSQL17(setup + tt.after)
 			if err != nil {
-				t.Fatalf("LoadSQL(after): %v", err)
+				t.Fatalf("loadSQL17(after): %v", err)
 			}
 			migration := GenerateMigration(from, to, Diff(from, to)).SQL()
 			migration = strings.ReplaceAll(strings.ReplaceAll(migration, `"public".`, ""), "public.", "")

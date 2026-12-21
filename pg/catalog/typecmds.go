@@ -436,7 +436,7 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 				}
 				// PostgreSQL 18 refuses a second NOT NULL, and NO INHERIT,
 				// which a domain has no children for.
-				if c.Version() >= PG18 {
+				if c.release.domainNotNullOnce {
 					if nullDefined {
 						return errInvalidObjectDefinition("redundant NOT NULL constraint definition")
 					}

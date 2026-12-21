@@ -632,14 +632,14 @@ func TestTemporalMigrationVersions(t *testing.T) {
 		if v == PG17 && (metaErr == nil || !strings.Contains(metaErr.Error(), "PostgreSQL 17 cannot run")) {
 			t.Errorf("PG17: the metadata migration writes 18's syntax (%v):\n%s", metaErr, meta)
 		}
-		if v != PG18 && (sdlErr == nil || !strings.Contains(sdlErr.Error(), "42601")) {
+		if v == PG17 && (sdlErr == nil || !strings.Contains(sdlErr.Error(), "42601")) {
 			t.Errorf("version %d: the SDL migration takes 18's syntax (%v):\n%s", v, sdlErr, sdl)
 		}
 		for _, want := range wants {
 			if v != PG17 && (metaErr != nil || !strings.Contains(meta, want)) {
 				t.Errorf("version %d: the metadata migration has no %q (%v):\n%s", v, want, metaErr, meta)
 			}
-			if v == PG18 && (sdlErr != nil || !strings.Contains(sdl, want)) {
+			if v != PG17 && (sdlErr != nil || !strings.Contains(sdl, want)) {
 				t.Errorf("version %d: the SDL migration has no %q (%v):\n%s", v, want, sdlErr, sdl)
 			}
 		}

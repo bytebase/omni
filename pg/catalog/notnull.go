@@ -480,7 +480,7 @@ func (c *Catalog) findAllDescendants(oid uint32) []uint32 {
 // catalogs holds a not-null constraint whose NO INHERIT marking, validity or
 // name differs, or that the table takes as its own (PostgreSQL 18).
 func notNullConstraintChanged(from, to *Catalog, fromRel, toRel *Relation, a, b *Column) bool {
-	if !a.NotNull || !b.NotNull || from.Version() < PG18 || to.Version() < PG18 {
+	if !a.NotNull || !b.NotNull || !from.release.notNullConstraints || !to.release.notNullConstraints {
 		return false
 	}
 	x, y := from.findNotNullConstraint(fromRel, a.AttNum), to.findNotNullConstraint(toRel, b.AttNum)
@@ -678,7 +678,7 @@ func notNullSetNameFree(from, to *Catalog, rel *Relation, colName, name string, 
 // table declares, which no column clause writes, so the migration adds it
 // once the column exists.
 func notNullAddedAfter(c *Catalog, rel *Relation, col *Column) *Constraint {
-	if c == nil || c.Version() < PG18 || rel == nil || !col.NotNull {
+	if c == nil || !c.release.notNullConstraints || rel == nil || !col.NotNull {
 		return nil
 	}
 	if nn := c.findNotNullConstraint(rel, col.AttNum); nn != nil && !nn.Validated && nn.ConIsLocal {
@@ -691,7 +691,7 @@ func notNullAddedAfter(c *Catalog, rel *Relation, col *Column) *Constraint {
 // table declares it NO INHERIT or NOT VALID, which SET NOT NULL does not
 // make.
 func notNullAddedWithClauses(c *Catalog, rel *Relation, col *Column) *Constraint {
-	if c == nil || c.Version() < PG18 || rel == nil || !col.NotNull {
+	if c == nil || !c.release.notNullConstraints || rel == nil || !col.NotNull {
 		return nil
 	}
 	if nn := c.findNotNullConstraint(rel, col.AttNum); nn != nil && nn.ConIsLocal && (nn.ConNoInherit || !nn.Validated) {
@@ -704,7 +704,7 @@ func notNullAddedWithClauses(c *Catalog, rel *Relation, col *Column) *Constraint
 // constraint only from a parent whose constraint on the column becomes
 // inheritable in the migration: ALTER CONSTRAINT ... INHERIT passes it on.
 func ancestorInheritingNotNull(from, to *Catalog, diff *SchemaDiff, fromRel, toRel *Relation, col *Column) bool {
-	if from == nil || to == nil || diff == nil || fromRel == nil || toRel == nil || to.Version() < PG18 {
+	if from == nil || to == nil || diff == nil || fromRel == nil || toRel == nil || !to.release.notNullConstraints {
 		return false
 	}
 	if nn := to.findNotNullConstraint(toRel, col.AttNum); nn == nil || nn.ConIsLocal {
@@ -1159,7 +1159,7 @@ func parentNotNullNotValid(c *Catalog, rel *Relation, colName string) bool {
 // inheritedNotNullOnly reports whether the column's not-null constraint in
 // PostgreSQL 18 is one the table only inherits.
 func inheritedNotNullOnly(c *Catalog, rel *Relation, col *Column) bool {
-	if c == nil || c.Version() < PG18 || rel == nil {
+	if c == nil || !c.release.notNullConstraints || rel == nil {
 		return false
 	}
 	nn := c.findNotNullConstraint(rel, col.AttNum)
@@ -1173,7 +1173,7 @@ func inheritedNotNullOnly(c *Catalog, rel *Relation, col *Column) bool {
 //
 // pg: src/backend/commands/tablecmds.c — MergeConstraintsIntoExisting
 func (c *Catalog) checkNotNullMerge(parent, child *Relation) error {
-	if c.Version() < PG18 {
+	if !c.release.notNullConstraints {
 		return nil
 	}
 	for _, pcol := range parent.Columns {
@@ -1215,7 +1215,7 @@ func altersNotNullInheritability(pending []pendingATCmd) bool {
 // pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition,
 // transformIndexConstraint
 func notNullNoInheritAfter(c *Catalog, rel *Relation, col *Column) bool {
-	if c == nil || c.Version() < PG18 || rel == nil {
+	if c == nil || !c.release.notNullConstraints || rel == nil {
 		return false
 	}
 	nn := c.findNotNullConstraint(rel, col.AttNum)
@@ -1361,7 +1361,7 @@ func notNullAsAdded(c *Catalog, rel *Relation, col *Column, nn *Constraint) *Con
 //
 // pg: src/backend/commands/tablecmds.c — verifyNotNullPKCompatible
 func keyOverNoInheritNotNullOps(from, to *Catalog, rel RelationDiffEntry, key *Constraint) []MigrationOp {
-	if key.Type != ConstraintPK || rel.From == nil || rel.To == nil || from.Version() < PG18 || to.Version() < PG18 {
+	if key.Type != ConstraintPK || rel.From == nil || rel.To == nil || !from.release.notNullConstraints || !to.release.notNullConstraints {
 		return nil
 	}
 	var ops []MigrationOp

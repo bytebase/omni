@@ -270,7 +270,7 @@ func TestAlterTableDropColumnNonexistent(t *testing.T) {
 }
 
 func TestAlterTableAddConstraint(t *testing.T) {
-	c := New()
+	c := NewWithVersion(PG17)
 	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
 		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
 	}, nil, false), 'r')
@@ -293,7 +293,7 @@ func TestAlterTableAddConstraint(t *testing.T) {
 }
 
 func TestAlterTableDropConstraint(t *testing.T) {
-	c := New()
+	c := NewWithVersion(PG17)
 	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
 		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
 	}, []ConstraintDef{{Type: ConstraintPK, Columns: []string{"id"}}}, false), 'r')
@@ -325,7 +325,7 @@ func TestAlterTableDropConstraint(t *testing.T) {
 // pg: src/backend/commands/tablecmds.c — ATExecDropConstraint
 func TestAlterTableDropConstraintReferencedByForeignKey(t *testing.T) {
 	for _, key := range []string{"PRIMARY KEY", "UNIQUE"} {
-		c := New()
+		c := NewWithVersion(PG17)
 		if _, err := c.Exec("CREATE TABLE p (id int CONSTRAINT p_key "+key+"); CREATE TABLE f (p_id int CONSTRAINT f_fk REFERENCES p (id));", nil); err != nil {
 			t.Fatal(err)
 		}
@@ -817,7 +817,7 @@ func TestRenameTriggerNonexistent(t *testing.T) {
 }
 
 func TestRenameConstraint(t *testing.T) {
-	c := New()
+	c := NewWithVersion(PG17)
 	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
 		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
 	}, []ConstraintDef{{Type: ConstraintPK, Columns: []string{"id"}}}, false), 'r')
@@ -838,7 +838,7 @@ func TestRenameConstraint(t *testing.T) {
 }
 
 func TestRenameConstraintDuplicate(t *testing.T) {
-	c := New()
+	c := NewWithVersion(PG17)
 	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
 		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
 		{Name: "name", Type: TypeName{Name: "text", TypeMod: -1}},

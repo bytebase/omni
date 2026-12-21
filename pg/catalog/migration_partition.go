@@ -511,7 +511,7 @@ func partitionNotNullElements(c *Catalog, rel, parent *Relation) []string {
 		if pi, ok := parent.colByName[col.Name]; ok {
 			parentCol = parent.Columns[pi]
 		}
-		if c.Version() < PG18 {
+		if !c.release.notNullConstraints {
 			if parentCol == nil || !parentCol.NotNull {
 				elems = append(elems, quoteIdentifier(col.Name)+" NOT NULL")
 			}

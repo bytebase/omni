@@ -10,7 +10,7 @@ import (
 // reads it so whatever its release: its server took the text, and only
 // PostgreSQL 18 takes a RETURNING list that names them.
 func (c *Catalog) returningOldNew() bool {
-	return c.Version() >= PG18 || c.snapshot
+	return c.release.returningOldNew || c.snapshot
 }
 
 // dmlReturningClause is the RETURNING clause of an INSERT, UPDATE, DELETE or

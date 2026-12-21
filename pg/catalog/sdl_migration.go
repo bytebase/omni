@@ -14,7 +14,7 @@ type SDLMigrationOptions struct {
 	// (for example, backup schemas).
 	SkipSchemas []string
 	// Version is the PostgreSQL release the migration runs on, whose grammar
-	// and semantics both catalogs simulate. Zero builds PG17 catalogs.
+	// and semantics both catalogs simulate. Zero builds catalogs of defaultVersion.
 	Version Version
 }
 
@@ -25,7 +25,7 @@ type SDLMigrationOptions struct {
 // is returned because it is more diagnostic than LoadSQL's order-dependent
 // failures (such as a forward foreign-key reference).
 func LoadSDLOrSQL(text string) (*Catalog, error) {
-	return loadSDLOrSQL(text, PG17)
+	return loadSDLOrSQL(text, defaultVersion)
 }
 
 // loadSDLOrSQL is LoadSDLOrSQL into a Catalog of the given version.

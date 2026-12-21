@@ -30,9 +30,9 @@ type MetadataMigrationOptions struct {
 	// preflight validation (for example, backup schemas).
 	SkipSchemas []string
 	// Version is the PostgreSQL release the migration runs on, whose
-	// semantics both catalogs simulate. A release before PostgreSQL 18
-	// refuses a migration that writes syntax 18 added. Zero, an unknown
-	// release, builds PG17 catalogs and refuses no syntax.
+	// semantics both catalogs simulate. A release refuses a migration that
+	// writes syntax a later release added. Zero, an unknown release, builds
+	// catalogs of defaultVersion and refuses no syntax.
 	Version Version
 }
 
@@ -126,8 +126,8 @@ func MetadataMigration(ctx context.Context, oldMeta, newMeta *metadatapb.Databas
 			return !opTargetsSkippedSchema(op, skipSchemas)
 		})
 	}
-	if opts.Version != 0 && opts.Version < PG18 {
-		if err := refusePG18Migration(plan, opts.Version); err != nil {
+	if refuse := newRelease(opts.Version).refuseSyntax; opts.Version != 0 && refuse != nil {
+		if err := refuseMigrationSyntax(plan, opts.Version, refuse); err != nil {
 			return "", err
 		}
 	}
@@ -330,12 +330,12 @@ func cloneNotNullConstraints(list []*metadatapb.NotNullConstraintMetadata) []*me
 	return out
 }
 
-// refusePG18Migration refuses a migration for release v, before PostgreSQL
-// 18, whose statements write syntax 18 added, which v refuses: the target
-// snapshot holds an object only PostgreSQL 18 defines, such as a virtual
-// generated column, a NOT ENFORCED constraint, or a SQL or PL/pgSQL routine
-// whose body writes RETURNING WITH.
-func refusePG18Migration(plan *MigrationPlan, v Version) error {
+// refuseMigrationSyntax refuses a migration for release v whose statements
+// write syntax a later release added, which v's grammar refuses (refuse): the
+// target snapshot holds an object only a later release defines, such as a
+// virtual generated column, a NOT ENFORCED constraint, or a SQL or PL/pgSQL
+// routine whose body writes RETURNING WITH.
+func refuseMigrationSyntax(plan *MigrationPlan, v Version, refuse func(nodes.Node) error) error {
 	for _, op := range plan.Ops {
 		list, err := pgparser.ParseRelease(op.SQL, int(v))
 		if err != nil || list == nil {
@@ -343,9 +343,9 @@ func refusePG18Migration(plan *MigrationPlan, v Version) error {
 		}
 		for _, item := range list.Items {
 			stmt := unwrapRawStmt(item)
-			err := refusePG18Syntax(stmt)
+			err := refuse(stmt)
 			if err == nil {
-				err = refusePG18SQLBody(stmt, v)
+				err = refuseSQLBodySyntax(stmt, v, refuse)
 			}
 			if err != nil {
 				return fmt.Errorf("PostgreSQL %d cannot run the migration's statement %q: %w", v, op.SQL, err)
@@ -355,14 +355,14 @@ func refusePG18Migration(plan *MigrationPlan, v Version) error {
 	return nil
 }
 
-// refusePG18SQLBody refuses a LANGUAGE sql or plpgsql routine's string body
-// that writes syntax PostgreSQL 18 added, which release v's validator parses
-// at CREATE FUNCTION: each statement of a SQL body, and each SQL statement
-// and expression of a PL/pgSQL body (plpgsqlSQLTexts).
+// refuseSQLBodySyntax refuses a LANGUAGE sql or plpgsql routine's string body
+// that writes syntax release v lacks (refuse), which v's validator parses at
+// CREATE FUNCTION: each statement of a SQL body, and each SQL statement and
+// expression of a PL/pgSQL body (plpgsqlSQLTexts).
 //
 // pg: src/backend/executor/functions.c — fmgr_sql_validator
 // pg: src/pl/plpgsql/src/pl_handler.c — plpgsql_validator
-func refusePG18SQLBody(stmt nodes.Node, v Version) error {
+func refuseSQLBodySyntax(stmt nodes.Node, v Version, refuse func(nodes.Node) error) error {
 	fn, ok := stmt.(*nodes.CreateFunctionStmt)
 	if !ok || fn.SqlBody != nil || fn.Options == nil {
 		return nil
@@ -401,7 +401,7 @@ func refusePG18SQLBody(stmt nodes.Node, v Version) error {
 			continue
 		}
 		for _, item := range list.Items {
-			if err := refusePG18Syntax(unwrapRawStmt(item)); err != nil {
+			if err := refuse(unwrapRawStmt(item)); err != nil {
 				return err
 			}
 		}

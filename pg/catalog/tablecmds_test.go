@@ -492,7 +492,7 @@ func TestLikeMultipleSources(t *testing.T) {
 }
 
 func TestLikeIncludingAll(t *testing.T) {
-	c := New()
+	c := NewWithVersion(PG17)
 
 	c.DefineRelation(makeCreateTableStmt("", "src", []ColumnDef{
 		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}, NotNull: true, Default: "42"},

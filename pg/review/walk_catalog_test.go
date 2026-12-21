@@ -215,8 +215,8 @@ func TestWalkThroughCatalogRefusals(t *testing.T) {
 
 // TestWalkThroughCatalogRelease replays a change in a catalog of the release
 // the target's version names: a routine whose body writes PostgreSQL 18's
-// RETURNING WITH is refused on a PostgreSQL 17 server, or one whose version
-// is unknown, and taken on an 18 server.
+// RETURNING WITH is refused on a PostgreSQL 17 server, and taken on an 18
+// server or one whose version is unknown.
 func TestWalkThroughCatalogRelease(t *testing.T) {
 	schema := &metadata.DatabaseSchemaMetadata{Name: "db", SearchPath: `"$user", public`, Schemas: []*metadata.SchemaMetadata{{
 		Name:   "public",
@@ -227,7 +227,7 @@ func TestWalkThroughCatalogRelease(t *testing.T) {
 		"CREATE FUNCTION bump() RETURNS SETOF integer LANGUAGE sql BEGIN ATOMIC UPDATE t SET n = n + 1 RETURNING WITH (OLD AS o) o.n; END;",
 		"CREATE FUNCTION bump() RETURNS SETOF integer LANGUAGE sql AS 'UPDATE t SET n = n + 1 RETURNING WITH (OLD AS o) o.n';",
 	} {
-		for version, want := range map[string]string{"18.0.7": "", "17.0.12": refusal, "": refusal} {
+		for version, want := range map[string]string{"18.0.7": "", "17.0.12": refusal, "": ""} {
 			got := walkFindings(t, sql, review.Target{SessionUser: "u", Schema: schema, EngineVersion: version})
 			switch {
 			case want == "" && len(got) != 0:

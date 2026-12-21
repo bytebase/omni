@@ -369,7 +369,7 @@ func catalogHasNonDefaultTableAM(c *Catalog) bool {
 // NO INHERIT. It returns "" for a NOT VALID one, which no column clause
 // declares: notNullAddedAfter adds it once the column exists.
 func formatColumnNotNullClause(c *Catalog, rel *Relation, col *Column) string {
-	if c != nil && c.Version() >= PG18 && rel != nil {
+	if c != nil && c.release.notNullConstraints && rel != nil {
 		if nn := c.findNotNullConstraint(rel, col.AttNum); nn != nil {
 			if !nn.Validated {
 				return ""
@@ -403,7 +403,7 @@ func formatAddedColumnNotNullClause(from, to *Catalog, schemaName, relName strin
 		toRel = to.GetRelation(schemaName, relName)
 	}
 	clause = formatColumnNotNullClause(to, toRel, col)
-	if to == nil || to.Version() < PG18 || from == nil {
+	if to == nil || !to.release.notNullConstraints || from == nil {
 		return clause, "", ""
 	}
 	nn := to.findNotNullConstraint(toRel, col.AttNum)
@@ -429,7 +429,7 @@ func formatAddedColumnNotNullClause(from, to *Catalog, schemaName, relName strin
 // unused on the table. A name LoadMetadata guessed is left to the server.
 func formatCreatedColumnNotNullClause(from, c *Catalog, rel *Relation, col *Column) string {
 	clause := formatColumnNotNullClause(c, rel, col)
-	if from == nil || c == nil || c.Version() < PG18 || rel == nil || rel.Schema == nil || !strings.HasPrefix(clause, "NOT NULL") {
+	if from == nil || c == nil || !c.release.notNullConstraints || rel == nil || rel.Schema == nil || !strings.HasPrefix(clause, "NOT NULL") {
 		return clause
 	}
 	nn := c.findNotNullConstraint(rel, col.AttNum)

@@ -8,7 +8,7 @@ import (
 )
 
 func TestCreateTableWithPK(t *testing.T) {
-	c := New()
+	c := NewWithVersion(PG17)
 
 	err := c.DefineRelation(makeCreateTableStmt("", "users", []ColumnDef{
 		{Name: "id", Type: TypeName{Name: "integer", TypeMod: -1}},
@@ -536,7 +536,7 @@ func TestExcludeConstraintWithAccessMethod(t *testing.T) {
 }
 
 func TestAlterConstraintDeferrable(t *testing.T) {
-	c := New()
+	c := NewWithVersion(PG17)
 
 	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
 		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},
@@ -606,7 +606,7 @@ func TestAlterConstraintRevert(t *testing.T) {
 }
 
 func TestConstraintConIsLocal(t *testing.T) {
-	c := New()
+	c := NewWithVersion(PG17)
 
 	c.DefineRelation(makeCreateTableStmt("", "cfl", []ColumnDef{
 		{Name: "id", Type: TypeName{Name: "int4", TypeMod: -1}},

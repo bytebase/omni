@@ -14,7 +14,7 @@
     "version": "17.0.12"
   },
   "pg12": {
-    "catalog": 17,
+    "catalog": 12,
     "databases": [
       "omni_testsyncinstance UTF8 en_US.utf8 postgres",
       "postgres UTF8 en_US.utf8 postgres"
@@ -28,7 +28,7 @@
     "version": "12.0.22"
   },
   "pg13": {
-    "catalog": 17,
+    "catalog": 13,
     "databases": [
       "omni_testsyncinstance UTF8 en_US.utf8 postgres",
       "postgres UTF8 en_US.utf8 postgres"
@@ -42,7 +42,7 @@
     "version": "13.0.23"
   },
   "pg14": {
-    "catalog": 17,
+    "catalog": 14,
     "databases": [
       "omni_testsyncinstance UTF8 en_US.utf8 postgres",
       "postgres UTF8 en_US.utf8 postgres"
@@ -56,7 +56,7 @@
     "version": "14.0.25"
   },
   "pg15": {
-    "catalog": 17,
+    "catalog": 15,
     "databases": [
       "omni_testsyncinstance UTF8 en_US.utf8 postgres",
       "postgres UTF8 en_US.utf8 postgres"
@@ -70,7 +70,7 @@
     "version": "15.0.20"
   },
   "pg16": {
-    "catalog": 17,
+    "catalog": 16,
     "databases": [
       "omni_testsyncinstance UTF8 en_US.utf8 postgres",
       "postgres UTF8 en_US.utf8 postgres"

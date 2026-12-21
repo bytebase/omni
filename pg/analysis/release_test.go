@@ -120,36 +120,36 @@ func pg18FormSchema(columns []*metadata.ColumnMetadata, checks []*metadata.Check
 }
 
 // TestPGSDLMigrationEngineVersion migrates SDL to each PostgreSQL 18 form for
-// the version Bytebase records: an 18 server takes it, and a 17 server, or
-// one whose version is unknown, refuses the target as PostgreSQL 17's grammar
+// the version Bytebase records: an 18 server, or one whose version is unknown,
+// takes it, and a 17 server refuses the target as PostgreSQL 17's grammar
 // does.
 func TestPGSDLMigrationEngineVersion(t *testing.T) {
 	const source = "CREATE TABLE public.t (a integer);"
 	for _, form := range pg18Forms {
-		request := analysis.SDLMigrationRequest{Source: source, Target: form.sdl, EngineVersion: pg18Version}
-		migration, err := Engine.SDLMigration(context.Background(), request)
-		if err != nil || !strings.Contains(migration, form.want) {
-			t.Errorf("%s at %s: %q, %v; want %q", form.name, pg18Version, migration, err, form.want)
-		}
-		if _, err := Engine.SDLChanges(context.Background(), request); err != nil {
-			t.Errorf("%s at %s: SDLChanges: %v", form.name, pg18Version, err)
-		}
-		for _, version := range []string{pg17Version, ""} {
-			request.EngineVersion = version
+		for _, version := range []string{pg18Version, ""} {
+			request := analysis.SDLMigrationRequest{Source: source, Target: form.sdl, EngineVersion: version}
 			migration, err := Engine.SDLMigration(context.Background(), request)
-			if err == nil || !strings.Contains(err.Error(), "failed to load target schema") || !strings.Contains(err.Error(), "42601") {
-				t.Errorf("%s at %q: %q, %v; want the target refused with 42601", form.name, version, migration, err)
+			if err != nil || !strings.Contains(migration, form.want) {
+				t.Errorf("%s at %q: %q, %v; want %q", form.name, version, migration, err, form.want)
 			}
-			if _, err := Engine.SDLChanges(context.Background(), request); err == nil {
-				t.Errorf("%s at %q: SDLChanges takes the target", form.name, version)
+			if _, err := Engine.SDLChanges(context.Background(), request); err != nil {
+				t.Errorf("%s at %q: SDLChanges: %v", form.name, version, err)
 			}
+		}
+		request := analysis.SDLMigrationRequest{Source: source, Target: form.sdl, EngineVersion: pg17Version}
+		migration, err := Engine.SDLMigration(context.Background(), request)
+		if err == nil || !strings.Contains(err.Error(), "failed to load target schema") || !strings.Contains(err.Error(), "42601") {
+			t.Errorf("%s at %s: %q, %v; want the target refused with 42601", form.name, pg17Version, migration, err)
+		}
+		if _, err := Engine.SDLChanges(context.Background(), request); err == nil {
+			t.Errorf("%s at %s: SDLChanges takes the target", form.name, pg17Version)
 		}
 	}
 }
 
 // TestPGSDLMigrationNamesNotNullAtPG18 holds that the version decides the
-// catalogs' semantics, not only their grammar: PostgreSQL 18 keeps a NOT NULL
-// constraint's name, which 17 discards.
+// catalogs' semantics, not only their grammar: PostgreSQL 18, which an unknown
+// version stands for, keeps a NOT NULL constraint's name, which 17 discards.
 func TestPGSDLMigrationNamesNotNullAtPG18(t *testing.T) {
 	request := analysis.SDLMigrationRequest{
 		Source: "CREATE TABLE public.t (a integer);",
@@ -158,7 +158,7 @@ func TestPGSDLMigrationNamesNotNullAtPG18(t *testing.T) {
 	for version, want := range map[string]string{
 		pg18Version: "ALTER TABLE public.t ALTER COLUMN a SET NOT NULL;\nALTER TABLE public.t RENAME CONSTRAINT t_a_not_null TO a_nn",
 		pg17Version: "ALTER TABLE public.t ALTER COLUMN a SET NOT NULL",
-		"":          "ALTER TABLE public.t ALTER COLUMN a SET NOT NULL",
+		"":          "ALTER TABLE public.t ALTER COLUMN a SET NOT NULL;\nALTER TABLE public.t RENAME CONSTRAINT t_a_not_null TO a_nn",
 	} {
 		request.EngineVersion = version
 		if got, err := Engine.SDLMigration(context.Background(), request); err != nil || got != want {
@@ -199,29 +199,29 @@ func TestPGMetadataMigrationEngineVersion(t *testing.T) {
 }
 
 // TestPGWalkThroughEngineVersion runs a change written in PostgreSQL 18's
-// syntax on the database's schema: an 18 server's catalog takes it and adds
-// the column to the metadata, and a 17 server's, or an unknown one's,
+// syntax on the database's schema: an 18 server's catalog, or an unknown
+// one's, takes it and adds the column to the metadata, and a 17 server's
 // refuses it as a syntax error.
 func TestPGWalkThroughEngineVersion(t *testing.T) {
 	const script = "ALTER TABLE t1 ADD COLUMN b integer GENERATED ALWAYS AS (a + 1) VIRTUAL;"
-	result := walkThroughPG(t, analysis.WalkThroughRequest{Script: script, EngineVersion: pg18Version})
-	if result.Finding != nil || result.Database == nil {
-		t.Fatalf("at %s: %+v", pg18Version, result)
-	}
-	var generation *metadata.GenerationMetadata
-	for _, column := range result.Database.Metadata.GetSchemas()[0].GetTables()[0].GetColumns() {
-		if column.GetName() == "b" {
-			generation = column.GetGeneration()
-		}
-	}
-	if generation.GetType() != metadata.GenerationMetadata_TYPE_VIRTUAL {
-		t.Errorf("at %s: b's generation is %v, want virtual", pg18Version, generation)
-	}
-	for _, version := range []string{pg17Version, ""} {
+	for _, version := range []string{pg18Version, ""} {
 		result := walkThroughPG(t, analysis.WalkThroughRequest{Script: script, EngineVersion: version})
-		if result.Finding == nil || result.Finding.Code != code.StatementSyntaxError {
-			t.Errorf("at %q: %+v, want a syntax error", version, result.Finding)
+		if result.Finding != nil || result.Database == nil {
+			t.Fatalf("at %q: %+v", version, result)
 		}
+		var generation *metadata.GenerationMetadata
+		for _, column := range result.Database.Metadata.GetSchemas()[0].GetTables()[0].GetColumns() {
+			if column.GetName() == "b" {
+				generation = column.GetGeneration()
+			}
+		}
+		if generation.GetType() != metadata.GenerationMetadata_TYPE_VIRTUAL {
+			t.Errorf("at %q: b's generation is %v, want virtual", version, generation)
+		}
+	}
+	result := walkThroughPG(t, analysis.WalkThroughRequest{Script: script, EngineVersion: pg17Version})
+	if result.Finding == nil || result.Finding.Code != code.StatementSyntaxError {
+		t.Errorf("at %s: %+v, want a syntax error", pg17Version, result.Finding)
 	}
 }
 

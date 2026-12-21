@@ -12,8 +12,8 @@ import (
 var _ analysis.SDLMigrator = Engine
 
 // SDLMigration returns the migration catalog.BuildSDLMigrationPlan plans, in
-// catalogs of the release request.EngineVersion names (catalog.ParseVersion):
-// PostgreSQL 18's for an 18 server, 17's for an earlier or unknown one.
+// catalogs of the release request.EngineVersion names (catalog.ParseVersion),
+// PostgreSQL 18's when it is unknown.
 func (engine) SDLMigration(_ context.Context, request analysis.SDLMigrationRequest) (string, error) {
 	plan, err := sdlMigrationPlan(request)
 	if err != nil || plan == nil {

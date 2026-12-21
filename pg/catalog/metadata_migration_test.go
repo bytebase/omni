@@ -5991,7 +5991,7 @@ func TestRound25Fixes(t *testing.T) {
 	// 1. Foreign table partitions (add partition, detach, bound change) + grant revokes suppressed on dropped/altered foreign tables
 	// + FDW/Server ownership changes + range type support functions.
 	setupR25 := func(ddl string) *Catalog {
-		c := New()
+		c := NewWithVersion(PG17)
 		_, err := c.Exec(`
 			CREATE ROLE alice;
 			CREATE FOREIGN DATA WRAPPER w_own;
@@ -6028,14 +6028,14 @@ func TestRound25Fixes(t *testing.T) {
 		CREATE TYPE public.f8range AS RANGE (SUBTYPE = float8, SUBTYPE_DIFF = public.f_diff);
 	`)
 	// Range modification case via standalone subtype_diff change.
-	rDiffFrom := New()
+	rDiffFrom := NewWithVersion(PG17)
 	_, err := rDiffFrom.Exec(`
 		CREATE FUNCTION public.d1(float8, float8) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT $1 - $2';
 		CREATE FUNCTION public.d2(float8, float8) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT $1 - $2';
 		CREATE TYPE public.myfloatrange AS RANGE (SUBTYPE = float8, SUBTYPE_DIFF = public.d1);
 	`, nil)
 	require.NoError(t, err)
-	rDiffTo := New()
+	rDiffTo := NewWithVersion(PG17)
 	_, err = rDiffTo.Exec(`
 		CREATE FUNCTION public.d1(float8, float8) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT $1 - $2';
 		CREATE FUNCTION public.d2(float8, float8) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT $1 - $2';
@@ -6106,7 +6106,7 @@ func TestRound25Fixes(t *testing.T) {
 			}},
 		}},
 	}
-	catLoaded := New()
+	catLoaded := NewWithVersion(PG17)
 	_, err = catLoaded.LoadMetadata(context.Background(), extFrom, LoadMetadataOptions{Full: true})
 	require.NoError(t, err)
 	catLoadedExtRel := catLoaded.GetRelation("public", "ext_t")
@@ -6123,7 +6123,7 @@ func TestRound25Fixes(t *testing.T) {
 	require.Empty(t, findSchema(appliedExt, "public").ExternalTables[0].CheckConstraints)
 	require.Empty(t, findSchema(appliedExt, "public").ExternalTables[0].Triggers)
 
-	extLoaded, extReport, err := loadMetadataForMigration(context.Background(), extFrom, nil, 0)
+	extLoaded, extReport, err := loadMetadataForMigration(context.Background(), extFrom, nil, PG17)
 	require.NoError(t, err)
 	require.Empty(t, extReport.Missing)
 	extRel := extLoaded.GetRelation("public", "ext_t")

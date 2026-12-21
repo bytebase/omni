@@ -196,16 +196,17 @@ func (c *Catalog) parseSQL(sql string) (*nodes.List, error) {
 	return parser.ParseRelease(sql, int(c.Version()))
 }
 
-// refuseReleaseSyntax refuses, in a catalog simulating a release before
-// PostgreSQL 18, the statements of a body it parses as that release's raw
-// parser would: a quoted SQL function body, or a statement of a PL/pgSQL
-// body. ProcessUtility asks refusePG18Syntax of the statements it runs.
+// refuseReleaseSyntax refuses, in a catalog simulating a release that lacks
+// syntax the parser reads, the statements of a body it parses as that
+// release's raw parser would: a quoted SQL function body, or a statement of a
+// PL/pgSQL body. ProcessUtility asks the release's refuseSyntax of the
+// statements it runs.
 func (c *Catalog) refuseReleaseSyntax(list *nodes.List) error {
-	if c.Version() >= PG18 || c.installingSnapshot || list == nil {
+	if c.release.refuseSyntax == nil || c.installingSnapshot || list == nil {
 		return nil
 	}
 	for _, item := range list.Items {
-		if err := refusePG18Syntax(unwrapRawStmt(item)); err != nil {
+		if err := c.release.refuseSyntax(unwrapRawStmt(item)); err != nil {
 			return err
 		}
 	}
