@@ -39,18 +39,31 @@ func (c *Catalog) checkDatabaseQualifiers(stmt nodes.Node) error {
 	return err
 }
 
-// stopsBeforeNestedNames returns the relation a CREATE TABLE, CREATE FOREIGN
-// TABLE or CREATE SEQUENCE creates when PostgreSQL ends the statement having
-// decoded that name alone: CREATE TABLE when the schema to create in is
-// missing (3F000), and either with IF NOT EXISTS when the schema is missing
-// or a relation holds the name (a notice).
+// stopsBeforeNestedNames returns the relation a statement names when
+// PostgreSQL ends the statement having decoded that name alone: CREATE TABLE
+// or CREATE FOREIGN TABLE when the schema to create in is missing (3F000),
+// those and CREATE SEQUENCE with IF NOT EXISTS when the schema is missing or
+// a relation holds the name, and ALTER TABLE and ALTER SEQUENCE IF EXISTS
+// when no relation does (a notice).
 //
 // pg: src/backend/parser/parse_utilcmd.c — transformCreateStmt
 // pg: src/backend/commands/sequence.c — DefineSequence
+// pg: src/backend/tcop/utility.c — ProcessUtilitySlow (T_AlterTableStmt)
+// pg: src/backend/commands/sequence.c — AlterSequence
 func (c *Catalog) stopsBeforeNestedNames(stmt nodes.Node) *nodes.RangeVar {
 	var rv *nodes.RangeVar
 	var ifNotExists, isTable bool
 	switch s := stmt.(type) {
+	case *nodes.AlterTableStmt:
+		if s.Missing_ok && s.Relation != nil && !c.relationFound(s.Relation) {
+			return s.Relation
+		}
+		return nil
+	case *nodes.AlterSeqStmt:
+		if s.MissingOk && s.Sequence != nil && !c.relationFound(s.Sequence) {
+			return s.Sequence
+		}
+		return nil
 	case *nodes.CreateStmt:
 		rv, ifNotExists, isTable = s.Relation, s.IfNotExists, true
 	case *nodes.CreateForeignTableStmt:
@@ -69,6 +82,21 @@ func (c *Catalog) stopsBeforeNestedNames(stmt nodes.Node) *nodes.RangeVar {
 		return rv
 	}
 	return nil
+}
+
+// relationFound reports whether a relation of any kind holds the name rv
+// gives, as RangeVarGetRelidExtended finds it.
+func (c *Catalog) relationFound(rv *nodes.RangeVar) bool {
+	schema := c.relationSchema(rv.Schemaname, rv.Relname)
+	if c.systemRelations().byName[[2]string{schema, rv.Relname}] != nil {
+		return true
+	}
+	s := c.schemaByName[schema]
+	if s == nil {
+		return false
+	}
+	_, ok := relationNamespaceKind(s, rv.Relname)
+	return ok
 }
 
 // nameOptions are the options of CREATE AGGREGATE, OPERATOR, TYPE,
