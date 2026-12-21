@@ -99,6 +99,15 @@ func TestAlterExtension(t *testing.T) {
 		{name: "set_schema_builtin_function", setup: ext + "ALTER EXTENSION fuzzystrmatch ADD FUNCTION now(); CREATE SCHEMA s", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s", want: [3]string{"0A000", "0A000", "0A000"}},
 		{name: "set_schema_schema_member", setup: ext + "CREATE SCHEMA other; ALTER EXTENSION fuzzystrmatch ADD SCHEMA other; CREATE SCHEMA s", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s"},
 		{name: "set_schema_into_member_schema", setup: ext + "CREATE SCHEMA s; ALTER EXTENSION fuzzystrmatch ADD SCHEMA s", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s", want: [3]string{"55000", "55000", "55000"}},
+		// An array or row type ADD made a member alone is refused by the move
+		// before 17, and passed over from 17. A row type moves with its table
+		// when both are members.
+		{name: "set_schema_added_array", setup: ext + "CREATE TYPE e AS ENUM ('x'); CREATE SCHEMA s; ALTER EXTENSION fuzzystrmatch ADD TYPE e[]", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s", want: [3]string{"42809", "42809", ""}},
+		{name: "set_schema_added_type_and_array", setup: ext + "CREATE TYPE e AS ENUM ('x'); CREATE SCHEMA s; ALTER EXTENSION fuzzystrmatch ADD TYPE e; ALTER EXTENSION fuzzystrmatch ADD TYPE e[]", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s", want: [3]string{"42809", "42809", "-"}},
+		{name: "set_schema_added_rowtype", setup: ext + "CREATE TABLE t (a int); CREATE SCHEMA s; ALTER EXTENSION fuzzystrmatch ADD TYPE t", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s", want: [3]string{"42809", "42809", ""}},
+		{name: "set_schema_added_table_and_rowtype", setup: ext + "CREATE TABLE t (a int); CREATE SCHEMA s; ALTER EXTENSION fuzzystrmatch ADD TABLE t; ALTER EXTENSION fuzzystrmatch ADD TYPE t", sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA s", want: [3]string{"", "", "-"}},
+		{name: "set_schema_pg_catalog", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA pg_catalog"},
+		{name: "set_schema_pg_catalog_builtin_collation", setup: ext + `CREATE COLLATION public."C" (provider = icu, locale = 'und'); ALTER EXTENSION fuzzystrmatch ADD COLLATION public."C"`, sql: "ALTER EXTENSION fuzzystrmatch SET SCHEMA pg_catalog", want: [3]string{"42710", "42710", "42710"}},
 		{name: "drop_schema_pinned_member", setup: "CREATE SCHEMA s; CREATE EXTENSION fuzzystrmatch SCHEMA s; ALTER EXTENSION fuzzystrmatch ADD TYPE int4", sql: "DROP SCHEMA s CASCADE", want: [3]string{"2BP01", "2BP01", "2BP01"}},
 		{name: "member_schema_cycle", setup: "CREATE SCHEMA s1; CREATE SCHEMA s2; CREATE EXTENSION fuzzystrmatch SCHEMA s1; CREATE EXTENSION hstore SCHEMA s2; ALTER EXTENSION hstore ADD SCHEMA s1; ALTER EXTENSION fuzzystrmatch ADD SCHEMA s2; DROP EXTENSION fuzzystrmatch CASCADE", sql: "CREATE SCHEMA s1; CREATE SCHEMA s2; CREATE EXTENSION hstore"},
 		{name: "member_schema_cycle_restrict", setup: "CREATE SCHEMA s1; CREATE SCHEMA s2; CREATE EXTENSION fuzzystrmatch SCHEMA s1; CREATE EXTENSION hstore SCHEMA s2; ALTER EXTENSION hstore ADD SCHEMA s1; ALTER EXTENSION fuzzystrmatch ADD SCHEMA s2", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "2BP01"}},
@@ -489,6 +498,23 @@ func TestDropExtensionKeepsReleasedMemberMetadata(t *testing.T) {
 	tbl := findTable(findSchema(out, "public"), "t")
 	require.NotNil(t, tbl, "the released table stays")
 	require.False(t, tbl.SkipDump, "the released table is dumped")
+}
+
+// TestAlterExtensionSetSchemaPassesOverAddedArray checks that from 17 SET
+// SCHEMA leaves an array ADD made a member alone, with its type, where they
+// are, as PostgreSQL 18.7 did.
+func TestAlterExtensionSetSchemaPassesOverAddedArray(t *testing.T) {
+	c := NewWithVersion(PG18)
+	execSQL(t, c, `CREATE EXTENSION fuzzystrmatch;
+		CREATE TYPE e AS ENUM ('x');
+		CREATE SCHEMA s;
+		ALTER EXTENSION fuzzystrmatch ADD TYPE e[];
+		ALTER EXTENSION fuzzystrmatch SET SCHEMA s;`)
+	public := c.schemaByName["public"].OID
+	for _, name := range []string{"e", "_e"} {
+		require.NotNil(t, c.typeByName[typeKey{ns: public, name: name}], "%s stays in public", name)
+	}
+	require.Equal(t, c.schemaByName["s"].OID, c.extByName["fuzzystrmatch"].SchemaOID)
 }
 
 func TestAlterExtensionAddMemberChangesMetadata(t *testing.T) {

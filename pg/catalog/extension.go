@@ -1145,6 +1145,19 @@ func (c *Catalog) extensionsReachedByDrop(names map[string]bool) []string {
 	return out
 }
 
+// memberDependentType reports whether bt is the implicit array of a user's
+// type or a table's row type, and the relation it belongs to if any.
+func (c *Catalog) memberDependentType(bt *BuiltinType) (array, rowType bool, rel *Relation) {
+	owner, rel := c.dependentTypeOwner(bt)
+	if bt.Elem != 0 && bt.Category == 'A' {
+		return owner != nil || rel != nil, false, rel
+	}
+	if bt.Type == 'c' && rel != nil && rel.RelKind != 'c' {
+		return false, true, rel
+	}
+	return false, false, nil
+}
+
 // dependentTypeOwner returns the object a dependent type goes with: the
 // user type an implicit array or a multirange belongs to, or the relation of
 // a row type or composite type, or of the type an array is of.
@@ -1312,6 +1325,27 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 				Message: fmt.Sprintf("extension %q does not support SET SCHEMA", ext.Name)}
 		}
 	}
+	// An implicit array or a table's row type that ADD made a member is not
+	// moved on its own. Before 17 the move refuses it, a row type only where
+	// its table is not a member as well; from 17 it is passed over, and moves
+	// only with what it belongs to.
+	//
+	// pg: src/backend/commands/typecmds.c — AlterTypeNamespace_oid, AlterTypeNamespaceInternal
+	if !c.release.dependentTypesExtensionMembers {
+		for _, oid := range slices.Sorted(maps.Keys(c.extensionMembers)) {
+			bt := c.typeByOID[oid]
+			if bt == nil || c.extensionMembers[oid] != ext.Name || !c.extensionMembershipMoved[oid] {
+				continue
+			}
+			array, rowType, rel := c.memberDependentType(bt)
+			switch {
+			case array:
+				return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot alter array type %s", c.FormatType(oid, -1))}
+			case rowType && c.extensionMembers[rel.OID] != ext.Name:
+				return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%s is a table's row type", c.FormatType(oid, -1))}
+			}
+		}
+	}
 
 	// Only this extension's members move, each with what moves with it
 	// whether or not it is a member itself: a relation's row type, array
@@ -1325,6 +1359,11 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 	for oid, extName := range c.extensionMembers {
 		if extName != ext.Name {
 			continue
+		}
+		if bt := c.typeByOID[oid]; bt != nil {
+			if array, rowType, _ := c.memberDependentType(bt); array || rowType {
+				continue
+			}
 		}
 		moving[oid] = true
 		rel := c.relationByOID[oid]
@@ -1433,7 +1472,7 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 		}
 		if oldSchema != nil {
 			if uc := oldSchema.Collations[collationNameByOID(oldSchema, oid)]; uc != nil && uc.OID == oid {
-				if newSchema.Collations[uc.Name] != nil {
+				if newSchema.Collations[uc.Name] != nil || newSchema.OID == PGCatalogNamespace && isBuiltinCollationName(uc.Name) {
 					return errDuplicateObject("collation", uc.Name)
 				}
 			}
