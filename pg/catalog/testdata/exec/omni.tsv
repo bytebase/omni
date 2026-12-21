@@ -1620,7 +1620,7 @@ at.add_column.identity_partitioned	12-16	42P16	ok
 at.add_column.identity_partitioned	17-18	ok	ok
 at.add_column.identity_redundant	12-18	42601	42601
 at.add_column.identity_restart_twice	12-18	42601	42601
-at.add_column.identity_sequence_catalog_schema	12-18	42501	42P01
+at.add_column.identity_sequence_catalog_schema	12-18	42501	42501
 at.add_column.identity_sequence_cross_database	12-18	ok	ok
 at.add_column.identity_sequence_dots	12-18	42601	3F000
 at.add_column.identity_sequence_name_twice	12-18	42601	42601
@@ -2333,7 +2333,7 @@ at.add_identity.partition	17-18	42P16	42P16
 at.add_identity.partitioned	12-18	ok	ok
 at.add_identity.sequence	12-18	42809	42809
 at.add_identity.sequence.not_sequence	12-18	42809	42809
-at.add_identity.sequence_catalog_schema	12-18	42501	42P01
+at.add_identity.sequence_catalog_schema	12-18	42501	42501
 at.add_identity.sequence_cross_database	12-18	ok	ok
 at.add_identity.sequence_dots	12-18	42601	3F000
 at.add_identity.sequence_name_twice	12-18	42601	42601
@@ -7984,7 +7984,7 @@ cmv.create_matview.recursive_view	12-18	42P17	ok
 cmv.create_matview.regrole_constant	12-18	0A000	0A000
 cmv.create_matview.restricted_view	12-18	55000	ok
 cmv.create_matview.rows	12-18	ok	ok
-cmv.create_matview.system_schema	12-18	42501	ok
+cmv.create_matview.system_schema	12-18	42501	42501
 cmv.create_matview.tablespace	12-18	ok	ok
 cmv.create_matview.tablespace_global	12-18	22023	22023
 cmv.create_matview.temp_schema	12-16	42501	42501
@@ -8866,7 +8866,7 @@ ct.create.identity_owned_by_table	12-18	ok	ok
 ct.create.identity_redundant	12-18	42601	42601
 ct.create.identity_restart	12-18	ok	ok
 ct.create.identity_restart_bare	12-18	ok	ok
-ct.create.identity_sequence_catalog_schema	12-18	42501	42P01
+ct.create.identity_sequence_catalog_schema	12-18	42501	42501
 ct.create.identity_sequence_cross_database	12-18	ok	ok
 ct.create.identity_sequence_dots	12-18	42601	3F000
 ct.create.identity_sequence_missing_schema	12-18	3F000	3F000
@@ -9121,7 +9121,7 @@ ct.create.temp_identity_permanent_schema	15-18	42P16	42P16
 ct.create.temp_schema	12-18	ok	ok
 ct.create.temporary	12-18	ok	ok
 ct.create.temporary_permanent_schema	12-18	42P16	42P16
-ct.create.toast_schema	12-18	42501	ok
+ct.create.toast_schema	12-18	42501	42501
 ct.create.too_many_columns	12-18	54011	54011
 ct.create.type_name	12-18	42710	42710
 ct.create.type_too_many_dots	12-18	42601	42601
@@ -9201,7 +9201,7 @@ ct.create/collision:t_ct_new=type+if_not_exists	12-18	42710	42710
 ct.create/long:t_ct_new	12-18	ok	ok
 ct.create/long:t_ct_new=truncated_equal	12-18	42P07	42P07
 ct.create/missing:rel	12-18	3F000	3F000
-ct.create/system:rel=pg_catalog	12-18	42501	ok
+ct.create/system:rel=pg_catalog	12-18	42501	42501
 ct.create/system:rel=public	12-18	ok	ok
 ct.create/type:array	12-18	ok	ok
 ct.create/type:domain	12-18	ok	ok
@@ -9211,7 +9211,7 @@ ct.create/type:multirange	14-18	ok	ok
 ct.create/type:pseudo	12-18	42P16	42P16
 ct.create/type:shell	12-18	42704	ok
 ct.create_foreign_table	12-18	ok	ok
-ct.create_foreign_table.catalog_schema	12-18	42501	ok
+ct.create_foreign_table.catalog_schema	12-18	42501	42501
 ct.create_foreign_table.check_enforced	18	ok	ok
 ct.create_foreign_table.check_not_enforced	18	ok	ok
 ct.create_foreign_table.column_options_equals	13-18	22023	ok
@@ -9330,7 +9330,7 @@ ctas.create_table_as.rows	12-18	ok	ok
 ctas.create_table_as.search_subquery	14-18	0A000	ok
 ctas.create_table_as.system_column_list	12-18	42701	42701
 ctas.create_table_as.system_column_name	12-18	42701	42701
-ctas.create_table_as.system_schema	12-18	42501	ok
+ctas.create_table_as.system_schema	12-18	42501	42501
 ctas.create_table_as.tablespace	12-18	ok	ok
 ctas.create_table_as.tablespace_global	12-18	22023	22023
 ctas.create_table_as.tablespace_missing	12-18	42704	42704
@@ -9815,7 +9815,7 @@ ctype.create.long_name_truncated_equal	12-18	42710	42710
 ctype.create.missing_schema	12-18	3F000	3F000
 ctype.create.missing_type	12-18	42704	42704
 ctype.create.no_schema	12-18	3F000	3F000
-ctype.create.pg_catalog	12-18	42501	ok
+ctype.create.pg_catalog	12-18	42501	42501
 ctype.create.pg_global	12-18	22023	ok
 ctype.create.pg_temp	12-18	ok	ok
 ctype.create.pseudo_type	12-18	42P16	42P16
@@ -9973,7 +9973,7 @@ cv.create.over_function	12-18	ok	ok
 cv.create.over_record_function	12-18	42601	0A000
 cv.create.over_record_function_columns	12-18	ok	ok
 cv.create.over_view	12-18	ok	ok
-cv.create.pg_catalog	12-18	42501	ok
+cv.create.pg_catalog	12-18	42501	42501
 cv.create.pg_global	12-18	22023	ok
 cv.create.pg_temp	12-18	ok	ok
 cv.create.pseudo_type	12-18	42P16	42P16
@@ -12779,7 +12779,7 @@ seq.create_sequence.owned_by_other_schema	12-18	55000	55000
 seq.create_sequence.owned_by_relation_missing	12-18	42P01	42P01
 seq.create_sequence.owned_by_too_many_names	12-18	42601	42601
 seq.create_sequence.owned_by_view	12-18	ok	ok
-seq.create_sequence.pg_catalog	12-18	42501	ok
+seq.create_sequence.pg_catalog	12-18	42501	42501
 seq.create_sequence.redundant_as	12-18	42601	42601
 seq.create_sequence.redundant_cache	12-18	42601	42601
 seq.create_sequence.redundant_cycle	12-18	42601	42601

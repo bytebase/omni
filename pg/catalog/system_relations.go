@@ -127,6 +127,28 @@ func (c *Catalog) protectedSystemCatalog(schema, name string) bool {
 	return schema == "pg_catalog" && rel != nil && rel.RelKind == 'r'
 }
 
+// checkRelationCreatable refuses a new table, view, materialized view,
+// sequence, foreign table or composite type named name in schema when
+// schema is pg_catalog or pg_toast and allow_system_table_mods is off: a
+// relation may be moved into pg_catalog, but not created there. heap_create
+// exempts an index, whose table may be a user's moved there, though not a
+// partitioned one, which this check is not made for. A name a system
+// relation holds is not checked: PostgreSQL finds it taken (42P07) or
+// replaces the view before it would create one, and the catalog keeps no
+// such relation to find. A relation a snapshot installs exists already.
+//
+// pg: src/backend/catalog/heap.c:318 (REL_18_7) — heap_create
+// pg: src/backend/catalog/heap.c:326 (REL_12_22) — heap_create
+func (c *Catalog) checkRelationCreatable(schema *Schema, name string) error {
+	if c.installingSnapshot || c.allowSystemTableMods() || schema == nil {
+		return nil
+	}
+	if schema.Name != "pg_catalog" && schema.Name != "pg_toast" || c.isSystemRelationName(schema.Name, name) {
+		return nil
+	}
+	return &Error{Code: CodeInsufficientPrivilege, Message: fmt.Sprintf("permission denied to create \"%s.%s\"", schema.Name, name)}
+}
+
 // allowSystemTableMods reports the session's allow_system_table_mods, which
 // a superuser may turn on from PostgreSQL 13.
 func (c *Catalog) allowSystemTableMods() bool {

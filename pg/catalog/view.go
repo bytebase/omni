@@ -270,6 +270,10 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 	if err != nil {
 		return err
 	}
+	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (heap_create)
+	if err := c.checkRelationCreatable(schema, viewName); err != nil {
+		return err
+	}
 	if err := c.checkShellOwner(shell); err != nil {
 		return err
 	}
