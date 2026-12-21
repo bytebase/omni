@@ -89,6 +89,25 @@ func TestMergeSomeCases(t *testing.T) {
 		t.Errorf("setups: got %d, want %d", len(a.Setups["f"]), len(want.Setups["f"]))
 	}
 
+	// A release that no longer runs a case asked for (its releases were
+	// narrowed) loses the case's answer there, and the setup only it ran.
+	a = base()
+	if err := a.Merge(&Recording{Release: 12, Match: regexp.MustCompile(`^f\.asked$`)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := a.Text["f.asked"][12]; ok {
+		t.Errorf("f.asked keeps its answer on 12, which no longer runs it")
+	}
+	if _, ok := a.Text["f.asked"][18]; !ok {
+		t.Errorf("f.asked lost its answer on 18, which was not recorded")
+	}
+	if _, ok := a.Setups["f"][setupKey(oldSetup)][12]; ok {
+		t.Errorf("the setup only f.asked ran keeps 12")
+	}
+	if !maps.Equal(a.Text["f.shares"], base().Text["f.shares"]) {
+		t.Errorf("f.shares changed: %v", a.Text["f.shares"])
+	}
+
 	// The same cases recorded as every case of the release: the others lose
 	// their answers there, and the setups only those cases ran.
 	rec.Match = nil

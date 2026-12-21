@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -105,6 +106,13 @@ func TestDDLCorpus(t *testing.T) {
 		}
 		if old.Fixture == "" || newFixture {
 			t.Fatalf("OMNI_DDL_CASES records some cases, but the fixture or the readout changed since the answers were recorded: record every case, OMNI_DDL_RELEASES=all")
+		}
+		// A pattern that names no case row and no answer is a mistake; one
+		// that names only answers drops them.
+		if !slices.ContainsFunc(c.Families, func(f *ddlcorpus.Family) bool {
+			return slices.ContainsFunc(f.Cases, func(cs ddlcorpus.Case) bool { return match.MatchString(cs.ID) })
+		}) && !slices.ContainsFunc(slices.Collect(maps.Keys(old.Text)), match.MatchString) {
+			t.Fatalf("OMNI_DDL_CASES=%q matches no case and no answer", pattern)
 		}
 	}
 	verify := enginetest.Verifying(t)

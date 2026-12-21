@@ -184,11 +184,10 @@ func recordOn(ctx context.Context, srv *testcontainer.Fresh, c *Corpus, release 
 		return nil, err
 	}
 	if opts.Match != nil {
+		// A release may run none of the cases asked for, as when a case's
+		// releases were narrowed: Merge then drops their answers there.
 		rec.Match = opts.Match
 		rec.Cases = slices.DeleteFunc(rec.Cases, func(g Generated) bool { return !opts.Match.MatchString(g.ID) })
-		if len(rec.Cases) == 0 {
-			return nil, fmt.Errorf("no case matches %q", opts.Match)
-		}
 	}
 	sharedBefore, err := sharedState(ctx, admin)
 	if err != nil {
