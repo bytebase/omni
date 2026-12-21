@@ -49,6 +49,11 @@ PREPARE p(int) AS SELECT $1;`
 		{"partition key system column", "CREATE TABLE k (a int) PARTITION BY RANGE ((xmin::text))", CodeInvalidObjectDefinition, "partition key expressions cannot contain system column references"},
 		{"partition key aggregate", "CREATE TABLE k (a int) PARTITION BY RANGE ((count(*)))", CodeGroupingError, "aggregate functions are not allowed in partition key expressions"},
 		{"partition key", "CREATE TABLE k (a int) PARTITION BY RANGE ((a + 1))", "", ""},
+		{"partition key stable", "CREATE TABLE k (a int) PARTITION BY RANGE ((a + length(now()::text)))", CodeInvalidObjectDefinition, "functions in partition key expression must be marked IMMUTABLE"},
+		{"partition key volatile folded away", "CREATE TABLE k (a int) PARTITION BY RANGE ((CASE WHEN false THEN random()::int ELSE a END))", "", ""},
+		{"partition key volatile after COALESCE constant", "CREATE TABLE k (a int) PARTITION BY RANGE ((COALESCE(a, 1, random()::int)))", "", ""},
+		{"index expression volatile folded away", "CREATE INDEX ON t ((CASE WHEN false THEN random()::int ELSE a END))", "", ""},
+		{"domain check naming the domain after another check", "CREATE DOMAIN d AS int CHECK (true) CHECK (pg_typeof(NULL::d[]) IS NOT NULL)", "", ""},
 		{"EXECUTE parameter aggregate", "CREATE TABLE x AS EXECUTE p(count(*))", CodeGroupingError, "aggregate functions are not allowed in EXECUTE parameters"},
 		{"EXECUTE parameter subquery", "CREATE TABLE x AS EXECUTE p((SELECT 1))", CodeFeatureNotSupported, "cannot use subquery in EXECUTE parameter"},
 	}
