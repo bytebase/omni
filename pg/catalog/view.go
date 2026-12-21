@@ -238,6 +238,10 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		if err := c.validateRelOptions(stmt.Options, 'v', ""); err != nil {
 			return err
 		}
+		// pg: src/backend/rewrite/rewriteDefine.c — InsertRule (recordDependencyOnExpr)
+		if err := c.checkQueryReferences(analyzedQuery); err != nil {
+			return err
+		}
 		if err := c.replaceView(schema, existing, cols, analyzedQuery); err != nil {
 			return err
 		}
@@ -272,6 +276,10 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (makeArrayTypeName)
 	arrayName, err := c.newArrayTypeName(viewName, schema.OID, createdTypeName(viewName, shell)...)
 	if err != nil {
+		return err
+	}
+	// pg: src/backend/rewrite/rewriteDefine.c — InsertRule (recordDependencyOnExpr)
+	if err := c.checkQueryReferences(analyzedQuery); err != nil {
 		return err
 	}
 

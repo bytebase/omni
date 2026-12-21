@@ -123,9 +123,10 @@ func (c *Catalog) RemoveSchemas(stmt *nodes.DropStmt) error {
 			return errUndefinedSchema(schemaName)
 		}
 
-		// Prevent dropping built-in schemas.
+		// initdb pins pg_catalog and pg_toast.
+		// pg: src/backend/catalog/dependency.c — findDependentObjects (IsPinnedObject)
 		if s.OID == PGCatalogNamespace || s.OID == PGToastNamespace {
-			return errInvalidParameterValue("cannot drop schema " + schemaName)
+			return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf("cannot drop schema %s because it is required by the database system", schemaName)}
 		}
 		if c.isExtensionMember(s.OID) {
 			return errDependentObjects("extension", c.extensionMembers[s.OID])

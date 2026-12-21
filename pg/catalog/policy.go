@@ -100,6 +100,13 @@ func (c *Catalog) CreatePolicy(stmt *nodes.CreatePolicyStmt) error {
 		}
 	}
 
+	// pg: src/backend/commands/policy.c — CreatePolicy (recordDependencyOnSimpleExpr)
+	for _, e := range []AnalyzedExpr{usingAnalyzed, checkAnalyzed} {
+		if err := c.checkExprReferences(e); err != nil {
+			return err
+		}
+	}
+
 	if c.snapshot {
 		c.recordPolicyRoles(roles)
 	}
@@ -208,6 +215,13 @@ func (c *Catalog) AlterPolicy(stmt *nodes.AlterPolicyStmt) error {
 	if policy.CmdType == "insert" && stmt.Qual != nil {
 		return &Error{Code: CodeSyntaxError,
 			Message: "only WITH CHECK expression allowed for INSERT"}
+	}
+
+	// pg: src/backend/commands/policy.c — AlterPolicy (recordDependencyOnSimpleExpr)
+	for _, e := range []AnalyzedExpr{newUsingAnalyzed, newCheckAnalyzed} {
+		if err := c.checkExprReferences(e); err != nil {
+			return err
+		}
 	}
 
 	if stmt.Roles != nil {
