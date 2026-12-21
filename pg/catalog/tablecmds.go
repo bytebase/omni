@@ -745,10 +745,16 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			return errDuplicateTable(relName)
 		}
 	}
-	// A non-relation type (e.g. enum or domain) with the same name conflicts
-	// with the table's implicit row type (42710), even with IF NOT EXISTS.
-	if c.typeByName[typeKey{ns: schema.OID, name: relName}] != nil {
-		return errDuplicateObject("type", relName)
+	// A type of the same name conflicts with the table's row type (42710),
+	// even with IF NOT EXISTS, unless it is an array type its element made,
+	// which moves out of the way, or a shell, which the row type fills.
+	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (moveArrayTypeName)
+	shell, err := c.claimTypeName(schema.OID, relName)
+	if err != nil {
+		return err
+	}
+	if err := c.checkShellOwner(shell); err != nil {
+		return err
 	}
 
 	// Constraint indexes and cloned partition indexes may take a tablespace;
@@ -917,7 +923,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 
 	// Allocate OIDs.
 	relOID := c.oidGen.Next()
-	rowTypeOID := c.oidGen.Next()
+	rowTypeOID := c.newTypeOID(shell)
 	arrayOID := c.oidGen.Next()
 
 	storedTablespace := normalizeTablespace(effectiveTablespace)
@@ -1110,9 +1116,15 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	c.typeByName[typeKey{ns: schema.OID, name: relName}] = rowType
 
 	// Register array type.
+	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (makeArrayTypeName)
+	arrayName, err := c.makeArrayTypeName(relName, schema.OID)
+	if err != nil {
+		rollbackRelation()
+		return err
+	}
 	arrayType := &BuiltinType{
 		OID:       arrayOID,
-		TypeName:  fmt.Sprintf("_%s", relName),
+		TypeName:  arrayName,
 		Namespace: schema.OID,
 		Len:       -1,
 		ByVal:     false,

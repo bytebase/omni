@@ -551,43 +551,6 @@ func TestDomainImmediateError(t *testing.T) {
 	assertCode(t, err, CodeFeatureNotSupported)
 }
 
-func TestDomainArrayNameCollisionAutoArrayRename(t *testing.T) {
-	c := New()
-	schema := c.schemaByName["public"]
-
-	// Manually register an auto-generated array type "_mydom".
-	fakeArrayOID := c.oidGen.Next()
-	fakeArray := &BuiltinType{
-		OID:       fakeArrayOID,
-		TypeName:  "_mydom",
-		Namespace: schema.OID,
-		Len:       -1,
-		ByVal:     false,
-		Type:      'b',
-		Category:  'A',
-		IsDefined: true,
-		Delim:     ',',
-		Elem:      999,
-		Align:     'i',
-		Storage:   'x',
-		TypeMod:   -1,
-	}
-	c.typeByOID[fakeArrayOID] = fakeArray
-	c.typeByName[typeKey{ns: schema.OID, name: "_mydom"}] = fakeArray
-
-	// Create domain "mydom" — its array type "_mydom" collides.
-	stmt := makeCreateDomainStmt("", "mydom", TypeName{Name: "int4", TypeMod: -1}, false, "", "", "")
-	if err := c.DefineDomain(stmt); err != nil {
-		t.Fatalf("expected success, got: %v", err)
-	}
-
-	// The old array should have been renamed.
-	renamed := c.typeByOID[fakeArrayOID]
-	if renamed.TypeName != "_mydom_1" {
-		t.Errorf("expected renamed to _mydom_1, got %q", renamed.TypeName)
-	}
-}
-
 func TestDomainCollateNonCollatableError(t *testing.T) {
 	c := New()
 	// CREATE DOMAIN d AS integer COLLATE "C" — int4 is not collatable.

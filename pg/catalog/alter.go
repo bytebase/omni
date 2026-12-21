@@ -2276,34 +2276,17 @@ func (c *Catalog) renameRelation(schema *Schema, rel *Relation, newName string) 
 	if _, exists := relationNamespaceKind(schema, newName); exists {
 		return errDuplicateTable(newName)
 	}
-	if c.typeByName[typeKey{ns: schema.OID, name: newName}] != nil {
-		return errDuplicateObject("type", newName)
-	}
-	if rel.ArrayOID != 0 {
-		if err := c.ensureArrayTypeNameFree(schema.OID, "_"+newName); err != nil {
+	// The row type and its array type follow the relation's name.
+	// pg: src/backend/commands/tablecmds.c — RenameRelationInternal
+	if rt := c.typeByOID[rel.RowTypeOID]; rt != nil {
+		if err := c.renameTypeInternal(rt, newName); err != nil {
 			return err
 		}
 	}
 
-	oldName := rel.Name
-	delete(schema.Relations, oldName)
+	delete(schema.Relations, rel.Name)
 	rel.Name = newName
 	schema.Relations[newName] = rel
-
-	// Update row type name.
-	if rt := c.ownType(c.typeByOID[rel.RowTypeOID]); rt != nil {
-		delete(c.typeByName, typeKey{ns: rt.Namespace, name: rt.TypeName})
-		rt.TypeName = newName
-		c.typeByName[typeKey{ns: rt.Namespace, name: newName}] = rt
-	}
-
-	// Update array type name.
-	if at := c.ownType(c.typeByOID[rel.ArrayOID]); at != nil {
-		delete(c.typeByName, typeKey{ns: at.Namespace, name: at.TypeName})
-		at.TypeName = "_" + newName
-		c.typeByName[typeKey{ns: at.Namespace, name: at.TypeName}] = at
-	}
-
 	return nil
 }
 
@@ -2412,29 +2395,8 @@ func (c *Catalog) renameType(stmt *nodes.RenameStmt) error {
 		}
 	}
 
-	// Check for duplicate name.
-	if c.typeByName[typeKey{ns: schema.OID, name: newName}] != nil {
-		return errDuplicateObject("type", newName)
-	}
-	if bt.Array != 0 {
-		if err := c.ensureArrayTypeNameFree(schema.OID, "_"+newName); err != nil {
-			return err
-		}
-	}
-
-	// Update type name.
-	bt = c.ownType(bt)
-	delete(c.typeByName, typeKey{ns: schema.OID, name: typeName})
-	bt.TypeName = newName
-	c.typeByName[typeKey{ns: schema.OID, name: newName}] = bt
-
-	// Update array type name.
-	if bt.Array != 0 {
-		if at := c.ownType(c.typeByOID[bt.Array]); at != nil {
-			delete(c.typeByName, typeKey{ns: at.Namespace, name: at.TypeName})
-			at.TypeName = "_" + newName
-			c.typeByName[typeKey{ns: at.Namespace, name: at.TypeName}] = at
-		}
+	if err := c.renameTypeInternal(bt, newName); err != nil {
+		return err
 	}
 
 	if bt.Type == 'r' {

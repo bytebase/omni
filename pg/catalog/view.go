@@ -249,14 +249,26 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		return errDuplicateTable(viewName)
 	}
 
-	// Check conflict with existing type name.
-	if c.typeByName[typeKey{ns: schema.OID, name: viewName}] != nil {
-		return errDuplicateObject("type", viewName)
+	// A type of the same name conflicts with the row type (42710), unless it
+	// is an array type its element made, which moves out of the way, or a
+	// shell, which the row type fills.
+	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (moveArrayTypeName)
+	shell, err := c.claimTypeName(schema.OID, viewName)
+	if err != nil {
+		return err
+	}
+	if err := c.checkShellOwner(shell); err != nil {
+		return err
+	}
+	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (makeArrayTypeName)
+	arrayName, err := c.makeArrayTypeName(viewName, schema.OID)
+	if err != nil {
+		return err
 	}
 
 	// Allocate OIDs.
 	relOID := c.oidGen.Next()
-	rowTypeOID := c.oidGen.Next()
+	rowTypeOID := c.newTypeOID(shell)
 	arrayOID := c.oidGen.Next()
 
 	// Apply column names to analyzed query target list.
@@ -318,7 +330,7 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 	// Register array type.
 	arrayType := &BuiltinType{
 		OID:       arrayOID,
-		TypeName:  fmt.Sprintf("_%s", viewName),
+		TypeName:  arrayName,
 		Namespace: schema.OID,
 		Len:       -1,
 		ByVal:     false,

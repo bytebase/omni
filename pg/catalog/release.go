@@ -125,6 +125,13 @@ type release struct {
 	// pg: src/backend/parser/parse_clause.c — transformReturningClause
 	returningOldNew bool
 
+	// arrayNameSuffixes (16): when _name is taken, makeArrayTypeName names
+	// an array type _name_1, _name_2, ... Before, it prepends underscores
+	// until the name is free, and fails 42710 when 62 do not free one.
+	//
+	// pg: src/backend/catalog/pg_type.c — makeArrayTypeName
+	arrayNameSuffixes bool
+
 	// systemRelations are the release's system catalogs and the views of
 	// pg_catalog and information_schema (system_relations.tsv): 17's columns
 	// stand for 12 to 16's, and 15 added pg_parameter_acl and
@@ -149,6 +156,7 @@ func newRelease(v Version) release {
 		partitionForeignKeyNumberedNames: v >= PG18,
 		returningOldNew:                  v >= PG18,
 		addColumnTransformedAtRun:        v >= PG13,
+		arrayNameSuffixes:                v >= PG16,
 		systemRelations:                  systemRelations17,
 	}
 	if v < PG15 {

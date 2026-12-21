@@ -216,15 +216,26 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 		return err
 	}
 
-	// A non-relation type (e.g. enum or domain) with the same name conflicts
-	// with the table/matview's implicit row type (42710), even with IF NOT EXISTS.
-	if c.typeByName[typeKey{ns: schema.OID, name: mvName}] != nil {
-		return errDuplicateObject("type", mvName)
+	// A type of the same name conflicts with the row type (42710), unless it
+	// is an array type its element made, which moves out of the way, or a
+	// shell, which the row type fills.
+	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (moveArrayTypeName)
+	shell, err := c.claimTypeName(schema.OID, mvName)
+	if err != nil {
+		return err
+	}
+	if err := c.checkShellOwner(shell); err != nil {
+		return err
+	}
+	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (makeArrayTypeName)
+	arrayName, err := c.makeArrayTypeName(mvName, schema.OID)
+	if err != nil {
+		return err
 	}
 
 	// Allocate OIDs.
 	relOID := c.oidGen.Next()
-	rowTypeOID := c.oidGen.Next()
+	rowTypeOID := c.newTypeOID(shell)
 	arrayOID := c.oidGen.Next()
 
 	// Apply column names to analyzed query target list.
@@ -289,7 +300,7 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 	// Register array type.
 	arrayType := &BuiltinType{
 		OID:       arrayOID,
-		TypeName:  fmt.Sprintf("_%s", mvName),
+		TypeName:  arrayName,
 		Namespace: schema.OID,
 		Len:       -1,
 		ByVal:     false,
