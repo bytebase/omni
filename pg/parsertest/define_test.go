@@ -1,9 +1,12 @@
 package parsertest
 
 import (
+	"errors"
+	"strings"
 	"testing"
 
 	nodes "github.com/bytebase/omni/pg/ast"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 // =============================================================================
@@ -134,6 +137,62 @@ func TestCreateAggregateOrReplace(t *testing.T) {
 
 	if !stmt.Replace {
 		t.Error("expected Replace=true")
+	}
+}
+
+// TestCreateAggregateOrderedSetArgs holds aggr_args to gram.y: an aggregate
+// takes no output argument, and one VARIADIC argument closing both of an
+// ordered-set aggregate's lists stands for both, PostgreSQL storing it once
+// with every argument direct. PostgreSQL 12 and 18.7 refuse the other two
+// statements with 0A000 at the argument shown.
+func TestCreateAggregateOrderedSetArgs(t *testing.T) {
+	for _, tc := range []struct {
+		sql       string
+		nargs     int
+		numDirect int64
+	}{
+		{`CREATE AGGREGATE a (VARIADIC "any" ORDER BY VARIADIC "any") (SFUNC = f, STYPE = internal)`, 1, 1},
+		{`CREATE AGGREGATE a (float8 ORDER BY anyelement) (SFUNC = f, STYPE = internal)`, 2, 1},
+		{`CREATE AGGREGATE a (float8 ORDER BY VARIADIC "any") (SFUNC = f, STYPE = internal)`, 2, 1},
+		{`CREATE AGGREGATE a (ORDER BY VARIADIC "any") (SFUNC = f, STYPE = internal)`, 1, 0},
+		{`CREATE AGGREGATE a (IN x integer, VARIADIC integer[]) (SFUNC = f, STYPE = integer)`, 2, -1},
+	} {
+		result, err := parse(tc.sql)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.sql, err)
+		}
+		args := result.Items[0].(*nodes.DefineStmt).Args
+		list := args.Items[0].(*nodes.List)
+		direct := args.Items[1].(*nodes.Integer).Ival
+		if len(list.Items) != tc.nargs || direct != tc.numDirect {
+			t.Errorf("%s: %d arguments, %d direct; want %d, %d", tc.sql, len(list.Items), direct, tc.nargs, tc.numDirect)
+		}
+	}
+
+	for _, tc := range []struct {
+		sql, at, message string
+	}{
+		{`CREATE AGGREGATE a (VARIADIC int[] ORDER BY int) (SFUNC = int4pl, STYPE = int)`, `int) (`,
+			"an ordered-set aggregate with a VARIADIC direct argument must have one VARIADIC aggregated argument of the same data type"},
+		{`CREATE AGGREGATE a (VARIADIC "any" ORDER BY VARIADIC "any", int) (SFUNC = f, STYPE = internal)`, `VARIADIC "any", int`,
+			"an ordered-set aggregate with a VARIADIC direct argument must have one VARIADIC aggregated argument of the same data type"},
+		{`CREATE AGGREGATE a (VARIADIC "any" ORDER BY VARIADIC int[]) (SFUNC = f, STYPE = internal)`, `VARIADIC int[]`,
+			"an ordered-set aggregate with a VARIADIC direct argument must have one VARIADIC aggregated argument of the same data type"},
+		{`CREATE AGGREGATE a (OUT x integer) (SFUNC = int4pl, STYPE = integer)`, `OUT x`,
+			"aggregates cannot have output arguments"},
+		{`CREATE AGGREGATE a (INOUT int) (SFUNC = int4pl, STYPE = int)`, `INOUT`,
+			"aggregates cannot have output arguments"},
+		{`DROP AGGREGATE a (int ORDER BY OUT x int)`, `OUT x`,
+			"aggregates cannot have output arguments"},
+	} {
+		_, err := parse(tc.sql)
+		var pe *parser.ParseError
+		if !errors.As(err, &pe) {
+			t.Fatalf("%s: got %v, want a ParseError", tc.sql, err)
+		}
+		if pe.Code != "0A000" || pe.Message != tc.message || pe.Position != strings.Index(tc.sql, tc.at) {
+			t.Errorf("%s: got %s %q at %d, want 0A000 %q at %d", tc.sql, pe.Code, pe.Message, pe.Position, tc.message, strings.Index(tc.sql, tc.at))
+		}
 	}
 }
 

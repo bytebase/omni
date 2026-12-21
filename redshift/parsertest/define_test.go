@@ -137,6 +137,36 @@ func TestCreateAggregateOrReplace(t *testing.T) {
 	}
 }
 
+// TestCreateAggregateOrderedSetArgs holds the one place Redshift's aggr_args
+// follows PostgreSQL's makeOrderedSetArgs: one VARIADIC argument closing
+// both of an ordered-set aggregate's lists stands for both. The lists
+// PostgreSQL refuses after a VARIADIC direct argument, and output
+// arguments, stay accepted, as Redshift documents no ordered-set aggregate.
+func TestCreateAggregateOrderedSetArgs(t *testing.T) {
+	for _, tc := range []struct {
+		sql       string
+		nargs     int
+		numDirect int64
+	}{
+		{`CREATE AGGREGATE a (VARIADIC "any" ORDER BY VARIADIC "any") (SFUNC = f, STYPE = internal)`, 1, 1},
+		{`CREATE AGGREGATE a (float8 ORDER BY anyelement) (SFUNC = f, STYPE = internal)`, 2, 1},
+		{`CREATE AGGREGATE a (VARIADIC int[] ORDER BY int) (SFUNC = f, STYPE = int)`, 2, 1},
+		{`CREATE AGGREGATE a (VARIADIC "any" ORDER BY VARIADIC int[]) (SFUNC = f, STYPE = internal)`, 2, 1},
+		{`CREATE AGGREGATE a (OUT x integer) (SFUNC = f, STYPE = integer)`, 1, -1},
+	} {
+		result, err := parse(tc.sql)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.sql, err)
+		}
+		args := result.Items[0].(*nodes.DefineStmt).Args
+		list := args.Items[0].(*nodes.List)
+		direct := args.Items[1].(*nodes.Integer).Ival
+		if len(list.Items) != tc.nargs || direct != tc.numDirect {
+			t.Errorf("%s: %d arguments, %d direct; want %d, %d", tc.sql, len(list.Items), direct, tc.nargs, tc.numDirect)
+		}
+	}
+}
+
 // =============================================================================
 // CREATE OPERATOR tests
 // =============================================================================
