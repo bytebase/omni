@@ -797,6 +797,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	if err != nil {
 		return err
 	}
+	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (heap_create)
+	if err := c.checkRelationCreatable(schema, relName); err != nil {
+		return err
+	}
 	if err := c.checkShellOwner(shell); err != nil {
 		return err
 	}

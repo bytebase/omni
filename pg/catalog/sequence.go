@@ -320,6 +320,10 @@ func (c *Catalog) defineSequenceWithOwner(stmt *nodes.CreateSeqStmt, ownerName s
 	if cacheValue <= 0 {
 		return errInvalidParameterValue("CACHE must be positive")
 	}
+	// pg: src/backend/commands/sequence.c — DefineSequence (DefineRelation → heap_create)
+	if err := c.checkRelationCreatable(schema, seqName); err != nil {
+		return err
+	}
 
 	if ownerName == "" {
 		ownerName = c.currentOwner()
