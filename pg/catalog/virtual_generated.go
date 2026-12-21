@@ -29,6 +29,26 @@ const FirstUnpinnedObjectId uint32 = 12000
 //
 // pg: src/backend/catalog/heap.c:555 (REL_18_7) — CheckAttributeType
 func (c *Catalog) checkAttributeType(attname string, typeOID uint32, noCollation bool, containing []uint32, virtual bool) error {
+	w := attributeTypeCheck{c: c, virtual: virtual}
+	return w.check(attname, typeOID, noCollation, containing)
+}
+
+// attributeTypeCheck is one checkAttributeType call. checked holds the
+// composite types whose attributes it has found valid, so a type that
+// several attributes share is walked once rather than once per path to it,
+// which composites of composites would make exponential. Skipping it again
+// answers as walking it would: the walk of its attributes does not depend on
+// the path, since containing grows only by the composites on the path, and
+// one of those inside its attributes would have been a cycle the first walk
+// refused.
+type attributeTypeCheck struct {
+	c       *Catalog
+	virtual bool
+	checked map[uint32]bool
+}
+
+func (w *attributeTypeCheck) check(attname string, typeOID uint32, noCollation bool, containing []uint32) error {
+	c, virtual := w.c, w.virtual
 	bt := c.typeByOID[typeOID]
 	if bt == nil || !bt.IsDefined {
 		return nil
@@ -46,7 +66,7 @@ func (c *Catalog) checkAttributeType(attname string, typeOID uint32, noCollation
 			return &Error{Code: CodeFeatureNotSupported,
 				Message: fmt.Sprintf("virtual generated column %q cannot have a domain type", attname)}
 		}
-		if err := c.checkAttributeType(attname, c.getBaseType(typeOID), noCollation, containing, virtual); err != nil {
+		if err := w.check(attname, c.getBaseType(typeOID), noCollation, containing); err != nil {
 			return err
 		}
 	case bt.Type == 'c':
@@ -54,24 +74,28 @@ func (c *Catalog) checkAttributeType(attname string, typeOID uint32, noCollation
 			return &Error{Code: CodeInvalidTableDefinition,
 				Message: fmt.Sprintf("composite type %s cannot be made a member of itself", c.formatType(typeOID, -1))}
 		}
-		if rel := c.relationByOID[bt.RelID]; rel != nil {
+		if rel := c.relationByOID[bt.RelID]; rel != nil && !w.checked[typeOID] {
 			containing = append(slices.Clip(containing), typeOID)
 			for _, col := range rel.Columns {
-				if err := c.checkAttributeType(col.Name, col.TypeOID, false, containing, virtual); err != nil {
+				if err := w.check(col.Name, col.TypeOID, false, containing); err != nil {
 					return err
 				}
 			}
+			if w.checked == nil {
+				w.checked = make(map[uint32]bool)
+			}
+			w.checked[typeOID] = true
 		}
 	case bt.Type == 'r':
-		if err := c.checkAttributeType(attname, c.rangeSubtype(typeOID), false, containing, virtual); err != nil {
+		if err := w.check(attname, c.rangeSubtype(typeOID), false, containing); err != nil {
 			return err
 		}
 	case bt.Type == 'm':
-		if err := c.checkAttributeType(attname, c.multirangeRange(typeOID), false, containing, virtual); err != nil {
+		if err := w.check(attname, c.multirangeRange(typeOID), false, containing); err != nil {
 			return err
 		}
 	case elem != 0:
-		if err := c.checkAttributeType(attname, elem, noCollation, containing, virtual); err != nil {
+		if err := w.check(attname, elem, noCollation, containing); err != nil {
 			return err
 		}
 	}

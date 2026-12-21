@@ -1,6 +1,11 @@
 package catalog
 
-import "testing"
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+)
 
 // TestCheckAttributeType holds the types a column, a composite type's
 // attribute, an index expression and a statistics expression may have to
@@ -96,6 +101,36 @@ CREATE VIEW sv1 AS SELECT a FROM s;`
 			}
 			if got != r.want {
 				t.Errorf("%d %s: got %s (%v), want %s", r.v, tt.sql, got, err, r.want)
+			}
+		}
+	}
+}
+
+// TestCheckAttributeTypeSharedComposites checks composites of composites
+// that share their attributes' types, each type twice the one below, so a
+// walk of every path to a type would take 2^40 steps. Each type's
+// attributes are checked once, and a member of itself is still found at the
+// bottom: PostgreSQL 12.22 and 18.7 accept the table and refuse both
+// attributes, for t0..t3, with 42P16.
+func TestCheckAttributeTypeSharedComposites(t *testing.T) {
+	const depth = 40
+	var b strings.Builder
+	b.WriteString("CREATE TYPE t0 AS (x int);\n")
+	for i := 1; i <= depth; i++ {
+		fmt.Fprintf(&b, "CREATE TYPE t%d AS (a t%d, b t%d);\n", i, i-1, i-1)
+	}
+	for _, v := range []Version{PG12, PG18} {
+		c := NewWithVersion(v)
+		execSQL(t, c, b.String())
+		execSQL(t, c, fmt.Sprintf("CREATE TABLE r (c t%d, d t%d[]);", depth, depth))
+		for _, tt := range []struct{ sql, msg string }{
+			{fmt.Sprintf("ALTER TYPE t0 ADD ATTRIBUTE z t%d;", depth), "composite type t0 cannot be made a member of itself"},
+			{fmt.Sprintf("ALTER TYPE t1 ADD ATTRIBUTE z t%d[];", depth), "composite type t1 cannot be made a member of itself"},
+		} {
+			err := execSQLErr(c, tt.sql)
+			var e *Error
+			if !errors.As(err, &e) || e.Code != CodeInvalidTableDefinition || e.Message != tt.msg {
+				t.Errorf("%d %s: got %v, want 42P16 %s", v, tt.sql, err, tt.msg)
 			}
 		}
 	}
