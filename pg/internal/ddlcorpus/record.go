@@ -117,9 +117,9 @@ func recordOnce(ctx context.Context, c *Corpus, pin enginetest.Pin, release int,
 	return rec, nil
 }
 
-// The fixture's roles: fx_owner owns the fixture database, and owner_a and
-// owner_b exist so that OWNER TO can run.
-const roles = "CREATE ROLE fx_owner; CREATE ROLE owner_a; CREATE ROLE owner_b"
+// Roles creates the fixture's roles, before the fixture: fx_owner owns the
+// fixture database, and owner_a and owner_b exist so that OWNER TO can run.
+const Roles = "CREATE ROLE fx_owner; CREATE ROLE owner_a; CREATE ROLE owner_b"
 
 func connect(ctx context.Context, srv *testcontainer.Fresh, database string, notices *[]*pgconn.Notice) (*pgconn.PgConn, error) {
 	cfg := srv.Config(database)
@@ -161,7 +161,7 @@ func recordOn(ctx context.Context, srv *testcontainer.Fresh, c *Corpus, release 
 			return nil, err
 		}
 	}
-	if _, err := run(ctx, admin, roles); err != nil {
+	if _, err := run(ctx, admin, Roles); err != nil {
 		return nil, fmt.Errorf("roles: %w", err)
 	}
 	if err := buildFixture(ctx, srv, admin, c, release, "fx"); err != nil {

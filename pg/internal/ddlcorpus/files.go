@@ -209,6 +209,20 @@ func (a *Answers) parse(family, text string) error {
 	return nil
 }
 
+// Result is what release did with the statement of case id: "ok", or the
+// SQLSTATE it refused it with. It is false when the release has no answer
+// to the case.
+func (a *Answers) Result(id string, release int) (string, bool) {
+	text, ok := a.Text[id][release]
+	if !ok {
+		return "", false
+	}
+	if code := answerOf(text).Code; code != "" {
+		return code, true
+	}
+	return "ok", true
+}
+
 // Merge replaces a release's answers with a recording's: the cases it ran
 // get their new answers, and cases it no longer runs lose that release; so
 // do the setups. It fails when one setup changed two cases' catalogs

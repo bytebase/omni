@@ -80,7 +80,7 @@ func Try(ctx context.Context, c *Corpus, srv *testcontainer.Fresh, release int, 
 var warmRoles = func() string {
 	var b strings.Builder
 	b.WriteString("DO $$ BEGIN\n")
-	for _, r := range strings.Split(roles, "; ") {
+	for _, r := range strings.Split(Roles, "; ") {
 		name := strings.TrimPrefix(r, "CREATE ROLE ")
 		fmt.Fprintf(&b, "IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '%s') THEN CREATE ROLE %s; END IF;\n", name, name)
 	}
