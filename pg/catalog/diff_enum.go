@@ -10,11 +10,11 @@ func diffEnums(from, to *Catalog) []EnumDiffEntry {
 	}
 
 	// resolveEnums builds a map of schema.name → label list for all enum types in a catalog.
-	resolveEnums := func(c *Catalog) map[enumKey][]string {
+	resolveEnums := func(c *Catalog, skip func(uint32) bool) map[enumKey][]string {
 		m := make(map[enumKey][]string, len(c.enumTypes))
 		for typeOID, et := range c.enumTypes {
 			bt := c.typeByOID[typeOID]
-			if bt == nil || c.isExtensionMember(typeOID) {
+			if bt == nil || skip(typeOID) {
 				continue
 			}
 			s := c.schemas[bt.Namespace]
@@ -30,8 +30,9 @@ func diffEnums(from, to *Catalog) []EnumDiffEntry {
 		return m
 	}
 
-	fromMap := resolveEnums(from)
-	toMap := resolveEnums(to)
+	skipFrom, skipTo := diffMemberFilters(from, to)
+	fromMap := resolveEnums(from, skipFrom)
+	toMap := resolveEnums(to, skipTo)
 
 	var entries []EnumDiffEntry
 

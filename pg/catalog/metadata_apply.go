@@ -766,7 +766,7 @@ func applyExtensionDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore, c
 			result.Extensions = slices.DeleteFunc(result.Extensions, func(ext *metadatapb.ExtensionMetadata) bool {
 				return ext.Name == e.Name
 			})
-			removeExtensionMembers(result, catBefore, e.Name, canonicalSchema)
+			removeExtensionMembers(result, catBefore, catAfter, e.Name, canonicalSchema)
 		case DiffAdd:
 			if e.To == nil {
 				continue
@@ -808,7 +808,7 @@ func applyExtensionDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore, c
 	}
 }
 
-func removeExtensionMembers(result *metadatapb.DatabaseSchemaMetadata, catBefore *Catalog, extName string, canonicalSchema func(string) string) {
+func removeExtensionMembers(result *metadatapb.DatabaseSchemaMetadata, catBefore, catAfter *Catalog, extName string, canonicalSchema func(string) string) {
 	if result == nil || catBefore == nil || extName == "" {
 		return
 	}
@@ -816,6 +816,13 @@ func removeExtensionMembers(result *metadatapb.DatabaseSchemaMetadata, catBefore
 	for oid, memberExt := range catBefore.extensionMembers {
 		if memberExt != extName {
 			continue
+		}
+		// A member ALTER EXTENSION DROP released before the extension went
+		// is still there.
+		if catAfter != nil {
+			if _, ok := catAfter.diffKeyOf(oid); ok || catAfter.schemas[oid] != nil {
+				continue
+			}
 		}
 		if s := catBefore.schemas[oid]; s != nil && oid != PGCatalogNamespace && oid != PGToastNamespace {
 			dropSchemas = append(dropSchemas, canonicalSchema(s.Name))
@@ -872,6 +879,21 @@ func removeExtensionMembers(result *metadatapb.DatabaseSchemaMetadata, catBefore
 		}
 		if evt := catBefore.eventTriggers[oid]; evt != nil {
 			_, result.EventTriggers = popEventTriggerByName(result.EventTriggers, evt.Name)
+		}
+		if fdw := fdwByOID(catBefore, oid); fdw != nil {
+			result.ForeignDataWrappers = slices.DeleteFunc(result.ForeignDataWrappers, func(f *metadatapb.ForeignDataWrapperMetadata) bool {
+				return f.Name == fdw.Name
+			})
+		}
+		if srv := foreignServerByOID(catBefore, oid); srv != nil {
+			result.ForeignServers = slices.DeleteFunc(result.ForeignServers, func(s *metadatapb.ForeignServerMetadata) bool {
+				return s.Name == srv.Name
+			})
+		}
+		if collSchema, coll := collationByOID(catBefore, oid); coll != nil {
+			if sm := findSchema(result, canonicalSchema(collSchema)); sm != nil {
+				_, sm.Collations = popCollationByName(sm.Collations, coll.Name)
+			}
 		}
 	}
 	for _, schemaName := range dropSchemas {
@@ -4654,7 +4676,11 @@ func hasExtensionMemberChange(catBefore, catAfter *Catalog) bool {
 		return false
 	}
 	for _, oid := range collectExtensionMemberOIDs(catBefore, catAfter) {
-		if catBefore.extensionMembers[oid] != catAfter.extensionMembers[oid] {
+		// A member of an unknown extension, "", that DROP released differs
+		// in presence alone.
+		before, inBefore := catBefore.extensionMembers[oid]
+		after, inAfter := catAfter.extensionMembers[oid]
+		if inBefore != inAfter || before != after {
 			return true
 		}
 		if !catAfter.isExtensionMember(oid) {
@@ -4689,6 +4715,21 @@ func hasExtensionMemberChange(catBefore, catAfter *Catalog) bool {
 		}
 		if fromBT, toBT := catBefore.typeByOID[oid], catAfter.typeByOID[oid]; fromBT != nil || toBT != nil {
 			if extensionTypeChanged(catBefore, fromBT, catAfter, toBT) {
+				return true
+			}
+		}
+		if fromEvt, toEvt := catBefore.eventTriggers[oid], catAfter.eventTriggers[oid]; fromEvt != nil || toEvt != nil {
+			if fromEvt == nil || toEvt == nil || fromEvt.Name != toEvt.Name || eventTriggersChanged(catBefore, catAfter, fromEvt, toEvt) {
+				return true
+			}
+		}
+		if fromFdw, toFdw := fdwByOID(catBefore, oid), fdwByOID(catAfter, oid); fromFdw != nil || toFdw != nil {
+			if fromFdw == nil || toFdw == nil || fromFdw.Name != toFdw.Name || fdwChanged(fromFdw, toFdw) {
+				return true
+			}
+		}
+		if fromSrv, toSrv := foreignServerByOID(catBefore, oid), foreignServerByOID(catAfter, oid); fromSrv != nil || toSrv != nil {
+			if fromSrv == nil || toSrv == nil || fromSrv.Name != toSrv.Name || foreignServerChanged(fromSrv, toSrv) {
 				return true
 			}
 		}
@@ -4745,6 +4786,12 @@ func extensionTypeChanged(catBefore *Catalog, fromBT *BuiltinType, catAfter *Cat
 			return fromRT != toRT
 		}
 		return rangeChanged(catBefore, fromRT, catAfter, toRT)
+	case 'd':
+		fromDT, toDT := catBefore.domainTypes[fromBT.OID], catAfter.domainTypes[toBT.OID]
+		if fromDT == nil || toDT == nil {
+			return fromDT != toDT
+		}
+		return domainsChanged(fromDT, catBefore, toDT, catAfter)
 	}
 	return false
 }
@@ -4759,6 +4806,10 @@ func applyExtensionMemberChanges(result, original *metadatapb.DatabaseSchemaMeta
 	var fnEntries []FunctionDiffEntry
 	var rtEntries []RangeDiffEntry
 	var collEntries []CollationDiffEntry
+	var domEntries []DomainDiffEntry
+	var evtEntries []EventTriggerDiffEntry
+	var fdwEntries []ForeignDataWrapperDiffEntry
+	var srvEntries []ForeignServerDiffEntry
 
 	for _, oid := range collectExtensionMemberOIDs(catBefore, catAfter) {
 		inBefore := catBefore.isExtensionMember(oid)
@@ -4912,6 +4963,45 @@ func applyExtensionMemberChanges(result, original *metadatapb.DatabaseSchemaMeta
 			}
 		}
 
+		// A member's event trigger, wrapper or server keeps what the change
+		// did to it, which Diff leaves out.
+		if fromEvt, toEvt := catBefore.eventTriggers[oid], catAfter.eventTriggers[oid]; toEvt != nil && inAfter {
+			switch {
+			case fromEvt == nil:
+				evtEntries = append(evtEntries, EventTriggerDiffEntry{Action: DiffAdd, Name: toEvt.Name, To: toEvt})
+			case fromEvt.Name != toEvt.Name:
+				evtEntries = append(evtEntries,
+					EventTriggerDiffEntry{Action: DiffDrop, Name: fromEvt.Name, From: fromEvt},
+					EventTriggerDiffEntry{Action: DiffAdd, Name: toEvt.Name, To: toEvt})
+			case eventTriggersChanged(catBefore, catAfter, fromEvt, toEvt):
+				evtEntries = append(evtEntries, EventTriggerDiffEntry{Action: DiffModify, Name: toEvt.Name, From: fromEvt, To: toEvt})
+			}
+		}
+		if fromFdw, toFdw := fdwByOID(catBefore, oid), fdwByOID(catAfter, oid); toFdw != nil && inAfter {
+			switch {
+			case fromFdw == nil:
+				fdwEntries = append(fdwEntries, ForeignDataWrapperDiffEntry{Action: DiffAdd, Name: toFdw.Name, To: toFdw})
+			case fromFdw.Name != toFdw.Name:
+				fdwEntries = append(fdwEntries,
+					ForeignDataWrapperDiffEntry{Action: DiffDrop, Name: fromFdw.Name, From: fromFdw},
+					ForeignDataWrapperDiffEntry{Action: DiffAdd, Name: toFdw.Name, To: toFdw})
+			case fdwChanged(fromFdw, toFdw):
+				fdwEntries = append(fdwEntries, ForeignDataWrapperDiffEntry{Action: DiffModify, Name: toFdw.Name, From: fromFdw, To: toFdw})
+			}
+		}
+		if fromSrv, toSrv := foreignServerByOID(catBefore, oid), foreignServerByOID(catAfter, oid); toSrv != nil && inAfter {
+			switch {
+			case fromSrv == nil:
+				srvEntries = append(srvEntries, ForeignServerDiffEntry{Action: DiffAdd, Name: toSrv.Name, To: toSrv})
+			case fromSrv.Name != toSrv.Name:
+				srvEntries = append(srvEntries,
+					ForeignServerDiffEntry{Action: DiffDrop, Name: fromSrv.Name, From: fromSrv},
+					ForeignServerDiffEntry{Action: DiffAdd, Name: toSrv.Name, To: toSrv})
+			case foreignServerChanged(fromSrv, toSrv):
+				srvEntries = append(srvEntries, ForeignServerDiffEntry{Action: DiffModify, Name: toSrv.Name, From: fromSrv, To: toSrv})
+			}
+		}
+
 		if fromBT, toBT := catBefore.typeByOID[oid], catAfter.typeByOID[oid]; fromBT != nil || toBT != nil {
 			if toBT != nil && inAfter {
 				toNS := catAfter.schemas[toBT.Namespace]
@@ -4952,6 +5042,11 @@ func applyExtensionMemberChanges(result, original *metadatapb.DatabaseSchemaMeta
 							}
 						}
 					case 'c':
+						// A relation's row type is a member from 17, and is
+						// no composite type of its own.
+						if rel := catAfter.relationByOID[toBT.RelID]; rel != nil && rel.RelKind != 'c' {
+							break
+						}
 						if fromBT == nil || extensionTypeChanged(catBefore, fromBT, catAfter, toBT) {
 							var prev *metadatapb.CompositeTypeMetadata
 							if fromBT != nil && fromNS != nil {
@@ -4987,6 +5082,19 @@ func applyExtensionMemberChanges(result, original *metadatapb.DatabaseSchemaMeta
 									dstSM.CompositeTypes = append(dstSM.CompositeTypes, updated)
 								}
 							}
+						}
+					case 'd':
+						fromDT, toDT := catBefore.domainTypes[oid], catAfter.domainTypes[oid]
+						if toDT != nil && (fromBT == nil || fromNS == nil || fromDT == nil || extensionTypeChanged(catBefore, fromBT, catAfter, toBT)) {
+							entry := DomainDiffEntry{Action: DiffModify, SchemaName: toNS.Name, Name: toBT.TypeName, From: fromDT, To: toDT}
+							switch {
+							case fromBT == nil || fromNS == nil || fromDT == nil:
+								entry.Action = DiffAdd
+							case fromNS.Name != toNS.Name || fromBT.TypeName != toBT.TypeName:
+								domEntries = append(domEntries, DomainDiffEntry{Action: DiffDrop, SchemaName: fromNS.Name, Name: fromBT.TypeName, From: fromDT})
+								entry.Action = DiffAdd
+							}
+							domEntries = append(domEntries, entry)
 						}
 					case 'r':
 						fromRT := catBefore.rangeTypes[oid]
@@ -5050,6 +5158,10 @@ func applyExtensionMemberChanges(result, original *metadatapb.DatabaseSchemaMeta
 	applySequenceDiffs(result, catAfter, seqEntries, nil, canonicalSchema)
 	applyFunctionDiffs(result, catAfter, fnEntries, canonicalSchema)
 	applyRangeDiffs(result, catAfter, rtEntries, canonicalSchema)
+	applyDomainDiffs(result, catAfter, domEntries, nil, canonicalSchema)
+	applyEventTriggerDiffs(result, catBefore, catAfter, evtEntries)
+	applyForeignDataWrapperDiffs(result, fdwEntries)
+	applyForeignServerDiffs(result, srvEntries)
 	applyCollationDiffs(result, catAfter, collEntries, nil, canonicalSchema)
 	applyForeignTableDiffs(result, catBefore, catAfter, ftEntries, canonicalSchema)
 
@@ -5192,6 +5304,12 @@ func setExtensionObjectSkipDump(result *metadatapb.DatabaseSchemaMetadata, catAf
 					if rt := findRangeType(sm, bt.TypeName); rt != nil {
 						rt.SkipDump = skipDump
 					}
+				case 'd':
+					for _, d := range sm.Domains {
+						if d.Name == bt.TypeName {
+							d.SkipDump = skipDump
+						}
+					}
 				}
 			}
 		}
@@ -5201,6 +5319,11 @@ func setExtensionObjectSkipDump(result *metadatapb.DatabaseSchemaMetadata, catAf
 			if c := findCollationInSchema(sm, uc.Name); c != nil {
 				c.SkipDump = skipDump
 			}
+		}
+	}
+	if evt := catAfter.eventTriggers[oid]; evt != nil {
+		if et := findEventTrigger(result, evt.Name); et != nil {
+			et.SkipDump = skipDump
 		}
 	}
 }

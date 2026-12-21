@@ -13,10 +13,11 @@ func diffSequences(from, to *Catalog) []SequenceDiffEntry {
 	}
 
 	// Build name-based maps from both catalogs, skipping owned sequences.
+	skipFrom, skipTo := diffMemberFilters(from, to)
 	fromMap := make(map[seqKey]*Sequence)
 	for _, s := range from.UserSchemas() {
 		for _, seq := range s.Sequences {
-			if sequenceLeftToColumn(from, to, seq, from) || from.isExtensionMember(seq.OID) {
+			if sequenceLeftToColumn(from, to, seq, from) || skipFrom(seq.OID) {
 				continue
 			}
 			fromMap[seqKey{schema: s.Name, name: seq.Name}] = seq
@@ -26,7 +27,7 @@ func diffSequences(from, to *Catalog) []SequenceDiffEntry {
 	toMap := make(map[seqKey]*Sequence)
 	for _, s := range to.UserSchemas() {
 		for _, seq := range s.Sequences {
-			if sequenceLeftToColumn(from, to, seq, to) || to.isExtensionMember(seq.OID) {
+			if sequenceLeftToColumn(from, to, seq, to) || skipTo(seq.OID) {
 				continue
 			}
 			toMap[seqKey{schema: s.Name, name: seq.Name}] = seq
