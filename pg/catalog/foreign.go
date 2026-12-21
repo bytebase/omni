@@ -73,10 +73,11 @@ func (c *Catalog) resolveFdwFuncOptions(funcOpts *nodes.List) (handler, validato
 		if !ok {
 			continue
 		}
+		// pg: src/backend/commands/foreigncmds.c — parse_func_options
 		switch strings.ToLower(de.Defname) {
 		case "handler":
 			if hasHandler {
-				return "", "", 0, 0, false, false, errInvalidParameterValue("conflicting or redundant options")
+				return "", "", 0, 0, false, false, &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
 			}
 			handler, handlerOID, err = c.resolveFdwRoutine(de, nil, FDWHANDLEROID, "fdw_handler")
 			if err != nil {
@@ -85,9 +86,11 @@ func (c *Catalog) resolveFdwFuncOptions(funcOpts *nodes.List) (handler, validato
 			hasHandler = true
 		case "validator":
 			if hasValidator {
-				return "", "", 0, 0, false, false, errInvalidParameterValue("conflicting or redundant options")
+				return "", "", 0, 0, false, false, &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
 			}
-			validator, validatorOID, err = c.resolveFdwRoutine(de, []uint32{TEXTARRAYOID, OIDOID}, VOIDOID, "void")
+			// A validator's result is ignored, so its type is not checked.
+			// pg: src/backend/commands/foreigncmds.c — lookup_fdw_validator_func
+			validator, validatorOID, err = c.resolveFdwRoutine(de, []uint32{TEXTARRAYOID, OIDOID}, 0, "")
 			if err != nil {
 				return "", "", 0, 0, false, false, err
 			}
@@ -118,10 +121,24 @@ func splitDefElemQualifiedName(de *nodes.DefElem) (schemaName, objName string) {
 // may name a wrapper the catalog does not hold, a wrapper may name a routine it
 // does not hold: one an extension the catalog does not bundle provides.
 func (c *Catalog) resolveFdwRoutine(de *nodes.DefElem, expectedArgs []uint32, expectedRet uint32, retTypeName string) (string, uint32, error) {
+	// LookupFuncName is asked with missing_ok false here, so the schema a
+	// qualified name gives must exist.
+	// pg: src/backend/commands/foreigncmds.c — lookup_fdw_handler_func, lookup_fdw_validator_func
+	// pg: src/backend/catalog/namespace.c — FuncnameGetCandidates, LookupExplicitNamespace
+	if schemaName, _ := splitDefElemQualifiedName(de); schemaName != "" {
+		if _, err := c.resolveTargetSchema(schemaName); err != nil {
+			return "", 0, err
+		}
+	}
 	name, oid, err := c.resolveRoutineRef(de, expectedArgs, expectedRet, retTypeName)
 	var catErr *Error
 	if err != nil && c.allowImplicitForeignServer && errors.As(err, &catErr) && catErr.Code == CodeUndefinedFunction {
 		return formatCatalogOptionName(de), 0, nil
+	}
+	// A handler of another result type is of the wrong kind here.
+	// pg: src/backend/commands/foreigncmds.c — lookup_fdw_handler_func
+	if err != nil && errors.As(err, &catErr) && catErr.Code == CodeInvalidObjectDefinition {
+		return "", 0, &Error{Code: CodeWrongObjectType, Message: catErr.Message}
 	}
 	return name, oid, err
 }
@@ -281,7 +298,7 @@ func (c *Catalog) linkForeignWrapperFuncDeps() {
 		}
 		if fdw.Validator != "" && fdw.ValidatorOID == 0 {
 			s, fn := parseRoutineRefName(fdw.Validator)
-			if oid, err := c.resolveRoutineRefByName(s, fn, fdw.Validator, []uint32{TEXTARRAYOID, OIDOID}, VOIDOID, "void"); err == nil {
+			if oid, err := c.resolveRoutineRefByName(s, fn, fdw.Validator, []uint32{TEXTARRAYOID, OIDOID}, 0, ""); err == nil {
 				fdw.ValidatorOID = oid
 			}
 		}

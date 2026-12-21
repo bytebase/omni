@@ -2709,15 +2709,18 @@ func TestApplyDiffToMetadataRound20Fixes(t *testing.T) {
 	_, err := cat.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
 	require.NoError(t, err)
 
-	// 1. FDW VALIDATOR rejects non-void functions and procedures.
-	for _, badSQL := range []string{
-		`CREATE FOREIGN DATA WRAPPER bad_ret_fdw VALIDATOR public.v_int;`,
-		`CREATE FOREIGN DATA WRAPPER bad_proc_fdw VALIDATOR public.v_proc;`,
-	} {
-		res, execErr := cat.Exec(badSQL, nil)
+	// 1. FDW VALIDATOR ignores the function's return type (accepted on
+	// 12.22 and 18.7), and from 14 does not see a procedure.
+	// pg: src/backend/commands/foreigncmds.c — lookup_fdw_validator_func
+	{
+		res, execErr := cat.Clone().Exec(`CREATE FOREIGN DATA WRAPPER int_ret_fdw VALIDATOR public.v_int;`, nil)
 		require.NoError(t, execErr)
 		require.Len(t, res, 1)
-		require.Error(t, res[0].Error, badSQL)
+		require.NoError(t, res[0].Error)
+		res, execErr = cat.Exec(`CREATE FOREIGN DATA WRAPPER bad_proc_fdw VALIDATOR public.v_proc;`, nil)
+		require.NoError(t, execErr)
+		require.Len(t, res, 1)
+		require.Error(t, res[0].Error)
 	}
 
 	// 2. SUPPORT dependency blocks RESTRICT drop and updates on ALTER FUNCTION ... SUPPORT + schema move + rename.

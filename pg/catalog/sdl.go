@@ -73,11 +73,19 @@ func LoadSDLWithVersion(sql string, v Version) (*Catalog, error) {
 	// servers its foreign tables use, so permit references to either.
 	c.allowImplicitForeignServer = true
 	defer func() { c.allowImplicitForeignServer = false }()
-	// Roles are cluster objects SDL cannot declare, so a policy's roles are taken as given.
+	// Roles are cluster objects SDL cannot declare, so a policy's roles,
+	// and the role a comment is on, are taken as given.
 	for _, stmt := range ordered {
-		if p, ok := stmt.(*nodes.CreatePolicyStmt); ok {
-			for _, role := range c.extractPolicyRoles(p.Roles) {
+		switch s := stmt.(type) {
+		case *nodes.CreatePolicyStmt:
+			for _, role := range c.extractPolicyRoles(s.Roles) {
 				if role != "public" {
+					c.roles[role] = true
+				}
+			}
+		case *nodes.CommentStmt:
+			if s.Objtype == nodes.OBJECT_ROLE {
+				if role := extractSimpleObjectName(s.Object); role != "" {
 					c.roles[role] = true
 				}
 			}
