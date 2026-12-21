@@ -204,9 +204,9 @@ func (c *Catalog) IsBinaryCoercible(source, target uint32) bool {
 		}
 	}
 
-	// Fall back to pg_cast lookup.
+	// Fall back to pg_cast lookup: a binary cast applied implicitly.
 	cast := c.castIndex[castKey{source: source, target: target}]
-	return cast != nil && cast.Method == 'b'
+	return cast != nil && cast.Method == 'b' && cast.Context == 'i'
 }
 
 // typeIsEnum returns true if the given OID is an enum type.

@@ -378,6 +378,13 @@ type release struct {
 	// pg: src/backend/access/common/reloptions.c:2120 (REL_18_7) — partitioned_table_reloptions
 	partitionedRelOptionsRefused bool
 
+	// binaryCastRefusesRanges (17): CREATE CAST ... WITHOUT FUNCTION refuses
+	// a range or multirange source or target (42P17), as it refuses arrays.
+	// Before, one physically laid out as the other type is taken.
+	//
+	// pg: src/backend/commands/functioncmds.c:1735 (REL_17_12) — CreateCast
+	binaryCastRefusesRanges bool
+
 	// systemRelations are the release's system catalogs and the views of
 	// pg_catalog and information_schema (system_relations.tsv): 17's columns
 	// stand for 12 to 16's, and 15 added pg_parameter_acl and
@@ -427,6 +434,7 @@ func newRelease(v Version) release {
 		unloggedPartitionedRefused:       v >= PG18,
 		foreignTableLike:                 v >= PG18,
 		partitionedRelOptionsRefused:     v >= PG16,
+		binaryCastRefusesRanges:          v >= PG17,
 		systemRelations:                  systemRelations17,
 	}
 	if v < PG15 {
