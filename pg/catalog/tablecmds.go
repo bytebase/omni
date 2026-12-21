@@ -2489,7 +2489,14 @@ func hasWholeRowVar(e AnalyzedExpr) bool {
 // (pgddl helper)
 func (c *Catalog) cloneRowTriggersToPartition(parent, partition *Relation) error {
 	for _, trig := range c.triggersByRel[parent.OID] {
-		if trig.ForEachRow && trig.IsConstraint {
+		if !trig.ForEachRow {
+			continue
+		}
+		// pg: src/backend/commands/tablecmds.c — CloneRowTriggersToPartition (12: found_whole_row)
+		if !c.release.wholeRowTriggerWhenCloned && trig.whenWholeRow {
+			return &Error{Code: CodeInternalError, Message: "unexpected whole-row reference found in trigger WHEN clause"}
+		}
+		if trig.IsConstraint {
 			if err := c.refuseForeignConstraintTrigger(partition); err != nil {
 				return err
 			}
@@ -2533,6 +2540,7 @@ func (c *Catalog) cloneRowTriggersToPartition(parent, partition *Relation) error
 			NewTransitionName: trig.NewTransitionName,
 			Args:              partArgs,
 			ParentTriggerOID:  trig.OID,
+			whenWholeRow:      trig.whenWholeRow,
 		}
 
 		c.triggers[partTrig.OID] = partTrig

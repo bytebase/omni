@@ -171,6 +171,28 @@ type release struct {
 	// pg: src/backend/catalog/pg_type.c — makeArrayTypeName
 	arrayNameSuffixes bool
 
+	// partitionedBeforeRowTriggers (13): a partitioned table may have a
+	// BEFORE ... FOR EACH ROW trigger. Before, it is refused (42809).
+	//
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (12: CreateTrigger)
+	partitionedBeforeRowTriggers bool
+
+	// wholeRowTriggerWhenCloned (13): a partitioned table's row trigger
+	// whose WHEN condition reads OLD or NEW as a whole row is created on its
+	// partitions. Before, map_partition_varattnos finds the whole-row
+	// reference and creating the trigger on a partition, by CREATE TRIGGER,
+	// CREATE TABLE ... PARTITION OF or ATTACH PARTITION, fails (XX000).
+	//
+	// pg: src/backend/commands/trigger.c — CreateTrigger (12)
+	// pg: src/backend/commands/tablecmds.c — CloneRowTriggersToPartition (12)
+	wholeRowTriggerWhenCloned bool
+
+	// foreignTableTruncateTriggers (16): a foreign table may have a TRUNCATE
+	// trigger. Before, it is refused (42809).
+	//
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn
+	foreignTableTruncateTriggers bool
+
 	// unloggedSequences (15): a sequence may be unlogged. A serial or
 	// identity column's sequence takes its table's persistence, or the one
 	// LOGGED or UNLOGGED in its options gives. Before, it is permanent, and
@@ -449,6 +471,9 @@ func newRelease(v Version) release {
 		arrayNameSuffixes:                v >= PG16,
 		matviewCreatedRestricted:         v < PG17,
 		unloggedSequences:                v >= PG15,
+		partitionedBeforeRowTriggers:     v >= PG13,
+		wholeRowTriggerWhenCloned:        v >= PG13,
+		foreignTableTruncateTriggers:     v >= PG16,
 		partitionBoundCollationChecked:   v < PG14,
 		partitionCmdTransformedFirst:     v < PG13,
 		attachRefusesIdentity:            v >= PG17,
