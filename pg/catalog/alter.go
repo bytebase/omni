@@ -2239,6 +2239,7 @@ func (c *Catalog) ensureArrayTypeNameFree(nsOID uint32, arrayName string) error 
 			if err := c.ensureArrayTypeNameFree(nsOID, "_"+arrayName); err != nil {
 				return err
 			}
+			existing = c.ownType(existing)
 			delete(c.typeByName, typeKey{ns: nsOID, name: existing.TypeName})
 			existing.TypeName = "_" + arrayName
 			c.typeByName[typeKey{ns: nsOID, name: existing.TypeName}] = existing
@@ -2270,14 +2271,14 @@ func (c *Catalog) renameRelation(schema *Schema, rel *Relation, newName string) 
 	schema.Relations[newName] = rel
 
 	// Update row type name.
-	if rt := c.typeByOID[rel.RowTypeOID]; rt != nil {
+	if rt := c.ownType(c.typeByOID[rel.RowTypeOID]); rt != nil {
 		delete(c.typeByName, typeKey{ns: rt.Namespace, name: rt.TypeName})
 		rt.TypeName = newName
 		c.typeByName[typeKey{ns: rt.Namespace, name: newName}] = rt
 	}
 
 	// Update array type name.
-	if at := c.typeByOID[rel.ArrayOID]; at != nil {
+	if at := c.ownType(c.typeByOID[rel.ArrayOID]); at != nil {
 		delete(c.typeByName, typeKey{ns: at.Namespace, name: at.TypeName})
 		at.TypeName = "_" + newName
 		c.typeByName[typeKey{ns: at.Namespace, name: at.TypeName}] = at
@@ -2402,13 +2403,14 @@ func (c *Catalog) renameType(stmt *nodes.RenameStmt) error {
 	}
 
 	// Update type name.
+	bt = c.ownType(bt)
 	delete(c.typeByName, typeKey{ns: schema.OID, name: typeName})
 	bt.TypeName = newName
 	c.typeByName[typeKey{ns: schema.OID, name: newName}] = bt
 
 	// Update array type name.
 	if bt.Array != 0 {
-		if at := c.typeByOID[bt.Array]; at != nil {
+		if at := c.ownType(c.typeByOID[bt.Array]); at != nil {
 			delete(c.typeByName, typeKey{ns: at.Namespace, name: at.TypeName})
 			at.TypeName = "_" + newName
 			c.typeByName[typeKey{ns: at.Namespace, name: at.TypeName}] = at
@@ -5392,12 +5394,12 @@ func (c *Catalog) alterRelationNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 	rel.Schema = newSchema
 
 	// Move row type and array type namespace.
-	if rt := c.typeByOID[rel.RowTypeOID]; rt != nil {
+	if rt := c.ownType(c.typeByOID[rel.RowTypeOID]); rt != nil {
 		delete(c.typeByName, typeKey{ns: oldSchema.OID, name: rt.TypeName})
 		rt.Namespace = newSchema.OID
 		c.typeByName[typeKey{ns: newSchema.OID, name: rt.TypeName}] = rt
 	}
-	if at := c.typeByOID[rel.ArrayOID]; at != nil {
+	if at := c.ownType(c.typeByOID[rel.ArrayOID]); at != nil {
 		delete(c.typeByName, typeKey{ns: oldSchema.OID, name: at.TypeName})
 		at.Namespace = newSchema.OID
 		c.typeByName[typeKey{ns: newSchema.OID, name: at.TypeName}] = at
@@ -5547,13 +5549,14 @@ func (c *Catalog) alterTypeNamespace(stmt *nodes.AlterObjectSchemaStmt, newSchem
 	}
 
 	// Move type.
+	bt = c.ownType(bt)
 	delete(c.typeByName, typeKey{ns: oldSchema.OID, name: typeName})
 	bt.Namespace = newSchema.OID
 	c.typeByName[typeKey{ns: newSchema.OID, name: typeName}] = bt
 
 	// Move array type.
 	if bt.Array != 0 {
-		if at := c.typeByOID[bt.Array]; at != nil {
+		if at := c.ownType(c.typeByOID[bt.Array]); at != nil {
 			delete(c.typeByName, typeKey{ns: oldSchema.OID, name: at.TypeName})
 			at.Namespace = newSchema.OID
 			c.typeByName[typeKey{ns: newSchema.OID, name: at.TypeName}] = at

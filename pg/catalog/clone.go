@@ -571,3 +571,22 @@ func cloneOrderedIndex[K comparable, T any](src map[K][]*T, byOID map[uint32]*T,
 	}
 	return out
 }
+
+// ownType returns t for the catalog to write: t itself for a type a
+// statement made, and for a built-in type a copy that takes its place in
+// typeByOID and typeByName. Every catalog in the process shares the
+// built-in types, which New indexes from BuiltinTypes and Clone passes on
+// by pointer, so a statement that renames or moves one, as a superuser may,
+// changes only its own catalog's copy. A copy a catalog made is shared with
+// its clones in turn, so a built-in type is copied at each write.
+func (c *Catalog) ownType(t *BuiltinType) *BuiltinType {
+	if t == nil || t.OID >= FirstNormalObjectId {
+		return t
+	}
+	copied := *t
+	c.typeByOID[t.OID] = &copied
+	if key := (typeKey{ns: t.Namespace, name: t.TypeName}); c.typeByName[key] == t {
+		c.typeByName[key] = &copied
+	}
+	return &copied
+}

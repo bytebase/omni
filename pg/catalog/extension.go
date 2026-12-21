@@ -1070,6 +1070,7 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 			seq.Schema = newSchema
 		}
 		if bt := c.typeByOID[oid]; bt != nil && bt.Namespace == oldOID {
+			bt = c.ownType(bt)
 			delete(c.typeByName, typeKey{ns: oldOID, name: bt.TypeName})
 			bt.Namespace = newSchema.OID
 			c.typeByName[typeKey{ns: newSchema.OID, name: bt.TypeName}] = bt
