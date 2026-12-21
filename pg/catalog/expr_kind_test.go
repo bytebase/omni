@@ -72,6 +72,10 @@ PREPARE p(int) AS SELECT $1;`
 		{"domain check casting to the domain after another check", "CREATE DOMAIN d AS boolean CHECK (true) CHECK (NULL::d)", "", ""},
 		{"index expression volatile beside a folded call", "CREATE INDEX ON t ((random() + abs(1::float8)))", CodeInvalidObjectDefinition, "functions in index expression must be marked IMMUTABLE"},
 		{"index expression volatile beside a NULL strict call", "CREATE INDEX ON t ((random() + abs(NULL::float8)))", "", ""},
+		{"index expression volatile beside a CASE left with no arm", "CREATE INDEX ON t ((random() + CASE WHEN NULL THEN 1::float8 END))", "", ""},
+		{"generation expression volatile beside a CASE left with no arm", "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + CASE WHEN false THEN 1::float8 END) STORED)", "", ""},
+		{"generation expression volatile beside a CASE TRUE arm of NULL", "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + CASE WHEN true THEN NULL::float8 ELSE 1 END) STORED)", "", ""},
+		{"generation expression volatile beside a CASE of a column condition", "CREATE TABLE g (a int, b float8 GENERATED ALWAYS AS (random() + CASE WHEN a > 0 THEN NULL::float8 END) STORED)", CodeInvalidObjectDefinition, "generation expression is not immutable"},
 		{"EXECUTE parameter aggregate", "CREATE TABLE x AS EXECUTE p(count(*))", CodeGroupingError, "aggregate functions are not allowed in EXECUTE parameters"},
 		{"EXECUTE parameter subquery", "CREATE TABLE x AS EXECUTE p((SELECT 1))", CodeFeatureNotSupported, "cannot use subquery in EXECUTE parameter"},
 	}

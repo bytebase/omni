@@ -784,6 +784,8 @@ func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
 			}
 		case *CoalesceExprQ:
 			got = !slices.ContainsFunc(v.Args, func(arg AnalyzedExpr) bool { return !m.foldsToNull(arg) })
+		case *CaseExprQ:
+			got = m.caseFoldsToNull(v)
 		case *NullIfExprQ:
 			got = m.c.release.foldsNullIf && len(v.Args) == 2 &&
 				(m.foldsToNull(v.Args[0]) || m.builtinImmutable(v.OpOID) && sameConst(v.Args[0], v.Args[1]))
@@ -791,6 +793,30 @@ func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
 	}
 	m.null[e] = got
 	return got
+}
+
+// caseFoldsToNull reports whether a searched CASE folds to NULL: its arms
+// written FALSE or NULL dropped, it is left with one written TRUE whose
+// result does, or with none and an ELSE that does or is missing.
+//
+// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator (T_CaseExpr)
+func (m *mutability) caseFoldsToNull(v *CaseExprQ) bool {
+	if v.Arg != nil {
+		return false
+	}
+	for _, w := range v.When {
+		if w == nil || m.foldsToNull(w.Condition) {
+			continue
+		}
+		value, ok := boolConst(w.Condition)
+		if !ok {
+			return false
+		}
+		if value {
+			return m.foldsToNull(w.Result)
+		}
+	}
+	return v.Default == nil || m.foldsToNull(v.Default)
 }
 
 // builtinImmutable reports whether op is a built-in operator calling an
