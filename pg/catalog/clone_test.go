@@ -560,3 +560,62 @@ func assertSameOrder[T any](t *testing.T, orig, clone []*T, name func(*T) string
 		t.Errorf("clone order = %v, want %v", got, want)
 	}
 }
+
+// A statement that renames or moves a built-in type changes the catalog it
+// runs on alone: every catalog in the process shares BuiltinTypes, and a
+// clone shares its parent's types.
+func TestBuiltinTypeWriteStaysInItsCatalog(t *testing.T) {
+	builtins := BuiltinTypes
+	in := func(c *Catalog, ns uint32, name string) *BuiltinType {
+		return c.typeByName[typeKey{ns: ns, name: name}]
+	}
+	exec := func(c *Catalog, sql string) {
+		t.Helper()
+		res, err := c.Exec(sql, nil)
+		if err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+		for _, r := range res {
+			if r.Error != nil {
+				t.Fatalf("%s: %v", r.SQL, r.Error)
+			}
+		}
+	}
+	untouched := func(c *Catalog, who string) {
+		t.Helper()
+		for oid, name := range map[uint32]string{INT4RANGEOID: "int4range", INT4RANGEARRAYOID: "_int4range"} {
+			if typ := in(c, PGCatalogNamespace, name); typ != c.typeByOID[oid] || typ == nil || typ.TypeName != name || typ.Namespace != PGCatalogNamespace {
+				t.Errorf("%s: pg_catalog.%s is not as built in", who, name)
+			}
+		}
+	}
+
+	parent := New()
+	other := New()
+	renamed := parent.Clone()
+	exec(renamed, "ALTER TYPE pg_catalog.int4range RENAME TO r")
+	if typ := in(renamed, PGCatalogNamespace, "r"); typ == nil || typ.OID != INT4RANGEOID {
+		t.Errorf("the renaming catalog has no pg_catalog.r")
+	}
+	if typ := in(renamed, PGCatalogNamespace, "_r"); typ == nil || typ.OID != INT4RANGEARRAYOID {
+		t.Errorf("the renaming catalog has no pg_catalog._r")
+	}
+	moved := renamed.Clone()
+	exec(moved, "CREATE SCHEMA s; ALTER TYPE pg_catalog.r SET SCHEMA s")
+	s := moved.schemaByName["s"]
+	if typ := in(moved, s.OID, "r"); typ == nil || typ.OID != INT4RANGEOID {
+		t.Errorf("the moving catalog has no s.r")
+	}
+	if typ := in(moved, s.OID, "_r"); typ == nil || typ.OID != INT4RANGEARRAYOID {
+		t.Errorf("the moving catalog has no s._r")
+	}
+	if typ := in(renamed, PGCatalogNamespace, "r"); typ == nil || typ.Namespace != PGCatalogNamespace {
+		t.Errorf("moving the clone's type moved its parent's")
+	}
+	untouched(parent, "the parent")
+	untouched(other, "another catalog")
+	untouched(New(), "a new catalog")
+	if BuiltinTypes != builtins {
+		t.Errorf("BuiltinTypes changed")
+	}
+}
