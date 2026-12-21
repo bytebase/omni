@@ -836,6 +836,44 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 	return nil
 }
 
+// checkCheckConstraintMerge refuses to merge the CHECK def into existing,
+// rel's constraint of its name. Only a CHECK of the same expression merges,
+// and a local one only into a constraint that is purely inherited. A
+// NO INHERIT constraint takes no parent's, an inherited one turns no
+// NO INHERIT, a valid one merges into no NOT VALID one, and an enforced one
+// inherited into no NOT ENFORCED one, nor a NOT ENFORCED local one into an
+// enforced one.
+//
+// pg: src/backend/catalog/heap.c — MergeWithExistingConstraint
+func (c *Catalog) checkCheckConstraintMerge(rel *Relation, existing *Constraint, def ConstraintDef, analyzed AnalyzedExpr) error {
+	name := existing.Name
+	found := false
+	if existing.Type == ConstraintCheck {
+		expr := def.CheckExpr
+		if analyzed != nil {
+			expr = c.DeparseExpr(analyzed, []*RangeTableEntry{c.buildRelationRTE(rel)}, false)
+		}
+		found = expr == existing.CheckExpr
+	}
+	allowMerge := def.Inherited || !existing.ConIsLocal
+	if !found || !allowMerge {
+		return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("constraint %q for relation %q already exists", name, rel.Name)}
+	}
+	if existing.ConNoInherit {
+		return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with non-inherited constraint on relation %q", name, rel.Name))
+	}
+	if existing.ConInhCount > 0 && def.NoInherit {
+		return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with inherited constraint on relation %q", name, rel.Name))
+	}
+	if !def.SkipValidation && !def.NotEnforced && !existing.NotEnforced && !existing.Validated {
+		return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with NOT VALID constraint on relation %q", name, rel.Name))
+	}
+	if def.Inherited && !def.NotEnforced && existing.NotEnforced || !def.Inherited && def.NotEnforced && !existing.NotEnforced {
+		return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with NOT ENFORCED constraint on relation %q", name, rel.Name))
+	}
+	return nil
+}
+
 func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 	// Analyze the CHECK expression if we have the raw AST node.
 	// pg: src/backend/commands/tablecmds.c — cookConstraint (CHECK analysis)
@@ -891,33 +929,22 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 			if existing.Name != name {
 				continue
 			}
-			if existing.Type != ConstraintCheck || !def.Inherited && existing.ConIsLocal {
-				if c.installingSnapshot {
+			if c.installingSnapshot {
+				if existing.Type != ConstraintCheck {
 					continue
 				}
-				return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("constraint %q for relation %q already exists", name, rel.Name)}
+			} else if err := c.checkCheckConstraintMerge(rel, existing, def, analyzed); err != nil {
+				return err
 			}
-			expr := def.CheckExpr
-			if analyzed != nil {
-				expr = c.DeparseExpr(analyzed, []*RangeTableEntry{c.buildRelationRTE(rel)}, false)
-			}
-			// pg: src/backend/catalog/heap.c — MergeWithExistingConstraint
-			// refuses a valid parent CHECK onto a NOT VALID child one.
-			// A local NO INHERIT declaration cannot take over an inherited one.
-			conflict := expr != existing.CheckExpr || def.Inherited && (existing.ConNoInherit || !def.SkipValidation && !def.NotEnforced && !existing.NotEnforced && !existing.Validated) ||
-				!def.Inherited && def.NoInherit && existing.ConInhCount > 0
-			if conflict && !c.installingSnapshot {
-				return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("constraint %q for relation %q already exists", name, rel.Name)}
-			}
-			// An inherited enforced CHECK does not merge into a NOT ENFORCED
-			// one, nor a local NOT ENFORCED one into an enforced one; a local
-			// enforced one makes a NOT ENFORCED one enforced.
-			if (def.Inherited && !def.NotEnforced && existing.NotEnforced || !def.Inherited && def.NotEnforced && !existing.NotEnforced) && !c.installingSnapshot {
-				return &Error{Code: CodeInvalidObjectDefinition, Message: fmt.Sprintf("constraint %q conflicts with NOT ENFORCED constraint on relation %q", name, rel.Name)}
-			}
-			if def.Inherited {
+			// A partition's constraint has its one parent and is never
+			// its own.
+			switch {
+			case rel.PartitionOf != 0:
+				existing.ConInhCount = 1
+				existing.ConIsLocal = false
+			case def.Inherited:
 				existing.ConInhCount++
-			} else {
+			default:
 				existing.ConIsLocal = true
 			}
 			if !def.NotEnforced && existing.NotEnforced {
@@ -952,6 +979,14 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 			}
 			name = fmt.Sprintf("%s%d", baseName, suffix)
 		}
+	}
+
+	// A partitioned table holds no rows for a NO INHERIT constraint to
+	// check.
+	// pg: src/backend/catalog/heap.c — StoreRelCheck
+	if def.NoInherit && rel.RelKind == 'p' && !c.installingSnapshot {
+		return &Error{Code: CodeInvalidTableDefinition,
+			Message: fmt.Sprintf("cannot add NO INHERIT constraint to partitioned table %q", rel.Name)}
 	}
 
 	con := &Constraint{

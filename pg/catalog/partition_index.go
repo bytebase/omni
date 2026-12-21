@@ -523,7 +523,7 @@ func (c *Catalog) choosePartitionForeignKeyName(part *Relation, pcon *Constraint
 func (c *Catalog) checkAttachColumns(parent, child *Relation, partition bool) error {
 	if partition {
 		for _, col := range child.Columns {
-			if col.Identity != 0 {
+			if col.Identity != 0 && c.release.attachRefusesIdentity {
 				return &Error{Code: CodeObjectNotInPrerequisiteState, Message: fmt.Sprintf(
 					"table %q being attached contains an identity column %q\nDetail: The new partition may not contain an identity column.", child.Name, col.Name)}
 			}
@@ -554,9 +554,9 @@ func (c *Catalog) checkAttachColumns(parent, child *Relation, partition bool) er
 		switch {
 		case pcol.Generated != 0 && col.Generated == 0:
 			return errDatatypeMismatch(fmt.Sprintf("column %q in child table must be a generated column", pcol.Name))
-		case pcol.Generated == 0 && col.Generated != 0:
+		case pcol.Generated == 0 && col.Generated != 0 && c.release.inheritedGenerationBothWays:
 			return errDatatypeMismatch(fmt.Sprintf("column %q in child table must not be a generated column", pcol.Name))
-		case pcol.Generated != col.Generated:
+		case pcol.Generated != 0 && col.Generated != 0 && pcol.Generated != col.Generated:
 			return errDatatypeMismatch(fmt.Sprintf("column %q inherits from generated column of different kind\nDetail: Parent column is %s, child column is %s.",
 				pcol.Name, generatedKindName(pcol.Generated), generatedKindName(col.Generated)))
 		}

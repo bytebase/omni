@@ -298,6 +298,20 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_AddIndex), addFkRecurseReferencing
 	alterForeignTableByRelKind bool
 
+	// inheritedGenerationBothWays (16): a column a table inherits is
+	// generated exactly when the parent's is, so INHERIT and ATTACH
+	// PARTITION refuse a generated column over a plain one (42804). Before,
+	// only a plain column over a generated one is refused.
+	//
+	// pg: src/backend/commands/tablecmds.c — MergeAttributesIntoExisting
+	inheritedGenerationBothWays bool
+
+	// attachRefusesIdentity (17): ATTACH PARTITION refuses a table with an
+	// identity column (55000), since a partition's identity is its parent's.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATExecAttachPartition
+	attachRefusesIdentity bool
+
 	// partitionCmdTransformedFirst (12): ALTER TABLE transforms ATTACH and
 	// DETACH PARTITION before it checks the kind of relation it alters, so
 	// an index that is not partitioned is refused as one (42P17), and ALTER
@@ -359,6 +373,8 @@ func newRelease(v Version) release {
 		partitionCmdTransformedFirst:     v < PG13,
 		indexColumnOptions:               v < PG13,
 		alterForeignTableByRelKind:       v >= PG13,
+		inheritedGenerationBothWays:      v >= PG16,
+		attachRefusesIdentity:            v >= PG17,
 		postfixOperators:                 v < PG14,
 		operatorLinkChecks:               v >= PG14,
 		alterOperatorLinks:               v >= PG17,

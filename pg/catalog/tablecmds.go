@@ -1797,6 +1797,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 					Columns:      []string{cd.Colname},
 					CheckExpr:    checkExpr,
 					RawCheckExpr: con.RawExpr,
+					NoInherit:    con.IsNoInherit,
 				})
 				lastEnforceable = len(cons) - 1
 			case nodes.CONSTR_FOREIGN:

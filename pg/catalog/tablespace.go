@@ -634,7 +634,7 @@ func (c *Catalog) execAlterSequenceTableCmds(seq *Sequence, relName string, cmds
 		if !ok {
 			continue
 		}
-		if err := c.atSimplePermissions(relName, 'S', nodes.AlterTableType(atc.Subtype)); err != nil {
+		if err := c.checkAlterTableCmdRelKind(relName, 'S', nodes.AlterTableType(atc.Subtype)); err != nil {
 			return err
 		}
 		switch nodes.AlterTableType(atc.Subtype) {
