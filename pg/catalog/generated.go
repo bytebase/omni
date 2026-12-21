@@ -3,6 +3,7 @@ package catalog
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
@@ -883,6 +884,11 @@ func (m *mutability) foldsToNull(e AnalyzedExpr) bool {
 			got = !slices.ContainsFunc(v.Args, func(arg AnalyzedExpr) bool { return !m.foldsToNull(arg) })
 		case *CaseExprQ:
 			got = m.caseFoldsToNull(v)
+		case *FieldSelectExprQ:
+			// A field of a ROW(...) is the expression written for it.
+			if row, ok := v.Arg.(*RowExprQ); ok && v.FieldNum >= 1 && int(v.FieldNum) <= len(row.Args) {
+				got = m.foldsToNull(row.Args[v.FieldNum-1])
+			}
 		case *NullIfExprQ:
 			got = m.c.release.foldsNullIf && len(v.Args) == 2 &&
 				(m.foldsToNull(v.Args[0]) || m.builtinImmutable(v.OpOID) && sameConst(v.Args[0], v.Args[1]))
@@ -987,8 +993,11 @@ func (m *mutability) simpleCaseMutable(v *CaseExprQ) bool {
 		if w == nil || m.foldsToNull(w.Condition) {
 			continue
 		}
-		if sameConst(v.Arg, w.Condition) {
-			return m.mutable1(w.Result)
+		if equal, known := constsEqual(v.Arg, w.Condition); known {
+			if equal {
+				return m.mutable1(w.Result)
+			}
+			continue
 		}
 		if m.mayFold(w.Condition) {
 			return false
@@ -998,6 +1007,56 @@ func (m *mutability) simpleCaseMutable(v *CaseExprQ) bool {
 		}
 	}
 	return m.mutable1(v.Default)
+}
+
+// constsEqual reports whether the constants a and b are equal, known when
+// both are constants of one type whose equality the check can decide: an
+// integer, a boolean, or text compared byte for byte. A literal of unknown
+// type is read as the other's type, as resolving = coerces it, and two are
+// read as text.
+//
+// pg: src/backend/parser/parse_oper.c — oper_select_candidate (unknown literals)
+func constsEqual(a, b AnalyzedExpr) (equal, known bool) {
+	x, ok1 := a.(*ConstExpr)
+	y, ok2 := b.(*ConstExpr)
+	if !ok1 || !ok2 || x.IsNull || y.IsNull {
+		return false, false
+	}
+	typ := x.TypeOID
+	switch {
+	case x.TypeOID == y.TypeOID && typ == UNKNOWNOID:
+		typ = TEXTOID
+	case x.TypeOID == UNKNOWNOID:
+		typ = y.TypeOID
+	case y.TypeOID != UNKNOWNOID && y.TypeOID != typ:
+		return false, false
+	}
+	switch typ {
+	case INT2OID, INT4OID, INT8OID:
+		i, err1 := strconv.ParseInt(strings.TrimSpace(x.Value), 10, 64)
+		j, err2 := strconv.ParseInt(strings.TrimSpace(y.Value), 10, 64)
+		return i == j, err1 == nil && err2 == nil
+	case BOOLOID:
+		i, ok1 := parseBoolConst(x.Value)
+		j, ok2 := parseBoolConst(y.Value)
+		return i == j, ok1 && ok2
+	case TEXTOID, VARCHAROID:
+		return x.Value == y.Value, true
+	}
+	return false, false
+}
+
+// parseBoolConst reads a boolean's text as boolin does.
+//
+// pg: src/backend/utils/adt/bool.c — parse_bool_with_len
+func parseBoolConst(s string) (value, ok bool) {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "t", "tr", "tru", "true", "y", "ye", "yes", "on", "1":
+		return true, true
+	case "f", "fa", "fal", "fals", "false", "n", "no", "of", "off", "0":
+		return false, true
+	}
+	return false, false
 }
 
 // caseFoldsToNull reports whether a searched CASE folds to NULL: its arms
