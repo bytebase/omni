@@ -1849,8 +1849,11 @@ func (c *Catalog) AlterTypeStmt(stmt *nodes.AlterTypeStmt) error {
 		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%s is not a base type", c.formatType(bt.OID, -1))}
 	}
 
+	// A built-in type is shared by every catalog, so it is written as this
+	// catalog's copy.
 	var recurse func(t *BuiltinType, array bool)
 	recurse = func(t *BuiltinType, array bool) {
+		t = c.ownType(t)
 		if storageSet && !array {
 			t.Storage = storage
 		}

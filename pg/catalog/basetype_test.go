@@ -126,6 +126,21 @@ func TestAlterBaseType(t *testing.T) {
 		t.Errorf("array typmodin %d, want %d", got, want)
 	}
 
+	// A built-in type changes in its own catalog only, with its array.
+	c = NewWithVersion(PG18)
+	execSQL(t, c, "ALTER TYPE jsonb SET (SUBSCRIPT = NONE, STORAGE = main); ALTER TYPE bpchar SET (TYPMOD_IN = varchartypmodin);")
+	if got := c.typeByOID[JSONBOID].Subscript; got != 0 {
+		t.Errorf("jsonb subscript %d, want 0", got)
+	}
+	other := NewWithVersion(PG18)
+	if got := other.typeByOID[JSONBOID]; got.Subscript == 0 || got.Storage != 'x' {
+		t.Errorf("another catalog's jsonb subscript %d storage %c", got.Subscript, got.Storage)
+	}
+	if got, changed := other.typeByOID[other.typeByOID[BPCHAROID].Array].ModIn, c.typeByOID[c.typeByOID[BPCHAROID].Array].ModIn; got == changed {
+		t.Errorf("another catalog's _bpchar typmodin %d, changed in this one", got)
+	}
+	execSQL(t, other, "CREATE TABLE j (d jsonb); CREATE VIEW jv AS SELECT d['a'] FROM j;")
+
 	// 13 knows no SUBSCRIPT.
 	c = NewWithVersion(PG13)
 	execSQL(t, c, baseTypeSetup)
