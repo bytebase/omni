@@ -780,63 +780,6 @@ func (c *Catalog) effectiveColumnCollation(typeOID uint32, collName string, user
 	return typeColl
 }
 
-// checkCompositeSelfReference refuses making a composite row type a direct or
-// transitive member of itself (42P16).
-//
-// pg: src/backend/commands/tablecmds.c — find_composite_type_dependencies
-func (c *Catalog) checkCompositeSelfReference(targetRowTypeOID, colTypeOID uint32, relName string) error {
-	if targetRowTypeOID == 0 || colTypeOID == 0 {
-		return nil
-	}
-	visited := map[uint32]bool{}
-	var contains func(oid uint32) bool
-	contains = func(oid uint32) bool {
-		if oid == 0 || visited[oid] {
-			return false
-		}
-		if oid == targetRowTypeOID {
-			return true
-		}
-		visited[oid] = true
-		bt := c.typeByOID[oid]
-		if bt == nil {
-			return false
-		}
-		if bt.Elem != 0 {
-			if contains(bt.Elem) {
-				return true
-			}
-		}
-		if bt.Type == 'd' {
-			if dt := c.domainTypes[oid]; dt != nil && contains(dt.BaseTypeOID) {
-				return true
-			}
-		}
-		if bt.Type == 'r' {
-			if rt := c.rangeTypes[oid]; rt != nil && contains(rt.SubTypeOID) {
-				return true
-			}
-		}
-		if bt.Type == 'c' && bt.RelID != 0 {
-			if rel := c.relationByOID[bt.RelID]; rel != nil {
-				for _, col := range rel.Columns {
-					if contains(col.TypeOID) {
-						return true
-					}
-				}
-			}
-		}
-		return false
-	}
-	if contains(colTypeOID) {
-		return &Error{
-			Code:    CodeInvalidTableDefinition,
-			Message: fmt.Sprintf("composite type %s cannot be made a member of itself", relName),
-		}
-	}
-	return nil
-}
-
 // relOptionStrings renders storage parameters as pg_class.reloptions states
 // them, "name=value"; a TOAST table's are named "toast.name".
 func relOptionStrings(opts *nodes.List) []string {
