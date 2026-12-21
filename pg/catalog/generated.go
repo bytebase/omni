@@ -122,15 +122,15 @@ func checkNestedGenerated(rel *Relation, expr AnalyzedExpr) error {
 // asks. Planning inlines a SQL function and folds constants, either of which
 // can remove a mutable call. A SQL function whose body the planner puts in
 // place of its call is read as that body with the call's arguments, and a
-// strict call with an argument that folds to NULL folds to NULL. A CASE
-// arm whose condition is written FALSE or NULL or follows one written TRUE
-// is dropped, as is a COALESCE argument after one that is a constant other
+// strict call with an argument that folds to NULL folds to NULL. A field
+// of a ROW(...) is the expression written for it. A CASE arm whose
+// condition is written FALSE or NULL or follows one written TRUE is
+// dropped, as is a COALESCE argument after one that is a constant other
 // than NULL. What depends on a constant this check cannot evaluate counts
 // as dropped: a CASE arm from a condition that may fold to a constant, a
-// COALESCE argument after one that may, an AND/OR argument beside one that
-// may fold to a constant other than TRUE in an AND or FALSE in an OR, and a
-// field taken from a ROW(...). What is left is checked as
-// contain_mutable_functions does.
+// COALESCE argument after one that may, and an AND/OR argument beside one
+// that may fold to a constant other than TRUE in an AND or FALSE in an OR.
+// What is left is checked as contain_mutable_functions does.
 //
 // pg: src/backend/optimizer/util/clauses.c — contain_mutable_functions_after_planning
 // pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator
@@ -185,7 +185,7 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 		if m.foldsToNull(e) {
 			return false
 		}
-		if mutable, ok := m.inlined(v.FuncOID, v.Args); ok {
+		if mutable, ok := m.inlined(v.FuncOID, v.Args, v.exprType()); ok {
 			return mutable
 		}
 		if c.isProcMutable(v.FuncOID) {
@@ -196,7 +196,7 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 			return false
 		}
 		fn := c.operatorFunction(v.OpOID)
-		if mutable, ok := m.inlined(fn, operands(v)); ok {
+		if mutable, ok := m.inlined(fn, operands(v), v.exprType()); ok {
 			return mutable
 		}
 		if c.isProcMutable(fn) {
@@ -293,8 +293,9 @@ func (m *mutability) compute(e AnalyzedExpr) bool {
 			}
 		}
 	case *FieldSelectExprQ:
-		if _, ok := v.Arg.(*RowExprQ); ok {
-			return false
+		// A field of a ROW(...) is the expression written for it.
+		if row, ok := v.Arg.(*RowExprQ); ok && v.FieldNum >= 1 && int(v.FieldNum) <= len(row.Args) {
+			return m.mutable1(row.Args[v.FieldNum-1])
 		}
 	}
 	for _, child := range AnalyzedExprChildren(e) {
@@ -339,24 +340,28 @@ func (m *mutability) readsVariable(e AnalyzedExpr) bool {
 }
 
 // inlined reports whether what the planner puts in place of a call of the
-// SQL function fn with args, the one expression its body selects with the
-// arguments for its parameters, calls a mutable function. ok is false when
-// the planner keeps the call, or the catalog cannot tell what its body
-// selects (a built-in function's), so the function's own volatility
-// stands.
+// SQL function fn with args, returning retType, calls a mutable function:
+// the one expression its body selects, coerced to retType, with the
+// arguments for its parameters. ok is false when the planner keeps the
+// call, or the catalog cannot tell what its body selects (a built-in
+// function's), so the function's own volatility stands.
 //
 // pg: src/backend/optimizer/util/clauses.c — inline_function
-func (m *mutability) inlined(fn uint32, args []AnalyzedExpr) (mutable, ok bool) {
+func (m *mutability) inlined(fn uint32, args []AnalyzedExpr, retType uint32) (mutable, ok bool) {
 	c := m.c
 	up := c.userProcs[fn]
 	if up == nil {
-		if i, ok := builtinTextCasts[fn]; ok && i < len(args) {
+		if i, ok := builtinTextCasts[fn]; ok && i < len(args) && !slices.ContainsFunc(args, isNamedArg) {
 			return c.typeIOMutable(args[i].exprType(), false) || slices.ContainsFunc(args, m.mutable1), true
 		}
 		return false, false
 	}
 	if !strings.EqualFold(up.Language, "sql") || up.Kind != 'f' || up.SecDef || up.RetSet ||
-		up.RetType == RECORDOID || len(up.SetConfig) > 0 || len(args) > len(up.ArgTypes) {
+		up.RetType == RECORDOID || len(up.SetConfig) > 0 {
+		return false, false
+	}
+	params, ok := callParams(args, len(up.ArgTypes))
+	if !ok {
 		return false, false
 	}
 	for o := m; o != nil; o = o.outer {
@@ -364,7 +369,7 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr) (mutable, ok bool) 
 			return false, false
 		}
 	}
-	body := c.inlinableBody(up)
+	body := c.inlinableBody(up, params, retType)
 	if body == nil {
 		return false, false
 	}
@@ -383,32 +388,57 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr) (mutable, ok bool) 
 	if up.IsStrict && !c.strictExpr(body) {
 		return false, false
 	}
-	// A parameter the call leaves to its default is read as that default,
-	// which the catalog does not analyze here, so a body reading one is
-	// left uninlined.
-	uses := make([]int, len(up.ArgTypes))
+	uses := make([]int, len(params))
 	WalkAnalyzedExpr(body, func(n AnalyzedExpr) bool {
 		if p, ok := n.(*ParamExpr); ok && p.ParamNum >= 1 && p.ParamNum <= len(uses) {
 			uses[p.ParamNum-1]++
 		}
 		return true
 	})
-	for i := len(args); i < len(uses); i++ {
-		if uses[i] > 0 || up.IsStrict {
-			return false, false
-		}
-	}
-	for i, arg := range args {
+	for i, arg := range params {
 		switch {
 		case uses[i] == 0 && up.IsStrict:
+			return false, false
+		case arg == nil && uses[i] > 0:
+			// A parameter the call leaves to its default is read as that
+			// default, which the catalog does not analyze here.
 			return false, false
 		case uses[i] > 1 && (c.callCost(arg) > 10 || c.callsMutable(arg, 'v')):
 			return false, false
 		}
 	}
 	inner := newMutability(c)
-	inner.fn, inner.args, inner.outer = fn, args, m
+	inner.fn, inner.args, inner.outer = fn, params, m
 	return inner.mutable1(body), true
+}
+
+// callParams returns the arguments of a call of a function of n parameters
+// in the order of the parameters, a named argument where it names, and nil
+// for a parameter left to its default. ok is false when they do not fit,
+// as variadic arguments do not.
+//
+// pg: src/backend/optimizer/util/clauses.c — reorder_function_arguments
+func callParams(args []AnalyzedExpr, n int) (params []AnalyzedExpr, ok bool) {
+	if len(args) > n {
+		return nil, false
+	}
+	params = make([]AnalyzedExpr, n)
+	for i, arg := range args {
+		pos := i
+		if na, ok := arg.(*NamedArgExprQ); ok {
+			pos, arg = na.ArgNum, na.Arg
+		}
+		if pos < 0 || pos >= n || params[pos] != nil {
+			return nil, false
+		}
+		params[pos] = arg
+	}
+	return params, true
+}
+
+func isNamedArg(e AnalyzedExpr) bool {
+	_, ok := e.(*NamedArgExprQ)
+	return ok
 }
 
 // builtinTextCasts are the built-in SQL functions whose body casts one
@@ -422,16 +452,30 @@ func (m *mutability) inlined(fn uint32, args []AnalyzedExpr) (mutable, ok bool) 
 var builtinTextCasts = map[uint32]int{2003: 1, 2004: 0, 1285: 0, 1290: 0}
 
 // inlinableBody returns the expression the body of the SQL function up
-// selects when the planner may put it in place of a call: a body of one
-// SELECT of one expression, reading no table, that aggregates, groups,
-// sorts, limits and returns sets of nothing, and runs no subquery. It is
-// nil otherwise, or when the body no longer analyzes.
+// selects, coerced to retType as the call returns it, when the planner may
+// put it in place of a call with params: a body of one SELECT of one
+// expression, reading no table, that aggregates, groups, sorts, limits and
+// returns sets of nothing, and runs no subquery. A polymorphic parameter
+// takes its argument's type. It is nil otherwise, or when the body no
+// longer analyzes.
 //
 // pg: src/backend/optimizer/util/clauses.c — inline_function
-func (c *Catalog) inlinableBody(up *UserProc) AnalyzedExpr {
+// pg: src/backend/executor/functions.c — check_sql_fn_retval
+func (c *Catalog) inlinableBody(up *UserProc, params []AnalyzedExpr, retType uint32) AnalyzedExpr {
+	fn := sqlFnInputs(up)
+	polymorphic := false
+	for i, t := range fn.types {
+		if !isPolymorphic(t) {
+			continue
+		}
+		if i >= len(params) || params[i] == nil {
+			return nil
+		}
+		fn.types[i], polymorphic = params[i].exprType(), true
+	}
 	var q *Query
 	if up.sqlBody != nil {
-		if len(up.sqlBody.stmts) != 1 {
+		if len(up.sqlBody.stmts) != 1 || polymorphic {
 			return nil
 		}
 		q = up.sqlBody.stmts[0].query
@@ -444,7 +488,7 @@ func (c *Catalog) inlinableBody(up *UserProc) AnalyzedExpr {
 		if !ok || sel.IntoClause != nil {
 			return nil
 		}
-		if q, err = c.analyzeBodyStmt(sel, sqlFnInputs(up)); err != nil {
+		if q, err = c.analyzeBodyStmt(sel, fn); err != nil {
 			return nil
 		}
 	}
@@ -474,13 +518,20 @@ func (c *Catalog) inlinableBody(up *UserProc) AnalyzedExpr {
 	if !inlinable {
 		return nil
 	}
+	if t := body.exprType(); t != retType {
+		coerced, err := c.coerceToTargetType(body, t, retType, 'a')
+		if err != nil {
+			return nil
+		}
+		body = coerced
+	}
 	return body
 }
 
 // sqlFnInputs returns the parameters the string body of the SQL function
 // up can name: its IN, INOUT and VARIADIC ones.
 func sqlFnInputs(up *UserProc) *sqlFnParams {
-	fn := &sqlFnParams{name: up.Name, types: up.ArgTypes}
+	fn := &sqlFnParams{name: up.Name, types: slices.Clone(up.ArgTypes)}
 	for i, name := range up.ArgNames {
 		if up.ArgModes == nil || i < len(up.ArgModes) && up.ArgModes[i] != 'o' && up.ArgModes[i] != 't' {
 			fn.names = append(fn.names, name)

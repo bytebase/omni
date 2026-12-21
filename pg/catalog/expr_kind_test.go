@@ -115,7 +115,9 @@ CREATE FUNCTION strict_co(int) RETURNS int LANGUAGE sql VOLATILE STRICT AS 'SELE
 CREATE FUNCTION strict_p(int) RETURNS int LANGUAGE sql VOLATILE STRICT AS 'SELECT $1 + 1';
 CREATE FUNCTION unused(int) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT 1';
 CREATE FUNCTION twice(int) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT $1 + $1';
-CREATE FUNCTION fromf(int) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT x FROM generate_series($1, $1) x';`
+CREATE FUNCTION fromf(int) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT x FROM generate_series($1, $1) x';
+CREATE FUNCTION nf(x float8, y float8) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT x';
+CREATE FUNCTION poly(anyelement) RETURNS anyelement LANGUAGE sql VOLATILE AS 'SELECT $1';`
 	const refused = "functions in index expression must be marked IMMUTABLE"
 	tests := []struct {
 		name, sql, message string
@@ -132,6 +134,13 @@ CREATE FUNCTION fromf(int) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT x FROM g
 		{"volatile argument the body reads twice", "CREATE INDEX ON t ((twice(random()::int)))", refused, true},
 		{"column the body reads twice", "CREATE INDEX ON t ((twice(a)))", "", true},
 		{"body reading a table", "CREATE INDEX ON t ((fromf(a)))", refused, true},
+		{"volatile argument named for the parameter read", "CREATE INDEX ON t ((nf(y => a, x => random())))", refused, true},
+		{"volatile argument named for a parameter not read", "CREATE INDEX ON t ((nf(y => random(), x => a)))", "", true},
+		{"polymorphic function", "CREATE INDEX ON t ((poly(a)))", "", true},
+		{"stable coercion to the return type", "CREATE TABLE dt (d date); CREATE FUNCTION rc(d date) RETURNS timestamptz LANGUAGE sql VOLATILE AS 'SELECT d'; CREATE INDEX ON dt ((rc(d)))", refused, false},
+		{"immutable coercion to the return type", "CREATE FUNCTION cast_ret(int) RETURNS bigint LANGUAGE sql VOLATILE AS 'SELECT $1'; CREATE INDEX ON t ((cast_ret(a)))", "", false},
+		{"field of a ROW holding a volatile call", "CREATE INDEX ON t (((ROW(random(), a)).f1))", refused, true},
+		{"column field of a ROW beside a volatile call", "CREATE INDEX ON t (((ROW(random(), a)).f2))", "", true},
 		{"parameter left to its default unread", "CREATE FUNCTION dflt(a int, b int DEFAULT 1) RETURNS int LANGUAGE sql VOLATILE AS 'SELECT $1'; CREATE INDEX ON t ((dflt(a)))", "", true},
 		{"parameter left to a volatile default read", "CREATE FUNCTION dflt2(a int, b float8 DEFAULT random()) RETURNS float8 LANGUAGE sql VOLATILE AS 'SELECT $1 + $2'; CREATE INDEX ON t ((dflt2(a)))", refused, true},
 		{"volatile RETURN body", "CREATE FUNCTION retr(x int) RETURNS float8 LANGUAGE sql VOLATILE RETURN random() + x; CREATE INDEX ON t ((retr(a)))", refused, false},
