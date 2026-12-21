@@ -366,6 +366,10 @@ func (c *Catalog) AlterSequenceStmt(stmt *nodes.AlterSeqStmt) error {
 		schemaName = stmt.Sequence.Schemaname
 		seqName = stmt.Sequence.Relname
 	}
+	// pg: src/backend/commands/sequence.c — AlterSequence (RangeVarCallbackOwnsRelation)
+	if c.protectedSystemCatalog(schemaName, seqName) {
+		return errSystemCatalog(seqName)
+	}
 
 	// If MissingOk is set and the sequence doesn't exist, silently succeed.
 	// A name that holds another kind of relation is not missing.

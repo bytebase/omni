@@ -87,6 +87,17 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 		}
 	}
 
+	// A system catalog is a table: one INSTEAD OF trigger is refused for
+	// that, and any other for the catalog, before the constraint's relation
+	// is read.
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn
+	if c.protectedSystemCatalog(relSchema, relName) {
+		if timing == TriggerInsteadOf {
+			return errWrongObjectType(relName, "a view")
+		}
+		return errSystemCatalog(relName)
+	}
+
 	// Parse constraint trigger referenced relation.
 	// pg: src/backend/commands/trigger.c — CreateTrigger (constrrelid)
 	var constraintRelOID uint32

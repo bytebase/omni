@@ -2,6 +2,8 @@ package catalog
 
 import (
 	_ "embed"
+	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -38,6 +40,10 @@ type systemRelations struct {
 const firstSystemRelationOID = 13000
 
 var (
+	// systemRelations14 is 17's, less the catalogs PostgreSQL 15 added.
+	systemRelations14 = sync.OnceValue(func() *systemRelations {
+		return readSystemRelations(false, "pg_parameter_acl", "pg_publication_namespace")
+	})
 	systemRelations17 = sync.OnceValue(func() *systemRelations { return readSystemRelations(false) })
 	systemRelations18 = sync.OnceValue(func() *systemRelations { return readSystemRelations(true) })
 )
@@ -46,7 +52,9 @@ func (c *Catalog) systemRelations() *systemRelations {
 	return c.release.systemRelations()
 }
 
-func readSystemRelations(pg18 bool) *systemRelations {
+// readSystemRelations reads system_relations.tsv as 17 holds it, or as 18
+// does, less the catalogs of pg_catalog named in absent.
+func readSystemRelations(pg18 bool, absent ...string) *systemRelations {
 	types := map[string]*BuiltinType{}
 	for i := range BuiltinTypes {
 		types[BuiltinTypes[i].TypeName] = &BuiltinTypes[i]
@@ -55,7 +63,7 @@ func readSystemRelations(pg18 bool) *systemRelations {
 	out := &systemRelations{byName: map[[2]string]*Relation{}, byOID: map[uint32]*Relation{}}
 	for i, line := range strings.Split(strings.TrimSpace(systemRelationsTSV), "\n") {
 		f := strings.Split(line, "\t")
-		if f[0] == "18" && !pg18 {
+		if f[0] == "18" && !pg18 || f[1] == "pg_catalog" && slices.Contains(absent, f[2]) {
 			continue
 		}
 		if schemas[f[1]] == nil {
@@ -95,6 +103,37 @@ func (c *Catalog) relationSchema(schema, name string) string {
 		}
 	}
 	return ""
+}
+
+// protectedSystemCatalog reports whether schema and name, as a statement
+// writes them, name a system catalog the session may not change: a table of
+// pg_catalog, which the search path holds ahead of its own schemas unless it
+// places pg_catalog, while allow_system_table_mods is off. A statement that
+// changes one, or hangs an object on one, is refused then.
+//
+// pg: src/backend/catalog/catalog.c — IsSystemClass
+func (c *Catalog) protectedSystemCatalog(schema, name string) bool {
+	if c.allowSystemTableMods() {
+		return false
+	}
+	schema = c.relationSchema(schema, name)
+	rel := c.systemRelations().byName[[2]string{schema, name}]
+	return schema == "pg_catalog" && rel != nil && rel.RelKind == 'r'
+}
+
+// allowSystemTableMods reports the session's allow_system_table_mods, which
+// a superuser may turn on from PostgreSQL 13.
+func (c *Catalog) allowSystemTableMods() bool {
+	switch strings.Trim(strings.ToLower(c.sessionSettings["allow_system_table_mods"]), "'\" ") {
+	case "on", "true", "1", "yes", "t", "y":
+		return true
+	}
+	return false
+}
+
+// errSystemCatalog refuses a statement that changes system catalog name.
+func errSystemCatalog(name string) error {
+	return &Error{Code: CodeInsufficientPrivilege, Message: fmt.Sprintf("permission denied: %q is a system catalog", name)}
 }
 
 // readRelation finds a relation a query names: a table or the like, a

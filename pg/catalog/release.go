@@ -115,7 +115,9 @@ type release struct {
 	returningOldNew bool
 
 	// systemRelations are the release's system catalogs and the views of
-	// pg_catalog and information_schema (system_relations.tsv).
+	// pg_catalog and information_schema (system_relations.tsv): 17's columns
+	// stand for 12 to 16's, and 15 added pg_parameter_acl and
+	// pg_publication_namespace. (12's pg_pltemplate is not held.)
 	systemRelations func() *systemRelations
 
 	// refuseSyntax refuses a statement written in syntax a later release
@@ -136,6 +138,9 @@ func newRelease(v Version) release {
 		partitionForeignKeyNumberedNames: v >= PG18,
 		returningOldNew:                  v >= PG18,
 		systemRelations:                  systemRelations17,
+	}
+	if v < PG15 {
+		r.systemRelations = systemRelations14
 	}
 	if v >= PG18 {
 		r.systemRelations = systemRelations18

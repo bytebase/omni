@@ -58,6 +58,10 @@ type Index struct {
 // pg: src/backend/commands/indexcmds.c — DefineIndex
 func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	rv := stmt.Relation
+	// pg: src/backend/tcop/utility.c — ProcessUtilitySlow (T_IndexStmt, RangeVarCallbackOwnsRelation)
+	if c.protectedSystemCatalog(rv.Schemaname, rv.Relname) {
+		return errSystemCatalog(rv.Relname)
+	}
 	schema, rel, err := c.findRelation(rv.Schemaname, rv.Relname)
 	if err != nil {
 		return err
