@@ -324,6 +324,35 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c — ATExecAddIdentity, ATExecSetIdentity, ATExecDropIdentity
 	partitionedIdentity bool
 
+	// persistenceChangedOnce (13): ALTER TABLE refuses a second SET LOGGED
+	// or SET UNLOGGED after one that changes the table's persistence
+	// (0A000). Before, the last one wins.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_SetLogged, AT_SetUnLogged)
+	persistenceChangedOnce bool
+
+	// partitionedDropOnlyRefused (12): ALTER TABLE ONLY on a partitioned
+	// table that has partitions refuses DROP NOT NULL and the drop of a
+	// CHECK constraint the partitions inherit (42P16). From 18, ONLY leaves
+	// the partitions' copies as their own.
+	//
+	// pg: src/backend/commands/tablecmds.c — ATPrepDropNotNull, ATExecDropConstraint
+	partitionedDropOnlyRefused bool
+
+	// partitionedAccessMethod (17): SET ACCESS METHOD sets the access
+	// method a partitioned table's new partitions take. Before, it is
+	// refused on one (42809).
+	//
+	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_SetAccessMethod)
+	partitionedAccessMethod bool
+
+	// arrayDimensionsLimited (16): a column's type takes at most 32767
+	// array bounds, as attndims holds them (54000). Before, any number is
+	// taken.
+	//
+	// pg: src/backend/commands/tablecmds.c — BuildDescForRelation, ATExecAlterColumnType
+	arrayDimensionsLimited bool
+
 	// rewriteChecksRowTypeUses (12): every table rewrite, SET LOGGED and SET
 	// UNLOGGED's too, refuses a table whose row type a stored column holds.
 	// From 14 only a rewrite that changes column values does.
@@ -442,6 +471,10 @@ func newRelease(v Version) release {
 		partitionedIdentity:              v >= PG17,
 		usingIndexChecksCollation:        v >= PG13,
 		rewriteChecksRowTypeUses:         v < PG14,
+		arrayDimensionsLimited:           v >= PG16,
+		persistenceChangedOnce:           v >= PG13,
+		partitionedDropOnlyRefused:       v < PG18,
+		partitionedAccessMethod:          v >= PG17,
 		attachRefusesIdentity:            v >= PG17,
 		childGeneratedIffParent:          v >= PG16,
 		postfixOperators:                 v < PG14,

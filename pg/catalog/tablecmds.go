@@ -1667,7 +1667,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 		// A column's array bounds are only recorded, in an int16; the
 		// limit of six dimensions holds for array values, not types.
 		// pg: src/backend/commands/tablecmds.c — BuildDescForRelation
-		if cd.TypeName.ArrayBounds != nil && len(cd.TypeName.ArrayBounds.Items) > math.MaxInt16 {
+		if c.release.arrayDimensionsLimited && cd.TypeName.ArrayBounds != nil && len(cd.TypeName.ArrayBounds.Items) > math.MaxInt16 {
 			return ColumnDef{}, nil, &Error{Code: CodeProgramLimitExceeded, Message: "too many array dimensions"}
 		}
 

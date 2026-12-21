@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -559,6 +560,9 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	// have.
 	// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition (fdwoptions)
 	columnOptionsRefused := false
+	// Whether an earlier subcommand changes the table's persistence or
+	// access method, which a later one may not change again.
+	changesPersistence, changesAccessMethod := false, false
 	for i, item := range stmt.Cmds.Items {
 		atc, ok := item.(*nodes.AlterTableCmd)
 		if !ok {
@@ -576,6 +580,39 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		if st := nodes.AlterTableType(atc.Subtype); (st == nodes.AT_SetLogged || st == nodes.AT_SetUnLogged) && rel.Persistence == 't' {
 			return &Error{Code: CodeInvalidTableDefinition,
 				Message: fmt.Sprintf("cannot change logged status of table %q because it is temporary", rel.Name)}
+		}
+		// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_SetLogged, AT_SetUnLogged), ATPrepChangePersistence
+		if st := nodes.AlterTableType(atc.Subtype); (st == nodes.AT_SetLogged || st == nodes.AT_SetUnLogged) && (rel.RelKind == 'r' || rel.RelKind == 'p') {
+			if changesPersistence && c.release.persistenceChangedOnce {
+				return &Error{Code: CodeFeatureNotSupported, Message: "cannot change persistence setting twice"}
+			}
+			changes, err := c.prepChangePersistence(rel, st == nodes.AT_SetLogged)
+			if err != nil {
+				return err
+			}
+			changesPersistence = changesPersistence || changes
+		}
+		// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_SetAccessMethod), ATPrepSetAccessMethod
+		if nodes.AlterTableType(atc.Subtype) == nodes.AT_SetAccessMethod && (rel.RelKind == 'r' || rel.RelKind == 'p' || rel.RelKind == 'm') {
+			if rel.RelKind == 'p' && !c.release.partitionedAccessMethod {
+				return &Error{Code: CodeWrongObjectType, Message: "cannot change access method of a partitioned table"}
+			}
+			if changesAccessMethod {
+				return &Error{Code: CodeFeatureNotSupported, Message: "cannot have multiple SET ACCESS METHOD subcommands"}
+			}
+			target := atc.Name
+			if target == "" && rel.RelKind != 'p' {
+				target = c.defaultTableAccessMethod
+			}
+			if err := c.checkTableAccessMethod(target); err != nil {
+				return err
+			}
+			changesAccessMethod = tableAccessMethodName(rel.RelKind, target) != tableAccessMethodName(rel.RelKind, rel.AccessMethod)
+		}
+		// pg: src/backend/commands/tablecmds.c — ATPrepDropNotNull (12-17)
+		if nodes.AlterTableType(atc.Subtype) == nodes.AT_DropNotNull && c.release.partitionedDropOnlyRefused &&
+			rel.RelKind == 'p' && !recurse && len(c.findChildRelations(rel.OID)) > 0 {
+			return errOnlyPartitionedDrop()
 		}
 		// A typed table's columns are its type's.
 		// pg: src/backend/commands/tablecmds.c:7773 (REL_18_7) — ATPrepAddColumn
@@ -644,17 +681,26 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		}
 	}
 
-	// Check for duplicate ALTER TYPE on the same column.
-	// pg: src/backend/commands/tablecmds.c:13197-13203
+	// A column whose type one ALTER TYPE changed takes no second one; one
+	// that keeps the type and typmod changes nothing.
+	// pg: src/backend/commands/tablecmds.c — ATExecAlterColumnType
 	typeChangeCols := make(map[string]bool)
 	for _, p := range pending {
-		if nodes.AlterTableType(p.cmd.Subtype) == nodes.AT_AlterColumnType {
-			if typeChangeCols[p.cmd.Name] {
-				return &Error{Code: CodeInvalidObjectDefinition,
-					Message: fmt.Sprintf("cannot alter type of column \"%s\" twice", p.cmd.Name)}
-			}
-			typeChangeCols[p.cmd.Name] = true
+		if nodes.AlterTableType(p.cmd.Subtype) != nodes.AT_AlterColumnType {
+			continue
 		}
+		if typeChangeCols[p.cmd.Name] {
+			return &Error{Code: CodeFeatureNotSupported,
+				Message: fmt.Sprintf("cannot alter type of column \"%s\" twice", p.cmd.Name)}
+		}
+		cd, ok := p.cmd.Def.(*nodes.ColumnDef)
+		idx, exists := rel.colByName[p.cmd.Name]
+		if !ok || cd.TypeName == nil || !exists {
+			continue
+		}
+		typeOID, typmod, err := c.ResolveType(convertTypeNameToInternal(cd.TypeName))
+		col := rel.Columns[idx]
+		typeChangeCols[p.cmd.Name] = err != nil || typeOID != col.TypeOID || typmod != col.TypeMod
 	}
 
 	// Analyze each ALTER COLUMN TYPE ... USING against the table as it stands
@@ -690,7 +736,8 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	// child relations.
 	needsRollback := len(pending) > 1 || len(c.findChildRelations(rel.OID)) > 0 && (recurse || retypesColumn(pending)) || retypesIdentity(rel, pending) ||
 		altersNotNullInheritability(pending) && len(c.findChildRelations(rel.OID)) > 0 || attachesPartition(pending) || addsPrimaryKey(pending) ||
-		addsSerialColumn(pending) || c.altersTypedTables(rel, pending) || c.mayRefuseRowRewrite(rel, pending) || columnOptionsRefused
+		addsSerialColumn(pending) || c.altersTypedTables(rel, pending) || c.mayRefuseRowRewrite(rel, pending) || columnOptionsRefused ||
+		detachesConcurrently(pending)
 	restore := func() {}
 	if needsRollback {
 		restore = c.snapshotForAlterRollback()
@@ -755,6 +802,46 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		}
 	}
 	return nil
+}
+
+// prepChangePersistence checks SET LOGGED or SET UNLOGGED of rel, and
+// reports whether it changes rel's persistence. A logged table may not
+// reference an unlogged one: a table set logged may reference none, and a
+// table set unlogged may be referenced by no logged table but itself.
+//
+// pg: src/backend/commands/tablecmds.c — ATPrepChangePersistence
+func (c *Catalog) prepChangePersistence(rel *Relation, toLogged bool) (bool, error) {
+	if toLogged && rel.Persistence == 'p' || !toLogged && rel.Persistence == 'u' {
+		return false, nil
+	}
+	for _, oid := range slices.Sorted(maps.Keys(c.constraints)) {
+		con := c.constraints[oid]
+		if con.Type != ConstraintFK {
+			continue
+		}
+		if toLogged && con.RelOID == rel.OID && con.FRelOID != rel.OID {
+			if other := c.relationByOID[con.FRelOID]; other != nil && other.Persistence != 'p' {
+				return false, &Error{Code: CodeInvalidTableDefinition,
+					Message: fmt.Sprintf("could not change table %q to logged because it references unlogged table %q", rel.Name, other.Name)}
+			}
+		}
+		if !toLogged && con.FRelOID == rel.OID && con.RelOID != rel.OID {
+			if other := c.relationByOID[con.RelOID]; other != nil && other.Persistence == 'p' {
+				return false, &Error{Code: CodeInvalidTableDefinition,
+					Message: fmt.Sprintf("could not change table %q to unlogged because it references logged table %q", rel.Name, other.Name)}
+			}
+		}
+	}
+	return true, nil
+}
+
+// tableAccessMethodName names the access method name gives a relation of
+// relkind: heap for a table's or materialized view's empty one.
+func tableAccessMethodName(relkind byte, name string) string {
+	if name == "" && relkind != 'p' {
+		return "heap"
+	}
+	return name
 }
 
 // rewritesRows reports whether a subcommand may rewrite a table's rows,
@@ -1596,6 +1683,11 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if !ok {
 			return fmt.Errorf("AT_AddColumn: expected ColumnDef")
 		}
+		// A partition's columns are its parent's.
+		// pg: src/backend/commands/tablecmds.c — ATExecAddColumn
+		if rel.PartitionOf != 0 && !recursing {
+			return &Error{Code: CodeWrongObjectType, Message: "cannot add column to a partition"}
+		}
 		if cd.TypeName != nil && cd.TypeName.Setof && !c.release.addColumnRefusesSetof {
 			// The column takes the element type.
 			tn := *cd.TypeName
@@ -1620,7 +1712,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				return nil
 			}
 		}
-		if colDef.Identity != 0 && recurse && !recursing && rel.RelKind != 'p' && len(c.findChildRelations(rel.OID)) > 0 {
+		if colDef.Identity != 0 && recurse && !recursing && (rel.RelKind != 'p' || !c.release.partitionedIdentity) && len(c.findChildRelations(rel.OID)) > 0 {
 			return &Error{Code: CodeInvalidTableDefinition,
 				Message: "cannot recursively add identity column to table that has child tables"}
 		}
@@ -1758,6 +1850,12 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				addedCol.Default = genExpr
 			}
 		}
+		// The column is added to every child too, or to none.
+		// pg: src/backend/commands/tablecmds.c — ATExecAddColumn
+		if !recurse && len(c.findChildRelations(rel.OID)) > 0 {
+			rollbackAddedCol(nil)
+			return &Error{Code: CodeInvalidTableDefinition, Message: "column must be added to child tables too"}
+		}
 		var addedCons []*Constraint
 		beforeCons := len(c.consByRel[rel.OID])
 		c.deferImplicitNotNull = true
@@ -1841,6 +1939,9 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 
 	case nodes.AT_DropNotNull:
 		if c.release.notNullConstraints && !recursing {
+			if notNull, err := c.dropNotNullTopChecks(rel, atc.Name); err != nil || !notNull {
+				return err
+			}
 			return c.dropNotNullConstraintTree(rel, atc.Name, recurse, false)
 		}
 		return c.atDropNotNull(rel, atc.Name)
@@ -1962,13 +2063,20 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 	case nodes.AT_DropConstraint:
 		if !recursing {
 			// A partition's copy of its parent's key, unique, exclusion or
-			// foreign key constraint goes only with the parent's.
+			// foreign key constraint goes only with the parent's, and a
+			// child's copy of its parent's CHECK only by recursion from it.
+			// (dropNotNullConstraintTree refuses a not-null constraint.)
 			// pg: src/backend/commands/tablecmds.c:14756 (REL_18_7) — dropconstraint_internal
 			for _, con := range c.consByRel[rel.OID] {
-				if con.Name == atc.Name && con.ConInhCount > 0 && con.Type != ConstraintCheck && con.Type != ConstraintNotNull {
+				if con.Name == atc.Name && con.ConInhCount > 0 && con.Type != ConstraintNotNull {
 					return &Error{Code: CodeInvalidTableDefinition,
 						Message: fmt.Sprintf("cannot drop inherited constraint %q of relation %q", con.Name, rel.Name)}
 				}
+			}
+			// pg: src/backend/commands/tablecmds.c:13326 (REL_17_12) — ATExecDropConstraint
+			if con := c.checkConstraintNamed(rel, atc.Name); con != nil && !recurse && c.release.partitionedDropOnlyRefused &&
+				rel.RelKind == 'p' && !con.ConNoInherit && len(c.findChildRelations(rel.OID)) > 0 {
+				return errOnlyPartitionedDrop()
 			}
 		}
 		if recursing {
@@ -2363,22 +2471,6 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 	case nodes.AT_SetUnLogged:
 		if rel.RelKind == 'p' {
 			return nil
-		}
-		// pg: src/backend/commands/tablecmds.c — ATPrepSetUnLogged
-		// An unlogged table may reference a logged table, but cannot be
-		// referenced by a logged table.
-		for _, con := range c.constraints {
-			if con.Type != ConstraintFK {
-				continue
-			}
-			if con.FRelOID == rel.OID && con.RelOID != rel.OID {
-				if refRel := c.relationByOID[con.RelOID]; refRel != nil && refRel.Persistence != 'u' {
-					return &Error{
-						Code:    CodeInvalidTableDefinition,
-						Message: fmt.Sprintf("could not change table %q to unlogged because it is referenced by logged table %q", rel.Name, refRel.Name),
-					}
-				}
-			}
 		}
 		if rel.Persistence != 'u' && c.release.rewriteChecksRowTypeUses {
 			c.noteRowRewrite(rel)
@@ -3823,20 +3915,76 @@ func (c *Catalog) atSetNotNull(rel *Relation, colName string) error {
 	return nil
 }
 
+// errOnlyPartitionedDrop refuses ALTER TABLE ONLY's drop of a constraint the
+// partitions of a partitioned table hold too.
+//
+// pg: src/backend/commands/tablecmds.c — ATPrepDropNotNull, ATExecDropConstraint (12-17)
+func errOnlyPartitionedDrop() error {
+	return &Error{Code: CodeInvalidTableDefinition,
+		Message: "cannot remove constraint from only the partitioned table when partitions exist"}
+}
+
+// errIdentityNotNull refuses dropping an identity column's NOT NULL: DROP NOT
+// NULL with a syntax error, as SET DEFAULT does, and from 18 the not-null
+// constraint's drop, which DROP CONSTRAINT and recursion reach, as a state.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecDropNotNull, dropconstraint_internal (18)
+func errIdentityNotNull(rel *Relation, colName string, code string) error {
+	return &Error{Code: code,
+		Message: fmt.Sprintf("column %q of relation %q is an identity column", colName, rel.Name)}
+}
+
+// dropNotNullTopChecks makes 18's ATExecDropNotNull checks, which the table
+// ALTER TABLE names takes before its not-null constraint is dropped: an
+// identity column's, and a partition's whose parent holds the column NOT
+// NULL. It reports whether the column is NOT NULL to drop.
+//
+// pg: src/backend/commands/tablecmds.c:8343 (REL_18_7) — ATExecDropNotNull
+func (c *Catalog) dropNotNullTopChecks(rel *Relation, colName string) (bool, error) {
+	idx, exists := rel.colByName[colName]
+	if !exists {
+		return false, columnNotFound(rel, colName, refuseAlterSystemColumn)
+	}
+	col := rel.Columns[idx]
+	if !col.NotNull {
+		return false, nil
+	}
+	if col.Identity != 0 {
+		return false, errIdentityNotNull(rel, colName, CodeSyntaxError)
+	}
+	return true, c.checkPartitionParentNotNull(rel, colName)
+}
+
+// checkPartitionParentNotNull refuses dropping a partition's NOT NULL on a
+// column its parent holds NOT NULL.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecDropNotNull
+func (c *Catalog) checkPartitionParentNotNull(rel *Relation, colName string) error {
+	if rel.PartitionOf == 0 {
+		return nil
+	}
+	parent := c.relationByOID[rel.PartitionOf]
+	if parent == nil {
+		return nil
+	}
+	if pi, ok := parent.colByName[colName]; ok && parent.Columns[pi].NotNull {
+		return &Error{Code: CodeInvalidTableDefinition,
+			Message: fmt.Sprintf("column %q is marked NOT NULL in parent table", colName)}
+	}
+	return nil
+}
+
 func (c *Catalog) atDropNotNull(rel *Relation, colName string) error {
 	idx, exists := rel.colByName[colName]
 	if !exists {
 		return columnNotFound(rel, colName, refuseAlterSystemColumn)
 	}
 
-	// Cannot drop NOT NULL on identity columns.
-	// pg: src/backend/commands/tablecmds.c — ATExecDropNotNull (identity check)
+	// An identity column keeps its NOT NULL.
+	// pg: src/backend/commands/tablecmds.c:8177 (REL_17_12) — ATExecDropNotNull
 	col := rel.Columns[idx]
-	if col.Identity != 0 {
-		return &Error{
-			Code:    CodeInvalidObjectDefinition,
-			Message: fmt.Sprintf("column %q of relation %q is an identity column", colName, rel.Name),
-		}
+	if col.Identity != 0 && !c.release.notNullConstraints {
+		return errIdentityNotNull(rel, colName, CodeSyntaxError)
 	}
 
 	// Cannot drop NOT NULL on PK columns.
@@ -3850,6 +3998,29 @@ func (c *Catalog) atDropNotNull(rel *Relation, colName string) error {
 					Message: fmt.Sprintf("column %q is in a primary key", colName),
 				}
 			}
+		}
+	}
+	// Nor on a key column of the replica identity index.
+	// pg: src/backend/commands/tablecmds.c — ATExecDropNotNull (12-17), dropconstraint_internal (18)
+	for _, ri := range c.indexesByRel[rel.OID] {
+		if !ri.IsReplicaIdent {
+			continue
+		}
+		keys := ri.Columns
+		if ri.NKeyColumns > 0 && ri.NKeyColumns < len(keys) {
+			keys = keys[:ri.NKeyColumns]
+		}
+		if slices.Contains(keys, col.AttNum) {
+			return &Error{Code: CodeInvalidTableDefinition, Message: fmt.Sprintf("column %q is in index used as replica identity", colName)}
+		}
+	}
+	// pg: src/backend/commands/tablecmds.c:14827 (REL_18_7) — dropconstraint_internal
+	if col.Identity != 0 {
+		return errIdentityNotNull(rel, colName, CodeObjectNotInPrerequisiteState)
+	}
+	if !c.release.notNullConstraints {
+		if err := c.checkPartitionParentNotNull(rel, colName); err != nil {
+			return err
 		}
 	}
 
@@ -5241,6 +5412,9 @@ func (c *Catalog) atExecDetachPartition(parent *Relation, pc *nodes.PartitionCmd
 		if err := c.checkDetachConstraint(parent, part); err != nil {
 			return err
 		}
+		if err := c.addDetachConstraint(parent, part); err != nil {
+			return err
+		}
 	}
 
 	// Clear partition info and parent links on cloned indexes, constraints, and triggers.
@@ -6500,15 +6674,18 @@ func (c *Catalog) atReplicaIdentity(rel *Relation, atc *nodes.AlterTableCmd) err
 	}
 	if mode == 'i' || idxName != "" {
 		// USING INDEX variant — validate before clearing any existing flag.
-		idx, err := c.findNamedIndex(rel.Schema, idxName)
-		if err != nil {
-			return err
+		// The name is looked up among the relations of the table's schema.
+		idx := rel.Schema.Indexes[idxName]
+		if idx == nil {
+			if _, ok := relationNamespaceKind(rel.Schema, idxName); !ok {
+				return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("index %q for table %q does not exist", idxName, rel.Name)}
+			}
 		}
-		if idx.RelOID != rel.OID {
-			return errUndefinedObject("index", idxName)
+		if idx == nil || idx.RelOID != rel.OID {
+			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is not an index for table %q", idxName, rel.Name)}
 		}
 		if !idx.IsUnique {
-			return errInvalidObjectDefinition(fmt.Sprintf("index %q is not a unique index", idxName))
+			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot use non-unique index %q as replica identity", idxName)}
 		}
 		if idx.ConstraintOID != 0 {
 			if con := c.constraints[idx.ConstraintOID]; con != nil && con.Deferrable {
@@ -6518,8 +6695,11 @@ func (c *Catalog) atReplicaIdentity(rel *Relation, atc *nodes.AlterTableCmd) err
 				}
 			}
 		}
+		if slices.Contains(idx.Columns, 0) {
+			return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("cannot use expression index %q as replica identity", idxName)}
+		}
 		if idx.WhereClause != "" {
-			return errInvalidObjectDefinition(fmt.Sprintf("cannot use partial index %q as replica identity", idxName))
+			return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("cannot use partial index %q as replica identity", idxName)}
 		}
 		nKeys := idx.NKeyColumns
 		if nKeys <= 0 || nKeys > len(idx.Columns) {
@@ -6527,16 +6707,17 @@ func (c *Catalog) atReplicaIdentity(rel *Relation, atc *nodes.AlterTableCmd) err
 		}
 		for i := 0; i < nKeys; i++ {
 			attnum := idx.Columns[i]
-			if attnum == 0 || (i < len(idx.Exprs) && idx.Exprs[i] != "") {
-				return errInvalidObjectDefinition(fmt.Sprintf("cannot use expression index %q as replica identity", idxName))
-			}
 			ci := indexOfAttNum(rel, attnum)
-			if ci < 0 || !rel.Columns[ci].NotNull {
-				colName := ""
-				if ci >= 0 {
-					colName = rel.Columns[ci].Name
-				}
-				return errInvalidObjectDefinition(fmt.Sprintf("index %q cannot be used as replica identity because column %q is nullable", idxName, colName))
+			if ci < 0 {
+				return &Error{Code: CodeInvalidColumnReference, Message: fmt.Sprintf("index %q cannot be used as replica identity because column %d is a system column", idxName, attnum)}
+			}
+			col := rel.Columns[ci]
+			if !col.NotNull {
+				return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("index %q cannot be used as replica identity because column %q is nullable", idxName, col.Name)}
+			}
+			// pg: src/backend/commands/tablecmds.c:19332 (REL_18_7) — ATExecReplicaIdentity
+			if nn := c.findNotNullConstraint(rel, attnum); nn != nil && !nn.Validated {
+				return &Error{Code: CodeObjectNotInPrerequisiteState, Message: fmt.Sprintf("cannot use index %q as replica identity", idxName)}
 			}
 		}
 		for _, existing := range c.indexesByRel[rel.OID] {

@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -72,8 +73,42 @@ func TestAlterTableSubcommandChecks(t *testing.T) {
 		{"cluster_on_hash_index", "CREATE TABLE t (a int); CREATE INDEX i ON t USING hash (a); ALTER TABLE t CLUSTER ON i", "0A000", "0A000"},
 		// pg: parse_utilcmd.c — transformColumnType keeps any number of bounds
 		{"array_dimensions", "CREATE TABLE t (a int[][][][][][][][])", "", ""},
+		// pg: tablecmds.c — ATExecAlterColumnType
+		{"alter_type_same_then_other", "CREATE TABLE t (a int); ALTER TABLE t ALTER COLUMN a TYPE int, ALTER COLUMN a TYPE bigint", "", ""},
+		{"alter_type_twice", "CREATE TABLE t (a int); ALTER TABLE t ALTER COLUMN a TYPE bigint, ALTER COLUMN a TYPE numeric", "0A000", "0A000"},
+		// pg: tablecmds.c — ATPrepCmd (AT_SetLogged, AT_SetUnLogged), ATPrepChangePersistence
+		{"persistence_noop_then_change", "CREATE TABLE t (a int); ALTER TABLE t SET LOGGED, SET UNLOGGED", "", ""},
+		{"persistence_change_twice", "CREATE UNLOGGED TABLE t (a int); ALTER TABLE t SET LOGGED, SET UNLOGGED", "", "0A000"},
+		{"set_logged_references_unlogged", "CREATE UNLOGGED TABLE u (a int PRIMARY KEY); CREATE UNLOGGED TABLE r (a int REFERENCES u); ALTER TABLE r SET LOGGED", "42P16", "42P16"},
+		{"set_unlogged_referenced_by_logged", "CREATE TABLE u (a int PRIMARY KEY); CREATE TABLE r (a int REFERENCES u); ALTER TABLE u SET UNLOGGED", "42P16", "42P16"},
+		{"set_unlogged_self_reference", "CREATE TABLE u (a int PRIMARY KEY, b int REFERENCES u); ALTER TABLE u SET UNLOGGED", "", ""},
+		// pg: tablecmds.c — ATExecAddColumn
+		{"add_column_partition", "CREATE TABLE p (a int) PARTITION BY LIST (a); CREATE TABLE c PARTITION OF p FOR VALUES IN (1); ALTER TABLE c ADD COLUMN b int", "42809", "42809"},
+		{"add_column_only_children", "CREATE TABLE p (a int); CREATE TABLE c () INHERITS (p); ALTER TABLE ONLY p ADD COLUMN b int", "42P16", "42P16"},
+		{"add_column_only_if_not_exists", "CREATE TABLE p (a int); CREATE TABLE c () INHERITS (p); ALTER TABLE ONLY p ADD COLUMN IF NOT EXISTS a int", "", ""},
+		{"add_identity_column_partitioned", "CREATE TABLE p (a int) PARTITION BY LIST (a); CREATE TABLE c PARTITION OF p FOR VALUES IN (1); ALTER TABLE p ADD COLUMN b int GENERATED ALWAYS AS IDENTITY", "42P16", ""},
 		// pg: tablecmds.c — ATExecAddIdentity refuses a partition from 17
 		{"identity_on_partition", "CREATE TABLE p (a int NOT NULL) PARTITION BY RANGE (a); CREATE TABLE c PARTITION OF p FOR VALUES FROM (1) TO (10); ALTER TABLE c ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY", "", "42P16"},
+		// pg: tablecmds.c — ATExecDropNotNull, dropconstraint_internal (18)
+		{"drop_not_null_identity", "CREATE TABLE t (a int GENERATED ALWAYS AS IDENTITY); ALTER TABLE t ALTER COLUMN a DROP NOT NULL", "42601", "42601"},
+		{"drop_not_null_child_identity", "CREATE TABLE p (a int NOT NULL); CREATE TABLE c () INHERITS (p); ALTER TABLE c ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY; ALTER TABLE p ALTER COLUMN a DROP NOT NULL", "42601", "55000"},
+		{"drop_constraint_identity_not_null", "CREATE TABLE t (a int GENERATED ALWAYS AS IDENTITY); ALTER TABLE t DROP CONSTRAINT t_a_not_null", "42704", "55000"},
+		{"drop_not_null_partition_parent", "CREATE TABLE p (a int NOT NULL) PARTITION BY LIST (a); CREATE TABLE c PARTITION OF p FOR VALUES IN (1); ALTER TABLE c ALTER COLUMN a DROP NOT NULL", "42P16", "42P16"},
+		{"drop_not_null_partition_recurse", "CREATE TABLE p (a int NOT NULL, b int) PARTITION BY LIST (b); CREATE TABLE c PARTITION OF p FOR VALUES IN (1); ALTER TABLE p ALTER COLUMN a DROP NOT NULL", "", ""},
+		// pg: tablecmds.c — ATPrepDropNotNull, ATExecDropConstraint (12-17)
+		{"drop_not_null_only_partitioned", "CREATE TABLE p (a int NOT NULL) PARTITION BY LIST (a); CREATE TABLE c PARTITION OF p FOR VALUES IN (1); ALTER TABLE ONLY p ALTER COLUMN a DROP NOT NULL", "42P16", ""},
+		{"drop_not_null_only_partitioned_no_parts", "CREATE TABLE p (a int NOT NULL) PARTITION BY LIST (a); ALTER TABLE ONLY p ALTER COLUMN a DROP NOT NULL", "", ""},
+		{"drop_check_only_partitioned", "CREATE TABLE p (a int CONSTRAINT ck CHECK (a > 0)) PARTITION BY LIST (a); CREATE TABLE c PARTITION OF p FOR VALUES IN (1); ALTER TABLE ONLY p DROP CONSTRAINT ck", "42P16", ""},
+		// pg: tablecmds.c — ATExecDropConstraint, dropconstraint_internal (18)
+		{"drop_inherited_check", "CREATE TABLE p (a int CONSTRAINT ck CHECK (a > 0)); CREATE TABLE c () INHERITS (p); ALTER TABLE c DROP CONSTRAINT ck", "42P16", "42P16"},
+		{"drop_partition_check", "CREATE TABLE p (a int CONSTRAINT ck CHECK (a > 0)) PARTITION BY LIST (a); CREATE TABLE c PARTITION OF p FOR VALUES IN (1); ALTER TABLE c DROP CONSTRAINT ck", "42P16", "42P16"},
+		{"drop_check_local_and_inherited", "CREATE TABLE p (a int CONSTRAINT ck CHECK (a > 0)); CREATE TABLE c (a int CONSTRAINT ck CHECK (a > 0)) INHERITS (p); ALTER TABLE c DROP CONSTRAINT ck", "42P16", "42P16"},
+		{"drop_check_two_parents", "CREATE TABLE p1 (a int CONSTRAINT ck CHECK (a > 0)); CREATE TABLE p2 (a int CONSTRAINT ck CHECK (a > 0)); CREATE TABLE c () INHERITS (p1, p2); ALTER TABLE p1 DROP CONSTRAINT ck; ALTER TABLE c DROP CONSTRAINT ck", "42P16", "42P16"},
+		{"drop_check_after_only", "CREATE TABLE p (a int CONSTRAINT ck CHECK (a > 0)); CREATE TABLE c () INHERITS (p); ALTER TABLE ONLY p DROP CONSTRAINT ck; ALTER TABLE c DROP CONSTRAINT ck", "", ""},
+		{"drop_check_after_parent", "CREATE TABLE p (a int CONSTRAINT ck CHECK (a > 0)); CREATE TABLE c () INHERITS (p); ALTER TABLE p DROP CONSTRAINT ck; ALTER TABLE c DROP CONSTRAINT ck", "42704", "42704"},
+		{"drop_check_local_and_inherited_after_parent", "CREATE TABLE p (a int CONSTRAINT ck CHECK (a > 0)); CREATE TABLE c (a int CONSTRAINT ck CHECK (a > 0)) INHERITS (p); ALTER TABLE p DROP CONSTRAINT ck; ALTER TABLE c DROP CONSTRAINT ck", "", ""},
+		{"drop_check_detached_partition", "CREATE TABLE p (a int CONSTRAINT ck CHECK (a > 0)) PARTITION BY LIST (a); CREATE TABLE c PARTITION OF p FOR VALUES IN (1); ALTER TABLE p DETACH PARTITION c; ALTER TABLE c DROP CONSTRAINT ck", "", ""},
+		{"drop_check_no_inherit_after", "CREATE TABLE p (a int CONSTRAINT ck CHECK (a > 0)); CREATE TABLE c () INHERITS (p); ALTER TABLE c NO INHERIT p; ALTER TABLE c DROP CONSTRAINT ck", "", ""},
 	}
 	for _, v := range []Version{PG12, PG18} {
 		for _, tc := range cases {
@@ -119,6 +154,95 @@ func TestAlterTypeCascadesToTypedTables(t *testing.T) {
 		}
 		if want := []string{"z", "b"}; !slices.Equal(names, want) {
 			t.Errorf("%d: columns of tt = %v, want %v", v, names, want)
+		}
+	}
+}
+
+// TestAlterTableChecksSince15 holds checks of syntax PostgreSQL 12 does not
+// parse to what PostgreSQL 18.7 answered.
+func TestAlterTableChecksSince15(t *testing.T) {
+	const detach = "CREATE TABLE p (a int, k int) PARTITION BY %s; CREATE TABLE s PARTITION OF p FOR VALUES %s PARTITION BY LIST (a); CREATE SCHEMA o; CREATE TABLE o.s1 PARTITION OF s FOR VALUES IN (1); ALTER TABLE o.s1 ADD CONSTRAINT s_k_check %s; ALTER TABLE p DETACH PARTITION s CONCURRENTLY"
+	cases := []struct {
+		name, sql, want string
+	}{
+		// pg: tablecmds.c — ATPrepCmd (AT_SetAccessMethod), ATPrepSetAccessMethod
+		{"access_method_unchanged_twice", "CREATE TABLE t (a int); ALTER TABLE t SET ACCESS METHOD heap, SET ACCESS METHOD heap", ""},
+		// pg: tablecmds.c — DetachAddConstraintIfNeeded; heap.c — MergeWithExistingConstraint
+		{"detach_merge", fmt.Sprintf(detach, "RANGE (k)", "FROM (1) TO (2)", "CHECK (k IS NOT NULL AND k >= 1 AND k < 2)"), ""},
+		{"detach_merge_not_valid", fmt.Sprintf(detach, "RANGE (k)", "FROM (1) TO (2)", "CHECK (k IS NOT NULL AND k >= 1 AND k < 2) NOT VALID"), "42P17"},
+		{"detach_list_conflict", fmt.Sprintf(detach, "LIST (k)", "IN (5)", "CHECK (k > 0)"), "42710"},
+		{"detach_list_many_not_valid", fmt.Sprintf(detach, "LIST (k)", "IN (5, 6)", "CHECK (k IS NOT NULL AND k = ANY ('{5,6}'::int[])) NOT VALID"), "42P17"},
+	}
+	for _, tc := range cases {
+		c := NewWithVersion(PG18)
+		results, err := c.Exec(tc.sql, nil)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		got := ""
+		for _, r := range results {
+			if r.Error != nil {
+				got = errorVerdict(r.Error)
+				if r.Index != strings.Count(tc.sql, ";") {
+					got = "setup " + got
+				}
+				break
+			}
+		}
+		if got != tc.want {
+			t.Errorf("%s: got %q, want %q (%v)", tc.name, got, tc.want, results)
+		}
+		// A partition's merged constraint has its one parent.
+		if tc.name == "detach_merge" {
+			con := c.checkConstraintNamed(c.GetRelation("o", "s1"), "s_k_check")
+			if con == nil || con.ConIsLocal || con.ConInhCount != 1 {
+				t.Errorf("detach_merge: s_k_check of o.s1 = %+v, want inherited once and not local", con)
+			}
+		}
+	}
+}
+
+// TestDetachConcurrentlyAddsConstraint checks the CHECK constraint DETACH
+// CONCURRENTLY leaves on the partition, named as PostgreSQL 18.7 named it,
+// and where it adds none.
+func TestDetachConcurrentlyAddsConstraint(t *testing.T) {
+	for _, tc := range []struct {
+		name, setup, bound string
+		want               []string
+	}{
+		{"range", "", "FROM (100) TO (200)", []string{"s_k_check"}},
+		{"range_minvalue", "", "FROM (MINVALUE) TO (200)", []string{"s_k_check"}},
+		{"range_unbounded_nullable", "", "FROM (MINVALUE) TO (MAXVALUE)", []string{"s_k_check"}},
+		{"range_unbounded_not_null", "ALTER TABLE p ALTER COLUMN k SET NOT NULL", "FROM (MINVALUE) TO (MAXVALUE)", nil},
+		{"name_taken_in_schema", "CREATE TABLE o (k int CONSTRAINT s_k_check CHECK (k > 0))", "FROM (1) TO (2)", []string{"s_k_check1"}},
+		{"unrelated_check", "", "FROM (1) TO (2); ALTER TABLE s ADD CONSTRAINT z CHECK (a > 0)", []string{"s_k_check", "z"}},
+	} {
+		c := NewWithVersion(PG18)
+		sql := "CREATE TABLE p (a int, k int) PARTITION BY RANGE (k); " + tc.setup + "; CREATE TABLE s PARTITION OF p FOR VALUES " + tc.bound + "; ALTER TABLE p DETACH PARTITION s CONCURRENTLY"
+		if tc.setup == "" {
+			sql = strings.Replace(sql, " ; ", " ", 1)
+		}
+		if _, err := c.Exec(sql, nil); err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		var names []string
+		for _, con := range c.ConstraintsOf(c.GetRelation("", "s").OID) {
+			if con.Type == ConstraintCheck {
+				names = append(names, con.Name)
+			}
+		}
+		slices.Sort(names)
+		if !slices.Equal(names, tc.want) {
+			t.Errorf("%s: CHECK constraints of s = %v, want %v", tc.name, names, tc.want)
+		}
+	}
+	c := NewWithVersion(PG18)
+	if _, err := c.Exec("CREATE TABLE p (a int, k int) PARTITION BY HASH (k); CREATE TABLE s PARTITION OF p FOR VALUES WITH (MODULUS 2, REMAINDER 0); ALTER TABLE p DETACH PARTITION s CONCURRENTLY", nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, con := range c.ConstraintsOf(c.GetRelation("", "s").OID) {
+		if con.Type == ConstraintCheck {
+			t.Errorf("hash: CHECK constraint %s, want none", con.Name)
 		}
 	}
 }

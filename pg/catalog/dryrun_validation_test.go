@@ -216,10 +216,9 @@ func TestDryRunValidation_CreateTable(t *testing.T) {
 			CodeInvalidTableDefinition, "")
 	})
 
-	t.Run("ArrayDimensionLimit", func(t *testing.T) {
-		dryRunExpectError(t, "",
-			"CREATE TABLE t(a int[][][][][][][][])",
-			CodeProgramLimitExceeded, "")
+	t.Run("ArrayDimensions", func(t *testing.T) {
+		// Six dimensions limit array values, not types.
+		dryRunExpectOK(t, "CREATE TABLE t(a int[][][][][][][][])")
 	})
 
 	t.Run("PartitionByTooManyColumns", func(t *testing.T) {

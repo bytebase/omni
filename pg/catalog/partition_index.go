@@ -918,6 +918,216 @@ func (c *Catalog) checkDetachConstraint(parent, part *Relation) error {
 	return nil
 }
 
+// addDetachConstraint gives part, which DETACH CONCURRENTLY detaches from
+// parent, a valid CHECK constraint equal to its partition constraint, unless
+// part's constraints imply it, and passes it on to part's partitions, where
+// it merges with a constraint of its name or is refused as ALTER TABLE ADD
+// CONSTRAINT is. A hash partition gets none. The catalog writes the
+// constraint of a list or range bound on one key column of type smallint,
+// integer, bigint or text, under the column's collation, of a parent that is
+// no partition itself, while no valid and enforced CHECK constraint of part
+// that reads the key column or no column at all might imply it; it adds none
+// otherwise.
+//
+// pg: src/backend/commands/tablecmds.c — ATExecDetachPartition, DetachAddConstraintIfNeeded, ATAddCheckNNConstraint
+// pg: src/backend/partitioning/partbounds.c — get_qual_for_list, get_qual_for_range, make_partition_op_expr
+func (c *Catalog) addDetachConstraint(parent, part *Relation) error {
+	expr, col := c.detachConstraintExpr(parent, part)
+	if expr == nil {
+		return nil
+	}
+	def := ConstraintDef{Type: ConstraintCheck, Name: c.chooseCheckConstraintName(part, col.Name), RawCheckExpr: expr}
+	if err := c.addConstraint(part.Schema, part, def); err != nil {
+		return err
+	}
+	def.Inherited = true
+	for _, oid := range c.findChildRelations(part.OID) {
+		if child := c.relationByOID[oid]; child != nil {
+			if err := c.addCheckToInheritanceTree(child, def); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// detachConstraintExpr returns, as an expression to analyze on part, the
+// partition constraint addDetachConstraint gives part, with part's key
+// column, or nil when it gives none.
+func (c *Catalog) detachConstraintExpr(parent, part *Relation) (nodes.Node, *Column) {
+	bound, pi := part.PartitionBound, parent.PartitionInfo
+	if bound == nil || bound.datums == nil || bound.IsDefault || pi == nil || parent.PartitionOf != 0 ||
+		len(pi.KeyAttNums) != 1 || pi.KeyAttNums[0] <= 0 || int(pi.KeyAttNums[0]) > len(parent.Columns) {
+		return nil, nil
+	}
+	pcol := parent.Columns[pi.KeyAttNums[0]-1]
+	idx, ok := part.colByName[pcol.Name]
+	if !ok {
+		return nil, nil
+	}
+	col := part.Columns[idx]
+	if col.TypeMod >= 0 || len(pi.keyCollations) > 0 && pi.keyCollations[0] != 0 && pi.keyCollations[0] != col.Collation {
+		return nil, nil
+	}
+	var typeName string
+	switch col.TypeOID {
+	case INT2OID:
+		typeName = "int2"
+	case INT4OID:
+		typeName = "int4"
+	case INT8OID:
+		typeName = "int8"
+	case TEXTOID:
+		typeName = "text"
+	default:
+		return nil, nil
+	}
+	for _, con := range c.consByRel[part.OID] {
+		if con.Type == ConstraintCheck && con.Validated && !con.NotEnforced &&
+			(len(con.Columns) == 0 || slices.Contains(con.Columns, col.AttNum)) {
+			return nil, nil
+		}
+	}
+	// A datum is written as the key column's type reads it.
+	value := func(d boundDatum) (string, bool) {
+		if !d.known || d.null || d.lo != d.hi {
+			return "", false
+		}
+		if col.TypeOID == TEXTOID {
+			return d.lo, true
+		}
+		n, err := strconv.ParseInt(d.lo, 10, 64)
+		if err != nil {
+			return "", false
+		}
+		return strconv.FormatInt(n, 10), true
+	}
+	name := func(parts ...string) *nodes.List {
+		items := make([]nodes.Node, len(parts))
+		for i, p := range parts {
+			items[i] = &nodes.String{Str: p}
+		}
+		return &nodes.List{Items: items}
+	}
+	key := func() nodes.Node { return &nodes.ColumnRef{Fields: name(col.Name), Loc: nodes.NoLoc()} }
+	constant := func(v string, array bool) nodes.Node {
+		tn := &nodes.TypeName{Names: name("pg_catalog", typeName), Typemod: -1, Loc: nodes.NoLoc()}
+		if array {
+			tn.ArrayBounds = &nodes.List{Items: []nodes.Node{&nodes.Integer{Ival: -1}}}
+		}
+		return &nodes.TypeCast{Arg: &nodes.A_Const{Val: &nodes.String{Str: v}, Loc: nodes.NoLoc()}, TypeName: tn, Loc: nodes.NoLoc()}
+	}
+	op := func(kind nodes.A_Expr_Kind, oper string, right nodes.Node) nodes.Node {
+		return &nodes.A_Expr{Kind: kind, Name: name("pg_catalog", oper), Lexpr: key(), Rexpr: right, Loc: nodes.NoLoc()}
+	}
+	nullTest := func(t nodes.NullTestType) nodes.Node {
+		return &nodes.NullTest{Arg: key(), Nulltesttype: t, Loc: nodes.NoLoc()}
+	}
+	var quals []nodes.Node
+	switch pi.Strategy {
+	case 'r':
+		// The key is not NULL, at least a lower value and below an upper
+		// one; MINVALUE and MAXVALUE bound nothing.
+		quals = append(quals, nullTest(nodes.IS_NOT_NULL))
+		for i, ds := range [][]boundDatum{bound.datums.lower, bound.datums.upper} {
+			if len(ds) != 1 {
+				return nil, nil
+			}
+			if ds[0].kind != rangeDatumValue {
+				continue
+			}
+			v, ok := value(ds[0])
+			if !ok {
+				return nil, nil
+			}
+			quals = append(quals, op(nodes.AEXPR_OP, []string{">=", "<"}[i], constant(v, false)))
+		}
+		// A NOT NULL key column implies a bound of MINVALUE and MAXVALUE.
+		// pg: src/backend/partitioning/partbounds.c — PartConstraintImpliedByRelConstraint
+		if len(quals) == 1 && col.NotNull {
+			if nn := c.findNotNullConstraint(part, col.AttNum); nn == nil || nn.Validated {
+				return nil, nil
+			}
+		}
+	case 'l':
+		// The key is one of the values, or NULL when the bound lists NULL;
+		// several integers are compared with an array of them.
+		var values []string
+		hasNull := false
+		for _, d := range bound.datums.list {
+			if d.known && d.null {
+				hasNull = true
+				continue
+			}
+			v, ok := value(d)
+			if !ok {
+				return nil, nil
+			}
+			if !slices.Contains(values, v) {
+				values = append(values, v)
+			}
+		}
+		var match nodes.Node
+		switch {
+		case len(values) == 1:
+			match = op(nodes.AEXPR_OP, "=", constant(values[0], false))
+		case len(values) > 1 && col.TypeOID != TEXTOID:
+			match = op(nodes.AEXPR_OP_ANY, "=", constant("{"+strings.Join(values, ",")+"}", true))
+		case len(values) > 1:
+			return nil, nil
+		}
+		switch {
+		case !hasNull:
+			quals = append(quals, nullTest(nodes.IS_NOT_NULL))
+			if match != nil {
+				quals = append(quals, match)
+			}
+		case match != nil:
+			quals = append(quals, &nodes.BoolExpr{Boolop: nodes.OR_EXPR, Args: &nodes.List{Items: []nodes.Node{nullTest(nodes.IS_NULL), match}}, Loc: nodes.NoLoc()})
+		default:
+			quals = append(quals, nullTest(nodes.IS_NULL))
+		}
+	default:
+		return nil, nil
+	}
+	// The terms are joined as the parser joins a chain of ANDs written
+	// out, so that the constraint is found equal to one written so.
+	expr := quals[0]
+	for _, q := range quals[1:] {
+		expr = &nodes.BoolExpr{Boolop: nodes.AND_EXPR, Args: &nodes.List{Items: []nodes.Node{expr, q}}, Loc: nodes.NoLoc()}
+	}
+	return expr, col
+}
+
+// chooseCheckConstraintName picks the name a CHECK constraint on rel that
+// reads colName alone takes: <rel>_<col>_check, numbered past one any
+// constraint of rel or of its schema holds.
+//
+// pg: src/backend/catalog/pg_constraint.c — ChooseConstraintName(..., "check", ...)
+func (c *Catalog) chooseCheckConstraintName(rel *Relation, colName string) string {
+	nsOID := uint32(0)
+	if rel.Schema != nil {
+		nsOID = rel.Schema.OID
+	}
+	name := makePGObjectName(rel.Name, colName, "check")
+	for i := 1; ; i++ {
+		if c.checkConstraintNameFree(rel.OID, name) == nil && (nsOID == 0 || !c.constraintNameInNamespace(nsOID, name)) {
+			return name
+		}
+		name = makePGObjectName(rel.Name, colName, fmt.Sprintf("check%d", i))
+	}
+}
+
+// detachesConcurrently reports whether one of pending detaches a partition
+// concurrently, which adds a constraint to the partition and its own before
+// the subcommand may still fail.
+func detachesConcurrently(pending []pendingATCmd) bool {
+	return slices.ContainsFunc(pending, func(p pendingATCmd) bool {
+		pc, ok := p.cmd.Def.(*nodes.PartitionCmd)
+		return ok && pc.Concurrent && nodes.AlterTableType(p.cmd.Subtype) == nodes.AT_DetachPartition
+	})
+}
+
 // checkAttachReferencedPartition refuses to attach part to parent when one of
 // parent's foreign keys references part.
 //
