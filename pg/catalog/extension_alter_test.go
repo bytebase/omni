@@ -1,0 +1,181 @@
+package catalog
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/stretchr/testify/require"
+)
+
+// TestAlterExtension checks ALTER EXTENSION UPDATE, ADD and DROP against
+// what PostgreSQL 13.23, 16.16 and 18.7 answered for the same statements,
+// each run on a fresh database after its setup.
+func TestAlterExtension(t *testing.T) {
+	const ext = "CREATE EXTENSION fuzzystrmatch; "
+	const hstore14 = "CREATE EXTENSION hstore VERSION '1.4'"
+	tooManyArgs := "ALTER EXTENSION fuzzystrmatch ADD FUNCTION f(" + strings.TrimSuffix(strings.Repeat("int,", 101), ",") + ")"
+	releases := [3]Version{PG13, PG16, PG18}
+	for _, tc := range []struct {
+		name, setup, sql string
+		// want holds the SQLSTATE each of PG13, PG16 and PG18 answered, ""
+		// for success, or "-" where the catalog is not held to it.
+		want [3]string
+	}{
+		{name: "add_table", setup: ext + "CREATE TABLE t (a int)", sql: "ALTER EXTENSION fuzzystrmatch ADD TABLE t"},
+		{name: "add_table_twice", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TABLE t", sql: "ALTER EXTENSION fuzzystrmatch ADD TABLE t", want: [3]string{"55000", "55000", "55000"}},
+		{name: "drop_not_member", setup: ext + "CREATE TABLE t (a int)", sql: "ALTER EXTENSION fuzzystrmatch DROP TABLE t", want: [3]string{"55000", "55000", "55000"}},
+		{name: "drop_member", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TABLE t", sql: "ALTER EXTENSION fuzzystrmatch DROP TABLE t"},
+		{name: "add_view_as_table", setup: ext + "CREATE VIEW v AS SELECT 1 AS a", sql: "ALTER EXTENSION fuzzystrmatch ADD TABLE v", want: [3]string{"42809", "42809", "42809"}},
+		{name: "add_sequence_as_table", setup: ext + "CREATE SEQUENCE s", sql: "ALTER EXTENSION fuzzystrmatch ADD TABLE s", want: [3]string{"42809", "42809", "42809"}},
+		{name: "add_table_as_view", setup: ext + "CREATE TABLE t (a int)", sql: "ALTER EXTENSION fuzzystrmatch ADD VIEW t", want: [3]string{"42809", "42809", "42809"}},
+		{name: "add_missing_table", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD TABLE missing", want: [3]string{"42P01", "42P01", "42P01"}},
+		{name: "add_missing_schema", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD TABLE nosuch.t", want: [3]string{"3F000", "3F000", "3F000"}},
+		{name: "add_other_member", setup: ext + "CREATE EXTENSION hstore", sql: "ALTER EXTENSION fuzzystrmatch ADD FUNCTION hstore_in(cstring)", want: [3]string{"55000", "55000", "55000"}},
+		{name: "drop_other_member", setup: ext + "CREATE EXTENSION hstore", sql: "ALTER EXTENSION fuzzystrmatch DROP FUNCTION hstore_in(cstring)", want: [3]string{"55000", "55000", "55000"}},
+		{name: "add_own_member", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD FUNCTION soundex(text)", want: [3]string{"55000", "55000", "55000"}},
+		{name: "drop_own_member", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch DROP FUNCTION soundex(text)"},
+		{name: "add_schema_contains", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD SCHEMA public", want: [3]string{"55000", "55000", "55000"}},
+		{name: "add_missing_extension", setup: "CREATE TABLE t (a int)", sql: "ALTER EXTENSION nosuch ADD TABLE t", want: [3]string{"42704", "42704", "42704"}},
+		{name: "too_many_args", setup: ext, sql: tooManyArgs, want: [3]string{"54023", "54023", "54023"}},
+		{name: "missing_function", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD FUNCTION nosuch(int)", want: [3]string{"42883", "42883", "42883"}},
+		{name: "domain_not_domain", setup: ext + "CREATE TYPE c AS (a int)", sql: "ALTER EXTENSION fuzzystrmatch ADD DOMAIN c", want: [3]string{"42809", "42809", "42809"}},
+
+		// From 17, ADD and DROP take a type's array and a relation's row type
+		// along with it.
+		{name: "table_rowtype", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TABLE t", sql: "ALTER EXTENSION fuzzystrmatch ADD TYPE t", want: [3]string{"", "", "55000"}},
+		{name: "table_drop_rowtype", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TABLE t", sql: "ALTER EXTENSION fuzzystrmatch DROP TYPE t", want: [3]string{"55000", "55000", ""}},
+		{name: "composite_array", setup: ext + "CREATE TYPE c AS (a int); ALTER EXTENSION fuzzystrmatch ADD TYPE c", sql: "ALTER EXTENSION fuzzystrmatch ADD TYPE _c", want: [3]string{"", "", "55000"}},
+		// PostgreSQL 13 makes no multirange, which the catalog makes on
+		// every release.
+		{name: "range_multirange", setup: ext + "CREATE TYPE r AS RANGE (subtype = int4); ALTER EXTENSION fuzzystrmatch ADD TYPE r", sql: "ALTER EXTENSION fuzzystrmatch ADD TYPE r_multirange", want: [3]string{"-", "", "55000"}},
+		{name: "range_drop_multirange", setup: ext + "CREATE TYPE r AS RANGE (subtype = int4); ALTER EXTENSION fuzzystrmatch ADD TYPE r", sql: "ALTER EXTENSION fuzzystrmatch DROP TYPE r_multirange", want: [3]string{"-", "55000", ""}},
+		{name: "enum_array_drop", setup: ext + "CREATE TYPE e AS ENUM ('a'); ALTER EXTENSION fuzzystrmatch ADD TYPE e", sql: "ALTER EXTENSION fuzzystrmatch DROP TYPE e[]", want: [3]string{"55000", "55000", ""}},
+
+		// Built-in objects may be added, and then hold the extension.
+		{name: "pinned_type", setup: ext + "ALTER EXTENSION fuzzystrmatch ADD TYPE int4", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "2BP01"}},
+		{name: "pinned_cast", setup: ext + "ALTER EXTENSION fuzzystrmatch ADD CAST (int4 AS int8)", sql: "DROP EXTENSION fuzzystrmatch", want: [3]string{"2BP01", "2BP01", "2BP01"}},
+		{name: "builtin_cast_not_member", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch DROP CAST (int4 AS int8)", want: [3]string{"55000", "55000", "55000"}},
+		{name: "missing_cast", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD CAST (int4 AS point)", want: [3]string{"42704", "42704", "42704"}},
+		{name: "builtin_operator", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR + (integer, integer)"},
+		{name: "operator_missing_schema", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR nosuch.+ (integer, integer)", want: [3]string{"42883", "42883", "42883"}},
+		{name: "operator_missing", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR ### (integer, integer)", want: [3]string{"42883", "42883", "42883"}},
+		{name: "operator_postfix", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR ### (integer, NONE)", want: [3]string{"42883", "42601", "42601"}},
+		{name: "builtin_opclass", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR CLASS int4_ops USING btree"},
+		{name: "builtin_opfamily", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR FAMILY integer_ops USING btree"},
+		{name: "opclass_missing_am", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR CLASS int4_ops USING nosuch", want: [3]string{"42704", "42704", "42704"}},
+		{name: "opclass_missing", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR CLASS nosuch_ops USING btree", want: [3]string{"42704", "42704", "42704"}},
+		{name: "opclass_missing_pg_catalog", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR CLASS pg_catalog.nosuch_ops USING btree", want: [3]string{"42704", "42704", "42704"}},
+		{name: "opclass_table_am", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD OPERATOR CLASS int4_ops USING heap", want: [3]string{"55000", "55000", "55000"}},
+		{name: "builtin_collation", setup: ext, sql: `ALTER EXTENSION fuzzystrmatch ADD COLLATION "C"`},
+		{name: "information_schema", setup: ext, sql: "ALTER EXTENSION fuzzystrmatch ADD SCHEMA information_schema"},
+		{name: "drop_extension_drops_added", setup: ext + "CREATE TABLE t (a int); ALTER EXTENSION fuzzystrmatch ADD TABLE t; DROP EXTENSION fuzzystrmatch", sql: "CREATE TABLE t (a int)"},
+
+		{name: "update_missing", sql: "ALTER EXTENSION nosuch UPDATE", want: [3]string{"42704", "42704", "42704"}},
+		{name: "update_bad_version", setup: hstore14, sql: "ALTER EXTENSION hstore UPDATE TO 'a/b'", want: [3]string{"22023", "22023", "22023"}},
+		{name: "update_dashes", setup: hstore14, sql: "ALTER EXTENSION hstore UPDATE TO '-1'", want: [3]string{"22023", "22023", "22023"}},
+		{name: "update_same", setup: hstore14, sql: "ALTER EXTENSION hstore UPDATE TO '1.4'"},
+		{name: "update_conflicting", setup: hstore14, sql: "ALTER EXTENSION hstore UPDATE TO '1.5' TO '1.6'", want: [3]string{"42601", "42601", "42601"}},
+	} {
+		for i, v := range releases {
+			if tc.want[i] == "-" {
+				continue
+			}
+			c := NewWithVersion(v)
+			if tc.setup != "" {
+				results, err := c.Exec(tc.setup, nil)
+				if err != nil {
+					t.Fatalf("%s/%d setup: %v", tc.name, v, err)
+				}
+				for _, r := range results {
+					if r.Error != nil {
+						t.Fatalf("%s/%d setup: %s: %v", tc.name, v, r.SQL, r.Error)
+					}
+				}
+			}
+			results, err := c.Exec(tc.sql, nil)
+			if err != nil {
+				t.Fatalf("%s/%d: %v", tc.name, v, err)
+			}
+			got := results[0].Error
+			var e *Error
+			want := tc.want[i]
+			switch {
+			case want == "" && got != nil:
+				t.Errorf("%s/%d: %v, want success", tc.name, v, got)
+			case want == "":
+			case !errors.As(got, &e) || e.Code != want:
+				t.Errorf("%s/%d: %v, want %s", tc.name, v, got, want)
+			}
+		}
+	}
+}
+
+// TestAlterExtensionMembership checks that ADD and DROP change what the
+// catalog records as the extension's members, and UPDATE its version.
+func TestAlterExtensionMembership(t *testing.T) {
+	c := New()
+	execSQL(t, c, "CREATE EXTENSION fuzzystrmatch; CREATE TABLE t (a int); CREATE EXTENSION hstore VERSION '1.4'")
+	rel := c.schemaByName["public"].Relations["t"]
+
+	execSQL(t, c, "ALTER EXTENSION fuzzystrmatch ADD TABLE t")
+	if got := c.extensionMembers[rel.OID]; got != "fuzzystrmatch" {
+		t.Errorf("after ADD, table t belongs to %q, want fuzzystrmatch", got)
+	}
+	if got, ok := c.extensionMembers[rel.RowTypeOID]; !ok || got != "fuzzystrmatch" {
+		t.Errorf("after ADD on 18, row type of t belongs to %q (%v), want fuzzystrmatch", got, ok)
+	}
+	execSQL(t, c, "ALTER EXTENSION fuzzystrmatch DROP TABLE t")
+	if _, ok := c.extensionMembers[rel.OID]; ok {
+		t.Error("after DROP, table t still belongs to an extension")
+	}
+	if _, ok := c.extensionMembers[rel.RowTypeOID]; ok {
+		t.Error("after DROP on 18, row type of t still belongs to an extension")
+	}
+
+	execSQL(t, c, "ALTER EXTENSION hstore UPDATE TO '1.5'")
+	if got := c.extByName["hstore"].Version; got != "1.5" {
+		t.Errorf("after UPDATE TO '1.5', version %q", got)
+	}
+	results, err := c.Exec("ALTER EXTENSION hstore UPDATE TO '1.5'", nil)
+	if err != nil || results[0].Error != nil {
+		t.Fatalf("UPDATE to the installed version: %v %v", err, results[0].Error)
+	}
+	if len(results[0].Warnings) != 1 {
+		t.Errorf("UPDATE to the installed version: warnings %v, want one notice", results[0].Warnings)
+	}
+}
+
+// TestAlterExtensionAddTableMetadata checks that a table ADD makes a member
+// is skipped in the metadata a change produces, and that its row type, a
+// member from 17, does not appear as a composite type of its own.
+func TestAlterExtensionAddTableMetadata(t *testing.T) {
+	for _, v := range []Version{PG16, PG18} {
+		meta := &metadatapb.DatabaseSchemaMetadata{
+			Name:       "postgres",
+			Extensions: []*metadatapb.ExtensionMetadata{{Name: "fuzzystrmatch", Schema: "public", Version: "1.2"}},
+			Schemas: []*metadatapb.SchemaMetadata{{
+				Name:   "public",
+				Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "a", Type: "integer", Position: 1}}}},
+			}},
+		}
+		before := NewWithVersion(v)
+		_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+		require.NoError(t, err)
+		after := before.Clone()
+		results, err := after.Exec("ALTER EXTENSION fuzzystrmatch ADD TABLE public.t; ALTER TABLE public.t ADD COLUMN b int;", &ExecOptions{ContinueOnError: true})
+		require.NoError(t, err)
+		for _, r := range results {
+			require.NoError(t, r.Error, r.SQL)
+		}
+		schema := findSchema(ApplyDiffToMetadata(meta, before, after, Diff(before, after)), "public")
+		require.NotNil(t, schema)
+		require.Empty(t, schema.CompositeTypes, "PG%d: a table's row type is no composite type", v)
+		table := findTable(schema, "t")
+		require.NotNil(t, table)
+		require.True(t, table.SkipDump, "PG%d: a member table is skipped", v)
+		require.Len(t, table.Columns, 2)
+	}
+}

@@ -4952,6 +4952,11 @@ func applyExtensionMemberChanges(result, original *metadatapb.DatabaseSchemaMeta
 							}
 						}
 					case 'c':
+						// A relation's row type is a member from 17, and is
+						// no composite type of its own.
+						if rel := catAfter.relationByOID[toBT.RelID]; rel != nil && rel.RelKind != 'c' {
+							break
+						}
 						if fromBT == nil || extensionTypeChanged(catBefore, fromBT, catAfter, toBT) {
 							var prev *metadatapb.CompositeTypeMetadata
 							if fromBT != nil && fromNS != nil {

@@ -194,6 +194,9 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 	if len(exts) == 0 {
 		return nil
 	}
+	if err := c.checkPinnedExtensionMembers(dropExtNames); err != nil {
+		return err
+	}
 
 	autoExtOIDs := map[uint32]bool{}
 	for changed := true; changed; {
@@ -827,7 +830,9 @@ func (c *Catalog) removeExtensionMetadata(ext *Extension) {
 		if extName != ext.Name {
 			continue
 		}
-		delete(c.castIndex, key)
+		if !c.isBuiltinCast(key) {
+			delete(c.castIndex, key)
+		}
 		delete(c.extensionCasts, key)
 	}
 	memberOIDs := map[uint32]bool{}
@@ -855,7 +860,7 @@ func (c *Catalog) removeExtensionMetadata(ext *Extension) {
 			if c.opFamilies[oid] != nil {
 				c.removeOpFamily(oid)
 			}
-			if c.operByOID[oid] != nil {
+			if c.operByOID[oid] != nil && oid >= FirstNormalObjectId {
 				c.removeOperator(oid)
 			}
 			if c.accessMethods[oid] != nil && oid >= FirstNormalObjectId {
@@ -882,6 +887,46 @@ func (c *Catalog) removeExtensionMetadata(ext *Extension) {
 		}
 		c.grants = kept
 	}
+}
+
+// checkPinnedExtensionMembers refuses to drop the extensions named when one
+// holds an object the database system requires, which only ALTER EXTENSION
+// ADD makes a member: a built-in object other than the public schema.
+//
+// pg: src/backend/catalog/dependency.c — findDependentObjects (IsPinnedObject)
+func (c *Catalog) checkPinnedExtensionMembers(extNames map[string]bool) error {
+	pinned := func(what string) error {
+		return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf("cannot drop %s because it is required by the database system", what)}
+	}
+	for oid, extName := range c.extensionMembers {
+		if extNames[extName] && oid < FirstNormalObjectId && oid != PublicNamespace {
+			if c.typeByOID[oid] != nil {
+				return pinned("type " + c.FormatType(oid, -1))
+			}
+			return pinned("system object")
+		}
+	}
+	for key, extName := range c.extensionCasts {
+		if extNames[extName] && c.isBuiltinCast(key) {
+			return pinned(fmt.Sprintf("cast from %s to %s", c.FormatType(key.source, -1), c.FormatType(key.target, -1)))
+		}
+	}
+	return nil
+}
+
+// isBuiltinCast reports whether the catalog's cast for key is one
+// PostgreSQL itself defines: no statement makes another cast between the
+// same types while it exists.
+func (c *Catalog) isBuiltinCast(key castKey) bool {
+	if c.castIndex[key] == nil || key.source >= FirstNormalObjectId || key.target >= FirstNormalObjectId {
+		return false
+	}
+	for i := range BuiltinCasts {
+		if BuiltinCasts[i].Source == key.source && BuiltinCasts[i].Target == key.target {
+			return true
+		}
+	}
+	return false
 }
 
 // markExtensionMembers records the objects whose OIDs fall in [first, end)
