@@ -780,6 +780,9 @@ func (c *Catalog) callsMutable(e AnalyzedExpr, least byte) bool {
 			found = reaches(c.operatorFunction(v.OpOID))
 		case *RowCompareExprQ:
 			found = slices.ContainsFunc(v.OpNos, func(op uint32) bool { return reaches(c.operatorFunction(op)) })
+		case *CaseExprQ:
+			// A simple CASE compares its operand by the = of each WHEN.
+			found = slices.ContainsFunc(v.When, func(w *CaseWhenQ) bool { return w != nil && reaches(c.operatorFunction(w.eqOp)) })
 		case *CoerceViaIOExpr:
 			if least == 's' {
 				var inType uint32

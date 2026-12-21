@@ -347,7 +347,8 @@ CREATE FUNCTION gs(float8) RETURNS float8 LANGUAGE sql IMMUTABLE SET search_path
 // CASE to PostgreSQL 12.22's and 18.7's answers where its comparison is not
 // a built-in immutable =: the planner calls an operator of another schema
 // on the operand's constant, so its arm is not settled by the constants
-// written, and keeps a mutable = unless a strict one is given a NULL.
+// written, and keeps a mutable = unless a strict one is given a NULL. A SQL
+// function whose body compares by a mutable = is not inlined.
 func TestSimpleCaseEquality(t *testing.T) {
 	const setup = `CREATE TABLE t (a int, d date);
 CREATE SCHEMA s;
@@ -355,7 +356,8 @@ CREATE FUNCTION s.f_false(int, int) RETURNS bool IMMUTABLE LANGUAGE sql AS 'SELE
 CREATE FUNCTION s.f_plf(int, int) RETURNS bool IMMUTABLE LANGUAGE plpgsql AS 'begin return false; end';
 CREATE FUNCTION s.f_plv(int, int) RETURNS bool VOLATILE LANGUAGE plpgsql AS 'begin return $1 = $2; end';
 CREATE FUNCTION s.f_svol(int, int) RETURNS bool VOLATILE STRICT LANGUAGE plpgsql AS 'begin return $1 = $2; end';
-CREATE FUNCTION s.f_vol(int, int) RETURNS bool VOLATILE LANGUAGE sql AS 'SELECT $1 OPERATOR(pg_catalog.=) $2';`
+CREATE FUNCTION s.f_vol(int, int) RETURNS bool VOLATILE LANGUAGE sql AS 'SELECT $1 OPERATOR(pg_catalog.=) $2';
+CREATE FUNCTION f(d date) RETURNS int IMMUTABLE LANGUAGE sql AS 'SELECT CASE d WHEN ''2020-01-01''::timestamptz THEN 1 ELSE 0 END';`
 	const refused = CodeInvalidObjectDefinition
 	tests := []struct {
 		name, fn, sql, code string
@@ -371,6 +373,8 @@ CREATE FUNCTION s.f_vol(int, int) RETURNS bool VOLATILE LANGUAGE sql AS 'SELECT 
 		{"column by a stable built-in operator", "", "CREATE INDEX ON t ((CASE d WHEN '2020-01-01'::timestamptz THEN 1 END))", refused},
 		{"column by a stable built-in operator with NULL", "", "CREATE INDEX ON t ((CASE d WHEN NULL::timestamptz THEN 1 END))", ""},
 		{"constant by a stable built-in operator", "", "CREATE INDEX ON t ((CASE '2020-01-01'::date WHEN '2020-01-01'::timestamptz THEN a END))", refused},
+		{"immutable function comparing by a stable built-in operator", "", "CREATE INDEX ON t ((f(d)))", ""},
+		{"generation expression of an immutable function comparing by a stable built-in operator", "", "CREATE TABLE g1 (d date, y int GENERATED ALWAYS AS (f(d)) STORED)", ""},
 	}
 	for _, tt := range tests {
 		for _, v := range []Version{PG12, PG18} {
