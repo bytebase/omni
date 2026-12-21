@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -63,8 +64,9 @@ func (c *Catalog) RemoveObjects(stmt *nodes.DropStmt) error {
 		return c.removeForeignServerObjects(stmt)
 	case nodes.OBJECT_OPCLASS:
 		return c.removeOpClassObjects(stmt)
+	case nodes.OBJECT_OPFAMILY:
+		return c.removeOpFamilyObjects(stmt)
 	case nodes.OBJECT_CONVERSION,
-		nodes.OBJECT_OPFAMILY,
 		nodes.OBJECT_LANGUAGE,
 		nodes.OBJECT_PUBLICATION,
 		nodes.OBJECT_CAST,
@@ -1152,21 +1154,34 @@ func (c *Catalog) removeOperatorObjects(stmt *nodes.DropStmt) error {
 	}
 	cascade := stmt.Behavior == int(nodes.DROP_CASCADE)
 	var targets []*BuiltinOperator
+	var pinned error
 	dropOpOIDs := make(map[uint32]bool)
 	for _, item := range stmt.Objects.Items {
 		owa, ok := item.(*nodes.ObjectWithArgs)
 		if !ok || owa == nil {
 			continue
 		}
-		op, err := c.lookupUserOperator(owa)
+		op, err := c.lookupOperWithArgs(owa)
 		if err != nil {
-			if (stmt.Missing_ok || c.snapshot) && missingObject(err) {
+			// With IF EXISTS, LookupOperName finds nothing for a postfix
+			// operator rather than refusing it.
+			var e *Error
+			postfix := errors.As(err, &e) && e.Code == CodeSyntaxError
+			if (stmt.Missing_ok && (missingObject(err) || postfix)) || (c.snapshot && missingObject(err)) {
 				if stmt.Missing_ok {
 					c.addWarning(CodeWarningSkip, "operator does not exist, skipping")
 				}
 				continue
 			}
 			return err
+		}
+		if op.OID < FirstNormalObjectId {
+			if pinned == nil {
+				pinned = &Error{Code: CodeDependentObjects, Message: fmt.Sprintf(
+					"cannot drop operator %s because it is required by the database system",
+					c.memberObjectDescription(OpFamilyMember{Object: op.OID}))}
+			}
+			continue
 		}
 		if c.isExtensionMember(op.OID) {
 			return errDependentObjects("extension", c.extensionMembers[op.OID])
@@ -1175,6 +1190,10 @@ func (c *Catalog) removeOperatorObjects(stmt *nodes.DropStmt) error {
 			dropOpOIDs[op.OID] = true
 			targets = append(targets, op)
 		}
+	}
+	// Every name is looked up before anything is dropped.
+	if pinned != nil {
+		return pinned
 	}
 	if !cascade {
 		for _, op := range targets {
@@ -1275,28 +1294,37 @@ func (c *Catalog) removeOpClassObjects(stmt *nodes.DropStmt) error {
 	}
 	cascade := stmt.Behavior == int(nodes.DROP_CASCADE)
 	var targets []*OpClass
+	var pinned error
 	seen := make(map[uint32]bool)
 	for _, item := range stmt.Objects.Items {
-		amName, schemaName, className := extractOpClassObject(item)
+		amName, names := opClassObjectNames(item)
+		// get_index_am_oid is asked with missing_ok false: IF EXISTS does not
+		// skip an access method that does not exist.
 		am, err := c.lookupIndexAccessMethod(amName)
 		if err != nil {
-			if (stmt.Missing_ok || c.snapshot) && missingObject(err) {
-				if stmt.Missing_ok {
-					c.addWarning(CodeWarningSkip, fmt.Sprintf("access method %q does not exist, skipping", amName))
-				}
+			if c.snapshot && missingObject(err) {
 				continue
 			}
 			return err
 		}
-		opc, err := c.lookupOpClass(am, schemaName, className)
+		opc, builtin, err := c.getOpClass(am, names)
 		if err != nil {
 			if (stmt.Missing_ok || c.snapshot) && missingObject(err) {
 				if stmt.Missing_ok {
+					_, className := qualifiedName(names)
 					c.addWarning(CodeWarningSkip, fmt.Sprintf("operator class %q does not exist, skipping", className))
 				}
 				continue
 			}
 			return err
+		}
+		if builtin {
+			if pinned == nil {
+				_, className := qualifiedName(names)
+				pinned = &Error{Code: CodeDependentObjects, Message: fmt.Sprintf(
+					"cannot drop operator class %s for access method %s because it is required by the database system", className, am.Name)}
+			}
+			continue
 		}
 		if c.isExtensionMember(opc.OID) {
 			return errDependentObjects("extension", c.extensionMembers[opc.OID])
@@ -1305,6 +1333,10 @@ func (c *Catalog) removeOpClassObjects(stmt *nodes.DropStmt) error {
 			seen[opc.OID] = true
 			targets = append(targets, opc)
 		}
+	}
+	// Every name is looked up before anything is dropped.
+	if pinned != nil {
+		return pinned
 	}
 	if !cascade {
 		for _, opc := range targets {
@@ -1323,6 +1355,85 @@ func (c *Catalog) removeOpClassObjects(stmt *nodes.DropStmt) error {
 			c.cascadeDropOpClass(opc.OID)
 		} else {
 			c.removeOpClass(opc.OID)
+		}
+	}
+	return nil
+}
+
+// removeOpFamilyObjects drops the operator families a DROP OPERATOR FAMILY
+// names, with their classes, which depend on them automatically.
+//
+// pg: src/backend/commands/dropcmds.c — RemoveObjects
+// pg: src/backend/catalog/objectaddress.c — get_object_address_opcf
+func (c *Catalog) removeOpFamilyObjects(stmt *nodes.DropStmt) error {
+	if stmt.Objects == nil {
+		return nil
+	}
+	cascade := stmt.Behavior == int(nodes.DROP_CASCADE)
+	var targets []*OpFamily
+	var pinned error
+	seen := make(map[uint32]bool)
+	for _, item := range stmt.Objects.Items {
+		amName, names := opClassObjectNames(item)
+		// get_index_am_oid is asked with missing_ok false: IF EXISTS does not
+		// skip an access method that does not exist.
+		am, err := c.lookupIndexAccessMethod(amName)
+		if err != nil {
+			if c.snapshot && missingObject(err) {
+				continue
+			}
+			return err
+		}
+		fam, builtin, err := c.getOpFamily(am, names)
+		if err != nil {
+			if (stmt.Missing_ok || c.snapshot) && missingObject(err) {
+				if stmt.Missing_ok {
+					c.addWarning(CodeWarningSkip, fmt.Sprintf("operator family \"%s\" does not exist for access method \"%s\", skipping",
+						nameListToString(names), am.Name))
+				}
+				continue
+			}
+			return err
+		}
+		if builtin {
+			if pinned == nil {
+				_, famName := qualifiedName(names)
+				pinned = &Error{Code: CodeDependentObjects, Message: fmt.Sprintf(
+					"cannot drop operator family %s for access method %s because it is required by the database system", famName, am.Name)}
+			}
+			continue
+		}
+		if c.isExtensionMember(fam.OID) {
+			return errDependentObjects("extension", c.extensionMembers[fam.OID])
+		}
+		if !seen[fam.OID] {
+			seen[fam.OID] = true
+			targets = append(targets, fam)
+		}
+	}
+	// Every name is looked up before anything is dropped.
+	if pinned != nil {
+		return pinned
+	}
+	if !cascade {
+		for _, fam := range targets {
+			for _, dep := range c.findNormalDependents('Q', fam.OID) {
+				// A class of the family goes with it, unless something else
+				// depends on the class.
+				if opc := c.opClasses[dep.ObjOID]; dep.ObjType == 'q' && opc != nil && opc.FamilyOID == fam.OID {
+					if len(c.findNormalDependents('o', opc.OID)) == 0 && len(c.findNormalDependents('q', opc.OID)) == 0 {
+						continue
+					}
+				}
+				return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf(
+					"cannot drop operator family %s for access method %s because other objects depend on it",
+					c.opFamilyDisplayName(fam), c.accessMethods[fam.AMOID].Name)}
+			}
+		}
+	}
+	for _, fam := range targets {
+		if c.opFamilies[fam.OID] != nil {
+			c.cascadeDropOpFamily(fam.OID)
 		}
 	}
 	return nil

@@ -4939,25 +4939,8 @@ func (c *Catalog) atExecAttachPartition(schema *Schema, parent *Relation, pc *no
 	if err != nil {
 		return err
 	}
-	// pg: src/backend/commands/tablecmds.c — ATExecAttachPartition (ATSimplePermissions)
-	const partitionTargets = attTable | attPartitionedTable | attForeignTable
-	if c.atTarget(part.RelKind)&partitionTargets == 0 {
-		return errWrongObjectType(part.Name, atTargetsText(partitionTargets))
-	}
-	// A partition has one parent, takes its columns from it, and joins no
-	// inheritance tree but a partitioned table's own.
-	// pg: src/backend/commands/tablecmds.c — ATExecAttachPartition
-	if part.PartitionOf != 0 {
-		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is already a partition", part.Name)}
-	}
-	if part.OfTypeOID != 0 {
-		return &Error{Code: CodeWrongObjectType, Message: "cannot attach a typed table as partition"}
-	}
-	if len(part.InhParents) > 0 {
-		return &Error{Code: CodeWrongObjectType, Message: "cannot attach inheritance child as partition"}
-	}
-	if part.RelKind == 'r' && len(c.findChildRelations(part.OID)) > 0 {
-		return &Error{Code: CodeWrongObjectType, Message: "cannot attach inheritance parent as partition"}
+	if err := c.checkAttachSource(part); err != nil {
+		return err
 	}
 
 	// Circular inheritance check (including attaching a table to itself).
@@ -4979,41 +4962,35 @@ func (c *Catalog) atExecAttachPartition(schema *Schema, parent *Relation, pc *no
 			Message: fmt.Sprintf("cannot attach a permanent relation as partition of temporary relation %q", parent.Name)}
 	}
 
-	// The partition's columns must be its parent's: CreateInheritance's
-	// MergeAttributesIntoExisting runs before MergeConstraintsIntoExisting.
-	if err := c.checkAttachColumns(parent, part, true); err != nil {
+	// The partition may hold only its parent's columns, and no row trigger
+	// with transition tables; its bound must leave room for the parent's
+	// other partitions. Then CreateInheritance holds its columns to the
+	// parent's (MergeAttributesIntoExisting) and its constraints
+	// (MergeConstraintsIntoExisting).
+	// pg: src/backend/commands/tablecmds.c — ATExecAttachPartition, CreateInheritance
+	if err := c.checkAttachPartitionColumns(parent, part); err != nil {
+		return err
+	}
+	if err := c.checkAttachTriggers(part); err != nil {
+		return err
+	}
+	if err := c.checkNewPartitionBound(part.Name, parent, part.OID, bound); err != nil {
+		return err
+	}
+	if err := c.checkAttachColumns(parent, part); err != nil {
 		return err
 	}
 	if err := c.checkNotNullMerge(parent, part); err != nil {
 		return err
 	}
-
-	// Preflight trigger-name collisions before mutating partition links.
-	for _, trig := range c.triggersByRel[parent.OID] {
-		if !trig.ForEachRow || trig.IsConstraint {
-			continue
-		}
-		for _, existing := range c.triggersByRel[part.OID] {
-			if existing.Name == trig.Name {
-				return errDuplicateObject("trigger", trig.Name)
-			}
-		}
-		if part.RelKind == 'p' {
-			if err := c.checkPartitionTriggerName(part, trig.Name, false); err != nil {
-				return err
-			}
-		}
-	}
-
-	// The bound must leave room for the parent's other partitions.
-	// pg: src/backend/commands/tablecmds.c — ATExecAttachPartition (check_new_partition_bound)
-	if err := c.checkNewPartitionBound(part.Name, parent, part.OID, bound); err != nil {
+	if err := c.checkMergeCheckConstraints(parent, part); err != nil {
 		return err
 	}
-	// pg: src/backend/commands/tablecmds.c — CreateInheritance, MergeConstraintsIntoExisting
-	if err := c.checkCheckConstraintsIntoExisting(parent, part); err != nil {
+
+	if err := c.checkAttachClones(parent, part); err != nil {
 		return err
 	}
+
 	if bound != nil {
 		part.PartitionBound = bound
 	}
@@ -5030,6 +5007,16 @@ func (c *Catalog) atExecAttachPartition(schema *Schema, parent *Relation, pc *no
 
 	// Record auto-dependency (partition auto-dropped with parent).
 	c.recordDependency('r', part.OID, 0, 'r', parent.OID, 0, DepAuto)
+
+	// The partition's CHECKs of its parent's names now come from the
+	// parent alone.
+	// pg: src/backend/commands/tablecmds.c — MergeConstraintsIntoExisting
+	for _, pcon := range c.inheritableChecks(parent) {
+		if con := c.checkConstraintNamed(part, pcon.Name); con != nil {
+			con.ConInhCount++
+			con.ConIsLocal = false
+		}
+	}
 
 	// Merge parent's PG 18 cataloged NOT NULL constraints before cloning PK
 	// indexes so a partition column inherits the parent relationship once
@@ -5072,29 +5059,16 @@ func (c *Catalog) atExecAttachPartition(schema *Schema, parent *Relation, pc *no
 			part.Columns[ci].IsLocal = false
 		}
 	}
-	// So does each CHECK the parent passes on, which
-	// checkCheckConstraintsIntoExisting found there.
-	// pg: src/backend/commands/tablecmds.c — MergeConstraintsIntoExisting
-	for _, pcon := range c.consByRel[parent.OID] {
-		if pcon.Type != ConstraintCheck || pcon.ConNoInherit {
-			continue
-		}
-		if con := c.checkConstraintNamed(part, pcon.Name); con != nil {
-			con.ConInhCount = 1
-			con.ConIsLocal = false
-		}
-	}
 
 	// The partition's matching indexes and foreign keys become copies of the
 	// parent's, and it gets a copy of each the parent has that it lacks.
 	// pg: src/backend/commands/tablecmds.c:21204 (REL_18_7) — ATExecAttachPartition
-	if err := c.checkAttachReferencedPartition(parent, part); err != nil {
-		return err
-	}
 	if err := c.cloneIndexesToPartition(parent, part, true); err != nil {
 		return err
 	}
-	c.cloneRowTriggersToPartition(parent, part)
+	if err := c.cloneRowTriggersToPartition(parent, part); err != nil {
+		return err
+	}
 	return c.cloneForeignKeysToPartition(parent, part)
 }
 
@@ -5108,15 +5082,23 @@ func (c *Catalog) atExecDetachPartition(parent *Relation, pc *nodes.PartitionCmd
 	if pc.Name == nil {
 		return errInvalidParameterValue("DETACH PARTITION requires a partition name")
 	}
+	// A default partition's constraint would change under a concurrent
+	// detach.
+	// pg: src/backend/commands/tablecmds.c — ATExecDetachPartition
+	if pc.Concurrent {
+		for _, oid := range c.findPartitionChildRelations(parent.OID) {
+			if p := c.relationByOID[oid]; p != nil && p.PartitionBound != nil && p.PartitionBound.IsDefault {
+				return &Error{Code: CodeObjectNotInPrerequisiteState, Message: "cannot detach partitions concurrently when a default partition exists"}
+			}
+		}
+	}
 
-	// pg: src/backend/commands/tablecmds.c — ATExecDetachPartition (table_openrv)
-	part, isSeq, err := c.openTableLikeRelation(pc.Name.Schemaname, pc.Name.Relname)
+	_, part, err := c.findRelation(pc.Name.Schemaname, pc.Name.Relname)
 	if err != nil {
 		return err
 	}
-	if isSeq {
-		return &Error{Code: CodeUndefinedTable,
-			Message: fmt.Sprintf("relation %q is not a partition of relation %q", pc.Name.Relname, parent.Name)}
+	if err := openTable(part); err != nil {
+		return err
 	}
 
 	if part.PartitionOf != parent.OID {
@@ -5125,18 +5107,9 @@ func (c *Catalog) atExecDetachPartition(parent *Relation, pc *nodes.PartitionCmd
 			Message: fmt.Sprintf("relation %q is not a partition of relation %q", part.Name, parent.Name),
 		}
 	}
-
-	// The partition's CHECKs of the parent's names are its own again.
-	// pg: src/backend/commands/tablecmds.c — RemoveInheritance
-	for _, pcon := range c.consByRel[parent.OID] {
-		if pcon.Type != ConstraintCheck || pcon.ConNoInherit {
-			continue
-		}
-		if con := c.checkConstraintNamed(part, pcon.Name); con != nil && con.ConInhCount > 0 {
-			con.ConInhCount--
-			if con.ConInhCount == 0 {
-				con.ConIsLocal = true
-			}
+	if pc.Concurrent {
+		if err := c.checkDetachConstraint(parent, part); err != nil {
+			return err
 		}
 	}
 
@@ -5148,6 +5121,17 @@ func (c *Catalog) atExecDetachPartition(parent *Relation, pc *nodes.PartitionCmd
 	for _, idx := range c.indexesByRel[part.OID] {
 		if parentIdx := c.indexes[idx.ParentIndexOID]; parentIdx != nil && parentIdx.RelOID == parent.OID {
 			idx.ParentIndexOID = 0
+		}
+	}
+	// The detached partition's CHECKs of its parent's names are its own
+	// once no other parent passes them on.
+	// pg: src/backend/commands/tablecmds.c — RemoveInheritance
+	for _, pcon := range c.inheritableChecks(parent) {
+		if con := c.checkConstraintNamed(part, pcon.Name); con != nil && con.ConInhCount > 0 {
+			con.ConInhCount--
+			if con.ConInhCount == 0 {
+				con.ConIsLocal = true
+			}
 		}
 	}
 	for _, con := range c.consByRel[part.OID] {
@@ -5220,14 +5204,13 @@ func (c *Catalog) atExecDetachPartitionFinalize(parent *Relation, pc *nodes.Part
 	if pc.Name == nil {
 		return errInvalidParameterValue("DETACH PARTITION requires a partition name")
 	}
-	// pg: src/backend/commands/tablecmds.c — ATExecDetachPartition (table_openrv)
-	part, isSeq, err := c.openTableLikeRelation(pc.Name.Schemaname, pc.Name.Relname)
+	_, part, err := c.findRelation(pc.Name.Schemaname, pc.Name.Relname)
 	if err != nil {
 		return err
 	}
-	if isSeq {
-		return &Error{Code: CodeUndefinedTable,
-			Message: fmt.Sprintf("relation %q is not a partition of relation %q", pc.Name.Relname, parent.Name)}
+	// pg: src/backend/commands/tablecmds.c — ATExecDetachPartitionFinalize (table_openrv)
+	if err := openTable(part); err != nil {
+		return err
 	}
 	if parent.PartitionInfo == nil || part.PartitionOf != parent.OID {
 		return &Error{
@@ -6079,13 +6062,13 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 
 	// Validate the columns and PG 18 NO INHERIT NOT NULL compatibility before mutating rel.
 	// pg: src/backend/commands/tablecmds.c — MergeAttributesIntoExisting / MergeConstraintsIntoExisting
-	if err := c.checkAttachColumns(parent, rel, false); err != nil {
+	if err := c.checkAttachColumns(parent, rel); err != nil {
 		return err
 	}
 	if err := c.checkNotNullMerge(parent, rel); err != nil {
 		return err
 	}
-	if err := c.checkCheckConstraintsIntoExisting(parent, rel); err != nil {
+	if err := c.checkMergeCheckConstraints(parent, rel); err != nil {
 		return err
 	}
 
@@ -6145,40 +6128,6 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 	})
 	c.recordDependency('r', rel.OID, 0, 'r', parent.OID, 0, DepNormal)
 
-	return nil
-}
-
-// checkCheckConstraintsIntoExisting refuses to make child a child of
-// parent, by INHERIT or ATTACH PARTITION, unless child holds each CHECK
-// parent passes on under its name and definition, and holds it so it can
-// take the parent's: not NO INHERIT, not NOT VALID when the parent's is
-// valid, and not NOT ENFORCED when the parent's is enforced. The parent's
-// constraints are read in name order.
-//
-// pg: src/backend/commands/tablecmds.c — MergeConstraintsIntoExisting, constraints_equivalent
-func (c *Catalog) checkCheckConstraintsIntoExisting(parent, child *Relation) error {
-	var pcons []*Constraint
-	for _, pcon := range c.consByRel[parent.OID] {
-		if pcon.Type == ConstraintCheck && !pcon.ConNoInherit {
-			pcons = append(pcons, pcon)
-		}
-	}
-	slices.SortStableFunc(pcons, func(a, b *Constraint) int { return strings.Compare(a.Name, b.Name) })
-	for _, pcon := range pcons {
-		con := c.checkConstraintNamed(child, pcon.Name)
-		switch {
-		case con == nil:
-			return errDatatypeMismatch(fmt.Sprintf("child table is missing constraint %q", pcon.Name))
-		case con.CheckExpr != pcon.CheckExpr:
-			return errDatatypeMismatch(fmt.Sprintf("child table %q has different definition for check constraint %q", child.Name, pcon.Name))
-		case con.ConNoInherit:
-			return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with non-inherited constraint on child table %q", pcon.Name, child.Name))
-		case pcon.Validated && !con.NotEnforced && !con.Validated:
-			return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with NOT VALID constraint on child table %q", pcon.Name, child.Name))
-		case !pcon.NotEnforced && con.NotEnforced:
-			return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with NOT ENFORCED constraint on child table %q", pcon.Name, child.Name))
-		}
-	}
 	return nil
 }
 

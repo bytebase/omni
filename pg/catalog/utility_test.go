@@ -342,7 +342,7 @@ func TestDropNoOpObjectTypes(t *testing.T) {
 	}{
 		{"DropCollation", "DROP COLLATION IF EXISTS test_coll"},
 		{"DropConversion", "DROP CONVERSION IF EXISTS test_conv"},
-		{"DropOperator", "DROP OPERATOR IF EXISTS +(int4, int4)"},
+		{"DropOperator", "DROP OPERATOR IF EXISTS ##%(int4, int4)"},
 		{"DropOpClass", "DROP OPERATOR CLASS IF EXISTS test_opc USING btree"},
 		{"DropOpFamily", "DROP OPERATOR FAMILY IF EXISTS test_opf USING btree"},
 		{"DropLanguage", "DROP LANGUAGE IF EXISTS test_lang"},

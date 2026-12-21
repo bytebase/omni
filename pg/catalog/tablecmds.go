@@ -1192,12 +1192,21 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		// declares as well as its parent's is a second one.
 		// pg: src/backend/commands/tablecmds.c:1273 (REL_18_7) — DefineRelation
 		if parent := c.relationByOID[rel.PartitionOf]; parent != nil {
+			if err := c.refuseForeignPartitionOf(parent, rel); err != nil {
+				c.deferImplicitNotNull = false
+				rollbackRelation()
+				return err
+			}
 			if err := c.cloneIndexesToPartition(parent, rel, false); err != nil {
 				c.deferImplicitNotNull = false
 				rollbackRelation()
 				return err
 			}
-			c.cloneRowTriggersToPartition(parent, rel)
+			if err := c.cloneRowTriggersToPartition(parent, rel); err != nil {
+				c.deferImplicitNotNull = false
+				rollbackRelation()
+				return err
+			}
 			if err := c.cloneForeignKeysToPartition(parent, rel); err != nil {
 				c.deferImplicitNotNull = false
 				rollbackRelation()
@@ -2359,12 +2368,49 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 	return partIdx, nil
 }
 
-// cloneRowTriggersToPartition clones FOR EACH ROW triggers from parent to partition.
-// Statement-level triggers and constraint triggers are skipped.
+// refuseWholeRowIndex refuses to copy idx onto a partition when it reads
+// the whole row, which does not map onto the partition's row type; such an
+// index matches none of the partition's either.
+//
+// pg: src/backend/parser/parse_utilcmd.c — generateClonedIndexStmt
+// pg: src/backend/commands/indexcmds.c — CompareIndexInfo, DefineIndex
+func refuseWholeRowIndex(idx *Index) error {
+	if hasWholeRowVar(idx.AnalyzedWhere) || slices.ContainsFunc(idx.AnalyzedExprs, hasWholeRowVar) {
+		return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf(
+			"cannot convert whole-row table reference\nDetail: Index %q contains a whole-row table reference.", idx.Name)}
+	}
+	return nil
+}
+
+// hasWholeRowVar reports whether e reads the whole row of its relation.
+func hasWholeRowVar(e AnalyzedExpr) bool {
+	if e == nil {
+		return false
+	}
+	found := false
+	WalkAnalyzedExpr(e, func(e AnalyzedExpr) bool {
+		if v, ok := e.(*VarExpr); ok && v.LevelsUp == 0 && v.AttNum == 0 {
+			found = true
+		}
+		return !found
+	})
+	return found
+}
+
+// cloneRowTriggersToPartition clones FOR EACH ROW triggers from parent to
+// partition. Statement-level triggers and constraint triggers are skipped,
+// but a constraint trigger refuses a foreign table it would reach.
 //
 // pg: src/backend/commands/trigger.c — CloneRowTriggersToPartition
 // (pgddl helper)
-func (c *Catalog) cloneRowTriggersToPartition(parent, partition *Relation) {
+func (c *Catalog) cloneRowTriggersToPartition(parent, partition *Relation) error {
+	for _, trig := range c.triggersByRel[parent.OID] {
+		if trig.ForEachRow && trig.IsConstraint {
+			if err := c.refuseForeignConstraintTrigger(partition); err != nil {
+				return err
+			}
+		}
+	}
 	for _, trig := range c.triggersByRel[parent.OID] {
 		// Only clone FOR EACH ROW triggers.
 		if !trig.ForEachRow {
@@ -2434,6 +2480,7 @@ func (c *Catalog) cloneRowTriggersToPartition(parent, partition *Relation) {
 			c.recordDependency('g', partTrig.OID, 0, d.RefType, d.RefOID, d.RefSubID, DepNormal)
 		}
 	}
+	return nil
 }
 
 // mapColumnAttnums maps parent column attnums to partition column attnums by name.

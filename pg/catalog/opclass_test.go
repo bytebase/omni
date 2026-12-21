@@ -170,21 +170,12 @@ func TestDefineIndex_UnknownAM(t *testing.T) {
 // members a class needs, and what dropping a member, an operator or a
 // function does then.
 func TestOpFamilyMembers(t *testing.T) {
-	type step struct {
-		sql        string
-		pg12, pg18 string // the error code, or "" for success
-		msg12      string // a part of 12's message, when it differs from 18's
-		msg18      string
-	}
-	tests := []struct {
-		name  string
-		steps []step
-	}{
+	runVersionSteps(t, []versionStepTest{
 		{
 			// 18 checks the support functions of a method that orders by
 			// what its handler answers, and says "ordering".
 			name: "a btree comparison function of three arguments",
-			steps: []step{
+			steps: []versionStep{
 				{sql: "CREATE FUNCTION op.f3(integer, integer, integer) RETURNS integer LANGUAGE sql AS 'SELECT 1';"},
 				{
 					sql:  "CREATE OPERATOR CLASS op.c FOR TYPE integer USING btree AS FUNCTION 1 op.f3(integer, integer, integer);",
@@ -196,7 +187,7 @@ func TestOpFamilyMembers(t *testing.T) {
 		},
 		{
 			name: "gist support function 12, which 18 added",
-			steps: []step{{
+			steps: []versionStep{{
 				sql:   "CREATE OPERATOR CLASS op.c FOR TYPE integer USING gist AS FUNCTION 12 int4pl(integer, integer);",
 				pg12:  CodeInvalidObjectDefinition,
 				msg12: "invalid function number 12, must be between 1 and 9",
@@ -206,7 +197,7 @@ func TestOpFamilyMembers(t *testing.T) {
 			// From 14 btree binds a member of one type to the family's
 			// class of that type, and leaves a cross-type one loose.
 			name: "btree members added to a family with a class",
-			steps: []step{
+			steps: []versionStep{
 				{sql: "CREATE OPERATOR FAMILY op.f USING btree;"},
 				{sql: "CREATE OPERATOR CLASS op.c FOR TYPE integer USING btree FAMILY op.f AS OPERATOR 1 <;"},
 				{sql: "ALTER OPERATOR FAMILY op.f USING btree ADD OPERATOR 2 <= (integer, integer), FUNCTION 1 btint4cmp(integer, integer), OPERATOR 1 < (integer, bigint);"},
@@ -220,7 +211,7 @@ func TestOpFamilyMembers(t *testing.T) {
 		},
 		{
 			name: "a member a class needs",
-			steps: []step{
+			steps: []versionStep{
 				{sql: "CREATE OPERATOR CLASS op.c FOR TYPE integer USING btree AS OPERATOR 1 <, FUNCTION 1 btint4cmp(integer, integer);"},
 				{sql: "ALTER OPERATOR FAMILY op.c USING btree DROP OPERATOR 1 (integer, integer);", pg12: CodeDependentObjects, pg18: CodeDependentObjects},
 				{sql: "ALTER OPERATOR FAMILY op.c USING btree DROP OPERATOR 2 (integer, integer);", pg12: CodeUndefinedObject, pg18: CodeUndefinedObject},
@@ -229,7 +220,7 @@ func TestOpFamilyMembers(t *testing.T) {
 		},
 		{
 			name: "a class whose member its family holds",
-			steps: []step{
+			steps: []versionStep{
 				{sql: "CREATE OPERATOR FAMILY op.f USING btree;"},
 				{sql: "ALTER OPERATOR FAMILY op.f USING btree ADD OPERATOR 1 < (integer, integer);"},
 				{sql: "CREATE OPERATOR CLASS op.c FOR TYPE integer USING btree FAMILY op.f AS OPERATOR 1 <;", pg12: CodeUniqueViolation, pg18: CodeUniqueViolation},
@@ -237,7 +228,7 @@ func TestOpFamilyMembers(t *testing.T) {
 		},
 		{
 			name: "a default class for a type pg_catalog has one for",
-			steps: []step{{
+			steps: []versionStep{{
 				sql:  "CREATE OPERATOR CLASS op.c DEFAULT FOR TYPE integer USING btree AS OPERATOR 1 <;",
 				pg12: CodeDuplicateObject, pg18: CodeDuplicateObject,
 			}},
@@ -245,14 +236,14 @@ func TestOpFamilyMembers(t *testing.T) {
 		{
 			// pg_catalog's hash class for record came in 14.
 			name: "a default hash class for record",
-			steps: []step{{
+			steps: []versionStep{{
 				sql:  "CREATE OPERATOR CLASS op.rh DEFAULT FOR TYPE record USING hash AS OPERATOR 1 = (record, record);",
 				pg18: CodeDuplicateObject,
 			}},
 		},
 		{
 			name: "a function a class needs",
-			steps: []step{
+			steps: []versionStep{
 				{sql: "CREATE FUNCTION op.cmp(integer, integer) RETURNS integer LANGUAGE sql AS 'SELECT 0';"},
 				{sql: "CREATE OPERATOR CLASS op.c FOR TYPE integer USING btree AS OPERATOR 1 <, FUNCTION 1 op.cmp(integer, integer);"},
 				{sql: "DROP FUNCTION op.cmp(integer, integer);", pg12: CodeDependentObjects, pg18: CodeDependentObjects},
@@ -262,7 +253,7 @@ func TestOpFamilyMembers(t *testing.T) {
 		},
 		{
 			name: "a loose function",
-			steps: []step{
+			steps: []versionStep{
 				{sql: "CREATE FUNCTION op.cmp(integer, bigint) RETURNS integer LANGUAGE sql AS 'SELECT 0';"},
 				{sql: "CREATE OPERATOR FAMILY op.f USING btree;"},
 				{sql: "ALTER OPERATOR FAMILY op.f USING btree ADD FUNCTION 1 op.cmp(integer, bigint);"},
@@ -274,7 +265,7 @@ func TestOpFamilyMembers(t *testing.T) {
 			// From 14 gist binds its required support functions to the
 			// family they are added to, and leaves operators loose.
 			name: "a gist support function added to a family",
-			steps: []step{
+			steps: []versionStep{
 				{sql: "CREATE FUNCTION op.cons(internal, integer, smallint, oid, internal) RETURNS boolean LANGUAGE internal AS 'gist_box_consistent';"},
 				{sql: "CREATE OPERATOR FAMILY op.f USING gist;"},
 				{sql: "ALTER OPERATOR FAMILY op.f USING gist ADD FUNCTION 1 (integer, integer) op.cons(internal, integer, smallint, oid, internal);"},
@@ -286,7 +277,7 @@ func TestOpFamilyMembers(t *testing.T) {
 		},
 		{
 			name: "a gist class's operator",
-			steps: []step{
+			steps: []versionStep{
 				{sql: "CREATE OPERATOR op.&&& (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq);"},
 				{sql: "CREATE OPERATOR CLASS op.c FOR TYPE integer USING gist AS OPERATOR 1 op.&&&, FUNCTION 1 gist_box_consistent(internal, box, smallint, oid, internal);"},
 				{sql: "ALTER OPERATOR FAMILY op.c USING gist DROP OPERATOR 1 (integer, integer);", pg12: CodeDependentObjects},
@@ -296,12 +287,32 @@ func TestOpFamilyMembers(t *testing.T) {
 		},
 		{
 			name: "a member of a family of pg_catalog's",
-			steps: []step{
+			steps: []versionStep{
 				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree DROP OPERATOR 1 (integer, integer);", pg12: CodeDependentObjects, pg18: CodeDependentObjects},
 				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree DROP OPERATOR 1 (integer, bigint);", pg12: CodeDependentObjects, pg18: CodeDependentObjects},
 			},
 		},
-	}
+	})
+}
+
+// versionStep is a statement and what PostgreSQL 12 and 18 answered it.
+type versionStep struct {
+	sql        string
+	pg12, pg18 string // the error code, or "" for success
+	msg12      string // a part of 12's message, when it differs from 18's
+	msg18      string
+}
+
+// versionStepTest is a run of statements in a fresh catalog with schema op.
+type versionStepTest struct {
+	name  string
+	steps []versionStep
+}
+
+// runVersionSteps runs each test's statements in turn on 12 and on 18, and
+// holds each to the answer PostgreSQL gave.
+func runVersionSteps(t *testing.T, tests []versionStepTest) {
+	t.Helper()
 	for _, tt := range tests {
 		for _, v := range []Version{PG12, PG18} {
 			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
@@ -346,4 +357,69 @@ func TestExclusionOperatorLeftFamily(t *testing.T) {
 	if want := `operator op.&&&(integer,integer) is not a member of operator family "c"`; err != nil && !strings.Contains(err.Error(), want) {
 		t.Errorf("got %v, want %q", err, want)
 	}
+}
+
+// TestDropOperatorObjects holds DROP OPERATOR, OPERATOR CLASS and OPERATOR
+// FAMILY to what PostgreSQL 12.22 and 18.7 answered: pg_catalog's objects
+// are pinned, a family takes its classes with it unless something depends
+// on one, and every name is looked up before anything is dropped.
+func TestDropOperatorObjects(t *testing.T) {
+	runVersionSteps(t, []versionStepTest{
+		{
+			name: "a postfix operator with IF EXISTS",
+			steps: []versionStep{
+				{sql: "DROP OPERATOR IF EXISTS op.=#= (integer, NONE);"},
+				{sql: "DROP OPERATOR op.=#= (integer, NONE);", pg12: CodeUndefinedFunction, pg18: CodeSyntaxError},
+			},
+		},
+		{
+			name: "an operator of pg_catalog's",
+			steps: []versionStep{
+				{sql: "DROP OPERATOR pg_catalog.+ (integer, integer), op.+ (integer, integer);", pg12: CodeUndefinedFunction, pg18: CodeUndefinedFunction},
+				{
+					sql: "DROP OPERATOR pg_catalog.+ (integer, integer);", pg12: CodeDependentObjects, pg18: CodeDependentObjects,
+					msg18: "cannot drop operator +(integer,integer) because it is required by the database system",
+				},
+			},
+		},
+		{
+			name: "a family that does not exist",
+			steps: []versionStep{
+				{sql: "DROP OPERATOR FAMILY IF EXISTS op.x USING no_such_am;", pg12: CodeUndefinedObject, pg18: CodeUndefinedObject},
+				{sql: "DROP OPERATOR CLASS IF EXISTS op.x USING no_such_am;", pg12: CodeUndefinedObject, pg18: CodeUndefinedObject},
+				{sql: "DROP OPERATOR FAMILY IF EXISTS op.x USING btree;"},
+				{sql: "DROP OPERATOR FAMILY IF EXISTS nosuch.x USING btree;"},
+				{sql: "DROP OPERATOR FAMILY nosuch.x USING btree;", pg12: CodeUndefinedSchema, pg18: CodeUndefinedSchema},
+				{sql: "DROP OPERATOR FAMILY op.x USING heap;", pg12: CodeObjectNotInPrerequisiteState, pg18: CodeObjectNotInPrerequisiteState},
+			},
+		},
+		{
+			name: "a family whose class an index uses",
+			steps: []versionStep{
+				{sql: "CREATE OPERATOR CLASS op.c FOR TYPE integer USING btree AS OPERATOR 1 <, FUNCTION 1 btint4cmp(integer, integer);"},
+				{sql: "CREATE TABLE op.t (a integer);"},
+				{sql: "CREATE INDEX t_a_idx ON op.t (a op.c);"},
+				{sql: "DROP OPERATOR FAMILY op.c USING btree;", pg12: CodeDependentObjects, pg18: CodeDependentObjects},
+				{sql: "DROP INDEX op.t_a_idx;"},
+				{sql: "DROP OPERATOR FAMILY op.c USING btree;"},
+				{sql: "DROP OPERATOR CLASS op.c USING btree;", pg12: CodeUndefinedObject, pg18: CodeUndefinedObject},
+			},
+		},
+		{
+			// pg_catalog comes first on the search path.
+			name: "a class of pg_catalog's named without its schema",
+			steps: []versionStep{
+				{sql: "CREATE OPERATOR CLASS public.int4_ops FOR TYPE integer USING btree AS OPERATOR 1 <;"},
+				{sql: "DROP OPERATOR CLASS int4_ops USING btree;", pg12: CodeDependentObjects, pg18: CodeDependentObjects},
+				{sql: "DROP OPERATOR CLASS public.int4_ops USING btree;"},
+			},
+		},
+		{
+			name: "xid8's class and family, which 13 added",
+			steps: []versionStep{
+				{sql: "DROP OPERATOR CLASS xid8_ops USING btree;", pg12: CodeUndefinedObject, pg18: CodeDependentObjects},
+				{sql: "DROP OPERATOR FAMILY xid8_ops USING btree;", pg12: CodeUndefinedObject, pg18: CodeDependentObjects},
+			},
+		},
+	})
 }

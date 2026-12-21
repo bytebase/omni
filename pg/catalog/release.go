@@ -298,20 +298,6 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_AddIndex), addFkRecurseReferencing
 	alterForeignTableByRelKind bool
 
-	// inheritedGenerationBothWays (16): a column a table inherits is
-	// generated exactly when the parent's is, so INHERIT and ATTACH
-	// PARTITION refuse a generated column over a plain one (42804). Before,
-	// only a plain column over a generated one is refused.
-	//
-	// pg: src/backend/commands/tablecmds.c — MergeAttributesIntoExisting
-	inheritedGenerationBothWays bool
-
-	// attachRefusesIdentity (17): ATTACH PARTITION refuses a table with an
-	// identity column (55000), since a partition's identity is its parent's.
-	//
-	// pg: src/backend/commands/tablecmds.c — ATExecAttachPartition
-	attachRefusesIdentity bool
-
 	// partitionCmdTransformedFirst (12): ALTER TABLE transforms ATTACH and
 	// DETACH PARTITION before it checks the kind of relation it alters, so
 	// an index that is not partitioned is refused as one (42P17), and ALTER
@@ -336,6 +322,23 @@ type release struct {
 	// pg: src/backend/catalog/pg_aggregate.c — AggregateCreate (12: hasPolyArg)
 	// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (12: anyrangeInParam)
 	polymorphicFamilies bool
+
+	// attachRefusesIdentity (17): ATTACH PARTITION refuses a table with an
+	// identity column (55000), which a partition takes from its parent.
+	// Before, it attaches one.
+	//
+	// pg: src/backend/commands/tablecmds.c:19365 (REL_17_12) — ATExecAttachPartition
+	attachRefusesIdentity bool
+
+	// childGeneratedIffParent (16): a column that becomes a parent's child
+	// column by ATTACH PARTITION or INHERIT is generated exactly when the
+	// parent's is (42804), and a generated one need not have the parent's
+	// expression. Before, a child column may be generated under a plain
+	// parent column, and two generated columns' expressions must match
+	// (42804).
+	//
+	// pg: src/backend/commands/tablecmds.c — MergeAttributesIntoExisting
+	childGeneratedIffParent bool
 
 	// systemRelations are the release's system catalogs and the views of
 	// pg_catalog and information_schema (system_relations.tsv): 17's columns
@@ -373,8 +376,8 @@ func newRelease(v Version) release {
 		partitionCmdTransformedFirst:     v < PG13,
 		indexColumnOptions:               v < PG13,
 		alterForeignTableByRelKind:       v >= PG13,
-		inheritedGenerationBothWays:      v >= PG16,
 		attachRefusesIdentity:            v >= PG17,
+		childGeneratedIffParent:          v >= PG16,
 		postfixOperators:                 v < PG14,
 		operatorLinkChecks:               v >= PG14,
 		alterOperatorLinks:               v >= PG17,
