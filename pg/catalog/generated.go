@@ -416,10 +416,11 @@ func checkPartitionKeyColumn(cd ColumnDef) error {
 }
 
 // checkPartitionKeyExpr refuses a partition key expression that reads a
-// generated column of rel, the whole row reading every column.
+// system column, or a generated column of rel, the whole row reading every
+// column, and one other than a column that calls a mutable function.
 //
-// pg: src/backend/commands/tablecmds.c:20662 (REL_18_7) — ComputePartitionAttrs
-func checkPartitionKeyExpr(rel *Relation, expr AnalyzedExpr) error {
+// pg: src/backend/commands/tablecmds.c:20645 (REL_18_7) — ComputePartitionAttrs
+func (c *Catalog) checkPartitionKeyExpr(rel *Relation, expr AnalyzedExpr) error {
 	read := make(map[int16]bool)
 	WalkAnalyzedExpr(expr, func(e AnalyzedExpr) bool {
 		if v, ok := e.(*VarExpr); ok && v.LevelsUp == 0 {
@@ -427,10 +428,21 @@ func checkPartitionKeyExpr(rel *Relation, expr AnalyzedExpr) error {
 		}
 		return true
 	})
+	for attNum := range read {
+		if attNum < 0 {
+			return errInvalidObjectDefinition("partition key expressions cannot contain system column references")
+		}
+	}
 	for _, col := range rel.Columns {
 		if col.Generated != 0 && (read[col.AttNum] || read[0]) {
 			return errGeneratedPartitionKey(col.Name)
 		}
+	}
+	if v, ok := expr.(*VarExpr); ok && v.AttNum > 0 {
+		return nil
+	}
+	if c.checkIndexExprImmutable(expr) != nil {
+		return errInvalidObjectDefinition("functions in partition key expression must be marked IMMUTABLE")
 	}
 	return nil
 }

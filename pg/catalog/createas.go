@@ -846,7 +846,7 @@ func (c *Catalog) checkExecuteStmt(execStmt *nodes.ExecuteStmt) (*preparedStmt, 
 		return prep, nil
 	}
 	for i, item := range execStmt.Params.Items {
-		pExpr, perr := c.AnalyzeStandaloneExpr(item, nil)
+		pExpr, perr := c.analyzeUtilityExpr(item, clauseExecuteParam, nil, false)
 		if perr != nil {
 			return nil, perr
 		}

@@ -507,23 +507,10 @@ func TestCommentOnMatviewWrongType(t *testing.T) {
 func TestCommentOnDomainConstraint(t *testing.T) {
 	c := New()
 	// Create a domain with a CHECK constraint.
-	err := c.DefineDomain(&nodes.CreateDomainStmt{
-		Domainname: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "posint"}}},
-		Typname:    makeTypeNameNode(TypeName{Name: "int4", TypeMod: -1}),
-		Constraints: &nodes.List{Items: []nodes.Node{
-			&nodes.Constraint{
-				Contype: nodes.CONSTR_CHECK,
-				Conname: "posint_check",
-				RawExpr: &nodes.A_Const{Val: &nodes.String{Str: "VALUE > 0"}},
-			},
-		}},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	execSQL(t, c, "CREATE DOMAIN posint AS int4 CONSTRAINT posint_check CHECK (VALUE > 0)")
 
 	// COMMENT ON CONSTRAINT posint_check ON DOMAIN posint
-	err = c.CommentObject(&nodes.CommentStmt{
+	err := c.CommentObject(&nodes.CommentStmt{
 		Objtype: nodes.OBJECT_DOMCONSTRAINT,
 		Object: &nodes.List{Items: []nodes.Node{
 			&nodes.String{Str: "posint"},

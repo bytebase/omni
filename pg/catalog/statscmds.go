@@ -172,12 +172,7 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 // pg: src/backend/parser/parse_utilcmd.c:3199 (REL_18_7) — transformStatsStmt
 // pg: src/backend/parser/parse_agg.c — check_agglevels_and_constraints
 func (c *Catalog) analyzeStatsExpr(expr nodes.Node, rel *Relation) (AnalyzedExpr, error) {
-	ac := &analyzeCtx{
-		catalog:       c,
-		query:         &Query{RangeTable: []*RangeTableEntry{c.buildRelationRTE(rel)}},
-		systemColumns: true,
-	}
-	analyzed, err := ac.transformExpr(expr)
+	analyzed, err := c.utilityExprCtx(clauseStats, rel, true).transformExpr(expr)
 	if err != nil {
 		return nil, err
 	}

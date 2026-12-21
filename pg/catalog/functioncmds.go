@@ -471,6 +471,16 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			// default value must also have defaults"
 			// ---------------------------------------------------------------
 			if fp.Defexpr != nil {
+				if !isInput {
+					return errInvalidFunctionDefinition("only input parameters can have default values")
+				}
+				// pg: interpret_function_parameter_list — transformExpr
+				// (EXPR_KIND_FUNCTION_DEFAULT)
+				if !c.installingSnapshot {
+					if _, err := c.AnalyzeExprNoContext(fp.Defexpr); err != nil {
+						return err
+					}
+				}
 				haveDefaults = true
 				nArgDefaults++
 			} else {

@@ -76,7 +76,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	// pg: src/backend/parser/parse_utilcmd.c:2842 (REL_17_12) — transformIndexStmt
 	var analyzedWhere AnalyzedExpr
 	if stmt.WhereClause != nil {
-		analyzed, aErr := c.analyzeIndexExpr(stmt.WhereClause, rel)
+		analyzed, aErr := c.analyzeIndexExpr(stmt.WhereClause, clauseIndexWhere, rel)
 		if aErr != nil {
 			return aErr
 		}
@@ -93,7 +93,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	if stmt.IndexParams != nil {
 		for _, item := range stmt.IndexParams.Items {
 			if elem, ok := item.(*nodes.IndexElem); ok && elem.Name == "" && elem.Expr != nil {
-				analyzed, aErr := c.analyzeIndexExpr(elem.Expr, rel)
+				analyzed, aErr := c.analyzeIndexExpr(elem.Expr, clauseIndex, rel)
 				if aErr != nil {
 					return aErr
 				}

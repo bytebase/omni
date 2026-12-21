@@ -24,7 +24,7 @@ func generateFunctionDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				continue
 			}
 			op := buildDropFunctionOp(from, entry)
-			if functionDetachedInPhaseMain(diff, entry.From) {
+			if functionDetachedInPhaseMain(from, to, diff, entry.From) {
 				op.Phase = PhaseLateDrop
 			}
 			ops = append(ops, op)
@@ -200,9 +200,22 @@ func buildDropFunctionOp(c *Catalog, entry FunctionDiffEntry) MigrationOp {
 	}
 }
 
-func functionDetachedInPhaseMain(diff *SchemaDiff, proc *UserProc) bool {
+func functionDetachedInPhaseMain(from, to *Catalog, diff *SchemaDiff, proc *UserProc) bool {
 	if diff == nil || proc == nil {
 		return false
+	}
+	// CREATE OR REPLACE drops what the old definition of a function
+	// depended on, such as a function a parameter's default calls.
+	// pg: src/backend/catalog/pg_proc.c:635 (REL_18_7) — ProcedureCreate
+	for _, fn := range diff.Functions {
+		if fn.Action != DiffModify || fn.From == nil || fn.To == nil || signatureChanged(from, fn.From, to, fn.To) {
+			continue
+		}
+		for _, d := range from.deps {
+			if d.ObjType == 'f' && d.ObjOID == fn.From.OID && d.RefType == 'f' && d.RefOID == proc.OID {
+				return true
+			}
+		}
 	}
 	for _, fdw := range diff.ForeignDataWrappers {
 		if fdw.Action == DiffModify && fdw.From != nil &&

@@ -597,7 +597,7 @@ func (ac *analyzeCtx) analyzeArbiter(out *OnConflictQ, infer *nodes.InferClause,
 		}
 	}
 	var err error
-	if out.Where, err = ac.transformCondition(infer.WhereClause, clauseIndex, "WHERE"); err != nil || infer.Conname == "" {
+	if out.Where, err = ac.transformCondition(infer.WhereClause, clauseIndexWhere, "WHERE"); err != nil || infer.Conname == "" {
 		return err
 	}
 	i := slices.IndexFunc(c.consByRel[rel.OID], func(con *Constraint) bool { return con != nil && con.Name == infer.Conname })

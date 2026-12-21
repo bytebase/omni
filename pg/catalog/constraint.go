@@ -841,11 +841,7 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 	// pg: src/backend/commands/tablecmds.c — cookConstraint (CHECK analysis)
 	var analyzed AnalyzedExpr
 	if def.RawCheckExpr != nil {
-		if rawExprContainsSubLink(def.RawCheckExpr) {
-			return &Error{Code: CodeFeatureNotSupported,
-				Message: "cannot use subquery in check constraint"}
-		}
-		a, err := c.AnalyzeStandaloneExpr(def.RawCheckExpr, rel)
+		a, err := c.analyzeUtilityExpr(def.RawCheckExpr, clauseCheck, rel, true)
 		if err != nil {
 			if !c.installingSnapshot {
 				return err
@@ -1040,7 +1036,7 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	// pg: src/backend/parser/parse_utilcmd.c:2842 (REL_17_12) — transformIndexStmt
 	var analyzedWhere AnalyzedExpr
 	if def.WhereClause != nil {
-		analyzed, err := c.AnalyzeStandaloneExpr(def.WhereClause, rel)
+		analyzed, err := c.analyzeIndexExpr(def.WhereClause, clauseIndexWhere, rel)
 		if err != nil {
 			return err
 		}
@@ -1050,6 +1046,18 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 			}
 		}
 		analyzedWhere = analyzed
+	}
+	// The elements written as expressions are analyzed after the predicate.
+	analyzedExprs := make([]AnalyzedExpr, 0, len(def.ExclExprs))
+	for _, expr := range def.ExclExprs {
+		analyzed, err := c.analyzeIndexExpr(expr, clauseIndex, rel)
+		if err != nil {
+			if c.installingSnapshot {
+				continue
+			}
+			return err
+		}
+		analyzedExprs = append(analyzedExprs, analyzed)
 	}
 
 	// DefineIndex checks the tablespace, then the access method, then the
@@ -1116,6 +1124,14 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	}
 	if err := refuseSystemKeyColumns(refuseIndexSystemColumn, attnums, includeAttnums); err != nil {
 		return err
+	}
+	// pg: src/backend/commands/indexcmds.c — ComputeIndexAttrs
+	// (CheckMutability)
+	for _, expr := range analyzedExprs {
+		if !c.installingSnapshot && c.checkIndexExprImmutable(expr) != nil {
+			return &Error{Code: CodeInvalidObjectDefinition,
+				Message: "functions in index expression must be marked IMMUTABLE"}
+		}
 	}
 
 	// Validate exclusion operator classes and operators before registering the

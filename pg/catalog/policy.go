@@ -239,7 +239,7 @@ func (c *Catalog) AlterPolicy(stmt *nodes.AlterPolicyStmt) error {
 }
 
 func (c *Catalog) analyzePolicyExpr(expr nodes.Node, rel *Relation) (AnalyzedExpr, string, error) {
-	analyzed, err := c.AnalyzeStandaloneExpr(expr, rel)
+	analyzed, err := c.analyzeUtilityExpr(expr, clausePolicy, rel, true)
 	if err != nil {
 		return nil, "", err
 	}

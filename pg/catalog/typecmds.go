@@ -493,6 +493,32 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		return err
 	}
 	arrayOID := c.oidGen.Next()
+
+	// The DEFAULT is cooked as a column's is, and each CHECK is analyzed
+	// and made boolean, before anything of the domain is kept: a refused
+	// expression leaves no part of it behind.
+	// pg: src/backend/commands/typecmds.c — DefineDomain (cookDefault),
+	// domainAddCheckConstraint
+	var defaultAnalyzed AnalyzedExpr
+	if defaultRawExpr != nil {
+		analyzed, err := c.AnalyzeDomainDefaultExpr(defaultRawExpr)
+		if err != nil && !c.installingSnapshot {
+			return err
+		}
+		defaultAnalyzed = analyzed
+	}
+	checksAnalyzed := make([]AnalyzedExpr, len(checkDefs))
+	for i, chk := range checkDefs {
+		if chk.rawExpr == nil {
+			continue
+		}
+		analyzed, err := c.analyzeDomainCheck(chk.rawExpr, baseOID, baseMod)
+		if err != nil && !c.installingSnapshot {
+			return err
+		}
+		checksAnalyzed[i] = analyzed
+	}
+
 	if domUserCollOID != 0 {
 		c.recordDependency('t', typeOID, 0, 'L', domUserCollOID, 0, DepNormal)
 	}
@@ -556,13 +582,11 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 	c.typeByName[typeKey{ns: schema.OID, name: arrayType.TypeName}] = arrayType
 
 	// Analyze and deparse the DEFAULT expression if raw.
-	if defaultRawExpr != nil {
-		if analyzed, err := c.AnalyzeDomainExpr(defaultRawExpr, baseOID, baseMod); err == nil && analyzed != nil {
-			defaultExpr = c.DeparseExpr(analyzed, nil, false)
-			// pg: src/backend/catalog/heap.c — StoreAttrDefault's counterpart
-			// for a domain, GenerateTypeDependencies, records what the default names.
-			c.recordDependencyOnExpr('t', typeOID, analyzed, DepNormal)
-		}
+	if analyzed := defaultAnalyzed; analyzed != nil {
+		defaultExpr = c.DeparseExpr(analyzed, nil, false)
+		// pg: src/backend/catalog/heap.c — StoreAttrDefault's counterpart
+		// for a domain, GenerateTypeDependencies, records what the default names.
+		c.recordDependencyOnExpr('t', typeOID, analyzed, DepNormal)
 	}
 
 	// Create domain metadata.
@@ -594,15 +618,12 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 			CheckExpr:    chk.expr,
 			ConValidated: true, // pg: CREATE DOMAIN always creates validated constraints
 		}
-		// Analyze the CHECK expression using Tier 2 pipeline, then deparse.
-		if chk.rawExpr != nil {
-			if analyzed, err := c.AnalyzeDomainExpr(chk.rawExpr, baseOID, baseMod); err == nil && analyzed != nil {
-				dc.CheckAnalyzed = analyzed
-				dc.CheckExpr = c.DeparseExpr(analyzed, nil, true)
-				// pg: src/backend/catalog/pg_constraint.c:370-380
-				// Record dependencies from constraint to referenced functions/operators.
-				c.recordDependencyOnExpr('c', dc.OID, analyzed, DepNormal)
-			}
+		if analyzed := checksAnalyzed[i]; analyzed != nil {
+			dc.CheckAnalyzed = analyzed
+			dc.CheckExpr = c.DeparseExpr(analyzed, nil, true)
+			// pg: src/backend/catalog/pg_constraint.c:370-380
+			// Record dependencies from constraint to referenced functions/operators.
+			c.recordDependencyOnExpr('c', dc.OID, analyzed, DepNormal)
 		}
 		dt.Constraints = append(dt.Constraints, dc)
 	}
@@ -709,7 +730,7 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 				ConValidated: !con.SkipValidation, // pg: default true unless NOT VALID
 			}
 			if con.RawExpr != nil {
-				analyzed, err := c.AnalyzeDomainExpr(con.RawExpr, dt.BaseTypeOID, dt.BaseTypMod)
+				analyzed, err := c.analyzeDomainCheck(con.RawExpr, dt.BaseTypeOID, dt.BaseTypMod)
 				if err != nil {
 					return err
 				}
@@ -1741,4 +1762,16 @@ func (c *Catalog) findProcByName(name string) uint32 {
 		return procs[0].OID
 	}
 	return 0
+}
+
+// analyzeDomainCheck analyzes a domain's CHECK expression and makes it
+// boolean.
+//
+// pg: src/backend/commands/typecmds.c — domainAddCheckConstraint
+func (c *Catalog) analyzeDomainCheck(expr nodes.Node, baseOID uint32, baseMod int32) (AnalyzedExpr, error) {
+	analyzed, err := c.AnalyzeDomainExpr(expr, baseOID, baseMod)
+	if err != nil || analyzed == nil || c.installingSnapshot {
+		return analyzed, err
+	}
+	return c.coerceToBoolean(analyzed, "CHECK")
 }

@@ -1029,15 +1029,21 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		c.removeRelation(schema, relName, rel)
 		cleanupCreatedSeqs()
 	}
-	// An expression key the analyzer cannot read keeps no text, as before, and
-	// the PARTITION BY it would print is left out.
+	// A key expression is analyzed under EXPR_KIND_PARTITION_EXPRESSION. One
+	// of an installed snapshot the analyzer cannot read keeps no text, and the
+	// PARTITION BY it would print is left out.
+	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionSpec
 	for _, expr := range keyExprs {
-		analyzed, err := c.AnalyzeStandaloneExpr(expr, rel)
+		analyzed, err := c.analyzeUtilityExpr(expr, clausePartitionKey, rel, true)
 		if err != nil {
+			if !c.installingSnapshot {
+				rollbackRelation()
+				return err
+			}
 			partInfo.KeyExprs = nil
 			break
 		}
-		if err := checkPartitionKeyExpr(rel, analyzed); err != nil {
+		if err := c.checkPartitionKeyExpr(rel, analyzed); err != nil {
 			rollbackRelation()
 			return err
 		}
@@ -1717,7 +1723,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 	result.Compression = cd.Compression
 
 	// Handle DEFAULT expression — raw text will be overwritten by DeparseExpr
-	// after AnalyzeStandaloneExpr in DefineRelation.
+	// after analyzeUtilityExpr in DefineRelation.
 	if cd.RawDefault != nil {
 		result.RawDefault = cd.RawDefault
 	}
@@ -1826,7 +1832,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 				last = len(cons) - 1
 			case nodes.CONSTR_CHECK:
 				checkExpr := con.CookedExpr
-				// Raw check expression text will be filled from AnalyzeStandaloneExpr + DeparseExpr
+				// Raw check expression text will be filled from analyzeUtilityExpr + DeparseExpr
 				// in addCheckConstraint.
 				cons = append(cons, ConstraintDef{
 					Name:         con.Conname,
