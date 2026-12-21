@@ -258,10 +258,12 @@ func TestDryRunValidation_CreateTable(t *testing.T) {
 			CodeWrongObjectType, "")
 	})
 
-	t.Run("TempTableInheritsPermanent", func(t *testing.T) {
+	// A temporary table may inherit from a permanent one, but not be its
+	// partition.
+	t.Run("TempTablePartitionOfPermanent", func(t *testing.T) {
 		dryRunExpectError(t,
-			"CREATE TABLE perm(id int)",
-			"CREATE TEMP TABLE child(id int) INHERITS (perm)",
+			"CREATE TABLE perm(id int) PARTITION BY RANGE (id)",
+			"CREATE TEMP TABLE child PARTITION OF perm FOR VALUES FROM (0) TO (10)",
 			CodeWrongObjectType, "")
 	})
 
@@ -495,7 +497,7 @@ func TestDryRunValidation_AlterTable(t *testing.T) {
 		dryRunExpectError(t,
 			"CREATE TEMP TABLE tmp(id int PRIMARY KEY); CREATE TABLE perm(tid int)",
 			"ALTER TABLE perm ADD CONSTRAINT fk1 FOREIGN KEY (tid) REFERENCES tmp(id)",
-			CodeInvalidFK, "")
+			CodeInvalidTableDefinition, "")
 	})
 
 	t.Run("RenameColumnNotExists", func(t *testing.T) {

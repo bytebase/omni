@@ -117,7 +117,8 @@ func skippedColumnNames(cd *nodes.ColumnDef) []nodes.Node {
 
 // stopsBeforeNestedNames returns the relation a statement names when
 // PostgreSQL ends the statement having decoded that name alone: CREATE TABLE
-// or CREATE FOREIGN TABLE when the schema to create in is missing (3F000),
+// or CREATE FOREIGN TABLE when the schema to create in is missing (3F000) or
+// refuses the relation's persistence (42P16),
 // those and CREATE SEQUENCE with IF NOT EXISTS when the schema is missing or
 // a relation holds the name, and ALTER TABLE and ALTER SEQUENCE IF EXISTS
 // when no relation does (a notice).
@@ -150,9 +151,14 @@ func (c *Catalog) stopsBeforeNestedNames(stmt nodes.Node) *nodes.RangeVar {
 	if rv == nil || !isTable && !ifNotExists {
 		return nil
 	}
-	schema, err := c.resolveTargetSchema(rv.Schemaname)
+	// The creation lookup of the relation's schema comes first: a temporary
+	// schema it makes holds no relation yet, and one it refuses stops there.
+	schema, err := c.relationCreationTarget(rv)
 	if err != nil {
 		return rv
+	}
+	if schema == nil {
+		return nil
 	}
 	if _, exists := relationNamespaceKind(schema, rv.Relname); ifNotExists && exists {
 		return rv

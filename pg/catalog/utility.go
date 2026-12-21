@@ -22,9 +22,13 @@ func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
 	// it are renamed back here.
 	c.inStatement = true
 	defer func() { c.inStatement, c.typeRenames = false, nil }()
+	hadTempSchema := c.schemaByName["pg_temp"] != nil
 	err := c.processUtility(stmt)
 	if err != nil {
 		c.undoTypeRenames()
+		if !hadTempSchema {
+			c.dropUnusedTempSchema()
+		}
 	}
 	return err
 }
@@ -111,7 +115,7 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 			return c.DefineAggregate(s)
 		case nodes.OBJECT_COLLATION:
 			schemaName, name := qualifiedName(s.Defnames)
-			schema, err := c.resolveTargetSchema(schemaName)
+			schema, err := c.creationSchema(schemaName)
 			if err != nil {
 				return err
 			}
@@ -150,10 +154,12 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		// CREATE FOREIGN TABLE: delegate to DefineRelation with relkind='f'
 		// pg: src/backend/commands/tablecmds.c — DefineRelation (foreign table)
 		var schemaName, relName string
+		var targetSchema *Schema
 		if s.Base.Relation != nil {
 			schemaName, relName = s.Base.Relation.Schemaname, s.Base.Relation.Relname
+			// DefineRelation reports a refused creation lookup.
+			targetSchema, _ = c.relationCreationTarget(s.Base.Relation)
 		}
-		targetSchema, _ := c.resolveTargetSchema(schemaName)
 		existed := s.Base.IfNotExists && targetSchema != nil && targetSchema.Relations[relName] != nil
 		if !existed && !c.allowImplicitForeignServer {
 			if s.Servername == "" || c.foreignServers[s.Servername] == nil {

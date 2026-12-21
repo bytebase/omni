@@ -5607,10 +5607,12 @@ func TestSimulationCausesOracle(t *testing.T) {
 			[]string{"CREATE TABLE t_ixc_r43 (a int, b int)", "CREATE INDEX ixc_r43 ON t_ixc_r43 (a)", "COMMENT ON INDEX ixc_r43 IS 'keep this index comment'"},
 			[]string{"CREATE TABLE t_ixc_r43 (a int, b int)", "CREATE INDEX ixc_r43 ON t_ixc_r43 (a, b)", "COMMENT ON INDEX ixc_r43 IS 'keep this index comment'"},
 			[]string{"DROP INDEX", "keep this index comment"})
+		// A temporary sequence is another sequence, in pg_temp; a sequence
+		// changes persistence only between logged and unlogged.
 		roundTrip137("sequence persistence change keeps grants",
 			[]string{"CREATE ROLE seq_reader_r43", "CREATE SEQUENCE seq_pg_r43", "GRANT USAGE ON SEQUENCE seq_pg_r43 TO seq_reader_r43"},
-			[]string{"CREATE ROLE seq_reader_r43", "CREATE TEMP SEQUENCE seq_pg_r43", "GRANT USAGE ON SEQUENCE seq_pg_r43 TO seq_reader_r43"},
-			[]string{"CREATE TEMP SEQUENCE", `GRANT USAGE ON SEQUENCE "seq_pg_r43"`})
+			[]string{"CREATE ROLE seq_reader_r43", "CREATE UNLOGGED SEQUENCE seq_pg_r43", "GRANT USAGE ON SEQUENCE seq_pg_r43 TO seq_reader_r43"},
+			[]string{`ALTER SEQUENCE "public"."seq_pg_r43" SET UNLOGGED`})
 		roundTrip137("range rebuild recreates a function that uses it",
 			[]string{"CREATE COLLATION c_rg_r43 (LOCALE = 'C')", "CREATE TYPE rg_r43 AS RANGE (SUBTYPE = text, COLLATION = c_rg_r43)", "CREATE FUNCTION f_rg_r43(rg_r43) RETURNS int LANGUAGE sql AS 'SELECT 1'"},
 			[]string{"CREATE COLLATION c_rg_r43 (LOCALE = 'C')", "CREATE TYPE rg_r43 AS RANGE (SUBTYPE = text)", "CREATE FUNCTION f_rg_r43(rg_r43) RETURNS int LANGUAGE sql AS 'SELECT 1'"},
@@ -5669,7 +5671,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		for _, wantFrag := range []string{
 			"DROP VIEW \"tv_r24_drop\"",
 			"CREATE TEMP VIEW \"tv_r21\"",
-			"CREATE TEMP SEQUENCE \"seq_r23_tmp\"",
+			"CREATE TEMP SEQUENCE \"pg_temp\".\"seq_r23_tmp\"",
 			"ALTER SEQUENCE \"public\".\"seq_r23_persist\" SET UNLOGGED",
 			"SELECT t_r21.id_renamed AS id FROM t_r21",
 		} {
@@ -5781,7 +5783,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			"CREATE TEMP TABLE \"tmp_part_c1_r29\" PARTITION OF \"tmp_part_r29\" FOR VALUES IN ('1')",
 			"ALTER TABLE \"tmp_coll_r30\" ALTER COLUMN v TYPE text",
 			"COMMENT ON TRIGGER \"tr_coll_r30\" ON \"tmp_coll_r30\" IS 'keep trigger comment'",
-			"ALTER SEQUENCE \"tmp_seq_r32\" OWNED BY \"tmp_seq_own_r32\".\"c\"",
+			"ALTER SEQUENCE \"pg_temp\".\"tmp_seq_r32\" OWNED BY \"tmp_seq_own_r32\".\"c\"",
 			"COMMENT ON RULE \"r.dot_r26\" ON \"public\".\"t.dot_r26\" IS 'dotted rule comment'",
 			"REFRESH MATERIALIZED VIEW \"public\".\"mv_pop_r25\" WITH DATA",
 			"ALTER TABLE \"public\".\"t_repl_r25\" REPLICA IDENTITY FULL",

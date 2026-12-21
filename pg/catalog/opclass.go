@@ -225,7 +225,7 @@ func (c *Catalog) CreateOpFamily(stmt *nodes.CreateOpFamilyStmt) error {
 	}
 
 	schemaName, famName := qualifiedName(stmt.Opfamilyname)
-	schema, err := c.resolveTargetSchema(schemaName)
+	schema, err := c.creationSchema(schemaName)
 	if err != nil {
 		return err
 	}
@@ -264,7 +264,7 @@ func (c *Catalog) DefineOpClass(stmt *nodes.CreateOpClassStmt) error {
 	}
 
 	schemaName, className := qualifiedName(stmt.Opclassname)
-	schema, err := c.resolveTargetSchema(schemaName)
+	schema, err := c.creationSchema(schemaName)
 	if err != nil {
 		return err
 	}
@@ -602,6 +602,10 @@ func (c *Catalog) alterOpClassNamespace(stmt *nodes.AlterObjectSchemaStmt, newSc
 	if opc.Schema == newSchema.OID {
 		return nil
 	}
+	// pg: src/backend/commands/alter.c — AlterObjectNamespace_internal
+	if err := c.checkSetNamespace(c.schemas[opc.Schema], newSchema); err != nil {
+		return err
+	}
 	for _, other := range c.opClasses {
 		if other.OID != opc.OID && other.Schema == newSchema.OID && other.AMOID == opc.AMOID && other.Name == opc.Name {
 			return errDuplicateObject("operator class", opc.Name)
@@ -624,6 +628,10 @@ func (c *Catalog) alterOpFamilyNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 	}
 	if fam.Schema == newSchema.OID {
 		return nil
+	}
+	// pg: src/backend/commands/alter.c — AlterObjectNamespace_internal
+	if err := c.checkSetNamespace(c.schemas[fam.Schema], newSchema); err != nil {
+		return err
 	}
 	for _, other := range c.opFamilies {
 		if other.OID != fam.OID && other.Schema == newSchema.OID && other.AMOID == fam.AMOID && other.Name == fam.Name {

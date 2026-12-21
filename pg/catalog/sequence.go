@@ -90,9 +90,8 @@ func (c *Catalog) DefineSequence(stmt *nodes.CreateSeqStmt) error {
 
 func (c *Catalog) defineSequenceWithOwner(stmt *nodes.CreateSeqStmt, ownerName string) error {
 	ifNotExists := stmt.IfNotExists
-	var schemaName, seqName string
+	var seqName string
 	if stmt.Sequence != nil {
-		schemaName = stmt.Sequence.Schemaname
 		seqName = stmt.Sequence.Relname
 	}
 
@@ -219,7 +218,11 @@ func (c *Catalog) defineSequenceWithOwner(stmt *nodes.CreateSeqStmt, ownerName s
 		}
 	}
 
-	schema, err := c.resolveTargetSchema(schemaName)
+	rv := stmt.Sequence
+	if rv == nil {
+		rv = &nodes.RangeVar{}
+	}
+	schema, err := c.relationCreationSchema(rv)
 	if err != nil {
 		return err
 	}
@@ -861,13 +864,22 @@ func (c *Catalog) setSequenceOwner(seq *Sequence, schema *Schema, ownedBy string
 }
 
 type identitySequenceSpec struct {
-	schema       *Schema
+	// schemaName is the schema the sequence is created in: the one its
+	// SEQUENCE NAME gives, unresolved, or the table's.
+	schemaName   string
 	name         string
 	options      *nodes.List
 	explicitName bool
+	// logged is "logged" or "unlogged" when the options set the sequence's
+	// persistence.
+	logged string
 }
 
-func (c *Catalog) createIdentitySequence(tableSchema *Schema, relName, colName, ownerName string, colTypeOID uint32, seqOptions *nodes.List) (*Sequence, *nodes.RangeVar, bool, error) {
+// createIdentitySequence creates the sequence of an identity column of the
+// table relName in tableSchema, whose persistence is tablePersistence.
+//
+// pg: src/backend/parser/parse_utilcmd.c — generateSerialExtraStmts
+func (c *Catalog) createIdentitySequence(tableSchema *Schema, relName, colName, ownerName string, colTypeOID uint32, seqOptions *nodes.List, tablePersistence byte) (*Sequence, *nodes.RangeVar, bool, error) {
 	seqTypeOID, err := identitySequenceTypeOID(colTypeOID)
 	if err != nil {
 		return nil, nil, false, err
@@ -877,30 +889,65 @@ func (c *Catalog) createIdentitySequence(tableSchema *Schema, relName, colName, 
 	if err != nil {
 		return nil, nil, false, err
 	}
-	if spec.schema.OID != tableSchema.OID {
-		return nil, nil, false, &Error{Code: CodeFeatureNotSupported,
-			Message: "sequence must be in same schema as table it is linked to"}
+	// The sequence is created with its table's persistence, or the one
+	// LOGGED or UNLOGGED gives a table that is not temporary. Before unlogged
+	// sequences it is created permanent, temporary only in the temporary
+	// schema. (The callers then record the table's persistence on it, as
+	// the catalog does for a serial's sequence.)
+	persistence := byte('p')
+	if c.release.unloggedSequences {
+		if tablePersistence != 0 {
+			persistence = tablePersistence
+		}
+		if spec.logged != "" {
+			if persistence == 't' {
+				return nil, nil, false, &Error{Code: CodeInvalidTableDefinition,
+					Message: "cannot set logged status of a temporary sequence"}
+			}
+			persistence = 'p'
+			if spec.logged == "unlogged" {
+				persistence = 'u'
+			}
+		}
 	}
 
 	createOptions := prependSequenceTypeOption(c.seqTypeName(seqTypeOID), spec.options)
 	stmt := &nodes.CreateSeqStmt{
-		Sequence:    &nodes.RangeVar{Schemaname: spec.schema.Name, Relname: spec.name},
+		Sequence:    &nodes.RangeVar{Schemaname: spec.schemaName, Relname: spec.name, Relpersistence: persistence},
 		Options:     createOptions,
 		ForIdentity: true,
 	}
 	if err := c.defineSequenceWithOwner(stmt, ownerName); err != nil {
 		return nil, nil, false, err
 	}
+	seqSchema, err := c.creationSchema(spec.schemaName)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	seq := seqSchema.Sequences[spec.name]
 
-	seq := spec.schema.Sequences[spec.name]
+	// The sequence is marked owned by the column of the table its own schema
+	// holds under the table's name, so a sequence another schema holds finds
+	// no table there.
+	// pg: src/backend/commands/sequence.c — process_owned_by
+	if seqSchema.OID != tableSchema.OID {
+		if _, _, err := c.findRelation(seqSchema.Name, relName); err != nil {
+			c.removeSequence(seqSchema, seq)
+			return nil, nil, false, err
+		}
+		c.removeSequence(seqSchema, seq)
+		return nil, nil, false, &Error{Code: CodeFeatureNotSupported,
+			Message: "sequence must be in same schema as table it is linked to"}
+	}
+
 	seq.Identity = true
 	return seq, stmt.Sequence, spec.explicitName, nil
 }
 
 func (c *Catalog) identitySequenceSpec(tableSchema *Schema, relName, colName string, seqOptions *nodes.List) (identitySequenceSpec, error) {
 	spec := identitySequenceSpec{
-		schema: tableSchema,
-		name:   fmt.Sprintf("%s_%s_seq", relName, colName),
+		schemaName: tableSchema.Name,
+		name:       fmt.Sprintf("%s_%s_seq", relName, colName),
 	}
 	if seqOptions == nil {
 		return spec, nil
@@ -929,15 +976,14 @@ func (c *Catalog) identitySequenceSpec(tableSchema *Schema, relName, colName str
 			spec.explicitName = true
 			spec.name = names[len(names)-1]
 			if len(names) >= 2 {
-				seqSchema, err := c.resolveTargetSchema(names[len(names)-2])
-				if err != nil {
-					return identitySequenceSpec{}, err
-				}
-				spec.schema = seqSchema
+				spec.schemaName = names[len(names)-2]
 			}
 		case "logged", "unlogged":
-			// LOGGED/UNLOGGED affects persistence in PG. The catalog model does not
-			// track sequence persistence, so remove it like PG does before CREATE SEQUENCE.
+			// They set the sequence's persistence, not an option of it.
+			if spec.logged != "" {
+				return identitySequenceSpec{}, &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
+			}
+			spec.logged = d.Defname
 			continue
 		default:
 			filtered = append(filtered, item)
@@ -1022,6 +1068,9 @@ func (c *Catalog) createSequenceInternal(schema *Schema, name string, typeOID ui
 		MinValue:   1,
 		MaxValue:   bounds[1],
 		CacheValue: 1,
+	}
+	if c.isTempSchema(schema) {
+		seq.Persistence = 't'
 	}
 	schema.Sequences[name] = seq
 	c.sequenceByOID[seqOID] = seq

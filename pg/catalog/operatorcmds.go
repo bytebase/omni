@@ -12,7 +12,7 @@ import (
 // pg: src/backend/commands/operatorcmds.c — DefineOperator
 func (c *Catalog) DefineOperator(stmt *nodes.DefineStmt) error {
 	schemaName, oprName := qualifiedName(stmt.Defnames)
-	opSchema, schemaErr := c.resolveTargetSchema(schemaName)
+	opSchema, schemaErr := c.creationSchema(schemaName)
 	if schemaErr != nil {
 		return schemaErr
 	}
@@ -380,6 +380,10 @@ func (c *Catalog) alterOperatorNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 	oldNS := c.operatorSchemas[op.OID]
 	if oldNS == newSchema.OID {
 		return nil
+	}
+	// pg: src/backend/commands/alter.c — AlterObjectNamespace_internal
+	if err := c.checkSetNamespace(c.schemas[oldNS], newSchema); err != nil {
+		return err
 	}
 	for _, other := range c.operByKey[operKey{name: op.Name, left: op.Left, right: op.Right}] {
 		otherNS := uint32(PGCatalogNamespace)

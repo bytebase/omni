@@ -15,7 +15,7 @@ import (
 // pg: src/backend/commands/tablecmds.c — DefineRelation
 func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	rv := stmt.Relation
-	schema, err := c.resolveTargetSchema(rv.Schemaname)
+	schema, err := c.relationCreationSchema(rv)
 	if err != nil {
 		return err
 	}
@@ -309,14 +309,11 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			if stmt.Relation != nil && stmt.Relation.Relpersistence != 0 {
 				childPersistence = stmt.Relation.Relpersistence
 			}
-			// Temp child/partition of permanent parent is not allowed.
+			// A temporary partition of a permanent parent is not allowed; a
+			// temporary inheritance child of one is.
 			// pg: src/backend/commands/tablecmds.c — MergeAttributes (persistence checks)
-			if childPersistence == 't' && parentPersistence != 't' {
-				msg := fmt.Sprintf("cannot create a temporary relation as inheritance child of permanent relation %q", parent.Name)
-				if isPartition {
-					msg = fmt.Sprintf("cannot create a temporary relation as partition of permanent relation %q", parent.Name)
-				}
-				return &Error{Code: CodeWrongObjectType, Message: msg}
+			if isPartition && childPersistence == 't' && parentPersistence != 't' {
+				return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot create a temporary relation as partition of permanent relation %q", parent.Name)}
 			}
 			// Permanent child of temp parent is not allowed.
 			if childPersistence != 't' && parentPersistence == 't' {
@@ -903,7 +900,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	for _, si := range serials {
 		if si.isIdentity {
 			cd := &colDefs[si.colIdx]
-			seq, seqRV, explicitName, err := c.createIdentitySequence(schema, relName, cd.Name, "", si.typeOID, cd.IdentityOptions)
+			seq, seqRV, explicitName, err := c.createIdentitySequence(schema, relName, cd.Name, "", si.typeOID, cd.IdentityOptions, rv.Relpersistence)
 			if err != nil {
 				cleanupCreatedSeqs()
 				return err

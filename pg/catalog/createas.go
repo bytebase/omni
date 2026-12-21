@@ -22,10 +22,9 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 	}
 
 	rv := into.Rel
-	schemaName := rv.Schemaname
 	mvName := rv.Relname
 
-	schema, err := c.resolveTargetSchema(schemaName)
+	schema, err := c.relationCreationSchema(rv)
 	if err != nil {
 		return err
 	}
@@ -86,6 +85,12 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 			Message: "materialized views must not use data-modifying statements in WITH",
 		}
 	}
+	if nodes.ObjectType(stmt.Objtype) == nodes.OBJECT_MATVIEW && queryReferencesTempRelation(c, analyzedQuery) {
+		return &Error{
+			Code:    CodeFeatureNotSupported,
+			Message: "materialized views must not use temporary tables or views",
+		}
+	}
 	if execPrep != nil && execPrep.hasResultCols && analyzedQuery != nil && !c.snapshot {
 		outEntries := nonJunkTargetEntries(analyzedQuery.TargetList)
 		if len(outEntries) != len(execPrep.resultCols) {
@@ -102,6 +107,15 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 					Message: "cached plan must not change result type",
 				}
 			}
+		}
+	}
+
+	// pg: src/backend/commands/tablecmds.c — DefineRelation (temporary
+	// relation in a security-restricted operation)
+	if c.release.matviewCreatedRestricted && nodes.ObjectType(stmt.Objtype) == nodes.OBJECT_MATVIEW && rv.Relpersistence == 't' {
+		return &Error{
+			Code:    CodeInsufficientPrivilege,
+			Message: "cannot create temporary table within security-restricted operation",
 		}
 	}
 

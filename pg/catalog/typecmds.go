@@ -35,7 +35,7 @@ func (c *Catalog) DefineEnum(stmt *nodes.CreateEnumStmt) error {
 	schemaName, name := qualifiedName(stmt.TypeName)
 	values := stringListItems(stmt.Vals)
 
-	schema, err := c.resolveTargetSchema(schemaName)
+	schema, err := c.creationSchema(schemaName)
 	if err != nil {
 		return err
 	}
@@ -336,7 +336,7 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 	schemaName, name := qualifiedName(stmt.Domainname)
 	baseType := convertTypeNameToInternal(stmt.Typname)
 
-	schema, err := c.resolveTargetSchema(schemaName)
+	schema, err := c.creationSchema(schemaName)
 	if err != nil {
 		return err
 	}
@@ -775,7 +775,7 @@ func (c *Catalog) DefineCompositeType(stmt *nodes.CompositeTypeStmt) error {
 		return errInvalidParameterValue("composite type requires a name")
 	}
 
-	schema, err := c.resolveTargetSchema(rv.Schemaname)
+	schema, err := c.relationCreationSchema(rv)
 	if err != nil {
 		return err
 	}
@@ -837,7 +837,7 @@ type RangeType struct {
 func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 	schemaName, name := qualifiedName(stmt.TypeName)
 
-	schema, err := c.resolveTargetSchema(schemaName)
+	schema, err := c.creationSchema(schemaName)
 	if err != nil {
 		return err
 	}
@@ -1048,7 +1048,7 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		if mrName == "" {
 			return errInvalidParameterValue("multirange_type_name cannot be empty")
 		}
-		mrSchemaObj, err = c.resolveTargetSchema(mrSchema)
+		mrSchemaObj, err = c.creationSchema(mrSchema)
 		if err != nil {
 			return err
 		}
@@ -1348,7 +1348,7 @@ func (c *Catalog) resolveDefaultBtreeOpClass(subtypeOID uint32) (uint32, bool) {
 func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
 	schemaName, name := qualifiedName(stmt.Defnames)
 
-	schema, err := c.resolveTargetSchema(schemaName)
+	schema, err := c.creationSchema(schemaName)
 	if err != nil {
 		return err
 	}

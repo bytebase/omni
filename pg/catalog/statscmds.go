@@ -69,7 +69,7 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 	}
 	if stmt.Defnames != nil {
 		if schemaName, _ := qualifiedName(stmt.Defnames); schemaName != "" {
-			if _, err := c.resolveTargetSchema(schemaName); err != nil {
+			if _, err := c.creationSchema(schemaName); err != nil {
 				return err
 			}
 		}

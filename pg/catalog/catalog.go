@@ -565,6 +565,92 @@ func (c *Catalog) ensureTempSchema() *Schema {
 	return s
 }
 
+// creationSchema returns the schema an object qualified by schemaName is
+// created in. pg_temp, named or first on the search path, is the session's
+// temporary schema, which the first object created in it makes; any other
+// name is resolveTargetSchema's.
+//
+// pg: src/backend/catalog/namespace.c — LookupCreationNamespace,
+// QualifiedNameGetCreationNamespace, RangeVarGetCreationNamespace
+func (c *Catalog) creationSchema(schemaName string) (*Schema, error) {
+	if schemaName == "pg_temp" || schemaName == "" && c.searchPathMakesTempSchema() {
+		return c.ensureTempSchema(), nil
+	}
+	return c.resolveTargetSchema(schemaName)
+}
+
+// relationCreationSchema returns the schema a new relation named by rv goes
+// into and settles its persistence there: an unqualified temporary relation
+// goes into the temporary schema, any relation created there is temporary,
+// and no other persistence may go there or temporary one elsewhere. It sets
+// rv.Relpersistence to what the relation gets.
+//
+// pg: src/backend/catalog/namespace.c — RangeVarGetCreationNamespace,
+// RangeVarAdjustRelationPersistence
+func (c *Catalog) relationCreationSchema(rv *nodes.RangeVar) (*Schema, error) {
+	schema, err := c.relationCreationTarget(rv)
+	if err != nil {
+		return nil, err
+	}
+	if schema == nil {
+		schema = c.ensureTempSchema()
+	}
+	if c.isTempSchema(schema) {
+		rv.Relpersistence = 't'
+	}
+	return schema, nil
+}
+
+// relationCreationTarget is relationCreationSchema without its effects: it
+// returns the schema a new relation named by rv would go into, nil for a
+// temporary schema its creation would make, or the error the creation
+// lookup gives.
+func (c *Catalog) relationCreationTarget(rv *nodes.RangeVar) (*Schema, error) {
+	var schema *Schema
+	temp := rv.Schemaname == "pg_temp" || rv.Schemaname == "" && (rv.Relpersistence == 't' || c.searchPathMakesTempSchema())
+	if temp {
+		schema = c.schemaByName["pg_temp"]
+	} else {
+		var err error
+		if schema, err = c.resolveTargetSchema(rv.Schemaname); err != nil {
+			return nil, err
+		}
+		temp = c.isTempSchema(schema)
+	}
+	switch rv.Relpersistence {
+	case 't':
+		if !temp {
+			return nil, &Error{Code: CodeInvalidTableDefinition,
+				Message: "cannot create temporary relation in non-temporary schema"}
+		}
+	case 'u':
+		if temp {
+			return nil, &Error{Code: CodeInvalidTableDefinition,
+				Message: "only temporary relations may be created in temporary schemas"}
+		}
+	}
+	return schema, nil
+}
+
+// isTempSchema reports whether s is the session's temporary schema.
+func (c *Catalog) isTempSchema(s *Schema) bool {
+	return s != nil && s == c.schemaByName["pg_temp"]
+}
+
+// dropUnusedTempSchema removes the temporary schema a refused statement made
+// and left empty: PostgreSQL rolls the schema's creation back with the
+// statement, so a later explicit pg_temp lookup again finds no schema.
+//
+// pg: src/backend/catalog/namespace.c — AtEOXact_Namespace
+func (c *Catalog) dropUnusedTempSchema() {
+	s := c.schemaByName["pg_temp"]
+	if s == nil || c.schemaHasObjects(s) {
+		return
+	}
+	delete(c.schemas, s.OID)
+	delete(c.schemaByName, s.Name)
+}
+
 // resolveTargetSchema determines the schema for a DDL operation.
 // If schemaName is given, it must exist. Otherwise, the first existing schema in the search path is used.
 func (c *Catalog) resolveTargetSchema(schemaName string) (*Schema, error) {
@@ -589,6 +675,30 @@ func (c *Catalog) resolveTargetSchema(schemaName string) (*Schema, error) {
 		}
 	}
 	return nil, errUndefinedSchema("(none)")
+}
+
+// searchPathMakesTempSchema reports whether an object created unqualified
+// goes into a temporary schema the session has not made yet: pg_temp comes
+// before every existing schema on the search path. A lookup of an existing
+// object passes over that schema.
+//
+// pg: src/backend/catalog/namespace.c — preprocessNamespacePath (temp_missing)
+func (c *Catalog) searchPathMakesTempSchema() bool {
+	for _, name := range c.searchPath {
+		if name == "$user" {
+			if c.currentUser == "" {
+				continue
+			}
+			name = c.currentUser
+		}
+		if c.schemaByName[name] != nil {
+			return false
+		}
+		if name == "pg_temp" {
+			return true
+		}
+	}
+	return false
 }
 
 // addWarning appends a warning to the internal buffer.

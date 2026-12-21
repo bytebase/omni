@@ -132,6 +132,24 @@ type release struct {
 	// pg: src/backend/catalog/pg_type.c — makeArrayTypeName
 	arrayNameSuffixes bool
 
+	// unloggedSequences (15): a sequence may be unlogged. A serial or
+	// identity column's sequence takes its table's persistence, or the one
+	// LOGGED or UNLOGGED in its options gives. Before, it is permanent, and
+	// temporary only when it is created in the temporary schema.
+	//
+	// pg: src/backend/parser/parse_utilcmd.c — generateSerialExtraStmts
+	unloggedSequences bool
+
+	// matviewCreatedRestricted (12-16): CREATE MATERIALIZED VIEW creates its
+	// relation inside the security-restricted operation that runs the query,
+	// where DefineRelation refuses a temporary relation (42501): one in
+	// pg_temp. From 17 it creates the relation with no data and then
+	// refreshes it, so the relation is made outside the restriction.
+	//
+	// pg: src/backend/commands/createas.c — ExecCreateTableAs
+	// pg: src/backend/commands/tablecmds.c — DefineRelation
+	matviewCreatedRestricted bool
+
 	// systemRelations are the release's system catalogs and the views of
 	// pg_catalog and information_schema (system_relations.tsv): 17's columns
 	// stand for 12 to 16's, and 15 added pg_parameter_acl and
@@ -157,6 +175,8 @@ func newRelease(v Version) release {
 		returningOldNew:                  v >= PG18,
 		addColumnTransformedAtRun:        v >= PG13,
 		arrayNameSuffixes:                v >= PG16,
+		matviewCreatedRestricted:         v < PG17,
+		unloggedSequences:                v >= PG15,
 		systemRelations:                  systemRelations17,
 	}
 	if v < PG15 {
