@@ -163,6 +163,11 @@ type Catalog struct {
 	snapshot           bool
 	source             string // the SQL text the statement being run was parsed from, "" when unknown
 	installingSnapshot bool
+	// inStatement is set while ProcessUtility runs a statement, through the
+	// statements it runs inside it, and typeRenames lists the types the
+	// statement renamed, which a refusal renames back (renameTypeEntry).
+	inStatement bool
+	typeRenames []typeRename
 	// plRunDepth counts the PL/pgSQL bodies runPLpgSQL is running, one
 	// inside another through CALL or DO.
 	plRunDepth int

@@ -261,7 +261,7 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		return err
 	}
 	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (makeArrayTypeName)
-	arrayName, err := c.makeArrayTypeName(viewName, schema.OID)
+	arrayName, err := c.newArrayTypeName(viewName, schema.OID, createdTypeName(viewName, shell)...)
 	if err != nil {
 		return err
 	}

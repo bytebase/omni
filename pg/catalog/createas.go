@@ -228,7 +228,7 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 		return err
 	}
 	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (makeArrayTypeName)
-	arrayName, err := c.makeArrayTypeName(mvName, schema.OID)
+	arrayName, err := c.newArrayTypeName(mvName, schema.OID, createdTypeName(mvName, shell)...)
 	if err != nil {
 		return err
 	}

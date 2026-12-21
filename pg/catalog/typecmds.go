@@ -101,7 +101,7 @@ func (c *Catalog) DefineEnum(stmt *nodes.CreateEnumStmt) error {
 	c.typeByOID[typeOID] = enumType
 	c.typeByName[typeKey{ns: schema.OID, name: name}] = enumType
 
-	arrayTypeName, err := c.makeArrayTypeName(name, schema.OID)
+	arrayTypeName, err := c.newArrayTypeName(name, schema.OID, createdTypeName(name, shell)...)
 	if err != nil {
 		return err
 	}
@@ -528,7 +528,7 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 	c.typeByOID[typeOID] = domType
 	c.typeByName[typeKey{ns: schema.OID, name: name}] = domType
 
-	arrayTypeName, err := c.makeArrayTypeName(name, schema.OID)
+	arrayTypeName, err := c.newArrayTypeName(name, schema.OID, createdTypeName(name, shell)...)
 	if err != nil {
 		return err
 	}
@@ -1053,52 +1053,82 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		multirangeName = mrName
 		explicitMultirangeName = mrName
 	}
-	if schema.OID == mrSchemaObj.OID && multirangeName == name {
-		return errDuplicateObject("type", multirangeName)
-	}
-	// A multirange name generated from the range's must be free; a named
-	// one may move an array type its element made out of the way. (A shell
-	// of the name, which PostgreSQL fills, is refused.)
+	// PostgreSQL creates the range, the multirange, the range's array and
+	// the multirange's array in turn, and its lookups do not find a type
+	// the statement created until moveArrayTypeName makes the statement's
+	// changes visible: a name one of them took may be picked again for the
+	// next, which pg_type's unique index refuses. A shell the range fills
+	// keeps its name visible, and TypeCreate refuses to fill a shell with
+	// the multirange or an array, whose OIDs are assigned already. The names
+	// are settled here, before anything is registered, so a refusal leaves
+	// no part of the range behind.
 	// pg: src/backend/commands/typecmds.c — DefineRange
-	// pg: src/backend/catalog/pg_type.c — makeMultirangeTypeName
-	if old := c.typeByName[typeKey{ns: mrSchemaObj.OID, name: multirangeName}]; old != nil {
-		moved := false
-		if explicitMultirangeName != "" && old.IsDefined {
-			if moved, err = c.moveArrayTypeName(old, multirangeName, mrSchemaObj.OID); err != nil {
-				return err
-			}
+	// pg: src/backend/catalog/pg_type.c — TypeCreate, makeMultirangeTypeName
+	sameSchema := mrSchemaObj.OID == schema.OID
+	unseen := createdTypeName(name, existing)
+	var seen []string
+	old := c.typeByName[typeKey{ns: mrSchemaObj.OID, name: multirangeName}]
+	switch {
+	case explicitMultirangeName == "":
+		// A generated name is never the range's own.
+		if old != nil {
+			return errDuplicateObject("type", multirangeName)
+		}
+	case sameSchema && multirangeName == name:
+		if existing != nil {
+			return errShellOID()
+		}
+		return errTypeNameIndex()
+	case old != nil && old.IsDefined:
+		var mrUnseen []string
+		if sameSchema {
+			mrUnseen = unseen
+		}
+		moved, err := c.moveArrayTypeName(old, multirangeName, mrSchemaObj.OID, mrUnseen...)
+		if err != nil {
+			return err
 		}
 		if !moved {
 			return errDuplicateObject("type", multirangeName)
 		}
+		seen, unseen = unseen, nil
+	case old != nil:
+		if err := c.checkShellOwner(old); err != nil {
+			return err
+		}
+		return errShellOID()
 	}
-	// PostgreSQL creates the range, the multirange, the range's array and
-	// the multirange's array in turn, naming each array once the types
-	// before it hold their names. It picks the multirange's array name where
-	// the range is and puts the array where the multirange is, where
-	// TypeCreate refuses a name another type holds. The names are settled
-	// here, before anything is registered, so a refusal leaves no part of
-	// the range behind.
-	// pg: src/backend/commands/typecmds.c — DefineRange
-	// pg: src/backend/catalog/pg_type.c — TypeCreate
-	pending := []string{name}
-	if mrSchemaObj.OID == schema.OID {
-		pending = append(pending, multirangeName)
+	if sameSchema {
+		unseen = append(unseen, multirangeName)
 	}
-	arrayTypeName, err := c.makeArrayTypeName(name, schema.OID, pending...)
+	arrayTypeName, err := c.makeArrayTypeName(name, schema.OID, unseen, seen)
 	if err != nil {
 		return err
 	}
-	pending = append(pending, arrayTypeName)
-	multirangeArrayName, err := c.makeArrayTypeName(multirangeName, schema.OID, pending...)
+	if slices.Contains(unseen, arrayTypeName) {
+		return errTypeNameIndex()
+	}
+	unseen = append(unseen, arrayTypeName)
+	// The multirange's array is named where the range is and put where the
+	// multirange is.
+	multirangeArrayName, err := c.makeArrayTypeName(multirangeName, schema.OID, unseen, seen)
 	if err != nil {
 		return err
 	}
-	if mrSchemaObj.OID != schema.OID {
-		pending = []string{multirangeName}
+	if !sameSchema {
+		unseen = []string{multirangeName}
+		if old := c.typeByName[typeKey{ns: mrSchemaObj.OID, name: multirangeArrayName}]; old != nil {
+			if old.IsDefined {
+				return errDuplicateObject("type", multirangeArrayName)
+			}
+			if err := c.checkShellOwner(old); err != nil {
+				return err
+			}
+			return errShellOID()
+		}
 	}
-	if c.typeByName[typeKey{ns: mrSchemaObj.OID, name: multirangeArrayName}] != nil || slices.Contains(pending, multirangeArrayName) {
-		return errDuplicateObject("type", multirangeArrayName)
+	if slices.Contains(unseen, multirangeArrayName) {
+		return errTypeNameIndex()
 	}
 
 	arrayOID := c.oidGen.Next()
@@ -1580,7 +1610,8 @@ func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
 		}
 	}
 
-	arrayTypeName, err := c.makeArrayTypeName(name, schema.OID)
+	// The type fills a shell, whose name PostgreSQL's lookups still find.
+	arrayTypeName, err := c.newArrayTypeName(name, schema.OID)
 	if err != nil {
 		return err
 	}

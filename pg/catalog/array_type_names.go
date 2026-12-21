@@ -11,13 +11,21 @@ import (
 // an underscore and typeName, clipped to 63 bytes. While that name is taken,
 // 16 and later append _1, _2, ... (as makeObjectName does), and 12 to 15
 // prepend another underscore, failing once 62 underscores do not free one.
-// pending names the types of nsOID the statement creates before this array,
-// which hold their names by then.
+//
+// A name is taken when PostgreSQL's lookup finds it, which does not find a
+// type the statement created until the statement makes its changes visible
+// (moveArrayTypeName does): unseen names the types of nsOID it created
+// since, which do not take their names even where the catalog holds them,
+// and seen the types it created before then that the catalog does not hold
+// yet, which do.
 //
 // pg: src/backend/catalog/pg_type.c — makeArrayTypeName
-func (c *Catalog) makeArrayTypeName(typeName string, nsOID uint32, pending ...string) (string, error) {
+func (c *Catalog) makeArrayTypeName(typeName string, nsOID uint32, unseen, seen []string) (string, error) {
 	taken := func(name string) bool {
-		return c.typeByName[typeKey{ns: nsOID, name: name}] != nil || slices.Contains(pending, name)
+		if slices.Contains(unseen, name) {
+			return false
+		}
+		return c.typeByName[typeKey{ns: nsOID, name: name}] != nil || slices.Contains(seen, name)
 	}
 	if c.release.arrayNameSuffixes {
 		name := makePGObjectName("", typeName, "")
@@ -38,21 +46,68 @@ func (c *Catalog) makeArrayTypeName(typeName string, nsOID uint32, pending ...st
 	}
 }
 
+// newArrayTypeName names the array type of type typeName that a statement
+// creates in namespace nsOID, or renames there, where unseen are the names
+// its own types took since it last made its changes visible. The name
+// makeArrayTypeName picks may be one of them, which pg_type's unique index
+// then refuses, as it refuses an array of a type named with 63 underscores.
+//
+// pg: src/backend/catalog/pg_type.c — TypeCreate, RenameTypeInternal
+func (c *Catalog) newArrayTypeName(typeName string, nsOID uint32, unseen ...string) (string, error) {
+	name, err := c.makeArrayTypeName(typeName, nsOID, unseen, nil)
+	if err != nil {
+		return "", err
+	}
+	if slices.Contains(unseen, name) {
+		return "", errTypeNameIndex()
+	}
+	return name, nil
+}
+
+// createdTypeName returns name, the name of the type a statement has just
+// created, as a name PostgreSQL's lookups do not find yet, or nothing when
+// the type filled shell, whose name they still find.
+func createdTypeName(name string, shell *BuiltinType) []string {
+	if shell != nil {
+		return nil
+	}
+	return []string{name}
+}
+
+// errTypeNameIndex is pg_type's unique index refusing a type a name a type
+// the same statement created holds.
+func errTypeNameIndex() error {
+	return &Error{
+		Code:    CodeUniqueViolation,
+		Message: `duplicate key value violates unique constraint "pg_type_typname_nsp_index"`,
+	}
+}
+
+// errShellOID is TypeCreate refusing to fill a shell with a type whose OID
+// the statement assigned already: a multirange or an array.
+//
+// pg: src/backend/catalog/pg_type.c — TypeCreate
+func errShellOID() error {
+	return &Error{Code: CodeInternalError, Message: "cannot assign new OID to existing shell type"}
+}
+
 // moveArrayTypeName gets type t, which holds name typeName in namespace
 // nsOID, out of the way of a type about to take that name. A shell is left
 // for the new type to fill, and an array type its element made is renamed
-// as makeArrayTypeName names an array of typeName. It reports false for any
-// other type, which keeps its name.
+// as makeArrayTypeName names an array of typeName, where unseen are the
+// names the statement's types took that its lookups do not find yet. It
+// reports false for any other type, which keeps its name. A move makes the
+// statement's changes visible.
 //
 // pg: src/backend/catalog/pg_type.c — moveArrayTypeName
-func (c *Catalog) moveArrayTypeName(t *BuiltinType, typeName string, nsOID uint32) (bool, error) {
+func (c *Catalog) moveArrayTypeName(t *BuiltinType, typeName string, nsOID uint32, unseen ...string) (bool, error) {
 	if !t.IsDefined {
 		return true, nil
 	}
 	if !c.isImplicitArray(t) {
 		return false, nil
 	}
-	newName, err := c.makeArrayTypeName(typeName, nsOID)
+	newName, err := c.newArrayTypeName(typeName, nsOID, unseen...)
 	if err != nil {
 		return false, err
 	}
@@ -133,11 +188,12 @@ func (c *Catalog) newTypeOID(shell *BuiltinType) uint32 {
 // defined array type its element made that holds newName moves out of the
 // way, any other type of the name refuses it, t itself included, and t's
 // array type takes the name makeArrayTypeName gives an array of newName.
+// PostgreSQL's lookup names the array while it still finds t under its old
+// name and not under newName.
 //
 // pg: src/backend/catalog/pg_type.c — RenameTypeInternal
 func (c *Catalog) renameTypeInternal(t *BuiltinType, newName string) error {
 	ns := t.Namespace
-	arrayOID := t.Array
 	old := c.typeByName[typeKey{ns: ns, name: newName}]
 	if old != nil {
 		moved := false
@@ -151,23 +207,52 @@ func (c *Catalog) renameTypeInternal(t *BuiltinType, newName string) error {
 			return errDuplicateObject("type", newName)
 		}
 	}
-	c.renameTypeEntry(t, newName)
-	if at := c.typeByOID[arrayOID]; at != nil && arrayOID != 0 && (old == nil || at.OID != old.OID) {
-		arrayName, err := c.makeArrayTypeName(newName, ns)
-		if err != nil {
-			return err
-		}
-		return c.renameTypeInternal(at, arrayName)
+	at := c.typeByOID[t.Array]
+	if at == nil || t.Array == 0 || old != nil && at.OID == old.OID {
+		c.renameTypeEntry(t, newName)
+		return nil
 	}
-	return nil
+	arrayName, err := c.newArrayTypeName(newName, ns, newName)
+	if err != nil {
+		return err
+	}
+	c.renameTypeEntry(t, newName)
+	return c.renameTypeInternal(at, arrayName)
 }
 
 // renameTypeEntry renames type t within its namespace, copying a built-in
-// type first so that no other catalog sees the change.
+// type first so that no other catalog sees the change. The statement
+// running renames it back if it is refused.
 func (c *Catalog) renameTypeEntry(t *BuiltinType, newName string) *BuiltinType {
 	t = c.ownType(t)
+	if c.inStatement {
+		c.typeRenames = append(c.typeRenames, typeRename{oid: t.OID, name: t.TypeName})
+	}
 	delete(c.typeByName, typeKey{ns: t.Namespace, name: t.TypeName})
 	t.TypeName = newName
 	c.typeByName[typeKey{ns: t.Namespace, name: newName}] = t
 	return t
+}
+
+// A typeRename is a type a statement renamed, and the name it had.
+type typeRename struct {
+	oid  uint32
+	name string
+}
+
+// undoTypeRenames gives the types a refused statement renamed their names
+// back, latest first, where no other type has taken the name meanwhile.
+func (c *Catalog) undoTypeRenames() {
+	for i := len(c.typeRenames) - 1; i >= 0; i-- {
+		r := c.typeRenames[i]
+		t := c.typeByOID[r.oid]
+		if t == nil || c.typeByName[typeKey{ns: t.Namespace, name: r.name}] != nil {
+			continue
+		}
+		if c.typeByName[typeKey{ns: t.Namespace, name: t.TypeName}] == t {
+			delete(c.typeByName, typeKey{ns: t.Namespace, name: t.TypeName})
+		}
+		t.TypeName = r.name
+		c.typeByName[typeKey{ns: t.Namespace, name: r.name}] = t
+	}
 }

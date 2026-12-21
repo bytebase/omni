@@ -1117,7 +1117,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 
 	// Register array type.
 	// pg: src/backend/catalog/heap.c — heap_create_with_catalog (makeArrayTypeName)
-	arrayName, err := c.makeArrayTypeName(relName, schema.OID)
+	arrayName, err := c.newArrayTypeName(relName, schema.OID, createdTypeName(relName, shell)...)
 	if err != nil {
 		rollbackRelation()
 		return err
