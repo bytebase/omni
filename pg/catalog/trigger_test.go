@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -474,7 +475,7 @@ func TestTriggerInsteadOfNoWhen(t *testing.T) {
 	stmt := makeCreateTrigStmt("", "v", "my_trig", TriggerInsteadOf, TriggerEventInsert, true, "", "trig_fn")
 	stmt.WhenClause = &nodes.String{Str: "true"}
 	err := c.CreateTriggerStmt(stmt)
-	assertCode(t, err, CodeInvalidObjectDefinition)
+	assertCode(t, err, CodeFeatureNotSupported)
 }
 
 func TestTriggerInsteadOfNoColumns(t *testing.T) {
@@ -492,7 +493,7 @@ func TestTriggerInsteadOfNoColumns(t *testing.T) {
 	stmt := makeCreateTrigStmtWithColumns("", "v", "my_trig", TriggerInsteadOf,
 		TriggerEventUpdate, true, "", "trig_fn", []string{"x"})
 	err := c.CreateTriggerStmt(stmt)
-	assertCode(t, err, CodeInvalidObjectDefinition)
+	assertCode(t, err, CodeFeatureNotSupported)
 }
 
 func TestTriggerTransitionTableAfterOnly(t *testing.T) {
@@ -518,7 +519,7 @@ func TestTriggerTransitionTableMultiEventError(t *testing.T) {
 		&nodes.TriggerTransition{IsNew: true, IsTable: true, Name: "new_t"},
 	}}
 	err := c.CreateTriggerStmt(stmt)
-	assertCode(t, err, CodeInvalidObjectDefinition)
+	assertCode(t, err, CodeFeatureNotSupported)
 }
 
 func TestTriggerTransitionTableOK(t *testing.T) {
@@ -796,8 +797,8 @@ func TestOrReplaceConstraintTriggerError(t *testing.T) {
 	// Try to OR REPLACE it — should fail.
 	replaceStmt := makeCreateTrigStmtReplace("", "t", "constr_trig", TriggerAfter, TriggerEventUpdate, true, "", "trig_fn")
 	err := c.CreateTriggerStmt(replaceStmt)
-	assertCode(t, err, CodeInvalidObjectDefinition)
-	if !strings.Contains(err.Error(), "cannot replace trigger") {
+	assertCode(t, err, CodeDuplicateObject)
+	if !strings.Contains(err.Error(), `trigger "constr_trig" for relation "t" is a constraint trigger`) {
 		t.Errorf("unexpected message: %s", err)
 	}
 	if !strings.Contains(err.Error(), "constraint trigger") {
@@ -977,5 +978,105 @@ func TestTriggerFuncReturnTypeMessage(t *testing.T) {
 	assertCode(t, err, CodeInvalidObjectDefinition)
 	if !strings.Contains(err.Error(), "must return type trigger") {
 		t.Errorf("expected 'must return type trigger' in message: %s", err)
+	}
+}
+
+// TestCreateTriggerFiringOnChecks checks the order and codes of
+// CreateTriggerFiringOn's checks, as postgres:12.22-alpine and
+// postgres:18.7-alpine answer them.
+func TestCreateTriggerFiringOnChecks(t *testing.T) {
+	const setup = `CREATE FUNCTION tf() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
+		CREATE TABLE t (a int, b int, g int GENERATED ALWAYS AS (a * 2) STORED);
+		CREATE TABLE pt (a int, b int) PARTITION BY RANGE (a);
+		CREATE TABLE pt1 PARTITION OF pt FOR VALUES FROM (0) TO (10);
+		CREATE TABLE pe (a int, b int) PARTITION BY RANGE (a);
+		CREATE FOREIGN DATA WRAPPER w;
+		CREATE SERVER s FOREIGN DATA WRAPPER w;
+		CREATE FOREIGN TABLE ft (a int) SERVER s;
+		CREATE VIEW v AS SELECT a, b FROM t;
+		CREATE TABLE ip (a int); CREATE TABLE ic () INHERITS (ip)`
+	cases := []struct {
+		name, sql  string
+		pg12, pg18 string // "" is success
+	}{
+		{"foreign truncate row", `CREATE TRIGGER x AFTER TRUNCATE ON ft FOR EACH ROW EXECUTE FUNCTION tf()`, "42809", "0A000"},
+		{"foreign truncate", `CREATE TRIGGER x AFTER TRUNCATE ON ft EXECUTE FUNCTION tf()`, "42809", ""},
+		{"relation before constraint relation", `CREATE CONSTRAINT TRIGGER x AFTER INSERT ON nosuch FROM nosuch2 FOR EACH ROW EXECUTE FUNCTION tf()`, "42P01", "42P01"},
+		{"relation kind before constraint relation", `CREATE CONSTRAINT TRIGGER x AFTER INSERT ON v FROM nosuch2 FOR EACH ROW EXECUTE FUNCTION tf()`, "42809", "42809"},
+		{"partitioned before row", `CREATE TRIGGER x BEFORE UPDATE ON pt FOR EACH ROW EXECUTE FUNCTION tf()`, "42809", ""},
+		{"partitioned before statement", `CREATE TRIGGER x BEFORE UPDATE ON pt FOR EACH STATEMENT EXECUTE FUNCTION tf()`, "", ""},
+		{"partitioned whole row", `CREATE TRIGGER x AFTER UPDATE ON pt FOR EACH ROW WHEN (OLD IS DISTINCT FROM NEW) EXECUTE FUNCTION tf()`, "XX000", ""},
+		{"partitioned constraint whole row", `CREATE CONSTRAINT TRIGGER x AFTER UPDATE ON pt FOR EACH ROW WHEN (NEW IS NOT NULL) EXECUTE FUNCTION tf()`, "XX000", ""},
+		{"partitioned without partitions whole row", `CREATE TRIGGER x AFTER UPDATE ON pe FOR EACH ROW WHEN (NEW IS NOT NULL) EXECUTE FUNCTION tf()`, "", ""},
+		{"instead of when", `CREATE TRIGGER x INSTEAD OF UPDATE ON v FOR EACH ROW WHEN (NEW.a > 0) EXECUTE FUNCTION tf()`, "0A000", "0A000"},
+		{"instead of columns", `CREATE TRIGGER x INSTEAD OF UPDATE OF a ON v FOR EACH ROW EXECUTE FUNCTION tf()`, "0A000", "0A000"},
+		{"view truncate", `CREATE TRIGGER x AFTER TRUNCATE ON v EXECUTE FUNCTION tf()`, "42809", "42809"},
+		{"transition then row variable", `CREATE TRIGGER x AFTER INSERT ON t REFERENCING NEW TABLE AS n NEW ROW AS r FOR EACH STATEMENT EXECUTE FUNCTION tf()`, "0A000", "0A000"},
+		{"transition item checked before the next", `CREATE TRIGGER x BEFORE INSERT ON t REFERENCING NEW TABLE AS n OLD ROW AS r FOR EACH STATEMENT EXECUTE FUNCTION tf()`, "42P17", "42P17"},
+		{"transition on partition", `CREATE TRIGGER x AFTER INSERT ON pt1 REFERENCING NEW TABLE AS n FOR EACH ROW EXECUTE FUNCTION tf()`, "0A000", "0A000"},
+		{"transition on inheritance child", `CREATE TRIGGER x AFTER INSERT ON ic REFERENCING NEW TABLE AS n FOR EACH ROW EXECUTE FUNCTION tf()`, "0A000", "0A000"},
+		{"transition statement on inheritance child", `CREATE TRIGGER x AFTER INSERT ON ic REFERENCING NEW TABLE AS n FOR EACH STATEMENT EXECUTE FUNCTION tf()`, "", ""},
+		{"transition row on inheritance parent", `CREATE TRIGGER x AFTER INSERT ON ip REFERENCING NEW TABLE AS n FOR EACH ROW EXECUTE FUNCTION tf()`, "", ""},
+		{"transition truncate", `CREATE TRIGGER x AFTER TRUNCATE ON t REFERENCING NEW TABLE AS n EXECUTE FUNCTION tf()`, "0A000", "0A000"},
+		{"transition events", `CREATE TRIGGER x AFTER INSERT OR UPDATE ON t REFERENCING NEW TABLE AS n EXECUTE FUNCTION tf()`, "0A000", "0A000"},
+		{"transition columns", `CREATE TRIGGER x AFTER UPDATE OF a ON t REFERENCING NEW TABLE AS n EXECUTE FUNCTION tf()`, "0A000", "0A000"},
+		{"new table twice", `CREATE TRIGGER x AFTER INSERT ON t REFERENCING NEW TABLE AS n NEW TABLE AS m EXECUTE FUNCTION tf()`, "42P17", "42P17"},
+		{"old table twice", `CREATE TRIGGER x AFTER DELETE ON t REFERENCING OLD TABLE AS o OLD TABLE AS m EXECUTE FUNCTION tf()`, "42P17", "42P17"},
+		{"column twice before a missing one", `CREATE TRIGGER x AFTER UPDATE OF a, a, nosuch ON t FOR EACH ROW EXECUTE FUNCTION tf()`, "42701", "42701"},
+		{"existing name before column twice", `CREATE TRIGGER x AFTER UPDATE ON t FOR EACH ROW EXECUTE FUNCTION tf(); CREATE TRIGGER x AFTER UPDATE OF a, a ON t FOR EACH ROW EXECUTE FUNCTION tf()`, "42710", "42710"},
+		{"before when new generated column", `CREATE TRIGGER x BEFORE UPDATE ON t FOR EACH ROW WHEN (NEW.g > 0) EXECUTE FUNCTION tf()`, "42P17", "42P17"},
+		{"before when new whole row with generated column", `CREATE TRIGGER x BEFORE UPDATE ON t FOR EACH ROW WHEN (NEW IS NOT NULL) EXECUTE FUNCTION tf()`, "42P17", "42P17"},
+		{"before when old whole row with generated column", `CREATE TRIGGER x BEFORE UPDATE ON t FOR EACH ROW WHEN (OLD IS NOT NULL) EXECUTE FUNCTION tf()`, "", ""},
+		{"before when new plain column", `CREATE TRIGGER x BEFORE UPDATE ON t FOR EACH ROW WHEN (NEW.a > 0) EXECUTE FUNCTION tf()`, "", ""},
+	}
+	for _, tc := range cases {
+		for _, v := range []Version{PG12, PG18} {
+			want := tc.pg18
+			if v == PG12 {
+				want = tc.pg12
+			}
+			t.Run(fmt.Sprintf("%s/%d", tc.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, tc.sql)
+				if want == "" {
+					if err != nil {
+						t.Fatalf("%s: %v", tc.sql, err)
+					}
+					return
+				}
+				assertCode(t, err, want)
+			})
+		}
+	}
+}
+
+// TestCloneWholeRowTriggerWhen checks that PostgreSQL 12 refuses to clone a
+// row trigger whose WHEN condition reads a whole row onto a new or attached
+// partition (XX000), and 13 and later clone it, as postgres:12.22-alpine and
+// postgres:18.7-alpine do.
+func TestCloneWholeRowTriggerWhen(t *testing.T) {
+	const setup = `CREATE FUNCTION tf() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
+		CREATE TABLE p (a int, b text) PARTITION BY RANGE (a);
+		CREATE TRIGGER x AFTER UPDATE ON p FOR EACH ROW WHEN (OLD IS DISTINCT FROM NEW) EXECUTE FUNCTION tf();
+		CREATE TABLE q (a int, b text)`
+	for _, sql := range []string{
+		`CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10)`,
+		`ALTER TABLE p ATTACH PARTITION q FOR VALUES FROM (0) TO (10)`,
+	} {
+		for _, v := range []Version{PG12, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", sql, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, sql)
+				if v == PG12 {
+					assertCode(t, err, CodeInternalError)
+					return
+				}
+				if err != nil {
+					t.Fatalf("%s: %v", sql, err)
+				}
+			})
+		}
 	}
 }
