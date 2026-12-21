@@ -1114,6 +1114,49 @@ func (c *Catalog) memberObjectDescription(m OpFamilyMember) string {
 	return name + "(" + strings.Join(args, ",") + ")"
 }
 
+// getOpClass finds the operator class of an access method a qualified name
+// gives, in its schema or on the search path. builtin is set for one of
+// pg_catalog's, which the catalog does not hold, and opc is nil then.
+//
+// pg: src/backend/commands/opclasscmds.c — get_opclass_oid, OpClassCacheLookup
+func (c *Catalog) getOpClass(am *AccessMethod, names *nodes.List) (opc *OpClass, builtin bool, err error) {
+	schemaName, name := qualifiedName(names)
+	path := c.routineSearchPathWithCatalog()
+	if schemaName != "" {
+		s, err := c.resolveTargetSchema(schemaName)
+		if err != nil {
+			return nil, false, err
+		}
+		path = []uint32{s.OID}
+	}
+	for _, nsOID := range path {
+		for _, o := range c.opClasses {
+			if o.Schema == nsOID && o.AMOID == am.OID && o.Name == name && (opc == nil || o.OID < opc.OID) {
+				opc = o
+			}
+		}
+		if opc != nil {
+			return opc, false, nil
+		}
+		if nsOID == PGCatalogNamespace && am.OID < FirstNormalObjectId && c.release.builtinOpClass(am.Name, name) {
+			return nil, true, nil
+		}
+	}
+	return nil, false, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf(
+		"operator class \"%s\" does not exist for access method \"%s\"", nameListToString(names), am.Name)}
+}
+
+// opClassObjectNames splits the [access method, name...] list that DROP
+// OPERATOR CLASS and OPERATOR FAMILY carry into the access method and the
+// qualified name.
+func opClassObjectNames(obj nodes.Node) (amName string, names *nodes.List) {
+	list, ok := obj.(*nodes.List)
+	if !ok || len(list.Items) < 2 {
+		return "", &nodes.List{}
+	}
+	return stringVal(list.Items[0]), &nodes.List{Items: list.Items[1:]}
+}
+
 // opFamilyDisplayName names a family as an object description does:
 // qualified unless its schema is pg_catalog or on the search path.
 //
