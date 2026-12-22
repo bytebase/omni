@@ -216,13 +216,15 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 						}
 						column = ce.Arg
 					}
-					if v, isVar := column.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum != 0 {
-						if cc, ok := elem.Expr.(*nodes.CollateClause); ok && len(collList.Items) == 0 {
+					// A system column is resolved as any other, its operator
+					// class too, and refused once every column is.
+					if v, isVar := column.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum < 0 {
+						attnums = append(attnums, v.AttNum)
+						rawColNames = append(rawColNames, cmp.Or(elem.Indexcolname, SystemColumnName(v.AttNum)))
+						opClassTypeOID = v.exprType()
+					} else if v, isVar := column.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum != 0 {
+						if cc := outermostCollateClause(elem.Expr); cc != nil && len(collList.Items) == 0 {
 							collList = cc.Collname
-						}
-						if v.AttNum < 0 {
-							return &Error{Code: CodeFeatureNotSupported,
-								Message: "index creation on system columns is not supported"}
 						}
 						ci := indexOfAttNum(rel, v.AttNum)
 						if ci < 0 {
@@ -340,18 +342,8 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 			} else {
 				// No opclass named: PostgreSQL still picks the default one for
 				// the access method and column/expression type, and depends on it.
-				if am != nil && am.OID >= FirstNormalObjectId && !c.snapshot && !c.installingSnapshot && !c.isExtensionMember(am.OID) && !c.accessMethodHasOpClass(am.OID) && opClassTypeOID != 0 {
-					return &Error{
-						Code:    CodeUndefinedObject,
-						Message: fmt.Sprintf("data type %s has no default operator class for access method %q", c.formatType(opClassTypeOID, -1), am.Name),
-					}
-				}
-				// pg: src/backend/commands/indexcmds.c — ResolveOpClass (GetDefaultOpClass)
-				if am != nil && am.OID < FirstNormalObjectId && opClassTypeOID != 0 && !c.hasDefaultOpClass(opClassTypeOID, am) {
-					return &Error{
-						Code:    CodeUndefinedObject,
-						Message: fmt.Sprintf("data type %s has no default operator class for access method %q", c.formatType(opClassTypeOID, -1), am.Name),
-					}
+				if err := c.checkDefaultOpClass(am, opClassTypeOID); err != nil {
+					return err
 				}
 				opClassRefs = append(opClassRefs, opClassRef{typeOID: opClassTypeOID})
 			}
@@ -438,8 +430,11 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	chosenColNames := chooseIndexColumnNames(rawColNames)
 
 	// A unique index on a partitioned table holds every partition key column,
-	// and so do the copies it makes on partitioned partitions.
+	// and so do the copies it makes on partitioned partitions, which are
+	// checked once the index is made.
 	// pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
+	var treeKeys *partitionIndexKeys
+	treeKind := ""
 	if stmt.Unique && rel.RelKind == 'p' && !c.installingSnapshot {
 		kind := partitionKeyConstraintType(stmt.Primary, false)
 		ix := partitionIndexKeys{
@@ -454,17 +449,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		if err := c.checkPartitionIndexKeys(rel, kind, ix); err != nil {
 			return err
 		}
-		if alterTableRecurse(rv) {
-			// From 17 the copies take generateClonedIndexStmt's collations.
-			treeIx := ix
-			if c.release.indexClonedOntoPartitions {
-				treeColls, treeUserOIDs := c.clonedKeyCollations(rel, attnums[:nKeyColumns], collations, keyUserCollOIDs)
-				treeIx.colls = keyCollations(nKeyColumns, treeColls, treeUserOIDs)
-			}
-			if err := c.checkPartitionTreeKeyIndex(rel, kind, treeIx); err != nil {
-				return err
-			}
-		}
+		treeKeys, treeKind = &ix, kind
 	}
 
 	// A virtual generated column has no stored value to index, in a column
@@ -576,6 +561,11 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		if err := c.checkIndexPartitions(rel, idx); err != nil {
 			return err
 		}
+		if treeKeys != nil {
+			if err := c.checkPartitionCopyKeys(rel, idx, treeKind, *treeKeys, !c.release.indexClonedOntoPartitions); err != nil {
+				return err
+			}
+		}
 	}
 	c.registerIndex(schema, idx)
 	// pg: index_create() — whole-relation dep + per-column deps
@@ -608,6 +598,49 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	}
 
 	return nil
+}
+
+// checkDefaultOpClass refuses a key column of type typeOID that names no
+// operator class when the access method has no default class for the type.
+// An access method a statement made has the classes the catalog recorded; an
+// extension's may have classes its modeled script leaves out.
+//
+// pg: src/backend/commands/indexcmds.c — ResolveOpClass (GetDefaultOpClass)
+func (c *Catalog) checkDefaultOpClass(am *AccessMethod, typeOID uint32) error {
+	if am == nil || typeOID == 0 {
+		return nil
+	}
+	var missing bool
+	if am.OID >= FirstNormalObjectId {
+		missing = !c.snapshot && !c.installingSnapshot && !c.isExtensionMember(am.OID) && !c.accessMethodHasOpClass(am.OID)
+	} else {
+		missing = !c.hasDefaultOpClass(typeOID, am)
+	}
+	if !missing {
+		return nil
+	}
+	return &Error{
+		Code:    CodeUndefinedObject,
+		Message: fmt.Sprintf("data type %s has no default operator class for access method %q", c.formatType(typeOID, -1), am.Name),
+	}
+}
+
+// outermostCollateClause returns the outermost COLLATE clause of an index
+// element's expression, under the casts to its own type that analysis
+// drops, or nil when the expression is not one.
+//
+// pg: src/backend/parser/parse_coerce.c — coerce_type (a cast to the same type is no node)
+func outermostCollateClause(expr nodes.Node) *nodes.CollateClause {
+	for {
+		switch n := expr.(type) {
+		case *nodes.CollateClause:
+			return n
+		case *nodes.TypeCast:
+			expr = n.Arg
+		default:
+			return nil
+		}
+	}
 }
 
 // checkPatternOpClassCollations refuses a key column that btree's

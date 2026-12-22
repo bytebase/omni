@@ -535,7 +535,7 @@ func formatExcludeConstraintExpr(c *Catalog, con *Constraint) string {
 		}
 		parts = append(parts, fmt.Sprintf("%s WITH %s", elem, op))
 	}
-	method := "gist" // default for EXCLUDE constraints
+	method := "btree" // EXCLUDE's default, DEFAULT_INDEX_TYPE
 	if backing != nil && backing.AccessMethod != "" {
 		method = backing.AccessMethod
 	}

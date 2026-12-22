@@ -288,28 +288,39 @@ func (c *Catalog) opClassWithoutEquality(ref opClassRef, am *AccessMethod) *OpCl
 	return opc
 }
 
-// checkPartitionTreeKeyIndex runs checkPartitionIndexKeys on each
-// partitioned descendant of rel, with ix's key columns, rel's, mapped to its
-// own: the copies of a new unique index that CREATE INDEX makes on them must
-// hold their partition keys too.
+// checkPartitionCopyKeys runs checkPartitionIndexKeys on the copy of rel's
+// new unique index idx that DefineIndex makes on each partitioned partition
+// of rel, and on down the tree, after it makes idx: a partition holding an
+// index that matches idx takes that one instead and gets no copy. ix is
+// idx's keys on rel. A copy is CREATE INDEX's statement before 17
+// (copiesStatement), and from 17 generateClonedIndexStmt's, whose
+// collations clonedKeyCollations gives.
 //
 // pg: src/backend/commands/indexcmds.c:1380 (REL_18_7) — DefineIndex
-func (c *Catalog) checkPartitionTreeKeyIndex(rel *Relation, constraintType string, ix partitionIndexKeys) error {
+// pg: src/backend/commands/indexcmds.c:1444 (REL_16_16) — DefineIndex
+func (c *Catalog) checkPartitionCopyKeys(rel *Relation, idx *Index, constraintType string, ix partitionIndexKeys, copiesStatement bool) error {
 	for _, oid := range c.findPartitionChildRelations(rel.OID) {
 		child := c.relationByOID[oid]
-		if child == nil || child.RelKind != 'p' {
+		if child == nil || child.RelKind != 'p' || c.matchingPartitionIndex(rel, idx, child, false) != nil {
 			continue
 		}
-		mapped := c.mapColumnAttnums(rel, child, ix.attnums)
+		mapped := c.mapColumnAttnums(rel, child, idx.Columns)
 		if mapped == nil {
 			continue
 		}
+		copied := *idx
+		copied.RelOID = child.OID
+		copied.Columns = mapped
+		if !copiesStatement {
+			copied.Collations, copied.UserCollationOIDs = c.clonedKeyCollations(rel, idx.Columns, idx.Collations, idx.UserCollationOIDs)
+		}
 		childIx := ix
-		childIx.attnums = mapped
+		childIx.attnums = indexKeyAttnums(&copied, mapped)
+		childIx.colls = keyCollations(len(childIx.attnums), copied.Collations, copied.UserCollationOIDs)
 		if err := c.checkPartitionIndexKeys(child, constraintType, childIx); err != nil {
 			return err
 		}
-		if err := c.checkPartitionTreeKeyIndex(child, constraintType, childIx); err != nil {
+		if err := c.checkPartitionCopyKeys(child, &copied, constraintType, childIx, copiesStatement); err != nil {
 			return err
 		}
 	}
