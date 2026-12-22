@@ -1229,6 +1229,12 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	// system column only once every element is resolved.
 	// pg: src/backend/commands/indexcmds.c:1952 (REL_18_7) — ComputeIndexAttrs
 	var attnums []int16
+	// keyAttnums, keyCollParts and keyUserCollOIDs hold, for each element,
+	// the column it is (0 for an expression) and the COLLATE clause it is
+	// under, which the partition key is matched with.
+	keyAttnums := make([]int16, len(elems))
+	keyCollParts := make([][]string, len(elems))
+	keyUserCollOIDs := make([]uint32, len(elems))
 	keyColls := make([]uint32, len(elems))
 	opcRefs := make([]opClassRef, len(elems))
 	opcOpts := make([]*nodes.List, len(elems))
@@ -1236,15 +1242,29 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	for i, elem := range elems {
 		var typeOID, coll uint32
 		var expr AnalyzedExpr
+		collList := elem.Collation
 		if name := exclusionElemColumn(elem); name != "" {
 			attnum, t, err := indexColumn(rel, name)
 			if err != nil {
 				return err
 			}
 			attnums = append(attnums, attnum)
+			keyAttnums[i] = attnum
 			typeOID = t
 			if ci := indexOfAttNum(rel, attnum); ci >= 0 {
 				coll = rel.Columns[ci].Collation
+			}
+		} else if v := indexElemColumnVar(analyzedExprs[elem]); v != nil {
+			// A column under COLLATE clauses is the column, under the
+			// outermost clause unless the element names its own.
+			// pg: src/backend/commands/indexcmds.c:2004 (REL_18_7) — ComputeIndexAttrs
+			keyAttnums[i] = v.AttNum
+			typeOID = v.exprType()
+			if ci := indexOfAttNum(rel, v.AttNum); ci >= 0 {
+				typeOID, coll = rel.Columns[ci].TypeOID, rel.Columns[ci].Collation
+			}
+			if cc := outermostCollateClause(elem.Expr); cc != nil && (collList == nil || len(collList.Items) == 0) {
+				collList = cc.Collname
 			}
 		} else if e := analyzedExprs[elem]; e != nil {
 			if !c.installingSnapshot {
@@ -1257,12 +1277,16 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 			continue
 		}
 		// pg: src/backend/commands/indexcmds.c:2083 (REL_18_7) — ComputeIndexAttrs
-		if elem.Collation != nil && len(elem.Collation.Items) > 0 {
-			_, collOID, err := c.resolveColumnCollation(elem.Collation, typeOID)
+		if collList != nil && len(collList.Items) > 0 {
+			_, collOID, err := c.resolveColumnCollation(collList, typeOID)
 			if err != nil {
 				return err
 			}
 			coll = collOID
+			for _, part := range collList.Items {
+				keyCollParts[i] = append(keyCollParts[i], stringVal(part))
+			}
+			keyUserCollOIDs[i] = collOID
 		} else if expr != nil && !c.installingSnapshot && c.typeCollation(typeOID) != 0 {
 			derived, strength := c.derivedCollation(expr)
 			if strength == collateConflict {
@@ -1310,7 +1334,7 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 			return err
 		}
 	}
-	if err := refuseSystemKeyColumns(refuseIndexSystemColumn, attnums, includeAttnums); err != nil {
+	if err := refuseSystemKeyColumns(refuseIndexSystemColumn, keyAttnums, includeAttnums); err != nil {
 		return err
 	}
 
@@ -1319,7 +1343,12 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 			return err
 		}
 		// pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
-		if err := c.checkPartitionKeyIndex(rel, partitionKeyConstraintType(false, true), attnums, def.ExclOps); err != nil {
+		ix := partitionIndexKeys{
+			attnums: keyAttnums,
+			ops:     def.ExclOps,
+			colls:   keyCollations(len(keyAttnums), keyCollParts, keyUserCollOIDs),
+		}
+		if err := c.checkPartitionIndexKeys(rel, partitionKeyConstraintType(false, true), ix); err != nil {
 			return err
 		}
 	}

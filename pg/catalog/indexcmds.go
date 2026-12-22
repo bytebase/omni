@@ -210,21 +210,13 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 					// clause unless the element names its own. Whole-row Vars
 					// (AttNum == 0) remain expression columns.
 					// pg: src/backend/commands/indexcmds.c:2004 (REL_18_7) — ComputeIndexAttrs
-					column := analyzed
-					for {
-						ce, ok := column.(*CollateExprQ)
-						if !ok {
-							break
-						}
-						column = ce.Arg
-					}
 					// A system column is resolved as any other, its operator
 					// class too, and refused once every column is.
-					if v, isVar := column.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum < 0 {
+					if v := indexElemColumnVar(analyzed); v != nil && v.AttNum < 0 {
 						attnums = append(attnums, v.AttNum)
 						rawColNames = append(rawColNames, cmp.Or(elem.Indexcolname, SystemColumnName(v.AttNum)))
 						opClassTypeOID = v.exprType()
-					} else if v, isVar := column.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum != 0 {
+					} else if v != nil {
 						if cc := outermostCollateClause(elem.Expr); cc != nil && len(collList.Items) == 0 {
 							collList = cc.Collname
 						}
@@ -619,6 +611,25 @@ func (c *Catalog) checkDefaultOpClass(am *AccessMethod, typeOID uint32) error {
 		Code:    CodeUndefinedObject,
 		Message: fmt.Sprintf("data type %s has no default operator class for access method %q", c.formatType(typeOID, -1), am.Name),
 	}
+}
+
+// indexElemColumnVar returns the column an index element's analyzed
+// expression reads, under any COLLATE clauses, when that is all it is; a
+// whole-row reference is an expression.
+//
+// pg: src/backend/commands/indexcmds.c:2004 (REL_18_7) — ComputeIndexAttrs
+func indexElemColumnVar(analyzed AnalyzedExpr) *VarExpr {
+	for {
+		ce, ok := analyzed.(*CollateExprQ)
+		if !ok {
+			break
+		}
+		analyzed = ce.Arg
+	}
+	if v, ok := analyzed.(*VarExpr); ok && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum != 0 {
+		return v
+	}
+	return nil
 }
 
 // outermostCollateClause returns the outermost COLLATE clause of an index
