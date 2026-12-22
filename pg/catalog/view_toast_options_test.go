@@ -34,4 +34,31 @@ func TestViewToastOptions(t *testing.T) {
 	if v := c.GetRelation("public", "v"); !v.SecurityBarrier || len(v.Options) != 0 {
 		t.Errorf("v: security_barrier %v, options %q; want true and none", v.SecurityBarrier, v.Options)
 	}
+
+	// A toast parameter named as a view's own changes nothing, but
+	// DefineView reads any parameter named check_option as asking for an
+	// automatically updatable view (PostgreSQL 18.7).
+	setup18 := setup + ` CREATE VIEW vb WITH (security_barrier = true, security_invoker = true) AS SELECT a FROM t;`
+	if got, _ := execCodeVersion(t, PG18, setup18, `CREATE VIEW v2 WITH (toast.check_option = local) AS SELECT 1 AS a`); got != CodeFeatureNotSupported {
+		t.Errorf("toast.check_option on a view that is not updatable: code %q, want %q", got, CodeFeatureNotSupported)
+	}
+	for _, tc := range []struct {
+		stmt, view                string
+		barrier, invoker, checked bool
+	}{
+		{`ALTER VIEW v SET (toast.security_barrier = true, toast.security_invoker = true, toast.check_option = local)`, "v", false, false, false},
+		{`CREATE VIEW v3 WITH (toast.security_barrier = true) AS SELECT a FROM t`, "v3", false, false, false},
+		{`ALTER VIEW vb RESET (toast.security_barrier, toast.security_invoker)`, "vb", true, true, false},
+		{`CREATE OR REPLACE VIEW v WITH (toast.check_option = cascaded) AS SELECT 1 AS a, a AS b FROM t`, "v", false, false, false},
+	} {
+		code, c := execCodeVersion(t, PG18, setup18, tc.stmt)
+		if code != "" {
+			t.Errorf("%s: code %q", tc.stmt, code)
+			continue
+		}
+		v := c.GetRelation("public", tc.view)
+		if v.SecurityBarrier != tc.barrier || v.SecurityInvoker != tc.invoker || (v.CheckOption != 0) != tc.checked {
+			t.Errorf("%s: barrier %v invoker %v check %q", tc.stmt, v.SecurityBarrier, v.SecurityInvoker, v.CheckOption)
+		}
+	}
 }
