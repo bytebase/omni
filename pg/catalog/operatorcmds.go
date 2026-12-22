@@ -612,6 +612,30 @@ func (c *Catalog) AlterOperator(stmt *nodes.AlterOperatorStmt) error {
 // exactly its name and argument types, a shell included.
 //
 // pg: src/backend/parser/parse_oper.c — LookupOperWithArgs, LookupOperName
+// operArgTypes returns the operand types an ObjectWithArgs names for an
+// operator, or false when one of them does not resolve.
+func (c *Catalog) operArgTypes(owa *nodes.ObjectWithArgs) (left, right uint32, ok bool) {
+	if owa.Objargs == nil || len(owa.Objargs.Items) != 2 {
+		return 0, 0, false
+	}
+	for i, item := range owa.Objargs.Items {
+		tn, isType := item.(*nodes.TypeName)
+		if !isType || tn == nil {
+			continue // NONE
+		}
+		oid, _, err := c.resolveTypeName(tn)
+		if err != nil {
+			return 0, 0, false
+		}
+		if i == 0 {
+			left = oid
+		} else {
+			right = oid
+		}
+	}
+	return left, right, true
+}
+
 func (c *Catalog) lookupOperWithArgs(owa *nodes.ObjectWithArgs) (*BuiltinOperator, error) {
 	var left, right uint32
 	if owa.Objargs != nil && len(owa.Objargs.Items) == 2 {
@@ -906,6 +930,17 @@ func (c *Catalog) alterOperatorNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 	}
 	op, err := c.lookupOperWithArgs(owa)
 	if err != nil {
+		// A snapshot holds no operator; the schema it moves to is checked,
+		// and an operator of its name and types there refuses the move.
+		if opSchema, opName := qualifiedName(owa.Objname); c.snapshotLacks(err, opSchema) {
+			if err := c.checkSetNamespace(nil, newSchema); err != nil {
+				return err
+			}
+			if left, right, ok := c.operArgTypes(owa); ok && c.operatorGet(opName, newSchema.OID, left, right) != nil {
+				return &Error{Code: CodeUniqueViolation, Message: `duplicate key value violates unique constraint "pg_operator_oprname_l_r_n_index"`}
+			}
+			return nil
+		}
 		return err
 	}
 	oldNS := c.operatorNamespace(op)

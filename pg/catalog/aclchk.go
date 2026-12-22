@@ -95,7 +95,9 @@ func (c *Catalog) execGrant(stmt *nodes.GrantStmt, objTypeCode byte, privs []gra
 		if err != nil {
 			return err
 		}
-		objOIDs = append(objOIDs, objOID)
+		if objOID != 0 {
+			objOIDs = append(objOIDs, objOID)
+		}
 	}
 	for _, objOID := range objOIDs {
 		for _, grantee := range grantees {
@@ -131,7 +133,9 @@ func (c *Catalog) execRevoke(stmt *nodes.GrantStmt, objTypeCode byte, privs []gr
 		if err != nil {
 			return err
 		}
-		objOIDs = append(objOIDs, objOID)
+		if objOID != 0 {
+			objOIDs = append(objOIDs, objOID)
+		}
 	}
 	if len(c.grants) == 0 {
 		return nil
@@ -313,6 +317,8 @@ func grantObjTypeCode(objType nodes.ObjectType) byte {
 	}
 }
 
+// resolveGrantObject finds the object a GRANT or REVOKE names, or returns 0
+// for one the catalog does not hold that may exist all the same.
 func (c *Catalog) resolveGrantObject(objType nodes.ObjectType, objTypeCode byte, obj nodes.Node) (uint32, error) {
 	switch objTypeCode {
 	case 'r':
@@ -355,6 +361,9 @@ func (c *Catalog) resolveGrantObject(objType nodes.ObjectType, objTypeCode byte,
 		}
 		s := c.schemaByName[name]
 		if s == nil {
+			if c.snapshotMayHoldSchema(name) {
+				return 0, nil
+			}
 			return 0, errUndefinedSchema(name)
 		}
 		return s.OID, nil
@@ -727,7 +736,7 @@ func (c *Catalog) execAlterDefaultPrivileges(stmt *nodes.AlterDefaultPrivilegesS
 	}
 	for _, item := range schemas.Items {
 		name := stringVal(item)
-		if c.schemaByName[name] == nil {
+		if c.schemaByName[name] == nil && !c.snapshotMayHoldSchema(name) {
 			return errUndefinedSchema(name)
 		}
 		if err := setDefaultACL(true); err != nil {

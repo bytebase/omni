@@ -63,6 +63,10 @@ func (c *Catalog) CreateEventTriggerStmt(stmt *nodes.CreateEventTrigStmt) error 
 func (c *Catalog) AlterEventTrigger(stmt *nodes.AlterEventTrigStmt) error {
 	evt := c.eventTriggerByName[stmt.Trigname]
 	if evt == nil {
+		// A snapshot holds no event trigger (snapshot_scope.go).
+		if c.snapshot {
+			return nil
+		}
 		return errUndefinedObject("event trigger", stmt.Trigname)
 	}
 	evt.Enabled = stmt.Tgenabled
@@ -75,11 +79,16 @@ func (c *Catalog) renameEventTrigger(stmt *nodes.RenameStmt) error {
 		oldName = stmt.Subname
 	}
 	evt := c.eventTriggerByName[oldName]
-	if evt == nil {
+	if evt == nil && !c.snapshot {
 		return errUndefinedObject("event trigger", oldName)
 	}
+	// A snapshot holds no event trigger; one of the new name that the
+	// catalog holds refuses the rename all the same.
 	if c.eventTriggerByName[stmt.Newname] != nil {
 		return errDuplicateObject("event trigger", stmt.Newname)
+	}
+	if evt == nil {
+		return nil
 	}
 	delete(c.eventTriggerByName, oldName)
 	evt.Name = stmt.Newname
@@ -99,6 +108,9 @@ func (c *Catalog) removeEventTriggerObjects(stmt *nodes.DropStmt) error {
 		if evt == nil {
 			if stmt.Missing_ok {
 				c.addWarning(CodeWarningSkip, fmt.Sprintf("event trigger %q does not exist, skipping", name))
+				continue
+			}
+			if c.snapshot {
 				continue
 			}
 			return errUndefinedObject("event trigger", name)

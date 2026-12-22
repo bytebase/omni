@@ -460,6 +460,9 @@ func (c *Catalog) extensionMemberAddress(objtype nodes.ObjectType, object nodes.
 		}
 		bp, err := c.lookupFuncWithArgs(objtype, owa)
 		if err != nil {
+			if c.snapshotLacksAggregate(objtype, owa, err) {
+				return none, nil
+			}
 			return none, err
 		}
 		return memberAddress{desc: "function " + bp.Name, oids: []uint32{bp.OID}}, nil
@@ -468,7 +471,7 @@ func (c *Catalog) extensionMemberAddress(objtype nodes.ObjectType, object nodes.
 		name := stringVal(object)
 		s := c.schemaByName[name]
 		if s == nil {
-			if name == "information_schema" {
+			if name == "information_schema" || c.snapshotMayHoldSchema(name) {
 				return none, nil
 			}
 			return none, errUndefinedSchema(name)
