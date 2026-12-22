@@ -1,0 +1,328 @@
+package catalog
+
+import (
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// storedExprMatcher compares an expression stored on one table with one
+// stored on another, a parent and its child, as PostgreSQL compares them
+// when it attaches one to the other: a column of the first stands for the
+// second's column of the same name.
+//
+// PostgreSQL stores a constant as its value, which the type's input
+// function read, and compares or prints that value. The catalog keeps the
+// literal as written and runs no input function, so it can read the value
+// only of a type whose literal is its value: an integer, a boolean, and a
+// string type without a length. Two constants of one such type compare by
+// value; two of another type that are written differently may be one value
+// ('2024-1-1' and '2024-01-01' are one date), and are taken to be.
+type storedExprMatcher struct {
+	c      *Catalog
+	attmap map[int16]int16 // the first table's column numbers to the second's
+	// folded compares the expressions as eval_const_expressions leaves
+	// them, as an index's are compared: a part that reads no column is a
+	// constant.
+	folded bool
+}
+
+// newStoredExprMatcher returns a matcher of expressions stored on from with
+// those stored on to.
+func (c *Catalog) newStoredExprMatcher(from, to *Relation, folded bool) *storedExprMatcher {
+	attmap := make(map[int16]int16, len(from.Columns))
+	for _, col := range from.Columns {
+		if i, ok := to.colByName[col.Name]; ok {
+			attmap[col.AttNum] = to.Columns[i].AttNum
+		}
+	}
+	return &storedExprMatcher{c: c, attmap: attmap, folded: folded}
+}
+
+// storedExprsMatch reports whether the expression a stored on from, a CHECK
+// constraint's or a generated column's, may read as the expression b stored
+// on to: each prints as its table's columns are named now, and the two
+// texts must be the same.
+//
+// pg: src/backend/commands/tablecmds.c — constraints_equivalent, decompile_conbin
+// pg: src/backend/commands/tablecmds.c:16219 (REL_15_20) — MergeAttributesIntoExisting
+func (c *Catalog) storedExprsMatch(from *Relation, a AnalyzedExpr, to *Relation, b AnalyzedExpr) bool {
+	if c.exprText(from, a) == c.exprText(to, b) {
+		return true
+	}
+	return c.newStoredExprMatcher(from, to, false).match(a, b)
+}
+
+// indexExpressionsMatch reports whether the expression columns and the
+// predicate of cidx, an index of child, may be those of pidx, an index of
+// parent: printed alike and calling the same functions and operators, or
+// alike to equal() once eval_const_expressions has folded the parts of each
+// that read no column, parent's columns read as child's.
+//
+// pg: src/backend/catalog/index.c — CompareIndexInfo
+// pg: src/backend/utils/cache/relcache.c — RelationGetIndexExpressions, RelationGetIndexPredicate
+func (c *Catalog) indexExpressionsMatch(child *Relation, cidx *Index, parent *Relation, pidx *Index) bool {
+	if len(cidx.Exprs) != len(pidx.Exprs) || (cidx.WhereClause == "") != (pidx.WhereClause == "") {
+		return false
+	}
+	if len(pidx.Exprs) == 0 && pidx.WhereClause == "" {
+		return true
+	}
+	// The text names a function or operator as the search path finds it,
+	// so two indexes written alike may call different ones.
+	if slices.Equal(cidx.Exprs, pidx.Exprs) && cidx.WhereClause == pidx.WhereClause && slices.Equal(c.indexRoutines(cidx), c.indexRoutines(pidx)) {
+		return true
+	}
+	if len(cidx.AnalyzedExprs) != len(cidx.Exprs) || len(pidx.AnalyzedExprs) != len(pidx.Exprs) ||
+		(cidx.AnalyzedWhere == nil) != (cidx.WhereClause == "") || (pidx.AnalyzedWhere == nil) != (pidx.WhereClause == "") {
+		return false
+	}
+	m := c.newStoredExprMatcher(parent, child, true)
+	for i, e := range pidx.AnalyzedExprs {
+		if !m.match(e, cidx.AnalyzedExprs[i]) {
+			return false
+		}
+	}
+	return m.match(pidx.AnalyzedWhere, cidx.AnalyzedWhere)
+}
+
+// match reports whether a may be b.
+func (m *storedExprMatcher) match(a, b AnalyzedExpr) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	a, b = m.arrayOfCasts(a), m.arrayOfCasts(b)
+	if m.folded && isConstantExpr(a) && isConstantExpr(b) {
+		return a.exprType() == b.exprType() && foldedConstantsMayMatch(a, b)
+	}
+	switch x := a.(type) {
+	case *VarExpr:
+		y, ok := b.(*VarExpr)
+		if !ok || x.LevelsUp != 0 || y.LevelsUp != 0 || x.RangeIdx != y.RangeIdx || x.AttNum == 0 {
+			// A whole-row reference names its own table's row type.
+			return false
+		}
+		attnum, mapped := m.attmap[x.AttNum]
+		if x.AttNum < 0 {
+			attnum, mapped = x.AttNum, true
+		}
+		return mapped && attnum == y.AttNum && x.TypeOID == y.TypeOID && x.TypeMod == y.TypeMod && x.Collation == y.Collation
+	case *ConstExpr:
+		y, ok := b.(*ConstExpr)
+		return ok && x.TypeOID == y.TypeOID && x.TypeMod == y.TypeMod && x.Collation == y.Collation && constsMayMatch(x, y)
+	}
+	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
+	if va.Type() != vb.Type() {
+		return false
+	}
+	if va.Kind() == reflect.Pointer {
+		va, vb = va.Elem(), vb.Elem()
+	}
+	return m.values(va, vb)
+}
+
+var analyzedExprType = reflect.TypeFor[AnalyzedExpr]()
+
+// values compares two values of one type field by field, as equal() does,
+// leaving out how a coercion or call was written; the expressions nested in
+// them are matched.
+//
+// pg: src/backend/nodes/equalfuncs.c — equal
+func (m *storedExprMatcher) values(a, b reflect.Value) bool {
+	if a.IsValid() != b.IsValid() {
+		return false
+	}
+	if !a.IsValid() {
+		return true
+	}
+	if a.Type() != b.Type() {
+		return false
+	}
+	switch a.Kind() {
+	case reflect.Pointer, reflect.Interface:
+		if a.IsNil() || b.IsNil() {
+			return a.IsNil() == b.IsNil()
+		}
+		if a.Type() == analyzedExprType || a.Kind() == reflect.Pointer && a.Type().Implements(analyzedExprType) {
+			return m.match(a.Interface().(AnalyzedExpr), b.Interface().(AnalyzedExpr))
+		}
+		return m.values(a.Elem(), b.Elem())
+	case reflect.Slice:
+		if a.Len() != b.Len() {
+			return false
+		}
+		for i := range a.Len() {
+			if !m.values(a.Index(i), b.Index(i)) {
+				return false
+			}
+		}
+		return true
+	case reflect.Struct:
+		for i := range a.NumField() {
+			f := a.Type().Field(i)
+			if !f.IsExported() || f.Type.Kind() == reflect.Uint8 && strings.HasSuffix(f.Name, "Format") || f.Name == "SQLSyntax" {
+				continue
+			}
+			if !m.values(a.Field(i), b.Field(i)) {
+				return false
+			}
+		}
+		return true
+	}
+	return a.Equal(b)
+}
+
+// arrayOfCasts reads, in a snapshot, the cast of an ARRAY[] constructor to
+// an array type its elements relabel to as the constructor of the cast
+// elements: PostgreSQL prints the first,
+// (ARRAY['a'::character varying])::text[], for the array a varchar IN list
+// builds, and reads that text back as the second,
+// ARRAY[('a'::character varying)::text], which the snapshot holds. Outside
+// a snapshot the two are what the statements built, and differ.
+//
+// pg: src/backend/parser/parse_expr.c — transformTypeCast (ARRAY[] input), transformAExprIn
+// pg: src/backend/utils/adt/ruleutils.c — get_rule_expr (T_ArrayCoerceExpr)
+func (m *storedExprMatcher) arrayOfCasts(e AnalyzedExpr) AnalyzedExpr {
+	if !m.c.snapshot {
+		return e
+	}
+	cast, ok := e.(*FuncCallExpr)
+	if !ok || cast.FuncOID != 0 || len(cast.Args) != 1 {
+		return e
+	}
+	arr, ok := cast.Args[0].(*ArrayExprQ)
+	elem := m.c.getArrayElementType(cast.ResultType)
+	if !ok || elem == 0 || len(arr.Elements) == 0 || arr.ArrayType == cast.ResultType {
+		return e
+	}
+	if pathway, _ := m.c.FindCoercionPathway(arr.ElementType, elem, 'e'); pathway != CoercionRelabel {
+		return e
+	}
+	out := &ArrayExprQ{ElementType: elem, ArrayType: cast.ResultType, Elements: make([]AnalyzedExpr, len(arr.Elements))}
+	for i, el := range arr.Elements {
+		if el == nil || el.exprType() != arr.ElementType {
+			return e
+		}
+		out.Elements[i] = &RelabelExpr{Arg: el, ResultType: elem, TypeMod: -1, Format: 'e'}
+	}
+	return out
+}
+
+// isConstantExpr reports whether eval_const_expressions folds e, an index's
+// expression or a part of it, to a constant: it reads no column, and an
+// index's functions are immutable.
+//
+// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions
+func isConstantExpr(e AnalyzedExpr) bool {
+	constant := true
+	WalkAnalyzedExpr(e, func(n AnalyzedExpr) bool {
+		switch n.(type) {
+		case *VarExpr, *ParamExpr, *SubLinkExpr, *AggExpr, *WindowFuncExpr, *SQLValueFuncExpr,
+			*CoerceToDomainValueExpr, *SetOpColumnExpr:
+			constant = false
+		}
+		return constant
+	})
+	return constant
+}
+
+// foldedConstantsMayMatch reports whether two expressions of one type that
+// fold to constants may fold to one value. It is false only when both values
+// can be read and differ.
+func foldedConstantsMayMatch(a, b AnalyzedExpr) bool {
+	if x, ok := a.(*ConstExpr); ok {
+		if y, ok := b.(*ConstExpr); ok && x.IsNull != y.IsNull {
+			return false
+		}
+	}
+	x, ok1 := readConstant(a)
+	y, ok2 := readConstant(b)
+	return !ok1 || !ok2 || x == y
+}
+
+// readConstant returns the value a constant expression folds to, written
+// out, when its value can be read: a constant whose literal is its value,
+// a string relabeled as another string type, and an array of such, or the
+// cast of one to another array of strings.
+//
+// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator (T_RelabelType, T_ArrayExpr, T_ArrayCoerceExpr)
+func readConstant(e AnalyzedExpr) (string, bool) {
+	switch v := e.(type) {
+	case *ConstExpr:
+		if v.IsNull {
+			return "NULL", true
+		}
+		value, ok := constValue(v)
+		return strconv.Quote(value), ok
+	case *RelabelExpr:
+		if isPlainStringType(v.ResultType) && isPlainStringType(v.Arg.exprType()) {
+			return readConstant(v.Arg)
+		}
+	case *ArrayExprQ:
+		values := make([]string, len(v.Elements))
+		for i, el := range v.Elements {
+			value, ok := readConstant(el)
+			if !ok {
+				return "", false
+			}
+			values[i] = value
+		}
+		return "[" + strings.Join(values, ",") + "]", true
+	case *FuncCallExpr:
+		if v.FuncOID == 0 && len(v.Args) == 1 && isStringArrayType(v.ResultType) && isStringArrayType(v.Args[0].exprType()) {
+			return readConstant(v.Args[0])
+		}
+	}
+	return "", false
+}
+
+// constsMayMatch reports whether two constants of one type, typmod and
+// collation may hold one value: both NULL, or values that are the same or
+// that the catalog cannot read.
+func constsMayMatch(x, y *ConstExpr) bool {
+	if x.IsNull || y.IsNull {
+		return x.IsNull == y.IsNull
+	}
+	if x.Value == y.Value {
+		return true
+	}
+	a, ok1 := constValue(x)
+	b, ok2 := constValue(y)
+	return !ok1 || !ok2 || a == b
+}
+
+// constValue returns the value of a constant other than NULL, written out
+// as its type's output function writes it, when the literal the catalog
+// keeps is its value: an integer, a boolean, or a string of a type without
+// a length, which a length would pad or cut.
+//
+// pg: src/backend/utils/adt/int.c — int4in
+// pg: src/backend/utils/adt/bool.c — boolin
+// pg: src/backend/utils/adt/varchar.c — bpcharin, varcharin
+func constValue(v *ConstExpr) (string, bool) {
+	switch v.TypeOID {
+	case INT2OID, INT4OID, INT8OID:
+		i, err := strconv.ParseInt(strings.TrimSpace(v.Value), 10, 64)
+		return strconv.FormatInt(i, 10), err == nil
+	case BOOLOID:
+		b, ok := parseBoolConst(v.Value)
+		return strconv.FormatBool(b), ok
+	case TEXTOID, UNKNOWNOID:
+		return v.Value, true
+	case VARCHAROID, BPCHAROID:
+		return v.Value, v.TypeMod < 0
+	}
+	return "", false
+}
+
+// isPlainStringType reports whether a value of t is its text: text, or
+// varchar, which text relabels to and from.
+func isPlainStringType(t uint32) bool {
+	return t == TEXTOID || t == VARCHAROID
+}
+
+// isStringArrayType reports whether t is an array of text or varchar.
+func isStringArrayType(t uint32) bool {
+	return t == TEXTARRAYOID || t == VARCHARARRAYOID
+}
