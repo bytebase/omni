@@ -12614,10 +12614,10 @@ rule.create.long_truncated_equal	12-18	42710	42710
 rule.create.matview	12-18	0A000	0A000
 rule.create.multiple	12-18	ok	ok
 rule.create.notify	12-18	ok	ok
-rule.create.or_replace	12-18	ok	42P17
+rule.create.or_replace	12-18	ok	ok
 rule.create.or_replace_new	12-18	ok	ok
 rule.create.partitioned	12-18	ok	ok
-rule.create.return_name	12-18	42P17	ok
+rule.create.return_name	12-18	42P17	42P17
 rule.create.returning	12-18	ok	ok
 rule.create.returning_also	12-18	0A000	0A000
 rule.create.returning_conditional	12-18	0A000	0A000

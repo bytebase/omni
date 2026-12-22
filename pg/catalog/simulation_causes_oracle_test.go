@@ -5234,7 +5234,9 @@ func TestSimulationCausesOracle(t *testing.T) {
 			{"PREPARE p_int_r25(int) AS SELECT $1 AS id; CREATE TABLE t_bad_lit_r25 AS EXECUTE p_int_r25('abc')", CodeInvalidTextRepresentation},
 			{"CREATE TABLE t_star_r25 (a int); PREPARE p_star_r25 AS SELECT * FROM t_star_r25; ALTER TABLE t_star_r25 ADD COLUMN b int; CREATE TABLE out_star_r25 AS EXECUTE p_star_r25", CodeFeatureNotSupported},
 			{"CREATE ROLE rep_r25; CREATE INDEX ix_own_r25 ON t_r20 (id); ALTER INDEX ix_own_r25 OWNER TO rep_r25", "0"},
-			{"CREATE VIEW v_ret_dup_r25 AS SELECT id, val::varchar AS v FROM t_r20; CREATE RULE \"_RETURN\" AS ON UPDATE TO v_ret_dup_r25 DO INSTEAD NOTHING", CodeDuplicateObject},
+			// PostgreSQL 12.22, 17.12 and 18.7 refuse the name before they find it
+			// taken: non-view rule for "v_ret_dup_r25" must not be named "_RETURN".
+			{"CREATE VIEW v_ret_dup_r25 AS SELECT id, val::varchar AS v FROM t_r20; CREATE RULE \"_RETURN\" AS ON UPDATE TO v_ret_dup_r25 DO INSTEAD NOTHING", CodeInvalidObjectDefinition},
 			{"CREATE OR REPLACE RULE \"_RETURN\" AS ON SELECT TO v_ret_dup_r25 DO INSTEAD SELECT id, val::varchar(5) AS v FROM t_r20", "0"},
 			{"DROP RULE \"_RETURN\" ON v_ret_dup_r25 CASCADE", CodeDependentObjects},
 			{"PREPARE p_ambig_param_r28 AS SELECT $1 + 1, NOT $1", CodeAmbiguousParameter},
