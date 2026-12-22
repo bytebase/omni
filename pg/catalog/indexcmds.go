@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"sort"
@@ -102,6 +103,21 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		}
 	}
 
+	// The key and INCLUDE columns are counted before the relation's kind
+	// is looked at.
+	// pg: src/backend/commands/indexcmds.c:663 (REL_18_7) — DefineIndex
+	nIndexParams := 0
+	if stmt.IndexParams != nil {
+		nIndexParams = len(stmt.IndexParams.Items)
+	}
+	nIncludeParams := 0
+	if stmt.IndexIncludingParams != nil {
+		nIncludeParams = len(stmt.IndexIncludingParams.Items)
+	}
+	if err := checkIndexColumnCount(nIndexParams + nIncludeParams); err != nil {
+		return err
+	}
+
 	// Validate relation kind: indexes allowed on tables, partitioned tables, and matviews.
 	// pg: src/backend/commands/indexcmds.c — DefineIndex (relkind check)
 	if rel.RelKind != 'r' && rel.RelKind != 'p' && rel.RelKind != 'm' {
@@ -120,66 +136,14 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		return err
 	}
 
-	// Resolve access method. Default to "btree" if empty.
-	// pg: src/backend/commands/indexcmds.c — DefineIndex (amcanunique check)
-	accessMethod := stmt.AccessMethod
-	if accessMethod == "" {
-		accessMethod = "btree"
+	// The access method, btree when none is named, and what it can build.
+	am, err := c.indexAccessMethod(cmp.Or(stmt.AccessMethod, "btree"))
+	if err != nil {
+		return err
 	}
-
-	// Validate AM exists in registry and is an index access method.
-	am := c.accessMethodByName[accessMethod]
-	if am == nil {
-		if !c.snapshot {
-			return errUndefinedObject("access method", accessMethod)
-		}
-		am = &AccessMethod{Name: accessMethod, Type: 'i', OID: c.oidGen.Next()}
-	}
-	if am.Type != 'i' {
-		return &Error{Code: CodeInternalError,
-			Message: fmt.Sprintf("access method %q is not of type INDEX", accessMethod)}
-	}
-
-	// Validate AM capabilities (only for known built-in AMs; custom AMs pass through).
-	isBuiltinAM := am.OID < FirstNormalObjectId
-	if stmt.Unique && isBuiltinAM {
-		// Only btree and hash support unique indexes.
-		// pg: src/backend/commands/indexcmds.c — DefineIndex (line 395)
-		if accessMethod != "btree" && accessMethod != "hash" {
-			return &Error{Code: CodeFeatureNotSupported,
-				Message: fmt.Sprintf("access method %q does not support unique indexes", accessMethod)}
-		}
-	}
-
-	// INCLUDE columns are only supported by btree, gist, and spgist.
-	// pg: src/backend/commands/indexcmds.c — DefineIndex (amcaninclude check)
-	if stmt.IndexIncludingParams != nil && len(stmt.IndexIncludingParams.Items) > 0 && isBuiltinAM {
-		if accessMethod != "btree" && accessMethod != "gist" && accessMethod != "spgist" {
-			return &Error{Code: CodeFeatureNotSupported,
-				Message: fmt.Sprintf("access method %q does not support included columns", accessMethod)}
-		}
-	}
-
-	// Hash indexes don't support multi-column.
-	// pg: src/backend/commands/indexcmds.c — DefineIndex (amcanmulticol check)
-	if accessMethod == "hash" && stmt.IndexParams != nil && len(stmt.IndexParams.Items) > 1 {
-		return &Error{Code: CodeFeatureNotSupported,
-			Message: "access method \"hash\" does not support multicolumn indexes"}
-	}
-
-	// Check INDEX_MAX_KEYS limit.
-	// pg: src/backend/commands/indexcmds.c — DefineIndex (INDEX_MAX_KEYS check)
-	nIndexParams := 0
-	if stmt.IndexParams != nil {
-		nIndexParams = len(stmt.IndexParams.Items)
-	}
-	nIncludeParams := 0
-	if stmt.IndexIncludingParams != nil {
-		nIncludeParams = len(stmt.IndexIncludingParams.Items)
-	}
-	if nIndexParams+nIncludeParams > INDEX_MAX_KEYS {
-		return &Error{Code: CodeProgramLimitExceeded,
-			Message: fmt.Sprintf("cannot use more than %d columns in an index", INDEX_MAX_KEYS)}
+	accessMethod := am.Name
+	if err := c.checkIndexAMFeatures(am, stmt.Unique, nIncludeParams > 0, nIndexParams, false); err != nil {
+		return err
 	}
 
 	// DefineIndex runs CheckPredicate before index_reloptions.
@@ -336,7 +300,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 				if am != nil && am.OID >= FirstNormalObjectId && !c.snapshot && !c.installingSnapshot && !c.isExtensionMember(am.OID) && !c.accessMethodHasOpClass(am.OID) && opClassTypeOID != 0 {
 					return &Error{
 						Code:    CodeUndefinedObject,
-						Message: fmt.Sprintf("data type %s has no default operator class for access method %q", c.typeName(opClassTypeOID), am.Name),
+						Message: fmt.Sprintf("data type %s has no default operator class for access method %q", c.formatType(opClassTypeOID, -1), am.Name),
 					}
 				}
 				// pg: src/backend/commands/indexcmds.c — ResolveOpClass (GetDefaultOpClass)
@@ -347,6 +311,10 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 					}
 				}
 				opClassRefs = append(opClassRefs, opClassRef{typeOID: opClassTypeOID})
+			}
+			// pg: src/backend/commands/indexcmds.c:2229 (REL_18_7) — ComputeIndexAttrs
+			if err := c.checkIndexColumnOrdering(am, elem); err != nil {
+				return err
 			}
 			opClasses = append(opClasses, strings.Join(opClass, "."))
 			opClassOptions = append(opClassOptions, formatOpClassOptions(elem.Opclassopts))
@@ -574,6 +542,93 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		return c.cloneIndexToPartitionTree(rel, idx)
 	}
 
+	return nil
+}
+
+// checkIndexColumnCount refuses an index of more than INDEX_MAX_KEYS
+// columns, its key and INCLUDE columns together.
+//
+// pg: src/backend/commands/indexcmds.c:663 (REL_18_7) — DefineIndex
+func checkIndexColumnCount(n int) error {
+	if n > INDEX_MAX_KEYS {
+		return &Error{Code: CodeTooManyColumns,
+			Message: fmt.Sprintf("cannot use more than %d columns in an index", INDEX_MAX_KEYS)}
+	}
+	return nil
+}
+
+// indexAccessMethod finds the access method an index is built with, as
+// DefineIndex looks it up: rtree, which PostgreSQL no longer has, is gist
+// when no access method has the name, and the messages that follow name
+// gist.
+//
+// pg: src/backend/commands/indexcmds.c:843 (REL_18_7) — DefineIndex
+func (c *Catalog) indexAccessMethod(name string) (*AccessMethod, error) {
+	am := c.accessMethodByName[name]
+	if am == nil && name == "rtree" {
+		c.addWarning(codeNotice, `substituting access method "gist" for obsolete method "rtree"`)
+		name = "gist"
+		am = c.accessMethodByName[name]
+	}
+	if am == nil {
+		if !c.snapshot {
+			return nil, errUndefinedObject("access method", name)
+		}
+		am = &AccessMethod{Name: name, Type: 'i', OID: c.oidGen.Next()}
+	}
+	if am.Type != 'i' {
+		return nil, &Error{Code: CodeInternalError,
+			Message: fmt.Sprintf("access method %q is not of type INDEX", name)}
+	}
+	return am, nil
+}
+
+// checkIndexAMFeatures refuses an index its access method cannot build, as
+// the method's handler answers: a unique index, INCLUDE columns, more than
+// one key column, an exclusion constraint. An access method whose handler
+// is not one of PostgreSQL's is not asked.
+//
+// pg: src/backend/commands/indexcmds.c:872 (REL_18_7) — DefineIndex
+func (c *Catalog) checkIndexAMFeatures(am *AccessMethod, unique, include bool, keys int, exclusion bool) error {
+	r, known := c.indexAMRoutine(am)
+	if !known {
+		return nil
+	}
+	refuse := func(what string) error {
+		return &Error{Code: CodeFeatureNotSupported,
+			Message: fmt.Sprintf("access method %q does not support %s", am.Name, what)}
+	}
+	switch {
+	case unique && !r.canUnique:
+		return refuse("unique indexes")
+	case include && !r.canInclude:
+		return refuse("included columns")
+	case keys > 1 && !r.canMulticol:
+		return refuse("multicolumn indexes")
+	case exclusion && !r.canGetTuple:
+		return refuse("exclusion constraints")
+	}
+	return nil
+}
+
+// checkIndexColumnOrdering refuses ASC, DESC, NULLS FIRST and NULLS LAST on
+// a key column of an index whose access method does not order. An access
+// method whose handler is not one of PostgreSQL's is not asked.
+//
+// pg: src/backend/commands/indexcmds.c:2229 (REL_18_7) — ComputeIndexAttrs
+func (c *Catalog) checkIndexColumnOrdering(am *AccessMethod, elem *nodes.IndexElem) error {
+	r, known := c.indexAMRoutine(am)
+	if !known || r.canOrder {
+		return nil
+	}
+	if elem.Ordering != nodes.SORTBY_DEFAULT {
+		return &Error{Code: CodeFeatureNotSupported,
+			Message: fmt.Sprintf("access method %q does not support ASC/DESC options", am.Name)}
+	}
+	if elem.NullsOrdering != nodes.SORTBY_NULLS_DEFAULT {
+		return &Error{Code: CodeFeatureNotSupported,
+			Message: fmt.Sprintf("access method %q does not support NULLS FIRST/LAST options", am.Name)}
+	}
 	return nil
 }
 
