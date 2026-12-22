@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -503,5 +504,67 @@ func TestExecResetSearchPath(t *testing.T) {
 	}
 	if c.GetRelation("alice", "t2") == nil {
 		t.Error("t2 should exist in alice after RESET search_path")
+	}
+}
+
+// TestExecSelectInto pins that SELECT INTO creates its table as CREATE TABLE
+// AS does, as PostgreSQL 12 to 18 run it (the DDL corpus's ctas.select_into
+// rows): its INTO is the leftmost SELECT's in a set operation, and the
+// errors are CREATE TABLE AS's.
+func TestExecSelectInto(t *testing.T) {
+	c := New()
+	results, err := c.Exec(`
+		CREATE TABLE src (a int, b text);
+		SELECT a, b INTO t_plain FROM src;
+		SELECT a INTO UNLOGGED t_union FROM src UNION SELECT 1;
+		SELECT b INTO TEMP t_temp FROM src;
+		SELECT a FROM src;
+		SELECT a INTO t_plain FROM src;
+		SELECT 1 AS a, 2 AS a INTO t_dup;
+	`, &ExecOptions{ContinueOnError: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(results) != 7 {
+		t.Fatalf("expected 7 results, got %d", len(results))
+	}
+	for i := 0; i < 4; i++ {
+		if results[i].Skipped || results[i].Error != nil {
+			t.Errorf("stmt %d (%s): skipped=%v err=%v", i, results[i].SQL, results[i].Skipped, results[i].Error)
+		}
+	}
+	if !results[4].Skipped {
+		t.Errorf("stmt 4 (%s) should be skipped", results[4].SQL)
+	}
+	assertCode(t, results[5].Error, CodeDuplicateTable)
+	assertCode(t, results[6].Error, CodeDuplicateColumn)
+
+	for _, tc := range []struct {
+		schema, name string
+		persistence  byte
+		columns      []string
+	}{
+		{"public", "t_plain", 'p', []string{"a", "b"}},
+		{"public", "t_union", 'u', []string{"a"}},
+		{"pg_temp", "t_temp", 't', []string{"b"}},
+	} {
+		rel := c.GetRelation(tc.schema, tc.name)
+		if rel == nil {
+			t.Errorf("%s.%s was not created", tc.schema, tc.name)
+			continue
+		}
+		if rel.Persistence != tc.persistence {
+			t.Errorf("%s persistence = %c, want %c", tc.name, rel.Persistence, tc.persistence)
+		}
+		var names []string
+		for _, col := range rel.Columns {
+			names = append(names, col.Name)
+		}
+		if strings.Join(names, ",") != strings.Join(tc.columns, ",") {
+			t.Errorf("%s columns = %v, want %v", tc.name, names, tc.columns)
+		}
+	}
+	if c.GetRelation("", "t_dup") != nil {
+		t.Error("t_dup should not exist")
 	}
 }
