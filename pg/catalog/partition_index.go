@@ -209,6 +209,71 @@ func collationListOID(parts []string, userOID uint32) uint32 {
 	return unresolvedKeyCollation
 }
 
+// clonedKeyCollations returns the COLLATE clauses, and the user collations
+// they resolved to, that a partition's copy of an index on rel names for its
+// key columns, given the index's: generateClonedIndexStmt leaves out a
+// column's collation that is its type's default, so that the partition's
+// column's applies, and keeps every other. attnums are the index's columns.
+//
+// pg: src/backend/parser/parse_utilcmd.c — generateClonedIndexStmt, get_collation
+func (c *Catalog) clonedKeyCollations(rel *Relation, attnums []int16, collations [][]string, userOIDs []uint32) ([][]string, []uint32) {
+	var outColls [][]string
+	var outOIDs []uint32
+	kept := false
+	for i, parts := range collations {
+		var userOID uint32
+		if i < len(userOIDs) {
+			userOID = userOIDs[i]
+		}
+		if len(parts) > 0 && i < len(attnums) && attnums[i] > 0 {
+			if ci := indexOfAttNum(rel, attnums[i]); ci >= 0 && collationListOID(parts, userOID) == c.typeCollation(rel.Columns[ci].TypeOID) {
+				parts, userOID = nil, 0
+			}
+		}
+		outColls = append(outColls, parts)
+		outOIDs = append(outOIDs, userOID)
+		kept = kept || len(parts) > 0
+	}
+	if !kept {
+		return nil, nil
+	}
+	return outColls, outOIDs
+}
+
+// checkCopyPatternCollations refuses a copy of idx on rel whose key columns
+// are its attnums and whose COLLATE clauses are collations and userOIDs,
+// when it orders one with btree's pattern operator classes under a
+// nondeterministic collation, as index_create refuses the copy: a column
+// without a clause takes rel's column's collation, which a clause of its
+// type's default that generateClonedIndexStmt left out can make a
+// nondeterministic one.
+//
+// pg: src/backend/catalog/index.c:822 (REL_18_7) — index_create
+func (c *Catalog) checkCopyPatternCollations(rel *Relation, idx *Index, attnums []int16, collations [][]string, userOIDs []uint32) error {
+	am := c.accessMethodByName[idx.AccessMethod]
+	if am == nil || c.installingSnapshot {
+		return nil
+	}
+	nKey := indexKeyCount(idx)
+	if nKey > len(attnums) {
+		nKey = len(attnums)
+	}
+	colls := make([]uint32, nKey)
+	for j := 0; j < nKey; j++ {
+		switch {
+		case j < len(collations) && len(collations[j]) > 0:
+			if j < len(userOIDs) {
+				colls[j] = userOIDs[j]
+			}
+		case attnums[j] > 0:
+			if ci := indexOfAttNum(rel, attnums[j]); ci >= 0 {
+				colls[j] = rel.Columns[ci].Collation
+			}
+		}
+	}
+	return c.checkPatternOpClassCollations(am, c.indexOpClassRefs(rel, attnums, nKey, idx.OpClasses), colls)
+}
+
 // keyCollations is the collation of each of an index's n key columns, for
 // partitionIndexKeys, from the COLLATE clauses the index keeps (Collations,
 // nil when it names none) and the user collations they resolved to
@@ -257,29 +322,53 @@ func (c *Catalog) opClassWithoutEquality(ref opClassRef, am *AccessMethod) *OpCl
 	return opc
 }
 
-// checkPartitionTreeKeyIndex runs checkPartitionIndexKeys on each
-// partitioned descendant of rel, with ix's key columns, rel's, mapped to its
-// own: the copies of a new unique index that CREATE INDEX makes on them must
-// hold their partition keys too.
+// checkPartitionCopies checks the copy of rel's new index idx that
+// DefineIndex makes on each partition of rel, and on down the tree, after it
+// makes idx: a partition holding an index that matches idx takes that one
+// instead and gets no copy. A copy is CREATE INDEX's statement before 17
+// (copiesStatement), and from 17 generateClonedIndexStmt's, whose
+// collations clonedKeyCollations gives. A unique index's copy on a
+// partitioned partition has to hold its partition key (ix is idx's keys on
+// rel, nil for an index that is not unique), and every copy is refused a
+// pattern operator class under a nondeterministic collation.
 //
 // pg: src/backend/commands/indexcmds.c:1380 (REL_18_7) — DefineIndex
-func (c *Catalog) checkPartitionTreeKeyIndex(rel *Relation, constraintType string, ix partitionIndexKeys) error {
+// pg: src/backend/commands/indexcmds.c:1444 (REL_16_16) — DefineIndex
+func (c *Catalog) checkPartitionCopies(rel *Relation, idx *Index, constraintType string, ix *partitionIndexKeys, copiesStatement bool) error {
 	for _, oid := range c.findPartitionChildRelations(rel.OID) {
 		child := c.relationByOID[oid]
-		if child == nil || child.RelKind != 'p' {
+		if child == nil || child.RelKind == 'f' || c.matchingPartitionIndex(rel, idx, child, false) != nil {
 			continue
 		}
-		mapped := c.mapColumnAttnums(rel, child, ix.attnums)
+		mapped := c.mapColumnAttnums(rel, child, idx.Columns)
 		if mapped == nil {
 			continue
 		}
-		childIx := ix
-		childIx.attnums = mapped
-		if err := c.checkPartitionIndexKeys(child, constraintType, childIx); err != nil {
+		copied := *idx
+		copied.RelOID = child.OID
+		copied.Columns = mapped
+		if !copiesStatement {
+			copied.Collations, copied.UserCollationOIDs = c.clonedKeyCollations(rel, idx.Columns, idx.Collations, idx.UserCollationOIDs)
+		}
+		var childIx *partitionIndexKeys
+		if ix != nil {
+			keys := *ix
+			keys.attnums = indexKeyAttnums(&copied, mapped)
+			keys.colls = keyCollations(len(keys.attnums), copied.Collations, copied.UserCollationOIDs)
+			childIx = &keys
+			if child.RelKind == 'p' {
+				if err := c.checkPartitionIndexKeys(child, constraintType, keys); err != nil {
+					return err
+				}
+			}
+		}
+		if err := c.checkCopyPatternCollations(child, &copied, mapped, copied.Collations, copied.UserCollationOIDs); err != nil {
 			return err
 		}
-		if err := c.checkPartitionTreeKeyIndex(child, constraintType, childIx); err != nil {
-			return err
+		if child.RelKind == 'p' {
+			if err := c.checkPartitionCopies(child, &copied, constraintType, childIx, copiesStatement); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -367,9 +456,27 @@ func (c *Catalog) partitionIndexesMatch(child *Relation, cidx *Index, parent *Re
 // expressions and predicate call, as it depends on them.
 func (c *Catalog) indexRoutines(idx *Index) []string {
 	var out []string
-	for _, d := range c.deps {
-		if d.ObjType == 'i' && d.ObjOID == idx.OID && (d.RefType == 'f' || d.RefType == 'O') {
-			out = append(out, fmt.Sprintf("%c%d", d.RefType, d.RefOID))
+	if c.indexes[idx.OID] != idx {
+		// An index DefineIndex has yet to make, or its copy, has recorded
+		// nothing: read its expressions and predicate as index_create
+		// records them.
+		var refs []depRef
+		seen := make(map[depRef]bool)
+		for _, e := range append(slices.Clone(idx.AnalyzedExprs), idx.AnalyzedWhere) {
+			if e != nil {
+				c.walkExprRefsWithRel(e, idx.RelOID, &refs, seen)
+			}
+		}
+		for _, r := range refs {
+			if r.refType == 'f' || r.refType == 'O' {
+				out = append(out, fmt.Sprintf("%c%d", r.refType, r.refOID))
+			}
+		}
+	} else {
+		for _, d := range c.deps {
+			if d.ObjType == 'i' && d.ObjOID == idx.OID && (d.RefType == 'f' || d.RefType == 'O') {
+				out = append(out, fmt.Sprintf("%c%d", d.RefType, d.RefOID))
+			}
 		}
 	}
 	slices.Sort(out)
@@ -441,7 +548,7 @@ func (c *Catalog) attachPartitionIndex(cidx, pidx *Index) {
 //
 // pg: src/backend/commands/indexcmds.c:1380 (REL_18_7) — DefineIndex
 // pg: src/backend/commands/tablecmds.c:21323 (REL_18_7) — AttachPartitionEnsureIndexes
-func (c *Catalog) ensurePartitionIndex(parent *Relation, pidx *Index, child *Relation, sameConstraintType bool) error {
+func (c *Catalog) ensurePartitionIndex(parent *Relation, pidx *Index, child *Relation, sameConstraintType, copiesStatement bool) error {
 	if child.RelKind == 'f' {
 		return refuseForeignPartitionIndex(parent, pidx, child, sameConstraintType)
 	}
@@ -455,13 +562,13 @@ func (c *Catalog) ensurePartitionIndex(parent *Relation, pidx *Index, child *Rel
 		}
 		return nil
 	}
-	partIdx, err := c.cloneIndexToPartition(child.Schema, parent, child, pidx)
+	partIdx, err := c.cloneIndexToPartition(child.Schema, parent, child, pidx, copiesStatement)
 	if err != nil || partIdx == nil || child.RelKind != 'p' {
 		return err
 	}
 	for _, oid := range c.findPartitionChildRelations(child.OID) {
 		if grandchild := c.relationByOID[oid]; grandchild != nil {
-			if err := c.ensurePartitionIndex(child, partIdx, grandchild, false); err != nil {
+			if err := c.ensurePartitionIndex(child, partIdx, grandchild, false, copiesStatement); err != nil {
 				return err
 			}
 		}
@@ -549,6 +656,17 @@ func (c *Catalog) checkAttachClones(parent, part *Relation) error {
 		}
 		if err := refuseWholeRowIndex(pidx); err != nil {
 			return err
+		}
+		// A copy of pidx, which generateClonedIndexStmt makes, may order
+		// with a pattern class under part's nondeterministic collation.
+		// pg: src/backend/commands/tablecmds.c — AttachPartitionEnsureIndexes
+		if c.matchingPartitionIndex(parent, pidx, part, true) == nil {
+			if attnums := c.mapColumnAttnums(parent, part, pidx.Columns); attnums != nil {
+				colls, userOIDs := c.clonedKeyCollations(parent, pidx.Columns, pidx.Collations, pidx.UserCollationOIDs)
+				if err := c.checkCopyPatternCollations(part, pidx, attnums, colls, userOIDs); err != nil {
+					return err
+				}
+			}
 		}
 		if part.RelKind != 'p' || !pidx.IsUnique && !pidx.IsPrimary || c.matchingPartitionIndex(parent, pidx, part, true) != nil {
 			continue
@@ -1021,7 +1139,7 @@ func (c *Catalog) checkIndexPartitions(rel *Relation, idx *Index) error {
 			}
 		default:
 			if err := refuseWholeRowIndex(idx); err != nil {
-				if !c.release.clonedIndexWholeRow {
+				if !c.release.indexClonedOntoPartitions {
 					return &Error{Code: CodeInternalError, Message: "cannot convert whole-row table reference"}
 				}
 				return err

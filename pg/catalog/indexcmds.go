@@ -188,6 +188,11 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 			var opClassTypeOID uint32
 			var elemColl uint32       // the column's collation
 			var elemExpr AnalyzedExpr // an expression column's expression
+			// collList is the COLLATE clause the key column takes.
+			collList := elem.Collation
+			if collList == nil {
+				collList = &nodes.List{}
+			}
 			if elem.Name == "" {
 				if elem.Expr == nil {
 					attnums = append(attnums, 0)
@@ -200,15 +205,29 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 					analyzed := analyzedElems[elem]
 					// Parenthesized simple column reference ((col)) is treated by
 					// PostgreSQL's ComputeIndexAttrs as a plain attribute reference,
-					// not an expression column. Whole-row Vars (AttNum == 0) remain
-					// expression columns.
+					// not an expression column, and so is one under COLLATE
+					// clauses, ((col COLLATE x)), which takes the outermost
+					// clause unless the element names its own. Whole-row Vars
+					// (AttNum == 0) remain expression columns.
+					// pg: src/backend/commands/indexcmds.c:2004 (REL_18_7) — ComputeIndexAttrs
+					column := analyzed
+					for {
+						ce, ok := column.(*CollateExprQ)
+						if !ok {
+							break
+						}
+						column = ce.Arg
+					}
 					// A system column is resolved as any other, its operator
 					// class too, and refused once every column is.
-					if v, isVar := analyzed.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum < 0 {
+					if v, isVar := column.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum < 0 {
 						attnums = append(attnums, v.AttNum)
 						rawColNames = append(rawColNames, cmp.Or(elem.Indexcolname, SystemColumnName(v.AttNum)))
 						opClassTypeOID = v.exprType()
-					} else if v, isVar := analyzed.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum != 0 {
+					} else if v, isVar := column.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum != 0 {
+						if cc := outermostCollateClause(elem.Expr); cc != nil && len(collList.Items) == 0 {
+							collList = cc.Collname
+						}
 						ci := indexOfAttNum(rel, v.AttNum)
 						if ci < 0 {
 							return errUndefinedColumn("")
@@ -262,8 +281,8 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 
 			var collParts []string
 			var elemUserCollOID uint32
-			if elem.Collation != nil && len(elem.Collation.Items) > 0 {
-				_, collOID, err := c.resolveColumnCollation(elem.Collation, opClassTypeOID)
+			if len(collList.Items) > 0 {
+				_, collOID, err := c.resolveColumnCollation(collList, opClassTypeOID)
 				if err != nil {
 					return err
 				}
@@ -271,7 +290,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 					userCollOIDs = append(userCollOIDs, collOID)
 					elemUserCollOID = collOID
 				}
-				for _, part := range elem.Collation.Items {
+				for _, part := range collList.Items {
 					collParts = append(collParts, stringVal(part))
 				}
 				elemColl = collOID
@@ -417,8 +436,11 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	chosenColNames := chooseIndexColumnNames(rawColNames)
 
 	// A unique index on a partitioned table holds every partition key column,
-	// and so do the copies it makes on partitioned partitions.
+	// and so do the copies it makes on partitioned partitions, which are
+	// checked once the index is made.
 	// pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
+	var treeKeys *partitionIndexKeys
+	treeKind := ""
 	if stmt.Unique && rel.RelKind == 'p' && !c.installingSnapshot {
 		kind := partitionKeyConstraintType(stmt.Primary, false)
 		ix := partitionIndexKeys{
@@ -433,11 +455,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		if err := c.checkPartitionIndexKeys(rel, kind, ix); err != nil {
 			return err
 		}
-		if alterTableRecurse(rv) {
-			if err := c.checkPartitionTreeKeyIndex(rel, kind, ix); err != nil {
-				return err
-			}
-		}
+		treeKeys, treeKind = &ix, kind
 	}
 
 	// A virtual generated column has no stored value to index, in a column
@@ -541,6 +559,9 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		if err := c.checkIndexPartitions(rel, idx); err != nil {
 			return err
 		}
+		if err := c.checkPartitionCopies(rel, idx, treeKind, treeKeys, !c.release.indexClonedOntoPartitions); err != nil {
+			return err
+		}
 	}
 	c.registerIndex(schema, idx)
 	// pg: index_create() — whole-relation dep + per-column deps
@@ -597,6 +618,24 @@ func (c *Catalog) checkDefaultOpClass(am *AccessMethod, typeOID uint32) error {
 	return &Error{
 		Code:    CodeUndefinedObject,
 		Message: fmt.Sprintf("data type %s has no default operator class for access method %q", c.formatType(typeOID, -1), am.Name),
+	}
+}
+
+// outermostCollateClause returns the outermost COLLATE clause of an index
+// element's expression, under the casts to its own type that analysis
+// drops, or nil when the expression is not one.
+//
+// pg: src/backend/parser/parse_coerce.c — coerce_type (a cast to the same type is no node)
+func outermostCollateClause(expr nodes.Node) *nodes.CollateClause {
+	for {
+		switch n := expr.(type) {
+		case *nodes.CollateClause:
+			return n
+		case *nodes.TypeCast:
+			expr = n.Arg
+		default:
+			return nil
+		}
 	}
 }
 

@@ -1020,7 +1020,7 @@ func (c *Catalog) runAlterTableCmd(schema *Schema, rel *Relation, relName string
 					}
 					var err error
 					if parentIdx != nil {
-						err = c.ensurePartitionIndex(rel, parentIdx, child, false)
+						err = c.ensurePartitionIndex(rel, parentIdx, child, false, !c.release.indexClonedOntoPartitions)
 					} else {
 						err = c.cloneForeignKeyToPartition(rel, parentFK, child)
 					}
