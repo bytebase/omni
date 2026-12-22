@@ -164,6 +164,13 @@ func TestSnapshotRefusesObjectsItHolds(t *testing.T) {
 CREATE EVENT TRIGGER et2 ON ddl_command_start EXECUTE FUNCTION etf();
 ALTER EVENT TRIGGER et RENAME TO et2`, nil, CodeDuplicateObject},
 		{"rename onto a wrapper the catalog holds", "CREATE FOREIGN DATA WRAPPER w2; ALTER FOREIGN DATA WRAPPER postgres_fdw RENAME TO w2", []string{"postgres_fdw"}, CodeDuplicateObject},
+		{"rename onto an operator family the catalog holds", "CREATE OPERATOR FAMILY public.dest USING btree; ALTER OPERATOR FAMILY public.src USING btree RENAME TO dest", nil, CodeDuplicateObject},
+		{"rename onto an operator class the catalog holds", "CREATE OPERATOR CLASS public.dest FOR TYPE int USING btree AS OPERATOR 1 <, FUNCTION 1 btint4cmp(int, int); ALTER OPERATOR CLASS public.src USING btree RENAME TO dest", nil, CodeDuplicateObject},
+		// The new owner is looked up before the object.
+		{"owner that is no role", "CREATE ROLE gone; DROP ROLE gone; ALTER OPERATOR CLASS public.src USING btree OWNER TO gone", nil, CodeUndefinedObject},
+		// Two changes of one option refuse each other whatever the wrapper holds.
+		{"option added twice to an extension's wrapper", "ALTER FOREIGN DATA WRAPPER postgres_fdw OPTIONS (ADD a '1', ADD a '2')", []string{"postgres_fdw"}, CodeDuplicateObject},
+		{"option dropped twice from an extension's wrapper", "ALTER FOREIGN DATA WRAPPER postgres_fdw OPTIONS (DROP a, DROP a)", []string{"postgres_fdw"}, CodeUndefinedObject},
 	}
 	for _, v := range []Version{PG12, PG18} {
 		for _, tc := range tests {

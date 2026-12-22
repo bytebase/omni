@@ -1220,21 +1220,25 @@ func extractOpClassObject(obj nodes.Node) (amName, schemaName, name string) {
 
 // The OWNER TO, RENAME and SET SCHEMA of an operator class or family below
 // take a missing one, or a missing access method, on a snapshot as one the
-// snapshot does not hold (snapshot_scope.go) and change nothing.
+// snapshot does not hold (snapshot_scope.go) and change nothing. The new
+// owner is checked all the same, and so is a new name in the schema a name
+// gives; named without one, the class is in whichever schema of the search
+// path holds it.
+// pg: src/backend/commands/alter.c — ExecAlterOwnerStmt, AlterObjectRename_internal
 
 func (c *Catalog) alterOpClassOwner(stmt *nodes.AlterOwnerStmt) error {
 	amName, schemaName, className := extractOpClassObject(stmt.Object)
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
 		if c.snapshotLacks(err, "") {
-			return nil
+			return c.checkNewOwner(stmt)
 		}
 		return err
 	}
 	opc, err := c.lookupOpClass(am, schemaName, className)
 	if err != nil {
 		if c.snapshotLacks(err, schemaName) {
-			return nil
+			return c.checkNewOwner(stmt)
 		}
 		return err
 	}
@@ -1254,14 +1258,14 @@ func (c *Catalog) alterOpFamilyOwner(stmt *nodes.AlterOwnerStmt) error {
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
 		if c.snapshotLacks(err, "") {
-			return nil
+			return c.checkNewOwner(stmt)
 		}
 		return err
 	}
 	fam, err := c.lookupOpFamily(am, schemaName, famName)
 	if err != nil {
 		if c.snapshotLacks(err, schemaName) {
-			return nil
+			return c.checkNewOwner(stmt)
 		}
 		return err
 	}
@@ -1288,6 +1292,13 @@ func (c *Catalog) renameOpClass(stmt *nodes.RenameStmt) error {
 	opc, err := c.lookupOpClass(am, schemaName, className)
 	if err != nil {
 		if c.snapshotLacks(err, schemaName) {
+			if s := c.schemaByName[schemaName]; s != nil {
+				for _, other := range c.opClasses {
+					if other.Schema == s.OID && other.AMOID == am.OID && other.Name == stmt.Newname {
+						return errDuplicateObject("operator class", stmt.Newname)
+					}
+				}
+			}
 			return nil
 		}
 		return err
@@ -1318,6 +1329,13 @@ func (c *Catalog) renameOpFamily(stmt *nodes.RenameStmt) error {
 	fam, err := c.lookupOpFamily(am, schemaName, famName)
 	if err != nil {
 		if c.snapshotLacks(err, schemaName) {
+			if s := c.schemaByName[schemaName]; s != nil {
+				for _, other := range c.opFamilies {
+					if other.Schema == s.OID && other.AMOID == am.OID && other.Name == stmt.Newname {
+						return errDuplicateObject("operator family", stmt.Newname)
+					}
+				}
+			}
 			return nil
 		}
 		return err

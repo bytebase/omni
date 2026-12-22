@@ -466,7 +466,26 @@ func (c *Catalog) AlterFdwStmt(stmt *nodes.AlterFdwStmt) error {
 	}
 	if fdw == nil {
 		// A wrapper an extension made, which a snapshot does not hold: its
-		// options are unknown, and nothing is kept.
+		// options are unknown, and nothing is kept. The changes are checked
+		// against each other: an option SET or DROP names before the
+		// statement adds it is taken to be held.
+		if stmt.Options != nil {
+			var held []string
+			named := map[string]bool{}
+			for _, item := range stmt.Options.Items {
+				de, ok := item.(*nodes.DefElem)
+				if !ok || named[de.Defname] {
+					continue
+				}
+				named[de.Defname] = true
+				if action := nodes.DefElemAction(de.Defaction); action == nodes.DEFELEM_SET || action == nodes.DEFELEM_DROP {
+					held = append(held, de.Defname+"=")
+				}
+			}
+			if _, err := applyForeignOptionChanges(held, stmt.Options); err != nil {
+				return err
+			}
+		}
 		return nil
 	}
 	opts := fdw.Options
@@ -755,10 +774,7 @@ func (c *Catalog) alterFdwOwner(stmt *nodes.AlterOwnerStmt) error {
 	fdw := c.fdws[name]
 	if fdw == nil {
 		if c.snapshotMayHoldExtensionMember() {
-			if stmt.Newowner == nil {
-				return nil
-			}
-			return c.checkRole(c.ownerRoleName(stmt.Newowner))
+			return c.checkNewOwner(stmt)
 		}
 		return errUndefinedObject("foreign-data wrapper", name)
 	}

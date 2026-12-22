@@ -335,12 +335,9 @@ func (c *Catalog) alterEventTriggerOwner(stmt *nodes.AlterOwnerStmt) error {
 	name := extractSimpleObjectName(stmt.Object)
 	evt := c.eventTriggerByName[name]
 	if evt == nil {
-		// A snapshot holds no event trigger; the new owner is still checked.
+		// A snapshot holds no event trigger.
 		if c.snapshot {
-			if stmt.Newowner == nil {
-				return nil
-			}
-			return c.checkRole(c.ownerRoleName(stmt.Newowner))
+			return c.checkNewOwner(stmt)
 		}
 		return errUndefinedObject("event trigger", name)
 	}
@@ -404,10 +401,7 @@ func (c *Catalog) alterSchemaOwner(stmt *nodes.AlterOwnerStmt) error {
 	s := c.schemaByName[name]
 	if s == nil {
 		if c.snapshotMayHoldSchema(name) {
-			if stmt.Newowner == nil {
-				return nil
-			}
-			return c.checkRole(c.ownerRoleName(stmt.Newowner))
+			return c.checkNewOwner(stmt)
 		}
 		return errUndefinedSchema(name)
 	}

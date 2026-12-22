@@ -86,3 +86,15 @@ func (c *Catalog) snapshotLacksAggregate(objType nodes.ObjectType, owa *nodes.Ob
 	schema, _ := qualifiedName(owa.Objname)
 	return c.snapshotLacks(err, schema)
 }
+
+// checkNewOwner checks the role an OWNER TO names, which PostgreSQL looks up
+// before the object: an object a snapshot does not hold takes no owner the
+// catalog knows is missing.
+//
+// pg: src/backend/commands/alter.c — ExecAlterOwnerStmt
+func (c *Catalog) checkNewOwner(stmt *nodes.AlterOwnerStmt) error {
+	if stmt.Newowner == nil {
+		return nil
+	}
+	return c.checkRole(c.ownerRoleName(stmt.Newowner))
+}
