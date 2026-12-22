@@ -224,7 +224,16 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 		columns[i] = col
 	}
 
-	if err := c.validateRelOptions(into.Options, relkind, ""); err != nil {
+	// DefineRelation, which CREATE TABLE AS and CREATE MATERIALIZED VIEW
+	// create their relation with, takes WITH (oids = false) off the storage
+	// parameters before validating them, and refuses oids = true.
+	// pg: src/backend/commands/createas.c:114 (REL_18_7) — create_ctas_internal
+	// pg: src/backend/commands/tablecmds.c:947 (REL_18_7) — DefineRelation
+	options, err := withoutOids(into.Options)
+	if err != nil {
+		return err
+	}
+	if err := c.validateRelOptions(options, relkind, ""); err != nil {
 		return err
 	}
 	// pg: src/backend/catalog/heap.c:1479 (REL_18_7) — heap_create_with_catalog
@@ -299,7 +308,7 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 		ArrayOID:      arrayOID,
 		AnalyzedQuery: analyzedQuery,
 		IsPopulated:   relkind == 'm' && !into.SkipData,
-		Options:       setRelOptions(nil, into.Options, false, columnsNeedToastTable(columns)),
+		Options:       setRelOptions(nil, options, false, columnsNeedToastTable(columns)),
 	}
 
 	schema.Relations[mvName] = rel

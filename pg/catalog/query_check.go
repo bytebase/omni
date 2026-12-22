@@ -180,6 +180,44 @@ func (c *Catalog) isSetReturning(e AnalyzedExpr) bool {
 	return proc != nil && proc.RetSet
 }
 
+// operatorReturnsSet reports whether the function of an operator returns a
+// set.
+//
+// pg: src/backend/parser/parse_oper.c — make_op (get_func_retset)
+func (c *Catalog) operatorReturnsSet(opOID uint32) bool {
+	op := c.operByOID[opOID]
+	if op == nil {
+		return false
+	}
+	proc := c.procByOID[op.Code]
+	return proc != nil && proc.RetSet
+}
+
+// returnsSet reports whether an expression can return a set: whether it
+// holds a set-returning call or operator outside an aggregate, a window
+// call, GROUPING and a subquery.
+//
+// pg: src/backend/nodes/nodeFuncs.c — expression_returns_set
+func (c *Catalog) returnsSet(expr AnalyzedExpr) bool {
+	found := false
+	WalkAnalyzedExpr(expr, func(e AnalyzedExpr) bool {
+		switch v := e.(type) {
+		case *FuncCallExpr:
+			found = found || c.isSetReturning(v)
+		case *OpExpr:
+			found = found || c.operatorReturnsSet(v.OpOID)
+		case *AggExpr, *WindowFuncExpr, *GroupingFuncExpr:
+			return false
+		case *JsonConstructorExprQ:
+			if v.isAgg() || v.HasOver {
+				return false // its arguments are an aggregate's
+			}
+		}
+		return !found
+	})
+	return found
+}
+
 // walkLevels calls fn for expr and the expressions under it, those of its
 // subqueries included, with the number of query levels each is below expr's.
 // It leaves out what is under an expression fn returns false for.

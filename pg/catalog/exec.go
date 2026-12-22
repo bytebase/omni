@@ -84,6 +84,10 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 			Line:  stmtLine,
 		}
 
+		if ctas := selectIntoTable(stmt); ctas != nil {
+			stmt = ctas
+		}
+
 		// Route: DML and non-utility statements are skipped.
 		if isDML(stmt) {
 			result.Skipped = true
@@ -159,6 +163,36 @@ func unwrapRawStmt(item nodes.Node) nodes.Node {
 		return raw.Stmt
 	}
 	return item
+}
+
+// selectIntoTable returns SELECT INTO as the CREATE TABLE AS PostgreSQL runs
+// it as, and nil for any other statement. The INTO is the leftmost SELECT's
+// in a set operation, and is taken off it as PostgreSQL does. An INTO
+// anywhere else is one PostgreSQL's analysis refuses; the catalog's does not
+// look for it.
+//
+// pg: src/backend/parser/analyze.c — transformOptionalSelectInto
+func selectIntoTable(stmt nodes.Node) *nodes.CreateTableAsStmt {
+	sel, ok := stmt.(*nodes.SelectStmt)
+	if !ok {
+		return nil
+	}
+	leftmost := sel
+	for leftmost.Op != nodes.SETOP_NONE && leftmost.Larg != nil {
+		leftmost = leftmost.Larg
+	}
+	into := leftmost.IntoClause
+	if into == nil {
+		return nil
+	}
+	leftmost.IntoClause = nil
+	return &nodes.CreateTableAsStmt{
+		Query:        sel,
+		Into:         into,
+		Objtype:      nodes.OBJECT_TABLE,
+		IsSelectInto: true,
+		Loc:          sel.Loc,
+	}
 }
 
 // isDML returns true for statements that are not utility statements
