@@ -101,10 +101,19 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 	case 2: // CASCADED
 		checkOption = 'c'
 	}
-	if checkOption == 0 && stmt.Options != nil {
+	// DefineView checks that the view is automatically updatable when any
+	// of its options is named check_option, toast.check_option too; only
+	// one of the main namespace is kept.
+	// pg: src/backend/commands/view.c — DefineView
+	checkUpdatable := checkOption != 0
+	if stmt.Options != nil {
 		for _, opt := range stmt.Options.Items {
 			de, ok := opt.(*nodes.DefElem)
 			if !ok || !strings.EqualFold(de.Defname, "check_option") {
+				continue
+			}
+			checkUpdatable = true
+			if checkOption != 0 || de.Defnamespace != "" {
 				continue
 			}
 			switch strings.ToLower(defElemString(de)) {
@@ -115,7 +124,7 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 			}
 		}
 	}
-	if checkOption != 0 {
+	if checkUpdatable {
 		if err := c.checkViewAutoUpdatable(analyzedQuery, true); err != nil {
 			return err
 		}
@@ -907,7 +916,7 @@ func viewSecurityOptions(opts *nodes.List, barrier, invoker bool) (bool, bool) {
 	}
 	for _, item := range opts.Items {
 		de, ok := item.(*nodes.DefElem)
-		if !ok || de == nil {
+		if !ok || de == nil || de.Defnamespace != "" {
 			continue
 		}
 		switch strings.ToLower(de.Defname) {
