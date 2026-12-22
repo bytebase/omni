@@ -3652,22 +3652,26 @@ func (c *Catalog) checkEqualityOp(typ uint32) error {
 }
 
 // coerceToBoolean casts the expression of a boolean clause, such as FILTER,
-// to boolean, or fails when it has no cast in assignment context.
+// to boolean, or fails when it has no cast in assignment context or can
+// return a set.
 //
 // pg: src/backend/parser/parse_coerce.c — coerce_to_boolean
 func (c *Catalog) coerceToBoolean(expr AnalyzedExpr, construct string) (AnalyzedExpr, error) {
 	typ := expr.exprType()
-	if typ == BOOLOID {
-		return expr, nil
+	if typ != BOOLOID {
+		coerced, err := c.coerceToTargetTypeWithFormat(expr, typ, BOOLOID, 'a', 'i')
+		if err != nil && typ == UNKNOWNOID {
+			return nil, err // a literal boolean's input function refuses
+		}
+		if err != nil {
+			return nil, &Error{Code: CodeDatatypeMismatch, Message: fmt.Sprintf("argument of %s must be type boolean, not type %s", construct, c.formatType(typ, -1))}
+		}
+		expr = coerced
 	}
-	coerced, err := c.coerceToTargetTypeWithFormat(expr, typ, BOOLOID, 'a', 'i')
-	if err != nil && typ == UNKNOWNOID {
-		return nil, err // a literal boolean's input function refuses
+	if c.returnsSet(expr) {
+		return nil, errDatatypeMismatch(fmt.Sprintf("argument of %s must not return a set", construct))
 	}
-	if err != nil {
-		return nil, &Error{Code: CodeDatatypeMismatch, Message: fmt.Sprintf("argument of %s must be type boolean, not type %s", construct, c.formatType(typ, -1))}
-	}
-	return coerced, nil
+	return expr, nil
 }
 
 // stripImplicitCoercions removes the implicit casts at the top of an
@@ -3768,6 +3772,7 @@ func (ac *analyzeCtx) transformAExpr(ae *nodes.A_Expr) (AnalyzedExpr, error) {
 			return ac.transformSubLink(&nodes.SubLink{SubLinkType: int(nodes.ROWCOMPARE_SUBLINK), Testexpr: row, OperName: ae.Name, Subselect: sl.Subselect})
 		}
 	}
+	srfs := ac.srfs
 	var left AnalyzedExpr
 	if ae.Lexpr != nil {
 		var err error
@@ -3779,14 +3784,16 @@ func (ac *analyzeCtx) transformAExpr(ae *nodes.A_Expr) (AnalyzedExpr, error) {
 	if err != nil {
 		return nil, err
 	}
-	return ac.compare(opName, left, right)
+	return ac.compare(opName, left, right, srfs)
 }
 
 // makeOp resolves an operator on analyzed operands, left nil for a prefix
-// operator, and coerces them to the types it takes.
+// operator, and coerces them to the types it takes. srfs is the number of
+// set-returning calls analyzed before the operands, for an operator that
+// returns a set.
 //
 // pg: src/backend/parser/parse_oper.c — make_op
-func (ac *analyzeCtx) makeOp(opName opRef, left, right AnalyzedExpr) (AnalyzedExpr, error) {
+func (ac *analyzeCtx) makeOp(opName opRef, left, right AnalyzedExpr, srfs int) (AnalyzedExpr, error) {
 	var leftOID uint32
 	if left != nil {
 		leftOID = left.exprType()
@@ -3796,6 +3803,20 @@ func (ac *analyzeCtx) makeOp(opName opRef, left, right AnalyzedExpr) (AnalyzedEx
 	op, resolvedLeft, resolvedRight, err := ac.catalog.resolveOperator(opName, leftOID, rightOID, left == nil)
 	if err != nil {
 		return nil, err
+	}
+
+	resultType := op.Result
+	if isPolymorphic(resultType) {
+		_, _, resultType = ac.catalog.resolveOperTypes(op, resolvedLeft, resolvedRight)
+	}
+	// pg: src/backend/parser/parse_oper.c — make_op (INTERNALOID)
+	if ac.catalog.release.internalCallsRefused && !ac.lenientCalls() {
+		if op.Left == INTERNALOID || op.Right == INTERNALOID {
+			return nil, &Error{Code: CodeFeatureNotSupported, Message: `functions accepting type "internal" cannot be called explicitly`}
+		}
+		if resultType == INTERNALOID {
+			return nil, &Error{Code: CodeFeatureNotSupported, Message: `functions returning type "internal" cannot be called explicitly`}
+		}
 	}
 
 	// Insert coercions if needed.
@@ -3812,9 +3833,11 @@ func (ac *analyzeCtx) makeOp(opName opRef, left, right AnalyzedExpr) (AnalyzedEx
 		}
 	}
 
-	resultType := op.Result
-	if isPolymorphic(resultType) {
-		_, _, resultType = ac.catalog.resolveOperTypes(op, resolvedLeft, resolvedRight)
+	// pg: src/backend/parser/parse_oper.c — make_op (opretset)
+	if ac.catalog.operatorReturnsSet(op.OID) {
+		if err := ac.checkSetReturningCall(srfs); err != nil {
+			return nil, err
+		}
 	}
 
 	// Determine result collation for operator.
@@ -4077,6 +4100,7 @@ func (ac *analyzeCtx) transformCaseExpr(ce *nodes.CaseExpr) (AnalyzedExpr, error
 			if !ok {
 				continue
 			}
+			whenSRFs := ac.srfs
 			cond, err := ac.transformExpr(cw.Expr)
 			if err != nil {
 				return nil, err
@@ -4092,11 +4116,21 @@ func (ac *analyzeCtx) transformCaseExpr(ce *nodes.CaseExpr) (AnalyzedExpr, error
 					}
 					arg = text
 				}
-				cmp, err := ac.makeOp(opRef{name: "="}, arg, cond)
+				cmp, err := ac.makeOp(opRef{name: "="}, arg, cond, whenSRFs)
 				if err != nil && ac.strict() {
 					return nil, err
 				}
 				eq, _ = cmp.(*OpExpr)
+				// The comparison is a condition, which must be boolean and
+				// return no set; the CASE operand it compares stands for a
+				// placeholder there, whose set CASE refuses below.
+				// pg: src/backend/parser/parse_expr.c — transformCaseExpr (coerce_to_boolean)
+				if eq != nil && ac.strict() {
+					probe := &OpExpr{OpOID: eq.OpOID, ResultType: eq.ResultType, Left: &ParamExpr{ParamType: eq.Left.exprType()}, Right: eq.Right}
+					if _, err := ac.catalog.coerceToBoolean(probe, "CASE/WHEN"); err != nil {
+						return nil, err
+					}
+				}
 			}
 			if caseArg == nil {
 				if cond, err = ac.toBoolean(cond, "CASE/WHEN"); err != nil {
@@ -4306,13 +4340,9 @@ func (ac *analyzeCtx) compareSubLink(kind nodes.SubLinkType, sl *nodes.SubLink, 
 		out.SubLinkType = SubLinkRowCompareType
 	}
 	for i, te := range output {
-		cmp, err := ac.makeOp(opName, left[i], &ParamExpr{ParamType: te.Expr.exprType()})
+		op, err := ac.rowCompareOp(opName, left[i], &ParamExpr{ParamType: te.Expr.exprType()})
 		if err != nil {
 			return nil, err
-		}
-		op := cmp.(*OpExpr)
-		if op.ResultType != BOOLOID {
-			return nil, &Error{Code: CodeDatatypeMismatch, Message: fmt.Sprintf("row comparison operator must yield type boolean, not type %s", ac.catalog.typeName(op.ResultType))}
 		}
 		left[i] = op.Left
 		out.OpOIDs = append(out.OpOIDs, op.OpOID)
@@ -4524,7 +4554,8 @@ func (ac *analyzeCtx) transformSQLValueFunction(svf *nodes.SQLValueFunction) (An
 	}, nil
 }
 
-// transformNullIf transforms a NULLIF(a, b) expression.
+// transformNullIf transforms a NULLIF(a, b) expression: a = b, which must
+// yield boolean and return no set, valued as its first operand.
 //
 // pg: src/backend/parser/parse_expr.c — transformAExprNullIf
 func (ac *analyzeCtx) transformNullIf(ae *nodes.A_Expr) (AnalyzedExpr, error) {
@@ -4536,36 +4567,33 @@ func (ac *analyzeCtx) transformNullIf(ae *nodes.A_Expr) (AnalyzedExpr, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	leftOID := left.exprType()
-	rightOID := right.exprType()
-
-	// Resolve the equality operator for the two args.
-	op, resolvedLeft, resolvedRight, err := ac.catalog.resolveOperator(opRef{name: "="}, leftOID, rightOID, false)
+	e, err := ac.makeOp(opRef{name: "="}, left, right, ac.srfs)
 	if err != nil {
 		return nil, err
 	}
-
-	if leftOID != resolvedLeft {
-		left, err = ac.coerceToTargetType(left, leftOID, resolvedLeft, 'i', 'i')
-		if err != nil {
-			return nil, err
-		}
+	op := e.(*OpExpr)
+	if err := ac.checkEqualityConstruct(op, "NULLIF"); err != nil {
+		return nil, err
 	}
-	if rightOID != resolvedRight {
-		right, err = ac.coerceToTargetType(right, rightOID, resolvedRight, 'i', 'i')
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	// NULLIF result type is the type of the first argument.
-	// pg: src/backend/parser/parse_expr.c — transformAExprNullIf
 	return &NullIfExprQ{
-		OpOID:      op.OID,
-		Args:       []AnalyzedExpr{left, right},
-		ResultType: left.exprType(),
+		OpOID:      op.OpOID,
+		Args:       []AnalyzedExpr{op.Left, op.Right},
+		ResultType: op.Left.exprType(),
 	}, nil
+}
+
+// checkEqualityConstruct refuses the = operator of NULLIF or IS DISTINCT FROM
+// when it yields other than boolean or returns a set.
+//
+// pg: src/backend/parser/parse_expr.c — transformAExprNullIf, make_distinct_op
+func (ac *analyzeCtx) checkEqualityConstruct(op *OpExpr, construct string) error {
+	if op.ResultType != BOOLOID {
+		return errDatatypeMismatch(construct + " requires = operator to yield boolean")
+	}
+	if ac.catalog.operatorReturnsSet(op.OpOID) {
+		return errDatatypeMismatch(construct + " must not return a set")
+	}
+	return nil
 }
 
 // makeScalarArrayOp builds a ScalarArrayOpExpr from a scalar and an array expression.
@@ -4577,17 +4605,12 @@ func (ac *analyzeCtx) makeScalarArrayOp(opName opRef, useOr bool,
 	leftOID := left.exprType()
 	rightOID := right.exprType()
 
-	// Extract element type from array.
-	// pg: make_scalar_array_op — get_base_element_type(rtypeId)
-	elemOID := ac.catalog.getBaseElementType(rightOID)
-	if elemOID == 0 {
-		if rightOID == UNKNOWNOID {
-			elemOID = UNKNOWNOID
-		} else {
-			return nil, &Error{
-				Code:    CodeDatatypeMismatch,
-				Message: fmt.Sprintf("op %s requires array on right side, got %s", opName.name, ac.catalog.typeName(rightOID)),
-			}
+	// The operator takes the array's element type on the right; an untyped
+	// literal stays unknown.
+	elemOID := uint32(UNKNOWNOID)
+	if rightOID != UNKNOWNOID {
+		if elemOID = ac.catalog.getBaseElementType(rightOID); elemOID == 0 {
+			return nil, &Error{Code: CodeWrongObjectType, Message: "op ANY/ALL (array) requires array on right side"}
 		}
 	}
 
@@ -4596,12 +4619,24 @@ func (ac *analyzeCtx) makeScalarArrayOp(opName opRef, useOr bool,
 	if err != nil {
 		return nil, err
 	}
+	resultType := op.Result
+	if isPolymorphic(resultType) {
+		_, _, resultType = ac.catalog.resolveOperTypes(op, resolvedLeft, resolvedRight)
+	}
+	if resultType != BOOLOID {
+		return nil, &Error{Code: CodeWrongObjectType, Message: "op ANY/ALL (array) requires operator to yield boolean"}
+	}
+	if ac.catalog.operatorReturnsSet(op.OID) {
+		return nil, &Error{Code: CodeWrongObjectType, Message: "op ANY/ALL (array) requires operator not to return a set"}
+	}
 
-	// Validate return type is boolean.
-	if op.Result != BOOLOID {
-		return nil, &Error{
-			Code:    CodeDatatypeMismatch,
-			Message: fmt.Sprintf("op %s must return boolean for ANY/ALL, got %s", opName.name, ac.catalog.typeName(op.Result)),
+	// The array is coerced to the array of the type the operator takes on
+	// the right, which must exist; one it takes as polymorphic is taken as
+	// it is.
+	arrayType := rightOID
+	if !isPolymorphic(op.Right) {
+		if arrayType = ac.catalog.findArrayType(resolvedRight); arrayType == 0 {
+			return nil, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("could not find array type for data type %s", ac.catalog.FormatType(resolvedRight, -1))}
 		}
 	}
 
@@ -4612,15 +4647,10 @@ func (ac *analyzeCtx) makeScalarArrayOp(opName opRef, useOr bool,
 			return nil, err
 		}
 	}
-
-	// Map resolved right type back to its array type for coercion.
-	if resolvedRight != elemOID && resolvedRight != UNKNOWNOID {
-		arrayType := ac.catalog.findArrayType(resolvedRight)
-		if arrayType != 0 && arrayType != rightOID {
-			right, err = ac.coerceToTargetType(right, rightOID, arrayType, 'i', 'i')
-			if err != nil {
-				return nil, err
-			}
+	if arrayType != rightOID {
+		right, err = ac.coerceToTargetType(right, rightOID, arrayType, 'i', 'i')
+		if err != nil {
+			return nil, err
 		}
 	}
 
@@ -4679,8 +4709,12 @@ func (ac *analyzeCtx) transformAExprIn(ae *nodes.A_Expr) (AnalyzedExpr, error) {
 		each = append(constant, each...)
 	}
 	for _, item := range each {
-		test, err := ac.compare(opName, left, item)
+		test, err := ac.compare(opName, left, item, ac.srfs)
 		if err != nil {
+			return nil, err
+		}
+		// pg: src/backend/parser/parse_expr.c — transformAExprIn (coerce_to_boolean)
+		if test, err = ac.toBoolean(test, "IN"); err != nil {
 			return nil, err
 		}
 		switch {
@@ -4696,14 +4730,15 @@ func (ac *analyzeCtx) transformAExprIn(ae *nodes.A_Expr) (AnalyzedExpr, error) {
 }
 
 // compare applies an operator to two expressions, column by column to two
-// rows.
+// rows. srfs is the number of set-returning calls analyzed before the
+// operands.
 //
-// pg: src/backend/parser/parse_expr.c — make_row_comparison_op
-func (ac *analyzeCtx) compare(opName opRef, left, right AnalyzedExpr) (AnalyzedExpr, error) {
+// pg: src/backend/parser/parse_expr.c — transformAExprOp, make_row_comparison_op
+func (ac *analyzeCtx) compare(opName opRef, left, right AnalyzedExpr, srfs int) (AnalyzedExpr, error) {
 	l, lok := left.(*RowExprQ)
 	r, rok := right.(*RowExprQ)
 	if !lok || !rok {
-		return ac.makeOp(opName, left, right)
+		return ac.makeOp(opName, left, right, srfs)
 	}
 	if len(l.Args) != len(r.Args) {
 		return nil, &Error{Code: CodeSyntaxError, Message: "unequal number of entries in row expressions"}
@@ -4711,32 +4746,51 @@ func (ac *analyzeCtx) compare(opName opRef, left, right AnalyzedExpr) (AnalyzedE
 	if len(l.Args) == 0 {
 		return nil, &Error{Code: CodeFeatureNotSupported, Message: "cannot compare rows of zero length"}
 	}
-	rcType := opNameToRowCompareType(opName.name)
-	if rcType == 0 {
-		return nil, &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("could not determine interpretation of row comparison operator %s", opName.name)}
-	}
-	cmp := &RowCompareExprQ{RCType: rcType}
+	cmp := &RowCompareExprQ{}
 	var ops []AnalyzedExpr
 	for i := range l.Args {
-		e, err := ac.makeOp(opName, l.Args[i], r.Args[i])
+		op, err := ac.rowCompareOp(opName, l.Args[i], r.Args[i])
 		if err != nil {
 			return nil, err
 		}
-		op := e.(*OpExpr)
 		ops = append(ops, op)
 		cmp.LArgs = append(cmp.LArgs, op.Left)
 		cmp.RArgs = append(cmp.RArgs, op.Right)
 		cmp.OpNos = append(cmp.OpNos, op.OpOID)
 	}
-	switch {
-	case len(ops) == 1:
+	if len(ops) == 1 {
 		return ops[0], nil
-	case rcType == RowCompareEQ:
+	}
+	if cmp.RCType = opNameToRowCompareType(opName.name); cmp.RCType == 0 {
+		return nil, &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("could not determine interpretation of row comparison operator %s", opName.name)}
+	}
+	switch cmp.RCType {
+	case RowCompareEQ:
 		return &BoolExprQ{Op: BoolAnd, Args: ops}, nil
-	case rcType == RowCompareNE:
+	case RowCompareNE:
 		return &BoolExprQ{Op: BoolOr, Args: ops}, nil
 	}
 	return cmp, nil
+}
+
+// rowCompareOp applies the operator of a row comparison to one pair of its
+// columns. It must yield boolean, not by a cast, and neither it nor its
+// operands may return a set.
+//
+// pg: src/backend/parser/parse_expr.c — make_row_comparison_op
+func (ac *analyzeCtx) rowCompareOp(opName opRef, left, right AnalyzedExpr) (*OpExpr, error) {
+	e, err := ac.makeOp(opName, left, right, ac.srfs)
+	if err != nil {
+		return nil, err
+	}
+	op := e.(*OpExpr)
+	if op.ResultType != BOOLOID {
+		return nil, errDatatypeMismatch(fmt.Sprintf("row comparison operator must yield type boolean, not type %s", ac.catalog.FormatType(op.ResultType, -1)))
+	}
+	if ac.catalog.returnsSet(op) {
+		return nil, errDatatypeMismatch("row comparison operator must not return a set")
+	}
+	return op, nil
 }
 
 // transformBetween rewrites BETWEEN to the comparisons it stands for.
@@ -4800,11 +4854,14 @@ func (ac *analyzeCtx) distinct(left, right AnalyzedExpr) (AnalyzedExpr, error) {
 	l, lok := left.(*RowExprQ)
 	r, rok := right.(*RowExprQ)
 	if !lok || !rok {
-		e, err := ac.makeOp(opRef{name: "="}, left, right)
+		e, err := ac.makeOp(opRef{name: "="}, left, right, ac.srfs)
 		if err != nil {
 			return nil, err
 		}
 		op := e.(*OpExpr)
+		if err := ac.checkEqualityConstruct(op, "IS DISTINCT FROM"); err != nil {
+			return nil, err
+		}
 		return &DistinctExprQ{OpOID: op.OpOID, OpName: op.OpName, ResultType: BOOLOID, Left: op.Left, Right: op.Right}, nil
 	}
 	if len(l.Args) != len(r.Args) {
@@ -5809,19 +5866,25 @@ func (c *Catalog) operatorSchema(oid uint32) string {
 func (c *Catalog) resolveOperator(name opRef, leftType, rightType uint32, isPrefix bool) (*BuiltinOperator, uint32, uint32, error) {
 	op, l, r, err := c.selectOperator(name, leftType, rightType, isPrefix)
 	if err == nil && op != nil && op.Code == 0 {
-		var names []string
-		if name.schema != "" {
-			names = append(names, name.schema)
-		}
-		var sig strings.Builder
-		if op.Left != 0 {
-			sig.WriteString(c.FormatType(op.Left, -1) + " ")
-		}
-		sig.WriteString(strings.Join(append(names, name.name), "."))
-		sig.WriteString(" " + c.FormatType(op.Right, -1))
-		return nil, 0, 0, &Error{Code: CodeUndefinedFunction, Message: "operator is only a shell: " + sig.String()}
+		return nil, 0, 0, &Error{Code: CodeUndefinedFunction, Message: "operator is only a shell: " + c.opRefSignature(name, op.Left, op.Right)}
 	}
 	return op, l, r, err
+}
+
+// opRefSignature writes an operator as written with its operand types, left
+// 0 for a prefix operator: "integer + integer".
+//
+// pg: src/backend/parser/parse_oper.c — op_signature_string
+func (c *Catalog) opRefSignature(name opRef, left, right uint32) string {
+	var b strings.Builder
+	if left != 0 {
+		b.WriteString(c.FormatType(left, -1) + " ")
+	}
+	if name.schema != "" {
+		b.WriteString(name.schema + ".")
+	}
+	b.WriteString(name.name + " " + c.FormatType(right, -1))
+	return b.String()
 }
 
 // selectOperator finds the operator an expression names for its operands'
@@ -5833,18 +5896,13 @@ func (c *Catalog) selectOperator(name opRef, leftType, rightType uint32, isPrefi
 		return nil, 0, 0, errUndefinedSchema(name.schema)
 	}
 	if isPrefix {
-		// Prefix operator.
+		// Prefix operator: an exact match, else the candidate the operand
+		// coerces to best.
+		// pg: src/backend/parser/parse_oper.c — left_oper
 		if ops := c.operatorsIn(name.schema, c.operByKey[operKey{name: name.name, left: 0, right: rightType}]); len(ops) > 0 {
 			return ops[0], 0, rightType, nil
 		}
-		if rightType == UNKNOWNOID {
-			for _, commonType := range []uint32{TEXTOID, INT4OID, FLOAT8OID} {
-				if ops := c.operatorsIn(name.schema, c.operByKey[operKey{name: name.name, left: 0, right: commonType}]); len(ops) > 0 {
-					return ops[0], 0, commonType, nil
-				}
-			}
-		}
-		return nil, 0, 0, errUndefinedFunction(name.name, []uint32{rightType})
+		return c.resolveOpWithCoercionFull(name, 0, rightType)
 	}
 
 	// Binary operator: exact match, an unknown operand taken to have the
@@ -6242,34 +6300,41 @@ func (c *Catalog) funcSelectCandidate(inputTypes []uint32, candidates []funcCand
 	return nil // failed to select a best candidate
 }
 
-// resolveOpWithCoercionFull resolves a binary operator by collecting all
-// candidates with the matching name, filtering to coercible ones, and
-// delegating to funcSelectCandidate.
+// resolveOpWithCoercionFull resolves an operator, binary or, with leftType
+// 0, prefix, that no operator of its name matches exactly: of the visible
+// operators of the name and kind, an operator hiding those of the same
+// operand types later on the search path, it keeps those the operands
+// coerce to, and lets funcSelectCandidate choose when more than one does.
+// None is 42883; more than one it cannot choose between is 42725.
 //
-// pg: src/backend/parser/parse_oper.c — oper_select_candidate (via func_select_candidate)
+// pg: src/backend/parser/parse_oper.c — oper_select_candidate, op_error
+// pg: src/backend/catalog/namespace.c — OpernameGetCandidates
 func (c *Catalog) resolveOpWithCoercionFull(name opRef, leftType, rightType uint32) (*BuiltinOperator, uint32, uint32, error) {
+	prefix := leftType == 0
 	inputTypes := []uint32{leftType, rightType}
+	if prefix {
+		inputTypes = inputTypes[1:]
+	}
 
-	// 1. Collect all visible binary operators with matching name (excluding implicit pg_temp).
 	var allCandidates []funcCandidate
 	for key, ops := range c.operByKey {
-		if key.name != name.name {
+		if key.name != name.name || (key.left == 0) != prefix {
 			continue
 		}
-		for _, op := range c.operatorsIn(name.schema, ops) {
-			if op.Kind == 'l' {
-				continue // skip prefix operators
-			}
-			allCandidates = append(allCandidates, funcCandidate{
-				argTypes: []uint32{op.Left, op.Right},
-				op:       op,
-			})
+		visible := c.operatorsIn(name.schema, ops)
+		if len(visible) == 0 {
+			continue
 		}
+		op := visible[0]
+		argTypes := []uint32{op.Left, op.Right}
+		if prefix {
+			argTypes = argTypes[1:]
+		}
+		allCandidates = append(allCandidates, funcCandidate{argTypes: argTypes, op: op})
 	}
 
 	slices.SortFunc(allCandidates, func(a, b funcCandidate) int { return cmp.Compare(a.op.OID, b.op.OID) })
 
-	// 2. Filter to coercible candidates (func_match_argtypes equivalent).
 	var coercible []funcCandidate
 	for _, cand := range allCandidates {
 		if c.canCoerceArgs(inputTypes, cand.argTypes) {
@@ -6277,14 +6342,12 @@ func (c *Catalog) resolveOpWithCoercionFull(name opRef, leftType, rightType uint
 		}
 	}
 	if len(coercible) == 0 {
-		return nil, 0, 0, errUndefinedFunction(name.name, []uint32{leftType, rightType})
+		return nil, 0, 0, &Error{Code: CodeUndefinedFunction, Message: "operator does not exist: " + c.opRefSignature(name, leftType, rightType)}
 	}
 	best := &coercible[0]
 	if len(coercible) > 1 {
-		// 3. Delegate to funcSelectCandidate for multi-phase resolution.
-		best = c.funcSelectCandidate(inputTypes, coercible)
-		if best == nil {
-			return nil, 0, 0, errUndefinedFunction(name.name, []uint32{leftType, rightType})
+		if best = c.funcSelectCandidate(inputTypes, coercible); best == nil {
+			return nil, 0, 0, &Error{Code: CodeAmbiguousFunction, Message: "operator is not unique: " + c.opRefSignature(name, leftType, rightType)}
 		}
 	}
 
@@ -8028,7 +8091,11 @@ func (ac *analyzeCtx) coerceToSpecificType(expr AnalyzedExpr, target uint32, con
 	if typ != UNKNOWNOID && !ac.catalog.CanCoerce(typ, target, 'a') {
 		return nil, errDatatypeMismatch(fmt.Sprintf("argument of %s must be type %s, not type %s", construct, ac.catalog.FormatType(target, -1), ac.catalog.FormatType(typ, -1)))
 	}
-	return ac.coerceToTargetType(expr, typ, target, 'a', 'i')
+	coerced, err := ac.coerceToTargetType(expr, typ, target, 'a', 'i')
+	if err == nil && ac.catalog.returnsSet(coerced) {
+		return nil, errDatatypeMismatch(fmt.Sprintf("argument of %s must not return a set", construct))
+	}
+	return coerced, err
 }
 
 // checkVarFree refuses an expression that reads a column of its own query.
