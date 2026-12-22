@@ -57,6 +57,11 @@ CREATE OPERATOR = (LEFTARG = d_srf, RIGHTARG = d_srf, FUNCTION = f_srf);`
 		{"FULL JOIN LATERAL passing an outer table of the left side's name", "CREATE VIEW v AS SELECT (SELECT 1 FROM s1.u FULL JOIN LATERAL (SELECT row_to_json(s2.u.*) AS z) r ON true LIMIT 1) AS x FROM s2.u", all("")},
 		{"FULL JOIN LATERAL expanding the left side's table by its schema", "CREATE VIEW v AS SELECT (SELECT 1 FROM s1.u FULL JOIN LATERAL (SELECT s1.u.*) r ON true LIMIT 1) AS x FROM s2.u", all(CodeInvalidColumnReference)},
 		{"FULL JOIN LATERAL reading an outer column past a left unaliased join", "CREATE VIEW v AS SELECT (SELECT 1 FROM (t x CROSS JOIN t y) FULL JOIN LATERAL (SELECT c AS z) z ON true LIMIT 1) AS x FROM s2.u", all("")},
+		{"FULL JOIN LATERAL reading an outer table a left join's alias conceals", "CREATE VIEW v AS SELECT (SELECT 1 FROM (t CROSS JOIN t2) AS j FULL JOIN LATERAL (SELECT t.a AS z) r ON true LIMIT 1) AS x FROM t", all("")},
+		{"FULL JOIN LATERAL expanding an outer table a left join's alias conceals", "CREATE VIEW v AS SELECT (SELECT 1 FROM (t CROSS JOIN t2) AS j FULL JOIN LATERAL (SELECT t.*) r ON true LIMIT 1) AS x FROM t", all("")},
+		{"FULL JOIN LATERAL passing an outer table a left join's alias conceals", "CREATE VIEW v AS SELECT (SELECT 1 FROM (t CROSS JOIN t2) AS j FULL JOIN LATERAL (SELECT row_to_json(t) AS z) r ON true LIMIT 1) AS x FROM t", all("")},
+		{"FULL JOIN LATERAL reading a table a left join's alias conceals", "CREATE VIEW v AS SELECT (SELECT 1 FROM (t CROSS JOIN t2) AS j FULL JOIN LATERAL (SELECT t.a AS z) r ON true LIMIT 1) AS x FROM u", all(CodeUndefinedTable)},
+		{"FULL JOIN LATERAL reading a left join by its alias", "CREATE VIEW v AS SELECT (SELECT 1 FROM (t CROSS JOIN t2) AS j FULL JOIN LATERAL (SELECT j.b AS z) r ON true LIMIT 1) AS x FROM t", all(CodeInvalidColumnReference)},
 		{"FULL JOIN LATERAL reading a column a left unaliased join has twice", "CREATE VIEW v AS SELECT (SELECT 1 FROM (t x CROSS JOIN t y) FULL JOIN LATERAL (SELECT b) z ON true LIMIT 1) AS a FROM u", all(CodeAmbiguousColumn)},
 		{"FULL JOIN LATERAL reading a left unaliased join's column", "CREATE VIEW v AS SELECT (SELECT 1 FROM (t x CROSS JOIN s2.u y) FULL JOIN LATERAL (SELECT c AS z) z ON true LIMIT 1) AS x FROM t", all(CodeInvalidColumnReference)},
 		// scanNameSpaceForRefname.

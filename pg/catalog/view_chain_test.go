@@ -20,6 +20,8 @@ import (
 //     deparse copied the whole definition to trim spaces at every line.
 //   - UNION ALL of tables: looking each table name up as a CTE searched the
 //     level of every arm enclosing it.
+//   - UNION ALL of CTE references: counting the levels up to the CTE
+//     stepped through the level of every arm enclosing the reference.
 //   - UNION ALL of outer columns: resolving the column did the same, with a
 //     Var allocated per level, and deparse stepped up the levels one by one.
 //   - concatenation: the collation check rescanned the chain below every
@@ -53,6 +55,9 @@ func TestViewChainsStayLinear(t *testing.T) {
 	}{
 		{"UNION ALL", func(n int) string { return repeat(n, "SELECT 1", " UNION ALL SELECT 1") }, 20000, 10 * time.Second, false},
 		{"UNION ALL of tables", func(n int) string { return repeat(n, "SELECT a FROM t", " UNION ALL SELECT a FROM t") }, 20000, 10 * time.Second, false},
+		{"UNION ALL of CTE references", func(n int) string {
+			return "WITH c AS (SELECT 1 AS a) " + repeat(n, "SELECT a FROM c", " UNION ALL SELECT a FROM c")
+		}, 20000, 10 * time.Second, false},
 		{"UNION ALL of outer columns", func(n int) string {
 			return repeat(n, "SELECT (SELECT t.a", " UNION ALL SELECT t.a") + ") FROM t"
 		}, 20000, 10 * time.Second, false},

@@ -493,6 +493,7 @@ type analyzeCtx struct {
 	insertSource bool        // the query an INSERT takes its rows from
 	noCTEs       bool        // the level of a set operation with no WITH clause
 	cteParent    *analyzeCtx // the level lookupCTE searches after this one
+	cteParentUp  int         // how many levels up cteParent is
 	outerCols    *analyzeCtx // the level findColumnRef searches for a column this one lacks, or nil
 	outerColsUp  int         // how many levels up outerCols is
 }
@@ -507,10 +508,11 @@ func (ac *analyzeCtx) subContext(disallowParentCols bool) *analyzeCtx {
 		disallowParentCols: disallowParentCols,
 		opts:               ac.opts,
 		cteParent:          ac,
+		cteParentUp:        1,
 		systemColumns:      true,
 	}
 	if ac.noCTEs {
-		sub.cteParent = ac.cteParent
+		sub.cteParent, sub.cteParentUp = ac.cteParent, 1+ac.cteParentUp
 	}
 	cols, up := ac, 1
 	if disallowParentCols {
@@ -741,27 +743,15 @@ func (ac *analyzeCtx) addTable(rel *Relation, rv *nodes.RangeVar) (*RangeTableRe
 // lookupCTE returns the WITH item a relation name refers to, with its place
 // in the list that holds it, or nil.
 func (ac *analyzeCtx) lookupCTE(name string) (cte *CommonTableExprQ, idx, levelsUp int) {
-	for ctx := ac; ctx != nil; ctx = ctx.cteParent {
+	up := 0
+	for ctx := ac; ctx != nil; up, ctx = up+ctx.cteParentUp, ctx.cteParent {
 		for i := len(ctx.query.CTEList) - 1; i >= 0; i-- {
 			if cte := ctx.query.CTEList[i]; cte.Name == name {
-				return cte, i, ac.levelsTo(ctx)
+				return cte, i, up
 			}
 		}
 	}
 	return nil, 0, 0
-}
-
-// levelsTo returns how many query levels above ac the context ctx is, as a
-// Var's LevelsUp counts them, or -1 when ctx is not above it.
-func (ac *analyzeCtx) levelsTo(ctx *analyzeCtx) int {
-	n := 0
-	for p := ac; p != nil; p = p.parent {
-		if p == ctx {
-			return n
-		}
-		n++
-	}
-	return -1
 }
 
 // transformJoinExpr processes a JOIN expression.
@@ -2597,6 +2587,12 @@ func (ac *analyzeCtx) findColumnRef(schemaName, tableName, colName string) (*Var
 func (ac *analyzeCtx) refused(i int, schemaName, tableName, colName string) bool {
 	rte := ac.query.RangeTable[i]
 	if !rte.hidden || ac.scope != nil {
+		return false
+	}
+	// A name a join's alias conceals does not reach the entry, and the
+	// lookup goes on to the enclosing levels.
+	// pg: src/backend/parser/parse_relation.c — scanNameSpaceForRefname (p_rel_visible)
+	if tableName != "" && rte.concealed {
 		return false
 	}
 	if tableName == "" {
