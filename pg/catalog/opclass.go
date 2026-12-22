@@ -512,9 +512,11 @@ func (c *Catalog) AlterOpFamily(stmt *nodes.AlterOpFamilyStmt) error {
 
 	// pg: src/backend/commands/opclasscmds.c — AlterOpFamilyAdd
 	members, _, err := c.opClassMembers(am, routine, known, 0, stmt.Items)
-	if err != nil || fam == nil {
-		// A family of pg_catalog's takes members the catalog does not keep.
+	if err != nil {
 		return err
+	}
+	if fam == nil {
+		return c.addBuiltinFamilyMembers(am, stmt.Opfamilyname, members)
 	}
 	c.adjustMembers(routine, known, fam, nil, members)
 	for _, m := range members {
@@ -569,6 +571,8 @@ func (c *Catalog) alterOpFamilyDrop(stmt *nodes.AlterOpFamilyStmt, am *AccessMet
 		return -1
 	})
 	famName := nameListToString(stmt.Opfamilyname)
+	_, builtinName := qualifiedName(stmt.Opfamilyname)
+	builtinKey := builtinFamilyKey{am.OID, builtinName}
 	for _, d := range dropped {
 		kind := "operator"
 		if d.IsFunction {
@@ -577,8 +581,20 @@ func (c *Catalog) alterOpFamilyDrop(stmt *nodes.AlterOpFamilyStmt, am *AccessMet
 		desc := fmt.Sprintf("%s %d (%s, %s) of operator family %s for access method %s", kind, d.Number,
 			c.formatType(d.Left, -1), c.formatType(d.Right, -1), famName, am.Name)
 		if builtin {
-			// The catalog holds no member of a family of pg_catalog's, and
-			// every one is pinned.
+			if c.builtinFamilyMember(builtinKey, d) >= 0 || c.snapshot {
+				// A member a statement added, or in a snapshot, which
+				// holds none of a family's members, one the server's
+				// statements may have added.
+				continue
+			}
+			if c.builtinFamilyMemberGone(builtinKey, d) || d.Left >= FirstNormalObjectId || d.Right >= FirstNormalObjectId {
+				// One a statement added whose operator or function went
+				// with it, or of a user's type, which initdb made none of.
+				return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("%s %d(%s,%s) does not exist in operator family \"%s\"",
+					kind, d.Number, c.formatType(d.Left, -1), c.formatType(d.Right, -1), famName)}
+			}
+			// One of initdb's, which is pinned, or none: the catalog does
+			// not hold the family's own members to tell.
 			return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf(
 				"cannot drop %s because it is required by the database system", desc)}
 		}
@@ -597,9 +613,80 @@ func (c *Catalog) alterOpFamilyDrop(stmt *nodes.AlterOpFamilyStmt, am *AccessMet
 		}
 	}
 	for _, d := range dropped {
+		if builtin {
+			// The member stays, without its operator or function, so a
+			// later DROP of it finds it gone.
+			if i := c.builtinFamilyMember(builtinKey, d); i >= 0 {
+				c.builtinFamilyMembers[builtinKey][i].Object = 0
+			}
+			continue
+		}
 		c.removeOpFamilyMember(fam, *fam.member(c, d.IsFunction, d.Number, d.Left, d.Right))
 	}
 	return nil
+}
+
+// builtinFamilyKey names an operator family of pg_catalog's.
+type builtinFamilyKey struct {
+	am   uint32
+	name string
+}
+
+// addBuiltinFamilyMembers adds members to a family of pg_catalog's, as
+// ALTER OPERATOR FAMILY ... ADD does. The catalog keeps only the members
+// statements add, so one of initdb's added again is not refused.
+//
+// pg: src/backend/commands/opclasscmds.c — AlterOpFamilyAdd, storeOperators, storeProcedures
+func (c *Catalog) addBuiltinFamilyMembers(am *AccessMethod, names *nodes.List, members []OpFamilyMember) error {
+	_, name := qualifiedName(names)
+	key := builtinFamilyKey{am.OID, name}
+	for _, m := range members {
+		if c.builtinFamilyMember(key, m) >= 0 {
+			kind := "operator"
+			if m.IsFunction {
+				kind = "function"
+			}
+			return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf(
+				"%s %d(%s,%s) already exists in operator family \"%s\"", kind, m.Number,
+				c.formatType(m.Left, -1), c.formatType(m.Right, -1), nameListToString(names))}
+		}
+	}
+	if c.builtinFamilyMembers == nil {
+		c.builtinFamilyMembers = make(map[builtinFamilyKey][]OpFamilyMember)
+	}
+	c.builtinFamilyMembers[key] = append(c.builtinFamilyMembers[key], members...)
+	return nil
+}
+
+// builtinFamilyMemberGone reports whether a member a statement added to a
+// family of pg_catalog's with m's kind, number and types went with its
+// operator or function, and no member of that kind, number and types
+// remains.
+func (c *Catalog) builtinFamilyMemberGone(key builtinFamilyKey, m OpFamilyMember) bool {
+	if c.builtinFamilyMember(key, m) >= 0 {
+		return false
+	}
+	return slices.ContainsFunc(c.builtinFamilyMembers[key], func(x OpFamilyMember) bool {
+		return x.IsFunction == m.IsFunction && x.Number == m.Number && x.Left == m.Left && x.Right == m.Right
+	})
+}
+
+// builtinFamilyMember returns the index of the member a statement added to
+// a family of pg_catalog's with m's kind, number and types, or -1. A member
+// whose operator or function is gone went with it.
+//
+// pg: src/backend/commands/opclasscmds.c — storeOperators (DEPENDENCY_AUTO on the member's operator or function)
+func (c *Catalog) builtinFamilyMember(key builtinFamilyKey, m OpFamilyMember) int {
+	for i, x := range c.builtinFamilyMembers[key] {
+		if x.IsFunction != m.IsFunction || x.Number != m.Number || x.Left != m.Left || x.Right != m.Right {
+			continue
+		}
+		if x.IsFunction && c.procByOID[x.Object] == nil || !x.IsFunction && c.operByOID[x.Object] == nil {
+			continue
+		}
+		return i
+	}
+	return -1
 }
 
 // opClassMembers reads the operators, support functions and storage type a
