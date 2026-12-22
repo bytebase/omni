@@ -47,6 +47,9 @@ CREATE COLLATION nd (provider = icu, locale = 'und', deterministic = false);`
 		{"partition key column under a clause and a cast", `CREATE UNIQUE INDEX ON p2 (((b COLLATE "C")::text))`, [4]string{}},
 		{"partition key column under another clause and a cast", `CREATE UNIQUE INDEX ON p2 (((b COLLATE "POSIX")::text))`, [4]string{missing, missing, missing, missing}},
 		{"the index's name before its copies' keys", `CREATE TABLE q PARTITION OF p FOR VALUES IN (1) PARTITION BY LIST (b); CREATE TABLE pk (x int); CREATE UNIQUE INDEX pk ON p (k, b COLLATE "POSIX")`, [4]string{CodeDuplicateTable, CodeDuplicateTable, CodeDuplicateTable, CodeDuplicateTable}},
+		{"LIKE copy of a default collation", `CREATE TABLE src (b text COLLATE "C"); CREATE UNIQUE INDEX ON src (b COLLATE "default"); CREATE TABLE lp (LIKE src INCLUDING INDEXES) PARTITION BY LIST (b)`, [4]string{}},
+		{"LIKE copy of another collation", `CREATE TABLE src (b text COLLATE "C"); CREATE UNIQUE INDEX ON src (b COLLATE "POSIX"); CREATE TABLE lp (LIKE src INCLUDING INDEXES) PARTITION BY LIST (b)`, [4]string{missing, missing, missing, missing}},
+		{"LIKE copy of a default collation against a default key", `CREATE TABLE src (b text COLLATE "C"); CREATE UNIQUE INDEX ON src (b COLLATE "default"); CREATE TABLE lp (LIKE src INCLUDING INDEXES) PARTITION BY LIST (b COLLATE "default")`, [4]string{missing, missing, missing, missing}},
 		{"copy on a grandchild", `CREATE TABLE q PARTITION OF p FOR VALUES IN (1) PARTITION BY LIST (k); CREATE TABLE r PARTITION OF q FOR VALUES IN (1) PARTITION BY LIST (b); CREATE UNIQUE INDEX ON p (k, b COLLATE "default")`, [4]string{missing, missing, "", ""}},
 	}
 	for _, tt := range tests {
