@@ -167,7 +167,15 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 	_, held := relationNamespaceKind(schema, viewName)
 	replacing := stmt.Replace && held
 	if !replacing {
-		if err := c.validateRelOptions(stmt.Options, 'v', ""); err != nil {
+		// DefineRelation takes WITH (oids = false) off a new view's
+		// parameters and refuses oids = true; AT_ReplaceRelOptions does not.
+		// pg: src/backend/commands/view.c:246 (REL_18_7) — DefineVirtualRelation
+		// pg: src/backend/commands/tablecmds.c:947 (REL_18_7) — DefineRelation
+		options, err := withoutOids(stmt.Options)
+		if err != nil {
+			return err
+		}
+		if err := c.validateRelOptions(options, 'v', ""); err != nil {
 			return err
 		}
 	}
