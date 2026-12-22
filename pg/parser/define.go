@@ -1171,7 +1171,7 @@ func (p *Parser) parseFunctionWithArgtypes() (*nodes.ObjectWithArgs, error) {
 			p.advance()
 			return &nodes.ObjectWithArgs{Objname: funcname, Objargs: nil}, nil
 		}
-		args, err := p.parseFuncArgsList()
+		args, modesGiven, err := p.parseFuncArgsList()
 		if err != nil {
 			return nil, err
 		}
@@ -1179,24 +1179,27 @@ func (p *Parser) parseFunctionWithArgtypes() (*nodes.ObjectWithArgs, error) {
 			return nil, err
 		}
 		argtypes := extractArgTypes(args)
-		return &nodes.ObjectWithArgs{Objname: funcname, Objargs: argtypes}, nil
+		return &nodes.ObjectWithArgs{Objname: funcname, Objargs: argtypes, ArgModesGiven: modesGiven}, nil
 	}
 	return &nodes.ObjectWithArgs{Objname: funcname, ArgsUnspecified: true}, nil
 }
 
-// parseFuncArgsList parses func_args_list.
+// parseFuncArgsList parses func_args_list, and reports whether an argument
+// was written with an arg_class.
 //
 //	func_args_list: func_arg | func_args_list ',' func_arg
-func (p *Parser) parseFuncArgsList() (*nodes.List, error) {
+func (p *Parser) parseFuncArgsList() (*nodes.List, bool, error) {
 	var items []nodes.Node
+	modesGiven := false
 	for {
-		arg, err := p.parseFuncArg()
+		arg, modeGiven, err := p.parseFuncArgMode()
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		items = append(items, arg)
+		modesGiven = modesGiven || modeGiven
 		if p.cur.Type != ',' {
-			return &nodes.List{Items: items}, nil
+			return &nodes.List{Items: items}, modesGiven, nil
 		}
 		p.advance()
 	}

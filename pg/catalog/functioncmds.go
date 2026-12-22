@@ -349,6 +349,11 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 				}
 				return errInvalidFunctionDefinition("functions cannot accept set arguments")
 			}
+			// Before 14 a procedure has no OUT arguments; INOUT ones it may.
+			// pg: src/backend/commands/functioncmds.c:288 (REL_13_23) — interpret_function_parameter_list
+			if isProcedure && fpmode == nodes.FUNC_PARAM_OUT && !c.release.procedureOutArgs {
+				return &Error{Code: CodeFeatureNotSupported, Message: "procedures cannot have OUT arguments"}
+			}
 
 			// Collect parameter metadata.
 			// pg: interpret_function_parameter_list — argnames, argmodes, allargtypes
@@ -1489,6 +1494,21 @@ func (c *Catalog) lookupFuncWithArgs(objType nodes.ObjectType, owa *nodes.Object
 			found = p
 		}
 	}
+	if c.release.procedureOutArgs && (objType == nodes.OBJECT_PROCEDURE || objType == nodes.OBJECT_ROUTINE) &&
+		len(argOIDs) > 0 && !owa.ArgsUnspecified && !owa.ArgModesGiven && !ambiguous {
+		all, allAmbiguous, err := c.lookupFuncByAllArgs(objType, owa.Objname, argOIDs)
+		if err != nil {
+			return nil, err
+		}
+		switch {
+		case all != nil && found != nil && all != found:
+			found, ambiguous = nil, true
+		case all != nil:
+			found = all
+		case allAmbiguous:
+			found, ambiguous = nil, true
+		}
+	}
 	name := nameListToString(owa.Objname)
 	if found != nil {
 		sig := c.funcSignatureString(owa.Objname, nil, argOIDs)
@@ -1532,6 +1552,48 @@ func (c *Catalog) lookupFuncWithArgs(objType nodes.ObjectType, owa *nodes.Object
 		return nil, &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("aggregate %s(*) does not exist", name)}
 	}
 	return nil, &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("%s %s does not exist", kind, c.funcSignatureString(owa.Objname, nil, argOIDs))}
+}
+
+// lookupFuncByAllArgs finds the routine of a qualified name whose arguments,
+// OUT ones too, are of types argOIDs: for PROCEDURE a procedure, for
+// ROUTINE any routine. The first schema of the search path that has one
+// answers; two there are ambiguous.
+//
+// pg: src/backend/parser/parse_func.c — LookupFuncNameInternal (include_out_arguments)
+// pg: src/backend/catalog/namespace.c — FuncnameGetCandidates (include_out_arguments)
+func (c *Catalog) lookupFuncByAllArgs(objType nodes.ObjectType, names *nodes.List, argOIDs []uint32) (*BuiltinProc, bool, error) {
+	schemaName, name := qualifiedName(names)
+	path := c.routineSearchPathWithCatalog()
+	if schemaName != "" {
+		s, err := c.resolveTargetSchema(schemaName)
+		if err != nil {
+			return nil, false, err
+		}
+		path = []uint32{s.OID}
+	}
+	for _, ns := range path {
+		var found *BuiltinProc
+		for _, p := range c.procByName[name] {
+			if c.procNamespace(p.OID) != ns || objType == nodes.OBJECT_PROCEDURE && p.Kind != PROKIND_PROCEDURE {
+				continue
+			}
+			all := p.AllArgTypes
+			if all == nil {
+				all = p.ArgTypes
+			}
+			if !slices.Equal(all, argOIDs) {
+				continue
+			}
+			if found != nil {
+				return nil, true, nil
+			}
+			found = p
+		}
+		if found != nil {
+			return found, false, nil
+		}
+	}
+	return nil, false, nil
 }
 
 // lookupKindAdmits reports whether a lookup by name for a routine of
