@@ -7879,9 +7879,12 @@ func setOpKeyword(op nodes.SetOperation) string {
 //
 // pg: src/backend/parser/parse_expr.c — transformJsonIsPredicate
 func (ac *analyzeCtx) transformJsonIsPredicate(n *nodes.JsonIsPredicate) (AnalyzedExpr, error) {
-	expr, err := ac.transformExpr(n.Expr)
+	expr, typ, err := ac.transformJsonParseArg(n.Expr, n.Format)
 	if err != nil {
 		return nil, err
+	}
+	if typ != TEXTOID && typ != JSONOID && typ != JSONBOID && ac.strict() {
+		return nil, errDatatypeMismatch(fmt.Sprintf("cannot use type %s in IS JSON predicate", ac.catalog.formatType(typ, -1)))
 	}
 	return &JsonIsPredicateExpr{
 		Expr:       expr,
@@ -7891,43 +7894,129 @@ func (ac *analyzeCtx) transformJsonIsPredicate(n *nodes.JsonIsPredicate) (Analyz
 	}, nil
 }
 
-// resolveJsonOutput validates an optional SQL/JSON RETURNING output clause
-// and returns the resolved output type OID (defaulting to defaultType) and
-// whether an explicit RETURNING type was specified.
+// transformJsonParseArg transforms the document IS JSON and JSON(... WITH
+// UNIQUE KEYS) parse, and returns the type it is read as: text for bytea
+// and for an unknown or string-category value, which must coerce to text
+// implicitly, and its own type for any other.
 //
-// pg: src/backend/parser/parse_expr.c — transformJsonOutput
-func (ac *analyzeCtx) resolveJsonOutput(output *nodes.JsonOutput, defaultType uint32) (uint32, int32, bool, error) {
-	if output == nil || output.TypeName == nil {
-		return defaultType, -1, false, nil
+// pg: src/backend/parser/parse_expr.c — transformJsonParseArg
+func (ac *analyzeCtx) transformJsonParseArg(raw nodes.Node, format *nodes.JsonFormat) (AnalyzedExpr, uint32, error) {
+	expr, err := ac.transformExpr(raw)
+	if err != nil {
+		return nil, 0, err
 	}
-	retOID, retTypMod, err := ac.catalog.resolveTypeName(output.TypeName)
+	c := ac.catalog
+	typ := expr.exprType()
+	if typ == BYTEAOID {
+		return expr, TEXTOID, nil
+	}
+	if typ == UNKNOWNOID || c.jsonTypeCategory(typ) == 'S' {
+		if typ != TEXTOID && typ != UNKNOWNOID && !c.CanCoerce(typ, TEXTOID, 'i') && ac.strict() {
+			return nil, 0, &Error{Code: CodeCannotCoerce, Message: fmt.Sprintf("cannot cast type %s to text", c.formatType(typ, -1))}
+		}
+		typ = TEXTOID
+	}
+	if format != nil && format.Encoding != nodes.JS_ENC_DEFAULT && ac.strict() {
+		return nil, 0, &Error{Code: CodeFeatureNotSupported, Message: "cannot use JSON FORMAT ENCODING clause for non-bytea input types"}
+	}
+	return expr, typ, nil
+}
+
+// jsonTypeCategory is the category get_type_category_preferred reads for
+// typ, which a domain copies from its base type.
+func (c *Catalog) jsonTypeCategory(typ uint32) byte {
+	if t := c.typeByOID[c.getBaseType(typ)]; t != nil {
+		return t.Category
+	}
+	return 0
+}
+
+// transformJsonOutput resolves an optional SQL/JSON RETURNING clause: its
+// type, and whether one is written. A RETURNING type may not be a set, nor
+// on later releases a pseudo-type, and its FORMAT clause must suit it;
+// allowFormat lets FORMAT JSON follow a type that is not a string.
+//
+// pg: src/backend/parser/parse_expr.c — transformJsonOutput, checkJsonOutputFormat
+func (ac *analyzeCtx) transformJsonOutput(output *nodes.JsonOutput, allowFormat bool) (uint32, int32, bool, error) {
+	if output == nil || output.TypeName == nil {
+		return 0, -1, false, nil
+	}
+	c := ac.catalog
+	typ, typmod, err := c.resolveTypeName(output.TypeName)
 	if err != nil {
 		return 0, -1, false, err
 	}
-	baseOID := retOID
-	for dt := ac.catalog.domainTypes[baseOID]; dt != nil; dt = ac.catalog.domainTypes[baseOID] {
-		baseOID = dt.BaseTypeOID
+	if output.TypeName.Setof {
+		return 0, -1, false, &Error{Code: CodeFeatureNotSupported, Message: "returning SETOF types is not supported in SQL/JSON functions"}
 	}
-	// pg: src/backend/parser/parse_expr.c — transformJsonOutput:
-	// RETURNING bytea uses SQL/JSON binary serialization rather than a json->bytea cast.
-	if baseOID != BYTEAOID && !ac.catalog.CanCoerce(JSONOID, retOID, 'e') {
-		return 0, -1, false, &Error{
-			Code:    CodeCannotCoerce,
-			Message: fmt.Sprintf("cannot cast type json to %s", ac.catalog.typeName(retOID)),
+	if t := c.typeByOID[typ]; c.release.jsonOutputRefusesPseudoTypes && t != nil && t.Type == 'p' {
+		return 0, -1, false, &Error{Code: CodeFeatureNotSupported, Message: "returning pseudo-types is not supported in SQL/JSON functions"}
+	}
+	f := output.Format
+	if f == nil || f.FormatType == nodes.JS_FORMAT_DEFAULT || !ac.strict() {
+		return typ, typmod, true, nil
+	}
+	if !allowFormat && typ != BYTEAOID && typ != JSONOID && typ != JSONBOID && c.jsonTypeCategory(typ) != 'S' {
+		return 0, -1, false, &Error{Code: CodeFeatureNotSupported, Message: "cannot use JSON format with non-string output types"}
+	}
+	if f.FormatType == nodes.JS_FORMAT_JSON {
+		if typ != BYTEAOID && f.Encoding != nodes.JS_ENC_DEFAULT {
+			return 0, -1, false, &Error{Code: CodeFeatureNotSupported, Message: "cannot set JSON encoding for non-bytea output types"}
+		}
+		if f.Encoding != nodes.JS_ENC_DEFAULT && f.Encoding != nodes.JS_ENC_UTF8 {
+			return 0, -1, false, &Error{Code: CodeFeatureNotSupported, Message: "unsupported JSON encoding"}
 		}
 	}
-	return retOID, retTypMod, true, nil
+	return typ, typmod, true, nil
 }
 
-// transformJsonValueArg transforms a JsonValueExpr argument, retaining any
-// explicit FORMAT JSON/JSONB clause.
-func (ac *analyzeCtx) transformJsonValueArg(jve *nodes.JsonValueExpr) (AnalyzedExpr, error) {
+// jsonConstructorOutput resolves the RETURNING clause of a SQL/JSON
+// constructor, after its arguments. Without one it returns jsonb when an
+// argument is jsonb, and json otherwise; a RETURNING type json does not
+// coerce to is refused, but bytea, which it is encoded to.
+//
+// pg: src/backend/parser/parse_expr.c — transformJsonConstructorOutput, coerceJsonFuncExpr
+func (ac *analyzeCtx) jsonConstructorOutput(output *nodes.JsonOutput, args []AnalyzedExpr) (uint32, int32, bool, error) {
+	typ, typmod, has, err := ac.transformJsonOutput(output, true)
+	if err != nil || !has {
+		typ = JSONOID
+		for _, arg := range args {
+			if arg != nil && arg.exprType() == JSONBOID {
+				typ = JSONBOID
+				break
+			}
+		}
+		return typ, -1, false, err
+	}
+	if typ != BYTEAOID && !ac.catalog.CanCoerce(JSONOID, typ, 'e') {
+		return 0, -1, false, &Error{
+			Code:    CodeCannotCoerce,
+			Message: fmt.Sprintf("cannot cast type json to %s", ac.catalog.typeName(typ)),
+		}
+	}
+	return typ, typmod, true, nil
+}
+
+// transformJsonValueArg transforms a SQL/JSON value expression, retaining
+// any explicit FORMAT JSON/JSONB clause. The value is formatted as json or
+// jsonb when FORMAT says so, or by defaultFormat unless it is json or jsonb
+// already; then, when the caller takes no target, it must be a string or
+// bytea, and when it does, it must cast to target. A PASSING argument
+// (isArg) is taken as it is, or with to_jsonb.
+//
+// pg: src/backend/parser/parse_expr.c — transformJsonValueExpr
+func (ac *analyzeCtx) transformJsonValueArg(jve *nodes.JsonValueExpr, defaultFormat nodes.JsonFormatType, target uint32, isArg bool) (AnalyzedExpr, error) {
 	expr, err := ac.transformExpr(jve.RawExpr)
 	if err != nil {
 		return nil, err
 	}
 	if expr.exprType() == UNKNOWNOID {
 		if expr, err = ac.coerceToTargetType(expr, UNKNOWNOID, TEXTOID, 'i', 'i'); err != nil {
+			return nil, err
+		}
+	}
+	if ac.strict() {
+		if err := ac.catalog.checkJsonValueFormat(expr.exprType(), jve.Format, defaultFormat, target, isArg); err != nil {
 			return nil, err
 		}
 	}
@@ -7941,12 +8030,55 @@ func (ac *analyzeCtx) transformJsonValueArg(jve *nodes.JsonValueExpr) (AnalyzedE
 	return expr, nil
 }
 
-// transformJsonObjectConstructor transforms JSON_OBJECT(...).
-func (ac *analyzeCtx) transformJsonObjectConstructor(n *nodes.JsonObjectConstructor) (AnalyzedExpr, error) {
-	resultType, resultTypMod, hasReturning, err := ac.resolveJsonOutput(n.Output, JSONOID)
-	if err != nil {
-		return nil, err
+// checkJsonValueFormat refuses a SQL/JSON value of type typ that its format
+// cannot read; see transformJsonValueArg.
+//
+// pg: src/backend/parser/parse_expr.c — transformJsonValueExpr
+func (c *Catalog) checkJsonValueFormat(typ uint32, f *nodes.JsonFormat, defaultFormat nodes.JsonFormatType, target uint32, isArg bool) error {
+	isJSON := typ == JSONOID || typ == JSONBOID
+	explicit := f != nil && f.FormatType != nodes.JS_FORMAT_DEFAULT
+	format := defaultFormat
+	switch {
+	case explicit:
+		if f.Encoding != nodes.JS_ENC_DEFAULT && typ != BYTEAOID {
+			return errDatatypeMismatch("JSON ENCODING clause is only allowed for bytea input type")
+		}
+		format = f.FormatType
+		if isJSON {
+			format = nodes.JS_FORMAT_DEFAULT
+		}
+	case isArg:
+		return nil
+	case isJSON:
+		format = nodes.JS_FORMAT_DEFAULT
 	}
+	if format == nodes.JS_FORMAT_DEFAULT && (target == 0 || typ == target) {
+		return nil
+	}
+	if target == 0 {
+		if !isArg && typ != BYTEAOID && c.jsonTypeCategory(typ) != 'S' {
+			which := "implicit"
+			if explicit {
+				which = "explicit"
+			}
+			return errDatatypeMismatch(fmt.Sprintf("cannot use non-string types with %s FORMAT JSON clause", which))
+		}
+		return nil
+	}
+	from := typ
+	if format == nodes.JS_FORMAT_JSON && typ == BYTEAOID {
+		from = TEXTOID
+	}
+	if from != target && !c.CanCoerce(from, target, 'e') {
+		return &Error{Code: CodeCannotCoerce, Message: fmt.Sprintf("cannot cast type %s to %s", c.formatType(from, -1), c.formatType(target, -1))}
+	}
+	return nil
+}
+
+// transformJsonObjectConstructor transforms JSON_OBJECT(...).
+//
+// pg: src/backend/parser/parse_expr.c — transformJsonObjectConstructor
+func (ac *analyzeCtx) transformJsonObjectConstructor(n *nodes.JsonObjectConstructor) (AnalyzedExpr, error) {
 	var args []AnalyzedExpr
 	if n.Exprs != nil {
 		for _, item := range n.Exprs.Items {
@@ -7959,7 +8091,7 @@ func (ac *analyzeCtx) transformJsonObjectConstructor(n *nodes.JsonObjectConstruc
 				args = append(args, keyExpr)
 				// Transform value
 				if kv.Value != nil {
-					valExpr, err := ac.transformJsonValueArg(kv.Value)
+					valExpr, err := ac.transformJsonValueArg(kv.Value, nodes.JS_FORMAT_DEFAULT, 0, false)
 					if err != nil {
 						return nil, err
 					}
@@ -7967,6 +8099,10 @@ func (ac *analyzeCtx) transformJsonObjectConstructor(n *nodes.JsonObjectConstruc
 				}
 			}
 		}
+	}
+	resultType, resultTypMod, hasReturning, err := ac.jsonConstructorOutput(n.Output, args)
+	if err != nil {
+		return nil, err
 	}
 	return &JsonConstructorExprQ{
 		ConstructorType: JsonConstructorObject,
@@ -7980,16 +8116,14 @@ func (ac *analyzeCtx) transformJsonObjectConstructor(n *nodes.JsonObjectConstruc
 }
 
 // transformJsonArrayConstructor transforms JSON_ARRAY(...).
+//
+// pg: src/backend/parser/parse_expr.c — transformJsonArrayConstructor
 func (ac *analyzeCtx) transformJsonArrayConstructor(n *nodes.JsonArrayConstructor) (AnalyzedExpr, error) {
-	resultType, resultTypMod, hasReturning, err := ac.resolveJsonOutput(n.Output, JSONOID)
-	if err != nil {
-		return nil, err
-	}
 	var args []AnalyzedExpr
 	if n.Exprs != nil {
 		for _, item := range n.Exprs.Items {
 			if jve, ok := item.(*nodes.JsonValueExpr); ok {
-				expr, err := ac.transformJsonValueArg(jve)
+				expr, err := ac.transformJsonValueArg(jve, nodes.JS_FORMAT_DEFAULT, 0, false)
 				if err != nil {
 					return nil, err
 				}
@@ -8002,6 +8136,10 @@ func (ac *analyzeCtx) transformJsonArrayConstructor(n *nodes.JsonArrayConstructo
 				args = append(args, expr)
 			}
 		}
+	}
+	resultType, resultTypMod, hasReturning, err := ac.jsonConstructorOutput(n.Output, args)
+	if err != nil {
+		return nil, err
 	}
 	return &JsonConstructorExprQ{
 		ConstructorType: JsonConstructorArray,
@@ -8018,16 +8156,25 @@ func (ac *analyzeCtx) transformJsonArrayConstructor(n *nodes.JsonArrayConstructo
 //
 // pg: src/backend/parser/parse_expr.c — transformJsonArrayQueryConstructor
 func (ac *analyzeCtx) transformJsonArrayQueryConstructor(n *nodes.JsonArrayQueryConstructor) (AnalyzedExpr, error) {
-	if err := ac.checkSubquery(); err != nil {
-		return nil, err
-	}
 	sub, ok := n.Query.(*nodes.SelectStmt)
 	if !ok {
 		return nil, fmt.Errorf("JSON_ARRAY subquery is not a SELECT")
 	}
 	onlyOne := &Error{Code: CodeSyntaxError, Message: "subquery must return only one column"}
-	if sub.Op == nodes.SETOP_NONE && sub.TargetList == nil && sub.ValuesLists == nil {
-		return nil, onlyOne
+	// The query is analyzed alone first, and must return one column, before
+	// the subquery it is turned into is.
+	refused := ac.checkSubquery()
+	if refused != nil || sub.Op == nodes.SETOP_NONE && sub.TargetList == nil && sub.ValuesLists == nil {
+		q, err := ac.analyzeSubSelect(sub)
+		if err != nil {
+			return nil, err
+		}
+		if len(nonJunkTargetEntries(q.TargetList)) != 1 {
+			return nil, onlyOne
+		}
+		if refused != nil {
+			return nil, refused
+		}
 	}
 	list := func(items ...nodes.Node) *nodes.List { return &nodes.List{Items: items} }
 	name := func(s string) nodes.Node { return &nodes.String{Str: s} }
@@ -8054,13 +8201,12 @@ func (ac *analyzeCtx) transformJsonArrayQueryConstructor(n *nodes.JsonArrayQuery
 func (ac *analyzeCtx) transformJsonAggClauses(c *nodes.JsonAggConstructor, args []AnalyzedExpr, srfs int) (
 	resultType uint32, resultTypMod int32, hasReturning bool, aggOrder []*AggSortBy, aggFilter AnalyzedExpr, hasOver bool, winRef uint32, level int, err error,
 ) {
-	resultType = JSONOID
-	resultTypMod = -1
 	if c == nil {
+		resultType, resultTypMod, _, _ = ac.jsonConstructorOutput(nil, args)
 		level, err = ac.callLevel("aggregate functions", args, nil)
 		return
 	}
-	resultType, resultTypMod, hasReturning, err = ac.resolveJsonOutput(c.Output, JSONOID)
+	resultType, resultTypMod, hasReturning, err = ac.jsonConstructorOutput(c.Output, args)
 	if err != nil {
 		return
 	}
@@ -8110,7 +8256,7 @@ func (ac *analyzeCtx) transformJsonArrayAgg(n *nodes.JsonArrayAgg) (AnalyzedExpr
 	srfs := ac.srfs
 	var args []AnalyzedExpr
 	if n.Arg != nil {
-		expr, err := ac.transformJsonValueArg(n.Arg)
+		expr, err := ac.transformJsonValueArg(n.Arg, nodes.JS_FORMAT_DEFAULT, 0, false)
 		if err != nil {
 			return nil, err
 		}
@@ -8150,7 +8296,7 @@ func (ac *analyzeCtx) transformJsonObjectAgg(n *nodes.JsonObjectAgg) (AnalyzedEx
 			args = append(args, keyExpr)
 		}
 		if n.Arg.Value != nil {
-			valExpr, err := ac.transformJsonValueArg(n.Arg.Value)
+			valExpr, err := ac.transformJsonValueArg(n.Arg.Value, nodes.JS_FORMAT_DEFAULT, 0, false)
 			if err != nil {
 				return nil, err
 			}
@@ -8208,13 +8354,27 @@ func (ac *analyzeCtx) transformJsonScalarExpr(n *nodes.JsonScalarExpr) (Analyzed
 	}, nil
 }
 
-// transformJsonParseExpr transforms JSON() parse expression.
+// transformJsonParseExpr transforms JSON() parse expression. WITH UNIQUE
+// KEYS reads a string, which the executor parses; without, the value is cast
+// to json.
+//
+// pg: src/backend/parser/parse_expr.c — transformJsonParseExpr
 func (ac *analyzeCtx) transformJsonParseExpr(n *nodes.JsonParseExpr) (AnalyzedExpr, error) {
 	var inner AnalyzedExpr
 	if n.Expr != nil {
 		var err error
-		inner, err = ac.transformJsonValueArg(n.Expr)
-		if err != nil {
+		if n.UniqueKeys {
+			var typ uint32
+			if inner, typ, err = ac.transformJsonParseArg(n.Expr.RawExpr, n.Expr.Format); err != nil {
+				return nil, err
+			}
+			if typ != TEXTOID && ac.strict() {
+				return nil, errDatatypeMismatch("cannot use non-string types with WITH UNIQUE KEYS clause")
+			}
+			if f := n.Expr.Format; f != nil && f.FormatType != nodes.JS_FORMAT_DEFAULT {
+				inner = &JsonValueExprQ{Expr: inner, Format: int(f.FormatType), ResultType: inner.exprType()}
+			}
+		} else if inner, err = ac.transformJsonValueArg(n.Expr, nodes.JS_FORMAT_JSON, JSONOID, false); err != nil {
 			return nil, err
 		}
 	}
@@ -8228,11 +8388,13 @@ func (ac *analyzeCtx) transformJsonParseExpr(n *nodes.JsonParseExpr) (AnalyzedEx
 }
 
 // transformJsonSerializeExpr transforms JSON_SERIALIZE().
+//
+// pg: src/backend/parser/parse_expr.c — transformJsonSerializeExpr
 func (ac *analyzeCtx) transformJsonSerializeExpr(n *nodes.JsonSerializeExpr) (AnalyzedExpr, error) {
 	var inner AnalyzedExpr
 	if n.Expr != nil {
 		var err error
-		inner, err = ac.transformJsonValueArg(n.Expr)
+		inner, err = ac.transformJsonValueArg(n.Expr, nodes.JS_FORMAT_JSON, 0, false)
 		if err != nil {
 			return nil, err
 		}
@@ -8240,10 +8402,10 @@ func (ac *analyzeCtx) transformJsonSerializeExpr(n *nodes.JsonSerializeExpr) (An
 	typ, typmod := uint32(TEXTOID), int32(-1)
 	if n.Output != nil && n.Output.TypeName != nil {
 		var err error
-		if typ, typmod, err = ac.catalog.resolveTypeName(n.Output.TypeName); err != nil {
+		if typ, typmod, _, err = ac.transformJsonOutput(n.Output, true); err != nil {
 			return nil, err
 		}
-		if c := ac.catalog.typeByOID[ac.catalog.getBaseType(typ)]; typ != BYTEAOID && c != nil && c.Category != 'S' {
+		if typ != BYTEAOID && ac.catalog.jsonTypeCategory(typ) != 'S' {
 			return nil, &Error{Code: CodeDatatypeMismatch, Message: fmt.Sprintf("cannot use type %s in RETURNING clause of JSON_SERIALIZE()", ac.catalog.typeName(typ))}
 		}
 	}
