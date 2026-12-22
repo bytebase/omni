@@ -332,7 +332,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			// pg: interpret_function_parameter_list (line 235-256)
 			// SQL functions cannot accept shell types.
 			// ---------------------------------------------------------------
-			if bt := c.typeByOID[toid]; bt != nil && !bt.IsDefined {
+			if bt := c.typeByOID[toid]; c.refusedShell(bt) {
 				if langIsSQL {
 					return errInvalidFunctionDefinition(
 						fmt.Sprintf("SQL function cannot accept shell type %s", bt.TypeName))
@@ -552,7 +552,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		// pg: compute_return_type (line 88-164)
 		// SQL functions cannot return shell types.
 		// ---------------------------------------------------------------
-		if bt := c.typeByOID[retOID]; bt != nil && !bt.IsDefined {
+		if bt := c.typeByOID[retOID]; c.refusedShell(bt) {
 			if langIsSQL {
 				return errInvalidFunctionDefinition(
 					fmt.Sprintf("SQL function cannot return shell type %s", bt.TypeName))
@@ -1385,7 +1385,48 @@ func (c *Catalog) typeShellMake(name string, namespace uint32) uint32 {
 	c.typeByOID[oid] = bt
 	c.typeByName[typeKey{ns: namespace, name: name}] = bt
 	c.recordTypeOwner(oid)
+	// A snapshot's load makes a shell for a type a synced C function returns
+	// that the snapshot does not carry: the server's base type, which
+	// Bytebase does not sync. It is a base type here too, so no check takes
+	// it for a pseudo-type, it has the array type DefineType gives a base
+	// type, and it is not refused as a shell (refusedShell).
+	if c.installingSnapshot {
+		bt.Type = TYPTYPE_BASE
+		if c.snapshotShells == nil {
+			c.snapshotShells = make(map[uint32]bool)
+		}
+		c.snapshotShells[oid] = true
+		if arrayName, err := c.newArrayTypeName(name, namespace); err == nil {
+			arrayOID := c.oidGen.Next()
+			c.typeByOID[arrayOID] = &BuiltinType{
+				OID:       arrayOID,
+				TypeName:  arrayName,
+				Namespace: namespace,
+				Len:       -1,
+				Type:      TYPTYPE_BASE,
+				Category:  'A',
+				IsDefined: true,
+				Delim:     ',',
+				Elem:      oid,
+				Align:     'i',
+				Storage:   'x',
+				TypeMod:   -1,
+			}
+			c.typeByName[typeKey{ns: namespace, name: arrayName}] = c.typeByOID[arrayOID]
+			c.recordTypeOwner(arrayOID)
+			bt.Array = arrayOID
+		}
+	}
 	return oid
+}
+
+// refusedShell reports whether t is a shell type, which a statement that
+// uses the type refuses: one CREATE TYPE has not defined, unless a
+// snapshot's load made it for a type the server defines (snapshotShells).
+//
+// pg: src/backend/parser/parse_type.c — typenameType
+func (c *Catalog) refusedShell(t *BuiltinType) bool {
+	return t != nil && !t.IsDefined && !c.snapshotShells[t.OID]
 }
 
 // removeFunction removes a function from all catalog maps.

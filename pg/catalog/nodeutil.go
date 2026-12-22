@@ -245,7 +245,7 @@ func (c *Catalog) resolveTypeName(tn *nodes.TypeName) (uint32, int32, error) {
 	// modifiers for built-in types whose typmodin expects integer arguments
 	// (e.g. BIT(a) 's').
 	if hasTypmods {
-		if bt := c.typeByOID[oid]; bt != nil && !bt.IsDefined {
+		if bt := c.typeByOID[oid]; c.refusedShell(bt) {
 			return 0, -1, &Error{
 				Code:    CodeSyntaxError,
 				Message: fmt.Sprintf("type modifier cannot be specified for shell type \"%s\"", nameListToString(tn.Names)),
@@ -258,7 +258,11 @@ func (c *Catalog) resolveTypeName(tn *nodes.TypeName) (uint32, int32, error) {
 					modType = elem
 				}
 			}
-			if modType.ModIn == 0 {
+			// A snapshot's shell stands for a type whose modifier input
+			// function, which reads the modifiers (PostGIS's
+			// geometry(Point,4326)), the catalog does not know: the
+			// modifiers are taken unread.
+			if modType.ModIn == 0 && !c.snapshotShells[modType.OID] {
 				return 0, -1, &Error{
 					Code:    CodeSyntaxError,
 					Message: fmt.Sprintf("type modifier is not allowed for type %q", modType.TypeName),
@@ -291,7 +295,7 @@ func (c *Catalog) typenameTypeID(tn *nodes.TypeName) (uint32, error) {
 	if err != nil {
 		return 0, err
 	}
-	if t := c.typeByOID[oid]; t != nil && !t.IsDefined {
+	if t := c.typeByOID[oid]; c.refusedShell(t) {
 		return 0, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", nameListToString(tn.Names))}
 	}
 	return oid, nil
