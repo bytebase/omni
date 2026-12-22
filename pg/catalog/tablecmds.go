@@ -2196,13 +2196,15 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 		for _, con := range c.consByRel[srcRel.OID] {
 			if con.Type == ConstraintCheck {
 				// pg: src/backend/parser/parse_utilcmd.c —
-				// expandTableLikeClause copies ccenforced.
+				// expandTableLikeClause copies ccenforced. It copies the
+				// stored tree, with the columns mapped, and looks no name up
+				// again, so the copy is not analyzed from its text, which
+				// the search path the statement runs with may read otherwise.
 				constraintDefs = append(constraintDefs, ConstraintDef{
-					Name:         con.Name,
-					Type:         ConstraintCheck,
-					CheckExpr:    con.CheckExpr,
-					RawCheckExpr: parseCheckExpr(con.CheckExpr),
-					NotEnforced:  con.NotEnforced,
+					Name:        con.Name,
+					Type:        ConstraintCheck,
+					CheckExpr:   con.CheckExpr,
+					NotEnforced: con.NotEnforced,
 				})
 			}
 		}
@@ -2214,11 +2216,8 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 	return colDefs, constraintDefs, srcRel, opts, nil
 }
 
-// parseCheckExpr re-parses a CHECK expression text to get a raw AST node.
-// This is used when copying constraints via LIKE: PG re-parses the cooked
-// expression text so that column references resolve against the target table.
-//
-// (pgddl helper — PG uses stringToNode + transformExpr in expandTableLikeClause)
+// parseCheckExpr parses a CHECK expression's text, as the catalog stores it,
+// into a raw AST node, or returns nil when it does not parse.
 func parseCheckExpr(exprText string) nodes.Node {
 	if exprText == "" {
 		return nil
@@ -2227,7 +2226,11 @@ func parseCheckExpr(exprText string) nodes.Node {
 	if err != nil || list == nil || len(list.Items) == 0 {
 		return nil
 	}
-	sel, ok := list.Items[0].(*nodes.SelectStmt)
+	stmt := list.Items[0]
+	if raw, ok := stmt.(*nodes.RawStmt); ok {
+		stmt = raw.Stmt
+	}
+	sel, ok := stmt.(*nodes.SelectStmt)
 	if !ok || sel.WhereClause == nil {
 		return nil
 	}
@@ -2337,7 +2340,7 @@ func (c *Catalog) ExecuteTruncate(stmt *nodes.TruncateStmt) error {
 // pg: src/backend/commands/tablecmds.c:21323 (REL_18_7) — AttachPartitionEnsureIndexes
 func (c *Catalog) cloneIndexesToPartition(parent, partition *Relation, sameConstraintType bool) error {
 	for _, idx := range slices.Clone(c.indexesByRel[parent.OID]) {
-		if err := c.ensurePartitionIndex(parent, idx, partition, sameConstraintType); err != nil {
+		if err := c.ensurePartitionIndex(parent, idx, partition, sameConstraintType, false); err != nil {
 			return err
 		}
 	}
@@ -2354,7 +2357,7 @@ func (c *Catalog) cloneIndexToPartitionTree(parent *Relation, idx *Index) error 
 	}
 	for _, childOID := range c.findPartitionChildRelations(parent.OID) {
 		if child := c.relationByOID[childOID]; child != nil {
-			if err := c.ensurePartitionIndex(parent, idx, child, false); err != nil {
+			if err := c.ensurePartitionIndex(parent, idx, child, false, !c.release.indexClonedOntoPartitions); err != nil {
 				return err
 			}
 		}
@@ -2381,7 +2384,14 @@ func (c *Catalog) clonedIndexName(partition *Relation, idx *Index) string {
 	}
 }
 
-func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relation, idx *Index) (*Index, error) {
+func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relation, idx *Index, copiesStatement bool) (*Index, error) {
+	// The copy's COLLATE clauses: the index's own when CREATE INDEX copies
+	// its statement, else generateClonedIndexStmt's.
+	collations, userCollOIDs := idx.Collations, idx.UserCollationOIDs
+	if !copiesStatement {
+		collations, userCollOIDs = c.clonedKeyCollations(parent, idx.Columns, idx.Collations, idx.UserCollationOIDs)
+	}
+
 	// Map parent attnums to partition attnums by column name.
 	partAttnums := c.mapColumnAttnums(parent, partition, idx.Columns)
 	if partAttnums == nil {
@@ -2401,11 +2411,15 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 		kind := partitionKeyConstraintType(idx.IsPrimary, excludeCon)
 		ix := partitionIndexKeys{attnums: indexKeyAttnums(idx, partAttnums), ops: partitionKeyOps(parentCon)}
 		if !excludeCon {
-			ix.colls = keyCollations(len(ix.attnums), idx.Collations, idx.UserCollationOIDs)
+			ix.colls = keyCollations(len(ix.attnums), collations, userCollOIDs)
 		}
 		if err := c.checkPartitionIndexKeys(partition, kind, ix); err != nil {
 			return nil, err
 		}
+	}
+
+	if err := c.checkCopyPatternCollations(partition, idx, partAttnums, collations, userCollOIDs); err != nil {
+		return nil, err
 	}
 
 	partIdxName := c.clonedIndexName(partition, idx)
@@ -2478,8 +2492,8 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 		OpClasses:         slices.Clone(idx.OpClasses),
 		OpClassOptions:    slices.Clone(idx.OpClassOptions),
 		Options:           slices.Clone(idx.Options),
-		Collations:        cloneStringSlices(idx.Collations),
-		UserCollationOIDs: slices.Clone(idx.UserCollationOIDs),
+		Collations:        cloneStringSlices(collations),
+		UserCollationOIDs: slices.Clone(userCollOIDs),
 		AnalyzedExprs:     slices.Clone(idx.AnalyzedExprs),
 		AnalyzedWhere:     idx.AnalyzedWhere,
 		ParentIndexOID:    idx.OID,
@@ -2702,16 +2716,18 @@ func (c *Catalog) mapColumnAttnums(parent, partition *Relation, parentAttnums []
 }
 
 // checkLikePartitionIndexes refuses, before LIKE ... INCLUDING INDEXES
-// copies them, what DefineIndex refuses of the indexes it copies onto the
-// partitioned table rel: before 17 an exclusion constraint, and a unique
-// index, primary key or exclusion constraint that does not hold rel's
-// partition key.
+// copies them, what DefineIndex refuses of the indexes it copies onto rel:
+// one ordering with a pattern operator class under a nondeterministic
+// collation, and on a partitioned rel, before 17 an exclusion constraint,
+// and a unique index, primary key or exclusion constraint that does not
+// hold rel's partition key.
 //
+// pg: src/backend/catalog/index.c:822 (REL_18_7) — index_create
 // pg: src/backend/parser/parse_utilcmd.c — expandTableLikeClause (generateClonedIndexStmt)
 // pg: src/backend/commands/indexcmds.c:725 (REL_16_16) — DefineIndex
 // pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
 func (c *Catalog) checkLikePartitionIndexes(rel *Relation, likeSources []likeSource) error {
-	if rel.RelKind != 'p' || c.installingSnapshot {
+	if c.installingSnapshot {
 		return nil
 	}
 	for _, ls := range likeSources {
@@ -2719,6 +2735,17 @@ func (c *Catalog) checkLikePartitionIndexes(rel *Relation, likeSources []likeSou
 			continue
 		}
 		for _, idx := range c.indexesByRel[ls.rel.OID] {
+			// LIKE copies the index through generateClonedIndexStmt.
+			// pg: src/backend/parser/parse_utilcmd.c — expandTableLikeClause
+			if attnums := c.mapColumnAttnums(ls.rel, rel, idx.Columns); attnums != nil {
+				colls, userOIDs := c.clonedKeyCollations(ls.rel, idx.Columns, idx.Collations, idx.UserCollationOIDs)
+				if err := c.checkCopyPatternCollations(rel, idx, attnums, colls, userOIDs); err != nil {
+					return err
+				}
+			}
+			if rel.RelKind != 'p' {
+				continue
+			}
 			con := c.constraints[idx.ConstraintOID]
 			exclusion := con != nil && con.Type == ConstraintExclude
 			if !idx.IsUnique && !exclusion {
@@ -2738,7 +2765,8 @@ func (c *Catalog) checkLikePartitionIndexes(rel *Relation, likeSources []likeSou
 				am:      c.accessMethodByName[idx.AccessMethod],
 			}
 			if !exclusion {
-				ix.colls = keyCollations(len(ix.attnums), idx.Collations, idx.UserCollationOIDs)
+				colls, userOIDs := c.clonedKeyCollations(ls.rel, idx.Columns, idx.Collations, idx.UserCollationOIDs)
+				ix.colls = keyCollations(len(ix.attnums), colls, userOIDs)
 			}
 			if err := c.checkPartitionIndexKeys(rel, partitionKeyConstraintType(idx.IsPrimary, exclusion), ix); err != nil {
 				return err
@@ -2791,6 +2819,10 @@ func (c *Catalog) cloneLikeIndexes(schema *Schema, src, dst *Relation) {
 			copy(dstIndOption, idx.IndOption)
 		}
 
+		// generateClonedIndexStmt leaves out a key column's collation that
+		// is its type's default.
+		likeCollations, likeUserCollOIDs := c.clonedKeyCollations(src, idx.Columns, cloneStringSlices(idx.Collations), slices.Clone(idx.UserCollationOIDs))
+
 		cloneTablespace := idx.Tablespace
 		if cloneTablespace == "" {
 			cloneTablespace = normalizeTablespace(c.effectiveIndexTablespace("", dst))
@@ -2815,8 +2847,8 @@ func (c *Catalog) cloneLikeIndexes(schema *Schema, src, dst *Relation) {
 			OpClasses:         slices.Clone(idx.OpClasses),
 			OpClassOptions:    slices.Clone(idx.OpClassOptions),
 			Options:           slices.Clone(idx.Options),
-			Collations:        cloneStringSlices(idx.Collations),
-			UserCollationOIDs: slices.Clone(idx.UserCollationOIDs),
+			Collations:        likeCollations,
+			UserCollationOIDs: likeUserCollOIDs,
 			AnalyzedExprs:     slices.Clone(idx.AnalyzedExprs),
 			AnalyzedWhere:     idx.AnalyzedWhere,
 		}

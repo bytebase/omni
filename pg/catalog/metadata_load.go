@@ -44,8 +44,10 @@ type LoadMetadataReport struct {
 // extension, and Diff leaves it out. An object that fails to install does not
 // stop the load: an enum, composite type, table, view, or materialized view is
 // replaced by a stand-in with the same name and column names, all typed text,
-// and a function by one built from its signature that returns text, so the
-// objects that depend on it still install as defined. Other kinds are left out.
+// and a function by one with its declared parameters, result and attributes
+// (or, when those do not install, one built from its signature that returns
+// text), so the objects that depend on it still install as defined. Other
+// kinds are left out.
 //
 // View bodies are analyzed as they install, so set the search path and session
 // user before loading. The error is non-nil only when ctx is done.
@@ -2139,6 +2141,17 @@ func (c *Catalog) installStandIn(o *metadataObject) error {
 	case metadataDomain:
 		return c.DefineDomain(&nodes.CreateDomainStmt{Domainname: metadataNameList(o.schema, o.name), Typname: textTypeName()})
 	case metadataFunction:
+		if stmt, sqlFunction := c.declaredStandInFunctionStmt(o); stmt != nil {
+			first := c.oidGen.next
+			if c.CreateFunctionStmt(stmt) == nil {
+				for oid := first; sqlFunction && oid < c.oidGen.next; oid++ {
+					if up := c.userProcs[oid]; up != nil {
+						up.sqlStandIn = true
+					}
+				}
+				return nil
+			}
+		}
 		stmt, err := standInFunctionStmt(o.schema, o.function, o.procedure)
 		if err != nil {
 			return err
@@ -2168,9 +2181,65 @@ func (c *Catalog) installStandIn(o *metadataObject) error {
 	}
 }
 
+// declaredStandInFunctionStmt builds the stand-in of a function whose
+// definition parses but does not install, in a language the catalog does
+// not know (plv8) or with a body it cannot analyze: the definition with its
+// body replaced. The function keeps its parameters, result and attributes as
+// declared, so what reads its result type (an operator, a cast, a trigger, an
+// operator class, an aggregate, an expression calling it) or its volatility
+// sees what PostgreSQL holds. The body is an internal function's, which is
+// never read during a load and which no expression inlines, and it has no
+// planner support function, which only plans its calls. sqlFunction reports
+// a SQL function, whose stand-in is marked (UserProc.sqlStandIn): the
+// planner may inline the server's body, which the stand-in lacks. It
+// returns nil when there is no definition or its result type is not in the
+// catalog, where an internal function would make it a shell type; the
+// stand-in built from the signature then returns text.
+func (c *Catalog) declaredStandInFunctionStmt(o *metadataObject) (stmt *nodes.CreateFunctionStmt, sqlFunction bool) {
+	def := o.createStmt
+	if def == nil {
+		return nil, false
+	}
+	if def.ReturnType != nil {
+		if _, _, err := c.ResolveType(convertTypeNameToInternal(def.ReturnType)); err != nil {
+			return nil, false
+		}
+	}
+	var items []nodes.Node
+	if def.Options != nil {
+		items = def.Options.Items
+	}
+	sqlFunction = def.SqlBody != nil
+	options := &nodes.List{}
+	for _, item := range items {
+		if de, ok := item.(*nodes.DefElem); ok {
+			switch strings.ToLower(de.Defname) {
+			case "language":
+				sqlFunction = strings.EqualFold(defElemString(de), "sql")
+				continue
+			case "as", "support":
+				continue
+			}
+		}
+		options.Items = append(options.Items, item)
+	}
+	options.Items = append(options.Items,
+		&nodes.DefElem{Defname: "language", Arg: &nodes.String{Str: "internal"}},
+		&nodes.DefElem{Defname: "as", Arg: &nodes.List{Items: []nodes.Node{&nodes.String{Str: o.name}}}},
+	)
+	return &nodes.CreateFunctionStmt{
+		Funcname:   metadataNameList(o.schema, o.name),
+		Parameters: def.Parameters,
+		ReturnType: def.ReturnType,
+		Options:    options,
+	}, sqlFunction
+}
+
 // standInFunctionStmt builds a function's stand-in from its signature: the
 // argument types and, unless it is a procedure, a text result, so calls by
-// name still resolve.
+// name still resolve. It stands in for a function whose definition does not
+// parse (sync reports an internal function's definition as its prosrc alone)
+// or whose declared form does not install.
 func standInFunctionStmt(schema string, fn *metadata.FunctionMetadata, procedure bool) (*nodes.CreateFunctionStmt, error) {
 	argTypes, err := signatureArgTypes(fn.GetName(), fn.GetSignature())
 	if err != nil {

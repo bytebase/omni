@@ -960,6 +960,418 @@
 | RESET search_path; DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
+| CREATE TABLE m (id int, d date, ts timestamp, s text, v varchar(10)) PARTITION BY RANGE (d)
+< ok 0 -
+> exec
+| CREATE TABLE m1 PARTITION OF m FOR VALUES FROM ('2024-01-01') TO ('2025-01-01')
+< ok 0 -
+> exec
+| CREATE INDEX m_d ON ONLY m (id) WHERE d >= '2024-01-01'
+< ok 0 -
+> exec
+| CREATE INDEX m1_d ON m1 (id) WHERE d >= '2024-1-1'
+< ok 0 -
+> exec
+| ALTER INDEX m_d ATTACH PARTITION m1_d
+< ok 0 -
+> exec
+| CREATE INDEX m_ts ON ONLY m (id) WHERE ts >= '2024-01-01 00:00:00'::timestamp without time zone
+< ok 0 -
+> exec
+| CREATE INDEX m1_ts ON m1 (id) WHERE ts >= '2024-01-01'
+< ok 0 -
+> exec
+| ALTER INDEX m_ts ATTACH PARTITION m1_ts
+< ok 0 -
+> exec
+| CREATE INDEX m_v ON ONLY m (d) WHERE v IN ('a', 'b')
+< ok 0 -
+> exec
+| CREATE INDEX m1_v ON m1 (d) WHERE ((v)::text = ANY ((ARRAY['a'::character varying, 'b'::character varying])::text[]))
+< ok 0 -
+> exec
+| ALTER INDEX m_v ATTACH PARTITION m1_v
+< ok 0 -
+> exec
+| CREATE INDEX m_sum ON ONLY m (d) WHERE id > 1 + 1
+< ok 0 -
+> exec
+| CREATE INDEX m1_sum ON m1 (d) WHERE id > 2
+< ok 0 -
+> exec
+| ALTER INDEX m_sum ATTACH PARTITION m1_sum
+< ok 0 -
+> exec
+| CREATE INDEX m_i ON ONLY m (d) WHERE id > 1
+< ok 0 -
+> exec
+| CREATE INDEX m1_i ON m1 (d) WHERE id > 3
+< ok 0 -
+> exec
+| ALTER INDEX m_i ATTACH PARTITION m1_i
+< error
+| 42P17 cannot attach index "m1_i" as a partition of index "m_i"
+| detail: The index definitions do not match.
+> exec
+| CREATE INDEX m_v2 ON ONLY m (d) WHERE v IN ('a', 'c')
+< ok 0 -
+> exec
+| CREATE INDEX m1_v2 ON m1 (d) WHERE v IN ('a', 'b')
+< ok 0 -
+> exec
+| ALTER INDEX m_v2 ATTACH PARTITION m1_v2
+< error
+| 42P17 cannot attach index "m1_v2" as a partition of index "m_v2"
+| detail: The index definitions do not match.
+> exec
+| CREATE INDEX m_null ON ONLY m (d) WHERE d IS DISTINCT FROM NULL::date
+< ok 0 -
+> exec
+| CREATE INDEX m1_null ON m1 (d) WHERE d IS DISTINCT FROM '2024-01-01'::date
+< ok 0 -
+> exec
+| ALTER INDEX m_null ATTACH PARTITION m1_null
+< error
+| 42P17 cannot attach index "m1_null" as a partition of index "m_null"
+| detail: The index definitions do not match.
+> exec
+| CREATE INDEX m_c ON ONLY m (d) WHERE s > ('a'::text COLLATE "C")
+< ok 0 -
+> exec
+| CREATE INDEX m1_c ON m1 (d) WHERE s > ('a'::text COLLATE "POSIX")
+< ok 0 -
+> exec
+| ALTER INDEX m_c ATTACH PARTITION m1_c
+< error
+| 42P17 cannot attach index "m1_c" as a partition of index "m_c"
+| detail: The index definitions do not match.
+> exec
+| CREATE INDEX m1_c2 ON m1 (d) WHERE s > ('b'::text COLLATE "C")
+< ok 0 -
+> exec
+| ALTER INDEX m_c ATTACH PARTITION m1_c2
+< error
+| 42P17 cannot attach index "m1_c2" as a partition of index "m_c"
+| detail: The index definitions do not match.
+> exec
+| CREATE INDEX m1_c3 ON m1 (d) WHERE s > ('a' COLLATE "C")
+< ok 0 -
+> exec
+| ALTER INDEX m_c ATTACH PARTITION m1_c3
+< ok 0 -
+> exec
+| CREATE INDEX m1_e ON m1 ((d - '2024-1-1'::date))
+< ok 0 -
+> exec
+| CREATE INDEX m_e ON m ((d - '2024-01-01'::date))
+< ok 0 -
+> exec
+| DROP INDEX m1_e
+< error
+| 2BP01 cannot drop index m1_e because index m_e requires it
+| hint: You can drop index m_e instead.
+> exec
+| CREATE TABLE m2 (id int, d date, ts timestamp, s text, v varchar(10))
+< ok 0 -
+> exec
+| CREATE INDEX m2_v ON m2 (d) WHERE ((v)::text = ANY (ARRAY[('a'::character varying)::text, ('b'::character varying)::text]))
+< ok 0 -
+> exec
+| CREATE INDEX m2_c ON m2 (d) WHERE s > ('a'::text COLLATE "POSIX")
+< ok 0 -
+> exec
+| ALTER TABLE m ATTACH PARTITION m2 FOR VALUES FROM ('2025-01-01') TO ('2026-01-01')
+< ok 0 -
+> exec
+| DROP INDEX m2_v
+< error
+| 2BP01 cannot drop index m2_v because index m_v requires it
+| hint: You can drop index m_v instead.
+> exec
+| DROP INDEX m2_c
+< ok 0 -
+> exec
+| CREATE TABLE p (k int, ts timestamp, a int, CONSTRAINT p_ts CHECK (ts >= '2024-01-01 00:00:00'::timestamp without time zone), CONSTRAINT p_a CHECK (a > 1)) PARTITION BY RANGE (k)
+< ok 0 -
+> exec
+| CREATE TABLE p1 (k int, ts timestamp, a int, CONSTRAINT p_ts CHECK (ts >= '2024-01-01'), CONSTRAINT p_a CHECK (a > '+01'))
+< ok 0 -
+> exec
+| ALTER TABLE p ATTACH PARTITION p1 FOR VALUES FROM (1) TO (10)
+< ok 0 -
+> exec
+| CREATE TABLE p2 (k int, ts timestamp, a int, CONSTRAINT p_ts CHECK (ts >= '2024-01-01'), CONSTRAINT p_a CHECK (a > 2))
+< ok 0 -
+> exec
+| ALTER TABLE p ATTACH PARTITION p2 FOR VALUES FROM (10) TO (20)
+< error
+| 42804 child table "p2" has different definition for check constraint "p_a"
+> exec
+| CREATE TABLE p3 (k int, ts timestamp, a int, CONSTRAINT p_ts CHECK (ts >= '2024-01-01'), CONSTRAINT p_a CHECK (a > 1 + 0))
+< ok 0 -
+> exec
+| ALTER TABLE p ATTACH PARTITION p3 FOR VALUES FROM (20) TO (30)
+< error
+| 42804 child table "p3" has different definition for check constraint "p_a"
+> exec
+| CREATE TABLE q (k int, a int, CONSTRAINT q_a CHECK (int8(a) > 0)) PARTITION BY RANGE (k)
+< ok 0 -
+> exec
+| CREATE TABLE q1 (k int, a int, CONSTRAINT q_a CHECK (a::bigint > 0))
+< ok 0 -
+> exec
+| ALTER TABLE q ATTACH PARTITION q1 FOR VALUES FROM (1) TO (10)
+< error
+| 42804 child table "q1" has different definition for check constraint "q_a"
+> exec
+| CREATE TABLE r (k int, status varchar(10), CONSTRAINT r_s CHECK (((status)::text = ANY ((ARRAY['a'::character varying, 'b'::character varying])::text[])))) PARTITION BY RANGE (k)
+< ok 0 -
+> exec
+| CREATE TABLE r1 (k int, status varchar(10), CONSTRAINT r_s CHECK (status IN ('a', 'b')))
+< ok 0 -
+> exec
+| ALTER TABLE r ATTACH PARTITION r1 FOR VALUES FROM (1) TO (10)
+< error
+| 42804 child table "r1" has different definition for check constraint "r_s"
+> exec
+| CREATE TABLE ip (ts timestamp, CONSTRAINT ip_ts CHECK (ts >= '2024-01-01 00:00:00'::timestamp without time zone))
+< ok 0 -
+> exec
+| CREATE TABLE ic (ts timestamp, CONSTRAINT ip_ts CHECK (ts >= '2024-01-01'))
+< ok 0 -
+> exec
+| ALTER TABLE ic INHERIT ip
+< ok 0 -
+> query
+| SELECT line FROM (SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || k.contype::text
+| 			|| ' local=' || k.conislocal || ' inh=' || k.coninhcount
+| 			|| coalesce(' parent=' || (SELECT pc.relname || '.' || pk.conname FROM pg_catalog.pg_constraint pk
+| 				JOIN pg_catalog.pg_class pc ON pc.oid = pk.conrelid WHERE pk.oid = k.conparentid), '')
+| 			|| CASE WHEN k.contype = 'f' THEN ' references=' || (SELECT f.relname FROM pg_catalog.pg_class f WHERE f.oid = k.confrelid)
+| 				|| ' valid=' || k.convalidated ELSE '' END
+| 		FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND k.contype IN ('p', 'u', 'x', 'f')
+| 			AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint pk WHERE pk.oid = k.conparentid AND pk.conrelid = k.conrelid)
+| 		UNION ALL
+| 		SELECT 'index ' || t.relname || '.' || i.relname || ' primary=' || x.indisprimary || ' unique=' || x.indisunique
+| 			|| coalesce(' parent=' || (SELECT p.relname FROM pg_catalog.pg_inherits h JOIN pg_catalog.pg_class p ON p.oid = h.inhparent
+| 				WHERE h.inhrelid = i.oid), '')
+| 		FROM pg_catalog.pg_index x JOIN pg_catalog.pg_class i ON i.oid = x.indexrelid JOIN pg_catalog.pg_class t ON t.oid = x.indrelid
+| 		WHERE t.relnamespace = 'public'::pg_catalog.regnamespace
+| 		UNION ALL
+| 		SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod)
+| 			|| ' notnull=' || a.attnotnull || ' local=' || a.attislocal || ' inh=' || a.attinhcount
+| 			|| CASE WHEN a.attcollation <> y.typcollation
+| 				THEN ' collate=' || (SELECT l.collname FROM pg_catalog.pg_collation l WHERE l.oid = a.attcollation) ELSE '' END
+| 			|| coalesce(CASE WHEN a.attgenerated <> '' THEN ' generated=' ELSE ' default=' END || pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+| 		FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid JOIN pg_catalog.pg_type y ON y.oid = a.atttypid
+| 		LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind IN ('r', 'p') AND a.attnum > 0 AND NOT a.attisdropped
+| 		) s(line) ORDER BY line COLLATE "C"
+< result
+< column "line" "TEXT"
+< row
+: string
+| column ic.ts timestamp without time zone notnull=false local=true inh=1
+< row
+: string
+| column ip.ts timestamp without time zone notnull=false local=true inh=0
+< row
+: string
+| column m.d date notnull=false local=true inh=0
+< row
+: string
+| column m.id integer notnull=false local=true inh=0
+< row
+: string
+| column m.s text notnull=false local=true inh=0
+< row
+: string
+| column m.ts timestamp without time zone notnull=false local=true inh=0
+< row
+: string
+| column m.v character varying(10) notnull=false local=true inh=0
+< row
+: string
+| column m1.d date notnull=false local=false inh=1
+< row
+: string
+| column m1.id integer notnull=false local=false inh=1
+< row
+: string
+| column m1.s text notnull=false local=false inh=1
+< row
+: string
+| column m1.ts timestamp without time zone notnull=false local=false inh=1
+< row
+: string
+| column m1.v character varying(10) notnull=false local=false inh=1
+< row
+: string
+| column m2.d date notnull=false local=false inh=1
+< row
+: string
+| column m2.id integer notnull=false local=false inh=1
+< row
+: string
+| column m2.s text notnull=false local=false inh=1
+< row
+: string
+| column m2.ts timestamp without time zone notnull=false local=false inh=1
+< row
+: string
+| column m2.v character varying(10) notnull=false local=false inh=1
+< row
+: string
+| column p.a integer notnull=false local=true inh=0
+< row
+: string
+| column p.k integer notnull=false local=true inh=0
+< row
+: string
+| column p.ts timestamp without time zone notnull=false local=true inh=0
+< row
+: string
+| column p1.a integer notnull=false local=false inh=1
+< row
+: string
+| column p1.k integer notnull=false local=false inh=1
+< row
+: string
+| column p1.ts timestamp without time zone notnull=false local=false inh=1
+< row
+: string
+| column p2.a integer notnull=false local=true inh=0
+< row
+: string
+| column p2.k integer notnull=false local=true inh=0
+< row
+: string
+| column p2.ts timestamp without time zone notnull=false local=true inh=0
+< row
+: string
+| column p3.a integer notnull=false local=true inh=0
+< row
+: string
+| column p3.k integer notnull=false local=true inh=0
+< row
+: string
+| column p3.ts timestamp without time zone notnull=false local=true inh=0
+< row
+: string
+| column q.a integer notnull=false local=true inh=0
+< row
+: string
+| column q.k integer notnull=false local=true inh=0
+< row
+: string
+| column q1.a integer notnull=false local=true inh=0
+< row
+: string
+| column q1.k integer notnull=false local=true inh=0
+< row
+: string
+| column r.k integer notnull=false local=true inh=0
+< row
+: string
+| column r.status character varying(10) notnull=false local=true inh=0
+< row
+: string
+| column r1.k integer notnull=false local=true inh=0
+< row
+: string
+| column r1.status character varying(10) notnull=false local=true inh=0
+< row
+: string
+| index m.m_c primary=false unique=false
+< row
+: string
+| index m.m_d primary=false unique=false
+< row
+: string
+| index m.m_e primary=false unique=false
+< row
+: string
+| index m.m_i primary=false unique=false
+< row
+: string
+| index m.m_null primary=false unique=false
+< row
+: string
+| index m.m_sum primary=false unique=false
+< row
+: string
+| index m.m_ts primary=false unique=false
+< row
+: string
+| index m.m_v primary=false unique=false
+< row
+: string
+| index m.m_v2 primary=false unique=false
+< row
+: string
+| index m1.m1_c primary=false unique=false
+< row
+: string
+| index m1.m1_c2 primary=false unique=false
+< row
+: string
+| index m1.m1_c3 primary=false unique=false parent=m_c
+< row
+: string
+| index m1.m1_d primary=false unique=false parent=m_d
+< row
+: string
+| index m1.m1_e primary=false unique=false parent=m_e
+< row
+: string
+| index m1.m1_i primary=false unique=false
+< row
+: string
+| index m1.m1_null primary=false unique=false
+< row
+: string
+| index m1.m1_sum primary=false unique=false parent=m_sum
+< row
+: string
+| index m1.m1_ts primary=false unique=false parent=m_ts
+< row
+: string
+| index m1.m1_v primary=false unique=false parent=m_v
+< row
+: string
+| index m1.m1_v2 primary=false unique=false
+< row
+: string
+| index m2.m2_d_idx primary=false unique=false parent=m_sum
+< row
+: string
+| index m2.m2_d_idx1 primary=false unique=false parent=m_i
+< row
+: string
+| index m2.m2_d_idx2 primary=false unique=false parent=m_v2
+< row
+: string
+| index m2.m2_d_idx3 primary=false unique=false parent=m_null
+< row
+: string
+| index m2.m2_d_idx4 primary=false unique=false parent=m_c
+< row
+: string
+| index m2.m2_expr_idx primary=false unique=false parent=m_e
+< row
+: string
+| index m2.m2_id_idx primary=false unique=false parent=m_d
+< row
+: string
+| index m2.m2_id_idx1 primary=false unique=false parent=m_ts
+< row
+: string
+| index m2.m2_v primary=false unique=false parent=m_v
+> exec
+| RESET search_path; DROP SCHEMA IF EXISTS s1, s2 CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
 | CREATE TABLE p (a int, b int) PARTITION BY RANGE (a)
 < ok 0 -
 > exec
