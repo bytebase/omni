@@ -1082,6 +1082,13 @@ func (c *Catalog) recordFunctionDependencies(
 			analyzed, err := c.AnalyzeExprNoContext(fp.Defexpr)
 			if err == nil && analyzed != nil {
 				c.recordDependencyOnExpr('f', procOID, analyzed, DepNormal)
+			} else if c.unknownOnSnapshot(err) {
+				// One kept as written depends on what its parts call.
+				if read, rerr := c.writtenReads(fp.Defexpr, c.AnalyzeExprNoContext); rerr == nil {
+					for _, e := range read {
+						c.recordDependencyOnExpr('f', procOID, e, DepNormal)
+					}
+				}
 			}
 		}
 	}

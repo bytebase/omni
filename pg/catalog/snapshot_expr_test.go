@@ -131,6 +131,7 @@ func TestSnapshotExpressionsKeptAsWrittenDependOnTheirColumns(t *testing.T) {
 		{"CREATE TABLE u (x int); CREATE POLICY p ON t USING (a === 1 OR EXISTS (SELECT 1 FROM u)); DROP TABLE u", CodeDependentObjects, PG12},
 		{"CREATE FUNCTION g1(int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1'; CREATE TABLE c (a int, f bool DEFAULT g1(1) === 1); DROP FUNCTION g1(int)", CodeDependentObjects, PG12},
 		{"CREATE FUNCTION g1(int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1'; ALTER TABLE t ALTER COLUMN f SET DEFAULT g1(1) === 1; DROP FUNCTION g1(int)", CodeDependentObjects, PG12},
+		{"CREATE FUNCTION g1(int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1'; CREATE FUNCTION fd(x bool DEFAULT g1(1) === 1) RETURNS bool LANGUAGE sql AS 'SELECT x'; DROP FUNCTION g1(int)", CodeDependentObjects, PG12},
 		// A CHECK reads the columns its references name, not a string that
 		// spells a column's name.
 		{"ALTER TABLE t ADD CHECK (a === 1 AND 'b' = 'x'); ALTER TABLE t DROP COLUMN b; ALTER TABLE t DROP CONSTRAINT t_a_check", "", PG12},
