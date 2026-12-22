@@ -648,7 +648,7 @@ func TestDryRunValidation_CreateIndex(t *testing.T) {
 		dryRunExpectError(t,
 			"CREATE TABLE t(id int); CREATE INDEX idx ON t(id)",
 			"CREATE INDEX idx ON t(id)",
-			CodeDuplicateObject, "")
+			CodeDuplicateTable, "") // 42P07 on 12-18, index_create
 	})
 
 	// NoColumns: parser rejects CREATE INDEX idx ON t() at parse time — not testable via DryRun.

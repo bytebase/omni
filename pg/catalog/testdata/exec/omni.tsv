@@ -7505,7 +7505,7 @@ ci.create_index	12-18	ok	ok
 ci.create_index.unnamed	12-18	ok	ok
 ci.create_index.unnamed_taken	12-18	ok	ok
 ci.create_index/clauses_on	12-18	ok	ok
-ci.create_index/collision:i_new=index	12-18	42P07	42710
+ci.create_index/collision:i_new=index	12-18	42P07	42P07
 ci.create_index/collision:i_new=index+if_not_exists	12-18	ok	ok
 ci.create_index/collision:i_new=table	12-18	42P07	42P07
 ci.create_index/collision:i_new=table+if_not_exists	12-18	ok	ok
@@ -7538,7 +7538,7 @@ ci.create_index/kind:rel.t_plain=rel.t_typed	12-18	ok	ok
 ci.create_index/kind:rel.t_plain=rel.v_plain	12-18	42809	42809
 ci.create_index/kind:rel.t_plain=ty.ty_comp	12-18	42809	42809
 ci.create_index/long:i_new	12-18	ok	ok
-ci.create_index/long:i_new=truncated_equal	12-18	42P07	42710
+ci.create_index/long:i_new=truncated_equal	12-18	42P07	42P07
 ci.create_index/missing:rel.t_plain	12-18	42P01	42P01
 ci.create_index/missing:rel.t_plain.a	12-18	42703	42703
 ci.create_index/missing_schema:rel.t_plain	12-18	3F000	3F000
@@ -11400,7 +11400,7 @@ ix.create_index.with	12-18	ok	ok
 ix.create_index.with/opts:out_of_range	12-18	22023	22023
 ix.create_index.with/opts:unknown	12-18	22023	22023
 ix.create_index/clauses_on	12-18	ok	ok
-ix.create_index/collision:ix_new=index	12-18	42P07	42710
+ix.create_index/collision:ix_new=index	12-18	42P07	42P07
 ix.create_index/collision:ix_new=index+if_not_exists	12-18	ok	ok
 ix.create_index/collision:ix_new=table	12-18	42P07	42P07
 ix.create_index/collision:ix_new=table+if_not_exists	12-18	ok	ok
@@ -11428,7 +11428,7 @@ ix.create_index/dependent:rel.t_ix_types:publication	12-18	ok	ok
 ix.create_index/dependent:rel.t_ix_types:trigger	12-18	ok	ok
 ix.create_index/dependent:rel.t_ix_types:view	12-18	ok	ok
 ix.create_index/long:ix_new	12-18	ok	ok
-ix.create_index/long:ix_new=truncated_equal	12-18	42P07	42710
+ix.create_index/long:ix_new=truncated_equal	12-18	42P07	42P07
 ix.create_index/missing:rel.t_ix_types	12-18	42P01	42P01
 ix.create_index/missing:rel.t_ix_types.a	12-18	42703	42703
 ix.create_index/missing:rel.t_ix_types.b	12-18	42703	42703
