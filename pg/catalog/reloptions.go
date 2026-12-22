@@ -430,6 +430,13 @@ func (c *Catalog) validateAttributeRelOptions(opts *nodes.List, isReset bool) er
 	return nil
 }
 
+// validateRelOptValue checks a storage or operator class parameter's value
+// as parse_one_reloption does: the value is read as text, "true" when the
+// parameter has none, and an integer or real one is parsed as parse_int and
+// parse_real do, then held to its bounds. The messages name the value as
+// written.
+//
+// pg: src/backend/access/common/reloptions.c — parse_one_reloption
 func validateRelOptValue(d *nodes.DefElem, spec relOptSpec) error {
 	switch spec.typ {
 	case relOptBool:
@@ -441,27 +448,23 @@ func validateRelOptValue(d *nodes.DefElem, spec relOptSpec) error {
 		}
 		return nil
 	case relOptInt:
-		if d.Arg == nil {
-			return errInvalidParameterValue(fmt.Sprintf("parameter %q requires an integer value", d.Defname))
-		}
-		v, ok := parseDefElemIntStrict(d)
+		text := relOptionValueText(d.Arg)
+		v, ok := parseRelOptInt(text)
 		if !ok {
-			return errInvalidParameterValue(fmt.Sprintf("invalid value for integer option %q", d.Defname))
+			return errInvalidParameterValue(fmt.Sprintf("invalid value for integer option %q: %s", d.Defname, text))
 		}
 		if v < spec.minInt || v > spec.maxInt {
-			return errInvalidParameterValue(fmt.Sprintf("value %d out of bounds for option %q", v, d.Defname))
+			return errInvalidParameterValue(fmt.Sprintf("value %s out of bounds for option %q", text, d.Defname))
 		}
 		return nil
 	case relOptReal:
-		if d.Arg == nil {
-			return errInvalidParameterValue(fmt.Sprintf("parameter %q requires a numeric value", d.Defname))
-		}
-		v, ok := parseDefElemFloatStrict(d)
+		text := relOptionValueText(d.Arg)
+		v, ok := parseRelOptReal(text)
 		if !ok {
-			return errInvalidParameterValue(fmt.Sprintf("invalid value for floating point option %q", d.Defname))
+			return errInvalidParameterValue(fmt.Sprintf("invalid value for floating point option %q: %s", d.Defname, text))
 		}
 		if v < spec.minReal || v > spec.maxReal {
-			return errInvalidParameterValue(fmt.Sprintf("value %g out of bounds for option %q", v, d.Defname))
+			return errInvalidParameterValue(fmt.Sprintf("value %s out of bounds for option %q", text, d.Defname))
 		}
 		return nil
 	case relOptEnum:
@@ -562,34 +565,197 @@ func parsePGBool(s string) (bool, bool) {
 	return false, false
 }
 
-func parseDefElemIntStrict(d *nodes.DefElem) (int64, bool) {
-	if i, ok := defElemInt(d); ok {
-		return i, true
+// parseRelOptInt reads an integer parameter's value as parse_int does
+// without units: strtol in any base C reads, or strtod when that stops at a
+// decimal point or an exponent or overflows, rounded to the nearest integer,
+// with only white space around it, inside the range of int.
+//
+// pg: src/backend/utils/misc/guc.c — parse_int
+func parseRelOptInt(s string) (int64, bool) {
+	n, end, overflow := cStrtol(s)
+	val := float64(n)
+	if overflow || end < len(s) && (s[end] == '.' || s[end] == 'e' || s[end] == 'E') {
+		val, end, overflow = cStrtod(s)
 	}
-	s, ok := parseDefElemStringStrict(d)
-	if !ok {
+	if end == 0 || overflow || math.IsNaN(val) || !onlySpaceFrom(s, end) {
 		return 0, false
 	}
-	v, err := strconv.ParseInt(strings.TrimSpace(s), 10, 64)
-	if err != nil {
+	val = math.RoundToEven(val)
+	if val > math.MaxInt32 || val < math.MinInt32 {
 		return 0, false
 	}
-	return v, true
+	return int64(val), true
 }
 
-func parseDefElemFloatStrict(d *nodes.DefElem) (float64, bool) {
-	if i, ok := defElemInt(d); ok {
-		return float64(i), true
-	}
-	s, ok := parseDefElemStringStrict(d)
-	if !ok {
+// parseRelOptReal reads a real parameter's value as parse_real does without
+// units: strtod, with only white space around it, not NaN. An infinity is
+// read, and its bounds refuse it.
+//
+// pg: src/backend/utils/misc/guc.c — parse_real
+func parseRelOptReal(s string) (float64, bool) {
+	val, end, overflow := cStrtod(s)
+	if end == 0 || overflow || math.IsNaN(val) || !onlySpaceFrom(s, end) {
 		return 0, false
 	}
-	v, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
-	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
-		return 0, false
+	return val, true
+}
+
+// isCSpace is C's isspace in the C locale.
+func isCSpace(b byte) bool {
+	return b == ' ' || b == '\t' || b == '\n' || b == '\v' || b == '\f' || b == '\r'
+}
+
+func onlySpaceFrom(s string, i int) bool {
+	for ; i < len(s); i++ {
+		if !isCSpace(s[i]) {
+			return false
+		}
 	}
-	return v, true
+	return true
+}
+
+// cStrtol is C's strtol with base 0: leading white space and a sign, then
+// a hexadecimal number after 0x, an octal one after 0, or a decimal one. It
+// returns the value, the index where reading stopped (0 when it read no
+// digit), and whether the value overflowed a long.
+func cStrtol(s string) (int64, int, bool) {
+	i := 0
+	for i < len(s) && isCSpace(s[i]) {
+		i++
+	}
+	neg := false
+	if i < len(s) && (s[i] == '+' || s[i] == '-') {
+		neg = s[i] == '-'
+		i++
+	}
+	base := uint64(10)
+	switch {
+	case i+2 < len(s)+1 && i+1 < len(s) && s[i] == '0' && (s[i+1] == 'x' || s[i+1] == 'X') && i+2 < len(s) && hexDigit(s[i+2]) >= 0:
+		base = 16
+		i += 2
+	case i < len(s) && s[i] == '0':
+		base = 8
+	}
+	start := i
+	var v uint64
+	overflow := false
+	for ; i < len(s); i++ {
+		d := hexDigit(s[i])
+		if d < 0 || uint64(d) >= base {
+			break
+		}
+		if v > (math.MaxUint64-uint64(d))/base {
+			overflow = true
+		}
+		v = v*base + uint64(d)
+	}
+	if i == start {
+		return 0, 0, false
+	}
+	if overflow || !neg && v > math.MaxInt64 || neg && v > 1<<63 {
+		if neg {
+			return math.MinInt64, i, true
+		}
+		return math.MaxInt64, i, true
+	}
+	if neg {
+		return -int64(v), i, false
+	}
+	return int64(v), i, false
+}
+
+func hexDigit(b byte) int {
+	switch {
+	case b >= '0' && b <= '9':
+		return int(b - '0')
+	case b >= 'a' && b <= 'f':
+		return int(b-'a') + 10
+	case b >= 'A' && b <= 'F':
+		return int(b-'A') + 10
+	}
+	return -1
+}
+
+// cStrtod is C's strtod: leading white space and a sign, then infinity,
+// NaN, a hexadecimal number after 0x with an optional binary exponent, or a
+// decimal one with an optional exponent. It returns the value, the index
+// where reading stopped (0 when it read no number), and whether the value
+// overflowed a double.
+func cStrtod(s string) (float64, int, bool) {
+	i := 0
+	for i < len(s) && isCSpace(s[i]) {
+		i++
+	}
+	start := i
+	if i < len(s) && (s[i] == '+' || s[i] == '-') {
+		i++
+	}
+	rest := strings.ToLower(s[i:])
+	switch {
+	case strings.HasPrefix(rest, "infinity"):
+		i += len("infinity")
+	case strings.HasPrefix(rest, "inf"):
+		i += len("inf")
+	case strings.HasPrefix(rest, "nan"):
+		i += len("nan")
+		if j := strings.IndexByte(s[i:], ')'); i < len(s) && s[i] == '(' && j > 0 {
+			i += j + 1
+		}
+		return math.NaN(), i, false
+	default:
+		hex := len(rest) > 2 && rest[0] == '0' && rest[1] == 'x' && (hexDigit(rest[2]) >= 0 || rest[2] == '.' && len(rest) > 3 && hexDigit(rest[3]) >= 0)
+		digit := func(b byte) bool { return b >= '0' && b <= '9' }
+		if hex {
+			i += 2
+			digit = func(b byte) bool { return hexDigit(b) >= 0 }
+		}
+		mant := 0
+		for i < len(s) && digit(s[i]) {
+			i++
+			mant++
+		}
+		if i < len(s) && s[i] == '.' {
+			j := i + 1
+			for j < len(s) && digit(s[j]) {
+				j++
+				mant++
+			}
+			if mant > 0 {
+				i = j
+			}
+		}
+		if mant == 0 {
+			return 0, 0, false
+		}
+		exp := byte('e')
+		if hex {
+			exp = 'p'
+		}
+		if i < len(s) && (s[i]|0x20) == exp {
+			j := i + 1
+			if j < len(s) && (s[j] == '+' || s[j] == '-') {
+				j++
+			}
+			if j < len(s) && s[j] >= '0' && s[j] <= '9' {
+				for j < len(s) && s[j] >= '0' && s[j] <= '9' {
+					j++
+				}
+				i = j
+			}
+		}
+	}
+	text := s[start:i]
+	if strings.Contains(strings.ToLower(text), "0x") && !strings.ContainsAny(text, "pP") {
+		text += "p0"
+	}
+	v, err := strconv.ParseFloat(text, 64)
+	if err != nil {
+		if ne, ok := err.(*strconv.NumError); ok && ne.Err == strconv.ErrRange {
+			return v, i, true
+		}
+		return 0, 0, false
+	}
+	return v, i, false
 }
 
 // resolveColumnStorage resolves a column STORAGE directive against typ.
