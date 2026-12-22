@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 
@@ -51,6 +52,12 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 // for each secondary index it reports. DynamoDB has no databases, so
 // Config.Database names nothing the sync reads and a sync never reports
 // driver.ErrNotFound.
+//
+// A table the credential is denied describing is left out, with a warning that
+// names it, rather than failing the sync: ListTables is an account-level action
+// and DescribeTable takes resource and tag conditions, so a policy can name a
+// table in the listing and refuse its description. Every other failure of a
+// description still fails the sync.
 func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMetadata, error) {
 	schemaMetadata := &metadatapb.SchemaMetadata{}
 
@@ -65,7 +72,15 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	for _, tableName := range tableNames {
 		tableMetadata, err := d.syncTable(ctx, tableName)
 		if err != nil {
-			return nil, err
+			// The access boundary is the policy's, so the driver reports what
+			// the credential may read and nothing more: one table the role
+			// cannot describe leaves the other tables of the instance synced.
+			if !describeDenied(err) {
+				return nil, err
+			}
+			slog.Warn("skipped DynamoDB table the role cannot describe",
+				slog.String("table", tableName), slog.String("error", err.Error()))
+			continue
 		}
 		if tableMetadata != nil {
 			schemaMetadata.Tables = append(schemaMetadata.Tables, tableMetadata)
@@ -181,4 +196,32 @@ func (d *Driver) listAllTables(ctx context.Context) ([]string, error) {
 
 func formatDatabaseName(accountID string, region string) string {
 	return accountID + "-" + region
+}
+
+// codedAPIError is what an AWS API error states beyond its text: the code the
+// service named the failure with. Every error type the SDK builds for a service
+// failure implements it, including the generic one it builds for a DynamoDB
+// failure the DynamoDB API does not model, and reading only the code keeps this
+// package's SDK use where client.go has it.
+type codedAPIError interface {
+	error
+	ErrorCode() string
+}
+
+// describeDenied reports whether err is the endpoint refusing to describe a
+// table because the credential may not: AccessDeniedException, and the
+// UnauthorizedOperation a query refusal is spelled as. DescribeTable names no
+// AccessDeniedException in its own error list, so the SDK answers one as an
+// unmodeled API error. Throttling, network, and every other failure is not
+// denied access and fails the sync.
+func describeDenied(err error) bool {
+	var apiErr codedAPIError
+	if !errors.As(err, &apiErr) {
+		return false
+	}
+	switch apiErr.ErrorCode() {
+	case "AccessDeniedException", "AccessDenied", "UnauthorizedOperation":
+		return true
+	}
+	return false
 }
