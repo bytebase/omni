@@ -557,7 +557,7 @@ func (p *Parser) insertSelectOptions(stmt *nodes.SelectStmt, sortClause, locking
 			}
 			stmt.LimitCount = limit.count
 		}
-		if p.pre18 && stmt.LimitOption != nodes.LIMIT_OPTION_COUNT {
+		if p.before(18) && stmt.LimitOption != nodes.LIMIT_OPTION_COUNT {
 			return &ParseError{Message: "multiple limit options not allowed", Position: -1}
 		}
 		if limit.option == nodes.LIMIT_OPTION_WITH_TIES {

@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"sort"
+	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
 	pgparser "github.com/bytebase/omni/pg/parser"
@@ -28,6 +29,10 @@ type Extension struct {
 //
 // pg: src/backend/commands/extension.c — CreateExtension
 func (c *Catalog) CreateExtension(stmt *nodes.CreateExtensionStmt) error {
+	if err := checkExtensionFileName("extension name", stmt.Extname); err != nil {
+		return err
+	}
+
 	// IF NOT EXISTS check.
 	if existing := c.extByName[stmt.Extname]; existing != nil {
 		if stmt.IfNotExists || (c.installingSnapshot && existing.OID < FirstNormalObjectId) {
@@ -40,15 +45,21 @@ func (c *Catalog) CreateExtension(stmt *nodes.CreateExtensionStmt) error {
 		return errDuplicateObject("extension", stmt.Extname)
 	}
 
-	// Parse Options for "schema" DefElem.
+	// Each option may be given once. FROM, which a release before 13
+	// parses, names the version to update from.
 	// pg: src/backend/commands/extension.c — CreateExtension (option parsing)
-	var schemaName, version string
+	var schemaName, version, oldVersion string
+	given := map[string]bool{}
 	if stmt.Options != nil {
 		for _, item := range stmt.Options.Items {
 			de, ok := item.(*nodes.DefElem)
 			if !ok {
 				continue
 			}
+			if given[de.Defname] {
+				return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
+			}
+			given[de.Defname] = true
 			sv, ok := de.Arg.(*nodes.String)
 			if !ok {
 				continue
@@ -58,7 +69,27 @@ func (c *Catalog) CreateExtension(stmt *nodes.CreateExtensionStmt) error {
 				schemaName = sv.Str
 			case "new_version":
 				version = sv.Str
+			case "old_version":
+				oldVersion = sv.Str
 			}
+		}
+	}
+
+	// The version to install, and one to update from, must name a script
+	// file, and differ. One left out is the control file's default, which
+	// the catalog does not read.
+	// pg: src/backend/commands/extension.c — CreateExtensionInternal
+	if given["new_version"] {
+		if err := checkExtensionFileName("extension version name", version); err != nil {
+			return err
+		}
+	}
+	if given["old_version"] {
+		if err := checkExtensionFileName("extension version name", oldVersion); err != nil {
+			return err
+		}
+		if given["new_version"] && oldVersion == version {
+			return errInvalidParameterValue(fmt.Sprintf("FROM version must be different from installation target version %q", version))
 		}
 	}
 
@@ -1717,4 +1748,17 @@ func (c *Catalog) findTriggerTargetRelation(schemaName, relName string) (*Relati
 		}
 	}
 	return nil, errUndefinedTable(relName)
+}
+
+// checkExtensionFileName checks the name of an extension, or of one of its
+// versions, what names, which names its script files:
+// it may not be empty, hold "--" or a directory separator, or begin or end
+// with "-".
+//
+// pg: src/backend/commands/extension.c — check_valid_extension_name, check_valid_version_name
+func checkExtensionFileName(what, name string) error {
+	if name == "" || strings.Contains(name, "--") || strings.HasPrefix(name, "-") || strings.HasSuffix(name, "-") || strings.Contains(name, "/") {
+		return errInvalidParameterValue(fmt.Sprintf("invalid %s: %q", what, name))
+	}
+	return nil
 }
