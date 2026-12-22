@@ -96,6 +96,9 @@ func (c *Catalog) unknownOnSnapshot(err error) bool {
 // object the expression belongs to depends on. A subquery that does not
 // analyze is left to its own range table.
 //
+// A part is checked as the stored expression would be (checkExprReferences):
+// a non-NULL regrole constant is refused wherever it stands.
+//
 // Each part around what the snapshot lacks fails to analyze too, and its
 // analysis walks down to it again. Below writtenDepth such parts, one inside
 // another, a part is analyzed only when it is small (writtenSmall nodes at
@@ -103,7 +106,19 @@ func (c *Catalog) unknownOnSnapshot(err error) bool {
 // the time is then in proportion to the length of the expression, and every
 // call, cast or operator on small operands is still analyzed.
 func (c *Catalog) writtenReads(n nodes.Node, analyze func(nodes.Node) (AnalyzedExpr, error)) ([]AnalyzedExpr, error) {
-	w := &writtenWalk{c: c, root: n, analyze: analyze, sizes: make(map[nodes.Node]int)}
+	return c.walkWritten(n, analyze, true)
+}
+
+// writtenArgs is writtenReads for an expression the statement evaluates and
+// does not store, as an EXECUTE parameter, whose parts are not checked as a
+// stored expression's are.
+func (c *Catalog) writtenArgs(n nodes.Node, analyze func(nodes.Node) (AnalyzedExpr, error)) error {
+	_, err := c.walkWritten(n, analyze, false)
+	return err
+}
+
+func (c *Catalog) walkWritten(n nodes.Node, analyze func(nodes.Node) (AnalyzedExpr, error), stored bool) ([]AnalyzedExpr, error) {
+	w := &writtenWalk{c: c, root: n, analyze: analyze, sizes: make(map[nodes.Node]int), stored: stored}
 	var stack []nodes.Node
 	nodes.Walk(sizeVisitor{sizes: w.sizes, stack: &stack}, n)
 	nodes.Walk(writtenVisitor{w: w}, n)
@@ -125,6 +140,7 @@ type writtenWalk struct {
 	root    nodes.Node
 	analyze func(nodes.Node) (AnalyzedExpr, error)
 	sizes   map[nodes.Node]int // the nodes of each part
+	stored  bool               // the expression is stored, and checked as one
 	read    []AnalyzedExpr
 	err     error
 }
@@ -177,6 +193,9 @@ func (v writtenVisitor) Visit(m nodes.Node) nodes.Visitor {
 		}
 	}
 	e, err := w.analyze(m)
+	if err == nil && w.stored {
+		err = w.c.checkExprReferences(e)
+	}
 	switch {
 	case err == nil:
 		w.read = append(w.read, e)

@@ -292,6 +292,8 @@ func TestSnapshotStillRefusesExpressions(t *testing.T) {
 			"CREATE TABLE c (a int, g bool GENERATED ALWAYS AS (nosuchfn(c.*)) STORED)":                                     CodeInvalidObjectDefinition,
 			"CREATE INDEX ON t (a) WHERE a === 1 OR EXISTS (SELECT 1)":                                                      CodeFeatureNotSupported,
 			"ALTER TABLE t ALTER COLUMN f SET DEFAULT (1 === 1 OR $1)":                                                      CodeUndefinedParameter,
+			"ALTER TABLE t ALTER COLUMN f SET DEFAULT nosuchfn('postgres'::regrole)":                                        CodeFeatureNotSupported,
+			"CREATE INDEX ON t ((nosuchfn('postgres'::regrole)))":                                                           CodeFeatureNotSupported,
 		} {
 			t.Run(fmt.Sprintf("%s/%d", sql, v), func(t *testing.T) {
 				assertErrorCode(t, execAll(loadExprSnapshot(t, v), sql), code)
