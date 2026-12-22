@@ -157,6 +157,10 @@ var partitionScripts = []struct {
 		"CREATE INDEX m_c ON ONLY m (d) WHERE s > ('a'::text COLLATE \"C\")",
 		"CREATE INDEX m1_c ON m1 (d) WHERE s > ('a'::text COLLATE \"POSIX\")",
 		"ALTER INDEX m_c ATTACH PARTITION m1_c",
+		"CREATE INDEX m1_c2 ON m1 (d) WHERE s > ('b'::text COLLATE \"C\")",
+		"ALTER INDEX m_c ATTACH PARTITION m1_c2",
+		"CREATE INDEX m1_c3 ON m1 (d) WHERE s > ('a' COLLATE \"C\")",
+		"ALTER INDEX m_c ATTACH PARTITION m1_c3",
 		// CREATE INDEX and ATTACH PARTITION take a partition's index
 		// written otherwise as the parent index's.
 		"CREATE INDEX m1_e ON m1 ((d - '2024-1-1'::date))",

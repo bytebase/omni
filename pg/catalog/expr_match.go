@@ -26,6 +26,8 @@ type storedExprMatcher struct {
 	// them, as an index's are compared: a part that reads no column is a
 	// constant.
 	folded bool
+	// constant remembers which parts are constants, each read once.
+	constant map[AnalyzedExpr]bool
 }
 
 // newStoredExprMatcher returns a matcher of expressions stored on from with
@@ -37,7 +39,7 @@ func (c *Catalog) newStoredExprMatcher(from, to *Relation, folded bool) *storedE
 			attmap[col.AttNum] = to.Columns[i].AttNum
 		}
 	}
-	return &storedExprMatcher{c: c, attmap: attmap, folded: folded}
+	return &storedExprMatcher{c: c, attmap: attmap, folded: folded, constant: make(map[AnalyzedExpr]bool)}
 }
 
 // storedExprsMatch reports whether the expression a stored on from, a CHECK
@@ -93,8 +95,8 @@ func (m *storedExprMatcher) match(a, b AnalyzedExpr) bool {
 		return a == nil && b == nil
 	}
 	a, b = m.arrayOfCasts(a), m.arrayOfCasts(b)
-	if m.folded && isConstantExpr(a) && isConstantExpr(b) {
-		return a.exprType() == b.exprType() && foldedCollation(a) == foldedCollation(b) && foldedConstantsMayMatch(a, b)
+	if m.folded && m.isConstant(a) && m.isConstant(b) {
+		return a.exprType() == b.exprType() && m.foldedCollation(a) == m.foldedCollation(b) && foldedConstantsMayMatch(a, b)
 	}
 	switch x := a.(type) {
 	case *VarExpr:
@@ -238,30 +240,58 @@ func (m *storedExprMatcher) arrayOfCasts(e AnalyzedExpr) AnalyzedExpr {
 	return out
 }
 
-// isConstantExpr reports whether eval_const_expressions folds e, an index's
+// isConstant reports whether eval_const_expressions folds e, an index's
 // expression or a part of it, to a constant: it reads no column, and an
 // index's functions are immutable.
 //
 // pg: src/backend/optimizer/util/clauses.c — eval_const_expressions
-func isConstantExpr(e AnalyzedExpr) bool {
-	constant := true
-	WalkAnalyzedExpr(e, func(n AnalyzedExpr) bool {
-		switch n.(type) {
-		case *VarExpr, *ParamExpr, *SubLinkExpr, *AggExpr, *WindowFuncExpr, *SQLValueFuncExpr,
-			*CoerceToDomainValueExpr, *SetOpColumnExpr:
-			constant = false
-		}
+func (m *storedExprMatcher) isConstant(e AnalyzedExpr) bool {
+	if constant, ok := m.constant[e]; ok {
 		return constant
-	})
+	}
+	constant := true
+	switch e.(type) {
+	case *VarExpr, *ParamExpr, *SubLinkExpr, *AggExpr, *WindowFuncExpr, *SQLValueFuncExpr,
+		*CoerceToDomainValueExpr, *SetOpColumnExpr:
+		constant = false
+	default:
+		for _, child := range AnalyzedExprChildren(e) {
+			if !m.isConstant(child) {
+				constant = false
+				break
+			}
+		}
+	}
+	m.constant[e] = constant
 	return constant
 }
 
-// foldedCollation is the collation of the constant e folds to: a constant
-// of a collatable type has its type's, the database default, unless COLLATE
-// names another.
+// foldedCollation is the collation of the constant e folds to: none for a
+// type that takes none, the one a COLLATE under e's coercions names, as
+// PostgreSQL coerces beneath a COLLATE, or else e's own, its type's default
+// when it has none.
 //
+// pg: src/backend/parser/parse_coerce.c — coerce_type (CollateExpr)
 // pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator (T_CollateExpr)
-func foldedCollation(e AnalyzedExpr) uint32 {
+func (m *storedExprMatcher) foldedCollation(e AnalyzedExpr) uint32 {
+	if m.c.typeCollation(e.exprType()) == 0 {
+		return 0
+	}
+	for n := e; n != nil; {
+		switch v := n.(type) {
+		case *RelabelExpr:
+			n = v.Arg
+			continue
+		case *CoerceViaIOExpr:
+			n = v.Arg
+			continue
+		case *CollateExprQ:
+			if v.CollOID != 0 {
+				return v.CollOID
+			}
+		}
+		break
+	}
 	if coll := e.exprCollation(); coll != 0 {
 		return coll
 	}
@@ -284,12 +314,15 @@ func foldedConstantsMayMatch(a, b AnalyzedExpr) bool {
 
 // readConstant returns the value a constant expression folds to, written
 // out, when its value can be read: a constant whose literal is its value,
-// a string relabeled as another string type, and an array of such, or the
-// cast of one to another array of strings.
+// under a COLLATE, a string or literal relabeled as a string type without a
+// length, and an array of such, or the cast of one to another array of
+// strings.
 //
-// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator (T_RelabelType, T_ArrayExpr, T_ArrayCoerceExpr)
+// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator (T_CollateExpr, T_RelabelType, T_ArrayExpr, T_ArrayCoerceExpr)
 func readConstant(e AnalyzedExpr) (string, bool) {
 	switch v := e.(type) {
+	case *CollateExprQ:
+		return readConstant(v.Arg)
 	case *ConstExpr:
 		if v.IsNull {
 			return "NULL", true
@@ -297,7 +330,7 @@ func readConstant(e AnalyzedExpr) (string, bool) {
 		value, ok := constValue(v)
 		return strconv.Quote(value), ok
 	case *RelabelExpr:
-		if isPlainStringType(v.ResultType) && isPlainStringType(v.Arg.exprType()) {
+		if v.TypeMod < 0 && isPlainStringType(v.ResultType) && (isPlainStringType(v.Arg.exprType()) || v.Arg.exprType() == UNKNOWNOID) {
 			return readConstant(v.Arg)
 		}
 	case *ArrayExprQ:

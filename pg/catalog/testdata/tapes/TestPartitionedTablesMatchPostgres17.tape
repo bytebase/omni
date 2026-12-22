@@ -1046,6 +1046,20 @@
 | 42P17 cannot attach index "m1_c" as a partition of index "m_c"
 | detail: The index definitions do not match.
 > exec
+| CREATE INDEX m1_c2 ON m1 (d) WHERE s > ('b'::text COLLATE "C")
+< ok 0 -
+> exec
+| ALTER INDEX m_c ATTACH PARTITION m1_c2
+< error
+| 42P17 cannot attach index "m1_c2" as a partition of index "m_c"
+| detail: The index definitions do not match.
+> exec
+| CREATE INDEX m1_c3 ON m1 (d) WHERE s > ('a' COLLATE "C")
+< ok 0 -
+> exec
+| ALTER INDEX m_c ATTACH PARTITION m1_c3
+< ok 0 -
+> exec
 | CREATE INDEX m1_e ON m1 ((d - '2024-1-1'::date))
 < ok 0 -
 > exec
@@ -1297,6 +1311,12 @@
 < row
 : string
 | index m1.m1_c primary=false unique=false
+< row
+: string
+| index m1.m1_c2 primary=false unique=false
+< row
+: string
+| index m1.m1_c3 primary=false unique=false parent=m_c
 < row
 : string
 | index m1.m1_d primary=false unique=false parent=m_d

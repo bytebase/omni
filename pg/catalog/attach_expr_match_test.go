@@ -47,6 +47,8 @@ CREATE TABLE m_2 (id int, d date, ts timestamp, s text, v varchar(10), flag bool
 		{"index predicate another operator", indexSetup, attachIndex("(d) WHERE id > 1", "(d) WHERE id >= 1"), notMatched, notMatched},
 		{"index predicate another column", indexSetup, attachIndex("(d) WHERE id > 1", "(d) WHERE length(s) > 1"), notMatched, notMatched},
 		{"index predicate constants of other collations", indexSetup, attachIndex(`(d) WHERE s > ('a'::text COLLATE "C")`, `(d) WHERE s > ('a'::text COLLATE "POSIX")`), notMatched, notMatched},
+		{"index predicate constants of other values under one collation", indexSetup, attachIndex(`(d) WHERE s > ('a'::text COLLATE "C")`, `(d) WHERE s > ('b'::text COLLATE "C")`), notMatched, notMatched},
+		{"index predicate constant under one collation", indexSetup, attachIndex(`(d) WHERE s > ('a'::text COLLATE "C")`, `(d) WHERE s > ('a' COLLATE "C")`), "", ""},
 		{"index predicate constant of the default collation", indexSetup, attachIndex(`(d) WHERE s > ('a' COLLATE "default")`, "(d) WHERE s > 'a'"), "", ""},
 		{"index predicate cast written as a call", indexSetup, attachIndex("(d) WHERE int8(id) > 0", "(d) WHERE id::bigint > 0"), "", ""},
 		{"index expression date spelled differently", indexSetup, attachIndex("((d - '2024-01-01'::date))", "((d - '2024-1-1'::date))"), "", ""},
