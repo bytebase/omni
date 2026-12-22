@@ -94,7 +94,7 @@ func (m *storedExprMatcher) match(a, b AnalyzedExpr) bool {
 	}
 	a, b = m.arrayOfCasts(a), m.arrayOfCasts(b)
 	if m.folded && isConstantExpr(a) && isConstantExpr(b) {
-		return a.exprType() == b.exprType() && foldedConstantsMayMatch(a, b)
+		return a.exprType() == b.exprType() && foldedCollation(a) == foldedCollation(b) && foldedConstantsMayMatch(a, b)
 	}
 	switch x := a.(type) {
 	case *VarExpr:
@@ -111,6 +111,13 @@ func (m *storedExprMatcher) match(a, b AnalyzedExpr) bool {
 	case *ConstExpr:
 		y, ok := b.(*ConstExpr)
 		return ok && x.TypeOID == y.TypeOID && x.TypeMod == y.TypeMod && x.Collation == y.Collation && constsMayMatch(x, y)
+	case *CollateExprQ:
+		// A collation prints by its name as the search path finds it.
+		y, ok := b.(*CollateExprQ)
+		if !ok || (x.CollOID != 0 && y.CollOID != 0 && x.CollOID != y.CollOID) || (x.CollOID == 0 || y.CollOID == 0) && x.CollName != y.CollName {
+			return false
+		}
+		return m.match(x.Arg, y.Arg)
 	}
 	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
 	if va.Type() != vb.Type() {
@@ -124,11 +131,15 @@ func (m *storedExprMatcher) match(a, b AnalyzedExpr) bool {
 
 var analyzedExprType = reflect.TypeFor[AnalyzedExpr]()
 
-// values compares two values of one type field by field, as equal() does,
-// leaving out how a coercion or call was written; the expressions nested in
-// them are matched.
+// values compares two values of one type field by field, the expressions
+// nested in them matched. How a coercion or call was written counts only
+// where it prints: equal() leaves it out, and an index is compared with
+// equal(); a stored CHECK prints a cast written as a call as a call, and an
+// implicit cast where an operator's or a function's argument is shown as an
+// explicit one is.
 //
-// pg: src/backend/nodes/equalfuncs.c — equal
+// pg: src/backend/nodes/equalfuncs.c — equal (COMPARE_COERCIONFORM_FIELD)
+// pg: src/backend/utils/adt/ruleutils.c — get_func_expr, get_oper_expr (showimplicit)
 func (m *storedExprMatcher) values(a, b reflect.Value) bool {
 	if a.IsValid() != b.IsValid() {
 		return false
@@ -161,7 +172,13 @@ func (m *storedExprMatcher) values(a, b reflect.Value) bool {
 	case reflect.Struct:
 		for i := range a.NumField() {
 			f := a.Type().Field(i)
-			if !f.IsExported() || f.Type.Kind() == reflect.Uint8 && strings.HasSuffix(f.Name, "Format") || f.Name == "SQLSyntax" {
+			if !f.IsExported() {
+				continue
+			}
+			if f.Type.Kind() == reflect.Uint8 && strings.HasSuffix(f.Name, "Format") || f.Name == "SQLSyntax" {
+				if !m.folded && printedFormat(a.Field(i)) != printedFormat(b.Field(i)) {
+					return false
+				}
 				continue
 			}
 			if !m.values(a.Field(i), b.Field(i)) {
@@ -171,6 +188,18 @@ func (m *storedExprMatcher) values(a, b reflect.Value) bool {
 		return true
 	}
 	return a.Equal(b)
+}
+
+// printedFormat is how a call or coercion written as format prints: an
+// implicit cast as an explicit one.
+func printedFormat(format reflect.Value) any {
+	if format.Kind() == reflect.Uint8 && format.Uint() == 'i' {
+		return uint64('e')
+	}
+	if format.Kind() == reflect.Uint8 {
+		return format.Uint()
+	}
+	return format.Interface()
 }
 
 // arrayOfCasts reads, in a snapshot, the cast of an ARRAY[] constructor to
@@ -225,6 +254,18 @@ func isConstantExpr(e AnalyzedExpr) bool {
 		return constant
 	})
 	return constant
+}
+
+// foldedCollation is the collation of the constant e folds to: a constant
+// of a collatable type has its type's, the database default, unless COLLATE
+// names another.
+//
+// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions_mutator (T_CollateExpr)
+func foldedCollation(e AnalyzedExpr) uint32 {
+	if coll := e.exprCollation(); coll != 0 {
+		return coll
+	}
+	return DEFAULT_COLLATION_OID
 }
 
 // foldedConstantsMayMatch reports whether two expressions of one type that

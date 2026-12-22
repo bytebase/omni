@@ -46,6 +46,9 @@ CREATE TABLE m_2 (id int, d date, ts timestamp, s text, v varchar(10), flag bool
 		{"index predicate NULL and a value", indexSetup, attachIndex("(d) WHERE d IS DISTINCT FROM NULL::date", "(d) WHERE d IS DISTINCT FROM '2024-01-01'::date"), notMatched, notMatched},
 		{"index predicate another operator", indexSetup, attachIndex("(d) WHERE id > 1", "(d) WHERE id >= 1"), notMatched, notMatched},
 		{"index predicate another column", indexSetup, attachIndex("(d) WHERE id > 1", "(d) WHERE length(s) > 1"), notMatched, notMatched},
+		{"index predicate constants of other collations", indexSetup, attachIndex(`(d) WHERE s > ('a'::text COLLATE "C")`, `(d) WHERE s > ('a'::text COLLATE "POSIX")`), notMatched, notMatched},
+		{"index predicate constant of the default collation", indexSetup, attachIndex(`(d) WHERE s > ('a' COLLATE "default")`, "(d) WHERE s > 'a'"), "", ""},
+		{"index predicate cast written as a call", indexSetup, attachIndex("(d) WHERE int8(id) > 0", "(d) WHERE id::bigint > 0"), "", ""},
 		{"index expression date spelled differently", indexSetup, attachIndex("((d - '2024-01-01'::date))", "((d - '2024-1-1'::date))"), "", ""},
 		{"index predicate columns in another order", `CREATE TABLE q (a int, b int, d date) PARTITION BY RANGE (d);
 CREATE TABLE q_1 (d date, b int, a int);
@@ -70,6 +73,10 @@ ALTER TABLE q ATTACH PARTITION q_1 FOR VALUES FROM ('2024-01-01') TO ('2025-01-0
 		{"check date IN list spelled differently", "", attachTable("d IN ('2024-01-01', '2024-06-01')", "d = ANY (ARRAY['2024-1-1'::date, '2024-6-1'::date])", "d date"), "", ""},
 		{"check sum not folded", "", attachTable("a > 1 + 1", "a > 2", "a int"), different, different},
 		{"check varchar cast to text", "", attachTable("v <> 'a'::varchar::text", "v <> 'a'", "v varchar(5)"), different, different},
+		{"check cast written as a call", "", attachTable("int8(a) > 0", "a::bigint > 0", "a int"), different, different},
+		{"check cast written with CAST", "", attachTable("a::bigint > 0", "CAST(a AS bigint) > 0", "a int"), "", ""},
+		{"check collation qualified", "", attachTable(`s > ('a' COLLATE "C")`, `s > ('a' COLLATE pg_catalog."C")`, "s text"), "", ""},
+		{"check other collations", "", attachTable(`s > ('a' COLLATE "C")`, `s > ('a' COLLATE "POSIX")`, "s text"), different, different},
 		// PostgreSQL prints the IN list of a varchar column as a cast of an
 		// array, and reads that text back as an array of casts.
 		{"check varchar IN list against its printed form", "", attachTable("((status)::text = ANY ((ARRAY['a'::character varying, 'b'::character varying])::text[]))", "status IN ('a','b')", "status varchar(10)"), different, different},
