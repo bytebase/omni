@@ -1151,6 +1151,9 @@ func (c *Catalog) paramDefaults(params *nodes.List, nInputArgs, nDefaults int) (
 			if err == nil && analyzed != nil {
 				defaults[inputIdx] = c.DeparseExpr(analyzed, nil, false)
 				exprs[inputIdx] = analyzed
+			} else if c.unknownOnSnapshot(err) {
+				// One naming what a snapshot lacks is kept as written.
+				defaults[inputIdx] = c.writtenText(fp.Defexpr)
 			}
 		}
 		inputIdx++

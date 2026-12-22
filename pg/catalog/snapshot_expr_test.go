@@ -194,7 +194,9 @@ CREATE TABLE k (a int) PARTITION BY LIST ((a === 1));
 CREATE DOMAIN d AS bool DEFAULT 1 === 1 CONSTRAINT d_chk CHECK (VALUE === true);
 CREATE POLICY p ON t USING (a === 1);
 CREATE TABLE cd (a int, f bool DEFAULT (1 + 1) === 1);
-ALTER TABLE cd ADD COLUMN g bool DEFAULT -1 === 1;`); err != nil {
+ALTER TABLE cd ADD COLUMN g bool DEFAULT -1 === 1;
+CREATE TABLE cn (a int, f bool CONSTRAINT df DEFAULT 1 === 2);
+CREATE FUNCTION fd(x bool DEFAULT 1 === 1) RETURNS bool LANGUAGE sql AS 'SELECT x';`); err != nil {
 		t.Fatal(err)
 	}
 	rel := requireRelation(t, c, "public", "t")
@@ -215,6 +217,12 @@ ALTER TABLE cd ADD COLUMN g bool DEFAULT -1 === 1;`); err != nil {
 	cd := requireRelation(t, c, "public", "cd")
 	got["column default"] = cd.Columns[1].Default
 	got["added column default"] = cd.Columns[2].Default
+	got["named column default"] = requireRelation(t, c, "public", "cn").Columns[1].Default
+	for _, up := range c.userProcs {
+		if up.Name == "fd" {
+			got["parameter default"] = fmt.Sprint(up.ArgDefaults)
+		}
+	}
 	for _, dt := range c.domainTypes {
 		if bt := c.typeByOID[dt.TypeOID]; bt != nil && bt.TypeName == "d" {
 			got["domain default"] = dt.Default
@@ -234,6 +242,8 @@ ALTER TABLE cd ADD COLUMN g bool DEFAULT -1 === 1;`); err != nil {
 		"partition key":        "[a === 1]",
 		"column default":       "(1 + 1) === 1",
 		"added column default": "-1 === 1",
+		"named column default": "1 === 2",
+		"parameter default":    "[1 === 1]",
 		"domain default":       "1 === 1",
 		"domain check":         "VALUE === true",
 		"policy":               "a === 1",
@@ -269,6 +279,8 @@ func TestSnapshotStillRefusesExpressions(t *testing.T) {
 			"CREATE INDEX ON t ((a === 1)) WHERE xmin::text::int === 1":                                                     CodeFeatureNotSupported,
 			"CREATE TRIGGER tr AFTER INSERT ON t FOR EACH STATEMENT WHEN (NEW.a === 1) EXECUTE FUNCTION trf()":              CodeInvalidObjectDefinition,
 			"CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW WHEN (OLD.a === 1) EXECUTE FUNCTION trf()":                   CodeInvalidObjectDefinition,
+			"CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW WHEN (nosuchfn(OLD.*)) EXECUTE FUNCTION trf()":               CodeInvalidObjectDefinition,
+			"CREATE TABLE c (a int, g bool GENERATED ALWAYS AS (nosuchfn(c.*)) STORED)":                                     CodeInvalidObjectDefinition,
 		} {
 			t.Run(fmt.Sprintf("%s/%d", sql, v), func(t *testing.T) {
 				assertErrorCode(t, execAll(loadExprSnapshot(t, v), sql), code)

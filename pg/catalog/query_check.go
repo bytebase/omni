@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
+	pgparser "github.com/bytebase/omni/pg/parser"
 )
 
 // queryClause is the part of a query whose expressions are being analyzed,
@@ -105,8 +106,10 @@ func writtenColumns(n nodes.Node, analyze func(nodes.Node) (AnalyzedExpr, error)
 		if !ok || err != nil {
 			return err == nil
 		}
-		if items := ref.Fields; items != nil && len(items.Items) > 0 {
-			if _, star := items.Items[len(items.Items)-1].(*nodes.A_Star); star {
+		// A bare * expands a select list, which these clauses have none of;
+		// a qualified one, as OLD.* or t.*, is the row it names.
+		if items := ref.Fields; items != nil && len(items.Items) == 1 {
+			if _, star := items.Items[0].(*nodes.A_Star); star {
 				return false
 			}
 		}
@@ -129,15 +132,17 @@ func (c *Catalog) writtenText(n nodes.Node) string {
 }
 
 // defaultText returns the expression of a DEFAULT clause as the statement
-// being run writes it: what follows DEFAULT in the clause, as the b_expr a
-// column's or a domain's DEFAULT takes carries no position of its own when it
-// is an operator's.
+// being run writes it: what follows the DEFAULT keyword in the clause, which
+// a CONSTRAINT name may come before, as the b_expr a column's or a domain's
+// DEFAULT takes carries no position of its own when it is an operator's.
 func (c *Catalog) defaultText(con *nodes.Constraint) string {
 	text := c.writtenText(con)
-	if len(text) < len("DEFAULT") || !strings.EqualFold(text[:len("DEFAULT")], "DEFAULT") {
-		return c.writtenText(con.RawExpr)
+	for _, tok := range pgparser.Tokenize(text) {
+		if tok.Type == pgparser.DEFAULT {
+			return strings.TrimSpace(text[tok.End:])
+		}
 	}
-	return strings.TrimSpace(text[len("DEFAULT"):])
+	return c.writtenText(con.RawExpr)
 }
 
 // utilityExprCtx returns the analysis of an expression of a utility
