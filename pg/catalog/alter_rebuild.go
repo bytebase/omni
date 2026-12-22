@@ -53,12 +53,25 @@ func (c *Catalog) rebuildsDependents(rel *Relation, pending []pendingATCmd, recu
 
 // alterTypeTables returns the tables an ALTER COLUMN TYPE or SET EXPRESSION
 // of rel reaches, in their work-queue order: rel, then the tables below it
-// as find_all_inheritors lists them when the statement recurses.
+// as find_all_inheritors lists them when the statement recurses. A
+// composite type's ALTER ATTRIBUTE TYPE reaches each of its typed tables
+// and the tables below it.
+//
+// pg: src/backend/commands/tablecmds.c — ATPrepAlterColumnType, ATTypedTableRecursion
 func (c *Catalog) alterTypeTables(rel *Relation, recurse bool) []*Relation {
 	tabs := []*Relation{rel}
 	if recurse {
 		for _, inh := range c.findAllInheritors(rel) {
 			tabs = append(tabs, inh.rel)
+		}
+	}
+	if rel.RelKind == 'c' {
+		typed, _ := c.typedTableDependencies(rel, nodes.DROP_CASCADE)
+		for _, t := range typed {
+			tabs = append(tabs, t)
+			for _, inh := range c.findAllInheritors(t) {
+				tabs = append(tabs, inh.rel)
+			}
 		}
 	}
 	return tabs
