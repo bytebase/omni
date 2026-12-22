@@ -30,6 +30,9 @@ import (
 //     the condition sees, listing them in time quadratic in the joins. Each
 //     join lists every column of its inputs, as in PostgreSQL, so memory
 //     grows quadratically there and only the time is checked.
+//   - FULL joins: hiding each join's left side from its right one listed
+//     the left side's entries by copying every subtree's list into its
+//     parent's, cubic in the joins.
 //
 // Linear growth allocates about 4x for 4x the terms; quadratic, 16x.
 func TestViewChainsStayLinear(t *testing.T) {
@@ -63,6 +66,7 @@ func TestViewChainsStayLinear(t *testing.T) {
 		}, 20000, 10 * time.Second, false},
 		{"concatenation", func(n int) string { return repeat(n, "SELECT 'a'", " || 'a'") }, 20000, 10 * time.Second, false},
 		{"joins", func(n int) string { return repeat(n, "SELECT 1 FROM t t0", " JOIN t t%[1]d ON t%[1]d.a = t0.a") }, 3000, 15 * time.Second, true},
+		{"FULL joins", func(n int) string { return repeat(n, "SELECT 1 FROM t t0", " FULL JOIN t t%[1]d ON t%[1]d.a = t0.a") }, 3000, 15 * time.Second, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			small := defineViewWithin(t, tc.body(tc.n), tc.budget, true)

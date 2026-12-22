@@ -933,7 +933,7 @@ func (ac *analyzeCtx) transformJoinExpr(je *nodes.JoinExpr) (JoinNode, error) {
 	ac.query.RangeTable = append(ac.query.RangeTable, rte)
 	// pg: src/backend/parser/parse_clause.c — transformFromClauseItem (j->alias hides the contained RTEs)
 	if je.Alias != nil {
-		for _, i := range append(joinNodeRTEs(left), joinNodeRTEs(right)...) {
+		for _, i := range appendJoinNodeRTEs(joinNodeRTEs(left), right) {
 			ac.query.RangeTable[i].concealed = true
 		}
 	}
@@ -2433,17 +2433,32 @@ func (ac *analyzeCtx) appendUnknownColumn(idx int, colName string, inferred bool
 	return v
 }
 
-// joinNodeBaseRTEs lists the range table entries of the relations, subqueries,
-// and functions a FROM item joins.
 // joinNodeRTEs returns the range table indexes of a FROM item: of the
 // tables, subqueries and functions under it and of its joins.
 func joinNodeRTEs(jn JoinNode) []int {
-	if j, ok := jn.(*JoinExprNode); ok {
-		return append(append([]int{j.RTIndex}, joinNodeRTEs(j.Left)...), joinNodeRTEs(j.Right)...)
-	}
-	return []int{joinNodeRTIndex(jn)}
+	return appendJoinNodeRTEs(nil, jn)
 }
 
+// appendJoinNodeRTEs appends the range table indexes of a FROM item to out,
+// a join's before those of its left input and then its right one. It keeps
+// its own stack, so a long chain of joins is listed in time linear in it.
+func appendJoinNodeRTEs(out []int, jn JoinNode) []int {
+	stack := []JoinNode{jn}
+	for len(stack) > 0 {
+		n := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if j, ok := n.(*JoinExprNode); ok {
+			out = append(out, j.RTIndex)
+			stack = append(stack, j.Right, j.Left)
+			continue
+		}
+		out = append(out, joinNodeRTIndex(n))
+	}
+	return out
+}
+
+// joinNodeBaseRTEs lists the range table entries of the relations, subqueries,
+// and functions a FROM item joins.
 func joinNodeBaseRTEs(jn JoinNode) []int {
 	switch n := jn.(type) {
 	case *RangeTableRef:
