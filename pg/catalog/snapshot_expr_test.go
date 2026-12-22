@@ -336,12 +336,21 @@ func TestSnapshotMatchesIndexesKeptAsWrittenByText(t *testing.T) {
 // proportional to its length, not to its square.
 func TestSnapshotKeepsALongExpressionAsWrittenInLinearTime(t *testing.T) {
 	c := loadExprSnapshot(t, PG18)
-	sql := "ALTER TABLE t ALTER COLUMN a SET DEFAULT nosuchfn()" + strings.Repeat(" + 1", 40000)
-	start := time.Now()
-	if err := execAll(c, sql); err != nil {
-		t.Fatal(err)
+	for _, sql := range []string{
+		"ALTER TABLE t ALTER COLUMN a SET DEFAULT nosuchfn()" + strings.Repeat(" + 1", 40000),
+		"ALTER TABLE t ALTER COLUMN a SET DEFAULT " + strings.Repeat("abs(", 5000) + "nosuchfn()" + strings.Repeat(")", 5000),
+	} {
+		start := time.Now()
+		if err := execAll(c.Clone(), sql); err != nil {
+			t.Fatal(err)
+		}
+		if d := time.Since(start); d > 5*time.Second {
+			t.Errorf("%.60s...: took %v", sql, d)
+		}
 	}
-	if d := time.Since(start); d > 5*time.Second {
-		t.Errorf("took %v", d)
-	}
+	// A small call deep inside is still analyzed, and the default depends
+	// on what it calls, as PostgreSQL 12.22 and 18.7 record it (2BP01).
+	sql := "CREATE FUNCTION g1(int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1'; ALTER TABLE t ALTER COLUMN a SET DEFAULT nosuchfn() + g1(1)" +
+		strings.Repeat(" + 1", 20) + "; DROP FUNCTION g1(int)"
+	assertErrorCode(t, execAll(c.Clone(), sql), CodeDependentObjects)
 }

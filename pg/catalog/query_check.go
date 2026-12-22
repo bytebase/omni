@@ -97,27 +97,57 @@ func (c *Catalog) unknownOnSnapshot(err error) bool {
 // analyze is left to its own range table.
 //
 // Each part around what the snapshot lacks fails to analyze too, and its
-// analysis walks down to it again; below writtenDepth such parts, one inside
-// another, only columns, parameters and subqueries are analyzed, so that a
-// long chain of operators costs time in proportion to its length.
+// analysis walks down to it again. Below writtenDepth such parts, one inside
+// another, a part is analyzed only when it is small (writtenSmall nodes at
+// most) or a column, parameter or subquery, and a larger one is walked into:
+// the time is then in proportion to the length of the expression, and every
+// call, cast or operator on small operands is still analyzed.
 func (c *Catalog) writtenReads(n nodes.Node, analyze func(nodes.Node) (AnalyzedExpr, error)) ([]AnalyzedExpr, error) {
-	w := &writtenWalk{c: c, root: n, analyze: analyze}
+	w := &writtenWalk{c: c, root: n, analyze: analyze, sizes: make(map[nodes.Node]int)}
+	var stack []nodes.Node
+	nodes.Walk(sizeVisitor{sizes: w.sizes, stack: &stack}, n)
 	nodes.Walk(writtenVisitor{w: w}, n)
 	return w.read, w.err
 }
 
 // writtenDepth is how many parts writtenReads analyzes, one inside another,
 // that fail for naming what a snapshot lacks, before it analyzes only the
-// columns, parameters and subqueries inside them.
-const writtenDepth = 8
+// small parts inside them; writtenSmall is how many nodes a small part has
+// at most.
+const (
+	writtenDepth = 8
+	writtenSmall = 256
+)
 
 // writtenWalk is what writtenReads collects as it walks.
 type writtenWalk struct {
 	c       *Catalog
 	root    nodes.Node
 	analyze func(nodes.Node) (AnalyzedExpr, error)
+	sizes   map[nodes.Node]int // the nodes of each part
 	read    []AnalyzedExpr
 	err     error
+}
+
+// sizeVisitor counts the nodes of each part of an expression.
+type sizeVisitor struct {
+	sizes map[nodes.Node]int
+	stack *[]nodes.Node
+}
+
+func (v sizeVisitor) Visit(m nodes.Node) nodes.Visitor {
+	st := *v.stack
+	if m == nil {
+		top := st[len(st)-1]
+		*v.stack = st[:len(st)-1]
+		if len(st) > 1 {
+			v.sizes[st[len(st)-2]] += v.sizes[top]
+		}
+		return nil
+	}
+	v.sizes[m] = 1
+	*v.stack = append(st, m)
+	return v
 }
 
 // writtenVisitor walks the parts of an expression inside failed parts that
@@ -142,7 +172,7 @@ func (v writtenVisitor) Visit(m nodes.Node) nodes.Visitor {
 	switch m.(type) {
 	case *nodes.ColumnRef, *nodes.ParamRef, *nodes.SubLink:
 	default:
-		if v.failed >= writtenDepth {
+		if v.failed >= writtenDepth && w.sizes[m] > writtenSmall {
 			return v
 		}
 	}
