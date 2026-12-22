@@ -312,8 +312,10 @@ func (c *Catalog) lookupUserCollation(obj nodes.Node) (*Schema, *UserCollation, 
 func (c *Catalog) alterCollationOwner(stmt *nodes.AlterOwnerStmt) error {
 	_, uc, err := c.lookupUserCollation(stmt.Object)
 	if err != nil {
-		if c.snapshot && missingObject(err) {
-			return nil
+		// A snapshot holds no collation; the new owner is checked all the
+		// same.
+		if collSchema, _ := extractObjectName(stmt.Object); c.snapshotLacks(err, collSchema) {
+			return c.checkNewOwner(stmt)
 		}
 		return err
 	}

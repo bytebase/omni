@@ -87,6 +87,24 @@ func (c *Catalog) snapshotLacksAggregate(objType nodes.ObjectType, owa *nodes.Ob
 	return c.snapshotLacks(err, schema)
 }
 
+// checkLackedRoutineFree refuses name for a routine a snapshot does not hold,
+// with the argument types owa names, when the catalog holds a routine of that
+// name and those types in schema: a rename onto one, or a move into its
+// schema. A schema unknown, as of a name given without one, or types that do
+// not resolve, leave nothing to check.
+//
+// pg: src/backend/commands/alter.c — AlterObjectRename_internal, AlterObjectNamespace_internal (IsThereFunctionInNamespace)
+func (c *Catalog) checkLackedRoutineFree(owa *nodes.ObjectWithArgs, name string, schema *Schema) error {
+	if schema == nil {
+		return nil
+	}
+	argOIDs, err := c.routineArgOIDs(owa)
+	if err != nil || argOIDs == nil {
+		return nil
+	}
+	return c.isThereFunctionInNamespace(name, argOIDs, schema)
+}
+
 // checkNewOwner checks the role an OWNER TO names, which PostgreSQL looks up
 // before the object: an object a snapshot does not hold takes no owner the
 // catalog knows is missing.

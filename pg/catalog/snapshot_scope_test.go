@@ -171,8 +171,17 @@ ALTER EVENT TRIGGER et RENAME TO et2`, nil, CodeDuplicateObject},
 		// Two changes of one option refuse each other whatever the wrapper holds.
 		{"option added twice to an extension's wrapper", "ALTER FOREIGN DATA WRAPPER postgres_fdw OPTIONS (ADD a '1', ADD a '2')", []string{"postgres_fdw"}, CodeDuplicateObject},
 		{"option dropped twice from an extension's wrapper", "ALTER FOREIGN DATA WRAPPER postgres_fdw OPTIONS (DROP a, DROP a)", []string{"postgres_fdw"}, CodeUndefinedObject},
-		// The schema an object moves to is checked whatever the object.
+		// The schema an object moves to is checked whatever the object, and
+		// so is one of its name there.
 		{"collation moved into the temporary schema", "ALTER COLLATION public.mycoll SET SCHEMA pg_temp", nil, CodeFeatureNotSupported},
+		{"collation moved onto one the catalog holds", "CREATE COLLATION s2.mycoll (provider = libc, locale = 'C'); ALTER COLLATION public.mycoll SET SCHEMA s2", nil, CodeDuplicateObject},
+		{"operator family moved onto one the catalog holds", "CREATE OPERATOR FAMILY s2.dest USING btree; ALTER OPERATOR FAMILY public.dest USING btree SET SCHEMA s2", nil, CodeDuplicateObject},
+		{"operator class moved onto one the catalog holds", "CREATE OPERATOR CLASS s2.dest FOR TYPE int USING btree AS OPERATOR 1 <, FUNCTION 1 btint4cmp(int, int); ALTER OPERATOR CLASS public.dest USING btree SET SCHEMA s2", nil, CodeDuplicateObject},
+		{"operator moved onto one the catalog holds", "CREATE FUNCTION eqf(int, int) RETURNS bool LANGUAGE sql IMMUTABLE AS 'SELECT $1 = $2'; CREATE OPERATOR s2.=== (LEFTARG = int, RIGHTARG = int, FUNCTION = eqf); ALTER OPERATOR public.=== (int, int) SET SCHEMA s2", nil, CodeUniqueViolation},
+		{"aggregate moved onto one the catalog holds", "CREATE AGGREGATE s2.myagg(int) (SFUNC = int4pl, STYPE = int); ALTER AGGREGATE public.myagg(int) SET SCHEMA s2", nil, CodeDuplicateFunction},
+		{"collation renamed onto one the catalog holds", "CREATE COLLATION public.mycoll2 (provider = libc, locale = 'C'); ALTER COLLATION public.mycoll RENAME TO mycoll2", nil, CodeDuplicateObject},
+		{"collation owner that is no role", "CREATE ROLE gone; DROP ROLE gone; ALTER COLLATION public.mycoll OWNER TO gone", nil, CodeUndefinedObject},
+		{"aggregate renamed onto one the catalog holds", "CREATE AGGREGATE public.myagg2(int) (SFUNC = int4pl, STYPE = int); ALTER AGGREGATE public.myagg(int) RENAME TO myagg2", nil, CodeDuplicateFunction},
 		// An access method a snapshot lacks holds nothing in a schema the
 		// sync reads that the snapshot lacks.
 		{"operator class of an unknown access method in a schema the sync reads", "COMMENT ON OPERATOR CLASS nosuch.foo USING unknown_am IS 'x'", nil, CodeUndefinedObject},

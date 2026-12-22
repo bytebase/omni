@@ -1222,8 +1222,8 @@ func extractOpClassObject(obj nodes.Node) (amName, schemaName, name string) {
 // take a missing one, or a missing access method, on a snapshot as one the
 // snapshot does not hold (snapshot_scope.go) and change nothing. The new
 // owner is checked all the same, and so is a new name in the schema a name
-// gives; named without one, the class is in whichever schema of the search
-// path holds it.
+// gives, and in the schema SET SCHEMA moves it to; named without one, the
+// class is in whichever schema of the search path holds it.
 // pg: src/backend/commands/alter.c — ExecAlterOwnerStmt, AlterObjectRename_internal
 
 func (c *Catalog) alterOpClassOwner(stmt *nodes.AlterOwnerStmt) error {
@@ -1361,7 +1361,15 @@ func (c *Catalog) alterOpClassNamespace(stmt *nodes.AlterObjectSchemaStmt, newSc
 	opc, err := c.lookupOpClass(am, schemaName, className)
 	if err != nil {
 		if c.snapshotLacks(err, schemaName) {
-			return c.checkSetNamespace(nil, newSchema)
+			if err := c.checkSetNamespace(nil, newSchema); err != nil {
+				return err
+			}
+			for _, other := range c.opClasses {
+				if other.Schema == newSchema.OID && other.AMOID == am.OID && other.Name == className {
+					return errDuplicateObject("operator class", className)
+				}
+			}
+			return nil
 		}
 		return err
 	}
@@ -1394,7 +1402,15 @@ func (c *Catalog) alterOpFamilyNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 	fam, err := c.lookupOpFamily(am, schemaName, famName)
 	if err != nil {
 		if c.snapshotLacks(err, schemaName) {
-			return c.checkSetNamespace(nil, newSchema)
+			if err := c.checkSetNamespace(nil, newSchema); err != nil {
+				return err
+			}
+			for _, other := range c.opFamilies {
+				if other.Schema == newSchema.OID && other.AMOID == am.OID && other.Name == famName {
+					return errDuplicateObject("operator family", famName)
+				}
+			}
+			return nil
 		}
 		return err
 	}

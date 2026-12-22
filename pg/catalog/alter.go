@@ -3266,7 +3266,8 @@ func (c *Catalog) renameFunction(stmt *nodes.RenameStmt) error {
 		schema, bp, up, err := c.resolveRoutineTarget(stmt.RenameType, owa)
 		if err != nil {
 			if c.snapshotLacksAggregate(stmt.RenameType, owa, err) {
-				return nil
+				schemaName, _ := qualifiedName(owa.Objname)
+				return c.checkLackedRoutineFree(owa, newName, c.schemaByName[schemaName])
 			}
 			return err
 		}
@@ -6154,7 +6155,15 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 func (c *Catalog) renameCollation(stmt *nodes.RenameStmt) error {
 	schema, uc, err := c.lookupUserCollation(stmt.Object)
 	if err != nil {
-		if (stmt.MissingOk || c.snapshot) && missingObject(err) {
+		if stmt.MissingOk && missingObject(err) {
+			return nil
+		}
+		// A snapshot holds no collation; a new name the catalog holds in the
+		// schema the name gives refuses the rename all the same.
+		if collSchema, _ := extractObjectName(stmt.Object); c.snapshotLacks(err, collSchema) {
+			if s := c.schemaByName[collSchema]; s != nil && s.Collations[stmt.Newname] != nil {
+				return errDuplicateObject("collation", stmt.Newname)
+			}
 			return nil
 		}
 		return err
@@ -6180,9 +6189,15 @@ func (c *Catalog) alterCollationNamespace(stmt *nodes.AlterObjectSchemaStmt, new
 			return nil
 		}
 		// A snapshot holds no collation; the schema it moves to is checked
-		// all the same.
-		if collSchema, _ := extractObjectName(stmt.Object); c.snapshotLacks(err, collSchema) {
-			return c.checkSetNamespace(nil, newSchema)
+		// all the same, and one of its name there refuses the move.
+		if collSchema, collName := extractObjectName(stmt.Object); c.snapshotLacks(err, collSchema) {
+			if err := c.checkSetNamespace(nil, newSchema); err != nil {
+				return err
+			}
+			if newSchema.Collations[collName] != nil {
+				return errDuplicateObject("collation", collName)
+			}
+			return nil
 		}
 		return err
 	}
@@ -6393,7 +6408,11 @@ func (c *Catalog) alterFunctionNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 				return nil
 			}
 			if c.snapshotLacksAggregate(stmt.ObjectType, owa, err) {
-				return c.checkSetNamespace(nil, newSchema)
+				if err := c.checkSetNamespace(nil, newSchema); err != nil {
+					return err
+				}
+				_, name := qualifiedName(owa.Objname)
+				return c.checkLackedRoutineFree(owa, name, newSchema)
 			}
 			return err
 		}
