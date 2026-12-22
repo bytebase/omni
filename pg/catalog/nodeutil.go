@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"fmt"
 	"strconv"
 	"strings"
@@ -402,10 +403,9 @@ func convertConstraintNode(con *nodes.Constraint) (ConstraintDef, bool) {
 		// in addCheckConstraint.
 	case ConstraintExclude:
 		def.WhereClause = con.WhereClause
-		def.AccessMethod = con.AccessMethod
-		if def.AccessMethod == "" {
-			def.AccessMethod = "gist"
-		}
+		// EXCLUDE without USING builds a btree index, DEFAULT_INDEX_TYPE.
+		// pg: src/backend/parser/gram.y — access_method_clause
+		def.AccessMethod = cmp.Or(con.AccessMethod, "btree")
 		def.IncludeColumns = constraintIncludeItems(con.Including)
 		// Extract exclusion columns and operators from con.Exclusions.
 		// pgparser output: list of pair-Lists, each [IndexElem, opList].
@@ -421,31 +421,31 @@ func convertConstraintNode(con *nodes.Constraint) (ConstraintDef, bool) {
 						if !ok || len(pair.Items) < 2 {
 							continue
 						}
-						if elem, ok := pair.Items[0].(*nodes.IndexElem); ok && exclusionElemColumn(elem) != "" {
+						elem, _ := pair.Items[0].(*nodes.IndexElem)
+						if elem != nil && exclusionElemColumn(elem) != "" {
 							def.Columns = append(def.Columns, exclusionElemColumn(elem))
 							def.ExclOpClasses = append(def.ExclOpClasses, indexElemOpClass(elem))
-						} else if ok && elem.Expr != nil {
-							def.ExclExprs = append(def.ExclExprs, elem.Expr)
 						}
 						if opList, ok := pair.Items[1].(*nodes.List); ok {
 							opSchema, opName := qualifiedName(opList)
 							def.ExclOpSchemas = append(def.ExclOpSchemas, opSchema)
 							def.ExclOps = append(def.ExclOps, opName)
+							def.ExclElems = append(def.ExclElems, elem)
 						}
 					}
 				} else {
 					// Flat alternating format (manual construction).
 					for i := 0; i < len(items)-1; i += 2 {
-						if elem, ok := items[i].(*nodes.IndexElem); ok && exclusionElemColumn(elem) != "" {
+						elem, _ := items[i].(*nodes.IndexElem)
+						if elem != nil && exclusionElemColumn(elem) != "" {
 							def.Columns = append(def.Columns, exclusionElemColumn(elem))
 							def.ExclOpClasses = append(def.ExclOpClasses, indexElemOpClass(elem))
-						} else if ok && elem.Expr != nil {
-							def.ExclExprs = append(def.ExclExprs, elem.Expr)
 						}
 						if opList, ok := items[i+1].(*nodes.List); ok {
 							opSchema, opName := qualifiedName(opList)
 							def.ExclOpSchemas = append(def.ExclOpSchemas, opSchema)
 							def.ExclOps = append(def.ExclOps, opName)
+							def.ExclElems = append(def.ExclElems, elem)
 						}
 					}
 				}
