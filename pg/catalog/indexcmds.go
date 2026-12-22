@@ -401,7 +401,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		kind := partitionKeyConstraintType(stmt.Primary, false)
 		ix := partitionIndexKeys{
 			attnums:    attnums[:nKeyColumns],
-			colls:      keyCollations(collations, keyUserCollOIDs),
+			colls:      keyCollations(nKeyColumns, collations, keyUserCollOIDs),
 			noEquality: make([]*OpClass, len(opClassRefs)),
 			am:         am,
 		}

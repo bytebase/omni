@@ -60,9 +60,10 @@ type partitionIndexKeys struct {
 	// exclusion constraint or a temporal key, and nil otherwise: a unique
 	// index compares with equality.
 	ops []string
-	// colls is the collation each key column names, 0 for one that names
-	// none and takes its column's, and unresolvedKeyCollation for one the
-	// catalog does not know. Nil when no key column names one.
+	// colls is the collation of each key column: 0 for its column's, and
+	// unresolvedKeyCollation for one the catalog does not know. Nil when
+	// the catalog does not know them, as for an exclusion constraint, whose
+	// elements' COLLATE clauses it does not keep.
 	colls []uint32
 	// noEquality is, for each key column of a unique index, its operator
 	// class when the class's family has no equality operator for the
@@ -72,9 +73,9 @@ type partitionIndexKeys struct {
 	am *AccessMethod
 }
 
-// checkPartitionKeyIndex runs checkPartitionIndexKeys on an index that
-// takes its columns' collations and its access method's default operator
-// classes.
+// checkPartitionKeyIndex runs checkPartitionIndexKeys on an index whose
+// key collations the catalog does not know, and which takes its access
+// method's default operator classes.
 func (c *Catalog) checkPartitionKeyIndex(rel *Relation, constraintType string, keys []int16, ops []string) error {
 	return c.checkPartitionIndexKeys(rel, constraintType, partitionIndexKeys{attnums: keys, ops: ops})
 }
@@ -118,7 +119,7 @@ func (c *Catalog) checkPartitionIndexKeys(rel *Relation, constraintType string, 
 			if attnum != keyAttNum {
 				continue
 			}
-			if keyCollKnown {
+			if keyCollKnown && ix.colls != nil {
 				if idxColl, ok := indexKeyCollationOf(ix.colls, j, col); ok && idxColl != keyColl {
 					continue
 				}
@@ -208,17 +209,14 @@ func collationListOID(parts []string, userOID uint32) uint32 {
 	return unresolvedKeyCollation
 }
 
-// keyCollations is what each key column names as its collation, for
-// partitionIndexKeys, from the COLLATE clauses an index keeps (Collations)
-// and the user collations they resolved to (UserCollationOIDs); nil when
-// none names one.
-func keyCollations(collations [][]string, userOIDs []uint32) []uint32 {
-	if len(collations) == 0 {
-		return nil
-	}
-	colls := make([]uint32, len(collations))
+// keyCollations is the collation of each of an index's n key columns, for
+// partitionIndexKeys, from the COLLATE clauses the index keeps (Collations,
+// nil when it names none) and the user collations they resolved to
+// (UserCollationOIDs).
+func keyCollations(n int, collations [][]string, userOIDs []uint32) []uint32 {
+	colls := make([]uint32, n)
 	for i, parts := range collations {
-		if len(parts) == 0 {
+		if i >= n || len(parts) == 0 {
 			continue
 		}
 		var userOID uint32

@@ -2349,8 +2349,13 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 		return nil, errDuplicatePKey(partition.Name)
 	}
 	if exclusion := c.isExclusionIndex(idx); idx.IsUnique || exclusion {
-		kind := partitionKeyConstraintType(idx.IsPrimary, parentCon != nil && parentCon.Type == ConstraintExclude)
-		if err := c.checkPartitionKeyIndex(partition, kind, indexKeyAttnums(idx, partAttnums), partitionKeyOps(parentCon)); err != nil {
+		excludeCon := parentCon != nil && parentCon.Type == ConstraintExclude
+		kind := partitionKeyConstraintType(idx.IsPrimary, excludeCon)
+		ix := partitionIndexKeys{attnums: indexKeyAttnums(idx, partAttnums), ops: partitionKeyOps(parentCon)}
+		if !excludeCon {
+			ix.colls = keyCollations(len(ix.attnums), idx.Collations, idx.UserCollationOIDs)
+		}
+		if err := c.checkPartitionIndexKeys(partition, kind, ix); err != nil {
 			return nil, err
 		}
 	}
@@ -2682,8 +2687,10 @@ func (c *Catalog) checkLikePartitionIndexes(rel *Relation, likeSources []likeSou
 			ix := partitionIndexKeys{
 				attnums: indexKeyAttnums(idx, attnums),
 				ops:     partitionKeyOps(con),
-				colls:   keyCollations(idx.Collations, idx.UserCollationOIDs),
 				am:      c.accessMethodByName[idx.AccessMethod],
+			}
+			if !exclusion {
+				ix.colls = keyCollations(len(ix.attnums), idx.Collations, idx.UserCollationOIDs)
 			}
 			if err := c.checkPartitionIndexKeys(rel, partitionKeyConstraintType(idx.IsPrimary, exclusion), ix); err != nil {
 				return err
