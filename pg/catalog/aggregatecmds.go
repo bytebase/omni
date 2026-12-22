@@ -532,7 +532,7 @@ func (c *Catalog) aggregateParameters(params []nodes.Node) (aggregateArgs, error
 		if err != nil {
 			return args, err
 		}
-		if bt := c.typeByOID[t]; bt != nil && !bt.IsDefined {
+		if bt := c.typeByOID[t]; c.refusedShell(bt) {
 			return args, errInvalidFunctionDefinition(fmt.Sprintf("aggregate cannot accept shell type %s", typeNameAsWritten(fp.ArgType)))
 		}
 		if fp.ArgType.Setof {
