@@ -74,7 +74,7 @@ func (c *Catalog) unknownOnSnapshot(err error) bool {
 		return false
 	}
 	var e *Error
-	if !errors.As(err, &e) {
+	if !errors.As(err, &e) || e.shell {
 		return false
 	}
 	switch e.Code {
@@ -179,7 +179,11 @@ func (v writtenVisitor) Visit(m nodes.Node) nodes.Visitor {
 		return nil
 	}
 	if m == w.root {
-		// The whole expression named what the snapshot lacks.
+		// The whole expression named what the snapshot lacks; a subquery
+		// is left to its own range table.
+		if _, sublink := m.(*nodes.SubLink); sublink {
+			return nil
+		}
 		return writtenVisitor{w: w, failed: 1}
 	}
 	if !analyzesAlone(m) {

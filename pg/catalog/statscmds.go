@@ -123,6 +123,12 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 			continue
 		}
 		if analyzed[i] == nil {
+			// Two expressions kept as written alike are one expression twice.
+			for j := range i {
+				if elems[j].Expr != nil && analyzed[j] == nil && c.writtenText(elems[j].Expr) == c.writtenText(elem.Expr) {
+					return &Error{Code: CodeDuplicateColumn, Message: "duplicate expression in statistics definition"}
+				}
+			}
 			for _, e := range writtenVars(written[i]) {
 				if v, ok := e.(*VarExpr); ok && v.LevelsUp == 0 {
 					switch {

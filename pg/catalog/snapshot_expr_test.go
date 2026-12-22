@@ -130,6 +130,7 @@ func TestSnapshotExpressionsKeptAsWrittenDependOnTheirColumns(t *testing.T) {
 		{"CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW WHEN (NEW.a === 1) EXECUTE FUNCTION trf(); ALTER TABLE t DROP COLUMN a", CodeDependentObjects, PG12},
 		{"CREATE POLICY p ON t USING (a === 1); ALTER TABLE t DROP COLUMN a", CodeDependentObjects, PG12},
 		{"CREATE POLICY p ON t USING (a === 1 OR EXISTS (SELECT 1 FROM t AS i WHERE i.a = t.a))", "", PG12},
+		{"CREATE POLICY p ON t USING (EXISTS (SELECT 1 FROM t AS i WHERE i.a === 1))", "", PG12},
 		{"CREATE TABLE u (x int); CREATE POLICY p ON t USING (a === 1 OR EXISTS (SELECT 1 FROM u)); DROP TABLE u", CodeDependentObjects, PG12},
 		{"CREATE FUNCTION g1(int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1'; CREATE TABLE c (a int, f bool DEFAULT g1(1) === 1); DROP FUNCTION g1(int)", CodeDependentObjects, PG12},
 		{"CREATE FUNCTION g1(int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1'; ALTER TABLE t ALTER COLUMN f SET DEFAULT g1(1) === 1; DROP FUNCTION g1(int)", CodeDependentObjects, PG12},
@@ -294,6 +295,7 @@ func TestSnapshotStillRefusesExpressions(t *testing.T) {
 			"ALTER TABLE t ALTER COLUMN f SET DEFAULT (1 === 1 OR $1)":                                                      CodeUndefinedParameter,
 			"ALTER TABLE t ALTER COLUMN f SET DEFAULT nosuchfn('postgres'::regrole)":                                        CodeFeatureNotSupported,
 			"CREATE INDEX ON t ((nosuchfn('postgres'::regrole)))":                                                           CodeFeatureNotSupported,
+			"CREATE TYPE sh; ALTER TABLE t ALTER COLUMN a SET DEFAULT NULL::sh":                                             CodeUndefinedObject,
 		} {
 			t.Run(fmt.Sprintf("%s/%d", sql, v), func(t *testing.T) {
 				assertErrorCode(t, execAll(loadExprSnapshot(t, v), sql), code)
@@ -355,4 +357,14 @@ func TestSnapshotKeepsALongExpressionAsWrittenInLinearTime(t *testing.T) {
 	sql := "CREATE FUNCTION g1(int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1'; ALTER TABLE t ALTER COLUMN a SET DEFAULT nosuchfn() + g1(1)" +
 		strings.Repeat(" + 1", 20) + "; DROP FUNCTION g1(int)"
 	assertErrorCode(t, execAll(c.Clone(), sql), CodeDependentObjects)
+}
+
+// TestSnapshotRefusesDuplicateStatisticsKeptAsWritten checks that two
+// statistics expressions kept as written alike are refused as PostgreSQL 14+
+// refuses the same expression twice (42701).
+func TestSnapshotRefusesDuplicateStatisticsKeptAsWritten(t *testing.T) {
+	assertErrorCode(t, execAll(loadExprSnapshot(t, PG18), "CREATE STATISTICS st ON (a === 1), (a === 1) FROM t"), CodeDuplicateColumn)
+	if err := execAll(loadExprSnapshot(t, PG18), "CREATE STATISTICS st ON (a === 1), (a === 2) FROM t"); err != nil {
+		t.Error(err)
+	}
 }

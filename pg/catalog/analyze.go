@@ -4019,7 +4019,7 @@ func (ac *analyzeCtx) transformTypeCast(tc *nodes.TypeCast) (AnalyzedExpr, error
 	// snapshot holds for its server's base types.)
 	// pg: src/backend/parser/parse_type.c — typenameType
 	if t := ac.catalog.typeByOID[targetOID]; ac.catalog.refusedShell(t) && t.Type == 'p' {
-		return nil, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type %q is only a shell", typeNameAsWritten(tc.TypeName))}
+		return nil, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type %q is only a shell", typeNameAsWritten(tc.TypeName)), shell: true}
 	}
 
 	// An ARRAY[] cast to an array type, or a domain over one, builds that
@@ -6021,7 +6021,7 @@ func (c *Catalog) operatorSchema(oid uint32) string {
 func (c *Catalog) resolveOperator(name opRef, leftType, rightType uint32, isPrefix bool) (*BuiltinOperator, uint32, uint32, error) {
 	op, l, r, err := c.selectOperator(name, leftType, rightType, isPrefix)
 	if err == nil && op != nil && op.Code == 0 {
-		return nil, 0, 0, &Error{Code: CodeUndefinedFunction, Message: "operator is only a shell: " + c.opRefSignature(name, op.Left, op.Right)}
+		return nil, 0, 0, &Error{Code: CodeUndefinedFunction, Message: "operator is only a shell: " + c.opRefSignature(name, op.Left, op.Right), shell: true}
 	}
 	return op, l, r, err
 }

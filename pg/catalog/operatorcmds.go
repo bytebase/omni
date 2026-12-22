@@ -677,7 +677,7 @@ func (c *Catalog) validateOperatorReference(name *nodes.List, left, right uint32
 	}
 	if op.Code == 0 {
 		return nil, &Error{Code: CodeUndefinedFunction,
-			Message: "operator is only a shell: " + c.opSignatureString(name, left, right)}
+			Message: "operator is only a shell: " + c.opSignatureString(name, left, right), shell: true}
 	}
 	return op, nil
 }

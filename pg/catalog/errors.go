@@ -99,6 +99,9 @@ type Error struct {
 	notFound bool
 	// schema is the schema a 3F000 refusal names.
 	schema string
+	// shell marks a refusal of a shell type or operator the catalog holds,
+	// which a statement made, not one a snapshot may lack.
+	shell bool
 }
 
 func (e *Error) Error() string {
