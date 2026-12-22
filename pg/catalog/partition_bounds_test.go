@@ -167,3 +167,43 @@ func sqlstate(err error) string {
 	}
 	return ""
 }
+
+// TestOidPartitionBounds holds bounds of an oid key to PostgreSQL 12.22's
+// and 18.7's answers: oidin reads a minus sign as strtoul does, so '-1' is
+// 4294967295, the greatest oid, and '-2147483648' is 2147483648.
+func TestOidPartitionBounds(t *testing.T) {
+	const setup = `CREATE TABLE o (k oid) PARTITION BY RANGE (k);
+CREATE TABLE l (k oid) PARTITION BY LIST (k);`
+	tests := []struct {
+		name, sql string
+		code      string // the SQLSTATE of both releases, or "" when both accept
+	}{
+		{"range up to minus one", "CREATE TABLE o1 PARTITION OF o FOR VALUES FROM ('0') TO ('-1')", ""},
+		{"range below minus one overlapping", "CREATE TABLE o1 PARTITION OF o FOR VALUES FROM ('0') TO ('-1'); CREATE TABLE o2 PARTITION OF o FOR VALUES FROM ('5') TO ('10')", CodeInvalidObjectDefinition},
+		{"range from minus one empty", "CREATE TABLE o1 PARTITION OF o FOR VALUES FROM ('-1') TO ('0')", CodeInvalidObjectDefinition},
+		{"range of negative bounds", "CREATE TABLE o1 PARTITION OF o FOR VALUES FROM ('-2147483648') TO ('-1')", ""},
+		{"range from a value to its negative spelling", "CREATE TABLE o1 PARTITION OF o FOR VALUES FROM ('2147483648') TO ('-2147483648')", CodeInvalidObjectDefinition},
+		{"range adjacent at a negative bound", "CREATE TABLE o1 PARTITION OF o FOR VALUES FROM ('0') TO ('2147483648'); CREATE TABLE o2 PARTITION OF o FOR VALUES FROM ('-2147483648') TO (MAXVALUE)", ""},
+		{"range overlapping at a negative bound", "CREATE TABLE o1 PARTITION OF o FOR VALUES FROM ('0') TO ('2147483649'); CREATE TABLE o2 PARTITION OF o FOR VALUES FROM ('-2147483648') TO (MAXVALUE)", CodeInvalidObjectDefinition},
+		{"list value and its negative spelling", "CREATE TABLE l1 PARTITION OF l FOR VALUES IN ('-1'); CREATE TABLE l2 PARTITION OF l FOR VALUES IN ('4294967295')", CodeInvalidObjectDefinition},
+		{"range of integer literals", "CREATE TABLE o1 PARTITION OF o FOR VALUES FROM (0) TO (-1)", ""},
+	}
+	for _, tt := range tests {
+		for _, v := range []Version{PG12, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, tt.sql)
+				if tt.code == "" {
+					if err != nil {
+						t.Fatal(err)
+					}
+					return
+				}
+				if got := sqlstate(err); got != tt.code {
+					t.Fatalf("got %s (%v), want %s", got, err, tt.code)
+				}
+			})
+		}
+	}
+}
