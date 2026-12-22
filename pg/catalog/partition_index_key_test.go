@@ -11,8 +11,8 @@ import (
 // collation, compared with equality. Before 18 a unique index other than
 // btree's is refused, and an operator class whose family has no equality
 // operator leaves its column unmatched; 18 refuses that class itself. LIKE
-// ... INCLUDING INDEXES copies an index onto a partitioned table under the
-// same checks, and before 17 refuses an exclusion constraint there. Before
+// copies each column's collation, and LIKE ... INCLUDING INDEXES copies an
+// index onto a partitioned table under the same checks, and before 17 refuses an exclusion constraint there. Before
 // 17, CREATE INDEX copying a whole-row index onto a partition fails with an
 // internal error.
 func TestPartitionIndexKeyMatch(t *testing.T) {
@@ -76,6 +76,10 @@ CREATE TABLE t_uniq_src (a integer, b integer, UNIQUE (a));`
 		{"LIKE unique index under the partition key's collation", `CREATE TABLE src (b text COLLATE "C"); CREATE UNIQUE INDEX ON src (b COLLATE "POSIX"); CREATE TABLE lp (LIKE src INCLUDING INDEXES) PARTITION BY LIST (b COLLATE "POSIX")`, ok, ok},
 		{"LIKE unique index under another collation", `CREATE TABLE src (b text COLLATE "C"); CREATE UNIQUE INDEX ON src (b COLLATE "POSIX"); CREATE TABLE lp (LIKE src INCLUDING INDEXES) PARTITION BY LIST (b)`,
 			lacks("UNIQUE", "lp", "b"), lacks("UNIQUE", "lp", "b")},
+		{"LIKE copies the column's collation to a primary key", `CREATE TABLE src (code text COLLATE "C" PRIMARY KEY, n int); CREATE TABLE lp (LIKE src INCLUDING ALL) PARTITION BY LIST (code COLLATE "C")`, ok, ok},
+		{"LIKE copies the column's collation to the partition key", `CREATE TABLE src (code text COLLATE "C" PRIMARY KEY, n int); CREATE TABLE lp (LIKE src) PARTITION BY LIST (code); CREATE UNIQUE INDEX ON lp (code COLLATE "C")`, ok, ok},
+		{"LIKE column's collation under another partition key collation", `CREATE TABLE src (code text COLLATE "C" PRIMARY KEY, n int); CREATE TABLE lp (LIKE src) PARTITION BY LIST (code COLLATE "POSIX"); CREATE UNIQUE INDEX ON lp (code)`,
+			lacks("UNIQUE", "lp", "code"), lacks("UNIQUE", "lp", "code")},
 		{"partitioned partition under the index's collation", `CREATE TABLE p (b text COLLATE "C", k int) PARTITION BY LIST (k); CREATE UNIQUE INDEX ON p (k, b COLLATE "POSIX"); CREATE TABLE q PARTITION OF p FOR VALUES IN (1) PARTITION BY LIST (b COLLATE "POSIX")`, ok, ok},
 		{"partitioned partition under another collation", `CREATE TABLE p (b text COLLATE "C", k int) PARTITION BY LIST (k); CREATE UNIQUE INDEX ON p (k, b COLLATE "POSIX"); CREATE TABLE q PARTITION OF p FOR VALUES IN (1) PARTITION BY LIST (b)`,
 			lacks("UNIQUE", "q", "b"), lacks("UNIQUE", "q", "b")},
