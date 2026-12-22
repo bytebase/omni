@@ -561,10 +561,8 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		if err := c.checkIndexPartitions(rel, idx); err != nil {
 			return err
 		}
-		if treeKeys != nil {
-			if err := c.checkPartitionCopyKeys(rel, idx, treeKind, *treeKeys, !c.release.indexClonedOntoPartitions); err != nil {
-				return err
-			}
+		if err := c.checkPartitionCopies(rel, idx, treeKind, treeKeys, !c.release.indexClonedOntoPartitions); err != nil {
+			return err
 		}
 	}
 	c.registerIndex(schema, idx)
