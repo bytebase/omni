@@ -247,7 +247,7 @@ func (c *Catalog) alterOperatorOwner(stmt *nodes.AlterOwnerStmt) error {
 	found, err := c.lookupOperWithArgs(owa)
 	if err != nil {
 		// A snapshot holds no operator.
-		if c.snapshot && missingObject(err) {
+		if opSchema, _ := qualifiedName(owa.Objname); c.snapshotLacks(err, opSchema) {
 			return nil
 		}
 		return err
@@ -523,7 +523,7 @@ func (c *Catalog) alterRoutineOwner(stmt *nodes.AlterOwnerStmt) error {
 	}
 	_, _, up, err := c.resolveRoutineTarget(nodes.ObjectType(stmt.ObjectType), owa)
 	if err != nil {
-		if c.snapshotLacksAggregate(nodes.ObjectType(stmt.ObjectType), err) {
+		if c.snapshotLacksAggregate(nodes.ObjectType(stmt.ObjectType), owa, err) {
 			return nil
 		}
 		return err

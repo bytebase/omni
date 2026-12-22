@@ -460,7 +460,7 @@ func (c *Catalog) extensionMemberAddress(objtype nodes.ObjectType, object nodes.
 		}
 		bp, err := c.lookupFuncWithArgs(objtype, owa)
 		if err != nil {
-			if c.snapshotLacksAggregate(objtype, err) {
+			if c.snapshotLacksAggregate(objtype, owa, err) {
 				return none, nil
 			}
 			return none, err

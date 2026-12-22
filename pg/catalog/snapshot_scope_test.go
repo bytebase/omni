@@ -113,6 +113,26 @@ func TestSnapshotTakesObjectsItDoesNotHold(t *testing.T) {
 	}
 }
 
+// TestSnapshotTakesTypesItDoesNotHold checks that an aggregate is taken on a
+// snapshot when an argument type it names is one the snapshot does not hold:
+// LoadMetadata installs no range type, so a range type the sync read is
+// missing from the catalog. PostgreSQL 12.22 and 18.7 take the statement
+// when the aggregate and its type exist.
+func TestSnapshotTakesTypesItDoesNotHold(t *testing.T) {
+	for _, v := range []Version{PG12, PG18} {
+		meta := snapshotScopeMeta()
+		meta.Schemas[0].RangeTypes = []*metadata.RangeTypeMetadata{{Name: "myrange", Subtype: "integer"}}
+		c := NewWithVersion(v)
+		c.SetSearchPath([]string{"public"})
+		if _, err := c.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true}); err != nil {
+			t.Fatal(err)
+		}
+		if err := execAll(c, "DROP AGGREGATE myagg(myrange)"); err != nil {
+			t.Errorf("%d: %v", v, err)
+		}
+	}
+}
+
 // TestSnapshotRefusesObjectsItHolds checks that a snapshot refuses what it
 // would hold if it existed, as PostgreSQL 12.22 and 18.7 do when it does
 // not: a schema the sync reads, a wrapper when every extension's objects are
@@ -135,6 +155,15 @@ func TestSnapshotRefusesObjectsItHolds(t *testing.T) {
 		{"drop an extension's wrapper", "DROP FOREIGN DATA WRAPPER postgres_fdw", []string{"postgres_fdw"}, CodeUndefinedObject},
 		{"add an extension's wrapper", "ALTER EXTENSION hstore ADD FOREIGN DATA WRAPPER postgres_fdw", []string{"hstore", "postgres_fdw"}, CodeUndefinedObject},
 		{"server a snapshot holds", "COMMENT ON SERVER nosuch IS 'x'", []string{"postgres_fdw"}, CodeUndefinedObject},
+		// A schema the sync reads that the snapshot lacks holds nothing.
+		{"aggregate in a schema the sync reads", "COMMENT ON AGGREGATE nosuch.myagg(int) IS 'x'", nil, CodeUndefinedSchema},
+		{"operator in a schema the sync reads", "COMMENT ON OPERATOR nosuch.=== (int, int) IS 'x'", nil, CodeUndefinedFunction},
+		{"operator class in a schema the sync reads", "COMMENT ON OPERATOR CLASS nosuch.myopc USING btree IS 'x'", nil, CodeUndefinedSchema},
+		// A new name the catalog holds is taken whatever the old one names.
+		{"rename onto an event trigger the catalog holds", `CREATE FUNCTION etf() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END';
+CREATE EVENT TRIGGER et2 ON ddl_command_start EXECUTE FUNCTION etf();
+ALTER EVENT TRIGGER et RENAME TO et2`, nil, CodeDuplicateObject},
+		{"rename onto a wrapper the catalog holds", "CREATE FOREIGN DATA WRAPPER w2; ALTER FOREIGN DATA WRAPPER postgres_fdw RENAME TO w2", []string{"postgres_fdw"}, CodeDuplicateObject},
 	}
 	for _, v := range []Version{PG12, PG18} {
 		for _, tc := range tests {

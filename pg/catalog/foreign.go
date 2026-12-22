@@ -710,14 +710,14 @@ func (c *Catalog) dropForeignServer(srv *ForeignServer, cascade bool) error {
 func (c *Catalog) renameFdw(stmt *nodes.RenameStmt) error {
 	oldName := extractSimpleObjectName(stmt.Object)
 	fdw := c.fdws[oldName]
-	if fdw == nil {
-		if c.snapshotMayHoldExtensionMember() {
-			return nil
-		}
+	if fdw == nil && !c.snapshotMayHoldExtensionMember() {
 		return errUndefinedObject("foreign-data wrapper", oldName)
 	}
 	if c.fdws[stmt.Newname] != nil {
 		return errDuplicateObject("foreign-data wrapper", stmt.Newname)
+	}
+	if fdw == nil {
+		return nil
 	}
 	delete(c.fdws, oldName)
 	fdw.Name = stmt.Newname

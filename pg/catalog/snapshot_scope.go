@@ -63,8 +63,26 @@ func (c *Catalog) snapshotMayHoldExtensionMember() bool {
 	return false
 }
 
-// snapshotLacksAggregate reports whether err refuses as missing an aggregate
-// a statement names as one, on a snapshot, which holds none.
-func (c *Catalog) snapshotLacksAggregate(objType nodes.ObjectType, err error) bool {
-	return c.snapshot && objType == nodes.OBJECT_AGGREGATE && missingObject(err)
+// snapshotLacks reports whether err, the refusal of a lookup of an object of
+// a kind a snapshot does not hold, named in schema ("" when the name gives
+// none), refuses it as missing on a snapshot: the object, its access method
+// or an argument type it names. A snapshot holds neither every type (no range
+// type, nor a type of an extension whose script the catalog does not bundle)
+// nor every schema; but one the sync reads that the catalog lacks is missing,
+// and so is anything named in it.
+func (c *Catalog) snapshotLacks(err error, schema string) bool {
+	if !c.snapshot || !missingObject(err) {
+		return false
+	}
+	return schema == "" || c.schemaByName[schema] != nil || syncOmitsSchema(schema)
+}
+
+// snapshotLacksAggregate is snapshotLacks for a routine a statement names as
+// an aggregate, of which a snapshot holds none.
+func (c *Catalog) snapshotLacksAggregate(objType nodes.ObjectType, owa *nodes.ObjectWithArgs, err error) bool {
+	if objType != nodes.OBJECT_AGGREGATE {
+		return false
+	}
+	schema, _ := qualifiedName(owa.Objname)
+	return c.snapshotLacks(err, schema)
 }

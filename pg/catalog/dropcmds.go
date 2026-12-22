@@ -630,7 +630,7 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 				c.addWarning(CodeWarningSkip, fmt.Sprintf("%s %s does not exist, skipping", dropKindStr, funcName))
 				continue
 			}
-			if c.snapshotLacksAggregate(objType, err) {
+			if c.snapshotLacksAggregate(objType, owa, err) {
 				continue
 			}
 			return err

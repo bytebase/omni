@@ -79,14 +79,16 @@ func (c *Catalog) renameEventTrigger(stmt *nodes.RenameStmt) error {
 		oldName = stmt.Subname
 	}
 	evt := c.eventTriggerByName[oldName]
-	if evt == nil {
-		if c.snapshot {
-			return nil
-		}
+	if evt == nil && !c.snapshot {
 		return errUndefinedObject("event trigger", oldName)
 	}
+	// A snapshot holds no event trigger; one of the new name that the
+	// catalog holds refuses the rename all the same.
 	if c.eventTriggerByName[stmt.Newname] != nil {
 		return errDuplicateObject("event trigger", stmt.Newname)
+	}
+	if evt == nil {
+		return nil
 	}
 	delete(c.eventTriggerByName, oldName)
 	evt.Name = stmt.Newname

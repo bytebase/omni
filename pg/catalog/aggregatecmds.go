@@ -399,7 +399,7 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 		if sortop, err = c.lookupOperName(def.sortop.Items, argTypes[0], argTypes[0]); err != nil {
 			// A snapshot holds no operator but a bundled extension's; the
 			// aggregate is made with no sort operator the catalog knows.
-			if !(c.snapshot && missingObject(err)) {
+			if opSchema, _ := qualifiedName(def.sortop); !c.snapshotLacks(err, opSchema) {
 				return err
 			}
 		}

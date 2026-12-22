@@ -160,7 +160,7 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		if owa, ok := stmt.Object.(*nodes.ObjectWithArgs); ok {
 			bp, err := c.lookupFuncWithArgs(nodes.ObjectType(stmt.Objtype), owa)
 			if err != nil {
-				if c.snapshotLacksAggregate(nodes.ObjectType(stmt.Objtype), err) {
+				if c.snapshotLacksAggregate(nodes.ObjectType(stmt.Objtype), owa, err) {
 					return nil
 				}
 				return err
@@ -426,7 +426,7 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		op, err := c.lookupOperWithArgs(owa)
 		if err != nil {
 			// A snapshot holds no operator.
-			if c.snapshot && missingObject(err) {
+			if opSchema, _ := qualifiedName(owa.Objname); c.snapshotLacks(err, opSchema) {
 				return nil
 			}
 			return err
@@ -443,15 +443,16 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		amName, names := opClassObjectNames(stmt.Object)
 		am, err := c.lookupIndexAccessMethod(amName)
 		if err != nil {
-			if c.snapshot && missingObject(err) {
+			if c.snapshotLacks(err, "") {
 				return nil
 			}
 			return err
 		}
+		opcSchema, _ := qualifiedName(names)
 		if nodes.ObjectType(stmt.Objtype) == nodes.OBJECT_OPCLASS {
 			opc, _, err := c.getOpClass(am, names)
 			if err != nil || opc == nil {
-				if c.snapshot && missingObject(err) {
+				if c.snapshotLacks(err, opcSchema) {
 					return nil
 				}
 				return err
@@ -460,7 +461,7 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		} else {
 			fam, _, err := c.getOpFamily(am, names)
 			if err != nil || fam == nil {
-				if c.snapshot && missingObject(err) {
+				if c.snapshotLacks(err, opcSchema) {
 					return nil
 				}
 				return err
