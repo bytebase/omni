@@ -366,7 +366,8 @@ func TestATAddIndexConstraint(t *testing.T) {
 	}
 }
 
-func TestIndexUniqueOnHashOK(t *testing.T) {
+// TestIndexUniqueOnHashRejected: hash's handler answers amcanunique false.
+func TestIndexUniqueOnHashRejected(t *testing.T) {
 	c := New()
 	c.DefineRelation(makeCreateTableStmt("", "t", []ColumnDef{
 		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
@@ -375,9 +376,7 @@ func TestIndexUniqueOnHashOK(t *testing.T) {
 	stmt := makeIndexStmt("", "t", "idx1", []string{"a"}, true, false)
 	stmt.AccessMethod = "hash"
 	err := c.DefineIndex(stmt)
-	if err != nil {
-		t.Fatal(err)
-	}
+	assertCode(t, err, CodeFeatureNotSupported)
 }
 
 func TestIndexUniqueOnBtreeOK(t *testing.T) {
@@ -627,7 +626,7 @@ func TestIndexMaxKeys(t *testing.T) {
 		IndexParams: &nodes.List{Items: params},
 	}
 	err := c.DefineIndex(idxStmt)
-	assertErrorCode(t, err, CodeProgramLimitExceeded)
+	assertErrorCode(t, err, CodeTooManyColumns)
 }
 
 // TestIndexMaxKeysOK tests that 32 columns is within the limit.

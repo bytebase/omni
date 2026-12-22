@@ -340,11 +340,12 @@ type release struct {
 	renameRuleRefusesReturn bool
 
 	// indexAMs are what the handlers of PostgreSQL's index access methods
-	// answer CREATE OPERATOR CLASS and ALTER OPERATOR FAMILY, by handler
-	// name: 13 added the options support function to every method and the
-	// equal-image function to btree; 14 added amadjustmembers, a gist
-	// support function and spgist's storage type; 18 added btree's skip
-	// support and a gist support function.
+	// answer CREATE OPERATOR CLASS, ALTER OPERATOR FAMILY and the index
+	// build, by handler name: 13 added the options support function to
+	// every method and the equal-image function to btree; 14 added
+	// amadjustmembers, a gist support function, spgist's storage type and
+	// spgist's INCLUDE columns; 18 added btree's skip support and a gist
+	// support function.
 	//
 	// pg: src/backend/access/nbtree/nbtree.c — bthandler (and the other handlers)
 	indexAMs map[string]indexAMRoutine
@@ -729,17 +730,20 @@ func newRelease(v Version) release {
 	}
 
 	r.amPropertySupportChecks = v >= PG18
-	bt := indexAMRoutine{strategies: 5, support: 6, optsProc: 5, canOrder: true, clusterable: true, adjust: amAdjustBtree}
-	hash := indexAMRoutine{strategies: 1, support: 3, optsProc: 3, canHash: true, adjust: amAdjustHash}
-	gist := indexAMRoutine{support: 12, optsProc: 10, canOrderByOp: true, clusterable: true, storage: true, adjust: amAdjustGist}
-	gin := indexAMRoutine{support: 7, optsProc: 7, storage: true, adjust: amAdjustGin}
-	spgist := indexAMRoutine{support: 7, optsProc: 7, canOrderByOp: true, storage: true, adjust: amAdjustSpgist}
-	brin := indexAMRoutine{support: 15, optsProc: 5, storage: true}
+	bt := indexAMRoutine{strategies: 5, support: 6, optsProc: 5, canOrder: true, canUnique: true, canMulticol: true,
+		canInclude: true, canGetTuple: true, clusterable: true, adjust: amAdjustBtree}
+	hash := indexAMRoutine{strategies: 1, support: 3, optsProc: 3, canHash: true, canGetTuple: true, adjust: amAdjustHash}
+	gist := indexAMRoutine{support: 12, optsProc: 10, canOrderByOp: true, canMulticol: true, canInclude: true,
+		canGetTuple: true, clusterable: true, storage: true, adjust: amAdjustGist}
+	gin := indexAMRoutine{support: 7, optsProc: 7, canMulticol: true, storage: true, adjust: amAdjustGin}
+	spgist := indexAMRoutine{support: 7, optsProc: 7, canOrderByOp: true, canInclude: true, canGetTuple: true,
+		storage: true, adjust: amAdjustSpgist}
+	brin := indexAMRoutine{support: 15, optsProc: 5, canMulticol: true, storage: true}
 	if v < PG18 {
 		bt.support, gist.support = 5, 11
 	}
 	if v < PG14 {
-		gist.support, spgist.storage = 10, false
+		gist.support, spgist.storage, spgist.canInclude = 10, false, false
 		for _, am := range []*indexAMRoutine{&bt, &hash, &gist, &gin, &spgist} {
 			am.adjust = amAdjustNone
 		}
