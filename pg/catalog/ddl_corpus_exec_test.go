@@ -31,11 +31,13 @@ var execVerdicts = filepath.Join(ddlCorpus, "omni.tsv")
 // ran them on a clone of the fixture database.
 //
 // omni.tsv records both verdicts of every case, with the releases they
-// hold on. omni's is "ok", a SQLSTATE, "syntax" for a statement omni's
-// parser refuses, which agrees with 42601, "error" for a refusal with no
-// SQLSTATE, "skip" for one Exec does not run, "panic", or "setup:" and one
-// of those for a setup omni refuses, which leaves the case unjudged. A statement of the fixture that omni refuses is
-// a row too, named for its file and line.
+// hold on. omni's is "ok", a SQLSTATE, among them one omni's parser carries
+// for what the grammar refuses in an action, "syntax" for a statement omni's
+// parser refuses as a syntax error, which agrees with 42601, "error" for a
+// refusal with no SQLSTATE, "skip" for one Exec does not run, "panic", or
+// "setup:" and one of those for a setup omni refuses, which leaves the case
+// unjudged. A statement of the fixture that omni refuses is a row too, named
+// for its file and line.
 //
 // A row passes when omni still does what it records: an agreement, or a
 // known difference. A row that agreed and no longer does is a regression,
@@ -84,7 +86,7 @@ func TestDDLCorpusExec(t *testing.T) {
 		t.Fatal(err)
 	}
 	next := map[string]map[int]execVerdict{}
-	var unjudged, gone, moved, closed, shifted, regressed []string
+	var unjudged, gone, moved, closed, shifted, restated, regressed []string
 	changed := false
 	keep := func(id string, r int, v execVerdict) {
 		if next[id] == nil {
@@ -111,6 +113,15 @@ func TestDDLCorpusExec(t *testing.T) {
 					continue
 				}
 			case got.omni == was.omni:
+			case was.agrees() && got.agrees():
+				// omni agrees in another form: a refusal its parser
+				// carried as a syntax error now carries 42601 itself.
+				if compat.Updating() {
+					keep(id, r, got)
+					changed = true
+					continue
+				}
+				restated = append(restated, fmt.Sprintf("%s on %d: PostgreSQL %s, omni now %s, the row records %s", id, r, got.engine, got.omni, was.omni))
 			case was.agrees():
 				regressed = append(regressed, fmt.Sprintf("%s on %d: PostgreSQL %s, omni now %s", id, r, got.engine, got.omni))
 			case compat.Updating():
@@ -147,6 +158,7 @@ func TestDDLCorpusExec(t *testing.T) {
 	}
 	reportExec(t, "a difference closed: omni now does what PostgreSQL does. Commit it:\n  "+run+" -update-compat", closed)
 	reportExec(t, "a known difference is now another one. Commit it:\n  "+run+" -update-compat", shifted)
+	reportExec(t, "omni agrees with PostgreSQL in another form. Commit it:\n  "+run+" -update-compat", restated)
 	reportExec(t, "a regression: omni agreed with PostgreSQL and no longer does", regressed)
 	logExecTally(t, now)
 
@@ -246,6 +258,11 @@ func errorVerdict(err error) string {
 	switch {
 	case errors.As(err, &ce):
 		return ce.Code
+	case errors.As(err, &pe) && pe.Code != "" && pe.Code != "42601":
+		// gram.y refuses some statements it parsed, in its actions, with
+		// another SQLSTATE (MATCH PARTIAL's 0A000), and omni's parser
+		// carries that code, as TestSimulation reads it.
+		return pe.Code
 	case errors.As(err, &pe):
 		return "syntax"
 	default:
