@@ -261,13 +261,15 @@ func (c *Catalog) rememberForRebuilding(tab *Relation, pending []pendingATCmd, k
 
 // rebuildableConstraint reports whether the catalog can print con as
 // pg_get_constraintdef_command does: a CHECK it analyzed, and an exclusion
-// constraint whose elements are all columns.
+// constraint whose elements are all columns and whose predicate, which it
+// keeps only as text, there is none of.
 func (c *Catalog) rebuildableConstraint(con *Constraint) bool {
 	switch con.Type {
 	case ConstraintCheck:
 		return con.CheckAnalyzed != nil
 	case ConstraintExclude:
-		return len(con.ExclOps) == len(con.Columns) && c.indexes[con.IndexOID] != nil
+		idx := c.indexes[con.IndexOID]
+		return len(con.ExclOps) == len(con.Columns) && idx != nil && idx.WhereClause == ""
 	case ConstraintPK, ConstraintUnique:
 		return c.indexes[con.IndexOID] != nil
 	case ConstraintFK:
