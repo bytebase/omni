@@ -857,8 +857,12 @@ type RangeTableEntry struct {
 	// RETURNING list, which is no entry of PostgreSQL's range table.
 	returningRow bool
 	// hidden marks the relation a statement changes while its FROM or USING
-	// items, which do not see it, are analyzed.
+	// items, which do not see it, are analyzed, and the left side of a FULL
+	// or RIGHT join while its right side is.
 	hidden bool
+	// concealed marks an entry under a join with an alias, whose name the
+	// alias hides once the join is complete.
+	concealed bool
 	// UnknownColumns marks an RTEFunction for a function the catalog does
 	// not know, analyzed under AnalyzeOptions.OpaqueUnknownFunctions with
 	// no column definition list. ColNames then holds only the columns the
