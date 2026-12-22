@@ -3065,8 +3065,12 @@ func extractNearText(src string, pos int) string {
 	}
 	// Skip any leading whitespace at pos.
 	i := pos
-	for i < len(src) && (src[i] == ' ' || src[i] == '\t' || src[i] == '\n' || src[i] == '\r') {
-		i++
+	for i < len(src) {
+		n := spaceLen(src, i)
+		if n == 0 {
+			break
+		}
+		i += n
 	}
 	if i >= len(src) {
 		return ""

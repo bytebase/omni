@@ -2025,7 +2025,18 @@ func isHexDigit(ch byte) bool {
 }
 
 func isIdentStart(ch byte) bool {
-	return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch == '_' || ch == '#' || ch >= 128
+	if ch < utf8.RuneSelf {
+		return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch == '_' || ch == '#'
+	}
+	r, _ := utf8.DecodeRuneInString(string(ch))
+	// Unicode whitespace characters (WS_CHAR_WO_NEWLINE) are not identifier start characters.
+	switch {
+	case r == 0x0085, r == 0x00a0, r == 0x1680,
+		r >= 0x2000 && r <= 0x200b,
+		r == 0x2028, r == 0x2029, r == 0x202f, r == 0x205f, r == 0x3000:
+		return false
+	}
+	return true
 }
 
 func isIdentCont(ch byte) bool {
