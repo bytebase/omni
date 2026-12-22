@@ -357,12 +357,7 @@ func (c *Catalog) partitionIndexesMatch(child *Relation, cidx *Index, parent *Re
 			return false
 		}
 	}
-	if !slices.Equal(cidx.Exprs, pidx.Exprs) || cidx.WhereClause != pidx.WhereClause {
-		return false
-	}
-	// The text names a function or operator as the search path finds it, so
-	// two indexes written alike may call different ones.
-	if (len(pidx.Exprs) > 0 || pidx.WhereClause != "") && !slices.Equal(c.indexRoutines(cidx), c.indexRoutines(pidx)) {
+	if !c.indexExpressionsMatch(child, cidx, parent, pidx) {
 		return false
 	}
 	return slices.Equal(c.indexExclusionOps(cidx), c.indexExclusionOps(pidx))
@@ -923,8 +918,8 @@ func (c *Catalog) inheritableChecks(rel *Relation) []*Constraint {
 // ATTACH PARTITION, when a CHECK constraint parent passes on is missing from
 // child, is defined differently there, or is there NO INHERIT, NOT VALID
 // under a valid one, or NOT ENFORCED under an enforced one. Two definitions
-// differ when both expressions were read and print differently, each
-// against its own table's columns as they are named now.
+// differ when both expressions were read and cannot print alike, each
+// against its own table's columns as they are named now (storedExprsMatch).
 //
 // pg: src/backend/commands/tablecmds.c — MergeConstraintsIntoExisting, constraints_equivalent
 func (c *Catalog) checkMergeCheckConstraints(parent, child *Relation) error {
@@ -933,7 +928,7 @@ func (c *Catalog) checkMergeCheckConstraints(parent, child *Relation) error {
 		if con == nil {
 			return errDatatypeMismatch(fmt.Sprintf("child table is missing constraint %q", pcon.Name))
 		}
-		if pcon.CheckAnalyzed != nil && con.CheckAnalyzed != nil && c.exprText(parent, pcon.CheckAnalyzed) != c.exprText(child, con.CheckAnalyzed) {
+		if pcon.CheckAnalyzed != nil && con.CheckAnalyzed != nil && !c.storedExprsMatch(parent, pcon.CheckAnalyzed, child, con.CheckAnalyzed) {
 			return errDatatypeMismatch(fmt.Sprintf("child table %q has different definition for check constraint %q", child.Name, pcon.Name))
 		}
 		if con.ConNoInherit {
@@ -983,11 +978,11 @@ func (c *Catalog) checkAttachColumns(parent, child *Relation) error {
 				return errDatatypeMismatch(fmt.Sprintf("column %q in child table must not be a generated column", pcol.Name))
 			}
 		case pcol.Generated != 0 && !c.release.childGeneratedIffParent:
-			// Before 16 both columns' expressions must read the same, as
-			// each table prints its own; one the catalog did not read
-			// compares with nothing.
+			// Before 16 both columns' expressions must print alike, as
+			// each table prints its own (storedExprsMatch); one the
+			// catalog did not read compares with nothing.
 			// pg: src/backend/commands/tablecmds.c:16219 (REL_15_20) — MergeAttributesIntoExisting
-			if pcol.DefaultAnalyzed != nil && col.DefaultAnalyzed != nil && c.exprText(parent, pcol.DefaultAnalyzed) != c.exprText(child, col.DefaultAnalyzed) {
+			if pcol.DefaultAnalyzed != nil && col.DefaultAnalyzed != nil && !c.storedExprsMatch(parent, pcol.DefaultAnalyzed, child, col.DefaultAnalyzed) {
 				return errDatatypeMismatch(fmt.Sprintf("column %q in child table has a conflicting generation expression", pcol.Name))
 			}
 		case pcol.Generated != col.Generated:
