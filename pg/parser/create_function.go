@@ -248,12 +248,22 @@ func (p *Parser) parseFuncArgWithDefault() (*nodes.FunctionParameter, error) {
 // failed at parse time. snapshotTokenStream / restoreTokenStream
 // preserves all token state on rollback.
 func (p *Parser) parseFuncArg() (*nodes.FunctionParameter, error) {
+	fp, _, err := p.parseFuncArgMode()
+	return fp, err
+}
+
+// parseFuncArgMode parses func_arg as parseFuncArg does, and reports
+// whether the argument was written with an arg_class. Its Mode is
+// FUNC_PARAM_IN either way, where PostgreSQL's is FUNC_PARAM_DEFAULT when
+// none was written.
+func (p *Parser) parseFuncArgMode() (*nodes.FunctionParameter, bool, error) {
 	paramLoc := p.pos()
 
 	mode := nodes.FUNC_PARAM_IN // default
 	name := ""
 
 	argClass, isArgClass := p.tryParseArgClass()
+	modeGiven := isArgClass
 	if isArgClass {
 		// Cases 1 or 4: arg_class is consumed; decide if a param_name
 		// follows or if cur is the type.
@@ -284,6 +294,7 @@ func (p *Parser) parseFuncArg() (*nodes.FunctionParameter, error) {
 			// Case 2: param_name arg_class func_type. e.g. `x IN int`.
 			name = savedName
 			mode = argClass2
+			modeGiven = true
 		case p.isFuncTypeStart():
 			// Case 3: param_name func_type. e.g. `x int`, `p double precision`.
 			name = savedName
@@ -303,7 +314,7 @@ func (p *Parser) parseFuncArg() (*nodes.FunctionParameter, error) {
 	// never entered the speculative branch at all).
 	argType, err := p.parseFuncType()
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
 	return &nodes.FunctionParameter{
@@ -311,7 +322,7 @@ func (p *Parser) parseFuncArg() (*nodes.FunctionParameter, error) {
 		ArgType: argType,
 		Mode:    mode,
 		Loc:     nodes.Loc{Start: paramLoc, End: p.prev.End},
-	}, nil
+	}, modeGiven, nil
 }
 
 // tryParseArgClass tries to parse an arg_class (IN, OUT, INOUT, IN OUT, VARIADIC).

@@ -275,6 +275,18 @@ type release struct {
 	// pg: src/backend/parser/parse_func.c — LookupFuncName, LookupFuncWithArgs, LookupFuncNameInternal
 	funcLookupByKind bool
 
+	// procedureOutArgs (14): a procedure may have OUT arguments, and a
+	// procedure or a routine named with a list of argument types and no
+	// argument modes is looked for by all its arguments, OUT ones too, as
+	// well as by its input arguments, so DROP PROCEDURE p(int, int) finds
+	// p(IN int, OUT int); a hit both ways on two routines is ambiguous.
+	// Before, a procedure's OUT argument is refused (0A000) and the list
+	// names input arguments alone.
+	//
+	// pg: src/backend/commands/functioncmds.c — interpret_function_parameter_list
+	// pg: src/backend/parser/parse_func.c — LookupFuncWithArgs (include_out_arguments)
+	procedureOutArgs bool
+
 	// statisticsExpressions (14): CREATE STATISTICS takes expressions,
 	// which transformStatsStmt analyzes before the relation's kind is
 	// checked, counts its columns and expressions before it reads them,
@@ -742,6 +754,7 @@ func newRelease(v Version) release {
 		operatorLinkChecks:                v >= PG14,
 		alterOperatorLinks:                v >= PG17,
 		funcLookupByKind:                  v >= PG14,
+		procedureOutArgs:                  v >= PG14,
 		statisticsExpressions:             v >= PG14,
 		multirangeOwnerFollowsRange:       v >= PG17,
 		multirangeConstructors:            v >= PG14,
