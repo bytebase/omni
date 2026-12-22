@@ -754,9 +754,11 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	for _, kind := range rebuildKinds {
 		needsRollback = needsRollback || c.alterTypeRebuildRefusal(rel, pending, kind) != nil
 	}
+	needsRollback = needsRollback || c.rebuildsDependents(rel, pending, recurse)
 	restore := func() {}
+	var before *Catalog
 	if needsRollback {
-		restore = c.snapshotForAlterRollback()
+		restore, before = c.snapshotAlterState()
 	}
 	var rewrites []*Relation
 	savedRewrites := c.rowRewrites
@@ -773,6 +775,16 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		queues[p.pass] = append(queues[p.pass], p)
 	}
 	for pass := range atNumPasses {
+		// The indexes and constraints ALTER COLUMN TYPE and SET EXPRESSION
+		// build again are built after SET EXPRESSION's pass and before
+		// ADD CONSTRAINT's.
+		// pg: src/backend/commands/tablecmds.c — AlterTablePass (AT_PASS_OLD_INDEX, AT_PASS_OLD_CONSTR)
+		if pass == atPassOldIndex {
+			if err := c.checkAlterTypeRebuild(rel, pending, recurse, before); err != nil {
+				restore()
+				return err
+			}
+		}
 		var rebuildRefusal error
 		if kind, ok := rebuildKinds[pass]; ok && needsRollback {
 			rebuildRefusal = c.alterTypeRebuildRefusal(rel, queues[pass], kind)
@@ -1280,6 +1292,14 @@ func (c *Catalog) checkForeignTableConstraintsAsTable(relName string, atc *nodes
 }
 
 func (c *Catalog) snapshotForAlterRollback() func() {
+	restore, _ := c.snapshotAlterState()
+	return restore
+}
+
+// snapshotAlterState is snapshotForAlterRollback that also returns the copy
+// of the catalog the rollback takes back, which a caller may read or clone
+// but must not change.
+func (c *Catalog) snapshotAlterState() (func(), *Catalog) {
 	origSchemas := make(map[uint32]*Schema, len(c.schemas))
 	for oid, s := range c.schemas {
 		origSchemas[oid] = s
@@ -1312,7 +1332,7 @@ func (c *Catalog) snapshotForAlterRollback() func() {
 	}
 	snap := c.Clone()
 
-	return func() {
+	restore := func() {
 		savedWarnings := c.warnings
 		*c = *snap
 		c.warnings = savedWarnings
@@ -1428,6 +1448,7 @@ func (c *Catalog) snapshotForAlterRollback() func() {
 			seq.Schema.Sequences[seq.Name] = seq
 		}
 	}
+	return restore, snap
 }
 
 // AlterIndexStmt applies ALTER INDEX commands.
@@ -4778,8 +4799,9 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 		}
 	}
 
-	// Block if a view, a generated column or a trigger reads this column.
-	// Indexes and constraints on it are rebuilt. ATExecAlterColumnType finds
+	// Block if a view, a generated column, a trigger or a policy reads this
+	// column. Indexes and constraints on it are rebuilt
+	// (checkAlterTypeRebuild). ATExecAlterColumnType finds
 	// them once ATPrepAlterColumnType has checked the new type and how the
 	// column casts to it, and the default.
 	// pg: src/backend/commands/tablecmds.c:15494 (REL_18_7) — ATExecAlterColumnType
@@ -4812,6 +4834,11 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 			return &Error{
 				Code:    CodeFeatureNotSupported,
 				Message: "cannot alter type of a column used by a function or procedure",
+			}
+		case 'p':
+			return &Error{
+				Code:    CodeFeatureNotSupported,
+				Message: "cannot alter type of a column used in a policy definition",
 			}
 		}
 	}
