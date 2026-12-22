@@ -1846,12 +1846,14 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			addedCol.HasDefault = true
 			analyzed, err := c.AnalyzeColumnDefaultExpr(colDef.RawDefault, rel)
 			if err != nil && c.unknownOnSnapshot(err) {
-				if _, err := c.writtenReads(colDef.RawDefault, func(n nodes.Node) (AnalyzedExpr, error) {
+				read, err := c.writtenReads(colDef.RawDefault, func(n nodes.Node) (AnalyzedExpr, error) {
 					return c.AnalyzeColumnDefaultExpr(n, rel)
-				}); err != nil {
+				})
+				if err != nil {
 					rollbackAddedCol(nil)
 					return err
 				}
+				c.recordWrittenColumnDeps(rel, addedCol.AttNum, read)
 				addedCol.Default = colDef.defaultText
 			} else if err != nil {
 				rollbackAddedCol(nil)
@@ -1998,12 +2000,14 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			analyzed, err := c.AnalyzeColumnDefaultExpr(rawExpr, rel)
 			if err != nil {
 				if c.unknownOnSnapshot(err) {
-					if _, err := c.writtenReads(rawExpr, func(n nodes.Node) (AnalyzedExpr, error) {
+					read, err := c.writtenReads(rawExpr, func(n nodes.Node) (AnalyzedExpr, error) {
 						return c.AnalyzeColumnDefaultExpr(n, rel)
-					}); err != nil {
+					})
+					if err != nil {
 						return err
 					}
 					c.clearColumnDefaultDeps(rel, col)
+					c.recordWrittenColumnDeps(rel, col.AttNum, read)
 					col.DefaultAnalyzed = nil
 					return c.atSetDefault(rel, atc.Name, c.writtenText(rawExpr))
 				}

@@ -99,8 +99,9 @@ func (c *Catalog) checkWrittenGenerationExpr(expr nodes.Node, rel *Relation) ([]
 }
 
 // recordWrittenColumnDeps records that column attNum of rel, whose default or
-// generation expression is kept as written, depends on the columns it reads,
-// as recordDependencyOnSingleRelExpr records them of an analyzed one.
+// generation expression is kept as written, depends on what the parts of it
+// that analyze read and call, as recordDependencyOnSingleRelExpr records
+// them of an analyzed one.
 func (c *Catalog) recordWrittenColumnDeps(rel *Relation, attNum int16, read []AnalyzedExpr) {
 	for _, v := range read {
 		c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(attNum), v, rel.OID, DepNormal, DepNormal)

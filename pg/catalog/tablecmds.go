@@ -1418,12 +1418,14 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			analyzed, err := c.AnalyzeColumnDefaultExpr(cd.RawDefault, rel)
 			if err != nil {
 				if c.unknownOnSnapshot(err) {
-					if _, err := c.writtenReads(cd.RawDefault, func(n nodes.Node) (AnalyzedExpr, error) {
+					read, err := c.writtenReads(cd.RawDefault, func(n nodes.Node) (AnalyzedExpr, error) {
 						return c.AnalyzeColumnDefaultExpr(n, rel)
-					}); err != nil {
+					})
+					if err != nil {
 						rollbackRelation()
 						return err
 					}
+					c.recordWrittenColumnDeps(rel, columns[i].AttNum, read)
 					columns[i].Default = cd.defaultText
 					continue
 				}
