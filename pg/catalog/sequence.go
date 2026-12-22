@@ -435,7 +435,7 @@ func (c *Catalog) seqTypeOID(d *nodes.DefElem) (uint32, error) {
 		if err != nil {
 			return 0, err
 		}
-		if t := c.typeByOID[oid]; t != nil && !t.IsDefined {
+		if t := c.typeByOID[oid]; c.refusedShell(t) {
 			return 0, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", nameListToString(tn.Names))}
 		}
 		return oid, nil

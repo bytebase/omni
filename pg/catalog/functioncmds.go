@@ -332,7 +332,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			// pg: interpret_function_parameter_list (line 235-256)
 			// SQL functions cannot accept shell types.
 			// ---------------------------------------------------------------
-			if bt := c.typeByOID[toid]; bt != nil && !bt.IsDefined {
+			if bt := c.typeByOID[toid]; c.refusedShell(bt) {
 				if langIsSQL {
 					return errInvalidFunctionDefinition(
 						fmt.Sprintf("SQL function cannot accept shell type %s", bt.TypeName))
@@ -348,6 +348,11 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 					return errInvalidFunctionDefinition("procedures cannot accept set arguments")
 				}
 				return errInvalidFunctionDefinition("functions cannot accept set arguments")
+			}
+			// Before 14 a procedure has no OUT arguments; INOUT ones it may.
+			// pg: src/backend/commands/functioncmds.c:288 (REL_13_23) — interpret_function_parameter_list
+			if isProcedure && fpmode == nodes.FUNC_PARAM_OUT && !c.release.procedureOutArgs {
+				return &Error{Code: CodeFeatureNotSupported, Message: "procedures cannot have OUT arguments"}
 			}
 
 			// Collect parameter metadata.
@@ -552,7 +557,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		// pg: compute_return_type (line 88-164)
 		// SQL functions cannot return shell types.
 		// ---------------------------------------------------------------
-		if bt := c.typeByOID[retOID]; bt != nil && !bt.IsDefined {
+		if bt := c.typeByOID[retOID]; c.refusedShell(bt) {
 			if langIsSQL {
 				return errInvalidFunctionDefinition(
 					fmt.Sprintf("SQL function cannot return shell type %s", bt.TypeName))
@@ -1385,7 +1390,52 @@ func (c *Catalog) typeShellMake(name string, namespace uint32) uint32 {
 	c.typeByOID[oid] = bt
 	c.typeByName[typeKey{ns: namespace, name: name}] = bt
 	c.recordTypeOwner(oid)
+	// A snapshot's load makes a shell for a type a synced C function returns
+	// that the snapshot does not carry: the server's base type, which
+	// Bytebase does not sync. It is a base type here too, so no check takes
+	// it for a pseudo-type, it has the array type DefineType gives a base
+	// type, and it is not refused as a shell (refusedShell). Its layout is
+	// unknown, so it takes the one that admits every storage and
+	// compression a column may set: variable length, extended storage.
+	if c.installingSnapshot {
+		bt.Type = TYPTYPE_BASE
+		bt.Len = -1
+		bt.Storage = 'x'
+		if c.snapshotShells == nil {
+			c.snapshotShells = make(map[uint32]bool)
+		}
+		c.snapshotShells[oid] = true
+		if arrayName, err := c.newArrayTypeName(name, namespace); err == nil {
+			arrayOID := c.oidGen.Next()
+			c.typeByOID[arrayOID] = &BuiltinType{
+				OID:       arrayOID,
+				TypeName:  arrayName,
+				Namespace: namespace,
+				Len:       -1,
+				Type:      TYPTYPE_BASE,
+				Category:  'A',
+				IsDefined: true,
+				Delim:     ',',
+				Elem:      oid,
+				Align:     'i',
+				Storage:   'x',
+				TypeMod:   -1,
+			}
+			c.typeByName[typeKey{ns: namespace, name: arrayName}] = c.typeByOID[arrayOID]
+			c.recordTypeOwner(arrayOID)
+			bt.Array = arrayOID
+		}
+	}
 	return oid
+}
+
+// refusedShell reports whether t is a shell type, which a statement that
+// uses the type refuses: one CREATE TYPE has not defined, unless a
+// snapshot's load made it for a type the server defines (snapshotShells).
+//
+// pg: src/backend/parser/parse_type.c — typenameType
+func (c *Catalog) refusedShell(t *BuiltinType) bool {
+	return t != nil && !t.IsDefined && !c.snapshotShells[t.OID]
 }
 
 // removeFunction removes a function from all catalog maps.
@@ -1489,6 +1539,21 @@ func (c *Catalog) lookupFuncWithArgs(objType nodes.ObjectType, owa *nodes.Object
 			found = p
 		}
 	}
+	if c.release.procedureOutArgs && (objType == nodes.OBJECT_PROCEDURE || objType == nodes.OBJECT_ROUTINE) &&
+		len(argOIDs) > 0 && !owa.ArgsUnspecified && !owa.ArgModesGiven && !ambiguous {
+		all, allAmbiguous, err := c.lookupFuncByAllArgs(objType, owa.Objname, argOIDs)
+		if err != nil {
+			return nil, err
+		}
+		switch {
+		case all != nil && found != nil && all != found:
+			found, ambiguous = nil, true
+		case all != nil:
+			found = all
+		case allAmbiguous:
+			found, ambiguous = nil, true
+		}
+	}
 	name := nameListToString(owa.Objname)
 	if found != nil {
 		sig := c.funcSignatureString(owa.Objname, nil, argOIDs)
@@ -1532,6 +1597,55 @@ func (c *Catalog) lookupFuncWithArgs(objType nodes.ObjectType, owa *nodes.Object
 		return nil, &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("aggregate %s(*) does not exist", name)}
 	}
 	return nil, &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("%s %s does not exist", kind, c.funcSignatureString(owa.Objname, nil, argOIDs))}
+}
+
+// lookupFuncByAllArgs finds the routine of a qualified name whose arguments,
+// OUT ones too, are of types argOIDs: for PROCEDURE a procedure, for
+// ROUTINE any routine. The first schema of the search path that has a
+// routine of those arguments, of any kind, answers, hiding the later
+// schemas' before the kind is checked; two of the kind there are
+// ambiguous.
+//
+// pg: src/backend/parser/parse_func.c — LookupFuncNameInternal (include_out_arguments)
+// pg: src/backend/catalog/namespace.c — FuncnameGetCandidates (include_out_arguments)
+func (c *Catalog) lookupFuncByAllArgs(objType nodes.ObjectType, names *nodes.List, argOIDs []uint32) (*BuiltinProc, bool, error) {
+	schemaName, name := qualifiedName(names)
+	path := c.routineSearchPathWithCatalog()
+	if schemaName != "" {
+		s, err := c.resolveTargetSchema(schemaName)
+		if err != nil {
+			return nil, false, err
+		}
+		path = []uint32{s.OID}
+	}
+	for _, ns := range path {
+		var found *BuiltinProc
+		matched := false
+		for _, p := range c.procByName[name] {
+			if c.procNamespace(p.OID) != ns {
+				continue
+			}
+			all := p.AllArgTypes
+			if all == nil {
+				all = p.ArgTypes
+			}
+			if !slices.Equal(all, argOIDs) {
+				continue
+			}
+			matched = true
+			if objType == nodes.OBJECT_PROCEDURE && p.Kind != PROKIND_PROCEDURE {
+				continue
+			}
+			if found != nil {
+				return nil, true, nil
+			}
+			found = p
+		}
+		if matched {
+			return found, false, nil
+		}
+	}
+	return nil, false, nil
 }
 
 // lookupKindAdmits reports whether a lookup by name for a routine of

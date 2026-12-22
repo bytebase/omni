@@ -466,6 +466,7 @@ func (c *Catalog) Clone() *Catalog {
 	}
 	clone.snapshot = c.snapshot
 	clone.installingSnapshot = c.installingSnapshot
+	clone.snapshotShells = maps.Clone(c.snapshotShells)
 	clone.roles = make(map[string]bool, len(c.roles))
 	for name, exists := range c.roles {
 		clone.roles[name] = exists

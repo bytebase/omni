@@ -331,7 +331,7 @@ func (c *Catalog) alterTypedTables(rel *Relation, p pendingATCmd) error {
 //
 // pg: src/backend/parser/parse_type.c — typenameType
 func (c *Catalog) checkTypeDefined(typeOID uint32) error {
-	if t := c.typeByOID[typeOID]; t != nil && !t.IsDefined {
+	if t := c.typeByOID[typeOID]; c.refusedShell(t) {
 		return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type %q is only a shell", t.TypeName)}
 	}
 	return nil
@@ -2930,7 +2930,7 @@ func (c *Catalog) renameType(stmt *nodes.RenameStmt) error {
 	// catalog renames for itself alone.
 	// pg: src/backend/commands/typecmds.c — RenameType
 	// pg: src/backend/parser/parse_type.c — typenameTypeId
-	if !bt.IsDefined {
+	if c.refusedShell(bt) {
 		return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", writtenName(schemaName, typeName))}
 	}
 	if stmt.RenameType == nodes.OBJECT_DOMAIN && bt.Type != 'd' {
@@ -3363,7 +3363,7 @@ func (c *Catalog) renameDomainConstraint(stmt *nodes.RenameStmt) error {
 	}
 	// pg: src/backend/commands/tablecmds.c — RenameConstraint
 	// pg: src/backend/parser/parse_type.c — typenameTypeId
-	if !bt.IsDefined {
+	if c.refusedShell(bt) {
 		return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", writtenName(schemaName, domainName))}
 	}
 	if bt.Type != 'd' {
@@ -6067,7 +6067,7 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 			return false, errUndefinedType(tName)
 		}
 		// pg: src/backend/parser/parse_type.c — typenameTypeId
-		if !bt.IsDefined {
+		if c.refusedShell(bt) {
 			return false, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", writtenName(sName, tName))}
 		}
 		if stmt.ObjectType == nodes.OBJECT_DOMAIN && bt.Type != 'd' {

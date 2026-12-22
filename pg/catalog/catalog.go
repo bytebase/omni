@@ -170,6 +170,12 @@ type Catalog struct {
 	snapshot           bool
 	source             string // the SQL text the statement being run was parsed from, "" when unknown
 	installingSnapshot bool
+	// snapshotShells holds the shell types a snapshot's load made for a type
+	// a synced C function returns that the snapshot does not carry. Bytebase
+	// syncs no base type, an extension's (PostGIS's geometry, isn's isbn13)
+	// among them, so a type the server defines is a shell here; it is not
+	// refused as one (refusedShell).
+	snapshotShells map[uint32]bool
 	// inStatement is set while ProcessUtility runs a statement, through the
 	// statements it runs inside it, and typeRenames lists the types the
 	// statement renamed, which a refusal renames back (renameTypeEntry).
