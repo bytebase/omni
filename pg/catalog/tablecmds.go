@@ -1463,7 +1463,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			// analyzer cannot read.
 			// pg: src/backend/catalog/heap.c:3717 (REL_18_7) — cookDefault
 			analyzed, err := c.analyzeGenerationExpr(cd.RawGenExpr, rel)
-			if err != nil && c.unknownOnSnapshot(err) {
+			if err != nil && c.unknownOnSnapshot(err) && columns[i].Generated != 'v' {
 				if err := c.checkWrittenGenerationExpr(cd.RawGenExpr, rel); err != nil {
 					rollbackRelation()
 					return err

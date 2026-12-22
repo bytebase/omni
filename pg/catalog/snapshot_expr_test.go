@@ -109,6 +109,20 @@ func TestSnapshotKeepsExpressionsNamingWhatItLacks(t *testing.T) {
 	}
 }
 
+// TestSnapshotRefusesVirtualColumnsNamingWhatItLacks checks that a virtual
+// generated column's expression naming what a snapshot lacks is refused:
+// PostgreSQL 18.7 refuses one calling a user-defined function (0A000) when
+// the operator exists, and the operator missing (42883).
+func TestSnapshotRefusesVirtualColumnsNamingWhatItLacks(t *testing.T) {
+	for _, sql := range []string{
+		"CREATE TABLE c (a int, g bool GENERATED ALWAYS AS (a === 1) VIRTUAL)",
+		"ALTER TABLE t ADD COLUMN g bool GENERATED ALWAYS AS (a === 1) VIRTUAL",
+		"CREATE TABLE gx (a int, g bool GENERATED ALWAYS AS (a > 1) VIRTUAL); ALTER TABLE gx ALTER COLUMN g SET EXPRESSION AS (a === 1)",
+	} {
+		assertErrorCode(t, execAll(loadExprSnapshot(t, PG18), sql), CodeUndefinedFunction)
+	}
+}
+
 // TestSnapshotKeepsExpressionsInSchemasTheSyncSkips checks that an
 // expression calling a function of a schema the sync skips is taken on a
 // snapshot, which lacks the schema, as PostgreSQL 12.22 and 18.7 take it when
