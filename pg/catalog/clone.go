@@ -511,6 +511,12 @@ func (c *Catalog) Clone() *Catalog {
 	}
 
 	// --- OpFamilies: deep copy ---
+	if c.builtinFamilyMembers != nil {
+		clone.builtinFamilyMembers = make(map[builtinFamilyKey][]OpFamilyMember, len(c.builtinFamilyMembers))
+		for k, v := range c.builtinFamilyMembers {
+			clone.builtinFamilyMembers[k] = slices.Clone(v)
+		}
+	}
 	clone.opFamilies = make(map[uint32]*OpFamily, len(c.opFamilies))
 	for oid, fam := range c.opFamilies {
 		cf := *fam
