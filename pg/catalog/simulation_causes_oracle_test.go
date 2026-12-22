@@ -5240,7 +5240,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			{"CREATE OR REPLACE RULE \"_RETURN\" AS ON SELECT TO v_ret_dup_r25 DO INSTEAD SELECT id, val::varchar(5) AS v FROM t_r20", "0"},
 			{"DROP RULE \"_RETURN\" ON v_ret_dup_r25 CASCADE", CodeDependentObjects},
 			{"PREPARE p_ambig_param_r28 AS SELECT $1 + 1, NOT $1", CodeAmbiguousParameter},
-			{"CREATE TABLE t_excl_bad_op_r28 (txt text, EXCLUDE USING btree (txt WITH ||))", CodeUndefinedObject},
+			{"CREATE TABLE t_excl_bad_op_r28 (txt text, EXCLUDE USING btree (txt WITH ||))", CodeWrongObjectType},                                                                                                               // 42809 on 12-18: ||(text,text) is not commutative
 			{"CREATE TABLE t_ri_null_r28 (a int); CREATE UNIQUE INDEX ux_ri_null_r28 ON t_ri_null_r28(a); ALTER TABLE t_ri_null_r28 REPLICA IDENTITY USING INDEX ux_ri_null_r28", CodeWrongObjectType},                          // 42809 on 12-18 (at.replica_identity.nullable)
 			{"CREATE TABLE t_ri_part_r28 (a int NOT NULL); CREATE UNIQUE INDEX ux_ri_part_r28 ON t_ri_part_r28(a) WHERE a > 0; ALTER TABLE t_ri_part_r28 REPLICA IDENTITY USING INDEX ux_ri_part_r28", CodeFeatureNotSupported}, // 0A000 on 12-18 (at.replica_identity.partial)
 			{"CREATE TABLE t_ri_expr_r28 (a int NOT NULL); CREATE UNIQUE INDEX ux_ri_expr_r28 ON t_ri_expr_r28((a + 1)); ALTER TABLE t_ri_expr_r28 REPLICA IDENTITY USING INDEX ux_ri_expr_r28", CodeFeatureNotSupported},       // 0A000 on 12-18 (at.replica_identity.expression)

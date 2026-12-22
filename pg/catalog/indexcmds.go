@@ -200,11 +200,13 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 					// PostgreSQL's ComputeIndexAttrs as a plain attribute reference,
 					// not an expression column. Whole-row Vars (AttNum == 0) remain
 					// expression columns.
-					if v, isVar := analyzed.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum != 0 {
-						if v.AttNum < 0 {
-							return &Error{Code: CodeFeatureNotSupported,
-								Message: "index creation on system columns is not supported"}
-						}
+					// A system column is resolved as any other, its operator
+					// class too, and refused once every column is.
+					if v, isVar := analyzed.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum < 0 {
+						attnums = append(attnums, v.AttNum)
+						rawColNames = append(rawColNames, cmp.Or(elem.Indexcolname, SystemColumnName(v.AttNum)))
+						opClassTypeOID = v.exprType()
+					} else if v, isVar := analyzed.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum != 0 {
 						ci := indexOfAttNum(rel, v.AttNum)
 						if ci < 0 {
 							return errUndefinedColumn("")
@@ -321,18 +323,8 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 			} else {
 				// No opclass named: PostgreSQL still picks the default one for
 				// the access method and column/expression type, and depends on it.
-				if am != nil && am.OID >= FirstNormalObjectId && !c.snapshot && !c.installingSnapshot && !c.isExtensionMember(am.OID) && !c.accessMethodHasOpClass(am.OID) && opClassTypeOID != 0 {
-					return &Error{
-						Code:    CodeUndefinedObject,
-						Message: fmt.Sprintf("data type %s has no default operator class for access method %q", c.formatType(opClassTypeOID, -1), am.Name),
-					}
-				}
-				// pg: src/backend/commands/indexcmds.c — ResolveOpClass (GetDefaultOpClass)
-				if am != nil && am.OID < FirstNormalObjectId && opClassTypeOID != 0 && !c.hasDefaultOpClass(opClassTypeOID, am) {
-					return &Error{
-						Code:    CodeUndefinedObject,
-						Message: fmt.Sprintf("data type %s has no default operator class for access method %q", c.formatType(opClassTypeOID, -1), am.Name),
-					}
+				if err := c.checkDefaultOpClass(am, opClassTypeOID); err != nil {
+					return err
 				}
 				opClassRefs = append(opClassRefs, opClassRef{typeOID: opClassTypeOID})
 			}
@@ -583,6 +575,31 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	}
 
 	return nil
+}
+
+// checkDefaultOpClass refuses a key column of type typeOID that names no
+// operator class when the access method has no default class for the type.
+// An access method a statement made has the classes the catalog recorded; an
+// extension's may have classes its modeled script leaves out.
+//
+// pg: src/backend/commands/indexcmds.c — ResolveOpClass (GetDefaultOpClass)
+func (c *Catalog) checkDefaultOpClass(am *AccessMethod, typeOID uint32) error {
+	if am == nil || typeOID == 0 {
+		return nil
+	}
+	var missing bool
+	if am.OID >= FirstNormalObjectId {
+		missing = !c.snapshot && !c.installingSnapshot && !c.isExtensionMember(am.OID) && !c.accessMethodHasOpClass(am.OID)
+	} else {
+		missing = !c.hasDefaultOpClass(typeOID, am)
+	}
+	if !missing {
+		return nil
+	}
+	return &Error{
+		Code:    CodeUndefinedObject,
+		Message: fmt.Sprintf("data type %s has no default operator class for access method %q", c.formatType(typeOID, -1), am.Name),
+	}
 }
 
 // checkPatternOpClassCollations refuses a key column that btree's

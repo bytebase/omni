@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 	"unicode/utf8"
+
+	nodes "github.com/bytebase/omni/pg/ast"
 )
 
 // Constraint represents a table constraint.
@@ -1169,16 +1171,20 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		analyzedWhere = analyzed
 	}
 	// The elements written as expressions are analyzed after the predicate.
-	analyzedExprs := make([]AnalyzedExpr, 0, len(def.ExclExprs))
-	for _, expr := range def.ExclExprs {
-		analyzed, err := c.analyzeIndexExpr(expr, clauseIndex, rel)
+	elems := exclusionElems(def)
+	analyzedExprs := make(map[*nodes.IndexElem]AnalyzedExpr)
+	for _, elem := range elems {
+		if exclusionElemColumn(elem) != "" || elem.Expr == nil {
+			continue
+		}
+		analyzed, err := c.analyzeIndexExpr(elem.Expr, clauseIndex, rel)
 		if err != nil {
 			if c.installingSnapshot {
 				continue
 			}
 			return err
 		}
-		analyzedExprs = append(analyzedExprs, analyzed)
+		analyzedExprs[elem] = analyzed
 	}
 
 	// DefineIndex counts the columns, checks the tablespace, then the access
@@ -1194,9 +1200,10 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		return err
 	}
 
-	// The access method, gist when none is named, and what it can build.
+	// The access method, btree when none is named, and what it can build.
+	// pg: src/backend/parser/parse_utilcmd.c:2388 (REL_18_7) — transformIndexConstraint
 	// pg: src/backend/commands/indexcmds.c:835 (REL_17_12) — DefineIndex
-	am, err := c.indexAccessMethod(cmp.Or(def.AccessMethod, "gist"))
+	am, err := c.indexAccessMethod(cmp.Or(def.AccessMethod, "btree"))
 	if err != nil {
 		return err
 	}
@@ -1216,12 +1223,83 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		return err
 	}
 
-	attnums, err := resolveKeyColumnNames(rel, def.Columns)
-	if err != nil {
-		return err
+	// ComputeIndexAttrs resolves each element in turn: its column or
+	// expression, its collation, its operator class, its operator, and the
+	// ordering it asks for; then the INCLUDE columns. DefineIndex refuses a
+	// system column only once every element is resolved.
+	// pg: src/backend/commands/indexcmds.c:1952 (REL_18_7) — ComputeIndexAttrs
+	var attnums []int16
+	keyColls := make([]uint32, len(elems))
+	opcRefs := make([]opClassRef, len(elems))
+	resolvedExclOpOIDs := make([]uint32, len(elems))
+	for i, elem := range elems {
+		var typeOID, coll uint32
+		var expr AnalyzedExpr
+		if name := exclusionElemColumn(elem); name != "" {
+			attnum, t, err := indexColumn(rel, name)
+			if err != nil {
+				return err
+			}
+			attnums = append(attnums, attnum)
+			typeOID = t
+			if ci := indexOfAttNum(rel, attnum); ci >= 0 {
+				coll = rel.Columns[ci].Collation
+			}
+		} else if e := analyzedExprs[elem]; e != nil {
+			if !c.installingSnapshot {
+				if err := c.checkIndexExprImmutable(e); err != nil {
+					return err
+				}
+			}
+			expr, typeOID = e, e.exprType()
+		} else {
+			continue
+		}
+		// pg: src/backend/commands/indexcmds.c:2083 (REL_18_7) — ComputeIndexAttrs
+		if elem.Collation != nil && len(elem.Collation.Items) > 0 {
+			_, collOID, err := c.resolveColumnCollation(elem.Collation, typeOID)
+			if err != nil {
+				return err
+			}
+			coll = collOID
+		} else if expr != nil && !c.installingSnapshot && c.typeCollation(typeOID) != 0 {
+			derived, strength := c.derivedCollation(expr)
+			if strength == collateConflict {
+				return &Error{Code: CodeIndeterminateCollation,
+					Message: "could not determine which collation to use for index expression"}
+			}
+			coll = derived
+		}
+		keyColls[i] = coll
+		ref := opClassRef{typeOID: typeOID}
+		if elem.Opclass != nil && len(elem.Opclass.Items) > 0 {
+			ref.schema, ref.name = qualifiedName(elem.Opclass)
+			if err := c.validateIndexOpClass(ref, am, elem.Opclassopts); err != nil {
+				return err
+			}
+		} else if err := c.checkDefaultOpClass(am, typeOID); err != nil {
+			return err
+		}
+		opcRefs[i] = ref
+		if i < len(def.ExclOps) && def.ExclOps[i] != "" {
+			opSchema := ""
+			if i < len(def.ExclOpSchemas) {
+				opSchema = def.ExclOpSchemas[i]
+			}
+			opOID, err := c.exclusionOperator(am, ref, opRef{schema: opSchema, name: def.ExclOps[i]}, typeOID)
+			if err != nil {
+				return err
+			}
+			resolvedExclOpOIDs[i] = opOID
+		}
+		// pg: src/backend/commands/indexcmds.c:2229 (REL_18_7) — ComputeIndexAttrs
+		if err := c.checkIndexColumnOrdering(am, elem); err != nil {
+			return err
+		}
 	}
 	var includeAttnums []int16
 	if len(def.IncludeColumns) > 0 {
+		var err error
 		includeAttnums, err = resolveKeyColumnNames(rel, def.IncludeColumns)
 		if err != nil {
 			return err
@@ -1230,81 +1308,6 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	if err := refuseSystemKeyColumns(refuseIndexSystemColumn, attnums, includeAttnums); err != nil {
 		return err
 	}
-	// pg: src/backend/commands/indexcmds.c — ComputeIndexAttrs
-	// (CheckMutability)
-	for _, expr := range analyzedExprs {
-		if !c.installingSnapshot {
-			if err := c.checkIndexExprImmutable(expr); err != nil {
-				return err
-			}
-		}
-	}
-
-	// Validate exclusion operator classes and operators before registering the
-	// backing index or constraint.
-	// pg: src/backend/commands/indexcmds.c — DefineIndex (ResolveIndexExclusionOperator)
-	exclOpClassRefs := c.indexOpClassRefs(rel, attnums, len(attnums), def.ExclOpClasses)
-	resolvedExclOpOIDs := make([]uint32, len(def.ExclOps))
-	for i, opName := range def.ExclOps {
-		if i < len(exclOpClassRefs) && exclOpClassRefs[i].name != "" {
-			if err := c.validateIndexOpClass(exclOpClassRefs[i], am, nil); err != nil {
-				return err
-			}
-		}
-		if opName == "" || i >= len(attnums) {
-			continue
-		}
-		ci := indexOfAttNum(rel, attnums[i])
-		if ci < 0 {
-			continue
-		}
-		colType := rel.Columns[ci].TypeOID
-		opSchema := ""
-		if i < len(def.ExclOpSchemas) {
-			opSchema = def.ExclOpSchemas[i]
-		}
-		var opcRef opClassRef
-		if i < len(exclOpClassRefs) {
-			opcRef = exclOpClassRefs[i]
-		}
-		opcOID := c.resolveOpClassOID(opcRef, am.OID)
-		if opcOID >= FirstNormalObjectId {
-			opc := c.opClasses[opcOID]
-			inFamily := opc != nil && opc.Operators[opName]
-			if !inFamily && opc != nil && opc.FamilyOID != 0 {
-				if fam := c.opFamilies[opc.FamilyOID]; fam != nil && fam.Operators[opName] {
-					inFamily = true
-				}
-			}
-			if inFamily && opSchema == "" {
-				if opOID := c.resolveVisibleOperatorOID(opName, colType, colType); opOID != 0 {
-					if err := c.checkExclusionOperatorCommutes(opOID); err != nil {
-						return err
-					}
-					resolvedExclOpOIDs[i] = opOID
-					continue
-				}
-				// The class names an operator the search path does not show.
-				if !c.snapshot && !c.installingSnapshot && !c.operatorVisibleFor(opName, colType) {
-					return &Error{
-						Code:    CodeUndefinedFunction,
-						Message: fmt.Sprintf("operator does not exist: %s %s %s", c.typeName(colType), opName, c.typeName(colType)),
-					}
-				}
-			}
-		}
-		opOID, err := c.resolveExclusionOperatorOID(opSchema, opName, colType)
-		if err != nil {
-			return err
-		}
-		if err := c.validateExclusionOpFamilyMember(am, opcOID, opOID, opName); err != nil {
-			return err
-		}
-		if err := c.checkExclusionOperatorCommutes(opOID); err != nil {
-			return err
-		}
-		resolvedExclOpOIDs[i] = opOID
-	}
 
 	if !c.installingSnapshot {
 		if err := virtualIndexRefusal(rel, slices.Concat(attnums, includeAttnums), []AnalyzedExpr{analyzedWhere}, false, true); err != nil {
@@ -1312,6 +1315,13 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		}
 		// pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
 		if err := c.checkPartitionKeyIndex(rel, partitionKeyConstraintType(false, true), attnums, def.ExclOps); err != nil {
+			return err
+		}
+	}
+
+	// pg: src/backend/catalog/index.c:822 (REL_18_7) — index_create
+	if !c.installingSnapshot {
+		if err := c.checkPatternOpClassCollations(am, opcRefs, keyColls); err != nil {
 			return err
 		}
 	}
@@ -1409,65 +1419,56 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	return nil
 }
 
-// resolveExclusionOperatorOID resolves a binary exclusion operator for (colType, colType).
-//
-// pg: src/backend/parser/parse_oper.c — compatible_oper
-func (c *Catalog) resolveExclusionOperatorOID(opSchema, opName string, colType uint32) (uint32, error) {
-	if opSchema != "" {
-		s := c.schemaByName[opSchema]
-		if s == nil {
-			return 0, errUndefinedSchema(opSchema)
-		}
-		if c.snapshot || c.installingSnapshot {
-			return 0, nil
-		}
-		for _, op := range c.operByKey[operKey{name: opName, left: colType, right: colType}] {
-			opNS := uint32(PGCatalogNamespace)
-			if op.OID >= FirstNormalObjectId {
-				opNS = c.operatorSchemas[op.OID]
-			}
-			if opNS == s.OID {
-				return op.OID, nil
-			}
-		}
-		var coercible []funcCandidate
-		inputTypes := []uint32{colType, colType}
-		for key, ops := range c.operByKey {
-			if key.name != opName {
-				continue
-			}
-			for _, op := range ops {
-				if op.Kind == 'l' {
-					continue
-				}
-				opNS := uint32(PGCatalogNamespace)
-				if op.OID >= FirstNormalObjectId {
-					opNS = c.operatorSchemas[op.OID]
-				}
-				if opNS == s.OID && c.canCoerceArgs(inputTypes, []uint32{op.Left, op.Right}) {
-					coercible = append(coercible, funcCandidate{argTypes: []uint32{op.Left, op.Right}, op: op})
-				}
-			}
-		}
-		if len(coercible) == 1 {
-			return coercible[0].op.OID, nil
-		}
-		if len(coercible) > 1 {
-			if best := c.funcSelectCandidate(inputTypes, coercible); best != nil {
-				return best.op.OID, nil
-			}
-		}
-		return 0, errUndefinedFunction(opName, []uint32{colType, colType})
+// exclusionElems returns an exclusion constraint's elements, one for each
+// of its operators. A definition made without them, as AddConstraint's
+// callers make one, has columns alone, with the operator classes
+// ExclOpClasses names.
+func exclusionElems(def ConstraintDef) []*nodes.IndexElem {
+	if len(def.ExclElems) > 0 && !slices.Contains(def.ExclElems, nil) {
+		return def.ExclElems
 	}
+	elems := make([]*nodes.IndexElem, len(def.Columns))
+	for i, name := range def.Columns {
+		elems[i] = &nodes.IndexElem{Name: name}
+		if i < len(def.ExclOpClasses) && def.ExclOpClasses[i] != "" {
+			var parts []nodes.Node
+			for _, part := range strings.Split(def.ExclOpClasses[i], ".") {
+				parts = append(parts, &nodes.String{Str: part})
+			}
+			elems[i].Opclass = &nodes.List{Items: parts}
+		}
+	}
+	return elems
+}
 
-	if opOID := c.resolveVisibleOperatorOID(opName, colType, colType); opOID != 0 {
-		return opOID, nil
-	}
+// exclusionOperator finds the operator an exclusion constraint compares an
+// element of type typeOID with, as ComputeIndexAttrs does: the operator the
+// name finds for the type on both sides, which has to take the type without
+// a run-time coercion, has to be its own commutator, and has to be a member
+// of the family of the element's operator class ref.
+//
+// pg: src/backend/commands/indexcmds.c:2150 (REL_18_7) — ComputeIndexAttrs
+// pg: src/backend/parser/parse_oper.c — compatible_oper
+func (c *Catalog) exclusionOperator(am *AccessMethod, ref opClassRef, name opRef, typeOID uint32) (uint32, error) {
 	if c.snapshot || c.installingSnapshot {
+		if name.schema == "" {
+			return c.resolveVisibleOperatorOID(name.name, typeOID, typeOID), nil
+		}
 		return 0, nil
 	}
-	op, _, _, err := c.resolveOpWithCoercionFull(opRef{name: opName}, colType, colType)
+	// oper() takes a shell operator, which only make_op refuses.
+	op, _, _, err := c.selectOperator(name, typeOID, typeOID, false)
 	if err != nil {
+		return 0, err
+	}
+	if !c.IsBinaryCoercible(typeOID, op.Left) || !c.IsBinaryCoercible(typeOID, op.Right) {
+		return 0, &Error{Code: CodeUndefinedFunction,
+			Message: "operator requires run-time type coercion: " + c.opRefSignature(name, typeOID, typeOID)}
+	}
+	if err := c.checkExclusionOperatorCommutes(op.OID); err != nil {
+		return 0, err
+	}
+	if err := c.checkExclusionOpFamilyMember(am, ref, op); err != nil {
 		return 0, err
 	}
 	return op.OID, nil
@@ -1485,88 +1486,130 @@ func (c *Catalog) checkExclusionOperatorCommutes(opOID uint32) error {
 	}
 	return &Error{
 		Code:    CodeWrongObjectType,
-		Message: fmt.Sprintf("operator %s(%s,%s) is not commutative", op.Name, c.typeName(op.Left), c.typeName(op.Right)),
+		Message: fmt.Sprintf("operator %s is not commutative", c.memberObjectDescription(OpFamilyMember{Object: op.OID})),
 	}
 }
 
-func (c *Catalog) validateExclusionOpFamilyMember(am *AccessMethod, opcOID, opOID uint32, opName string) error {
-	if am == nil || c.snapshot || c.installingSnapshot {
+// checkExclusionOpFamilyMember refuses an exclusion operator that is not a
+// member of the family of the element's operator class ref. A family the
+// catalog holds knows its members. A family of pg_catalog's is asked only
+// about an operator of pg_catalog's, through the operators each access
+// method's built-in families hold for some type: a family of pg_catalog's
+// takes members ALTER OPERATOR FAMILY adds that the catalog does not keep.
+//
+// pg: src/backend/commands/indexcmds.c:2190 (REL_18_7) — ComputeIndexAttrs
+func (c *Catalog) checkExclusionOpFamilyMember(am *AccessMethod, ref opClassRef, op *BuiltinOperator) error {
+	if am == nil || op == nil {
 		return nil
 	}
-	if opcOID >= FirstNormalObjectId {
+	notMember := func(family string) error {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("operator %s is not a member of operator family \"%s\"",
+			c.memberObjectDescription(OpFamilyMember{Object: op.OID}), family)}
+	}
+	if opcOID := c.resolveOpClassOID(ref, am.OID); opcOID >= FirstNormalObjectId {
 		opc := c.opClasses[opcOID]
 		if opc == nil {
 			return nil
 		}
-		// A family the catalog holds knows its operators.
-		//
-		// pg: src/backend/commands/indexcmds.c — ComputeIndexAttrs
-		if fam := c.opFamilies[opc.FamilyOID]; fam != nil && c.operByOID[opOID] != nil {
-			if !slices.ContainsFunc(fam.Members, func(m OpFamilyMember) bool { return !m.IsFunction && m.Object == opOID }) {
-				return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("operator %s is not a member of operator family \"%s\"",
-					c.memberObjectDescription(OpFamilyMember{Object: opOID}), fam.Name)}
-			}
+		fam := c.opFamilies[opc.FamilyOID]
+		if fam == nil {
 			return nil
 		}
-		inFamily := opc.Operators[opName]
-		hasDeclared := len(opc.Operators) > 0
-		if opc.FamilyOID != 0 {
-			if fam := c.opFamilies[opc.FamilyOID]; fam != nil {
-				if fam.Operators[opName] {
-					inFamily = true
-				}
-				if len(fam.Operators) > 0 {
-					hasDeclared = true
-				}
-			}
-		}
-		if hasDeclared && !inFamily {
-			return errUndefinedObject("operator", fmt.Sprintf("%s in operator family %q", opName, opc.Name))
+		if !slices.ContainsFunc(fam.Members, func(m OpFamilyMember) bool { return !m.IsFunction && m.Object == op.OID }) {
+			return notMember(fam.Name)
 		}
 		return nil
 	}
-	if am.OID >= FirstNormalObjectId {
+	if am.OID >= FirstNormalObjectId || op.OID >= FirstNormalObjectId {
 		return nil
 	}
-	if op := c.operByOID[opOID]; op != nil && op.Result != BOOLOID {
-		return &Error{
-			Code:    CodeUndefinedObject,
-			Message: fmt.Sprintf("operator %s is not a member of operator family", opName),
+	if op.Result == BOOLOID && slices.Contains(builtinExclusionOperators[am.Name], op.Name) {
+		return nil
+	}
+	if _, known := builtinExclusionOperators[am.Name]; !known {
+		return nil
+	}
+	return notMember(c.builtinOpClassFamily(am, ref))
+}
+
+// builtinExclusionOperators holds, for each built-in access method that
+// can back an exclusion constraint, the names of the operators its built-in
+// operator families hold for some type.
+//
+// pg: src/include/catalog/pg_amop.dat
+var builtinExclusionOperators = map[string][]string{
+	"btree":  {"=", "<", "<=", ">", ">=", "*=", "*<", "*<=", "*>", "*>="},
+	"hash":   {"=", "*="},
+	"gist":   {"=", "<>", "<", "<=", ">", ">=", "&&", "<@", "@>", "<<", ">>", "&<", "&>", "-|-", "<<|", "|>>", "&<|", "|&>", "~=", "~", "@", "^@"},
+	"spgist": {"=", "<>", "<", "<=", ">", ">=", "&&", "<@", "@>", "<<", ">>", "&<", "&>", "-|-", "<<|", "|>>", "&<|", "|&>", "~=", "~", "@", "^@"},
+}
+
+// builtinOpClassFamily names the family of the built-in operator class ref
+// names, or of the default class of its type when it names none.
+//
+// pg: src/include/catalog/pg_opclass.dat
+func (c *Catalog) builtinOpClassFamily(am *AccessMethod, ref opClassRef) string {
+	name := ref.name
+	if name == "" {
+		name = c.builtinDefaultOpClassName(am, ref.typeOID)
+	}
+	if fam, ok := builtinOpClassFamilies[[2]string{am.Name, name}]; ok {
+		return fam
+	}
+	return name
+}
+
+// builtinDefaultOpClassName names the default operator class of
+// pg_catalog's for typeOID: the one of its base type, or else the one of a
+// type it is binary-coercible to, as GetDefaultOpClass finds it.
+//
+// pg: src/backend/commands/indexcmds.c — GetDefaultOpClass
+func (c *Catalog) builtinDefaultOpClassName(am *AccessMethod, typeOID uint32) string {
+	base := c.getBaseType(typeOID)
+	if name, ok := builtinDefaultOpClasses[[2]uint32{am.OID, base}]; ok {
+		return name
+	}
+	var name string
+	var found uint32
+	for key, n := range builtinDefaultOpClasses {
+		if key[0] == am.OID && (found == 0 || key[1] < found) && c.IsBinaryCoercible(base, key[1]) {
+			name, found = n, key[1]
 		}
 	}
-	switch am.Name {
-	case "btree":
-		switch opName {
-		case "=", "<", "<=", ">", ">=", "*=", "*<", "*<=", "*>", "*>=":
-			return nil
-		default:
-			return &Error{
-				Code:    CodeUndefinedObject,
-				Message: fmt.Sprintf("operator %s is not a member of operator family", opName),
-			}
-		}
-	case "hash":
-		switch opName {
-		case "=", "*=":
-			return nil
-		default:
-			return &Error{
-				Code:    CodeUndefinedObject,
-				Message: fmt.Sprintf("operator %s is not a member of operator family", opName),
-			}
-		}
-	case "gist", "spgist":
-		switch opName {
-		case "=", "<>", "<", "<=", ">", ">=", "&&", "<@", "@>", "<<", ">>", "&<", "&>", "-|-", "<<|", "|>>", "&<|", "|&>", "~=", "~", "@", "^@":
-			return nil
-		default:
-			return &Error{
-				Code:    CodeUndefinedObject,
-				Message: fmt.Sprintf("operator %s is not a member of operator family", opName),
-			}
-		}
-	}
-	return nil
+	return name
+}
+
+// builtinOpClassFamilies names the family of each built-in operator class
+// of btree, hash, gist and spgist whose family has another name; every other
+// class's family has its own.
+//
+// pg: src/include/catalog/pg_opclass.dat
+var builtinOpClassFamilies = map[[2]string]string{
+	{"btree", "cidr_ops"}:            "network_ops",
+	{"btree", "date_ops"}:            "datetime_ops",
+	{"btree", "float4_ops"}:          "float_ops",
+	{"btree", "float8_ops"}:          "float_ops",
+	{"btree", "inet_ops"}:            "network_ops",
+	{"btree", "int2_ops"}:            "integer_ops",
+	{"btree", "int4_ops"}:            "integer_ops",
+	{"btree", "int8_ops"}:            "integer_ops",
+	{"btree", "name_ops"}:            "text_ops",
+	{"btree", "timestamp_ops"}:       "datetime_ops",
+	{"btree", "timestamptz_ops"}:     "datetime_ops",
+	{"btree", "varchar_ops"}:         "text_ops",
+	{"btree", "varchar_pattern_ops"}: "text_pattern_ops",
+	{"hash", "cidr_ops"}:             "network_ops",
+	{"hash", "float4_ops"}:           "float_ops",
+	{"hash", "float8_ops"}:           "float_ops",
+	{"hash", "inet_ops"}:             "network_ops",
+	{"hash", "int2_ops"}:             "integer_ops",
+	{"hash", "int4_ops"}:             "integer_ops",
+	{"hash", "int8_ops"}:             "integer_ops",
+	{"hash", "name_ops"}:             "text_ops",
+	{"hash", "varchar_ops"}:          "text_ops",
+	{"hash", "varchar_pattern_ops"}:  "text_pattern_ops",
+	{"gist", "inet_ops"}:             "network_ops",
+	{"spgist", "inet_ops"}:           "network_ops",
 }
 
 // chooseConstraintAndIndexName picks a free name in both the relation/index
@@ -2010,33 +2053,6 @@ func (c *Catalog) resolveVisibleOperatorOID(name string, left, right uint32) uin
 		}
 	}
 	return 0
-}
-
-// operatorVisibleFor reports whether an operator of the name that takes the
-// type on both sides, directly or by coercion, lies on the search path.
-func (c *Catalog) operatorVisibleFor(name string, colType uint32) bool {
-	visible := make(map[uint32]bool)
-	for _, nsOID := range c.searchPathWithCatalog() {
-		visible[nsOID] = true
-	}
-	for key, ops := range c.operByKey {
-		if key.name != name {
-			continue
-		}
-		for _, op := range ops {
-			if op.Kind == 'l' {
-				continue
-			}
-			opNS := uint32(PGCatalogNamespace)
-			if op.OID >= FirstNormalObjectId {
-				opNS = c.operatorSchemas[op.OID]
-			}
-			if visible[opNS] && c.canCoerceArgs([]uint32{colType, colType}, []uint32{op.Left, op.Right}) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // removeConstraint removes a single constraint, any partition child constraints
