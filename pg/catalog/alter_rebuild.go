@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"slices"
+	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
 )
@@ -245,7 +246,7 @@ func (c *Catalog) rememberForRebuilding(tab *Relation, pending []pendingATCmd, k
 					rememberConstraint(con)
 					continue
 				}
-				if !seen[idx.OID] && rebuildableIndex(idx) {
+				if !seen[idx.OID] && c.rebuildableIndex(idx) {
 					seen[idx.OID] = true
 					out.indexes = append(out.indexes, idx)
 				}
@@ -269,7 +270,7 @@ func (c *Catalog) rebuildableConstraint(con *Constraint) bool {
 		return con.CheckAnalyzed != nil
 	case ConstraintExclude:
 		idx := c.indexes[con.IndexOID]
-		return len(con.ExclOps) == len(con.Columns) && idx != nil && idx.WhereClause == ""
+		return len(con.ExclOps) == len(con.Columns) && idx != nil && idx.WhereClause == "" && !c.spellingFollowsPath(idx)
 	case ConstraintPK, ConstraintUnique:
 		return c.indexes[con.IndexOID] != nil
 	case ConstraintFK:
@@ -279,15 +280,46 @@ func (c *Catalog) rebuildableConstraint(con *Constraint) bool {
 }
 
 // rebuildableIndex reports whether the catalog can print idx as
-// pg_get_indexdef_string does: every expression and the predicate analyzed.
-func rebuildableIndex(idx *Index) bool {
+// pg_get_indexdef_string does: every expression and the predicate analyzed,
+// and the operator classes and collations it names meaning what they meant.
+func (c *Catalog) rebuildableIndex(idx *Index) bool {
 	exprs := 0
 	for i, attnum := range idx.Columns {
 		if attnum == 0 && (idx.NKeyColumns == 0 || i < idx.NKeyColumns) {
 			exprs++
 		}
 	}
-	return exprs == len(idx.Exprs) && exprs == len(idx.AnalyzedExprs) && (idx.WhereClause == "") == (idx.AnalyzedWhere == nil)
+	return exprs == len(idx.Exprs) && exprs == len(idx.AnalyzedExprs) && (idx.WhereClause == "") == (idx.AnalyzedWhere == nil) && !c.spellingFollowsPath(idx)
+}
+
+// spellingFollowsPath reports whether idx names, without a schema, an
+// operator class or a collation that a statement made one of in some
+// schema. The catalog keeps such a name as the statement spelled it, not
+// what it found, and the search path the rebuild runs with may find
+// another; PostgreSQL prints the class and collation the index has.
+func (c *Catalog) spellingFollowsPath(idx *Index) bool {
+	am := c.accessMethodByName[idx.AccessMethod]
+	for _, name := range idx.OpClasses {
+		if name == "" || strings.Contains(name, ".") {
+			continue
+		}
+		for _, opc := range c.opClasses {
+			if opc.Name == name && (am == nil || opc.AMOID == am.OID) {
+				return true
+			}
+		}
+	}
+	for _, parts := range idx.Collations {
+		if len(parts) != 1 {
+			continue
+		}
+		for _, s := range c.schemas {
+			if s.Collations[parts[0]] != nil {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // dropForRebuilding prints the definitions of objs and drops the objects. A
