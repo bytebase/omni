@@ -9314,9 +9314,9 @@ ctas.create_table_as.options_equals	13-18	22023	22023
 ctas.create_table_as.options_integer	12-18	22023	22023
 ctas.create_table_as.options_integer_range	12-18	22023	22023
 ctas.create_table_as.options_namespace	12-18	22023	22023
-ctas.create_table_as.options_oids	12-18	0A000	22023
-ctas.create_table_as.options_oids_boolean	12-18	42601	22023
-ctas.create_table_as.options_oids_false	12-18	ok	22023
+ctas.create_table_as.options_oids	12-18	0A000	0A000
+ctas.create_table_as.options_oids_boolean	12-18	42601	42601
+ctas.create_table_as.options_oids_false	12-18	ok	ok
 ctas.create_table_as.options_real	12-18	22023	22023
 ctas.create_table_as.options_real_range	12-18	22023	22023
 ctas.create_table_as.options_twice	12-18	22023	22023
@@ -9960,9 +9960,9 @@ cv.create.option_check_option_invalid	12-18	22023	22023
 cv.create.option_equals	12-18	22023	22023
 cv.create.option_namespace	12-18	22023	22023
 cv.create.option_no_value	12-18	ok	ok
-cv.create.option_oids	12-18	0A000	22023
-cv.create.option_oids_false	12-18	ok	22023
-cv.create.option_oids_invalid	12-18	42601	22023
+cv.create.option_oids	12-18	0A000	0A000
+cv.create.option_oids_false	12-18	ok	ok
+cv.create.option_oids_invalid	12-18	42601	42601
 cv.create.option_toast	12-18	ok	22023
 cv.create.option_twice	12-18	22023	22023
 cv.create.options	12-18	ok	ok
