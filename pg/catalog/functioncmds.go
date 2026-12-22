@@ -1389,9 +1389,13 @@ func (c *Catalog) typeShellMake(name string, namespace uint32) uint32 {
 	// that the snapshot does not carry: the server's base type, which
 	// Bytebase does not sync. It is a base type here too, so no check takes
 	// it for a pseudo-type, it has the array type DefineType gives a base
-	// type, and it is not refused as a shell (refusedShell).
+	// type, and it is not refused as a shell (refusedShell). Its layout is
+	// unknown, so it takes the one that admits every storage and
+	// compression a column may set: variable length, extended storage.
 	if c.installingSnapshot {
 		bt.Type = TYPTYPE_BASE
+		bt.Len = -1
+		bt.Storage = 'x'
 		if c.snapshotShells == nil {
 			c.snapshotShells = make(map[uint32]bool)
 		}

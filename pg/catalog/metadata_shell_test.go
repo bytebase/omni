@@ -69,38 +69,47 @@ func loadExtensionTypesSnapshot(t *testing.T, v Version) (*Catalog, *LoadMetadat
 // defines but the snapshot carries only as a shell (an extension's base type)
 // is not refused as a shell: a statement using it answers as on the server,
 // and a table with a column of it installs as defined. Each code is
-// PostgreSQL 12.22's and 18.7's answer with isn's isbn13 and a base type
-// with a modifier input function (geometry(Point,4326) has one).
+// PostgreSQL 12.22's and 18.7's answer (from the release a row names) with
+// isn's isbn13, citext's citext for a varlena layout (geometry's is varlena
+// with MAIN storage), and a base type with a modifier input function
+// (geometry(Point,4326) has one).
 func TestLoadMetadataExtensionBaseTypes(t *testing.T) {
 	tests := []struct {
 		name, sql, code string
+		from            Version // the first release with the statement's syntax
 	}{
 		// pg: src/backend/parser/parse_type.c — typenameType
-		{"add column", "ALTER TABLE t ADD COLUMN h geometry", ""},
-		{"add column of isbn13", "ALTER TABLE t ADD COLUMN i2 isbn13", ""},
+		{"add column", "ALTER TABLE t ADD COLUMN h geometry", "", 0},
+		{"add column of isbn13", "ALTER TABLE t ADD COLUMN i2 isbn13", "", 0},
 		// pg: src/backend/parser/parse_type.c — typenameTypeMod
-		{"add column with modifiers", "ALTER TABLE t ADD COLUMN h geometry(Point,4326)", ""},
-		{"alter column type", "ALTER TABLE t ALTER COLUMN b TYPE geometry USING st_geomfromtext(b)", ""},
-		{"alter column type with modifiers", "ALTER TABLE tp ALTER COLUMN g TYPE geometry(Point,3857)", ""},
-		{"default cast", "ALTER TABLE t ALTER COLUMN g SET DEFAULT 'POINT(0 0)'::geometry", ""},
-		{"create table", "CREATE TABLE t2 (i isbn13, g geometry(Point,4326) DEFAULT 'POINT(0 0)'::geometry)", ""},
-		{"array column", "CREATE TABLE t3 (g geometry[], i isbn13[])", ""},
+		{"add column with modifiers", "ALTER TABLE t ADD COLUMN h geometry(Point,4326)", "", 0},
+		{"alter column type", "ALTER TABLE t ALTER COLUMN b TYPE geometry USING st_geomfromtext(b)", "", 0},
+		{"alter column type with modifiers", "ALTER TABLE tp ALTER COLUMN g TYPE geometry(Point,3857)", "", 0},
+		{"default cast", "ALTER TABLE t ALTER COLUMN g SET DEFAULT 'POINT(0 0)'::geometry", "", 0},
+		{"create table", "CREATE TABLE t2 (i isbn13, g geometry(Point,4326) DEFAULT 'POINT(0 0)'::geometry)", "", 0},
+		{"array column", "CREATE TABLE t3 (g geometry[], i isbn13[])", "", 0},
 		// pg: src/backend/commands/functioncmds.c — interpret_function_parameter_list, compute_return_type
-		{"SQL function argument and result", "CREATE FUNCTION f(g geometry) RETURNS geometry LANGUAGE sql AS 'SELECT g'", ""},
+		{"SQL function argument and result", "CREATE FUNCTION f(g geometry) RETURNS geometry LANGUAGE sql AS 'SELECT g'", "", 0},
 		// pg: src/backend/commands/operatorcmds.c — DefineOperator
-		{"operator", "CREATE FUNCTION gg(a geometry, b geometry) RETURNS boolean LANGUAGE sql AS 'SELECT true'; CREATE OPERATOR ### (LEFTARG = geometry, RIGHTARG = geometry, FUNCTION = gg)", ""},
+		{"operator", "CREATE FUNCTION gg(a geometry, b geometry) RETURNS boolean LANGUAGE sql AS 'SELECT true'; CREATE OPERATOR ### (LEFTARG = geometry, RIGHTARG = geometry, FUNCTION = gg)", "", 0},
 		// pg: src/backend/commands/aggregatecmds.c — DefineAggregate
-		{"aggregate", "CREATE FUNCTION gsf(s geometry, v geometry) RETURNS geometry LANGUAGE sql AS 'SELECT v'; CREATE AGGREGATE my_last(geometry) (SFUNC = gsf, STYPE = geometry)", ""},
-		{"domain and composite", "CREATE DOMAIN d AS geometry; CREATE TYPE comp AS (g geometry)", ""},
-		{"SELECT INTO", "SELECT id, g, st_astext(g) AS wkt INTO t_wkt FROM t", ""},
+		{"aggregate", "CREATE FUNCTION gsf(s geometry, v geometry) RETURNS geometry LANGUAGE sql AS 'SELECT v'; CREATE AGGREGATE my_last(geometry) (SFUNC = gsf, STYPE = geometry)", "", 0},
+		{"domain and composite", "CREATE DOMAIN d AS geometry; CREATE TYPE comp AS (g geometry)", "", 0},
+		{"SELECT INTO", "SELECT id, g, st_astext(g) AS wkt INTO t_wkt FROM t", "", 0},
+		// pg: src/backend/catalog/heap.c — CheckAttributeType
+		{"stored generated column", "ALTER TABLE t ADD COLUMN h geometry GENERATED ALWAYS AS (st_geomfromtext(b)) STORED", "", 0},
+		{"virtual generated column", "ALTER TABLE t ADD COLUMN h geometry GENERATED ALWAYS AS (NULL) VIRTUAL", CodeFeatureNotSupported, PG18},
+		// pg: src/backend/commands/tablecmds.c — ATExecSetStorage, GetAttributeCompression
+		{"storage", "ALTER TABLE tp ALTER COLUMN g SET STORAGE EXTERNAL", "", 0},
+		{"compression", "ALTER TABLE tp ALTER COLUMN g SET COMPRESSION pglz", "", PG14},
 		// pg: src/backend/commands/sequence.c — init_params
-		{"sequence of the type", "CREATE SEQUENCE sq AS isbn13", CodeInvalidParameterValue},
+		{"sequence of the type", "CREATE SEQUENCE sq AS isbn13", CodeInvalidParameterValue, 0},
 		// A table with a column of the type installed as defined.
-		{"alter a table with modifiers", "ALTER TABLE tp ALTER COLUMN g TYPE geometry", ""},
-		{"alter a foreign table", "ALTER FOREIGN TABLE ft ALTER COLUMN g SET DEFAULT NULL", ""},
+		{"alter a table with modifiers", "ALTER TABLE tp ALTER COLUMN g TYPE geometry", "", 0},
+		{"alter a foreign table", "ALTER FOREIGN TABLE ft ALTER COLUMN g SET DEFAULT NULL", "", 0},
 		// A shell made after the load is one.
-		{"shell the statement makes", "CREATE TYPE sh; ALTER TABLE u ADD COLUMN s sh", CodeUndefinedObject},
-		{"shell a C function makes", "CREATE FUNCTION newt_in(cstring) RETURNS newt LANGUAGE internal IMMUTABLE STRICT AS 'int4in'; ALTER TABLE u ADD COLUMN n newt", CodeUndefinedObject},
+		{"shell the statement makes", "CREATE TYPE sh; ALTER TABLE u ADD COLUMN s sh", CodeUndefinedObject, 0},
+		{"shell a C function makes", "CREATE FUNCTION newt_in(cstring) RETURNS newt LANGUAGE internal IMMUTABLE STRICT AS 'int4in'; ALTER TABLE u ADD COLUMN n newt", CodeUndefinedObject, 0},
 	}
 	for _, v := range []Version{PG12, PG18} {
 		c, report := loadExtensionTypesSnapshot(t, v)
@@ -117,6 +126,9 @@ func TestLoadMetadataExtensionBaseTypes(t *testing.T) {
 			t.Errorf("PG%d: ft relkind = %q, want a foreign table", v, ft.RelKind)
 		}
 		for _, tt := range tests {
+			if v < tt.from {
+				continue
+			}
 			c, _ := loadExtensionTypesSnapshot(t, v)
 			if got := stmtState(t, c, tt.sql); got != tt.code {
 				t.Errorf("PG%d %s: %s = %q, want %q", v, tt.name, tt.sql, got, tt.code)
