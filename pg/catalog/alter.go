@@ -2277,9 +2277,12 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				barrier, invoker = false, false
 			}
 			barrier, invoker = viewSecurityOptions(opts, barrier, invoker)
+			// A view keeps its main namespace's parameters only, and
+			// ATExecSetRelOptions reads check_option among those.
+			// pg: src/backend/commands/tablecmds.c — ATExecSetRelOptions
 			for _, item := range opts.Items {
 				de, ok := item.(*nodes.DefElem)
-				if !ok || !strings.EqualFold(de.Defname, "check_option") {
+				if !ok || de.Defnamespace != "" || !strings.EqualFold(de.Defname, "check_option") {
 					continue
 				}
 				switch strings.ToLower(defElemString(de)) {
@@ -2310,7 +2313,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if rel.RelKind == 'v' && opts != nil {
 			for _, item := range opts.Items {
 				de, ok := item.(*nodes.DefElem)
-				if !ok {
+				if !ok || de.Defnamespace != "" {
 					continue
 				}
 				switch strings.ToLower(de.Defname) {

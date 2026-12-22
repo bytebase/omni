@@ -1474,6 +1474,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 	}
 
+	if err := c.checkLikePartitionIndexes(rel, likeSources); err != nil {
+		rollbackRelation()
+		return err
+	}
 	// Clone indexes and comments from LIKE sources.
 	// pg: src/backend/commands/tablecmds.c — DefineRelation (like_defined indexes)
 	for _, ls := range likeSources {
@@ -2345,8 +2349,13 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 		return nil, errDuplicatePKey(partition.Name)
 	}
 	if exclusion := c.isExclusionIndex(idx); idx.IsUnique || exclusion {
-		kind := partitionKeyConstraintType(idx.IsPrimary, parentCon != nil && parentCon.Type == ConstraintExclude)
-		if err := c.checkPartitionKeyIndex(partition, kind, indexKeyAttnums(idx, partAttnums), partitionKeyOps(parentCon)); err != nil {
+		excludeCon := parentCon != nil && parentCon.Type == ConstraintExclude
+		kind := partitionKeyConstraintType(idx.IsPrimary, excludeCon)
+		ix := partitionIndexKeys{attnums: indexKeyAttnums(idx, partAttnums), ops: partitionKeyOps(parentCon)}
+		if !excludeCon {
+			ix.colls = keyCollations(len(ix.attnums), idx.Collations, idx.UserCollationOIDs)
+		}
+		if err := c.checkPartitionIndexKeys(partition, kind, ix); err != nil {
 			return nil, err
 		}
 	}
@@ -2642,6 +2651,53 @@ func (c *Catalog) mapColumnAttnums(parent, partition *Relation, parentAttnums []
 		result[i] = partition.Columns[partIdx].AttNum
 	}
 	return result
+}
+
+// checkLikePartitionIndexes refuses, before LIKE ... INCLUDING INDEXES
+// copies them, what DefineIndex refuses of the indexes it copies onto the
+// partitioned table rel: before 17 an exclusion constraint, and a unique
+// index, primary key or exclusion constraint that does not hold rel's
+// partition key.
+//
+// pg: src/backend/parser/parse_utilcmd.c — expandTableLikeClause (generateClonedIndexStmt)
+// pg: src/backend/commands/indexcmds.c:725 (REL_16_16) — DefineIndex
+// pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
+func (c *Catalog) checkLikePartitionIndexes(rel *Relation, likeSources []likeSource) error {
+	if rel.RelKind != 'p' || c.installingSnapshot {
+		return nil
+	}
+	for _, ls := range likeSources {
+		if ls.opts&tableLikeIndexes == 0 {
+			continue
+		}
+		for _, idx := range c.indexesByRel[ls.rel.OID] {
+			con := c.constraints[idx.ConstraintOID]
+			exclusion := con != nil && con.Type == ConstraintExclude
+			if !idx.IsUnique && !exclusion {
+				continue
+			}
+			if exclusion && !c.release.partitionedExclusion {
+				return &Error{Code: CodeFeatureNotSupported,
+					Message: fmt.Sprintf("cannot create exclusion constraints on partitioned table %q", rel.Name)}
+			}
+			attnums := c.mapColumnAttnums(ls.rel, rel, idx.Columns)
+			if attnums == nil {
+				continue
+			}
+			ix := partitionIndexKeys{
+				attnums: indexKeyAttnums(idx, attnums),
+				ops:     partitionKeyOps(con),
+				am:      c.accessMethodByName[idx.AccessMethod],
+			}
+			if !exclusion {
+				ix.colls = keyCollations(len(ix.attnums), idx.Collations, idx.UserCollationOIDs)
+			}
+			if err := c.checkPartitionIndexKeys(rel, partitionKeyConstraintType(idx.IsPrimary, exclusion), ix); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // cloneLikeIndexes clones indexes from a LIKE source relation to the new relation.
