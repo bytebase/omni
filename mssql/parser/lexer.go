@@ -1540,12 +1540,23 @@ func (l *Lexer) nextTokenInner() Token {
 	// are not valid identifier-start characters in T-SQL; the engine lexes the
 	// documented money-table symbols as money constants and rejects the rest
 	// (₹, ₿, ... — Msg 102), so neither falls into the identifier path.
+	// Unicode whitespace characters (WS_CHAR_WO_NEWLINE: U+0085, U+00A0,
+	// U+1680, U+2000-U+200B, U+2028, U+2029, U+202F, U+205F, U+3000) are also
+	// not valid identifier-start characters.
 	if ch >= 128 {
 		r, size := utf8.DecodeRuneInString(l.input[l.pos:])
 		if isMoneySign(r) {
 			return l.lexMoney(size)
 		}
 		if unicode.Is(unicode.Sc, r) {
+			l.pos += size
+			return Token{Type: int(ch), Str: string(r), Loc: l.start}
+		}
+		// Unicode whitespace is not an identifier start
+		switch {
+		case r == 0x0085, r == 0x00a0, r == 0x1680,
+			r >= 0x2000 && r <= 0x200b,
+			r == 0x2028, r == 0x2029, r == 0x202f, r == 0x205f, r == 0x3000:
 			l.pos += size
 			return Token{Type: int(ch), Str: string(r), Loc: l.start}
 		}
@@ -2025,18 +2036,7 @@ func isHexDigit(ch byte) bool {
 }
 
 func isIdentStart(ch byte) bool {
-	if ch < utf8.RuneSelf {
-		return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch == '_' || ch == '#'
-	}
-	r, _ := utf8.DecodeRuneInString(string(ch))
-	// Unicode whitespace characters (WS_CHAR_WO_NEWLINE) are not identifier start characters.
-	switch {
-	case r == 0x0085, r == 0x00a0, r == 0x1680,
-		r >= 0x2000 && r <= 0x200b,
-		r == 0x2028, r == 0x2029, r == 0x202f, r == 0x205f, r == 0x3000:
-		return false
-	}
-	return true
+	return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch == '_' || ch == '#' || ch >= 128
 }
 
 func isIdentCont(ch byte) bool {
