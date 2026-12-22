@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"sort"
@@ -350,12 +351,17 @@ func (c *Catalog) resolveIndexConstraintAttnums(schema *Schema, rel *Relation, d
 				return nil, nil, err
 			}
 		}
-		// DefineIndex checks the tablespace and the storage parameters before
-		// ComputeIndexAttrs resolves the key columns and before
-		// index_check_primary_key refuses a second primary key: ALTER TABLE a
-		// ADD PRIMARY KEY(a) WITH (a) on a table with one is 22023.
+		// DefineIndex counts the columns and checks the tablespace and the
+		// storage parameters before ComputeIndexAttrs resolves the key
+		// columns and before index_check_primary_key refuses a second primary
+		// key: ALTER TABLE a ADD PRIMARY KEY(a) WITH (a) on a table with one
+		// is 22023.
+		// pg: src/backend/commands/indexcmds.c:663 (REL_18_7) — DefineIndex
 		// pg: src/backend/commands/indexcmds.c:776 (REL_17_12) — DefineIndex
 		// pg: src/backend/commands/indexcmds.c:903 (REL_17_12) — DefineIndex
+		if err := checkIndexColumnCount(len(def.Columns) + len(def.IncludeColumns)); err != nil {
+			return nil, nil, err
+		}
 		if err := c.checkIndexTablespace(c.effectiveIndexTablespace(def.IndexSpace, rel), rel); err != nil {
 			return nil, nil, err
 		}
@@ -1173,43 +1179,28 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		analyzedExprs = append(analyzedExprs, analyzed)
 	}
 
-	// DefineIndex checks the tablespace, then the access method, then the
-	// predicate and the storage parameters, and only then ComputeIndexAttrs
-	// resolves the columns and the exclusion operators.
+	// DefineIndex counts the columns, checks the tablespace, then the access
+	// method, then the predicate and the storage parameters, and only then
+	// ComputeIndexAttrs resolves the columns and the exclusion operators.
+	// pg: src/backend/commands/indexcmds.c:663 (REL_18_7) — DefineIndex
+	if err := checkIndexColumnCount(len(def.ExclOps) + len(def.IncludeColumns)); err != nil {
+		return err
+	}
 	// pg: src/backend/commands/indexcmds.c:776 (REL_17_12) — DefineIndex
 	effectiveTablespace := c.effectiveIndexTablespace(def.IndexSpace, rel)
 	if err := c.checkIndexTablespace(effectiveTablespace, rel); err != nil {
 		return err
 	}
 
-	// Determine access method (default GiST for exclusion constraints).
+	// The access method, gist when none is named, and what it can build.
 	// pg: src/backend/commands/indexcmds.c:835 (REL_17_12) — DefineIndex
-	accessMethod := def.AccessMethod
-	if accessMethod == "" {
-		accessMethod = "gist"
+	am, err := c.indexAccessMethod(cmp.Or(def.AccessMethod, "gist"))
+	if err != nil {
+		return err
 	}
-
-	am := c.accessMethodByName[accessMethod]
-	if am == nil {
-		if !c.snapshot {
-			return errUndefinedObject("access method", accessMethod)
-		}
-		am = &AccessMethod{Name: accessMethod, Type: 'i', OID: c.oidGen.Next()}
-	}
-	if am.Type != 'i' {
-		return &Error{Code: CodeInternalError,
-			Message: fmt.Sprintf("access method %q is not of type INDEX", accessMethod)}
-	}
-	// Validate that built-in AMs support amgettuple (required for exclusion constraints).
-	// Only btree, hash, gist, spgist support it; gin and brin do not.
-	// pg: src/backend/commands/indexcmds.c — DefineIndex (line 875-879)
-	if am.OID < FirstNormalObjectId {
-		switch accessMethod {
-		case "btree", "hash", "gist", "spgist":
-		default:
-			return &Error{Code: CodeFeatureNotSupported,
-				Message: fmt.Sprintf("access method %q does not support exclusion constraints", accessMethod)}
-		}
+	accessMethod := am.Name
+	if err := c.checkIndexAMFeatures(am, false, len(def.IncludeColumns) > 0, len(def.ExclOps), true); err != nil {
+		return err
 	}
 
 	// pg: src/backend/commands/indexcmds.c:895 (REL_17_12) — DefineIndex
