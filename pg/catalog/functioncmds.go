@@ -828,6 +828,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			up.LinkSymbol = linkSymbol
 			up.HasSqlBody = sqlStandardBody
 			up.sqlBody = parsedBody
+			up.sqlStandIn = false
 			up.ArgNames, up.ArgModes, up.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes
 		}
 		existing.ArgNames, existing.ArgModes, existing.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes

@@ -25,6 +25,8 @@ func standInFunctionsSnapshot() *metadata.DatabaseSchemaMetadata {
 			fn("plv8_fn", "plv8_fn(x integer)", "CREATE OR REPLACE FUNCTION public.plv8_fn(x integer)\n RETURNS integer\n LANGUAGE plv8\nAS $function$ return x $function$\n"),
 			fn("js_trg", "js_trg()", "CREATE OR REPLACE FUNCTION public.js_trg()\n RETURNS trigger\n LANGUAGE plv8\nAS $function$ return NEW $function$\n"),
 			fn("sql_fn", "sql_fn(x integer)", "CREATE OR REPLACE FUNCTION public.sql_fn(x integer)\n RETURNS integer\n LANGUAGE sql\n SUPPORT not_in_snapshot\nAS $function$select x + 1$function$\n"),
+			fn("sd_fn", "sd_fn(x integer)", "CREATE OR REPLACE FUNCTION public.sd_fn(x integer)\n RETURNS integer\n LANGUAGE sql\n SECURITY DEFINER\n SUPPORT not_in_snapshot\nAS $function$select x + 1$function$\n"),
+			fn("set_fn", "set_fn(x integer)", "CREATE OR REPLACE FUNCTION public.set_fn(x integer)\n RETURNS integer\n LANGUAGE sql\n SUPPORT not_in_snapshot\n SET work_mem TO '64MB'\nAS $function$select x + 1$function$\n"),
 			fn("sql_diff", "sql_diff(a double precision, b double precision)", "CREATE OR REPLACE FUNCTION public.sql_diff(a double precision, b double precision)\n RETURNS double precision\n LANGUAGE sql\n SUPPORT not_in_snapshot\nAS $function$select a - b$function$\n"),
 		},
 	}}}
@@ -59,6 +61,9 @@ func TestLoadMetadataFunctionStandInKeepsDeclaredSignature(t *testing.T) {
 		// pg: src/backend/optimizer/util/clauses.c — inline_function
 		{"index on a SQL function", "CREATE INDEX ON u (sql_fn(id))", ""},
 		{"index on a SQL function of a volatile argument", "CREATE INDEX ON u (sql_fn((random() * 10)::int))", CodeInvalidObjectDefinition},
+		{"index on a SECURITY DEFINER SQL function", "CREATE INDEX ON u (sd_fn(id))", CodeInvalidObjectDefinition},
+		{"index on a SQL function with SET", "CREATE INDEX ON u (set_fn(id))", CodeInvalidObjectDefinition},
+		{"index on a SQL function replaced in PL/pgSQL", "CREATE OR REPLACE FUNCTION sql_fn(x int) RETURNS integer LANGUAGE plpgsql AS 'begin return x; end'; CREATE INDEX ON u (sql_fn(id))", CodeInvalidObjectDefinition},
 		// pg: src/backend/commands/typecmds.c — findRangeSubtypeDiffFunction
 		{"range difference of a volatile SQL function", "CREATE TYPE r AS RANGE (SUBTYPE = float8, SUBTYPE_DIFF = sql_diff)", CodeInvalidObjectDefinition},
 	}
@@ -70,7 +75,7 @@ func TestLoadMetadataFunctionStandInKeepsDeclaredSignature(t *testing.T) {
 			if err != nil {
 				t.Fatalf("LoadMetadata: %v", err)
 			}
-			for _, key := range []string{"func:public.js_eq|js_eq(a integer, b integer)", "func:public.plv8_fn|plv8_fn(x integer)", "func:public.sql_fn|sql_fn(x integer)"} {
+			for _, key := range []string{"func:public.js_eq|js_eq(a integer, b integer)", "func:public.plv8_fn|plv8_fn(x integer)", "func:public.sql_fn|sql_fn(x integer)", "func:public.sd_fn|sd_fn(x integer)", "func:public.set_fn|set_fn(x integer)"} {
 				if report.Degraded[key] == nil {
 					t.Fatalf("PG%d: %s must be a stand-in, degraded %v, missing %v", v, key, report.Degraded, report.Missing)
 				}
