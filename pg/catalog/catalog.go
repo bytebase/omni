@@ -186,6 +186,10 @@ type Catalog struct {
 	opClasses          map[uint32]*OpClass
 	opClassByKey       map[opClassKey]*OpClass // (amOID, typeOID) → default OpClass
 
+	// builtinFamilyMembers holds the members statements added to operator
+	// families of pg_catalog's, whose own members the catalog does not hold.
+	builtinFamilyMembers map[builtinFamilyKey][]OpFamilyMember
+
 	// Inheritance entries (pg_inherits).
 	inhEntries []InhEntry
 
