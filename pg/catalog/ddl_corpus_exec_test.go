@@ -191,6 +191,10 @@ func judgeRelease(c *ddlcorpus.Corpus, answers *ddlcorpus.Answers, r int) (map[s
 	}
 	out := map[string]execVerdict{}
 	base := NewWithVersion(Version(r))
+	// Each case runs in a clone database of the fixture, which no case
+	// names: a name qualified with any database the cases write is another
+	// database's.
+	base.databaseName = "ddl_corpus_clone"
 	if v := execOmni(base, ddlcorpus.Roles); v != "ok" {
 		return nil, fmt.Errorf("PostgreSQL %d: omni refuses the fixture's roles: %s", r, v)
 	}
