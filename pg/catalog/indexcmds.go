@@ -472,27 +472,16 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		}
 	}
 
-	// Check name uniqueness in schema (Relations, Indexes, Sequences, Types).
-	if _, exists := schema.Relations[name]; exists {
+	// The name is a relation's of the schema, a table's, a sequence's or
+	// an index's alike: index_create refuses it with 42P07, or with IF NOT
+	// EXISTS skips the statement.
+	// pg: src/backend/catalog/index.c:894 (REL_18_7) — index_create
+	if _, held := relationNamespaceKind(schema, name); held {
 		if stmt.IfNotExists {
 			c.addWarning(CodeWarningSkip, fmt.Sprintf("relation %q already exists, skipping", name))
 			return nil
 		}
 		return errDuplicateTable(name)
-	}
-	if _, exists := schema.Sequences[name]; exists {
-		if stmt.IfNotExists {
-			c.addWarning(CodeWarningSkip, fmt.Sprintf("relation %q already exists, skipping", name))
-			return nil
-		}
-		return errDuplicateTable(name)
-	}
-	if _, exists := schema.Indexes[name]; exists {
-		if stmt.IfNotExists {
-			c.addWarning(CodeWarningSkip, fmt.Sprintf("relation %q already exists, skipping", name))
-			return nil
-		}
-		return errDuplicateObject("index", name)
 	}
 	// An expression's type must be one a table column could have: an
 	// operator class takes a record, which an index may not store.
