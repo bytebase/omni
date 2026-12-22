@@ -1980,6 +1980,7 @@ type JsonValueExpr struct {
 // JsonOutput represents the output clause of JSON constructors.
 type JsonOutput struct {
 	TypeName *TypeName
+	Format   *JsonFormat // the FORMAT clause after the type, nil when none is written
 	Loc
 }
 

@@ -560,6 +560,13 @@ type release struct {
 	// pg: src/backend/parser/gram.y — func_expr_common_subexpr (MERGE_ACTION)
 	mergeAction bool
 
+	// jsonOutputRefusesPseudoTypes (17): a SQL/JSON function's RETURNING
+	// clause refuses a pseudo-type. Before, the result is coerced to it, and
+	// a coercion that does not exist is refused.
+	//
+	// pg: src/backend/parser/parse_expr.c — transformJsonOutput
+	jsonOutputRefusesPseudoTypes bool
+
 	// attachRefusesIdentity (17): ATTACH PARTITION refuses a table with an
 	// identity column (55000), which a partition takes from its parent.
 	// Before, it attaches one.
@@ -672,6 +679,7 @@ func newRelease(v Version) release {
 		internalCallsRefused:              v >= PG14,
 		aggregateArgLimit:                 v >= PG14,
 		mergeAction:                       v >= PG17,
+		jsonOutputRefusesPseudoTypes:      v >= PG17,
 		addColumnRefusesSetof:             v >= PG17,
 		arrayNameSuffixes:                 v >= PG16,
 		matviewCreatedRestricted:          v < PG17,

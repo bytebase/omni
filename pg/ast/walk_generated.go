@@ -902,6 +902,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.TypeName != nil {
 			Walk(v, n.TypeName)
 		}
+		if n.Format != nil {
+			Walk(v, n.Format)
+		}
 	case *JsonParseExpr:
 		if n.Expr != nil {
 			Walk(v, n.Expr)

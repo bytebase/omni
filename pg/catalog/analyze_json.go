@@ -12,13 +12,19 @@ import (
 // pg: src/backend/parser/parse_expr.c — transformJsonFuncExpr
 func (ac *analyzeCtx) transformJsonFuncExpr(n *nodes.JsonFuncExpr) (AnalyzedExpr, error) {
 	out := &JsonExprQ{ResultTypMod: -1, Wrapper: int(n.Wrapper), Quotes: int(n.Quotes)}
+	name := "JSON_VALUE"
 	switch n.Op {
 	case nodes.JSON_EXISTS_OP:
-		out.Op, out.ResultType = JsonExprExists, BOOLOID
+		out.Op, out.ResultType, name = JsonExprExists, BOOLOID, "JSON_EXISTS"
 	case nodes.JSON_QUERY_OP:
 		out.Op, out.ResultType = JsonExprQuery, JSONBOID
 	default:
 		out.Op, out.ResultType = JsonExprValue, TEXTOID
+	}
+	if n.Output != nil && n.Op != nodes.JSON_QUERY_OP {
+		if f := n.Output.Format; f != nil && (f.FormatType != nodes.JS_FORMAT_DEFAULT || f.Encoding != nodes.JS_ENC_DEFAULT) {
+			return nil, &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("cannot specify FORMAT JSON in RETURNING clause of %s()", name)}
+		}
 	}
 	if err := checkJsonOptions(out, n.OnEmpty, n.OnError); err != nil {
 		return nil, err
@@ -26,21 +32,28 @@ func (ac *analyzeCtx) transformJsonFuncExpr(n *nodes.JsonFuncExpr) (AnalyzedExpr
 	if err := ac.jsonInput(out, n.ContextItem, n.Pathspec, n.Passing); err != nil {
 		return nil, err
 	}
-	if n.Output != nil && n.Output.TypeName != nil {
-		var err error
-		if out.ResultType, out.ResultTypMod, err = ac.catalog.resolveTypeName(n.Output.TypeName); err != nil {
-			return nil, err
-		}
+	if typ, typmod, has, err := ac.transformJsonOutput(n.Output, false); err != nil {
+		return nil, err
+	} else if has {
+		out.ResultType, out.ResultTypMod = typ, typmod
 	}
 	return out, ac.jsonBehaviors(out, n.OnEmpty, n.OnError)
 }
 
 // jsonInput analyzes the document a SQL/JSON query function or JSON_TABLE
-// reads, its path, and the values it passes to the path.
+// reads, its path, and the values it passes to the path. The document is
+// cast to jsonb; JSON_QUERY and JSON_TABLE format one that is not json as
+// jsonb first.
+//
+// pg: src/backend/parser/parse_expr.c — transformJsonFuncExpr, transformJsonPassingArgs
 func (ac *analyzeCtx) jsonInput(out *JsonExprQ, item *nodes.JsonValueExpr, path nodes.Node, passing *nodes.List) error {
 	var err error
 	if item != nil {
-		if out.Expr, err = ac.transformJsonValueArg(item); err != nil {
+		format := nodes.JS_FORMAT_DEFAULT
+		if out.Op == JsonExprQuery || out.Op == JsonExprTable {
+			format = nodes.JS_FORMAT_JSONB
+		}
+		if out.Expr, err = ac.transformJsonValueArg(item, format, JSONBOID, false); err != nil {
 			return err
 		}
 	}
@@ -66,7 +79,7 @@ func (ac *analyzeCtx) jsonInput(out *JsonExprQ, item *nodes.JsonValueExpr, path 
 			if !ok || arg.Val == nil {
 				continue
 			}
-			expr, err := ac.transformJsonValueArg(arg.Val)
+			expr, err := ac.transformJsonValueArg(arg.Val, nodes.JS_FORMAT_JSONB, 0, true)
 			if err != nil {
 				return err
 			}
@@ -135,15 +148,71 @@ func (ac *analyzeCtx) transformJsonBehavior(out *JsonExprQ, b *nodes.JsonBehavio
 	if b.Btype != nodes.JSON_BEHAVIOR_DEFAULT {
 		return q, nil
 	}
+	srfs := ac.srfs
 	expr, err := ac.transformExpr(b.Expr)
 	if err != nil {
 		return nil, err
 	}
+	c := ac.catalog
+	strict := ac.strict()
+	if strict && !validJsonBehaviorDefault(expr) {
+		return nil, errDatatypeMismatch("can only specify a constant, non-aggregate function, or operator expression for DEFAULT")
+	}
 	if readsThisLevel(expr) {
 		return nil, errDatatypeMismatch("DEFAULT expression must not contain column references")
 	}
-	q.Expr, err = ac.coerceToTargetType(expr, expr.exprType(), out.ResultType, 'e', 'i')
+	if strict && ac.srfs != srfs {
+		return nil, errDatatypeMismatch("DEFAULT expression must not return a set")
+	}
+	typ := expr.exprType()
+	if strict && out.Op != JsonExprExists {
+		exprColl := c.typeCollation(typ)
+		if coll, ok := expr.(*CollateExprQ); ok {
+			exprColl = coll.CollOID
+		}
+		if target := c.typeCollation(out.ResultType); target != 0 && exprColl != 0 && target != exprColl {
+			return nil, &Error{Code: CodeCollationMismatch, Message: "collation of DEFAULT expression conflicts with RETURNING clause"}
+		}
+	}
+	null, _ := expr.(*ConstExpr)
+	isNull := null != nil && null.IsNull
+	if typ == out.ResultType && (out.ResultTypMod < 0 || isNull) {
+		q.Expr = expr
+		return q, nil
+	}
+	// A NULL, a jsonb and a boolean but for an integer are coerced when the
+	// function runs.
+	if isNull || typ == JSONBOID || typ == BOOLOID && c.getBaseType(out.ResultType) != INT4OID {
+		q.Expr = expr
+		return q, nil
+	}
+	context := byte('e')
+	if category := c.jsonTypeCategory(out.ResultType); category == 'S' || category == 'V' {
+		context = 'a'
+	}
+	if strict && typ != UNKNOWNOID && !c.CanCoerce(typ, out.ResultType, context) {
+		return nil, &Error{Code: CodeCannotCoerce, Message: fmt.Sprintf("cannot cast behavior expression of type %s to %s", c.formatType(typ, -1), c.formatType(out.ResultType, -1))}
+	}
+	q.Expr, err = ac.coerceToTargetType(expr, typ, out.ResultType, context, 'e')
 	return q, err
+}
+
+// validJsonBehaviorDefault reports whether a DEFAULT behavior is a
+// constant, a function or operator call, or one under coercions and COLLATE.
+//
+// pg: src/backend/parser/parse_expr.c — ValidJsonBehaviorDefaultExpr
+func validJsonBehaviorDefault(e AnalyzedExpr) bool {
+	switch v := e.(type) {
+	case *ConstExpr, *FuncCallExpr, *OpExpr:
+		return true
+	case *RelabelExpr:
+		return validJsonBehaviorDefault(v.Arg)
+	case *CoerceViaIOExpr:
+		return validJsonBehaviorDefault(v.Arg)
+	case *CollateExprQ:
+		return validJsonBehaviorDefault(v.Arg)
+	}
+	return false
 }
 
 // transformJsonTable analyzes a JSON_TABLE in FROM, which may read the items
