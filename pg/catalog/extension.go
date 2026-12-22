@@ -145,7 +145,9 @@ func (c *Catalog) CreateExtension(stmt *nodes.CreateExtensionStmt) error {
 		}
 	}
 
-	// Execute each statement through ProcessUtility.
+	// Execute each statement through ProcessUtility, which reads what it
+	// keeps as written from the script.
+	defer c.setSource(sql)()
 	if list != nil {
 		for _, item := range list.Items {
 			var node nodes.Node

@@ -269,6 +269,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			tcd.NotNullNoInherit = ucd.NotNullNoInherit
 			tcd.Default = ucd.Default
 			tcd.RawDefault = ucd.RawDefault
+			tcd.defaultText = ucd.defaultText
 			tcd.Generated = ucd.Generated
 			tcd.GenerationExpr = ucd.GenerationExpr
 			tcd.RawGenExpr = ucd.RawGenExpr
@@ -1118,11 +1119,29 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	}
 	// A key expression is analyzed under EXPR_KIND_PARTITION_EXPRESSION. One
 	// of an installed snapshot the analyzer cannot read keeps no text, and the
-	// PARTITION BY it would print is left out.
+	// PARTITION BY it would print is left out; one naming what a snapshot may
+	// not hold keeps its text, of no type the catalog knows.
 	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionSpec
 	var keyAnalyzed []AnalyzedExpr
 	for _, expr := range keyExprs {
 		analyzed, err := c.analyzeUtilityExpr(expr, clausePartitionKey, rel, true)
+		if err != nil && c.unknownOnSnapshot(err) {
+			read, err := writtenColumns(expr, func(n nodes.Node) (AnalyzedExpr, error) {
+				return c.analyzeUtilityExpr(n, clausePartitionKey, rel, true)
+			})
+			for _, v := range read {
+				if err == nil {
+					err = c.checkPartitionKeyExpr(rel, v)
+				}
+			}
+			if err != nil {
+				rollbackRelation()
+				return err
+			}
+			partInfo.KeyExprs = append(partInfo.KeyExprs, c.writtenText(expr))
+			partInfo.keyExprTypes = append(partInfo.keyExprTypes, 0)
+			continue
+		}
 		if err != nil {
 			if !c.installingSnapshot {
 				rollbackRelation()
@@ -1398,6 +1417,16 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		if cd.RawDefault != nil && columns[i].HasDefault {
 			analyzed, err := c.AnalyzeColumnDefaultExpr(cd.RawDefault, rel)
 			if err != nil {
+				if c.unknownOnSnapshot(err) {
+					if _, err := writtenColumns(cd.RawDefault, func(n nodes.Node) (AnalyzedExpr, error) {
+						return c.AnalyzeColumnDefaultExpr(n, rel)
+					}); err != nil {
+						rollbackRelation()
+						return err
+					}
+					columns[i].Default = cd.defaultText
+					continue
+				}
 				rollbackRelation()
 				return err
 			}
@@ -1434,7 +1463,14 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			// analyzer cannot read.
 			// pg: src/backend/catalog/heap.c:3717 (REL_18_7) — cookDefault
 			analyzed, err := c.analyzeGenerationExpr(cd.RawGenExpr, rel)
-			if err != nil && !c.installingSnapshot {
+			if err != nil && c.unknownOnSnapshot(err) {
+				if err := c.checkWrittenGenerationExpr(cd.RawGenExpr, rel); err != nil {
+					rollbackRelation()
+					return err
+				}
+				columns[i].GenerationExpr = c.writtenText(cd.RawGenExpr)
+				columns[i].Default = columns[i].GenerationExpr
+			} else if err != nil && !c.installingSnapshot {
 				rollbackRelation()
 				return err
 			}
@@ -1821,9 +1857,11 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 	// after analyzeUtilityExpr in DefineRelation.
 	if cd.RawDefault != nil {
 		result.RawDefault = cd.RawDefault
+		result.defaultText = c.writtenText(cd.RawDefault)
 	}
 	if cd.CookedDefault != nil {
 		result.RawDefault = cd.CookedDefault
+		result.defaultText = c.writtenText(cd.CookedDefault)
 	}
 
 	// Handle identity column (ColumnDef.Identity field).
@@ -1889,6 +1927,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 			case nodes.CONSTR_DEFAULT:
 				if con.RawExpr != nil {
 					result.RawDefault = con.RawExpr
+					result.defaultText = c.defaultText(con)
 				}
 				if con.CookedExpr != "" {
 					result.Default = con.CookedExpr

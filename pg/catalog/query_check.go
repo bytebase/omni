@@ -1,9 +1,11 @@
 package catalog
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
 )
@@ -54,6 +56,83 @@ var (
 	clauseExecuteParam    = &queryClause{name: "EXECUTE parameters", noAggs: true, noWindows: true, noSRFs: true, subquery: "EXECUTE parameter"}
 	clausePartitionKey    = &queryClause{name: "partition key expressions", noAggs: true, noWindows: true, noSRFs: true, subquery: "partition key expression"}
 )
+
+// unknownOnSnapshot reports whether err, the refusal of an expression of a
+// statement run on a catalog loaded from a snapshot, says only that the
+// expression names a function, operator, type or schema the catalog does not
+// hold. The database the snapshot was taken of may hold it: a snapshot holds
+// no operator, cast or aggregate, no range type nor type of an extension
+// whose script the catalog does not bundle, no routine the sync leaves out,
+// and no schema the sync skips (snapshot_scope.go). A schema the sync reads
+// that the catalog lacks is missing all the same. The statement keeps such
+// an expression as written, unanalyzed, as LoadMetadata keeps one of a
+// synced definition it cannot analyze, and the checks that read its analysis
+// are not made; the columns it reads are checked (writtenColumns).
+func (c *Catalog) unknownOnSnapshot(err error) bool {
+	if !c.snapshot || c.installingSnapshot {
+		return false
+	}
+	var e *Error
+	if !errors.As(err, &e) {
+		return false
+	}
+	switch e.Code {
+	case CodeUndefinedFunction, CodeUndefinedObject:
+		return true
+	case CodeUndefinedSchema:
+		return c.snapshotMayHoldSchema(e.schema)
+	}
+	return false
+}
+
+// writtenColumns analyzes with analyze each column reference of n, an
+// expression a statement keeps as written (unknownOnSnapshot), and returns
+// what they read. What a statement refuses of the columns an expression
+// reads it refuses whatever else the expression names: a column the
+// relation lacks, a system or generated column a clause takes none of, a
+// column a trigger's WHEN may not read.
+func writtenColumns(n nodes.Node, analyze func(nodes.Node) (AnalyzedExpr, error)) ([]AnalyzedExpr, error) {
+	var read []AnalyzedExpr
+	var err error
+	nodes.Inspect(n, func(m nodes.Node) bool {
+		ref, ok := m.(*nodes.ColumnRef)
+		if !ok || err != nil {
+			return err == nil
+		}
+		if items := ref.Fields; items != nil && len(items.Items) > 0 {
+			if _, star := items.Items[len(items.Items)-1].(*nodes.A_Star); star {
+				return false
+			}
+		}
+		var e AnalyzedExpr
+		if e, err = analyze(ref); err == nil {
+			read = append(read, e)
+		}
+		return false
+	})
+	return read, err
+}
+
+// writtenText returns the text of n in the statement being run, "" when its
+// position there is unknown.
+func (c *Catalog) writtenText(n nodes.Node) string {
+	if loc := nodes.NodeLoc(n); loc.Start >= 0 && loc.Start < loc.End && loc.End <= len(c.source) {
+		return c.source[loc.Start:loc.End]
+	}
+	return ""
+}
+
+// defaultText returns the expression of a DEFAULT clause as the statement
+// being run writes it: what follows DEFAULT in the clause, as the b_expr a
+// column's or a domain's DEFAULT takes carries no position of its own when it
+// is an operator's.
+func (c *Catalog) defaultText(con *nodes.Constraint) string {
+	text := c.writtenText(con)
+	if len(text) < len("DEFAULT") || !strings.EqualFold(text[:len("DEFAULT")], "DEFAULT") {
+		return c.writtenText(con.RawExpr)
+	}
+	return strings.TrimSpace(text[len("DEFAULT"):])
+}
 
 // utilityExprCtx returns the analysis of an expression of a utility
 // statement in clause, against rel's columns (none when rel is nil), its

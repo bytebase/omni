@@ -76,26 +76,53 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	// where a is a whole-row reference to a table without a column a, is
 	// 42804, not 42703.
 	// pg: src/backend/parser/parse_utilcmd.c:2842 (REL_17_12) — transformIndexStmt
+	// An expression or predicate naming what a snapshot may not hold is
+	// kept as written, of no type the catalog knows; writtenRead holds the
+	// columns those read.
 	var analyzedWhere AnalyzedExpr
+	var unknownWhere string
+	var writtenRead []AnalyzedExpr
 	if stmt.WhereClause != nil {
 		analyzed, aErr := c.analyzeIndexExpr(stmt.WhereClause, clauseIndexWhere, rel)
-		if aErr != nil {
-			return aErr
-		}
-		if !c.installingSnapshot {
-			coerced, cerr := c.coerceToBoolean(analyzed, "WHERE")
-			if cerr != nil {
-				return cerr
+		if aErr != nil && c.unknownOnSnapshot(aErr) {
+			read, err := writtenColumns(stmt.WhereClause, func(n nodes.Node) (AnalyzedExpr, error) {
+				return c.analyzeIndexExpr(n, clauseIndexWhere, rel)
+			})
+			if err != nil {
+				return err
 			}
-			analyzed = coerced
+			writtenRead = append(writtenRead, read...)
+			unknownWhere = c.writtenText(stmt.WhereClause)
+		} else if aErr != nil {
+			return aErr
+		} else {
+			if !c.installingSnapshot {
+				coerced, cerr := c.coerceToBoolean(analyzed, "WHERE")
+				if cerr != nil {
+					return cerr
+				}
+				analyzed = coerced
+			}
+			analyzedWhere = analyzed
 		}
-		analyzedWhere = analyzed
 	}
 	analyzedElems := make(map[*nodes.IndexElem]AnalyzedExpr)
+	unknownElems := make(map[*nodes.IndexElem]bool)
 	if stmt.IndexParams != nil {
 		for _, item := range stmt.IndexParams.Items {
 			if elem, ok := item.(*nodes.IndexElem); ok && elem.Name == "" && elem.Expr != nil {
 				analyzed, aErr := c.analyzeIndexExpr(elem.Expr, clauseIndex, rel)
+				if aErr != nil && c.unknownOnSnapshot(aErr) {
+					read, err := writtenColumns(elem.Expr, func(n nodes.Node) (AnalyzedExpr, error) {
+						return c.analyzeIndexExpr(n, clauseIndex, rel)
+					})
+					if err != nil {
+						return err
+					}
+					writtenRead = append(writtenRead, read...)
+					unknownElems[elem] = true
+					continue
+				}
 				if aErr != nil {
 					return aErr
 				}
@@ -222,7 +249,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 						opClassTypeOID = rel.Columns[ci].TypeOID
 						elemColl = rel.Columns[ci].Collation
 					} else {
-						if !c.installingSnapshot {
+						if !c.installingSnapshot && !unknownElems[elem] {
 							if err := c.checkIndexExprImmutable(analyzed); err != nil {
 								return err
 							}
@@ -234,7 +261,11 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 						}
 						rawColNames = append(rawColNames, cname)
 						rte := c.buildRelationRTE(rel)
-						exprTexts = append(exprTexts, c.DeparseExpr(analyzed, []*RangeTableEntry{rte}, true))
+						if unknownElems[elem] {
+							exprTexts = append(exprTexts, c.writtenText(elem.Expr))
+						} else {
+							exprTexts = append(exprTexts, c.DeparseExpr(analyzed, []*RangeTableEntry{rte}, true))
+						}
 						analyzedExprs = append(analyzedExprs, analyzed)
 						exprColumns = append(exprColumns, len(attnums)-1)
 						if analyzed != nil {
@@ -410,6 +441,9 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	for _, e := range analyzedElems {
 		readsSystem = readsSystem || readsSystemColumn(e)
 	}
+	for _, e := range writtenRead {
+		readsSystem = readsSystem || readsSystemColumn(e)
+	}
 	if readsSystem {
 		return refuseIndexSystemColumn.error("")
 	}
@@ -443,7 +477,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	// A virtual generated column has no stored value to index, in a column
 	// or through an expression or the predicate.
 	if !c.installingSnapshot {
-		exprs := slices.Clone(analyzedExprs)
+		exprs := slices.Concat(analyzedExprs, writtenRead)
 		if analyzedWhere != nil {
 			exprs = append(exprs, analyzedWhere)
 		}
@@ -453,7 +487,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	}
 
 	// Deparse the WHERE clause analyzed above.
-	whereClause := ""
+	whereClause := unknownWhere
 	if analyzedWhere != nil {
 		rte := c.buildRelationRTE(rel)
 		whereClause = c.DeparseExpr(analyzedWhere, []*RangeTableEntry{rte}, true)

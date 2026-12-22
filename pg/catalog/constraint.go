@@ -968,7 +968,14 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 	if def.RawCheckExpr != nil {
 		a, err := c.analyzeUtilityExpr(def.RawCheckExpr, clauseCheck, rel, true)
 		if err != nil {
-			if !c.installingSnapshot {
+			if c.unknownOnSnapshot(err) {
+				if _, err := writtenColumns(def.RawCheckExpr, func(n nodes.Node) (AnalyzedExpr, error) {
+					return c.analyzeUtilityExpr(n, clauseCheck, rel, true)
+				}); err != nil {
+					return err
+				}
+				def.CheckExpr = cmp.Or(def.CheckExpr, c.writtenText(def.RawCheckExpr))
+			} else if !c.installingSnapshot {
 				return err
 			}
 		} else if a != nil {
@@ -1158,17 +1165,27 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	// a is a whole-row reference, is 42804 before the operator is looked up.
 	// pg: src/backend/parser/parse_utilcmd.c:2842 (REL_17_12) — transformIndexStmt
 	var analyzedWhere AnalyzedExpr
+	var unknownWhere string // a predicate naming what a snapshot may not hold, as written
+	var writtenRead []AnalyzedExpr
 	if def.WhereClause != nil {
 		analyzed, err := c.analyzeIndexExpr(def.WhereClause, clauseIndexWhere, rel)
-		if err != nil {
-			return err
-		}
-		if !c.installingSnapshot {
-			if analyzed, err = c.coerceToBoolean(analyzed, "WHERE"); err != nil {
+		if err != nil && c.unknownOnSnapshot(err) {
+			if writtenRead, err = writtenColumns(def.WhereClause, func(n nodes.Node) (AnalyzedExpr, error) {
+				return c.analyzeIndexExpr(n, clauseIndexWhere, rel)
+			}); err != nil {
 				return err
 			}
+			unknownWhere = c.writtenText(def.WhereClause)
+		} else if err != nil {
+			return err
+		} else {
+			if !c.installingSnapshot {
+				if analyzed, err = c.coerceToBoolean(analyzed, "WHERE"); err != nil {
+					return err
+				}
+			}
+			analyzedWhere = analyzed
 		}
-		analyzedWhere = analyzed
 	}
 	// The elements written as expressions are analyzed after the predicate.
 	elems := exclusionElems(def)
@@ -1178,6 +1195,14 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 			continue
 		}
 		analyzed, err := c.analyzeIndexExpr(elem.Expr, clauseIndex, rel)
+		if err != nil && c.unknownOnSnapshot(err) {
+			if _, err := writtenColumns(elem.Expr, func(n nodes.Node) (AnalyzedExpr, error) {
+				return c.analyzeIndexExpr(n, clauseIndex, rel)
+			}); err != nil {
+				return err
+			}
+			continue
+		}
 		if err != nil {
 			if c.installingSnapshot {
 				continue
@@ -1315,7 +1340,7 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	}
 
 	if !c.installingSnapshot {
-		if err := virtualIndexRefusal(rel, slices.Concat(attnums, includeAttnums), []AnalyzedExpr{analyzedWhere}, false, true); err != nil {
+		if err := virtualIndexRefusal(rel, slices.Concat(attnums, includeAttnums), append(writtenRead, analyzedWhere), false, true); err != nil {
 			return err
 		}
 		// pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
@@ -1386,6 +1411,8 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	}
 	if analyzedWhere != nil {
 		idx.WhereClause = c.DeparseExpr(analyzedWhere, []*RangeTableEntry{c.buildRelationRTE(rel)}, true)
+	} else {
+		idx.WhereClause = unknownWhere
 	}
 	c.registerIndex(schema, idx)
 	c.recordDependency('i', idx.OID, 0, 'r', rel.OID, 0, DepAuto)

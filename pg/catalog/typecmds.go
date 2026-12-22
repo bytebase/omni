@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -390,6 +391,7 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 	var typNotNull bool
 	var sawDefault bool
 	var defaultExpr string
+	var defaultText string // the DEFAULT expression as the statement writes it
 	var defaultRawExpr nodes.Node
 	type domCheckDef struct {
 		name    string
@@ -450,6 +452,7 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 					defaultExpr = con.CookedExpr
 				} else if con.RawExpr != nil {
 					defaultRawExpr = con.RawExpr
+					defaultText = c.defaultText(con)
 				}
 			case nodes.CONSTR_CHECK:
 				// pg: src/backend/commands/typecmds.c — DefineDomain (NO INHERIT rejection)
@@ -539,7 +542,12 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 	var defaultAnalyzed AnalyzedExpr
 	if defaultRawExpr != nil {
 		analyzed, err := c.AnalyzeDomainDefaultExpr(defaultRawExpr)
-		if err != nil && !c.installingSnapshot {
+		if err != nil && c.unknownOnSnapshot(err) {
+			if _, err := writtenColumns(defaultRawExpr, c.AnalyzeDomainDefaultExpr); err != nil {
+				return err
+			}
+			defaultExpr = defaultText
+		} else if err != nil && !c.installingSnapshot {
 			return err
 		}
 		// It must cast to the base type by assignment.
@@ -638,6 +646,13 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 			continue
 		}
 		analyzed, err := c.analyzeDomainCheck(chk.rawExpr, baseOID, baseMod)
+		if err != nil && c.unknownOnSnapshot(err) {
+			if _, err = writtenColumns(chk.rawExpr, func(n nodes.Node) (AnalyzedExpr, error) {
+				return c.AnalyzeDomainExpr(n, baseOID, baseMod)
+			}); err == nil {
+				checkDefs[i].expr = cmp.Or(chk.expr, c.writtenText(chk.rawExpr))
+			}
+		}
 		if err != nil && !c.installingSnapshot {
 			delete(c.domainTypes, typeOID)
 			delete(c.typeByOID, arrayOID)
@@ -737,7 +752,17 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 			} else {
 				var err error
 				if analyzed, err = c.AnalyzeDomainDefaultExpr(stmt.Def); err != nil {
-					return err
+					if !c.unknownOnSnapshot(err) {
+						return err
+					}
+					rawExpr := stmt.Def
+					if con, ok := stmt.Def.(*nodes.Constraint); ok && con.RawExpr != nil {
+						rawExpr = con.RawExpr
+					}
+					if _, err := writtenColumns(rawExpr, c.AnalyzeDomainDefaultExpr); err != nil {
+						return err
+					}
+					setDefault = c.writtenText(rawExpr)
 				}
 				if analyzed != nil {
 					setDefault = c.DeparseExpr(analyzed, nil, false)
@@ -825,7 +850,14 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 			}
 			if con.RawExpr != nil {
 				analyzed, err := c.analyzeDomainCheck(con.RawExpr, dt.BaseTypeOID, dt.BaseTypMod)
-				if err != nil {
+				if err != nil && c.unknownOnSnapshot(err) {
+					if _, err := writtenColumns(con.RawExpr, func(n nodes.Node) (AnalyzedExpr, error) {
+						return c.AnalyzeDomainExpr(n, dt.BaseTypeOID, dt.BaseTypMod)
+					}); err != nil {
+						return err
+					}
+					dc.CheckExpr = cmp.Or(dc.CheckExpr, c.writtenText(con.RawExpr))
+				} else if err != nil {
 					return err
 				}
 				// pg: src/backend/catalog/pg_constraint.c — CreateConstraintEntry (recordDependencyOnExpr)

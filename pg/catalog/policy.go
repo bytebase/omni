@@ -255,6 +255,14 @@ func (c *Catalog) AlterPolicy(stmt *nodes.AlterPolicyStmt) error {
 func (c *Catalog) analyzePolicyExpr(expr nodes.Node, rel *Relation) (AnalyzedExpr, string, error) {
 	analyzed, err := c.analyzeUtilityExpr(expr, clausePolicy, rel, true)
 	if err != nil {
+		if c.unknownOnSnapshot(err) {
+			if _, err := writtenColumns(expr, func(n nodes.Node) (AnalyzedExpr, error) {
+				return c.analyzeUtilityExpr(n, clausePolicy, rel, true)
+			}); err != nil {
+				return nil, "", err
+			}
+			return nil, c.writtenText(expr), nil
+		}
 		return nil, "", err
 	}
 	coerced, err := c.coerceToBoolean(analyzed, "POLICY")

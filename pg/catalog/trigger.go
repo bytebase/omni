@@ -245,6 +245,19 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 			newRTE := c.buildRelationRTE(rel)
 			newRTE.ERef = "new"
 			whenExpr = c.DeparseExpr(analyzed, []*RangeTableEntry{oldRTE, newRTE}, true)
+		} else if c.unknownOnSnapshot(err) {
+			read, err := writtenColumns(stmt.WhenClause, func(n nodes.Node) (AnalyzedExpr, error) {
+				return c.AnalyzeTriggerWhenExpr(n, rel)
+			})
+			for _, v := range read {
+				if err == nil {
+					err = checkTriggerWhenVars(v, rel, forEachRow, events, timing == TriggerBefore)
+				}
+			}
+			if err != nil {
+				return err
+			}
+			whenExpr = c.writtenText(stmt.WhenClause)
 		} else {
 			return err
 		}

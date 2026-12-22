@@ -487,12 +487,18 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 				// (EXPR_KIND_FUNCTION_DEFAULT)
 				if !c.installingSnapshot {
 					analyzed, err := c.AnalyzeExprNoContext(fp.Defexpr)
-					if err != nil {
+					if err != nil && c.unknownOnSnapshot(err) {
+						if _, cerr := writtenColumns(fp.Defexpr, c.AnalyzeExprNoContext); cerr != nil {
+							return cerr
+						}
+					} else if err != nil {
 						return err
 					}
 					// pg: src/backend/parser/parse_coerce.c — coerce_to_specific_type
-					if err := c.checkParamDefault(analyzed, toid); err != nil {
-						return err
+					if err == nil {
+						if err := c.checkParamDefault(analyzed, toid); err != nil {
+							return err
+						}
 					}
 				}
 				haveDefaults = true

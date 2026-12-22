@@ -56,7 +56,7 @@ func TestEngineWalkThroughMapsSQLStatesByLine(t *testing.T) {
 		{"CREATE SCHEMA pg_mine;", code.NameIsKeywordIdentifier},
 		{"CREATE TABLE t2 (a nosuchtype);", code.IndexNotExists},
 		{"ALTER TABLE t1 ALTER COLUMN a TYPE uuid;", code.ChangeColumnType},
-		{"CREATE TABLE t2 (a integer DEFAULT nofunc());", code.DDLSimulationFailed},
+		{"CREATE VIEW v AS SELECT nofunc();", code.DDLSimulationFailed},
 	}
 	for _, tt := range tests {
 		got := walkThroughPG(t, analysis.WalkThroughRequest{Script: "SELECT 1;\n" + tt.script})

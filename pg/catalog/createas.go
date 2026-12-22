@@ -884,6 +884,14 @@ func (c *Catalog) checkExecuteStmt(execStmt *nodes.ExecuteStmt) (*preparedStmt, 
 	for i, item := range execStmt.Params.Items {
 		pExpr, perr := c.analyzeUtilityExpr(item, clauseExecuteParam, nil, false)
 		if perr != nil {
+			if c.unknownOnSnapshot(perr) {
+				if _, err := writtenColumns(item, func(n nodes.Node) (AnalyzedExpr, error) {
+					return c.analyzeUtilityExpr(n, clauseExecuteParam, nil, false)
+				}); err != nil {
+					return nil, err
+				}
+				continue
+			}
 			return nil, perr
 		}
 		if i < len(prep.argTypes) && prep.argTypes[i] != 0 && pExpr != nil {

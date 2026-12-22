@@ -81,6 +81,20 @@ func (c *Catalog) analyzeGenerationExpr(expr nodes.Node, rel *Relation) (Analyze
 // PostgreSQL does not check it.
 //
 // pg: src/backend/catalog/heap.c:3736 (REL_18_7) — cookDefault
+// checkWrittenGenerationExpr checks the columns a generation expression kept
+// as written reads (writtenColumns), as checkGenerationExpr checks them.
+func (c *Catalog) checkWrittenGenerationExpr(expr nodes.Node, rel *Relation) error {
+	read, err := writtenColumns(expr, func(n nodes.Node) (AnalyzedExpr, error) {
+		return c.analyzeGenerationExpr(n, rel)
+	})
+	for _, v := range read {
+		if err == nil {
+			err = checkNestedGenerated(rel, v)
+		}
+	}
+	return err
+}
+
 func (c *Catalog) checkGenerationExpr(rel *Relation, expr AnalyzedExpr) error {
 	if err := checkNestedGenerated(rel, expr); err != nil {
 		return err

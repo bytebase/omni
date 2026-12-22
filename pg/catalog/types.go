@@ -57,6 +57,8 @@ type ColumnDef struct {
 	// likeExpr marks a default or generation expression LIKE copied, which
 	// PostgreSQL stores once the table exists.
 	likeExpr bool
+	// defaultText is RawDefault as the statement writes it.
+	defaultText string
 }
 
 // ConstraintType identifies the kind of table constraint.

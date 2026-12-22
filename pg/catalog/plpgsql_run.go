@@ -41,6 +41,7 @@ func (c *Catalog) runPLpgSQL(body string) error {
 	}
 	c.plRunDepth++
 	defer func() { c.plRunDepth-- }()
+	defer c.setSource(c.source)()
 	var saved *Catalog
 	fail := func(err error) error {
 		if saved != nil {
@@ -71,6 +72,8 @@ func (c *Catalog) runPLpgSQL(body string) error {
 		if err != nil || list == nil {
 			return fail(errNotRun)
 		}
+		// What the statements keep as written is read from their own text.
+		c.source = text
 		for _, item := range list.Items {
 			stmt := unwrapRawStmt(item)
 			if isDML(stmt) {
