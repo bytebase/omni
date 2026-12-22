@@ -1556,8 +1556,10 @@ func (c *Catalog) lookupFuncWithArgs(objType nodes.ObjectType, owa *nodes.Object
 
 // lookupFuncByAllArgs finds the routine of a qualified name whose arguments,
 // OUT ones too, are of types argOIDs: for PROCEDURE a procedure, for
-// ROUTINE any routine. The first schema of the search path that has one
-// answers; two there are ambiguous.
+// ROUTINE any routine. The first schema of the search path that has a
+// routine of those arguments, of any kind, answers, hiding the later
+// schemas' before the kind is checked; two of the kind there are
+// ambiguous.
 //
 // pg: src/backend/parser/parse_func.c — LookupFuncNameInternal (include_out_arguments)
 // pg: src/backend/catalog/namespace.c — FuncnameGetCandidates (include_out_arguments)
@@ -1573,8 +1575,9 @@ func (c *Catalog) lookupFuncByAllArgs(objType nodes.ObjectType, names *nodes.Lis
 	}
 	for _, ns := range path {
 		var found *BuiltinProc
+		matched := false
 		for _, p := range c.procByName[name] {
-			if c.procNamespace(p.OID) != ns || objType == nodes.OBJECT_PROCEDURE && p.Kind != PROKIND_PROCEDURE {
+			if c.procNamespace(p.OID) != ns {
 				continue
 			}
 			all := p.AllArgTypes
@@ -1584,12 +1587,16 @@ func (c *Catalog) lookupFuncByAllArgs(objType nodes.ObjectType, names *nodes.Lis
 			if !slices.Equal(all, argOIDs) {
 				continue
 			}
+			matched = true
+			if objType == nodes.OBJECT_PROCEDURE && p.Kind != PROKIND_PROCEDURE {
+				continue
+			}
 			if found != nil {
 				return nil, true, nil
 			}
 			found = p
 		}
-		if found != nil {
+		if matched {
 			return found, false, nil
 		}
 	}
