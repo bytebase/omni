@@ -75,7 +75,9 @@ func TestCreateIndexDuplicateName(t *testing.T) {
 
 	c.DefineIndex(makeIndexStmt("", "t", "myidx", []string{"a"}, false, false))
 	err := c.DefineIndex(makeIndexStmt("", "t", "myidx", []string{"a"}, false, false))
-	assertErrorCode(t, err, CodeDuplicateObject)
+	// index_create refuses a taken relation name, an index's too, with
+	// 42P07 on 12-18 (the DDL corpus's ix.create_index/collision rows).
+	assertErrorCode(t, err, CodeDuplicateTable)
 }
 
 func TestCreateIndexConflictsWithTable(t *testing.T) {

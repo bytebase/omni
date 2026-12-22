@@ -3,6 +3,7 @@ package catalog
 import (
 	"cmp"
 	"fmt"
+	"math"
 	"slices"
 	"sort"
 	"strconv"
@@ -169,6 +170,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	var opClassOptions []string
 	var collations [][]string
 	var opClassRefs []opClassRef
+	var opClassOptLists []*nodes.List // each key column's operator class parameters
 	var userCollOIDs []uint32
 	var keyUserCollOIDs []uint32
 	// keyColls holds the collation each key column is indexed under; 0
@@ -186,6 +188,11 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 			var opClassTypeOID uint32
 			var elemColl uint32       // the column's collation
 			var elemExpr AnalyzedExpr // an expression column's expression
+			// collList is the COLLATE clause the key column takes.
+			collList := elem.Collation
+			if collList == nil {
+				collList = &nodes.List{}
+			}
 			if elem.Name == "" {
 				if elem.Expr == nil {
 					attnums = append(attnums, 0)
@@ -198,15 +205,21 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 					analyzed := analyzedElems[elem]
 					// Parenthesized simple column reference ((col)) is treated by
 					// PostgreSQL's ComputeIndexAttrs as a plain attribute reference,
-					// not an expression column. Whole-row Vars (AttNum == 0) remain
-					// expression columns.
+					// not an expression column, and so is one under COLLATE
+					// clauses, ((col COLLATE x)), which takes the outermost
+					// clause unless the element names its own. Whole-row Vars
+					// (AttNum == 0) remain expression columns.
+					// pg: src/backend/commands/indexcmds.c:2004 (REL_18_7) — ComputeIndexAttrs
 					// A system column is resolved as any other, its operator
 					// class too, and refused once every column is.
-					if v, isVar := analyzed.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum < 0 {
+					if v := indexElemColumnVar(analyzed); v != nil && v.AttNum < 0 {
 						attnums = append(attnums, v.AttNum)
 						rawColNames = append(rawColNames, cmp.Or(elem.Indexcolname, SystemColumnName(v.AttNum)))
 						opClassTypeOID = v.exprType()
-					} else if v, isVar := analyzed.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum != 0 {
+					} else if v != nil {
+						if cc := outermostCollateClause(elem.Expr); cc != nil && len(collList.Items) == 0 {
+							collList = cc.Collname
+						}
 						ci := indexOfAttNum(rel, v.AttNum)
 						if ci < 0 {
 							return errUndefinedColumn("")
@@ -260,8 +273,8 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 
 			var collParts []string
 			var elemUserCollOID uint32
-			if elem.Collation != nil && len(elem.Collation.Items) > 0 {
-				_, collOID, err := c.resolveColumnCollation(elem.Collation, opClassTypeOID)
+			if len(collList.Items) > 0 {
+				_, collOID, err := c.resolveColumnCollation(collList, opClassTypeOID)
 				if err != nil {
 					return err
 				}
@@ -269,7 +282,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 					userCollOIDs = append(userCollOIDs, collOID)
 					elemUserCollOID = collOID
 				}
-				for _, part := range elem.Collation.Items {
+				for _, part := range collList.Items {
 					collParts = append(collParts, stringVal(part))
 				}
 				elemColl = collOID
@@ -316,7 +329,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 					name:    opClass[len(opClass)-1],
 					typeOID: opClassTypeOID,
 				}
-				if err := c.validateIndexOpClass(ref, am, elem.Opclassopts); err != nil {
+				if err := c.validateIndexOpClass(ref, am); err != nil {
 					return err
 				}
 				opClassRefs = append(opClassRefs, ref)
@@ -332,6 +345,10 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 			if err := c.checkIndexColumnOrdering(am, elem); err != nil {
 				return err
 			}
+			if err := checkOpClassOptionNamespaces(elem.Opclassopts); err != nil {
+				return err
+			}
+			opClassOptLists = append(opClassOptLists, elem.Opclassopts)
 			opClasses = append(opClasses, strings.Join(opClass, "."))
 			opClassOptions = append(opClassOptions, formatOpClassOptions(elem.Opclassopts))
 			namedOpClass = namedOpClass || len(opClass) > 0
@@ -411,8 +428,11 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	chosenColNames := chooseIndexColumnNames(rawColNames)
 
 	// A unique index on a partitioned table holds every partition key column,
-	// and so do the copies it makes on partitioned partitions.
+	// and so do the copies it makes on partitioned partitions, which are
+	// checked once the index is made.
 	// pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
+	var treeKeys *partitionIndexKeys
+	treeKind := ""
 	if stmt.Unique && rel.RelKind == 'p' && !c.installingSnapshot {
 		kind := partitionKeyConstraintType(stmt.Primary, false)
 		ix := partitionIndexKeys{
@@ -427,11 +447,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		if err := c.checkPartitionIndexKeys(rel, kind, ix); err != nil {
 			return err
 		}
-		if alterTableRecurse(rv) {
-			if err := c.checkPartitionTreeKeyIndex(rel, kind, ix); err != nil {
-				return err
-			}
-		}
+		treeKeys, treeKind = &ix, kind
 	}
 
 	// A virtual generated column has no stored value to index, in a column
@@ -472,27 +488,16 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		}
 	}
 
-	// Check name uniqueness in schema (Relations, Indexes, Sequences, Types).
-	if _, exists := schema.Relations[name]; exists {
+	// The name is a relation's of the schema, a table's, a sequence's or
+	// an index's alike: index_create refuses it with 42P07, or with IF NOT
+	// EXISTS skips the statement.
+	// pg: src/backend/catalog/index.c:894 (REL_18_7) — index_create
+	if _, held := relationNamespaceKind(schema, name); held {
 		if stmt.IfNotExists {
 			c.addWarning(CodeWarningSkip, fmt.Sprintf("relation %q already exists, skipping", name))
 			return nil
 		}
 		return errDuplicateTable(name)
-	}
-	if _, exists := schema.Sequences[name]; exists {
-		if stmt.IfNotExists {
-			c.addWarning(CodeWarningSkip, fmt.Sprintf("relation %q already exists, skipping", name))
-			return nil
-		}
-		return errDuplicateTable(name)
-	}
-	if _, exists := schema.Indexes[name]; exists {
-		if stmt.IfNotExists {
-			c.addWarning(CodeWarningSkip, fmt.Sprintf("relation %q already exists, skipping", name))
-			return nil
-		}
-		return errDuplicateObject("index", name)
 	}
 	// An expression's type must be one a table column could have: an
 	// operator class takes a record, which an index may not store.
@@ -510,6 +515,9 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		if err := c.checkExprReferences(e); err != nil {
 			return err
 		}
+	}
+	if err := c.checkOpClassOptions(am, opClassRefs, opClassOptLists); err != nil {
+		return err
 	}
 	idx := &Index{
 		OID:               c.oidGen.Next(),
@@ -541,6 +549,9 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	// PostgreSQL makes them in the same statement, which a refusal undoes.
 	if rel.RelKind == 'p' && alterTableRecurse(rv) {
 		if err := c.checkIndexPartitions(rel, idx); err != nil {
+			return err
+		}
+		if err := c.checkPartitionCopies(rel, idx, treeKind, treeKeys, !c.release.indexClonedOntoPartitions); err != nil {
 			return err
 		}
 	}
@@ -599,6 +610,43 @@ func (c *Catalog) checkDefaultOpClass(am *AccessMethod, typeOID uint32) error {
 	return &Error{
 		Code:    CodeUndefinedObject,
 		Message: fmt.Sprintf("data type %s has no default operator class for access method %q", c.formatType(typeOID, -1), am.Name),
+	}
+}
+
+// indexElemColumnVar returns the column an index element's analyzed
+// expression reads, under any COLLATE clauses, when that is all it is; a
+// whole-row reference is an expression.
+//
+// pg: src/backend/commands/indexcmds.c:2004 (REL_18_7) — ComputeIndexAttrs
+func indexElemColumnVar(analyzed AnalyzedExpr) *VarExpr {
+	for {
+		ce, ok := analyzed.(*CollateExprQ)
+		if !ok {
+			break
+		}
+		analyzed = ce.Arg
+	}
+	if v, ok := analyzed.(*VarExpr); ok && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum != 0 {
+		return v
+	}
+	return nil
+}
+
+// outermostCollateClause returns the outermost COLLATE clause of an index
+// element's expression, under the casts to its own type that analysis
+// drops, or nil when the expression is not one.
+//
+// pg: src/backend/parser/parse_coerce.c — coerce_type (a cast to the same type is no node)
+func outermostCollateClause(expr nodes.Node) *nodes.CollateClause {
+	for {
+		switch n := expr.(type) {
+		case *nodes.CollateClause:
+			return n
+		case *nodes.TypeCast:
+			expr = n.Arg
+		default:
+			return nil
+		}
 	}
 }
 
@@ -1384,28 +1432,109 @@ func (c *Catalog) opClassAcceptsType(attrTypeOID, opcTypeOID uint32) bool {
 	return c.IsBinaryCoercible(attrTypeOID, opcTypeOID)
 }
 
-func builtinOpClassAcceptsOption(amName, opcName, optKey string) bool {
+// builtinOpClassOptions returns the parameters the options support
+// function of pg_catalog's operator class opcName of amName defines, with
+// their bounds, and whether the class has such a function: gist's
+// tsvector_ops (13+) and brin's minmax_multi and bloom classes (14+). No
+// other class of pg_catalog's has one.
+//
+// pg: src/include/catalog/pg_amproc.dat
+// pg: src/backend/utils/adt/tsgistidx.c — gtsvector_options (SIGLEN_MAX is GISTMaxIndexKeySize)
+// pg: src/backend/access/brin/brin_minmax_multi.c — brin_minmax_multi_options
+// pg: src/backend/access/brin/brin_bloom.c — brin_bloom_options
+func builtinOpClassOptions(amName, opcName string) (map[string]relOptSpec, bool) {
 	switch amName {
 	case "brin":
 		if strings.HasSuffix(opcName, "_minmax_multi_ops") {
-			return optKey == "values_per_range"
+			return map[string]relOptSpec{
+				"values_per_range": {typ: relOptInt, minInt: 8, maxInt: 256},
+			}, true
 		}
 		if strings.HasSuffix(opcName, "_bloom_ops") {
-			return optKey == "n_distinct_per_range" || optKey == "false_positive_rate"
+			return map[string]relOptSpec{
+				"n_distinct_per_range": {typ: relOptReal, minReal: -1, maxReal: math.MaxInt32},
+				"false_positive_rate":  {typ: relOptReal, minReal: 0.0001, maxReal: 0.25},
+			}, true
 		}
 	case "gist":
 		if opcName == "tsvector_ops" {
-			return optKey == "siglen"
+			return map[string]relOptSpec{
+				"siglen": {typ: relOptInt, minInt: 1, maxInt: 2024},
+			}, true
 		}
 	}
-	return false
+	return nil, false
+}
+
+// checkOpClassOptionNamespaces refuses an operator class parameter written
+// with a namespace, as transformRelOptions does when ComputeIndexAttrs
+// reads an element's parameters, last of all it reads of the element.
+//
+// pg: src/backend/commands/indexcmds.c:2264 (REL_18_7) — ComputeIndexAttrs
+// pg: src/backend/access/common/reloptions.c — transformRelOptions
+func checkOpClassOptionNamespaces(opts *nodes.List) error {
+	if opts == nil {
+		return nil
+	}
+	for _, item := range opts.Items {
+		if d, ok := item.(*nodes.DefElem); ok && d.Defnamespace != "" {
+			return errInvalidParameterValue(fmt.Sprintf("unrecognized parameter namespace %q", d.Defnamespace))
+		}
+	}
+	return nil
+}
+
+// checkOpClassOptions validates each key column's operator class
+// parameters, opts, against the options support function of its class,
+// refs, as index_create does once the index is made, after its name is
+// found free: a class without one takes none, and each parameter, in the
+// order written, has to be one the function defines, given once, with a
+// value inside its bounds. A class a statement or an extension made is not
+// asked: the catalog does not know its options function.
+//
+// pg: src/backend/catalog/index.c:1251 (REL_18_7) — index_create
+// pg: src/backend/access/index/indexam.c — index_opclass_options
+// pg: src/backend/access/common/reloptions.c — parseRelOptionsInternal
+func (c *Catalog) checkOpClassOptions(am *AccessMethod, refs []opClassRef, opts []*nodes.List) error {
+	if am == nil || am.OID >= FirstNormalObjectId || c.snapshot || c.installingSnapshot {
+		return nil
+	}
+	for i, list := range opts {
+		if list == nil || len(list.Items) == 0 || i >= len(refs) || c.resolveOpClassOID(refs[i], am.OID) != 0 {
+			continue
+		}
+		specs, has := builtinOpClassOptions(am.Name, refs[i].name)
+		if !has {
+			return errInvalidParameterValue(fmt.Sprintf("operator class %s has no options", quoteIdentifier(refs[i].name)))
+		}
+		seen := make(map[string]bool, len(list.Items))
+		for _, item := range list.Items {
+			d, ok := item.(*nodes.DefElem)
+			if !ok {
+				continue
+			}
+			key := strings.ToLower(d.Defname)
+			spec, known := specs[key]
+			if !known {
+				return errInvalidParameterValue(fmt.Sprintf("unrecognized parameter %q", d.Defname))
+			}
+			if seen[key] {
+				return errInvalidParameterValue(fmt.Sprintf("parameter %q specified more than once", d.Defname))
+			}
+			seen[key] = true
+			if err := validateRelOptValue(d, spec); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // validateIndexOpClass validates an explicit operator class (and any operator
 // class parameters) on an index element.
 //
 // pg: src/backend/commands/indexcmds.c — ResolveOpClass
-func (c *Catalog) validateIndexOpClass(ref opClassRef, am *AccessMethod, opclassOpts *nodes.List) error {
+func (c *Catalog) validateIndexOpClass(ref opClassRef, am *AccessMethod) error {
 	if am == nil {
 		return nil
 	}
@@ -1424,29 +1553,26 @@ func (c *Catalog) validateIndexOpClass(ref opClassRef, am *AccessMethod, opclass
 		return nil
 	}
 
-	collectInNamespace := func(nsOID uint32) ([]uint32, bool) {
+	collectInNamespace := func(nsOID uint32) []uint32 {
 		var types []uint32
-		hasUserOpc := false
 		for _, opc := range c.opClasses {
 			if opc.Schema == nsOID && opc.AMOID == am.OID && opc.Name == ref.name {
 				types = append(types, opc.TypeOID)
-				hasUserOpc = true
 			}
 		}
 		if nsOID == PGCatalogNamespace && am.OID < FirstNormalObjectId {
 			types = append(types, builtinOpClasses[[2]string{am.Name, ref.name}]...)
 		}
-		return types, hasUserOpc
+		return types
 	}
 
 	var matchedTypes []uint32
-	hasUserOpc := false
 	if ref.schema != "" {
 		s := c.schemaByName[ref.schema]
-		matchedTypes, hasUserOpc = collectInNamespace(s.OID)
+		matchedTypes = collectInNamespace(s.OID)
 	} else {
 		for _, nsOID := range c.searchPathWithCatalog() {
-			matchedTypes, hasUserOpc = collectInNamespace(nsOID)
+			matchedTypes = collectInNamespace(nsOID)
 			if len(matchedTypes) > 0 {
 				break
 			}
@@ -1466,26 +1592,6 @@ func (c *Catalog) validateIndexOpClass(ref opClassRef, am *AccessMethod, opclass
 		if !okType {
 			return errDatatypeMismatch(fmt.Sprintf("operator class %q does not accept data type %s",
 				ref.name, c.formatType(ref.typeOID, -1)))
-		}
-	}
-	if opclassOpts != nil && len(opclassOpts.Items) > 0 {
-		seen := make(map[string]bool, len(opclassOpts.Items))
-		for _, item := range opclassOpts.Items {
-			d, ok := item.(*nodes.DefElem)
-			if !ok {
-				continue
-			}
-			if d.Defnamespace != "" {
-				return errInvalidParameterValue(fmt.Sprintf("unrecognized parameter namespace %q", d.Defnamespace))
-			}
-			key := strings.ToLower(d.Defname)
-			if seen[key] {
-				return errInvalidParameterValue(fmt.Sprintf("parameter %q specified more than once", d.Defname))
-			}
-			seen[key] = true
-			if !hasUserOpc && am.OID < FirstNormalObjectId && !builtinOpClassAcceptsOption(am.Name, ref.name, key) {
-				return errInvalidParameterValue(fmt.Sprintf("unrecognized parameter %q", d.Defname))
-			}
 		}
 	}
 	return nil

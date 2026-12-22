@@ -36,7 +36,7 @@ func (c *Catalog) checkPartitionKeyType(pe *nodes.PartitionElem, typeOID uint32,
 			names = append(names, stringVal(item))
 		}
 		ref := opClassRef{schema: strings.Join(names[:len(names)-1], "."), name: names[len(names)-1], typeOID: typeOID}
-		return c.validateIndexOpClass(ref, am, nil)
+		return c.validateIndexOpClass(ref, am)
 	}
 	if !c.hasDefaultOpClass(typeOID, am) {
 		return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf(

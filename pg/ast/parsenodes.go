@@ -1402,6 +1402,9 @@ type ObjectWithArgs struct {
 	Objname         *List // qualified name (list of String)
 	Objargs         *List // argument types (list of TypeName)
 	ArgsUnspecified bool  // true if no argument list was given
+	// ArgModesGiven is set when an argument of the list was written with a
+	// mode (IN, OUT, INOUT or VARIADIC), as PostgreSQL's objfuncargs keeps.
+	ArgModesGiven bool
 }
 
 func (*ObjectWithArgs) GetLoc() Loc { return NoLoc() }

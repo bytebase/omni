@@ -331,7 +331,7 @@ func (c *Catalog) alterTypedTables(rel *Relation, p pendingATCmd) error {
 //
 // pg: src/backend/parser/parse_type.c — typenameType
 func (c *Catalog) checkTypeDefined(typeOID uint32) error {
-	if t := c.typeByOID[typeOID]; t != nil && !t.IsDefined {
+	if t := c.typeByOID[typeOID]; c.refusedShell(t) {
 		return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type %q is only a shell", t.TypeName)}
 	}
 	return nil
@@ -1020,7 +1020,7 @@ func (c *Catalog) runAlterTableCmd(schema *Schema, rel *Relation, relName string
 					}
 					var err error
 					if parentIdx != nil {
-						err = c.ensurePartitionIndex(rel, parentIdx, child, false)
+						err = c.ensurePartitionIndex(rel, parentIdx, child, false, !c.release.indexClonedOntoPartitions)
 					} else {
 						err = c.cloneForeignKeyToPartition(rel, parentFK, child)
 					}
@@ -2852,13 +2852,15 @@ func (c *Catalog) renameSchema(stmt *nodes.RenameStmt) error {
 	}
 	newName := stmt.Newname
 
+	// A snapshot may lack the schema (snapshot_scope.go); the new name is
+	// checked all the same, and nothing is kept.
 	s := c.schemaByName[oldName]
-	if s == nil {
+	if s == nil && !c.snapshotMayHoldSchema(oldName) {
 		return errUndefinedSchema(oldName)
 	}
 
 	// Prevent renaming built-in schemas.
-	if s.OID == PGCatalogNamespace || s.OID == PGToastNamespace {
+	if s != nil && (s.OID == PGCatalogNamespace || s.OID == PGToastNamespace) {
 		return errInvalidParameterValue("cannot rename schema " + oldName)
 	}
 
@@ -2873,6 +2875,9 @@ func (c *Catalog) renameSchema(stmt *nodes.RenameStmt) error {
 
 	if _, exists := c.schemaByName[newName]; exists {
 		return errDuplicateSchema(newName)
+	}
+	if s == nil {
+		return nil
 	}
 
 	delete(c.schemaByName, oldName)
@@ -2930,7 +2935,7 @@ func (c *Catalog) renameType(stmt *nodes.RenameStmt) error {
 	// catalog renames for itself alone.
 	// pg: src/backend/commands/typecmds.c — RenameType
 	// pg: src/backend/parser/parse_type.c — typenameTypeId
-	if !bt.IsDefined {
+	if c.refusedShell(bt) {
 		return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", writtenName(schemaName, typeName))}
 	}
 	if stmt.RenameType == nodes.OBJECT_DOMAIN && bt.Type != 'd' {
@@ -3260,6 +3265,10 @@ func (c *Catalog) renameFunction(stmt *nodes.RenameStmt) error {
 	if owa, ok := stmt.Object.(*nodes.ObjectWithArgs); ok {
 		schema, bp, up, err := c.resolveRoutineTarget(stmt.RenameType, owa)
 		if err != nil {
+			if c.snapshotLacksAggregate(stmt.RenameType, owa, err) {
+				schemaName, _ := qualifiedName(owa.Objname)
+				return c.checkLackedRoutineFree(owa, newName, c.schemaByName[schemaName])
+			}
 			return err
 		}
 		if err := c.isThereFunctionInNamespace(newName, bp.ArgTypes, schema); err != nil {
@@ -3363,7 +3372,7 @@ func (c *Catalog) renameDomainConstraint(stmt *nodes.RenameStmt) error {
 	}
 	// pg: src/backend/commands/tablecmds.c — RenameConstraint
 	// pg: src/backend/parser/parse_type.c — typenameTypeId
-	if !bt.IsDefined {
+	if c.refusedShell(bt) {
 		return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", writtenName(schemaName, domainName))}
 	}
 	if bt.Type != 'd' {
@@ -6037,6 +6046,9 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 				if stmt.MissingOk && missingObject(err) {
 					return true, nil
 				}
+				if c.snapshotLacksAggregate(stmt.ObjectType, owa, err) {
+					return false, nil
+				}
 				return false, err
 			}
 		}
@@ -6067,7 +6079,7 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 			return false, errUndefinedType(tName)
 		}
 		// pg: src/backend/parser/parse_type.c — typenameTypeId
-		if !bt.IsDefined {
+		if c.refusedShell(bt) {
 			return false, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", writtenName(sName, tName))}
 		}
 		if stmt.ObjectType == nodes.OBJECT_DOMAIN && bt.Type != 'd' {
@@ -6079,6 +6091,9 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 				if stmt.MissingOk && missingObject(err) {
 					return true, nil
 				}
+				if opSchema, _ := qualifiedName(owa.Objname); c.snapshotLacks(err, opSchema) {
+					return false, nil
+				}
 				return false, err
 			}
 		}
@@ -6086,11 +6101,17 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 		amName, opcSchema, opcName := extractOpClassObject(stmt.Object)
 		am, err := c.lookupIndexAccessMethod(amName)
 		if err != nil {
+			if c.snapshotLacks(err, opcSchema) {
+				return false, nil
+			}
 			return false, err
 		}
 		if _, err := c.lookupOpClass(am, opcSchema, opcName); err != nil {
 			if stmt.MissingOk && missingObject(err) {
 				return true, nil
+			}
+			if c.snapshotLacks(err, opcSchema) {
+				return false, nil
 			}
 			return false, err
 		}
@@ -6098,11 +6119,17 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 		amName, famSchema, famName := extractOpClassObject(stmt.Object)
 		am, err := c.lookupIndexAccessMethod(amName)
 		if err != nil {
+			if c.snapshotLacks(err, famSchema) {
+				return false, nil
+			}
 			return false, err
 		}
 		if _, err := c.lookupOpFamily(am, famSchema, famName); err != nil {
 			if stmt.MissingOk && missingObject(err) {
 				return true, nil
+			}
+			if c.snapshotLacks(err, famSchema) {
+				return false, nil
 			}
 			return false, err
 		}
@@ -6110,6 +6137,9 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 		if _, _, err := c.lookupUserCollation(stmt.Object); err != nil {
 			if stmt.MissingOk && missingObject(err) {
 				return true, nil
+			}
+			if collSchema, _ := extractObjectName(stmt.Object); c.snapshotLacks(err, collSchema) {
+				return false, nil
 			}
 			return false, err
 		}
@@ -6125,7 +6155,15 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 func (c *Catalog) renameCollation(stmt *nodes.RenameStmt) error {
 	schema, uc, err := c.lookupUserCollation(stmt.Object)
 	if err != nil {
-		if (stmt.MissingOk || c.snapshot) && missingObject(err) {
+		if stmt.MissingOk && missingObject(err) {
+			return nil
+		}
+		// A snapshot holds no collation; a new name the catalog holds in the
+		// schema the name gives refuses the rename all the same.
+		if collSchema, _ := extractObjectName(stmt.Object); c.snapshotLacks(err, collSchema) {
+			if s := c.schemaByName[collSchema]; s != nil && s.Collations[stmt.Newname] != nil {
+				return errDuplicateObject("collation", stmt.Newname)
+			}
 			return nil
 		}
 		return err
@@ -6147,7 +6185,18 @@ func (c *Catalog) renameCollation(stmt *nodes.RenameStmt) error {
 func (c *Catalog) alterCollationNamespace(stmt *nodes.AlterObjectSchemaStmt, newSchema *Schema) error {
 	oldSchema, uc, err := c.lookupUserCollation(stmt.Object)
 	if err != nil {
-		if (stmt.MissingOk || c.snapshot) && missingObject(err) {
+		if stmt.MissingOk && missingObject(err) {
+			return nil
+		}
+		// A snapshot holds no collation; the schema it moves to is checked
+		// all the same, and one of its name there refuses the move.
+		if collSchema, collName := extractObjectName(stmt.Object); c.snapshotLacks(err, collSchema) {
+			if err := c.checkSetNamespace(nil, newSchema); err != nil {
+				return err
+			}
+			if newSchema.Collations[collName] != nil {
+				return errDuplicateObject("collation", collName)
+			}
 			return nil
 		}
 		return err
@@ -6357,6 +6406,13 @@ func (c *Catalog) alterFunctionNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 		if err != nil {
 			if stmt.MissingOk && missingObject(err) {
 				return nil
+			}
+			if c.snapshotLacksAggregate(stmt.ObjectType, owa, err) {
+				if err := c.checkSetNamespace(nil, newSchema); err != nil {
+					return err
+				}
+				_, name := qualifiedName(owa.Objname)
+				return c.checkLackedRoutineFree(owa, name, newSchema)
 			}
 			return err
 		}

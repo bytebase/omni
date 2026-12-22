@@ -7505,7 +7505,7 @@ ci.create_index	12-18	ok	ok
 ci.create_index.unnamed	12-18	ok	ok
 ci.create_index.unnamed_taken	12-18	ok	ok
 ci.create_index/clauses_on	12-18	ok	ok
-ci.create_index/collision:i_new=index	12-18	42P07	42710
+ci.create_index/collision:i_new=index	12-18	42P07	42P07
 ci.create_index/collision:i_new=index+if_not_exists	12-18	ok	ok
 ci.create_index/collision:i_new=table	12-18	42P07	42P07
 ci.create_index/collision:i_new=table+if_not_exists	12-18	ok	ok
@@ -7538,7 +7538,7 @@ ci.create_index/kind:rel.t_plain=rel.t_typed	12-18	ok	ok
 ci.create_index/kind:rel.t_plain=rel.v_plain	12-18	42809	42809
 ci.create_index/kind:rel.t_plain=ty.ty_comp	12-18	42809	42809
 ci.create_index/long:i_new	12-18	ok	ok
-ci.create_index/long:i_new=truncated_equal	12-18	42P07	42710
+ci.create_index/long:i_new=truncated_equal	12-18	42P07	42P07
 ci.create_index/missing:rel.t_plain	12-18	42P01	42P01
 ci.create_index/missing:rel.t_plain.a	12-18	42703	42703
 ci.create_index/missing_schema:rel.t_plain	12-18	3F000	3F000
@@ -7778,7 +7778,7 @@ cmt.policy/nameres:cmt.t_cmt_plain=not_found	12-18	42P01	42P01
 cmt.procedure	12-18	ok	ok
 cmt.procedure.no_args_missing	12-18	42883	42883
 cmt.procedure.no_args_not_unique	12-18	42725	42725
-cmt.procedure.out_arguments_not_unique	14-18	42725	ok
+cmt.procedure.out_arguments_not_unique	14-18	42725	42725
 cmt.procedure.too_many_arguments	12-18	54023	54023
 cmt.procedure/kind:fn.p_plain=fn.agg_plain	12-18	42809	42809
 cmt.procedure/kind:fn.p_plain=fn.f_plain	12-18	42809	42809
@@ -11140,14 +11140,14 @@ func.create.procedure.or_replace/kind:fn.p_plain=fn.f_plain	12-18	42809	42809
 func.create.procedure.or_replace/kind:fn.p_plain=fn.w_plain	12-18	42809	42809
 func.create.procedure.or_replace/missing:fn.p_plain	12-18	ok	ok
 func.create.procedure.or_replace/system:fn.p_plain=pg_catalog.now()	12-18	42809	42809
-func.create.procedure.out	12-13	0A000	ok
+func.create.procedure.out	12-13	0A000	0A000
 func.create.procedure.out	14-18	ok	ok
-func.create.procedure.out_after_default	12-13	0A000	42P13
+func.create.procedure.out_after_default	12-13	0A000	0A000
 func.create.procedure.out_after_default	14-18	42P13	42P13
 func.create.procedure.setof_argument	12-18	42P13	42P13
 func.create.procedure.strict	12-18	42P13	42P13
 func.create.procedure.too_many_arguments	12-18	54023	54023
-func.create.procedure.variadic_before_out	12-13	0A000	42P13
+func.create.procedure.variadic_before_out	12-13	0A000	0A000
 func.create.procedure.variadic_before_out	14-18	42P13	42P13
 func.create.procedure.volatility	12-18	42P13	42P13
 func.create.procedure.window	12-18	42P13	42P13
@@ -11318,10 +11318,10 @@ ix.create_index.opclass_missing	12-18	42704	42704
 ix.create_index.opclass_missing_qualified	12-18	42704	42704
 ix.create_index.opclass_missing_schema	12-18	3F000	3F000
 ix.create_index.opclass_no_options	13-18	22023	22023
-ix.create_index.opclass_option_integer	13-18	22023	ok
-ix.create_index.opclass_option_range	13-18	22023	ok
-ix.create_index.opclass_option_real	14-18	22023	ok
-ix.create_index.opclass_option_real_range	14-18	22023	ok
+ix.create_index.opclass_option_integer	13-18	22023	22023
+ix.create_index.opclass_option_range	13-18	22023	22023
+ix.create_index.opclass_option_real	14-18	22023	22023
+ix.create_index.opclass_option_real_range	14-18	22023	22023
 ix.create_index.opclass_option_twice	13-18	22023	22023
 ix.create_index.opclass_option_unknown	13-18	22023	22023
 ix.create_index.opclass_options	13-18	ok	ok
@@ -11335,7 +11335,7 @@ ix.create_index.option_integer	12-18	22023	22023
 ix.create_index.option_namespace	12-18	22023	22023
 ix.create_index.option_other_am	12-18	22023	22023
 ix.create_index.option_real	12-18	22023	22023
-ix.create_index.option_real_range	12-18	22023	ok
+ix.create_index.option_real_range	12-18	22023	22023
 ix.create_index.option_twice	12-18	22023	22023
 ix.create_index.order_hash	12-18	0A000	0A000
 ix.create_index.partitioned	12-18	ok	ok
@@ -11400,7 +11400,7 @@ ix.create_index.with	12-18	ok	ok
 ix.create_index.with/opts:out_of_range	12-18	22023	22023
 ix.create_index.with/opts:unknown	12-18	22023	22023
 ix.create_index/clauses_on	12-18	ok	ok
-ix.create_index/collision:ix_new=index	12-18	42P07	42710
+ix.create_index/collision:ix_new=index	12-18	42P07	42P07
 ix.create_index/collision:ix_new=index+if_not_exists	12-18	ok	ok
 ix.create_index/collision:ix_new=table	12-18	42P07	42P07
 ix.create_index/collision:ix_new=table+if_not_exists	12-18	ok	ok
@@ -11428,7 +11428,7 @@ ix.create_index/dependent:rel.t_ix_types:publication	12-18	ok	ok
 ix.create_index/dependent:rel.t_ix_types:trigger	12-18	ok	ok
 ix.create_index/dependent:rel.t_ix_types:view	12-18	ok	ok
 ix.create_index/long:ix_new	12-18	ok	ok
-ix.create_index/long:ix_new=truncated_equal	12-18	42P07	42710
+ix.create_index/long:ix_new=truncated_equal	12-18	42P07	42P07
 ix.create_index/missing:rel.t_ix_types	12-18	42P01	42P01
 ix.create_index/missing:rel.t_ix_types.a	12-18	42703	42703
 ix.create_index/missing:rel.t_ix_types.b	12-18	42703	42703

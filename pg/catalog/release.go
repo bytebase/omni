@@ -275,6 +275,18 @@ type release struct {
 	// pg: src/backend/parser/parse_func.c — LookupFuncName, LookupFuncWithArgs, LookupFuncNameInternal
 	funcLookupByKind bool
 
+	// procedureOutArgs (14): a procedure may have OUT arguments, and a
+	// procedure or a routine named with a list of argument types and no
+	// argument modes is looked for by all its arguments, OUT ones too, as
+	// well as by its input arguments, so DROP PROCEDURE p(int, int) finds
+	// p(IN int, OUT int); a hit both ways on two routines is ambiguous.
+	// Before, a procedure's OUT argument is refused (0A000) and the list
+	// names input arguments alone.
+	//
+	// pg: src/backend/commands/functioncmds.c — interpret_function_parameter_list
+	// pg: src/backend/parser/parse_func.c — LookupFuncWithArgs (include_out_arguments)
+	procedureOutArgs bool
+
 	// statisticsExpressions (14): CREATE STATISTICS takes expressions,
 	// which transformStatsStmt analyzes before the relation's kind is
 	// checked, counts its columns and expressions before it reads them,
@@ -643,13 +655,18 @@ type release struct {
 	// pg: src/backend/commands/indexcmds.c:1036 (REL_17_12) — DefineIndex
 	partitionIndexByCompareType bool
 
-	// clonedIndexWholeRow (17): CREATE INDEX on a partitioned table copies
-	// the index onto each partition through generateClonedIndexStmt, which
-	// refuses one that reads the whole row (0A000). Before, DefineIndex maps
-	// the statement's Vars itself and fails with an internal error (XX000).
+	// indexClonedOntoPartitions (17): CREATE INDEX on a partitioned table
+	// copies the index onto each partition through generateClonedIndexStmt,
+	// from the index it made. That refuses one that reads the whole row
+	// (0A000), and leaves out a key column's collation that is its type's
+	// default, so the partition's column's applies. Before, DefineIndex
+	// copies the statement and maps its Vars itself: it fails on a
+	// whole-row reference with an internal error (XX000), and the copy keeps
+	// the statement's COLLATE clauses.
 	//
 	// pg: src/backend/commands/indexcmds.c:1484 (REL_16_16) — DefineIndex
-	clonedIndexWholeRow bool
+	// pg: src/backend/commands/indexcmds.c:1485 (REL_17_12) — DefineIndex
+	indexClonedOntoPartitions bool
 
 	// partitionedAccessMethod (17): a partitioned table takes a table access
 	// method, which its partitions inherit. Before, DefineRelation refuses
@@ -737,6 +754,7 @@ func newRelease(v Version) release {
 		operatorLinkChecks:                v >= PG14,
 		alterOperatorLinks:                v >= PG17,
 		funcLookupByKind:                  v >= PG14,
+		procedureOutArgs:                  v >= PG14,
 		statisticsExpressions:             v >= PG14,
 		multirangeOwnerFollowsRange:       v >= PG17,
 		multirangeConstructors:            v >= PG14,
@@ -748,7 +766,7 @@ func newRelease(v Version) release {
 		selfReferencingKeysCloned:         v >= PG13,
 		partitionedExclusion:              v >= PG17,
 		partitionIndexByCompareType:       v >= PG18,
-		clonedIndexWholeRow:               v >= PG17,
+		indexClonedOntoPartitions:         v >= PG17,
 		partitionedAccessMethod:           v >= PG17,
 		unloggedPartitionedRefused:        v >= PG18,
 		foreignTableLike:                  v >= PG18,

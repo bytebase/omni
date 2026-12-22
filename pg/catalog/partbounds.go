@@ -455,7 +455,13 @@ func compareBoundValues(key partKey, a, b string) (int, bool) {
 		return 0, false
 	}
 	switch key.typ {
-	case INT2OID, INT4OID, INT8OID, OIDOID, NUMERICOID:
+	case OIDOID:
+		x, ok1 := oidBoundValue(a)
+		y, ok2 := oidBoundValue(b)
+		if ok1 && ok2 {
+			return cmp.Compare(x, y), true
+		}
+	case INT2OID, INT4OID, INT8OID, NUMERICOID:
 		x, ok1 := new(big.Rat).SetString(strings.TrimSpace(a))
 		y, ok2 := new(big.Rat).SetString(strings.TrimSpace(b))
 		if ok1 && ok2 {
@@ -498,6 +504,35 @@ func compareBoundValues(key partKey, a, b string) (int, bool) {
 		}
 	}
 	return 0, false
+}
+
+// oidBoundValue reads an oid as oidin does: a decimal number, which may
+// have a minus sign, -1 reading as 4294967295. It does not read a number
+// with a leading zero, which 16 on reads as octal and 15 before as decimal,
+// nor a hexadecimal one, which 16 on reads too.
+//
+// pg: src/backend/utils/adt/oid.c — oidin_subr (REL_12_22)
+// pg: src/backend/utils/adt/numutils.c — uint32in_subr (REL_18_7)
+func oidBoundValue(s string) (uint32, bool) {
+	s = strings.TrimSpace(s)
+	negative := false
+	if s != "" && (s[0] == '-' || s[0] == '+') {
+		negative, s = s[0] == '-', s[1:]
+	}
+	if s == "" || len(s) > 1 && s[0] == '0' || strings.TrimLeft(s, "0123456789") != "" {
+		return 0, false
+	}
+	n, err := strconv.ParseUint(s, 10, 32)
+	switch {
+	case err != nil:
+		return 0, false
+	case !negative:
+		return uint32(n), true
+	case n > 1<<31:
+		// strtoul's negation fits neither 32-bit extension.
+		return 0, false
+	}
+	return uint32(-int64(n)), true
 }
 
 // compareBoundDatums compares two non-null value datums of a key column: a

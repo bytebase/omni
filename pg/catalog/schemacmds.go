@@ -120,6 +120,9 @@ func (c *Catalog) RemoveSchemas(stmt *nodes.DropStmt) error {
 				c.addWarning(CodeWarningSkip, fmt.Sprintf("schema %q does not exist, skipping", schemaName))
 				continue
 			}
+			if c.snapshotMayHoldSchema(schemaName) {
+				continue
+			}
 			return errUndefinedSchema(schemaName)
 		}
 

@@ -397,7 +397,11 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 			return errInvalidFunctionDefinition("sort operator can only be specified for single-argument aggregates")
 		}
 		if sortop, err = c.lookupOperName(def.sortop.Items, argTypes[0], argTypes[0]); err != nil {
-			return err
+			// A snapshot holds no operator but a bundled extension's; the
+			// aggregate is made with no sort operator the catalog knows.
+			if opSchema, _ := qualifiedName(def.sortop); !c.snapshotLacks(err, opSchema) {
+				return err
+			}
 		}
 	}
 
@@ -532,7 +536,7 @@ func (c *Catalog) aggregateParameters(params []nodes.Node) (aggregateArgs, error
 		if err != nil {
 			return args, err
 		}
-		if bt := c.typeByOID[t]; bt != nil && !bt.IsDefined {
+		if bt := c.typeByOID[t]; c.refusedShell(bt) {
 			return args, errInvalidFunctionDefinition(fmt.Sprintf("aggregate cannot accept shell type %s", typeNameAsWritten(fp.ArgType)))
 		}
 		if fp.ArgType.Setof {
