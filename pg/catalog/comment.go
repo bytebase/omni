@@ -441,14 +441,14 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		// A snapshot holds no access method, operator class or family but
 		// a bundled extension's.
 		amName, names := opClassObjectNames(stmt.Object)
+		opcSchema, _ := qualifiedName(names)
 		am, err := c.lookupIndexAccessMethod(amName)
 		if err != nil {
-			if c.snapshotLacks(err, "") {
+			if c.snapshotLacks(err, opcSchema) {
 				return nil
 			}
 			return err
 		}
-		opcSchema, _ := qualifiedName(names)
 		if nodes.ObjectType(stmt.Objtype) == nodes.OBJECT_OPCLASS {
 			opc, _, err := c.getOpClass(am, names)
 			if err != nil || opc == nil {

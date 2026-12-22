@@ -1230,7 +1230,7 @@ func (c *Catalog) alterOpClassOwner(stmt *nodes.AlterOwnerStmt) error {
 	amName, schemaName, className := extractOpClassObject(stmt.Object)
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
-		if c.snapshotLacks(err, "") {
+		if c.snapshotLacks(err, schemaName) {
 			return c.checkNewOwner(stmt)
 		}
 		return err
@@ -1257,7 +1257,7 @@ func (c *Catalog) alterOpFamilyOwner(stmt *nodes.AlterOwnerStmt) error {
 	amName, schemaName, famName := extractOpClassObject(stmt.Object)
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
-		if c.snapshotLacks(err, "") {
+		if c.snapshotLacks(err, schemaName) {
 			return c.checkNewOwner(stmt)
 		}
 		return err
@@ -1284,7 +1284,7 @@ func (c *Catalog) renameOpClass(stmt *nodes.RenameStmt) error {
 	amName, schemaName, className := extractOpClassObject(stmt.Object)
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
-		if c.snapshotLacks(err, "") {
+		if c.snapshotLacks(err, schemaName) {
 			return nil
 		}
 		return err
@@ -1321,7 +1321,7 @@ func (c *Catalog) renameOpFamily(stmt *nodes.RenameStmt) error {
 	amName, schemaName, famName := extractOpClassObject(stmt.Object)
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
-		if c.snapshotLacks(err, "") {
+		if c.snapshotLacks(err, schemaName) {
 			return nil
 		}
 		return err
@@ -1353,7 +1353,7 @@ func (c *Catalog) alterOpClassNamespace(stmt *nodes.AlterObjectSchemaStmt, newSc
 	amName, schemaName, className := extractOpClassObject(stmt.Object)
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
-		if c.snapshotLacks(err, "") {
+		if c.snapshotLacks(err, schemaName) {
 			return c.checkSetNamespace(nil, newSchema)
 		}
 		return err
@@ -1386,7 +1386,7 @@ func (c *Catalog) alterOpFamilyNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 	amName, schemaName, famName := extractOpClassObject(stmt.Object)
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
-		if c.snapshotLacks(err, "") {
+		if c.snapshotLacks(err, schemaName) {
 			return c.checkSetNamespace(nil, newSchema)
 		}
 		return err

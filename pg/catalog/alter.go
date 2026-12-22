@@ -6100,7 +6100,7 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 		amName, opcSchema, opcName := extractOpClassObject(stmt.Object)
 		am, err := c.lookupIndexAccessMethod(amName)
 		if err != nil {
-			if c.snapshotLacks(err, "") {
+			if c.snapshotLacks(err, opcSchema) {
 				return false, nil
 			}
 			return false, err
@@ -6118,7 +6118,7 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 		amName, famSchema, famName := extractOpClassObject(stmt.Object)
 		am, err := c.lookupIndexAccessMethod(amName)
 		if err != nil {
-			if c.snapshotLacks(err, "") {
+			if c.snapshotLacks(err, famSchema) {
 				return false, nil
 			}
 			return false, err
@@ -6176,8 +6176,13 @@ func (c *Catalog) renameCollation(stmt *nodes.RenameStmt) error {
 func (c *Catalog) alterCollationNamespace(stmt *nodes.AlterObjectSchemaStmt, newSchema *Schema) error {
 	oldSchema, uc, err := c.lookupUserCollation(stmt.Object)
 	if err != nil {
-		if (stmt.MissingOk || c.snapshot) && missingObject(err) {
+		if stmt.MissingOk && missingObject(err) {
 			return nil
+		}
+		// A snapshot holds no collation; the schema it moves to is checked
+		// all the same.
+		if collSchema, _ := extractObjectName(stmt.Object); c.snapshotLacks(err, collSchema) {
+			return c.checkSetNamespace(nil, newSchema)
 		}
 		return err
 	}

@@ -171,6 +171,11 @@ ALTER EVENT TRIGGER et RENAME TO et2`, nil, CodeDuplicateObject},
 		// Two changes of one option refuse each other whatever the wrapper holds.
 		{"option added twice to an extension's wrapper", "ALTER FOREIGN DATA WRAPPER postgres_fdw OPTIONS (ADD a '1', ADD a '2')", []string{"postgres_fdw"}, CodeDuplicateObject},
 		{"option dropped twice from an extension's wrapper", "ALTER FOREIGN DATA WRAPPER postgres_fdw OPTIONS (DROP a, DROP a)", []string{"postgres_fdw"}, CodeUndefinedObject},
+		// The schema an object moves to is checked whatever the object.
+		{"collation moved into the temporary schema", "ALTER COLLATION public.mycoll SET SCHEMA pg_temp", nil, CodeFeatureNotSupported},
+		// An access method a snapshot lacks holds nothing in a schema the
+		// sync reads that the snapshot lacks.
+		{"operator class of an unknown access method in a schema the sync reads", "COMMENT ON OPERATOR CLASS nosuch.foo USING unknown_am IS 'x'", nil, CodeUndefinedObject},
 	}
 	for _, v := range []Version{PG12, PG18} {
 		for _, tc := range tests {
