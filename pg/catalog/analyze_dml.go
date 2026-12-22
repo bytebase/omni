@@ -592,7 +592,9 @@ func (ac *analyzeCtx) analyzeArbiter(out *OnConflictQ, infer *nodes.InferClause,
 				schema, name := qualifiedName(elem.Opclass)
 				ref := opClassRef{schema: schema, name: name, typeOID: typ}
 				btree := c.accessMethodByName["btree"]
-				if err := c.validateIndexOpClass(ref, btree, elem.Opclassopts); err != nil {
+				// Inference reads no operator class parameters.
+				// pg: src/backend/parser/parse_clause.c — resolve_unique_index_expr
+				if err := c.validateIndexOpClass(ref, btree); err != nil {
 					return err
 				}
 				if c.isDefaultBtreeOpClass(ref, opClassRef{typeOID: typ}, btree) {

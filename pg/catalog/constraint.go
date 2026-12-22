@@ -1231,6 +1231,7 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	var attnums []int16
 	keyColls := make([]uint32, len(elems))
 	opcRefs := make([]opClassRef, len(elems))
+	opcOpts := make([]*nodes.List, len(elems))
 	resolvedExclOpOIDs := make([]uint32, len(elems))
 	for i, elem := range elems {
 		var typeOID, coll uint32
@@ -1274,7 +1275,7 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		ref := opClassRef{typeOID: typeOID}
 		if elem.Opclass != nil && len(elem.Opclass.Items) > 0 {
 			ref.schema, ref.name = qualifiedName(elem.Opclass)
-			if err := c.validateIndexOpClass(ref, am, elem.Opclassopts); err != nil {
+			if err := c.validateIndexOpClass(ref, am); err != nil {
 				return err
 			}
 		} else if err := c.checkDefaultOpClass(am, typeOID); err != nil {
@@ -1296,6 +1297,10 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		if err := c.checkIndexColumnOrdering(am, elem); err != nil {
 			return err
 		}
+		if err := checkOpClassOptionNamespaces(elem.Opclassopts); err != nil {
+			return err
+		}
+		opcOpts[i] = elem.Opclassopts
 	}
 	var includeAttnums []int16
 	if len(def.IncludeColumns) > 0 {
@@ -1340,6 +1345,9 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	}
 	// pg: src/backend/catalog/index.c — index_create (recordDependencyOnSingleRelExpr)
 	if err := c.checkExprReferences(analyzedWhere); err != nil {
+		return err
+	}
+	if err := c.checkOpClassOptions(am, opcRefs, opcOpts); err != nil {
 		return err
 	}
 
