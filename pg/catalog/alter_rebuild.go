@@ -290,7 +290,9 @@ func rebuildableIndex(idx *Index) bool {
 
 // dropForRebuilding prints the definitions of objs and drops the objects. A
 // constraint that is only inherited is dropped and not printed: the
-// constraint it comes from builds it again.
+// constraint it comes from builds it again. Expressions are printed from
+// their analyzed form under the search path the statement runs with, which
+// names a routine by its schema where the path no longer finds it first.
 //
 // pg: src/backend/commands/tablecmds.c — ATPostAlterTypeCleanup
 func (c *Catalog) dropForRebuilding(objs rebuildObjects) []rebuildDefinition {
@@ -300,22 +302,35 @@ func (c *Catalog) dropForRebuilding(objs rebuildObjects) []rebuildDefinition {
 		if rel == nil || rel.Schema == nil || !con.ConIsLocal {
 			continue
 		}
+		printed := *con
+		if con.CheckAnalyzed != nil {
+			printed.CheckExpr = c.DeparseExpr(con.CheckAnalyzed, []*RangeTableEntry{c.buildRelationRTE(rel)}, false)
+		}
 		defs = append(defs, rebuildDefinition{
 			relOID: rel.OID,
-			sql:    buildAddConstraintOp(c, rel.Schema.Name, rel.Name, con).SQL,
+			sql:    buildAddConstraintOp(c, rel.Schema.Name, rel.Name, &printed).SQL,
 			index:  con.Type == ConstraintPK || con.Type == ConstraintUnique || con.Type == ConstraintExclude,
 			obj:    rebuildObjects{constraints: []*Constraint{con}},
 		})
 	}
 	for _, idx := range objs.indexes {
-		if rel := c.relationByOID[idx.RelOID]; rel != nil && rel.Schema != nil {
-			defs = append(defs, rebuildDefinition{
-				relOID: rel.OID,
-				sql:    buildCreateIndexSQL(idx, rel, rel.Schema.Name),
-				index:  true,
-				obj:    rebuildObjects{indexes: []*Index{idx}},
-			})
+		rel := c.relationByOID[idx.RelOID]
+		if rel == nil || rel.Schema == nil {
+			continue
 		}
+		rte := []*RangeTableEntry{c.buildRelationRTE(rel)}
+		printed := *idx
+		printed.Exprs = make([]string, len(idx.AnalyzedExprs))
+		for i, e := range idx.AnalyzedExprs {
+			printed.Exprs[i] = c.DeparseExpr(e, rte, true)
+		}
+		printed.WhereClause = c.DeparseExpr(idx.AnalyzedWhere, rte, true)
+		defs = append(defs, rebuildDefinition{
+			relOID: rel.OID,
+			sql:    buildCreateIndexSQL(&printed, rel, rel.Schema.Name),
+			index:  true,
+			obj:    rebuildObjects{indexes: []*Index{idx}},
+		})
 	}
 	for _, con := range objs.constraints {
 		if c.constraints[con.OID] != con {
