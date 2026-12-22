@@ -47,6 +47,9 @@ func (tc textCase) check(t *testing.T, role string, version Version) {
 	}
 	defer conn.Close()
 	base := NewWithVersion(version)
+	// The lines run in a database of the test's own, which none of them
+	// names.
+	base.databaseName = "definition_text"
 	for _, file := range tc.files {
 		if _, err := conn.ExecContext(ctx, read(file)); err != nil {
 			t.Fatal(err)

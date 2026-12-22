@@ -677,12 +677,18 @@ func simulationOmni(fx simulate.Fixture, statement string, engine simulate.Answe
 	return simulationOmniWithVersion(PG17)(fx, statement, engine)
 }
 
+// simulationDatabase names the database of a simulation catalog. The rows
+// ran in a database of the test's own, which none of them names, so a name
+// qualified with a database they write is another database's.
+const simulationDatabase = "simulation"
+
 func simulationOmniWithVersion(v Version) func(simulate.Fixture, string, simulate.Answer) simulate.Omni {
 	return func(fx simulate.Fixture, statement string, engine simulate.Answer) simulate.Omni {
 		c, err := LoadSQLWithVersion(fx.SQL, v)
 		if err != nil {
 			panic(fmt.Sprintf("the catalog does not load fixture %s: %v", fx.Name, err))
 		}
+		c.databaseName = simulationDatabase
 		results, err := c.Exec(statement, nil)
 		var syntax *pgparser.ParseError
 		switch {
@@ -734,6 +740,7 @@ func forgetUnreadNotNullAttributes(c *Catalog) {
 
 func loadFormsWithVersion(forms []simulate.Form, v Version) (*Catalog, error) {
 	c := NewWithVersion(v)
+	c.databaseName = simulationDatabase
 	// A string body may name what is gone, as one PostgreSQL kept after a
 	// DROP does; pg_dump restores such a schema with the check off too.
 	c.sessionSettings = map[string]string{"check_function_bodies": "off"}

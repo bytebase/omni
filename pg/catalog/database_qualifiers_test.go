@@ -1,8 +1,11 @@
 package catalog
 
 import (
+	"cmp"
 	"errors"
 	"testing"
+
+	pgparser "github.com/bytebase/omni/pg/parser"
 )
 
 // TestDatabaseQualifiers checks that a name qualified with the catalog's own
@@ -43,6 +46,7 @@ func TestDatabaseQualifiers(t *testing.T) {
 		{sql: "CREATE TABLE public.t2 (a other.pg_catalog.int4)", code: CodeFeatureNotSupported},
 		{sql: "CREATE TABLE public.t2 (a w.x.y.int4)", code: CodeSyntaxError, message: "improper qualified name (too many dotted names): w.x.y.int4"},
 		{sql: "CREATE TYPE w.x.y.shell", code: CodeSyntaxError},
+		{sql: "CREATE TYPE a.a.a", code: CodeFeatureNotSupported},
 		{sql: "DROP TABLE other.public.t", code: CodeFeatureNotSupported, message: `cross-database references are not implemented: "other.public.t"`},
 		{sql: "DROP TABLE w.x.y.t", code: CodeSyntaxError, message: "improper relation name (too many dotted names): w.x.y.t"},
 		{sql: "COMMENT ON COLUMN other.public.t.a IS 'x'", code: CodeFeatureNotSupported},
@@ -141,6 +145,51 @@ func TestDatabaseQualifiersSkippedColumn(t *testing.T) {
 			case want != "" && (!errors.As(got, &e) || e.Code != want):
 				t.Errorf("PostgreSQL %d: %s: %v, want %s", r, tc.sql, got, want)
 			}
+		}
+	}
+}
+
+// TestDatabaseQualifiersUnknownDatabase checks that a catalog that does not
+// know its database, as LoadSQL and LoadSDL build one, takes a name of any
+// database, which may be the one the statements run in, and still refuses a
+// name of more than three parts.
+func TestDatabaseQualifiersUnknownDatabase(t *testing.T) {
+	for _, load := range []struct {
+		name string
+		load func(string) (*Catalog, error)
+	}{{"LoadSQL", LoadSQL}, {"LoadSDL", LoadSDL}} {
+		c, err := load.load("CREATE TABLE mydb.public.t (a int); CREATE VIEW mydb.public.v AS SELECT a FROM mydb.public.t;")
+		if err != nil {
+			t.Fatalf("%s: %v", load.name, err)
+		}
+		if c.GetRelation("public", "v") == nil {
+			t.Errorf("%s: view mydb.public.v not created", load.name)
+		}
+	}
+	c := New()
+	for _, tc := range []struct{ sql, code string }{
+		{sql: "CREATE TABLE mydb.public.t (a int)"},
+		{sql: "CREATE TYPE other.public.e AS ENUM ('x')"},
+		{sql: "CREATE TABLE w.x.y.t (a int)", code: CodeSyntaxError},
+	} {
+		results, err := c.Exec(tc.sql, &ExecOptions{ContinueOnError: true})
+		got := err
+		if got == nil {
+			got = results[0].Error
+		}
+		code := ""
+		var e *Error
+		var pe *pgparser.ParseError
+		switch {
+		case errors.As(got, &e):
+			code = e.Code
+		case errors.As(got, &pe):
+			code = cmp.Or(pe.Code, CodeSyntaxError)
+		case got != nil:
+			code = got.Error()
+		}
+		if code != tc.code {
+			t.Errorf("%s: %v, want %q", tc.sql, got, tc.code)
 		}
 	}
 }
