@@ -2153,13 +2153,15 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 		for _, con := range c.consByRel[srcRel.OID] {
 			if con.Type == ConstraintCheck {
 				// pg: src/backend/parser/parse_utilcmd.c —
-				// expandTableLikeClause copies ccenforced.
+				// expandTableLikeClause copies ccenforced. It copies the
+				// stored tree, with the columns mapped, and looks no name up
+				// again, so the copy is not analyzed from its text, which
+				// the search path the statement runs with may read otherwise.
 				constraintDefs = append(constraintDefs, ConstraintDef{
-					Name:         con.Name,
-					Type:         ConstraintCheck,
-					CheckExpr:    con.CheckExpr,
-					RawCheckExpr: parseCheckExpr(con.CheckExpr),
-					NotEnforced:  con.NotEnforced,
+					Name:        con.Name,
+					Type:        ConstraintCheck,
+					CheckExpr:   con.CheckExpr,
+					NotEnforced: con.NotEnforced,
 				})
 			}
 		}
@@ -2171,11 +2173,8 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 	return colDefs, constraintDefs, srcRel, opts, nil
 }
 
-// parseCheckExpr re-parses a CHECK expression text to get a raw AST node.
-// This is used when copying constraints via LIKE: PG re-parses the cooked
-// expression text so that column references resolve against the target table.
-//
-// (pgddl helper — PG uses stringToNode + transformExpr in expandTableLikeClause)
+// parseCheckExpr parses a CHECK expression's text, as the catalog stores it,
+// into a raw AST node, or returns nil when it does not parse.
 func parseCheckExpr(exprText string) nodes.Node {
 	if exprText == "" {
 		return nil
@@ -2184,7 +2183,11 @@ func parseCheckExpr(exprText string) nodes.Node {
 	if err != nil || list == nil || len(list.Items) == 0 {
 		return nil
 	}
-	sel, ok := list.Items[0].(*nodes.SelectStmt)
+	stmt := list.Items[0]
+	if raw, ok := stmt.(*nodes.RawStmt); ok {
+		stmt = raw.Stmt
+	}
+	sel, ok := stmt.(*nodes.SelectStmt)
 	if !ok || sel.WhereClause == nil {
 		return nil
 	}
