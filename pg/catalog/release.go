@@ -538,13 +538,32 @@ type release struct {
 	// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (12: anyrangeInParam)
 	polymorphicFamilies bool
 
-	// internalCallsRefused (14): a call of a function that takes or returns
-	// type internal is refused (0A000) once its argument and result types
-	// are settled. Before, nothing refuses it there, and the internal value
-	// fails where it is used.
+	// internalCallsRefused (14): a call of a function, or an operator, that
+	// takes or returns type internal is refused (0A000) once its argument
+	// and result types are settled. Before, nothing refuses it there, and
+	// the internal value fails where it is used.
 	//
 	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn
+	// pg: src/backend/parser/parse_oper.c — make_op
 	internalCallsRefused bool
+
+	// aggregateCTEAsVar (13 only): a reference, in a subquery of an
+	// aggregate's arguments, to a CTE of the aggregate's query or one
+	// above counts as a Var of the CTE's level, so it can lower the
+	// aggregate's level and is an outer-level aggregate's lower-level
+	// variable in its direct arguments (42803). 12 does not look at CTEs,
+	// and 14 refuses them apart (aggregateNestedCTERefused).
+	//
+	// pg: src/backend/parser/parse_agg.c — check_agg_arguments_walker (13: RangeTblEntry)
+	aggregateCTEAsVar bool
+
+	// aggregateNestedCTERefused (14): an aggregate whose arguments, or
+	// direct arguments, refer to a CTE below the aggregate's level is
+	// refused (0A000 outer-level aggregate cannot use a nested CTE).
+	// Recorded on 14.25; 14.20 still does what 13 does.
+	//
+	// pg: src/backend/parser/parse_agg.c — check_agg_arguments (min_ctelevel)
+	aggregateNestedCTERefused bool
 
 	// aggregateArgLimit (14): an aggregate call, as a window function too,
 	// takes at most FUNC_MAX_ARGS - 1 (99) arguments (54023), as
@@ -696,6 +715,8 @@ func newRelease(v Version) release {
 		addColumnTransformedAtRun:         v >= PG13,
 		polymorphicFamilies:               v >= PG13,
 		internalCallsRefused:              v >= PG14,
+		aggregateCTEAsVar:                 v == PG13,
+		aggregateNestedCTERefused:         v >= PG14,
 		aggregateArgLimit:                 v >= PG14,
 		mergeAction:                       v >= PG17,
 		jsonOutputRefusesPseudoTypes:      v >= PG17,

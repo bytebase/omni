@@ -47,6 +47,7 @@ const (
 	CodeUndefinedFunction            = "42883"
 	CodeAmbiguousColumn              = "42702"
 	CodeAmbiguousFunction            = "42725"
+	CodeAmbiguousAlias               = "42P09"
 	CodeGroupingError                = "42803"
 	CodeWindowingError               = "42P20"
 	CodeInvalidRecursion             = "42P19"

@@ -20,6 +20,8 @@ import (
 //     deparse copied the whole definition to trim spaces at every line.
 //   - UNION ALL of tables: looking each table name up as a CTE searched the
 //     level of every arm enclosing it.
+//   - UNION ALL of CTE references: counting the levels up to the CTE
+//     stepped through the level of every arm enclosing the reference.
 //   - UNION ALL of outer columns: resolving the column did the same, with a
 //     Var allocated per level, and deparse stepped up the levels one by one.
 //   - concatenation: the collation check rescanned the chain below every
@@ -28,6 +30,9 @@ import (
 //     the condition sees, listing them in time quadratic in the joins. Each
 //     join lists every column of its inputs, as in PostgreSQL, so memory
 //     grows quadratically there and only the time is checked.
+//   - FULL joins: hiding each join's left side from its right one listed
+//     the left side's entries by copying every subtree's list into its
+//     parent's, cubic in the joins.
 //
 // Linear growth allocates about 4x for 4x the terms; quadratic, 16x.
 func TestViewChainsStayLinear(t *testing.T) {
@@ -53,11 +58,15 @@ func TestViewChainsStayLinear(t *testing.T) {
 	}{
 		{"UNION ALL", func(n int) string { return repeat(n, "SELECT 1", " UNION ALL SELECT 1") }, 20000, 10 * time.Second, false},
 		{"UNION ALL of tables", func(n int) string { return repeat(n, "SELECT a FROM t", " UNION ALL SELECT a FROM t") }, 20000, 10 * time.Second, false},
+		{"UNION ALL of CTE references", func(n int) string {
+			return "WITH c AS (SELECT 1 AS a) " + repeat(n, "SELECT a FROM c", " UNION ALL SELECT a FROM c")
+		}, 20000, 10 * time.Second, false},
 		{"UNION ALL of outer columns", func(n int) string {
 			return repeat(n, "SELECT (SELECT t.a", " UNION ALL SELECT t.a") + ") FROM t"
 		}, 20000, 10 * time.Second, false},
 		{"concatenation", func(n int) string { return repeat(n, "SELECT 'a'", " || 'a'") }, 20000, 10 * time.Second, false},
 		{"joins", func(n int) string { return repeat(n, "SELECT 1 FROM t t0", " JOIN t t%[1]d ON t%[1]d.a = t0.a") }, 3000, 15 * time.Second, true},
+		{"FULL joins", func(n int) string { return repeat(n, "SELECT 1 FROM t t0", " FULL JOIN t t%[1]d ON t%[1]d.a = t0.a") }, 3000, 15 * time.Second, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			small := defineViewWithin(t, tc.body(tc.n), tc.budget, true)
