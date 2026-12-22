@@ -171,6 +171,10 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	var opClassRefs []opClassRef
 	var userCollOIDs []uint32
 	var keyUserCollOIDs []uint32
+	// keyColls holds the collation each key column is indexed under; 0
+	// stands for a built-in one a COLLATE clause names, which is
+	// deterministic.
+	var keyColls []uint32
 	namedOpClass := false
 	namedCollation := false
 	if stmt.IndexParams != nil {
@@ -180,6 +184,8 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 				continue
 			}
 			var opClassTypeOID uint32
+			var elemColl uint32       // the column's collation
+			var elemExpr AnalyzedExpr // an expression column's expression
 			if elem.Name == "" {
 				if elem.Expr == nil {
 					attnums = append(attnums, 0)
@@ -210,6 +216,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 						}
 						rawColNames = append(rawColNames, cname)
 						opClassTypeOID = rel.Columns[ci].TypeOID
+						elemColl = rel.Columns[ci].Collation
 					} else {
 						if !c.installingSnapshot {
 							if err := c.checkIndexExprImmutable(analyzed); err != nil {
@@ -228,6 +235,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 						exprColumns = append(exprColumns, len(attnums)-1)
 						if analyzed != nil {
 							opClassTypeOID = analyzed.exprType()
+							elemExpr = analyzed
 						}
 					}
 				}
@@ -243,6 +251,9 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 				}
 				rawColNames = append(rawColNames, cname)
 				opClassTypeOID = typeOID
+				if ci := indexOfAttNum(rel, attnum); ci >= 0 {
+					elemColl = rel.Columns[ci].Collation
+				}
 			}
 
 			var collParts []string
@@ -259,7 +270,20 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 				for _, part := range elem.Collation.Items {
 					collParts = append(collParts, stringVal(part))
 				}
+				elemColl = collOID
+			} else if elemExpr != nil && !c.installingSnapshot && c.typeCollation(opClassTypeOID) != 0 {
+				// An expression of a collatable type whose inputs'
+				// collations conflict derives none, and the index column
+				// needs one: COLLATE has to name it.
+				// pg: src/backend/commands/indexcmds.c:2106 (REL_18_7) — ComputeIndexAttrs
+				coll, strength := c.derivedCollation(elemExpr)
+				if strength == collateConflict {
+					return &Error{Code: CodeIndeterminateCollation,
+						Message: "could not determine which collation to use for index expression"}
+				}
+				elemColl = coll
 			}
+			keyColls = append(keyColls, elemColl)
 
 			// Compute indoption flags: bit0=DESC, bit1=NULLS_FIRST.
 			// pg: src/backend/commands/indexcmds.c — DefineIndex (indoption computation)
@@ -449,6 +473,13 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		name = c.chooseRelationName(schema, rel.Name, strings.Join(cols, "_"), suffix)
 	}
 
+	// pg: src/backend/catalog/index.c:822 (REL_18_7) — index_create
+	if !c.installingSnapshot {
+		if err := c.checkPatternOpClassCollations(am, opClassRefs, keyColls); err != nil {
+			return err
+		}
+	}
+
 	// Check name uniqueness in schema (Relations, Indexes, Sequences, Types).
 	if _, exists := schema.Relations[name]; exists {
 		if stmt.IfNotExists {
@@ -552,6 +583,90 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	}
 
 	return nil
+}
+
+// checkPatternOpClassCollations refuses a key column that btree's
+// text_pattern_ops, varchar_pattern_ops or bpchar_pattern_ops orders under a
+// nondeterministic collation: their equality operator is text_eq, which
+// under such a collation answers otherwise than their comparison function.
+// PostgreSQL refuses those three classes alone; refs and colls hold each key
+// column's operator class and collation.
+//
+// pg: src/backend/catalog/index.c:822 (REL_18_7) — index_create
+func (c *Catalog) checkPatternOpClassCollations(am *AccessMethod, refs []opClassRef, colls []uint32) error {
+	for i, ref := range refs {
+		if i >= len(colls) || !c.collationNondeterministic(colls[i]) {
+			continue
+		}
+		if name := c.builtinPatternOpClass(ref, am); name != "" {
+			return &Error{Code: CodeFeatureNotSupported,
+				Message: fmt.Sprintf("nondeterministic collations are not supported for operator class %q", name)}
+		}
+	}
+	return nil
+}
+
+// builtinPatternOpClass returns the name of the operator class ref names
+// when it is one of btree's text_pattern_ops, varchar_pattern_ops and
+// bpchar_pattern_ops in pg_catalog, and "" for any other, an operator class
+// of the same name that comes first on the search path among them.
+//
+// pg: src/backend/commands/indexcmds.c — ResolveOpClass
+func (c *Catalog) builtinPatternOpClass(ref opClassRef, am *AccessMethod) string {
+	if am == nil || am.OID != btreeAMOID {
+		return ""
+	}
+	switch ref.name {
+	case "text_pattern_ops", "varchar_pattern_ops", "bpchar_pattern_ops":
+	default:
+		return ""
+	}
+	switch ref.schema {
+	case "pg_catalog":
+		return ref.name
+	case "":
+		for _, nsOID := range c.searchPathWithCatalog() {
+			if nsOID == PGCatalogNamespace {
+				return ref.name
+			}
+			for _, opc := range c.opClasses {
+				if opc.Schema == nsOID && opc.AMOID == am.OID && opc.Name == ref.name {
+					return ""
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// collationNondeterministic reports whether oid is a collation CREATE
+// COLLATION made with deterministic = false, itself or through FROM. Every
+// collation PostgreSQL ships is deterministic.
+//
+// pg: src/backend/commands/collationcmds.c — DefineCollation
+func (c *Catalog) collationNondeterministic(oid uint32) bool {
+	if oid < FirstNormalObjectId {
+		return false
+	}
+	for _, s := range c.schemas {
+		for _, uc := range s.Collations {
+			if uc == nil || uc.OID != oid {
+				continue
+			}
+			def := strings.TrimSpace(resolveEffectiveCollationDefClause(c, uc.DefClause, 0))
+			if !strings.HasPrefix(def, "(") || !strings.HasSuffix(def, ")") {
+				return false
+			}
+			for _, item := range splitCollationDefItems(def[1 : len(def)-1]) {
+				k, v, ok := strings.Cut(item, "=")
+				if ok && strings.EqualFold(strings.TrimSpace(k), "deterministic") {
+					return strings.EqualFold(unquoteCollationValue(strings.TrimSpace(v)), "false")
+				}
+			}
+			return false
+		}
+	}
+	return false
 }
 
 // checkIndexColumnCount refuses an index of more than INDEX_MAX_KEYS

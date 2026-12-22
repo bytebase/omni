@@ -2606,7 +2606,7 @@ at.alter_column_type.identity_type	12-18	22023	22023
 at.alter_column_type.index	12-18	42809	42809
 at.alter_column_type.index.not_index	12-18	42809	42809
 at.alter_column_type.index_aggregate	12-18	42803	42803
-at.alter_column_type.index_collation_conflict	12-18	42P22	ok
+at.alter_column_type.index_collation_conflict	12-18	42P22	42P22
 at.alter_column_type.index_no_default_opclass	12-18	42704	42704
 at.alter_column_type.index_opclass_mismatch	12-18	42804	42804
 at.alter_column_type.index_set_returning	12-18	0A000	0A000
@@ -11278,10 +11278,10 @@ ix.create_index	12-18	ok	ok
 ix.create_index.access_method_missing	12-18	42704	42704
 ix.create_index.brin	12-18	ok	ok
 ix.create_index.collation_cross_database	12-18	0A000	0A000
-ix.create_index.collation_indeterminate	12-18	42P22	ok
+ix.create_index.collation_indeterminate	12-18	42P22	42P22
 ix.create_index.collation_integer	12-18	42804	42804
 ix.create_index.collation_missing	12-18	42704	42704
-ix.create_index.collation_nondeterministic	12-18	0A000	ok
+ix.create_index.collation_nondeterministic	12-18	0A000	0A000
 ix.create_index.collation_nondeterministic_default	12-18	ok	ok
 ix.create_index.collation_too_many_names	12-18	42601	42601
 ix.create_index.concurrently	12-18	ok	ok

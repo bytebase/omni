@@ -737,11 +737,7 @@ func (c *Catalog) resolveColumnCollation(collname *nodes.List, typeOID uint32) (
 		return "", 0, err
 	}
 	if typeOID != 0 && c.typeCollation(typeOID) == 0 {
-		tname := "unknown"
-		if bt := c.typeByOID[typeOID]; bt != nil {
-			tname = bt.TypeName
-		}
-		return "", 0, errDatatypeMismatch(fmt.Sprintf("collations are not supported by type %s", tname))
+		return "", 0, errDatatypeMismatch(fmt.Sprintf("collations are not supported by type %s", c.formatType(typeOID, -1)))
 	}
 	return name, userOID, nil
 }
