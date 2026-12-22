@@ -52,6 +52,7 @@ CREATE TABLE s.pk (a int PRIMARY KEY);`
 		for _, v := range []Version{PG12, PG18} {
 			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
 				c := NewWithVersion(v)
+				c.databaseName = "app"
 				execSQL(t, c, setup)
 				want := tt.code
 				if v == PG12 && tt.pg12 != "" {

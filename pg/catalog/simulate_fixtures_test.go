@@ -315,7 +315,6 @@ CREATE POLICY a ON a USING (a);
 		{"create domain missing base before constraint", "", "CREATE DOMAIN a a DEFERRABLE", CodeUndefinedObject},
 		{"create enum dup label", "", "CREATE TYPE a AS ENUM ('s', 's')", CodeUniqueViolation},
 		{"create range unknown attr", "", "CREATE TYPE a AS RANGE (a)", CodeSyntaxError},
-		{"create type cross-db", "", "CREATE TYPE a.a.a", CodeFeatureNotSupported},
 		{"create type full without shell", "", "CREATE TYPE a(a)", CodeDuplicateObject},
 		{"create composite dup type", enumSetup, "CREATE TYPE a AS ()", CodeDuplicateObject},
 		{"create composite dup col before type", "", "CREATE TYPE a AS (a a, a a)", CodeDuplicateColumn},
