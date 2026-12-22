@@ -11318,10 +11318,10 @@ ix.create_index.opclass_missing	12-18	42704	42704
 ix.create_index.opclass_missing_qualified	12-18	42704	42704
 ix.create_index.opclass_missing_schema	12-18	3F000	3F000
 ix.create_index.opclass_no_options	13-18	22023	22023
-ix.create_index.opclass_option_integer	13-18	22023	ok
-ix.create_index.opclass_option_range	13-18	22023	ok
-ix.create_index.opclass_option_real	14-18	22023	ok
-ix.create_index.opclass_option_real_range	14-18	22023	ok
+ix.create_index.opclass_option_integer	13-18	22023	22023
+ix.create_index.opclass_option_range	13-18	22023	22023
+ix.create_index.opclass_option_real	14-18	22023	22023
+ix.create_index.opclass_option_real_range	14-18	22023	22023
 ix.create_index.opclass_option_twice	13-18	22023	22023
 ix.create_index.opclass_option_unknown	13-18	22023	22023
 ix.create_index.opclass_options	13-18	ok	ok
@@ -11335,7 +11335,7 @@ ix.create_index.option_integer	12-18	22023	22023
 ix.create_index.option_namespace	12-18	22023	22023
 ix.create_index.option_other_am	12-18	22023	22023
 ix.create_index.option_real	12-18	22023	22023
-ix.create_index.option_real_range	12-18	22023	ok
+ix.create_index.option_real_range	12-18	22023	22023
 ix.create_index.option_twice	12-18	22023	22023
 ix.create_index.order_hash	12-18	0A000	0A000
 ix.create_index.partitioned	12-18	ok	ok

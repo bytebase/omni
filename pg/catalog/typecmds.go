@@ -1103,7 +1103,7 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		}
 		btreeAM := c.accessMethodByName["btree"]
 		opcRef := opClassRef{schema: opcSchema, name: opcName, typeOID: subtypeOID}
-		if err := c.validateIndexOpClass(opcRef, btreeAM, nil); err != nil {
+		if err := c.validateIndexOpClass(opcRef, btreeAM); err != nil {
 			return err
 		}
 		if btreeAM != nil {
