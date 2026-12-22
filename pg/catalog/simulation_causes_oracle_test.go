@@ -4755,6 +4755,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// 6. Three-component whole-row star references (otherdb.public.t.*) reject
 		//    cross-database catalog names (0A000).
 		c117 := NewWithVersion(PG17)
+		c117.databaseName = "app"
 		for _, stmt := range []string{
 			"CREATE TABLE t_r15 (id int, parent_id int, val text)",
 			"CREATE TABLE dst_r15 (id int, val text)",
@@ -5021,6 +5022,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		// 5. JOIN ... USING (...) AS join_using_alias is bound in scope and deparsed.
 		// 6. Cross-database RangeVar catalog names in rules are rejected with 0A000.
 		c120 := NewWithVersion(PG17)
+		c120.databaseName = "app"
 		for _, stmt := range []string{
 			"CREATE SEQUENCE seq_r18",
 			"CREATE TABLE t1_r18 (id int, val text)",

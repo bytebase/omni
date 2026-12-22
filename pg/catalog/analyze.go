@@ -1763,25 +1763,11 @@ func (c *Catalog) checkDatabaseQualifier(dbName string) error {
 
 // otherDatabase reports whether a name qualified with database dbName names
 // an object of another database than the catalog's, which PostgreSQL
-// refuses. A catalog that does not know its database takes a database it
-// holds the owner of, or postgres when it holds none, and refuses any other;
-// a snapshot that does not know its database takes every name.
+// refuses. A catalog that does not know its database, as one LoadSQL or
+// LoadSDL builds, takes every name: the database the statements run in may
+// have any name, so refusing one could refuse what PostgreSQL accepts.
 func (c *Catalog) otherDatabase(dbName string) bool {
-	if dbName == "" {
-		return false
-	}
-	// A known database name is checked even in a snapshot catalog: no
-	// definition the server accepted names another database.
-	if c.databaseName == "" && c.snapshot {
-		return false
-	}
-	if c.databaseName != "" {
-		return dbName != c.databaseName
-	}
-	if c.databaseOwners[dbName] != "" {
-		return false
-	}
-	return len(c.databaseOwners) != 0 || dbName != "postgres"
+	return dbName != "" && c.databaseName != "" && dbName != c.databaseName
 }
 
 // expandStar expands a * or table.* reference.
