@@ -180,6 +180,13 @@ func (c *Catalog) isSetReturning(e AnalyzedExpr) bool {
 	return proc != nil && proc.RetSet
 }
 
+// isSetReturningOp reports whether e is an operator whose function returns
+// a set.
+func isSetReturningOp(c *Catalog, e AnalyzedExpr) bool {
+	op, ok := e.(*OpExpr)
+	return ok && c.operatorReturnsSet(op.OpOID)
+}
+
 // operatorReturnsSet reports whether the function of an operator returns a
 // set.
 //
@@ -222,21 +229,36 @@ func (c *Catalog) returnsSet(expr AnalyzedExpr) bool {
 // subqueries included, with the number of query levels each is below expr's.
 // It leaves out what is under an expression fn returns false for.
 func walkLevels(expr AnalyzedExpr, down int, fn func(AnalyzedExpr, int) bool) {
+	walkLevelsRTEs(expr, down, fn, nil)
+}
+
+// walkLevelsRTEs is walkLevels that also calls rte, when not nil, for each
+// range table entry of the subqueries, with how many levels below expr's
+// its query is.
+func walkLevelsRTEs(expr AnalyzedExpr, down int, fn func(AnalyzedExpr, int) bool, rte func(*RangeTableEntry, int)) {
 	WalkAnalyzedExpr(expr, func(e AnalyzedExpr) bool {
 		if !fn(e, down) {
 			return false
 		}
 		if v, ok := e.(*SubLinkExpr); ok {
-			walkQueryLevels(v.SubQuery, down+1, fn)
+			walkQueryLevelsRTEs(v.SubQuery, down+1, fn, rte)
 		}
 		return true
 	})
 }
 
 func walkQueryLevels(q *Query, down int, fn func(AnalyzedExpr, int) bool) {
-	walkQueryParts(q, nil,
-		func(e AnalyzedExpr) { walkLevels(e, down, fn) },
-		func(sub *Query) { walkQueryLevels(sub, down+1, fn) })
+	walkQueryLevelsRTEs(q, down, fn, nil)
+}
+
+func walkQueryLevelsRTEs(q *Query, down int, fn func(AnalyzedExpr, int) bool, rte func(*RangeTableEntry, int)) {
+	var visit func(*RangeTableEntry)
+	if rte != nil {
+		visit = func(r *RangeTableEntry) { rte(r, down) }
+	}
+	walkQueryParts(q, visit,
+		func(e AnalyzedExpr) { walkLevelsRTEs(e, down, fn, rte) },
+		func(sub *Query) { walkQueryLevelsRTEs(sub, down+1, fn, rte) })
 }
 
 // callLevel returns how many query levels up a call to an aggregate or to
@@ -251,15 +273,16 @@ func walkQueryLevels(q *Query, down int, fn func(AnalyzedExpr, int) bool) {
 // check_agg_arguments
 func (ac *analyzeCtx) callLevel(what string, args, direct []AnalyzedExpr) (int, error) {
 	var err error
-	levels := func(exprs []AnalyzedExpr) (minVar, minAgg int) {
-		minVar, minAgg = -1, -1
+	rel := ac.catalog.release
+	levels := func(exprs []AnalyzedExpr) (minVar, minAgg, minCTE int) {
+		minVar, minAgg, minCTE = -1, -1, -1
 		lower := func(level *int, up int) {
 			if up >= 0 && (*level < 0 || up < *level) {
 				*level = up
 			}
 		}
 		for _, expr := range exprs {
-			walkLevels(expr, 0, func(e AnalyzedExpr, down int) bool {
+			walkLevelsRTEs(expr, 0, func(e AnalyzedExpr, down int) bool {
 				switch v := e.(type) {
 				case *VarExpr:
 					lower(&minVar, v.LevelsUp-down)
@@ -273,17 +296,30 @@ func (ac *analyzeCtx) callLevel(what string, args, direct []AnalyzedExpr) (int, 
 				case down > 0 || err != nil:
 				case isWindowCall(e):
 					err = &Error{Code: CodeGroupingError, Message: "aggregate function calls cannot contain window function calls"}
-				case ac.catalog.isSetReturning(e):
+				case ac.catalog.isSetReturning(e) || isSetReturningOp(ac.catalog, e):
 					err = &Error{Code: CodeFeatureNotSupported, Message: "aggregate function calls cannot contain set-returning function calls"}
 				}
 				return true
+			}, func(rte *RangeTableEntry, down int) {
+				// A subquery's reference to a CTE of the aggregate's query
+				// or one above it.
+				if rte.Kind != RTECTE || rte.cteLevelsUp < 0 {
+					return
+				}
+				switch {
+				case rel.aggregateNestedCTERefused:
+					lower(&minCTE, rte.cteLevelsUp-down)
+				case rel.aggregateCTEAsVar:
+					lower(&minVar, rte.cteLevelsUp-down)
+				}
 			})
 		}
-		return minVar, minAgg
+		return minVar, minAgg, minCTE
 	}
 	nested := &Error{Code: CodeGroupingError, Message: "aggregate function calls cannot be nested"}
+	nestedCTE := &Error{Code: CodeFeatureNotSupported, Message: "outer-level aggregate cannot use a nested CTE"}
 
-	minVar, minAgg := levels(args)
+	minVar, minAgg, minCTE := levels(args)
 	level := max(minVar, 0)
 	if minAgg >= 0 && (minVar < 0 || minAgg < minVar) {
 		level = minAgg
@@ -291,14 +327,19 @@ func (ac *analyzeCtx) callLevel(what string, args, direct []AnalyzedExpr) (int, 
 	if err == nil && minAgg >= 0 && minAgg == level {
 		err = nested
 	}
+	if err == nil && minCTE >= 0 && minCTE < level {
+		err = nestedCTE
+	}
 	if len(direct) > 0 && err == nil {
-		minVar, minAgg = levels(direct)
+		minVar, minAgg, minCTE = levels(direct)
 		switch {
 		case err != nil:
 		case minVar >= 0 && minVar < level:
 			err = &Error{Code: CodeGroupingError, Message: "outer-level aggregate cannot contain a lower-level variable in its direct arguments"}
 		case minAgg >= 0 && minAgg <= level:
 			err = nested
+		case minCTE >= 0 && minCTE < level:
+			err = nestedCTE
 		}
 	}
 
