@@ -435,7 +435,11 @@ func (m *mutability) inlined(call AnalyzedExpr, fn uint32, args []AnalyzedExpr, 
 	c := m.c
 	if up := c.userProcs[fn]; up != nil && up.sqlStandIn && mayInline(up) {
 		// The server's body, which the planner may put in place of the
-		// call, is unknown: the call is taken as mutable as its arguments.
+		// call, is unknown: the call is taken as mutable as its arguments,
+		// the defaults of those it leaves out among them.
+		if fc, ok := call.(*FuncCallExpr); ok {
+			args = append(slices.Clip(args), m.omittedDefaults(fc)...)
+		}
 		return slices.ContainsFunc(args, m.mutable1), true
 	}
 	if c.userProcs[fn] == nil {
