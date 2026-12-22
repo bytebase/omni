@@ -2113,12 +2113,17 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 	for _, col := range srcRel.Columns {
 		// LIKE copies each not-null constraint, NO INHERIT ones too.
 		// pg: src/backend/parser/parse_utilcmd.c — transformTableLikeClause (RelationGetNotNullConstraints, include_noinh)
+		// LIKE copies each column's collation, whatever the options.
+		// pg: src/backend/parser/parse_utilcmd.c — transformTableLikeClause (def->collOid = attribute->attcollation)
 		cd := ColumnDef{
 			Name:             col.Name,
 			Type:             c.typeNameForOID(col.TypeOID, col.TypeMod),
 			NotNull:          col.NotNull,
 			NotNullNoInherit: col.NotNull && c.release.notNullConstraints && c.isNotNullNoInherit(srcRel, col.AttNum),
 			IsLocal:          true,
+			CollationSchema:  columnCollationSchema(c, col),
+			CollationName:    col.CollationName,
+			UserCollationOID: col.UserCollationOID,
 		}
 
 		// Copy defaults if INCLUDING DEFAULTS or INCLUDING ALL.
