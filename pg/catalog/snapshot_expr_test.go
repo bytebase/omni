@@ -296,6 +296,7 @@ func TestSnapshotStillRefusesExpressions(t *testing.T) {
 			"ALTER TABLE t ALTER COLUMN f SET DEFAULT nosuchfn('postgres'::regrole)":                                        CodeFeatureNotSupported,
 			"CREATE INDEX ON t ((nosuchfn('postgres'::regrole)))":                                                           CodeFeatureNotSupported,
 			"CREATE TYPE sh; ALTER TABLE t ALTER COLUMN a SET DEFAULT NULL::sh":                                             CodeUndefinedObject,
+			"ALTER TABLE t ALTER COLUMN a SET DEFAULT nosuchfn() + GROUPING(1)":                                             CodeGroupingError,
 		} {
 			t.Run(fmt.Sprintf("%s/%d", sql, v), func(t *testing.T) {
 				assertErrorCode(t, execAll(loadExprSnapshot(t, v), sql), code)

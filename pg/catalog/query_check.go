@@ -215,9 +215,11 @@ func (v writtenVisitor) Visit(m nodes.Node) nodes.Visitor {
 }
 
 // analyzesAlone reports whether n is an expression that analyzes apart from
-// the one it is part of. A bare * expands a select list, which the clauses a
-// statement keeps as written have none of; a qualified one, as OLD.* or t.*,
-// is the row it names.
+// the one it is part of: each that transformExpr takes but a constant, a
+// named argument and a JSON value, which mean nothing apart from what holds
+// them. A bare * expands a select list, which the clauses a statement keeps
+// as written have none of; a qualified one, as OLD.* or t.*, is the row it
+// names.
 func analyzesAlone(n nodes.Node) bool {
 	switch v := n.(type) {
 	case *nodes.ColumnRef:
@@ -230,7 +232,12 @@ func analyzesAlone(n nodes.Node) bool {
 	case *nodes.A_Expr, *nodes.BoolExpr, *nodes.FuncCall, *nodes.ParamRef, *nodes.SubLink,
 		*nodes.TypeCast, *nodes.CaseExpr, *nodes.NullTest, *nodes.BooleanTest,
 		*nodes.CoalesceExpr, *nodes.MinMaxExpr, *nodes.A_ArrayExpr, *nodes.RowExpr,
-		*nodes.A_Indirection, *nodes.CollateClause:
+		*nodes.A_Indirection, *nodes.CollateClause, *nodes.SQLValueFunction,
+		*nodes.GroupingFunc, *nodes.XmlExpr, *nodes.XmlSerialize, *nodes.SetToDefault,
+		*nodes.MergeSupportFunc, *nodes.JsonIsPredicate, *nodes.JsonFuncExpr,
+		*nodes.JsonObjectConstructor, *nodes.JsonArrayConstructor, *nodes.JsonArrayQueryConstructor,
+		*nodes.JsonArrayAgg, *nodes.JsonObjectAgg, *nodes.JsonScalarExpr, *nodes.JsonParseExpr,
+		*nodes.JsonSerializeExpr:
 		return true
 	}
 	return false
