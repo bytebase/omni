@@ -1218,14 +1218,24 @@ func extractOpClassObject(obj nodes.Node) (amName, schemaName, name string) {
 	}
 }
 
+// The OWNER TO, RENAME and SET SCHEMA of an operator class or family below
+// take a missing one, or a missing access method, on a snapshot as one the
+// snapshot does not hold (snapshot_scope.go) and change nothing.
+
 func (c *Catalog) alterOpClassOwner(stmt *nodes.AlterOwnerStmt) error {
 	amName, schemaName, className := extractOpClassObject(stmt.Object)
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
+		if c.snapshot && missingObject(err) {
+			return nil
+		}
 		return err
 	}
 	opc, err := c.lookupOpClass(am, schemaName, className)
 	if err != nil {
+		if c.snapshot && missingObject(err) {
+			return nil
+		}
 		return err
 	}
 	if stmt.Newowner == nil {
@@ -1243,10 +1253,16 @@ func (c *Catalog) alterOpFamilyOwner(stmt *nodes.AlterOwnerStmt) error {
 	amName, schemaName, famName := extractOpClassObject(stmt.Object)
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
+		if c.snapshot && missingObject(err) {
+			return nil
+		}
 		return err
 	}
 	fam, err := c.lookupOpFamily(am, schemaName, famName)
 	if err != nil {
+		if c.snapshot && missingObject(err) {
+			return nil
+		}
 		return err
 	}
 	if stmt.Newowner == nil {
@@ -1264,10 +1280,16 @@ func (c *Catalog) renameOpClass(stmt *nodes.RenameStmt) error {
 	amName, schemaName, className := extractOpClassObject(stmt.Object)
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
+		if c.snapshot && missingObject(err) {
+			return nil
+		}
 		return err
 	}
 	opc, err := c.lookupOpClass(am, schemaName, className)
 	if err != nil {
+		if c.snapshot && missingObject(err) {
+			return nil
+		}
 		return err
 	}
 	for _, other := range c.opClasses {
@@ -1288,10 +1310,16 @@ func (c *Catalog) renameOpFamily(stmt *nodes.RenameStmt) error {
 	amName, schemaName, famName := extractOpClassObject(stmt.Object)
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
+		if c.snapshot && missingObject(err) {
+			return nil
+		}
 		return err
 	}
 	fam, err := c.lookupOpFamily(am, schemaName, famName)
 	if err != nil {
+		if c.snapshot && missingObject(err) {
+			return nil
+		}
 		return err
 	}
 	for _, other := range c.opFamilies {
@@ -1307,10 +1335,16 @@ func (c *Catalog) alterOpClassNamespace(stmt *nodes.AlterObjectSchemaStmt, newSc
 	amName, schemaName, className := extractOpClassObject(stmt.Object)
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
+		if c.snapshot && missingObject(err) {
+			return c.checkSetNamespace(nil, newSchema)
+		}
 		return err
 	}
 	opc, err := c.lookupOpClass(am, schemaName, className)
 	if err != nil {
+		if c.snapshot && missingObject(err) {
+			return c.checkSetNamespace(nil, newSchema)
+		}
 		return err
 	}
 	if opc.Schema == newSchema.OID {
@@ -1334,10 +1368,16 @@ func (c *Catalog) alterOpFamilyNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 	amName, schemaName, famName := extractOpClassObject(stmt.Object)
 	am, err := c.lookupIndexAccessMethod(amName)
 	if err != nil {
+		if c.snapshot && missingObject(err) {
+			return c.checkSetNamespace(nil, newSchema)
+		}
 		return err
 	}
 	fam, err := c.lookupOpFamily(am, schemaName, famName)
 	if err != nil {
+		if c.snapshot && missingObject(err) {
+			return c.checkSetNamespace(nil, newSchema)
+		}
 		return err
 	}
 	if fam.Schema == newSchema.OID {

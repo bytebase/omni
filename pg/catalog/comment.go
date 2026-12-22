@@ -160,6 +160,9 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		if owa, ok := stmt.Object.(*nodes.ObjectWithArgs); ok {
 			bp, err := c.lookupFuncWithArgs(nodes.ObjectType(stmt.Objtype), owa)
 			if err != nil {
+				if c.snapshotLacksAggregate(nodes.ObjectType(stmt.Objtype), err) {
+					return nil
+				}
 				return err
 			}
 			key = commentKey{ObjType: 'f', ObjOID: bp.OID}
@@ -169,6 +172,9 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		name := extractSimpleObjectName(stmt.Object)
 		s := c.schemaByName[name]
 		if s == nil {
+			if c.snapshotMayHoldSchema(name) {
+				return nil
+			}
 			return errUndefinedSchema(name)
 		}
 		key = commentKey{ObjType: 'n', ObjOID: s.OID}
@@ -351,6 +357,10 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		name := extractSimpleObjectName(stmt.Object)
 		evt := c.eventTriggerByName[name]
 		if evt == nil {
+			// A snapshot holds no event trigger.
+			if c.snapshot {
+				return nil
+			}
 			return errUndefinedObject("event trigger", name)
 		}
 		key = commentKey{ObjType: 'E', ObjOID: evt.OID}
@@ -384,6 +394,10 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 			if ruleName == "_RETURN" && (rel.RelKind == 'v' || rel.RelKind == 'm') {
 				return nil
 			}
+			// A snapshot holds no rule.
+			if c.snapshot {
+				return nil
+			}
 			return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("rule %q for relation %q does not exist", ruleName, rel.Name)}
 		}
 		key = commentKey{ObjType: 'R', ObjOID: rule.OID}
@@ -411,6 +425,10 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		}
 		op, err := c.lookupOperWithArgs(owa)
 		if err != nil {
+			// A snapshot holds no operator.
+			if c.snapshot && missingObject(err) {
+				return nil
+			}
 			return err
 		}
 		key = commentKey{ObjType: 'O', ObjOID: op.OID}
@@ -420,20 +438,31 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		// class or family of it. A built-in one takes the comment, which
 		// is not kept.
 		// pg: src/backend/catalog/objectaddress.c — get_object_address_opcf
+		// A snapshot holds no access method, operator class or family but
+		// a bundled extension's.
 		amName, names := opClassObjectNames(stmt.Object)
 		am, err := c.lookupIndexAccessMethod(amName)
 		if err != nil {
+			if c.snapshot && missingObject(err) {
+				return nil
+			}
 			return err
 		}
 		if nodes.ObjectType(stmt.Objtype) == nodes.OBJECT_OPCLASS {
 			opc, _, err := c.getOpClass(am, names)
 			if err != nil || opc == nil {
+				if c.snapshot && missingObject(err) {
+					return nil
+				}
 				return err
 			}
 			key = commentKey{ObjType: 'q', ObjOID: opc.OID}
 		} else {
 			fam, _, err := c.getOpFamily(am, names)
 			if err != nil || fam == nil {
+				if c.snapshot && missingObject(err) {
+					return nil
+				}
 				return err
 			}
 			key = commentKey{ObjType: 'Q', ObjOID: fam.OID}
@@ -454,8 +483,9 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		nodes.OBJECT_FOREIGN_SERVER, nodes.OBJECT_ROLE, nodes.OBJECT_TABLESPACE:
 		// The catalog keeps these by name and no comment on them; it
 		// checks that the one named exists, as DROP does. A snapshot holds
-		// no tablespace or access method, nor every role, and an SDL may
-		// name wrappers and servers it does not declare.
+		// no tablespace or access method, nor every role, nor the wrappers
+		// of an extension the catalog does not bundle, and an SDL may name
+		// wrappers and servers it does not declare.
 		// pg: src/backend/catalog/objectaddress.c — get_object_address_unqualified
 		name := extractSimpleObjectName(stmt.Object)
 		switch stmt.Objtype {
@@ -464,7 +494,7 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 				return errUndefinedObject("access method", name)
 			}
 		case nodes.OBJECT_FDW:
-			if c.fdws[name] == nil && !c.allowImplicitForeignServer {
+			if c.fdws[name] == nil && !c.allowImplicitForeignServer && !c.snapshotMayHoldExtensionMember() {
 				return errUndefinedObject("foreign-data wrapper", name)
 			}
 		case nodes.OBJECT_FOREIGN_SERVER:

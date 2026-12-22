@@ -246,6 +246,10 @@ func (c *Catalog) alterOperatorOwner(stmt *nodes.AlterOwnerStmt) error {
 	}
 	found, err := c.lookupOperWithArgs(owa)
 	if err != nil {
+		// A snapshot holds no operator.
+		if c.snapshot && missingObject(err) {
+			return nil
+		}
 		return err
 	}
 	if stmt.Newowner == nil || found.OID < FirstNormalObjectId {
@@ -331,6 +335,13 @@ func (c *Catalog) alterEventTriggerOwner(stmt *nodes.AlterOwnerStmt) error {
 	name := extractSimpleObjectName(stmt.Object)
 	evt := c.eventTriggerByName[name]
 	if evt == nil {
+		// A snapshot holds no event trigger; the new owner is still checked.
+		if c.snapshot {
+			if stmt.Newowner == nil {
+				return nil
+			}
+			return c.checkRole(c.ownerRoleName(stmt.Newowner))
+		}
 		return errUndefinedObject("event trigger", name)
 	}
 	if stmt.Newowner == nil {
@@ -392,6 +403,12 @@ func (c *Catalog) alterSchemaOwner(stmt *nodes.AlterOwnerStmt) error {
 	name := extractSimpleObjectName(stmt.Object)
 	s := c.schemaByName[name]
 	if s == nil {
+		if c.snapshotMayHoldSchema(name) {
+			if stmt.Newowner == nil {
+				return nil
+			}
+			return c.checkRole(c.ownerRoleName(stmt.Newowner))
+		}
 		return errUndefinedSchema(name)
 	}
 	if stmt.Newowner == nil {
@@ -506,6 +523,9 @@ func (c *Catalog) alterRoutineOwner(stmt *nodes.AlterOwnerStmt) error {
 	}
 	_, _, up, err := c.resolveRoutineTarget(nodes.ObjectType(stmt.ObjectType), owa)
 	if err != nil {
+		if c.snapshotLacksAggregate(nodes.ObjectType(stmt.ObjectType), err) {
+			return nil
+		}
 		return err
 	}
 	if stmt.Newowner == nil || up == nil {

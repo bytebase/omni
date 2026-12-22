@@ -400,10 +400,10 @@ func (c *Catalog) publicationCurrentSchema() (publicationSchema, error) {
 }
 
 // publicationSchemaExists reports whether schema name exists: one the
-// catalog holds, or information_schema, which every database has and the
-// catalog keeps as no schema.
+// catalog holds, information_schema, which every database has and the
+// catalog keeps as no schema, or on a snapshot one the snapshot leaves out.
 func (c *Catalog) publicationSchemaExists(name string) bool {
-	return c.schemaByName[name] != nil || name == "information_schema"
+	return c.schemaByName[name] != nil || name == "information_schema" || c.snapshotMayHoldSchema(name)
 }
 
 // checkPublicationAddSchema refuses a schema no publication may hold: a

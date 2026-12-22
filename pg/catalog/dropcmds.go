@@ -630,6 +630,9 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 				c.addWarning(CodeWarningSkip, fmt.Sprintf("%s %s does not exist, skipping", dropKindStr, funcName))
 				continue
 			}
+			if c.snapshotLacksAggregate(objType, err) {
+				continue
+			}
 			return err
 		}
 		// pg: src/backend/commands/dropcmds.c — RemoveObjects

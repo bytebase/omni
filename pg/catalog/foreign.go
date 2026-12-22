@@ -457,12 +457,17 @@ func (c *Catalog) AlterFdwStmt(stmt *nodes.AlterFdwStmt) error {
 		return nil
 	}
 	fdw := c.fdws[stmt.Fdwname]
-	if fdw == nil {
+	if fdw == nil && !c.snapshotMayHoldExtensionMember() {
 		return errUndefinedObject("foreign-data wrapper", stmt.Fdwname)
 	}
 	handler, validator, handlerOID, validatorOID, hasHandler, hasValidator, err := c.resolveFdwFuncOptions(stmt.FuncOptions)
 	if err != nil {
 		return err
+	}
+	if fdw == nil {
+		// A wrapper an extension made, which a snapshot does not hold: its
+		// options are unknown, and nothing is kept.
+		return nil
 	}
 	opts := fdw.Options
 	if stmt.Options != nil {
@@ -500,7 +505,8 @@ func (c *Catalog) CreateForeignServerStmt(stmt *nodes.CreateForeignServerStmt) e
 		}
 		return errDuplicateObject("server", stmt.Servername)
 	}
-	if stmt.Fdwname == "" || c.fdws[stmt.Fdwname] == nil && !c.allowImplicitForeignServer {
+	// A snapshot holds no wrapper an extension made.
+	if stmt.Fdwname == "" || c.fdws[stmt.Fdwname] == nil && !c.allowImplicitForeignServer && !c.snapshotMayHoldExtensionMember() {
 		return errUndefinedObject("foreign-data wrapper", stmt.Fdwname)
 	}
 	var opts []string
@@ -705,6 +711,9 @@ func (c *Catalog) renameFdw(stmt *nodes.RenameStmt) error {
 	oldName := extractSimpleObjectName(stmt.Object)
 	fdw := c.fdws[oldName]
 	if fdw == nil {
+		if c.snapshotMayHoldExtensionMember() {
+			return nil
+		}
 		return errUndefinedObject("foreign-data wrapper", oldName)
 	}
 	if c.fdws[stmt.Newname] != nil {
@@ -745,6 +754,12 @@ func (c *Catalog) alterFdwOwner(stmt *nodes.AlterOwnerStmt) error {
 	name := extractSimpleObjectName(stmt.Object)
 	fdw := c.fdws[name]
 	if fdw == nil {
+		if c.snapshotMayHoldExtensionMember() {
+			if stmt.Newowner == nil {
+				return nil
+			}
+			return c.checkRole(c.ownerRoleName(stmt.Newowner))
+		}
 		return errUndefinedObject("foreign-data wrapper", name)
 	}
 	if stmt.Newowner == nil {

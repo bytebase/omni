@@ -906,6 +906,10 @@ func (c *Catalog) alterOperatorNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 	}
 	op, err := c.lookupOperWithArgs(owa)
 	if err != nil {
+		// A snapshot holds no operator.
+		if c.snapshot && missingObject(err) {
+			return c.checkSetNamespace(nil, newSchema)
+		}
 		return err
 	}
 	oldNS := c.operatorNamespace(op)
