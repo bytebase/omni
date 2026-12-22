@@ -207,7 +207,9 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 		if temporal {
 			ops = temporalKeyOps(len(attnums))
 		}
-		if err := c.checkPartitionKeyIndex(rel, partitionKeyConstraintType(typ == ConstraintPK, false), attnums, ops); err != nil {
+		// The key's index takes its columns' collations.
+		ix := partitionIndexKeys{attnums: attnums, ops: ops, colls: make([]uint32, len(attnums))}
+		if err := c.checkPartitionIndexKeys(rel, partitionKeyConstraintType(typ == ConstraintPK, false), ix); err != nil {
 			return err
 		}
 	}

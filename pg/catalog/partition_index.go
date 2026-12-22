@@ -51,43 +51,105 @@ func partitionKeyOps(con *Constraint) []string {
 	return nil
 }
 
-// checkPartitionKeyIndex refuses a unique index, primary key or exclusion
+// partitionIndexKeys is the key of a unique index, primary key or exclusion
+// constraint that DefineIndex matches a partition key against.
+type partitionIndexKeys struct {
+	// attnums are the key columns, INCLUDE columns left out.
+	attnums []int16
+	// ops is the operator each key column is compared with, for an
+	// exclusion constraint or a temporal key, and nil otherwise: a unique
+	// index compares with equality.
+	ops []string
+	// colls is the collation of each key column: 0 for its column's, and
+	// unresolvedKeyCollation for one the catalog does not know. Nil when
+	// the catalog does not know them, as for an exclusion constraint, whose
+	// elements' COLLATE clauses it does not keep.
+	colls []uint32
+	// noEquality is, for each key column of a unique index, its operator
+	// class when the class's family has no equality operator for the
+	// class's type, and nil otherwise.
+	noEquality []*OpClass
+	// am is the index's access method, nil for btree.
+	am *AccessMethod
+}
+
+// checkPartitionKeyIndex runs checkPartitionIndexKeys on an index whose
+// key collations the catalog does not know, and which takes its access
+// method's default operator classes.
+func (c *Catalog) checkPartitionKeyIndex(rel *Relation, constraintType string, keys []int16, ops []string) error {
+	return c.checkPartitionIndexKeys(rel, constraintType, partitionIndexKeys{attnums: keys, ops: ops})
+}
+
+// checkPartitionIndexKeys refuses a unique index, primary key or exclusion
 // constraint on the partitioned table rel whose key columns leave out a
-// column of the partition key, or compare it with an operator other than
-// equality. keys are the key columns, INCLUDE columns left out; ops is the
-// operator each is compared with, for an exclusion constraint or a temporal
-// key, and nil otherwise. A partition key expression takes no such index.
+// column of the partition key, or compare it under another collation or
+// with an operator other than equality. A partition key expression takes no
+// such index. Before 18, a unique index other than btree's is refused, and
+// a key column whose operator class's family has no equality operator does
+// not match; from 18 that is refused itself.
 //
-// The partition key's collation and operator class are not recorded, so a
-// key column is taken to match whatever collation and operator class the
-// index gives it.
+// The partition key's operator class is not recorded, so a key column is
+// taken to match whatever equality operator the index's class has.
 //
 // pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
-func (c *Catalog) checkPartitionKeyIndex(rel *Relation, constraintType string, keys []int16, ops []string) error {
+// pg: src/backend/commands/indexcmds.c:1036 (REL_17_12) — DefineIndex
+func (c *Catalog) checkPartitionIndexKeys(rel *Relation, constraintType string, ix partitionIndexKeys) error {
 	if rel == nil || rel.RelKind != 'p' || rel.PartitionInfo == nil {
 		return nil
 	}
-	for _, keyAttNum := range rel.PartitionInfo.KeyAttNums {
+	for i, keyAttNum := range rel.PartitionInfo.KeyAttNums {
+		if !c.release.partitionIndexByCompareType && ix.ops == nil && ix.am != nil && ix.am.OID != btreeAMOID {
+			return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf(
+				"cannot match partition key to an index using access method %q", ix.am.Name)}
+		}
 		if keyAttNum == 0 {
 			return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf(
 				"unsupported %s constraint with partition key definition\nDetail: %s constraints cannot be used when partition keys include expressions.",
 				constraintType, constraintType)}
 		}
 		colName := ""
+		var col *Column
 		if ci := indexOfAttNum(rel, keyAttNum); ci >= 0 {
-			colName = rel.Columns[ci].Name
+			col = rel.Columns[ci]
+			colName = col.Name
 		}
+		keyColl, keyCollKnown := partitionKeyCollationOf(rel.PartitionInfo, i, col)
 		found := false
-		for j, attnum := range keys {
+		for j, attnum := range ix.attnums {
 			if attnum != keyAttNum {
 				continue
 			}
-			if ops == nil || j >= len(ops) || ops[j] == "=" {
+			if keyCollKnown && ix.colls != nil {
+				if idxColl, ok := indexKeyCollationOf(ix.colls, j, col); ok && idxColl != keyColl {
+					continue
+				}
+			}
+			if ix.ops == nil || j >= len(ix.ops) {
+				if j < len(ix.noEquality) && ix.noEquality[j] != nil {
+					if !c.release.partitionIndexByCompareType {
+						continue
+					}
+					opc := ix.noEquality[j]
+					famName, amName := "", ""
+					if fam := c.opFamilies[opc.FamilyOID]; fam != nil {
+						famName = fam.Name
+					}
+					if am := c.accessMethods[opc.AMOID]; am != nil {
+						amName = am.Name
+					}
+					return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf(
+						"could not identify an equality operator for type %s\nDetail: There is no suitable operator in operator family %q for access method %q.",
+						c.formatType(opc.TypeOID, -1), famName, amName)}
+				}
+				found = true
+				break
+			}
+			if ix.ops[j] == "=" {
 				found = true
 				break
 			}
 			return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf(
-				"cannot match partition key to index on column %q using non-equal operator %q", colName, ops[j])}
+				"cannot match partition key to index on column %q using non-equal operator %q", colName, ix.ops[j])}
 		}
 		if !found {
 			return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf(
@@ -98,26 +160,125 @@ func (c *Catalog) checkPartitionKeyIndex(rel *Relation, constraintType string, k
 	return nil
 }
 
-// checkPartitionTreeKeyIndex runs checkPartitionKeyIndex on each partitioned
-// descendant of rel, with keys, rel's key columns, mapped to its own: the
-// copies of a new unique index that CREATE INDEX makes on them must hold
-// their partition keys too.
+// partitionKeyCollationOf is the collation of the partition key's column
+// key i, whose column is col: the one its COLLATE clause names, else its
+// column's. It reports false for one the catalog does not know.
+//
+// pg: src/backend/commands/tablecmds.c — ComputePartitionAttrs (partcollation)
+func partitionKeyCollationOf(pi *PartitionInfo, i int, col *Column) (uint32, bool) {
+	if i < len(pi.keyCollations) && pi.keyCollations[i] != 0 {
+		coll := pi.keyCollations[i]
+		return coll, coll != unresolvedKeyCollation
+	}
+	return columnCollationOf(col)
+}
+
+// indexKeyCollationOf is the collation of an index's key column j, whose
+// column is col: the one colls gives it, else its column's. It reports
+// false for one the catalog does not know.
+func indexKeyCollationOf(colls []uint32, j int, col *Column) (uint32, bool) {
+	if j < len(colls) && colls[j] != 0 {
+		return colls[j], colls[j] != unresolvedKeyCollation
+	}
+	return columnCollationOf(col)
+}
+
+// columnCollationOf is a column's collation, and false when the catalog
+// does not know it: a built-in collation other than default, C and POSIX,
+// which the column records as its type's.
+func columnCollationOf(col *Column) (uint32, bool) {
+	if col == nil {
+		return 0, false
+	}
+	if col.UserCollationOID == 0 && col.CollationName != "" && builtinCollationOID(col.CollationName) == 0 {
+		return 0, false
+	}
+	return col.Collation, true
+}
+
+// collationListOID is the collation a COLLATE clause names, given the user
+// collation it resolved to (0 for none): that collation, a built-in one
+// the catalog knows, or unresolvedKeyCollation.
+func collationListOID(parts []string, userOID uint32) uint32 {
+	if userOID != 0 {
+		return userOID
+	}
+	if oid := builtinCollationOIDOf(parts); oid != 0 {
+		return oid
+	}
+	return unresolvedKeyCollation
+}
+
+// keyCollations is the collation of each of an index's n key columns, for
+// partitionIndexKeys, from the COLLATE clauses the index keeps (Collations,
+// nil when it names none) and the user collations they resolved to
+// (UserCollationOIDs).
+func keyCollations(n int, collations [][]string, userOIDs []uint32) []uint32 {
+	colls := make([]uint32, n)
+	for i, parts := range collations {
+		if i >= n || len(parts) == 0 {
+			continue
+		}
+		var userOID uint32
+		if i < len(userOIDs) {
+			userOID = userOIDs[i]
+		}
+		colls[i] = collationListOID(parts, userOID)
+	}
+	return colls
+}
+
+// opClassWithoutEquality is the user-defined operator class ref resolves to
+// under am when its family, which the catalog holds, has no equality
+// operator for the class's type, and nil otherwise. Only an access method
+// built on btree's handler, the one that takes unique indexes, is asked.
+//
+// pg: src/backend/commands/indexcmds.c:1060 (REL_18_7) — DefineIndex (get_opfamily_member_for_cmptype)
+func (c *Catalog) opClassWithoutEquality(ref opClassRef, am *AccessMethod) *OpClass {
+	if am == nil || c.snapshot || c.installingSnapshot {
+		return nil
+	}
+	if r, known := c.indexAMRoutine(am); !known || !r.canUnique {
+		return nil
+	}
+	opc := c.opClasses[c.resolveOpClassOID(ref, am.OID)]
+	if opc == nil || opc.OID < FirstNormalObjectId {
+		return nil
+	}
+	fam := c.opFamilies[opc.FamilyOID]
+	if fam == nil {
+		return nil
+	}
+	for _, m := range fam.Members {
+		if !m.IsFunction && m.Number == btreeEqualStrategy && m.Left == opc.TypeOID && m.Right == opc.TypeOID {
+			return nil
+		}
+	}
+	return opc
+}
+
+// checkPartitionTreeKeyIndex runs checkPartitionIndexKeys on each
+// partitioned descendant of rel, with ix's key columns, rel's, mapped to its
+// own: the copies of a new unique index that CREATE INDEX makes on them must
+// hold their partition keys too.
 //
 // pg: src/backend/commands/indexcmds.c:1380 (REL_18_7) — DefineIndex
-func (c *Catalog) checkPartitionTreeKeyIndex(rel *Relation, constraintType string, keys []int16, ops []string) error {
+func (c *Catalog) checkPartitionTreeKeyIndex(rel *Relation, constraintType string, ix partitionIndexKeys) error {
 	for _, oid := range c.findPartitionChildRelations(rel.OID) {
 		child := c.relationByOID[oid]
 		if child == nil || child.RelKind != 'p' {
 			continue
 		}
-		mapped := c.mapColumnAttnums(rel, child, keys)
+		mapped := c.mapColumnAttnums(rel, child, ix.attnums)
 		if mapped == nil {
 			continue
 		}
-		if err := c.checkPartitionKeyIndex(child, constraintType, mapped, ops); err != nil {
+		childIx := ix
+		childIx.attnums = mapped
+		if err := c.checkPartitionIndexKeys(child, constraintType, childIx); err != nil {
 			return err
 		}
-		if err := c.checkPartitionTreeKeyIndex(child, constraintType, mapped, ops); err != nil {
+		if err := c.checkPartitionTreeKeyIndex(child, constraintType, childIx); err != nil {
 			return err
 		}
 	}
@@ -849,9 +1010,11 @@ func (c *Catalog) exprText(rel *Relation, e AnalyzedExpr) string {
 // checkIndexPartitions refuses, before CREATE INDEX makes anything, what
 // copying idx onto rel's partitions, and theirs, would refuse: a whole-row
 // index on a partition that takes a copy, and a unique one on a
-// partitioned table with a foreign partition.
+// partitioned table with a foreign partition. Before 17 DefineIndex maps a
+// whole-row index's Vars itself, and fails with an internal error.
 //
 // pg: src/backend/commands/indexcmds.c — DefineIndex (partition recursion)
+// pg: src/backend/commands/indexcmds.c:1484 (REL_16_16) — DefineIndex
 func (c *Catalog) checkIndexPartitions(rel *Relation, idx *Index) error {
 	for _, oid := range c.findPartitionChildRelations(rel.OID) {
 		child := c.relationByOID[oid]
@@ -863,6 +1026,9 @@ func (c *Catalog) checkIndexPartitions(rel *Relation, idx *Index) error {
 			}
 		default:
 			if err := refuseWholeRowIndex(idx); err != nil {
+				if !c.release.clonedIndexWholeRow {
+					return &Error{Code: CodeInternalError, Message: "cannot convert whole-row table reference"}
+				}
 				return err
 			}
 			if err := c.checkIndexPartitions(child, idx); err != nil {
