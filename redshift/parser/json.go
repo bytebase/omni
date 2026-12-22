@@ -93,11 +93,13 @@ func (p *Parser) parseJsonReturningClauseOpt() (*nodes.JsonOutput, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := p.parseJsonFormatClauseOpt(); err != nil {
+	format, err := p.parseJsonFormatClauseOpt()
+	if err != nil {
 		return nil, err
 	}
 	return &nodes.JsonOutput{
 		TypeName: tn,
+		Format:   format,
 		Loc:      nodes.Loc{Start: loc, End: p.prev.End},
 	}, nil
 }
