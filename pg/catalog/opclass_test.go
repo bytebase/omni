@@ -292,6 +292,26 @@ func TestOpFamilyMembers(t *testing.T) {
 				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree DROP OPERATOR 1 (integer, bigint);", pg12: CodeDependentObjects, pg18: CodeDependentObjects},
 			},
 		},
+		{
+			name: "a member a statement added to a family of pg_catalog's",
+			steps: []versionStep{
+				{sql: "CREATE FUNCTION lt_i4n(int4, numeric) RETURNS bool LANGUAGE sql IMMUTABLE AS 'SELECT $1 < $2';"},
+				{sql: "CREATE OPERATOR < (LEFTARG = int4, RIGHTARG = numeric, FUNCTION = lt_i4n);"},
+				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree ADD OPERATOR 1 < (int4, numeric);"},
+				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree ADD OPERATOR 1 < (int4, numeric);", pg12: CodeDuplicateObject, pg18: CodeDuplicateObject},
+				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree DROP OPERATOR 1 (int4, numeric);"},
+				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree DROP OPERATOR 1 (int4, numeric);", pg12: CodeUndefinedObject, pg18: CodeUndefinedObject},
+				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree ADD OPERATOR 1 < (int4, numeric);"},
+				{sql: "DROP OPERATOR < (int4, numeric);"},
+				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree DROP OPERATOR 1 (int4, numeric);", pg12: CodeUndefinedObject, pg18: CodeUndefinedObject},
+				{sql: "CREATE TYPE e AS ENUM ('x');"},
+				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree DROP OPERATOR 1 (int4, e);", pg12: CodeUndefinedObject, pg18: CodeUndefinedObject},
+				{sql: "CREATE FUNCTION cmp_i4n(int4, numeric) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT 0';"},
+				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree ADD FUNCTION 1 (int4, numeric) cmp_i4n(int4, numeric);"},
+				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree DROP FUNCTION 1 (int4, numeric);"},
+				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree DROP OPERATOR 1 (int4, int4);", pg12: CodeDependentObjects, pg18: CodeDependentObjects},
+			},
+		},
 	})
 }
 
@@ -422,4 +442,24 @@ func TestDropOperatorObjects(t *testing.T) {
 			},
 		},
 	})
+}
+
+// TestSnapshotDropsBuiltinFamilyMember checks that a snapshot, which holds
+// none of an operator family's members, takes ALTER OPERATOR FAMILY ... DROP
+// of a member of a family of pg_catalog's: the server's statements may have
+// added it, and PostgreSQL pins only initdb's.
+func TestSnapshotDropsBuiltinFamilyMember(t *testing.T) {
+	c, _ := loadSnapshot(t, false)
+	for _, sql := range []string{
+		"ALTER OPERATOR FAMILY integer_ops USING btree DROP OPERATOR 1 (int4, numeric)",
+		"ALTER OPERATOR FAMILY pg_catalog.integer_ops USING btree DROP FUNCTION 1 (int4, numeric)",
+	} {
+		results, err := c.Exec(sql, nil)
+		if err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+		if err := results[0].Error; err != nil {
+			t.Errorf("%s: %v, want success", sql, err)
+		}
+	}
 }
