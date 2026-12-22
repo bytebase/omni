@@ -1746,16 +1746,20 @@ func (ac *analyzeCtx) transformTargetEntry(rt *nodes.ResTarget, startIdx int) ([
 			return entries, err
 		}
 	}
+	val := rt.Val
 	if ind, ok := rt.Val.(*nodes.A_Indirection); ok && ind.Indirection != nil && len(ind.Indirection.Items) > 0 {
-		if _, star := ind.Indirection.Items[len(ind.Indirection.Items)-1].(*nodes.A_Star); star {
+		items := ind.Indirection.Items
+		if _, star := items[len(items)-1].(*nodes.A_Star); star {
 			entries, expanded, err := ac.expandIndirectionStar(ind, startIdx)
 			if err != nil || expanded {
 				return entries, err
 			}
+			// A row whose fields the catalog does not know stays one entry.
+			val = &nodes.A_Indirection{Arg: ind.Arg, Indirection: &nodes.List{Items: items[:len(items)-1]}}
 		}
 	}
 
-	expr, err := ac.transformExpr(rt.Val)
+	expr, err := ac.transformExpr(val)
 	if err != nil {
 		return nil, err
 	}
@@ -5190,6 +5194,9 @@ func (ac *analyzeCtx) transformRowExpr(re *nodes.RowExpr) (AnalyzedExpr, error) 
 			return nil, err
 		}
 	}
+	if len(out.Args) > maxTupleAttributeNumber {
+		return nil, &Error{Code: CodeTooManyColumns, Message: fmt.Sprintf("ROW expressions can have at most %d entries", maxTupleAttributeNumber)}
+	}
 	return out, nil
 }
 
@@ -5355,8 +5362,9 @@ func (ac *analyzeCtx) transformIndirection(ind *nodes.A_Indirection) (AnalyzedEx
 				TypeMod:    fieldTypMod,
 				Collation:  fieldColl,
 			}
-		default:
-			// A_Star or other — skip
+		case *nodes.A_Star:
+			// A target list or a row expands (row).* before it gets here.
+			return nil, &Error{Code: CodeFeatureNotSupported, Message: `row expansion via "*" is not supported here`}
 		}
 	}
 	return result, nil
@@ -5468,14 +5476,19 @@ func (ac *analyzeCtx) transformCollateClause(cc *nodes.CollateClause) (AnalyzedE
 	}
 
 	if typ := arg.exprType(); typ != UNKNOWNOID && ac.catalog.typeCollation(typ) == 0 && ac.strict() {
-		return nil, errDatatypeMismatch(fmt.Sprintf("collations are not supported by type %s", ac.catalog.typeName(typ)))
+		return nil, errDatatypeMismatch(fmt.Sprintf("collations are not supported by type %s", ac.catalog.FormatType(typ, -1)))
 	}
 
 	collName := ""
 	var collOID uint32
 	if cc.Collname != nil && len(cc.Collname.Items) > 0 {
 		collName = stringVal(cc.Collname.Items[len(cc.Collname.Items)-1])
-		if _, userOID, rerr := ac.catalog.resolveCollationList(cc.Collname); rerr == nil && userOID != 0 {
+		// pg: src/backend/parser/parse_type.c — LookupCollation
+		_, userOID, rerr := ac.catalog.resolveCollationList(cc.Collname)
+		if rerr != nil && ac.strict() {
+			return nil, rerr
+		}
+		if rerr == nil && userOID != 0 {
 			collOID = userOID
 		} else {
 			collOID = builtinCollationOID(collName)
@@ -7412,7 +7425,10 @@ func (ac *analyzeCtx) transformXmlExpr(xe *nodes.XmlExpr) (AnalyzedExpr, error) 
 
 	// Named args (xml_attributes / XMLFOREST elements).
 	// Parser stores these as ResTarget nodes; extract the expression and
-	// the AS alias (ResTarget.Name) so ArgNames stays in sync.
+	// the AS alias (ResTarget.Name) so ArgNames stays in sync. XMLELEMENT
+	// refuses an attribute name given twice.
+	// pg: src/backend/parser/parse_expr.c — transformXmlExpr
+	var attrNamed []bool // for each attribute, whether AS names it
 	if xe.NamedArgs != nil {
 		for _, a := range xe.NamedArgs.Items {
 			if rt, ok := a.(*nodes.ResTarget); ok {
@@ -7430,6 +7446,15 @@ func (ac *analyzeCtx) transformXmlExpr(xe *nodes.XmlExpr) (AnalyzedExpr, error) 
 					}
 					return nil, &Error{Code: CodeSyntaxError, Message: "unnamed XML element value must be a column reference"}
 				}
+				named := rt.Name != ""
+				if xe.Op == nodes.IS_XMLELEMENT {
+					for i, other := range result.ArgNames {
+						if sameXMLName(name, named, other, attrNamed[i]) {
+							return nil, &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("XML attribute name %q appears more than once", name)}
+						}
+					}
+				}
+				attrNamed = append(attrNamed, named)
 				result.NamedArgs = append(result.NamedArgs, expr)
 				result.ArgNames = append(result.ArgNames, name)
 			} else {
@@ -7437,6 +7462,7 @@ func (ac *analyzeCtx) transformXmlExpr(xe *nodes.XmlExpr) (AnalyzedExpr, error) 
 				if err != nil {
 					return nil, err
 				}
+				attrNamed = append(attrNamed, false)
 				result.NamedArgs = append(result.NamedArgs, expr)
 				result.ArgNames = append(result.ArgNames, "")
 			}
@@ -7493,6 +7519,23 @@ func (ac *analyzeCtx) transformXmlExpr(xe *nodes.XmlExpr) (AnalyzedExpr, error) 
 	return result, nil
 }
 
+// sameXMLName reports whether two attribute names of XMLELEMENT, each given
+// by AS (named) or taken from a column reference, map to one XML name. A
+// column's name has a leading "xml" and every ':' escaped, a name AS gives
+// only a leading ':'; otherwise the two map alike, and different names
+// never to one XML name, as the mapping escapes "_x" too.
+//
+// pg: src/backend/utils/adt/xml.c — map_sql_identifier_to_xml_name
+func sameXMLName(a string, aNamed bool, b string, bNamed bool) bool {
+	if a == "" || a != b {
+		return false
+	}
+	if aNamed == bNamed {
+		return true
+	}
+	return !(len(a) >= 3 && strings.EqualFold(a[:3], "xml")) && !strings.Contains(a[1:], ":")
+}
+
 // transformXmlSerialize transforms an XMLSERIALIZE expression into an XmlExprQ.
 //
 // pg: src/backend/parser/parse_expr.c — transformXmlSerialize
@@ -7517,6 +7560,18 @@ func (ac *analyzeCtx) transformXmlSerialize(xs *nodes.XmlSerialize) (AnalyzedExp
 	serializeOpt := XmlOptionContent
 	if xs.Xmloption == nodes.XMLOPTION_DOCUMENT {
 		serializeOpt = XmlOptionDocument
+	}
+
+	// The argument is xml, and the text the function returns must cast
+	// implicitly to the type it is serialized as.
+	// pg: src/backend/parser/parse_expr.c — transformXmlSerialize
+	if cast, err := ac.coerceToSpecificType(arg, XMLOID, "XMLSERIALIZE"); err == nil {
+		arg = cast
+	} else if ac.strict() {
+		return nil, err
+	}
+	if !ac.catalog.CanCoerce(TEXTOID, typeOID, 'i') && ac.strict() {
+		return nil, &Error{Code: CodeCannotCoerce, Message: fmt.Sprintf("cannot cast XMLSERIALIZE result to %s", ac.catalog.FormatType(typeOID, -1))}
 	}
 
 	return &XmlExprQ{
