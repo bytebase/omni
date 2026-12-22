@@ -781,9 +781,13 @@ func (ac *analyzeCtx) transformJoinExpr(je *nodes.JoinExpr) (JoinNode, error) {
 	// pg: src/backend/parser/parse_clause.c — transformFromClauseItem (lateral_ok)
 	var refused []int
 	if je.Jointype == nodes.JOIN_FULL || je.Jointype == nodes.JOIN_RIGHT {
-		for _, i := range joinNodeRTEs(left) {
+		// The left side's own entry comes first; a join's columns hide the
+		// columns of the entries below it.
+		// pg: src/backend/parser/parse_clause.c — setNamespaceColumnVisibility
+		for k, i := range joinNodeRTEs(left) {
 			if rte := ac.query.RangeTable[i]; !rte.hidden {
 				rte.hidden = true
+				rte.underHiddenJoin = k > 0
 				refused = append(refused, i)
 			}
 		}
@@ -791,6 +795,7 @@ func (ac *analyzeCtx) transformJoinExpr(je *nodes.JoinExpr) (JoinNode, error) {
 	right, err := ac.transformFromClauseItem(je.Rarg)
 	for _, i := range refused {
 		ac.query.RangeTable[i].hidden = false
+		ac.query.RangeTable[i].underHiddenJoin = false
 	}
 	if err != nil {
 		return nil, err
@@ -2480,6 +2485,12 @@ func (ac *analyzeCtx) findColumnRef(schemaName, tableName, colName string) (*Var
 	ownsTable := false
 	for rtIdx, rte := range ac.query.RangeTable {
 		if ac.refused(rtIdx, schemaName, tableName, colName) {
+			// An unqualified name the entry has twice, as a join's columns
+			// can, is ambiguous before the reference is refused.
+			// pg: src/backend/parser/parse_relation.c — colNameToVar
+			if tableName == "" && countName(rte.ColNames, colName) > 1 {
+				return nil, errAmbiguousColumn(colName)
+			}
 			return nil, errLateralRef(rte.ERef)
 		}
 		reached := len(rte.ColNames)
@@ -2589,12 +2600,23 @@ func (ac *analyzeCtx) refused(i int, schemaName, tableName, colName string) bool
 		return false
 	}
 	if tableName == "" {
-		return slices.Contains(rte.ColNames, colName)
+		return !rte.underHiddenJoin && slices.Contains(rte.ColNames, colName)
 	}
 	if _, named := rte.refColumns(tableName); !named {
 		return false
 	}
 	return schemaName == "" || ac.inSchema(rte, schemaName)
+}
+
+// countName counts the names in names that are name.
+func countName(names []string, name string) int {
+	n := 0
+	for _, s := range names {
+		if s == name {
+			n++
+		}
+	}
+	return n
 }
 
 // inSchema reports whether a range table entry is a table, without an

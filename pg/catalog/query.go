@@ -860,6 +860,10 @@ type RangeTableEntry struct {
 	// items, which do not see it, are analyzed, and the left side of a FULL
 	// or RIGHT join while its right side is.
 	hidden bool
+	// underHiddenJoin marks an entry below a join on the hidden left side of
+	// a FULL or RIGHT join: an unqualified column reaches it only as the
+	// join's column, so the join, not the entry, is what refuses it.
+	underHiddenJoin bool
 	// concealed marks an entry under a join with an alias, whose name the
 	// alias hides once the join is complete.
 	concealed bool
