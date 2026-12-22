@@ -836,6 +836,7 @@ type RangeTableEntry struct {
 	Lateral        bool                // LATERAL subquery or function
 	CTEName        string              // for RTECTE: name of referenced CTE
 	CTEIndex       int                 // for RTECTE: index into Query.CTEList
+	cteLevelsUp    int                 // for RTECTE: how many query levels up the WITH holding it is, -1 when unknown
 	selfReference  bool                // for RTECTE: a recursive query's reference to itself
 	FuncExprs      []AnalyzedExpr      // for RTEFunction: function call expressions
 	Ordinality     bool                // for RTEFunction: WITH ORDINALITY

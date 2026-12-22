@@ -673,8 +673,8 @@ func (ac *analyzeCtx) transformRangeVar(rv *nodes.RangeVar) (JoinNode, error) {
 	// Check if this is a CTE reference before looking up tables.
 	// pg: src/backend/parser/parse_clause.c — getRTEForSpecialRelationTypes
 	if rv.Schemaname == "" {
-		if cte, idx := ac.lookupCTE(rv.Relname); cte != nil {
-			return ac.transformCTERef(cte, idx, rv.Alias)
+		if cte, idx, up := ac.lookupCTE(rv.Relname); cte != nil {
+			return ac.transformCTERef(cte, idx, up, rv.Alias)
 		}
 	}
 
@@ -740,15 +740,28 @@ func (ac *analyzeCtx) addTable(rel *Relation, rv *nodes.RangeVar) (*RangeTableRe
 
 // lookupCTE returns the WITH item a relation name refers to, with its place
 // in the list that holds it, or nil.
-func (ac *analyzeCtx) lookupCTE(name string) (*CommonTableExprQ, int) {
+func (ac *analyzeCtx) lookupCTE(name string) (cte *CommonTableExprQ, idx, levelsUp int) {
 	for ctx := ac; ctx != nil; ctx = ctx.cteParent {
 		for i := len(ctx.query.CTEList) - 1; i >= 0; i-- {
 			if cte := ctx.query.CTEList[i]; cte.Name == name {
-				return cte, i
+				return cte, i, ac.levelsTo(ctx)
 			}
 		}
 	}
-	return nil, 0
+	return nil, 0, 0
+}
+
+// levelsTo returns how many query levels above ac the context ctx is, as a
+// Var's LevelsUp counts them, or -1 when ctx is not above it.
+func (ac *analyzeCtx) levelsTo(ctx *analyzeCtx) int {
+	n := 0
+	for p := ac; p != nil; p = p.parent {
+		if p == ctx {
+			return n
+		}
+		n++
+	}
+	return -1
 }
 
 // transformJoinExpr processes a JOIN expression.
@@ -763,7 +776,22 @@ func (ac *analyzeCtx) transformJoinExpr(je *nodes.JoinExpr) (JoinNode, error) {
 	if err != nil {
 		return nil, err
 	}
+	// The right side of a FULL or RIGHT join, LATERAL as it may be, cannot
+	// refer to the left side's items.
+	// pg: src/backend/parser/parse_clause.c — transformFromClauseItem (lateral_ok)
+	var refused []int
+	if je.Jointype == nodes.JOIN_FULL || je.Jointype == nodes.JOIN_RIGHT {
+		for _, i := range joinNodeRTEs(left) {
+			if rte := ac.query.RangeTable[i]; !rte.hidden {
+				rte.hidden = true
+				refused = append(refused, i)
+			}
+		}
+	}
 	right, err := ac.transformFromClauseItem(je.Rarg)
+	for _, i := range refused {
+		ac.query.RangeTable[i].hidden = false
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -1823,8 +1851,16 @@ func (ac *analyzeCtx) expandStar(cr *nodes.ColumnRef, startIdx int) ([]*TargetEn
 			ac.expandStarFromJoinNode(jn, &entries, startIdx)
 		}
 	} else {
+		if tableName != "" && schemaName == "" {
+			if err := ac.checkRefname(tableName); err != nil {
+				return nil, err
+			}
+		}
 		// Qualified table.* or no join tree: iterate RTEs directly.
 		for rtIdx, rte := range ac.query.RangeTable {
+			if tableName != "" && ac.refused(rtIdx, tableName, "") {
+				return nil, errLateralRef(rte.ERef)
+			}
 			reached := len(rte.ColNames)
 			if tableName != "" {
 				n, ok := rte.refColumns(tableName)
@@ -2092,6 +2128,11 @@ func (ac *analyzeCtx) transformColumnRef(cr *nodes.ColumnRef) (AnalyzedExpr, err
 		}, nil
 	}
 
+	if len(items) == 2 {
+		if err := ac.checkRefname(tableName); err != nil {
+			return nil, err
+		}
+	}
 	v, err := ac.resolveColumnRef(tableName, colName)
 	if param := ac.fnParam(items, err); param != nil {
 		ref, paramErr := ac.transformExpr(param)
@@ -2394,6 +2435,15 @@ func (ac *analyzeCtx) appendUnknownColumn(idx int, colName string, inferred bool
 
 // joinNodeBaseRTEs lists the range table entries of the relations, subqueries,
 // and functions a FROM item joins.
+// joinNodeRTEs returns the range table indexes of a FROM item: of the
+// tables, subqueries and functions under it and of its joins.
+func joinNodeRTEs(jn JoinNode) []int {
+	if j, ok := jn.(*JoinExprNode); ok {
+		return append(append([]int{j.RTIndex}, joinNodeRTEs(j.Left)...), joinNodeRTEs(j.Right)...)
+	}
+	return []int{joinNodeRTIndex(jn)}
+}
+
 func joinNodeBaseRTEs(jn JoinNode) []int {
 	switch n := jn.(type) {
 	case *RangeTableRef:
@@ -2424,8 +2474,8 @@ func (ac *analyzeCtx) findColumnRef(tableName, colName string) (*VarExpr, error)
 	var cands []*VarExpr
 	ownsTable := false
 	for rtIdx, rte := range ac.query.RangeTable {
-		if _, named := rte.refColumns(tableName); rte.hidden && (named || tableName == "" && slices.Contains(rte.ColNames, colName)) {
-			return nil, &Error{Code: CodeInvalidColumnReference, Message: fmt.Sprintf("invalid reference to FROM-clause entry for table %q", rte.ERef)}
+		if ac.refused(rtIdx, tableName, colName) {
+			return nil, errLateralRef(rte.ERef)
 		}
 		reached := len(rte.ColNames)
 		if tableName != "" {
@@ -2476,12 +2526,15 @@ func (ac *analyzeCtx) findColumnRef(tableName, colName string) (*VarExpr, error)
 	var found *VarExpr
 	if tableName == "" {
 		for rtIdx, rte := range ac.query.RangeTable {
+			if ac.refused(rtIdx, colName, "") {
+				return nil, errLateralRef(rte.ERef)
+			}
 			if !ac.sees(rtIdx) {
 				continue
 			}
 			if v := ac.makeWholeRowVar(rtIdx, rte, colName); v != nil {
 				if found != nil {
-					return nil, errAmbiguousColumn(colName)
+					return nil, errAmbiguousAlias(colName)
 				}
 				found = v
 			}
@@ -2515,6 +2568,61 @@ func (ac *analyzeCtx) findColumnRef(tableName, colName string) (*VarExpr, error)
 		return nil, errUndefinedColumn(colName)
 	}
 	return found, nil
+}
+
+// refused reports whether a reference to table tableName's column colName,
+// or with colName "" to the table's row, names range table entry i, which
+// the reference cannot see where it is: the left side of a FULL or RIGHT
+// join seen from its right side, or the relation an UPDATE, DELETE or MERGE
+// changes seen from its FROM, USING or source items. An ON condition sees
+// only its inputs, and a reference there does not reach the entry.
+//
+// pg: src/backend/parser/parse_relation.c — check_lateral_ref_ok
+func (ac *analyzeCtx) refused(i int, tableName, colName string) bool {
+	rte := ac.query.RangeTable[i]
+	if !rte.hidden || ac.scope != nil {
+		return false
+	}
+	if _, named := rte.refColumns(tableName); named {
+		return true
+	}
+	return tableName == "" && slices.Contains(rte.ColNames, colName)
+}
+
+func errLateralRef(name string) error {
+	return &Error{Code: CodeInvalidColumnReference, Message: fmt.Sprintf("invalid reference to FROM-clause entry for table %q", name)}
+}
+
+// errAmbiguousAlias refuses a table name two FROM items of one query level
+// have: two tables of one name from different schemas, which a FROM list
+// takes when neither has an alias.
+//
+// pg: src/backend/parser/parse_relation.c — scanNameSpaceForRefname
+func errAmbiguousAlias(name string) error {
+	return &Error{Code: CodeAmbiguousAlias, Message: fmt.Sprintf("table reference %q is ambiguous", name)}
+}
+
+// checkRefname refuses a column reference qualified by a table name, and no
+// schema, that two FROM items of the innermost level having the name are
+// named.
+//
+// pg: src/backend/parser/parse_relation.c — refnameNamespaceItem
+func (ac *analyzeCtx) checkRefname(name string) error {
+	for ctx := ac; ctx != nil; ctx = ctx.outerCols {
+		n := 0
+		for i, rte := range ctx.query.RangeTable {
+			if rte.Kind == RTERelation && rte.Alias == "" && rte.ERef == name && ctx.sees(i) {
+				n++
+			}
+		}
+		if n > 1 {
+			return errAmbiguousAlias(name)
+		}
+		if ctx.hasVisibleAlias(name) {
+			return nil
+		}
+	}
+	return nil
 }
 
 // pickColumn chooses among the columns an unqualified name matches at one
@@ -2815,6 +2923,9 @@ func (ac *analyzeCtx) resolveWholeRowStar(prefix []nodes.Node) (*VarExpr, error)
 	}
 	var found *VarExpr
 	for rtIdx, rte := range ac.query.RangeTable {
+		if ac.refused(rtIdx, relName, "") {
+			return nil, errLateralRef(rte.ERef)
+		}
 		if !ac.sees(rtIdx) || rte.ERef != relName {
 			continue
 		}
@@ -2832,7 +2943,7 @@ func (ac *analyzeCtx) resolveWholeRowStar(prefix []nodes.Node) (*VarExpr, error)
 			continue
 		}
 		if found != nil {
-			return nil, errAmbiguousColumn(relName)
+			return nil, errAmbiguousAlias(relName)
 		}
 		found = v
 	}
@@ -5479,7 +5590,7 @@ func validateCTEAliasCount(name string, aliases []string, query *Query) error {
 // cte, at place idx of the list that holds it.
 //
 // pg: src/backend/parser/parse_relation.c — addRangeTableEntryForCTE
-func (ac *analyzeCtx) transformCTERef(cte *CommonTableExprQ, idx int, aliasNode *nodes.Alias) (JoinNode, error) {
+func (ac *analyzeCtx) transformCTERef(cte *CommonTableExprQ, idx, levelsUp int, aliasNode *nodes.Alias) (JoinNode, error) {
 	subQuery, cteName := cte.Query, cte.Name
 	if subQuery == nil {
 		return nil, errNonRecursiveTerm(cteName)
@@ -5539,6 +5650,7 @@ func (ac *analyzeCtx) transformCTERef(cte *CommonTableExprQ, idx int, aliasNode 
 		ColCollations: colCollations,
 		CTEName:       cteName,
 		CTEIndex:      idx,
+		cteLevelsUp:   levelsUp,
 		selfReference: cte.analyzing,
 		aliasColumns:  aliasColumns,
 	}
