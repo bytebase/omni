@@ -433,6 +433,15 @@ func (m *mutability) readsVariable(e AnalyzedExpr) bool {
 // pg: src/backend/optimizer/util/clauses.c — inline_function
 func (m *mutability) inlined(call AnalyzedExpr, fn uint32, args []AnalyzedExpr, retType uint32) (mutable, ok bool) {
 	c := m.c
+	if up := c.userProcs[fn]; up != nil && up.sqlStandIn && mayInline(up) {
+		// The server's body, which the planner may put in place of the
+		// call, is unknown: the call is taken as mutable as its arguments,
+		// the defaults of those it leaves out among them.
+		if fc, ok := call.(*FuncCallExpr); ok {
+			args = append(slices.Clip(args), m.omittedDefaults(fc)...)
+		}
+		return slices.ContainsFunc(args, m.mutable1), true
+	}
 	if c.userProcs[fn] == nil {
 		if i, ok := builtinTextCasts[fn]; ok && i < len(args) && !slices.ContainsFunc(args, isNamedArg) {
 			// The cast of an argument that folds to NULL folds to NULL
@@ -510,6 +519,15 @@ func (m *mutability) inline(call AnalyzedExpr, fn uint32, args []AnalyzedExpr, r
 	return r
 }
 
+// mayInline reports whether the planner may inline a call of the SQL
+// function up, as far as its attributes tell: a plain function, not
+// SECURITY DEFINER, returning neither a set nor a record, with no SET.
+//
+// pg: src/backend/optimizer/util/clauses.c — inline_function
+func mayInline(up *UserProc) bool {
+	return up.Kind == 'f' && !up.SecDef && !up.RetSet && up.RetType != RECORDOID && len(up.SetConfig) == 0
+}
+
 // inlineBody is inline's answer for a call of the SQL function fn with args,
 // returning retType: the one expression its body selects, coerced to
 // retType, unless the body is more volatile than the function, a strict
@@ -521,8 +539,7 @@ func (m *mutability) inline(call AnalyzedExpr, fn uint32, args []AnalyzedExpr, r
 func (m *mutability) inlineBody(fn uint32, args []AnalyzedExpr, retType uint32) inlining {
 	c := m.c
 	up := c.userProcs[fn]
-	if !strings.EqualFold(up.Language, "sql") || up.Kind != 'f' || up.SecDef || up.RetSet ||
-		up.RetType == RECORDOID || len(up.SetConfig) > 0 {
+	if !strings.EqualFold(up.Language, "sql") || !mayInline(up) {
 		return inlining{}
 	}
 	params, ok := c.expandedArgs(up, args)
