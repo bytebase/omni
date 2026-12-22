@@ -267,6 +267,12 @@ func (c *Catalog) validateRelOptionsForCols(opts *nodes.List, relkind byte, acce
 		}
 		ns := strings.ToLower(d.Defnamespace)
 		name := strings.ToLower(d.Defname)
+		// A view takes the toast namespace and reads nothing in it: only a
+		// table's TOAST parameters are parsed, and a view has none.
+		// pg: src/backend/commands/tablecmds.c — DefineRelation (validnsps, view_reloptions)
+		if relkind == 'v' && ns == "toast" {
+			continue
+		}
 		key := ns + "\x00" + name
 		if seen[key] {
 			return errInvalidParameterValue(fmt.Sprintf("parameter %q specified more than once", d.Defname))
@@ -377,7 +383,7 @@ func (c *Catalog) validateResetRelOptions(opts *nodes.List, relkind byte) error 
 			return errInvalidParameterValue(fmt.Sprintf("parameter %q specified more than once", d.Defname))
 		}
 		seen[key] = true
-		if ns != "" && !(ns == "toast" && (relkind == 'r' || relkind == 'm' || relkind == 'p')) {
+		if ns != "" && !(ns == "toast" && (relkind == 'r' || relkind == 'm' || relkind == 'p' || relkind == 'v')) {
 			return errInvalidParameterValue(fmt.Sprintf("unrecognized parameter namespace %q", d.Defnamespace))
 		}
 	}

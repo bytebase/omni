@@ -9963,7 +9963,7 @@ cv.create.option_no_value	12-18	ok	ok
 cv.create.option_oids	12-18	0A000	0A000
 cv.create.option_oids_false	12-18	ok	ok
 cv.create.option_oids_invalid	12-18	42601	42601
-cv.create.option_toast	12-18	ok	22023
+cv.create.option_toast	12-18	ok	ok
 cv.create.option_twice	12-18	22023	22023
 cv.create.options	12-18	ok	ok
 cv.create.options/opts:out_of_range	12-18	22023	22023
