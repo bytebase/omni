@@ -310,6 +310,12 @@ func TestOpFamilyMembers(t *testing.T) {
 				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree ADD FUNCTION 1 (int4, numeric) cmp_i4n(int4, numeric);"},
 				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree DROP FUNCTION 1 (int4, numeric);"},
 				{sql: "ALTER OPERATOR FAMILY integer_ops USING btree DROP OPERATOR 1 (int4, int4);", pg12: CodeDependentObjects, pg18: CodeDependentObjects},
+				// A required support function added to a family of
+				// pg_catalog's drops even where amadjustmembers makes it
+				// the family's: the family is pinned, and
+				// recordDependencyOn records no dependency on it.
+				{sql: "ALTER OPERATOR FAMILY box_ops USING gist ADD FUNCTION 1 (integer, integer) gist_box_consistent(internal, box, smallint, oid, internal);"},
+				{sql: "ALTER OPERATOR FAMILY box_ops USING gist DROP FUNCTION 1 (integer, integer);"},
 			},
 		},
 	})
