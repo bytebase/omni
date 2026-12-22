@@ -349,10 +349,10 @@ func TestDiffConstraint(t *testing.T) {
 		{
 			name: "EXCLUDE constraint added and dropped",
 			fromSQL: `
-				CREATE TABLE t1 (id int, val int, CONSTRAINT excl_val EXCLUDE USING gist (val WITH =));
+				CREATE TABLE t1 (id int, val int4range, CONSTRAINT excl_val EXCLUDE USING gist (val WITH =));
 			`,
 			toSQL: `
-				CREATE TABLE t1 (id int, val int);
+				CREATE TABLE t1 (id int, val int4range);
 			`,
 			check: func(t *testing.T, d *SchemaDiff) {
 				if len(d.Relations) != 1 {

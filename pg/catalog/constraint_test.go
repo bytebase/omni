@@ -409,8 +409,9 @@ func TestExcludeConstraintBasic(t *testing.T) {
 	c := New()
 
 	// Create a table with an EXCLUDE constraint.
+	// gist has no class for int4 without btree_gist, so the room is a range.
 	stmt := makeCreateTableStmt("", "reservations", []ColumnDef{
-		{Name: "room", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "room", Type: TypeName{Name: "int4range", TypeMod: -1}},
 		{Name: "during", Type: TypeName{Name: "tsrange", TypeMod: -1}},
 	}, nil, false)
 
@@ -476,7 +477,7 @@ func TestExcludeConstraintAutoName(t *testing.T) {
 	c := New()
 
 	stmt := makeCreateTableStmt("", "t", []ColumnDef{
-		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "a", Type: TypeName{Name: "int4range", TypeMod: -1}},
 	}, nil, false)
 
 	exclCon := &nodes.Constraint{
@@ -736,7 +737,7 @@ func TestPrimaryKeyAlreadyNotNull(t *testing.T) {
 func TestExcludeConstraintAMGistOK(t *testing.T) {
 	c := New()
 	stmt := makeCreateTableStmt("", "t", []ColumnDef{
-		{Name: "a", Type: TypeName{Name: "int4", TypeMod: -1}},
+		{Name: "a", Type: TypeName{Name: "int4range", TypeMod: -1}},
 	}, nil, false)
 	// Add EXCLUDE constraint with gist AM directly.
 	exclCon := &nodes.Constraint{
