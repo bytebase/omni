@@ -25,7 +25,9 @@ const FirstUnpinnedObjectId uint32 = 12000
 // which cannot have a domain type or any other user-defined type.
 //
 // A shell type, which the catalog keeps as an undefined pseudo-type, is
-// not refused here: typenameType refuses it with another code.
+// not refused here: typenameType refuses it with another code. A shell a
+// snapshot holds for its server's base type (refusedShell) is checked as
+// that type.
 //
 // pg: src/backend/catalog/heap.c:555 (REL_18_7) — CheckAttributeType
 func (c *Catalog) checkAttributeType(attname string, typeOID uint32, noCollation bool, containing []uint32, virtual bool) error {
@@ -50,7 +52,7 @@ type attributeTypeCheck struct {
 func (w *attributeTypeCheck) check(attname string, typeOID uint32, noCollation bool, containing []uint32) error {
 	c, virtual := w.c, w.virtual
 	bt := c.typeByOID[typeOID]
-	if bt == nil || !bt.IsDefined {
+	if bt == nil || c.refusedShell(bt) {
 		return nil
 	}
 	switch elem := c.elementType(typeOID); {

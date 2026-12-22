@@ -4015,9 +4015,10 @@ func (ac *analyzeCtx) transformTypeCast(tc *nodes.TypeCast) (AnalyzedExpr, error
 	}
 	// A shell type takes no value. (The catalog's stand-ins for composite
 	// types a definition script names before it creates them are not
-	// shells PostgreSQL could hold, and are cast to.)
+	// shells PostgreSQL could hold, and are cast to, as are the shells a
+	// snapshot holds for its server's base types.)
 	// pg: src/backend/parser/parse_type.c — typenameType
-	if t := ac.catalog.typeByOID[targetOID]; t != nil && !t.IsDefined && t.Type == 'p' {
+	if t := ac.catalog.typeByOID[targetOID]; ac.catalog.refusedShell(t) && t.Type == 'p' {
 		return nil, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type %q is only a shell", typeNameAsWritten(tc.TypeName))}
 	}
 
