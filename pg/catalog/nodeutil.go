@@ -297,7 +297,7 @@ func (c *Catalog) typenameTypeID(tn *nodes.TypeName) (uint32, error) {
 		return 0, err
 	}
 	if t := c.typeByOID[oid]; c.refusedShell(t) {
-		return 0, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", nameListToString(tn.Names))}
+		return 0, &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("type \"%s\" is only a shell", nameListToString(tn.Names)), shell: true}
 	}
 	return oid, nil
 }

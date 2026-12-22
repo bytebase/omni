@@ -991,10 +991,18 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 	// Analyze the CHECK expression if we have the raw AST node.
 	// pg: src/backend/commands/tablecmds.c — cookConstraint (CHECK analysis)
 	var analyzed AnalyzedExpr
+	var read []AnalyzedExpr // what a CHECK kept as written reads
 	if def.RawCheckExpr != nil {
 		a, err := c.analyzeUtilityExpr(def.RawCheckExpr, clauseCheck, rel, true)
 		if err != nil {
-			if !c.installingSnapshot {
+			if c.unknownOnSnapshot(err) {
+				if read, err = c.writtenReads(def.RawCheckExpr, func(n nodes.Node) (AnalyzedExpr, error) {
+					return c.analyzeUtilityExpr(n, clauseCheck, rel, true)
+				}); err != nil {
+					return err
+				}
+				def.CheckExpr = cmp.Or(def.CheckExpr, c.writtenText(def.RawCheckExpr))
+			} else if !c.installingSnapshot {
 				return err
 			}
 		} else if a != nil {
@@ -1013,9 +1021,18 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 	// analyzed expression reads, or a text scan when there is none.
 	// pg: src/backend/catalog/heap.c — StoreRelCheck (pull_var_clause)
 	var cols []int16
-	if analyzed != nil {
+	switch {
+	case analyzed != nil:
 		cols = c.exprColumns(analyzed, rel.OID)
-	} else {
+	case read != nil:
+		for _, v := range read {
+			for _, attnum := range c.exprColumns(v, rel.OID) {
+				if !slices.Contains(cols, attnum) {
+					cols = append(cols, attnum)
+				}
+			}
+		}
+	default:
 		cols = extractCheckExprColumns(rel, def.CheckExpr)
 	}
 
@@ -1142,6 +1159,9 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 		c.recordDependencyOnSingleRelExpr('c', con.OID, con.CheckAnalyzed, rel.OID,
 			DepNormal, DepNormal)
 	}
+	for _, e := range read {
+		c.recordDependencyOnSingleRelExpr('c', con.OID, e, rel.OID, DepNormal, DepNormal)
+	}
 
 	return nil
 }
@@ -1184,17 +1204,27 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	// a is a whole-row reference, is 42804 before the operator is looked up.
 	// pg: src/backend/parser/parse_utilcmd.c:2842 (REL_17_12) — transformIndexStmt
 	var analyzedWhere AnalyzedExpr
+	var unknownWhere string // a predicate naming what a snapshot may not hold, as written
+	var writtenRead []AnalyzedExpr
 	if def.WhereClause != nil {
 		analyzed, err := c.analyzeIndexExpr(def.WhereClause, clauseIndexWhere, rel)
-		if err != nil {
-			return err
-		}
-		if !c.installingSnapshot {
-			if analyzed, err = c.coerceToBoolean(analyzed, "WHERE"); err != nil {
+		if err != nil && c.unknownOnSnapshot(err) {
+			if writtenRead, err = c.writtenReads(def.WhereClause, func(n nodes.Node) (AnalyzedExpr, error) {
+				return c.analyzeIndexExpr(n, clauseIndexWhere, rel)
+			}); err != nil {
 				return err
 			}
+			unknownWhere = c.writtenText(def.WhereClause)
+		} else if err != nil {
+			return err
+		} else {
+			if !c.installingSnapshot {
+				if analyzed, err = c.coerceToBoolean(analyzed, "WHERE"); err != nil {
+					return err
+				}
+			}
+			analyzedWhere = analyzed
 		}
-		analyzedWhere = analyzed
 	}
 	// The elements written as expressions are analyzed after the predicate.
 	elems := exclusionElems(def)
@@ -1204,6 +1234,14 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 			continue
 		}
 		analyzed, err := c.analyzeIndexExpr(elem.Expr, clauseIndex, rel)
+		if err != nil && c.unknownOnSnapshot(err) {
+			if _, err := c.writtenReads(elem.Expr, func(n nodes.Node) (AnalyzedExpr, error) {
+				return c.analyzeIndexExpr(n, clauseIndex, rel)
+			}); err != nil {
+				return err
+			}
+			continue
+		}
 		if err != nil {
 			if c.installingSnapshot {
 				continue
@@ -1365,7 +1403,7 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	}
 
 	if !c.installingSnapshot {
-		if err := virtualIndexRefusal(rel, slices.Concat(attnums, includeAttnums), []AnalyzedExpr{analyzedWhere}, false, true); err != nil {
+		if err := virtualIndexRefusal(rel, slices.Concat(attnums, includeAttnums), append(writtenRead, analyzedWhere), false, true); err != nil {
 			return err
 		}
 		// pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
@@ -1441,6 +1479,8 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	}
 	if analyzedWhere != nil {
 		idx.WhereClause = c.DeparseExpr(analyzedWhere, []*RangeTableEntry{c.buildRelationRTE(rel)}, true)
+	} else {
+		idx.WhereClause = unknownWhere
 	}
 	c.registerIndex(schema, idx)
 	c.recordDependency('i', idx.OID, 0, 'r', rel.OID, 0, DepAuto)
@@ -1449,6 +1489,9 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		c.recordDependency('i', idx.OID, 0, 'm', am.OID, 0, DepNormal)
 	}
 	c.recordOpClassDependencies('i', idx.OID, c.indexOpClassRefs(rel, allAttnums, len(attnums), def.ExclOpClasses), idx.AccessMethod)
+	for _, e := range writtenRead {
+		c.recordDependencyOnSingleRelExpr('i', idx.OID, e, rel.OID, DepNormal, DepAuto)
+	}
 	for _, opOID := range resolvedExclOpOIDs {
 		if opOID >= FirstNormalObjectId {
 			c.recordDependency('c', conOID, 0, 'O', opOID, 0, DepNormal)

@@ -491,12 +491,18 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 				// (EXPR_KIND_FUNCTION_DEFAULT)
 				if !c.installingSnapshot {
 					analyzed, err := c.AnalyzeExprNoContext(fp.Defexpr)
-					if err != nil {
+					if err != nil && c.unknownOnSnapshot(err) {
+						if _, cerr := c.writtenReads(fp.Defexpr, c.AnalyzeExprNoContext); cerr != nil {
+							return cerr
+						}
+					} else if err != nil {
 						return err
 					}
 					// pg: src/backend/parser/parse_coerce.c — coerce_to_specific_type
-					if err := c.checkParamDefault(analyzed, toid); err != nil {
-						return err
+					if err == nil {
+						if err := c.checkParamDefault(analyzed, toid); err != nil {
+							return err
+						}
 					}
 				}
 				haveDefaults = true
@@ -1081,6 +1087,13 @@ func (c *Catalog) recordFunctionDependencies(
 			analyzed, err := c.AnalyzeExprNoContext(fp.Defexpr)
 			if err == nil && analyzed != nil {
 				c.recordDependencyOnExpr('f', procOID, analyzed, DepNormal)
+			} else if c.unknownOnSnapshot(err) {
+				// One kept as written depends on what its parts call.
+				if read, rerr := c.writtenReads(fp.Defexpr, c.AnalyzeExprNoContext); rerr == nil {
+					for _, e := range read {
+						c.recordDependencyOnExpr('f', procOID, e, DepNormal)
+					}
+				}
 			}
 		}
 	}
@@ -1150,6 +1163,9 @@ func (c *Catalog) paramDefaults(params *nodes.List, nInputArgs, nDefaults int) (
 			if err == nil && analyzed != nil {
 				defaults[inputIdx] = c.DeparseExpr(analyzed, nil, false)
 				exprs[inputIdx] = analyzed
+			} else if c.unknownOnSnapshot(err) {
+				// One naming what a snapshot lacks is kept as written.
+				defaults[inputIdx] = c.writtenText(fp.Defexpr)
 			}
 		}
 		inputIdx++

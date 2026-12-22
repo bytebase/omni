@@ -1,11 +1,14 @@
 package catalog
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
+	pgparser "github.com/bytebase/omni/pg/parser"
 )
 
 // queryClause is the part of a query whose expressions are being analyzed,
@@ -54,6 +57,229 @@ var (
 	clauseExecuteParam    = &queryClause{name: "EXECUTE parameters", noAggs: true, noWindows: true, noSRFs: true, subquery: "EXECUTE parameter"}
 	clausePartitionKey    = &queryClause{name: "partition key expressions", noAggs: true, noWindows: true, noSRFs: true, subquery: "partition key expression"}
 )
+
+// unknownOnSnapshot reports whether err, the refusal of an expression of a
+// statement run on a catalog loaded from a snapshot, says only that the
+// expression names a function, operator, type or schema the catalog does not
+// hold. The database the snapshot was taken of may hold it: a snapshot holds
+// no operator, cast or aggregate, no range type nor type of an extension
+// whose script the catalog does not bundle, no routine the sync leaves out,
+// and no schema the sync skips (snapshot_scope.go). A schema the sync reads
+// that the catalog lacks is missing all the same. The statement keeps such
+// an expression as written, unanalyzed, as LoadMetadata keeps one of a
+// synced definition it cannot analyze, and the checks that read its analysis
+// are not made; the columns it reads are checked (writtenColumns).
+func (c *Catalog) unknownOnSnapshot(err error) bool {
+	if !c.snapshot || c.installingSnapshot {
+		return false
+	}
+	var e *Error
+	if !errors.As(err, &e) || e.shell {
+		return false
+	}
+	switch e.Code {
+	case CodeUndefinedFunction, CodeUndefinedObject:
+		return true
+	case CodeUndefinedSchema:
+		return c.snapshotMayHoldSchema(e.schema)
+	}
+	return false
+}
+
+// writtenReads analyzes with analyze the parts of n, an expression a
+// statement keeps as written (unknownOnSnapshot), that analyze on their own:
+// each largest one whose analysis does not fail for naming what a snapshot
+// lacks. What a statement refuses of those it refuses whatever else the
+// expression names: a column the relation lacks, a parameter, a subquery,
+// aggregate, window or set-returning call where the clause takes none. It
+// returns them, for the checks of the columns they read and for what the
+// object the expression belongs to depends on. A subquery that does not
+// analyze is left to its own range table.
+//
+// A part is checked as the stored expression would be (checkExprReferences):
+// a non-NULL regrole constant is refused wherever it stands.
+//
+// Each part around what the snapshot lacks fails to analyze too, and its
+// analysis walks down to it again. Below writtenDepth such parts, one inside
+// another, a part is analyzed only when it is small (writtenSmall nodes at
+// most) or a column, parameter or subquery, and a larger one is walked into:
+// the time is then in proportion to the length of the expression, and every
+// call, cast or operator on small operands is still analyzed.
+func (c *Catalog) writtenReads(n nodes.Node, analyze func(nodes.Node) (AnalyzedExpr, error)) ([]AnalyzedExpr, error) {
+	return c.walkWritten(n, analyze, true)
+}
+
+// writtenArgs is writtenReads for an expression the statement evaluates and
+// does not store, as an EXECUTE parameter, whose parts are not checked as a
+// stored expression's are.
+func (c *Catalog) writtenArgs(n nodes.Node, analyze func(nodes.Node) (AnalyzedExpr, error)) error {
+	_, err := c.walkWritten(n, analyze, false)
+	return err
+}
+
+func (c *Catalog) walkWritten(n nodes.Node, analyze func(nodes.Node) (AnalyzedExpr, error), stored bool) ([]AnalyzedExpr, error) {
+	w := &writtenWalk{c: c, root: n, analyze: analyze, sizes: make(map[nodes.Node]int), stored: stored}
+	var stack []nodes.Node
+	nodes.Walk(sizeVisitor{sizes: w.sizes, stack: &stack}, n)
+	nodes.Walk(writtenVisitor{w: w}, n)
+	return w.read, w.err
+}
+
+// writtenDepth is how many parts writtenReads analyzes, one inside another,
+// that fail for naming what a snapshot lacks, before it analyzes only the
+// small parts inside them; writtenSmall is how many nodes a small part has
+// at most.
+const (
+	writtenDepth = 8
+	writtenSmall = 256
+)
+
+// writtenWalk is what writtenReads collects as it walks.
+type writtenWalk struct {
+	c       *Catalog
+	root    nodes.Node
+	analyze func(nodes.Node) (AnalyzedExpr, error)
+	sizes   map[nodes.Node]int // the nodes of each part
+	stored  bool               // the expression is stored, and checked as one
+	read    []AnalyzedExpr
+	err     error
+}
+
+// sizeVisitor counts the nodes of each part of an expression.
+type sizeVisitor struct {
+	sizes map[nodes.Node]int
+	stack *[]nodes.Node
+}
+
+func (v sizeVisitor) Visit(m nodes.Node) nodes.Visitor {
+	st := *v.stack
+	if m == nil {
+		top := st[len(st)-1]
+		*v.stack = st[:len(st)-1]
+		if len(st) > 1 {
+			v.sizes[st[len(st)-2]] += v.sizes[top]
+		}
+		return nil
+	}
+	v.sizes[m] = 1
+	*v.stack = append(st, m)
+	return v
+}
+
+// writtenVisitor walks the parts of an expression inside failed parts that
+// failed to analyze for naming what the snapshot lacks.
+type writtenVisitor struct {
+	w      *writtenWalk
+	failed int
+}
+
+func (v writtenVisitor) Visit(m nodes.Node) nodes.Visitor {
+	w := v.w
+	if m == nil || w.err != nil {
+		return nil
+	}
+	if m == w.root {
+		// The whole expression named what the snapshot lacks; a subquery
+		// is left to its own range table.
+		if _, sublink := m.(*nodes.SubLink); sublink {
+			return nil
+		}
+		return writtenVisitor{w: w, failed: 1}
+	}
+	if !analyzesAlone(m) {
+		return v
+	}
+	switch m.(type) {
+	case *nodes.ColumnRef, *nodes.ParamRef, *nodes.SubLink:
+	default:
+		if v.failed >= writtenDepth && w.sizes[m] > writtenSmall {
+			return v
+		}
+	}
+	e, err := w.analyze(m)
+	if err == nil && w.stored {
+		err = w.c.checkExprReferences(e)
+	}
+	switch {
+	case err == nil:
+		w.read = append(w.read, e)
+		return nil
+	case w.c.unknownOnSnapshot(err):
+		if _, sublink := m.(*nodes.SubLink); sublink {
+			return nil
+		}
+		return writtenVisitor{w: w, failed: v.failed + 1}
+	}
+	w.err = err
+	return nil
+}
+
+// analyzesAlone reports whether n is an expression that analyzes apart from
+// the one it is part of: each that transformExpr takes but a constant, a
+// named argument and a JSON value, which mean nothing apart from what holds
+// them. A bare * expands a select list, which the clauses a statement keeps
+// as written have none of; a qualified one, as OLD.* or t.*, is the row it
+// names.
+func analyzesAlone(n nodes.Node) bool {
+	switch v := n.(type) {
+	case *nodes.ColumnRef:
+		if items := v.Fields; items != nil && len(items.Items) == 1 {
+			if _, star := items.Items[0].(*nodes.A_Star); star {
+				return false
+			}
+		}
+		return true
+	case *nodes.A_Expr, *nodes.BoolExpr, *nodes.FuncCall, *nodes.ParamRef, *nodes.SubLink,
+		*nodes.TypeCast, *nodes.CaseExpr, *nodes.NullTest, *nodes.BooleanTest,
+		*nodes.CoalesceExpr, *nodes.MinMaxExpr, *nodes.A_ArrayExpr, *nodes.RowExpr,
+		*nodes.A_Indirection, *nodes.CollateClause, *nodes.SQLValueFunction,
+		*nodes.GroupingFunc, *nodes.XmlExpr, *nodes.XmlSerialize, *nodes.SetToDefault,
+		*nodes.MergeSupportFunc, *nodes.JsonIsPredicate, *nodes.JsonFuncExpr,
+		*nodes.JsonObjectConstructor, *nodes.JsonArrayConstructor, *nodes.JsonArrayQueryConstructor,
+		*nodes.JsonArrayAgg, *nodes.JsonObjectAgg, *nodes.JsonScalarExpr, *nodes.JsonParseExpr,
+		*nodes.JsonSerializeExpr:
+		return true
+	}
+	return false
+}
+
+// writtenVars returns the Vars of the current query level the parts read
+// holds read.
+func writtenVars(read []AnalyzedExpr) []AnalyzedExpr {
+	var vars []AnalyzedExpr
+	for _, e := range read {
+		WalkAnalyzedExpr(e, func(x AnalyzedExpr) bool {
+			if v, ok := x.(*VarExpr); ok && v.LevelsUp == 0 {
+				vars = append(vars, v)
+			}
+			return true
+		})
+	}
+	return vars
+}
+
+// writtenText returns the text of n in the statement being run, "" when its
+// position there is unknown.
+func (c *Catalog) writtenText(n nodes.Node) string {
+	if loc := nodes.NodeLoc(n); loc.Start >= 0 && loc.Start < loc.End && loc.End <= len(c.source) {
+		return c.source[loc.Start:loc.End]
+	}
+	return ""
+}
+
+// defaultText returns the expression of a DEFAULT clause as the statement
+// being run writes it: what follows the DEFAULT keyword in the clause, which
+// a CONSTRAINT name may come before, as the b_expr a column's or a domain's
+// DEFAULT takes carries no position of its own when it is an operator's.
+func (c *Catalog) defaultText(con *nodes.Constraint) string {
+	text := c.writtenText(con)
+	for _, tok := range pgparser.Tokenize(text) {
+		if tok.Type == pgparser.DEFAULT {
+			return strings.TrimSpace(text[tok.End:])
+		}
+	}
+	return c.writtenText(con.RawExpr)
+}
 
 // utilityExprCtx returns the analysis of an expression of a utility
 // statement in clause, against rel's columns (none when rel is nil), its

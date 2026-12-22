@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 
 	nodes "github.com/bytebase/omni/pg/ast"
 )
@@ -18,6 +19,20 @@ type Policy struct {
 	CheckExpr     string       // deparsed WITH CHECK expression
 	UsingAnalyzed AnalyzedExpr // analyzed USING expression (for Tier 2 deparse)
 	CheckAnalyzed AnalyzedExpr // analyzed WITH CHECK expression (for Tier 2 deparse)
+	// usingRead and checkRead are what a USING or WITH CHECK expression
+	// kept as written reads (writtenColumns), which the policy depends on.
+	usingRead, checkRead []AnalyzedExpr
+}
+
+// recordPolicyExprDeps records what the policy's expressions read and call.
+//
+// pg: src/backend/commands/policy.c — CreatePolicy (recordDependencyOnSimpleExpr)
+func (c *Catalog) recordPolicyExprDeps(policy *Policy) {
+	for _, e := range slices.Concat([]AnalyzedExpr{policy.UsingAnalyzed, policy.CheckAnalyzed}, policy.usingRead, policy.checkRead) {
+		if e != nil {
+			c.recordDependencyOnSingleRelExpr('p', policy.OID, e, policy.RelOID, DepNormal, DepNormal)
+		}
+	}
 }
 
 // CreatePolicy creates a new row-level security policy on a table.
@@ -85,16 +100,17 @@ func (c *Catalog) CreatePolicy(stmt *nodes.CreatePolicyStmt) error {
 	// Analyze and boolean-coerce USING/CHECK expressions before mutating catalog state.
 	var usingAnalyzed, checkAnalyzed AnalyzedExpr
 	var usingExpr, checkExpr string
+	var usingRead, checkRead []AnalyzedExpr
 	if stmt.Qual != nil {
 		var err error
-		usingAnalyzed, usingExpr, err = c.analyzePolicyExpr(stmt.Qual, rel)
+		usingAnalyzed, usingExpr, usingRead, err = c.analyzePolicyExpr(stmt.Qual, rel)
 		if err != nil {
 			return err
 		}
 	}
 	if stmt.WithCheck != nil {
 		var err error
-		checkAnalyzed, checkExpr, err = c.analyzePolicyExpr(stmt.WithCheck, rel)
+		checkAnalyzed, checkExpr, checkRead, err = c.analyzePolicyExpr(stmt.WithCheck, rel)
 		if err != nil {
 			return err
 		}
@@ -122,17 +138,14 @@ func (c *Catalog) CreatePolicy(stmt *nodes.CreatePolicyStmt) error {
 		CheckExpr:     checkExpr,
 		UsingAnalyzed: usingAnalyzed,
 		CheckAnalyzed: checkAnalyzed,
+		usingRead:     usingRead,
+		checkRead:     checkRead,
 	}
 
 	c.policies[policy.OID] = policy
 	c.policiesByRel[rel.OID] = append(c.policiesByRel[rel.OID], policy)
 	c.recordDependency('p', policy.OID, 0, 'r', rel.OID, 0, DepAuto)
-	if policy.UsingAnalyzed != nil {
-		c.recordDependencyOnSingleRelExpr('p', policy.OID, policy.UsingAnalyzed, rel.OID, DepNormal, DepNormal)
-	}
-	if policy.CheckAnalyzed != nil {
-		c.recordDependencyOnSingleRelExpr('p', policy.OID, policy.CheckAnalyzed, rel.OID, DepNormal, DepNormal)
-	}
+	c.recordPolicyExprDeps(policy)
 
 	return nil
 }
@@ -177,16 +190,17 @@ func (c *Catalog) AlterPolicy(stmt *nodes.AlterPolicyStmt) error {
 	// matching PostgreSQL's AlterPolicy (parse/coerce expressions on rel first).
 	var newUsingAnalyzed, newCheckAnalyzed AnalyzedExpr
 	var newUsingExpr, newCheckExpr string
+	var newUsingRead, newCheckRead []AnalyzedExpr
 	if stmt.Qual != nil {
 		var err error
-		newUsingAnalyzed, newUsingExpr, err = c.analyzePolicyExpr(stmt.Qual, rel)
+		newUsingAnalyzed, newUsingExpr, newUsingRead, err = c.analyzePolicyExpr(stmt.Qual, rel)
 		if err != nil {
 			return err
 		}
 	}
 	if stmt.WithCheck != nil {
 		var err error
-		newCheckAnalyzed, newCheckExpr, err = c.analyzePolicyExpr(stmt.WithCheck, rel)
+		newCheckAnalyzed, newCheckExpr, newCheckRead, err = c.analyzePolicyExpr(stmt.WithCheck, rel)
 		if err != nil {
 			return err
 		}
@@ -233,36 +247,44 @@ func (c *Catalog) AlterPolicy(stmt *nodes.AlterPolicyStmt) error {
 	if stmt.Qual != nil {
 		policy.UsingAnalyzed = newUsingAnalyzed
 		policy.UsingExpr = newUsingExpr
+		policy.usingRead = newUsingRead
 	}
 	if stmt.WithCheck != nil {
 		policy.CheckAnalyzed = newCheckAnalyzed
 		policy.CheckExpr = newCheckExpr
+		policy.checkRead = newCheckRead
 	}
 	if stmt.Qual != nil || stmt.WithCheck != nil {
 		c.removeDepsOf('p', policy.OID)
 		c.recordDependency('p', policy.OID, 0, 'r', rel.OID, 0, DepAuto)
-		if policy.UsingAnalyzed != nil {
-			c.recordDependencyOnSingleRelExpr('p', policy.OID, policy.UsingAnalyzed, rel.OID, DepNormal, DepNormal)
-		}
-		if policy.CheckAnalyzed != nil {
-			c.recordDependencyOnSingleRelExpr('p', policy.OID, policy.CheckAnalyzed, rel.OID, DepNormal, DepNormal)
-		}
+		c.recordPolicyExprDeps(policy)
 	}
 
 	return nil
 }
 
-func (c *Catalog) analyzePolicyExpr(expr nodes.Node, rel *Relation) (AnalyzedExpr, string, error) {
+// analyzePolicyExpr analyzes a policy's USING or WITH CHECK expression and
+// returns it, its text, and, for one kept as written, what it reads.
+func (c *Catalog) analyzePolicyExpr(expr nodes.Node, rel *Relation) (AnalyzedExpr, string, []AnalyzedExpr, error) {
 	analyzed, err := c.analyzeUtilityExpr(expr, clausePolicy, rel, true)
 	if err != nil {
-		return nil, "", err
+		if c.unknownOnSnapshot(err) {
+			read, err := c.writtenReads(expr, func(n nodes.Node) (AnalyzedExpr, error) {
+				return c.analyzeUtilityExpr(n, clausePolicy, rel, true)
+			})
+			if err != nil {
+				return nil, "", nil, err
+			}
+			return nil, c.writtenText(expr), read, nil
+		}
+		return nil, "", nil, err
 	}
 	coerced, err := c.coerceToBoolean(analyzed, "POLICY")
 	if err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	rte := c.buildRelationRTE(rel)
-	return coerced, c.DeparseExpr(coerced, []*RangeTableEntry{rte}, false), nil
+	return coerced, c.DeparseExpr(coerced, []*RangeTableEntry{rte}, false), nil, nil
 }
 
 // extractRoleNames converts a list of RoleSpec nodes to role name strings.

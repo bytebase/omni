@@ -228,6 +228,7 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 	// PG creates two RTEs for OLD (varno=1) and NEW (varno=2).
 	var whenExpr string
 	var whenAnalyzed AnalyzedExpr
+	var whenRead []AnalyzedExpr // what a WHEN kept as written reads
 	if stmt.WhenClause != nil {
 		analyzed, err := c.AnalyzeTriggerWhenExpr(stmt.WhenClause, rel)
 		// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn
@@ -245,6 +246,19 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 			newRTE := c.buildRelationRTE(rel)
 			newRTE.ERef = "new"
 			whenExpr = c.DeparseExpr(analyzed, []*RangeTableEntry{oldRTE, newRTE}, true)
+		} else if c.unknownOnSnapshot(err) {
+			whenRead, err = c.writtenReads(stmt.WhenClause, func(n nodes.Node) (AnalyzedExpr, error) {
+				return c.AnalyzeTriggerWhenExpr(n, rel)
+			})
+			for _, v := range whenRead {
+				if err == nil {
+					err = checkTriggerWhenVars(v, rel, forEachRow, events, timing == TriggerBefore)
+				}
+			}
+			if err != nil {
+				return err
+			}
+			whenExpr = c.writtenText(stmt.WhenClause)
 		} else {
 			return err
 		}
@@ -295,8 +309,9 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 	// A row trigger of a partitioned table is then created on each of its
 	// partitions.
 	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (partition_recurse)
+	whenWholeRow := hasWholeRowVar(whenAnalyzed) || slices.ContainsFunc(whenRead, hasWholeRowVar)
 	if rel.RelKind == 'p' && forEachRow {
-		if err := c.refuseWholeRowTriggerClone(rel, hasWholeRowVar(whenAnalyzed)); err != nil {
+		if err := c.refuseWholeRowTriggerClone(rel, whenWholeRow); err != nil {
 			return err
 		}
 	}
@@ -338,7 +353,7 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 		existingOnRel.Initdeferred = stmt.Initdeferred
 		existingOnRel.ConstraintRelOID = constraintRelOID
 		existingOnRel.Args = trigArgs
-		existingOnRel.whenWholeRow = hasWholeRowVar(whenAnalyzed)
+		existingOnRel.whenWholeRow = whenWholeRow
 		trig = existingOnRel
 	} else {
 		trigOID = c.oidGen.Next()
@@ -360,7 +375,7 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 			Initdeferred:      stmt.Initdeferred,
 			ConstraintRelOID:  constraintRelOID,
 			Args:              trigArgs,
-			whenWholeRow:      hasWholeRowVar(whenAnalyzed),
+			whenWholeRow:      whenWholeRow,
 		}
 		c.triggers[trigOID] = trig
 		c.triggersByRel[rel.OID] = append(c.triggersByRel[rel.OID], trig)
@@ -386,6 +401,9 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 	if whenAnalyzed != nil {
 		c.recordDependencyOnSingleRelExpr('g', trigOID, whenAnalyzed, rel.OID,
 			DepNormal, DepNormal)
+	}
+	for _, v := range whenRead {
+		c.recordDependencyOnSingleRelExpr('g', trigOID, v, rel.OID, DepNormal, DepNormal)
 	}
 
 	// pg: src/backend/commands/trigger.c — CreateTrigger (pg_constraint for constraint triggers)

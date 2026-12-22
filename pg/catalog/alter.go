@@ -1845,7 +1845,17 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if colDef.RawDefault != nil {
 			addedCol.HasDefault = true
 			analyzed, err := c.AnalyzeColumnDefaultExpr(colDef.RawDefault, rel)
-			if err != nil {
+			if err != nil && c.unknownOnSnapshot(err) {
+				read, err := c.writtenReads(colDef.RawDefault, func(n nodes.Node) (AnalyzedExpr, error) {
+					return c.AnalyzeColumnDefaultExpr(n, rel)
+				})
+				if err != nil {
+					rollbackAddedCol(nil)
+					return err
+				}
+				c.recordWrittenColumnDeps(rel, addedCol.AttNum, read)
+				addedCol.Default = colDef.defaultText
+			} else if err != nil {
 				rollbackAddedCol(nil)
 				return err
 			}
@@ -1877,7 +1887,16 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			}
 			analyzed, err := c.analyzeGenerationExpr(colDef.RawGenExpr, rel)
 			if err != nil {
-				if !c.installingSnapshot {
+				if c.unknownOnSnapshot(err) && addedCol.Generated != 'v' {
+					read, err := c.checkWrittenGenerationExpr(colDef.RawGenExpr, rel)
+					if err != nil {
+						rollbackAddedCol(nil)
+						return err
+					}
+					c.recordWrittenColumnDeps(rel, addedCol.AttNum, read)
+					addedCol.GenerationExpr = c.writtenText(colDef.RawGenExpr)
+					addedCol.Default = addedCol.GenerationExpr
+				} else if !c.installingSnapshot {
 					rollbackAddedCol(nil)
 					return err
 				}
@@ -1980,6 +1999,18 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			}
 			analyzed, err := c.AnalyzeColumnDefaultExpr(rawExpr, rel)
 			if err != nil {
+				if c.unknownOnSnapshot(err) {
+					read, err := c.writtenReads(rawExpr, func(n nodes.Node) (AnalyzedExpr, error) {
+						return c.AnalyzeColumnDefaultExpr(n, rel)
+					})
+					if err != nil {
+						return err
+					}
+					c.clearColumnDefaultDeps(rel, col)
+					c.recordWrittenColumnDeps(rel, col.AttNum, read)
+					col.DefaultAnalyzed = nil
+					return c.atSetDefault(rel, atc.Name, c.writtenText(rawExpr))
+				}
 				return err
 			}
 			if analyzed != nil {
@@ -7154,6 +7185,20 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 	}
 	analyzed, err := c.analyzeGenerationExpr(expr, rel)
 	if err != nil {
+		if c.unknownOnSnapshot(err) && col.Generated != 'v' {
+			read, err := c.checkWrittenGenerationExpr(expr, rel)
+			if err != nil {
+				return err
+			}
+			c.recordWrittenColumnDeps(rel, col.AttNum, read)
+			col.DefaultAnalyzed = nil
+			col.GenerationExpr = c.writtenText(expr)
+			col.Default = col.GenerationExpr
+			if col.Generated == 's' {
+				c.noteRowRewrite(rel)
+			}
+			return nil
+		}
 		if !c.installingSnapshot {
 			return err
 		}

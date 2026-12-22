@@ -81,6 +81,33 @@ func (c *Catalog) analyzeGenerationExpr(expr nodes.Node, rel *Relation) (Analyze
 // PostgreSQL does not check it.
 //
 // pg: src/backend/catalog/heap.c:3736 (REL_18_7) — cookDefault
+// checkWrittenGenerationExpr checks the columns a generation expression kept
+// as written reads (writtenColumns), as checkGenerationExpr checks them. A
+// virtual column's expression is kept as written by none: what a snapshot
+// lacks is no built-in object, which PostgreSQL refuses there
+// (checkVirtualGeneratedSecurity) if it exists at all.
+func (c *Catalog) checkWrittenGenerationExpr(expr nodes.Node, rel *Relation) ([]AnalyzedExpr, error) {
+	read, err := c.writtenReads(expr, func(n nodes.Node) (AnalyzedExpr, error) {
+		return c.analyzeGenerationExpr(n, rel)
+	})
+	for _, v := range read {
+		if err == nil {
+			err = checkNestedGenerated(rel, v)
+		}
+	}
+	return read, err
+}
+
+// recordWrittenColumnDeps records that column attNum of rel, whose default or
+// generation expression is kept as written, depends on what the parts of it
+// that analyze read and call, as recordDependencyOnSingleRelExpr records
+// them of an analyzed one.
+func (c *Catalog) recordWrittenColumnDeps(rel *Relation, attNum int16, read []AnalyzedExpr) {
+	for _, v := range read {
+		c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(attNum), v, rel.OID, DepNormal, DepNormal)
+	}
+}
+
 func (c *Catalog) checkGenerationExpr(rel *Relation, expr AnalyzedExpr) error {
 	if err := checkNestedGenerated(rel, expr); err != nil {
 		return err

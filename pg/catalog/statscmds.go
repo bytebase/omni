@@ -53,13 +53,25 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 			}
 		}
 	}
+	// An expression naming what a snapshot may not hold counts as one, of
+	// no type the catalog knows.
 	analyzed := make([]AnalyzedExpr, len(elems))
+	written := make([][]AnalyzedExpr, len(elems)) // what an expression kept as written reads
+	unknown := 0
 	for i, elem := range elems {
 		if elem.Expr == nil || !c.release.statisticsExpressions {
 			continue
 		}
 		if analyzed[i], err = c.analyzeStatsExpr(elem.Expr, rel); err != nil {
-			return err
+			if !c.unknownOnSnapshot(err) {
+				return err
+			}
+			if written[i], err = c.writtenReads(elem.Expr, func(n nodes.Node) (AnalyzedExpr, error) {
+				return c.analyzeStatsExpr(n, rel)
+			}); err != nil {
+				return err
+			}
+			unknown++
 		}
 	}
 
@@ -108,6 +120,25 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 				return err
 			}
 			attnums = append(attnums, rel.Columns[ci].AttNum)
+			continue
+		}
+		if analyzed[i] == nil {
+			// Two expressions kept as written alike are one expression twice.
+			for j := range i {
+				if elems[j].Expr != nil && analyzed[j] == nil && c.writtenText(elems[j].Expr) == c.writtenText(elem.Expr) {
+					return &Error{Code: CodeDuplicateColumn, Message: "duplicate expression in statistics definition"}
+				}
+			}
+			for _, e := range writtenVars(written[i]) {
+				if v, ok := e.(*VarExpr); ok && v.LevelsUp == 0 {
+					switch {
+					case v.AttNum <= 0:
+						return systemRefusal
+					case isVirtual(v.AttNum):
+						return virtualRefusal
+					}
+				}
+			}
 			continue
 		}
 		if v, ok := analyzed[i].(*VarExpr); ok && v.LevelsUp == 0 {
@@ -159,13 +190,13 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 		exprs = append(exprs, analyzed[i])
 	}
 
-	if len(elems) == 1 && len(exprs) == 1 && stmt.StatTypes != nil && len(stmt.StatTypes.Items) > 0 {
+	if len(elems) == 1 && len(exprs)+unknown == 1 && stmt.StatTypes != nil && len(stmt.StatTypes.Items) > 0 {
 		return &Error{Code: CodeFeatureNotSupported, Message: "when building statistics on a single expression, statistics kinds may not be specified"}
 	}
 	if err := checkStatisticsKinds(stmt.StatTypes); err != nil {
 		return err
 	}
-	if len(elems) < 2 && len(exprs) != 1 {
+	if len(elems) < 2 && len(exprs)+unknown != 1 {
 		return errStatisticsTooFewColumns()
 	}
 	if err := checkStatisticsDuplicateColumns(attnums); err != nil {

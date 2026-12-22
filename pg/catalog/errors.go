@@ -97,6 +97,11 @@ type Error struct {
 	// missing_ok answers with nothing found instead, as it answers a %TYPE
 	// reference to a column the relation lacks (missingObject).
 	notFound bool
+	// schema is the schema a 3F000 refusal names.
+	schema string
+	// shell marks a refusal of a shell type or operator the catalog holds,
+	// which a statement made, not one a snapshot may lack.
+	shell bool
 }
 
 func (e *Error) Error() string {
@@ -123,7 +128,7 @@ func errColumnAlreadyExists(colName, relName string) error {
 }
 
 func errUndefinedSchema(name string) error {
-	return &Error{Code: CodeUndefinedSchema, Message: fmt.Sprintf("schema %q does not exist", name)}
+	return &Error{Code: CodeUndefinedSchema, Message: fmt.Sprintf("schema %q does not exist", name), schema: name}
 }
 
 func errUndefinedTable(name string) error {

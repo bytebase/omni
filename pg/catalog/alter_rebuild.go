@@ -170,6 +170,7 @@ func (c *Catalog) runRebuildDefinition(d rebuildDefinition) (bool, error) {
 	if err != nil {
 		return false, nil
 	}
+	defer c.setSource(d.sql)()
 	for _, item := range list.Items {
 		if err := c.ProcessUtility(unwrapRawStmt(item)); err != nil {
 			return true, err
@@ -280,8 +281,9 @@ func (c *Catalog) rebuildableConstraint(con *Constraint) bool {
 }
 
 // rebuildableIndex reports whether the catalog can print idx as
-// pg_get_indexdef_string does: every expression and the predicate analyzed,
-// and the operator classes and collations it names meaning what they meant.
+// pg_get_indexdef_string does: every expression and the predicate analyzed
+// (none kept as written, naming what a snapshot does not hold), and the
+// operator classes and collations it names meaning what they meant.
 func (c *Catalog) rebuildableIndex(idx *Index) bool {
 	exprs := 0
 	for i, attnum := range idx.Columns {
@@ -289,7 +291,8 @@ func (c *Catalog) rebuildableIndex(idx *Index) bool {
 			exprs++
 		}
 	}
-	return exprs == len(idx.Exprs) && exprs == len(idx.AnalyzedExprs) && (idx.WhereClause == "") == (idx.AnalyzedWhere == nil) && !c.spellingFollowsPath(idx)
+	return exprs == len(idx.Exprs) && exprs == len(idx.AnalyzedExprs) && !slices.Contains(idx.AnalyzedExprs, nil) &&
+		(idx.WhereClause == "") == (idx.AnalyzedWhere == nil) && !c.spellingFollowsPath(idx)
 }
 
 // spellingFollowsPath reports whether idx names, without a schema, an
