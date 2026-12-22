@@ -940,7 +940,14 @@ func (c *Catalog) checkCheckConstraintMerge(rel *Relation, existing *Constraint,
 		if analyzed != nil {
 			expr = c.DeparseExpr(analyzed, []*RangeTableEntry{c.buildRelationRTE(rel)}, false)
 		}
-		found = expr == existing.CheckExpr
+		// PostgreSQL compares the trees, where a constant is its value:
+		// ts >= '2024-01-01' merges with ts >= '2024-01-01 00:00:00'.
+		// pg: src/backend/catalog/heap.c — MergeWithExistingConstraint (equal(expr, stringToNode(conbin)))
+		if expr == existing.CheckExpr {
+			found = true
+		} else if a, b := c.checkTreeForMerge(rel, analyzed, def.CheckExpr), c.checkTreeForMerge(rel, existing.CheckAnalyzed, existing.CheckExpr); a != nil && b != nil {
+			found = c.storedExprsMatch(rel, a, rel, b)
+		}
 	}
 	allowMerge := def.Inherited || !existing.ConIsLocal
 	if !found || !allowMerge {
@@ -959,6 +966,25 @@ func (c *Catalog) checkCheckConstraintMerge(rel *Relation, existing *Constraint,
 		return errInvalidObjectDefinition(fmt.Sprintf("constraint %q conflicts with NOT ENFORCED constraint on relation %q", name, rel.Name))
 	}
 	return nil
+}
+
+// checkTreeForMerge returns the analyzed CHECK expression a merge compares:
+// analyzed when the catalog has it, or else its text analyzed against rel,
+// as an inherited copy CREATE TABLE makes holds its parent's text alone.
+// Text that does not analyze gives nil, and the merge compares texts only.
+func (c *Catalog) checkTreeForMerge(rel *Relation, analyzed AnalyzedExpr, text string) AnalyzedExpr {
+	if analyzed != nil || text == "" {
+		return analyzed
+	}
+	raw := parseCheckExpr(text)
+	if raw == nil {
+		return nil
+	}
+	a, err := c.analyzeUtilityExpr(raw, clauseCheck, rel, true)
+	if err != nil {
+		return nil
+	}
+	return a
 }
 
 func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
