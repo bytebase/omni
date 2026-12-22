@@ -433,6 +433,11 @@ func (m *mutability) readsVariable(e AnalyzedExpr) bool {
 // pg: src/backend/optimizer/util/clauses.c — inline_function
 func (m *mutability) inlined(call AnalyzedExpr, fn uint32, args []AnalyzedExpr, retType uint32) (mutable, ok bool) {
 	c := m.c
+	if up := c.userProcs[fn]; up != nil && up.sqlStandIn {
+		// The server's body, which the planner may put in place of the
+		// call, is unknown: the call is taken as mutable as its arguments.
+		return slices.ContainsFunc(args, m.mutable1), true
+	}
 	if c.userProcs[fn] == nil {
 		if i, ok := builtinTextCasts[fn]; ok && i < len(args) && !slices.ContainsFunc(args, isNamedArg) {
 			// The cast of an argument that folds to NULL folds to NULL

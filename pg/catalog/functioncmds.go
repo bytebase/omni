@@ -55,6 +55,10 @@ type UserProc struct {
 	// created, parallel to ArgTypes: what the planner adds to a call, with
 	// the objects they name resolved then.
 	argDefaultExprs []AnalyzedExpr
+	// sqlStandIn marks the stand-in of a SQL function a snapshot's load
+	// could not install (declaredStandInFunctionStmt), whose body, which
+	// the planner may inline, the catalog does not hold.
+	sqlStandIn bool
 }
 
 // CreateFunctionStmt creates a user-defined function or procedure from a pgparser AST.

@@ -25,16 +25,19 @@ func standInFunctionsSnapshot() *metadata.DatabaseSchemaMetadata {
 			fn("plv8_fn", "plv8_fn(x integer)", "CREATE OR REPLACE FUNCTION public.plv8_fn(x integer)\n RETURNS integer\n LANGUAGE plv8\nAS $function$ return x $function$\n"),
 			fn("js_trg", "js_trg()", "CREATE OR REPLACE FUNCTION public.js_trg()\n RETURNS trigger\n LANGUAGE plv8\nAS $function$ return NEW $function$\n"),
 			fn("sql_fn", "sql_fn(x integer)", "CREATE OR REPLACE FUNCTION public.sql_fn(x integer)\n RETURNS integer\n LANGUAGE sql\n SUPPORT not_in_snapshot\nAS $function$select x + 1$function$\n"),
+			fn("sql_diff", "sql_diff(a double precision, b double precision)", "CREATE OR REPLACE FUNCTION public.sql_diff(a double precision, b double precision)\n RETURNS double precision\n LANGUAGE sql\n SUPPORT not_in_snapshot\nAS $function$select a - b$function$\n"),
 		},
 	}}}
 }
 
 // TestLoadMetadataFunctionStandInKeepsDeclaredSignature pins that a synced
 // function LoadMetadata cannot install stands in with its declared result
-// type and volatility, so what reads them answers as PostgreSQL does. Each
-// code is PostgreSQL 12.22's and 18.7's answer with the function written in
-// PL/pgSQL, which PostgreSQL does not inline either (a SQL function in its
-// own language, which it inlines): the snapshot's server has plv8.
+// type and volatility, so what reads them answers as PostgreSQL does, and
+// that a SQL function's stand-in is taken as the body the planner may inline
+// where it judges an expression's mutability. Each code is PostgreSQL
+// 12.22's and 18.7's answer with the function written in PL/pgSQL, which
+// PostgreSQL does not inline either (a SQL function in its own language):
+// the snapshot's server has plv8.
 func TestLoadMetadataFunctionStandInKeepsDeclaredSignature(t *testing.T) {
 	tests := []struct {
 		name, sql, code string
@@ -55,6 +58,9 @@ func TestLoadMetadataFunctionStandInKeepsDeclaredSignature(t *testing.T) {
 		{"index on an immutable function", "CREATE INDEX ON u (js_eq(id, id))", ""},
 		// pg: src/backend/optimizer/util/clauses.c — inline_function
 		{"index on a SQL function", "CREATE INDEX ON u (sql_fn(id))", ""},
+		{"index on a SQL function of a volatile argument", "CREATE INDEX ON u (sql_fn((random() * 10)::int))", CodeInvalidObjectDefinition},
+		// pg: src/backend/commands/typecmds.c — findRangeSubtypeDiffFunction
+		{"range difference of a volatile SQL function", "CREATE TYPE r AS RANGE (SUBTYPE = float8, SUBTYPE_DIFF = sql_diff)", CodeInvalidObjectDefinition},
 	}
 	for _, v := range []Version{PG12, PG18} {
 		for _, tt := range tests {
