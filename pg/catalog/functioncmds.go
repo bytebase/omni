@@ -488,7 +488,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 				if !c.installingSnapshot {
 					analyzed, err := c.AnalyzeExprNoContext(fp.Defexpr)
 					if err != nil && c.unknownOnSnapshot(err) {
-						if _, cerr := writtenColumns(fp.Defexpr, c.AnalyzeExprNoContext); cerr != nil {
+						if _, cerr := c.writtenReads(fp.Defexpr, c.AnalyzeExprNoContext); cerr != nil {
 							return cerr
 						}
 					} else if err != nil {

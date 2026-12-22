@@ -269,7 +269,7 @@ func (c *Catalog) analyzePolicyExpr(expr nodes.Node, rel *Relation) (AnalyzedExp
 	analyzed, err := c.analyzeUtilityExpr(expr, clausePolicy, rel, true)
 	if err != nil {
 		if c.unknownOnSnapshot(err) {
-			read, err := writtenColumns(expr, func(n nodes.Node) (AnalyzedExpr, error) {
+			read, err := c.writtenReads(expr, func(n nodes.Node) (AnalyzedExpr, error) {
 				return c.analyzeUtilityExpr(n, clausePolicy, rel, true)
 			})
 			if err != nil {

@@ -247,7 +247,7 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 			newRTE.ERef = "new"
 			whenExpr = c.DeparseExpr(analyzed, []*RangeTableEntry{oldRTE, newRTE}, true)
 		} else if c.unknownOnSnapshot(err) {
-			whenRead, err = writtenColumns(stmt.WhenClause, func(n nodes.Node) (AnalyzedExpr, error) {
+			whenRead, err = c.writtenReads(stmt.WhenClause, func(n nodes.Node) (AnalyzedExpr, error) {
 				return c.AnalyzeTriggerWhenExpr(n, rel)
 			})
 			for _, v := range whenRead {
@@ -309,8 +309,9 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 	// A row trigger of a partitioned table is then created on each of its
 	// partitions.
 	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (partition_recurse)
+	whenWholeRow := hasWholeRowVar(whenAnalyzed) || slices.ContainsFunc(whenRead, hasWholeRowVar)
 	if rel.RelKind == 'p' && forEachRow {
-		if err := c.refuseWholeRowTriggerClone(rel, hasWholeRowVar(whenAnalyzed)); err != nil {
+		if err := c.refuseWholeRowTriggerClone(rel, whenWholeRow); err != nil {
 			return err
 		}
 	}
@@ -352,7 +353,7 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 		existingOnRel.Initdeferred = stmt.Initdeferred
 		existingOnRel.ConstraintRelOID = constraintRelOID
 		existingOnRel.Args = trigArgs
-		existingOnRel.whenWholeRow = hasWholeRowVar(whenAnalyzed)
+		existingOnRel.whenWholeRow = whenWholeRow
 		trig = existingOnRel
 	} else {
 		trigOID = c.oidGen.Next()
@@ -374,7 +375,7 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 			Initdeferred:      stmt.Initdeferred,
 			ConstraintRelOID:  constraintRelOID,
 			Args:              trigArgs,
-			whenWholeRow:      hasWholeRowVar(whenAnalyzed),
+			whenWholeRow:      whenWholeRow,
 		}
 		c.triggers[trigOID] = trig
 		c.triggersByRel[rel.OID] = append(c.triggersByRel[rel.OID], trig)

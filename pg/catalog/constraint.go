@@ -965,11 +965,12 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 	// Analyze the CHECK expression if we have the raw AST node.
 	// pg: src/backend/commands/tablecmds.c — cookConstraint (CHECK analysis)
 	var analyzed AnalyzedExpr
+	var read []AnalyzedExpr // what a CHECK kept as written reads
 	if def.RawCheckExpr != nil {
 		a, err := c.analyzeUtilityExpr(def.RawCheckExpr, clauseCheck, rel, true)
 		if err != nil {
 			if c.unknownOnSnapshot(err) {
-				if _, err := writtenColumns(def.RawCheckExpr, func(n nodes.Node) (AnalyzedExpr, error) {
+				if read, err = c.writtenReads(def.RawCheckExpr, func(n nodes.Node) (AnalyzedExpr, error) {
 					return c.analyzeUtilityExpr(n, clauseCheck, rel, true)
 				}); err != nil {
 					return err
@@ -994,9 +995,18 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 	// analyzed expression reads, or a text scan when there is none.
 	// pg: src/backend/catalog/heap.c — StoreRelCheck (pull_var_clause)
 	var cols []int16
-	if analyzed != nil {
+	switch {
+	case analyzed != nil:
 		cols = c.exprColumns(analyzed, rel.OID)
-	} else {
+	case read != nil:
+		for _, v := range read {
+			for _, attnum := range c.exprColumns(v, rel.OID) {
+				if !slices.Contains(cols, attnum) {
+					cols = append(cols, attnum)
+				}
+			}
+		}
+	default:
 		cols = extractCheckExprColumns(rel, def.CheckExpr)
 	}
 
@@ -1123,6 +1133,9 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 		c.recordDependencyOnSingleRelExpr('c', con.OID, con.CheckAnalyzed, rel.OID,
 			DepNormal, DepNormal)
 	}
+	for _, e := range read {
+		c.recordDependencyOnSingleRelExpr('c', con.OID, e, rel.OID, DepNormal, DepNormal)
+	}
 
 	return nil
 }
@@ -1170,7 +1183,7 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 	if def.WhereClause != nil {
 		analyzed, err := c.analyzeIndexExpr(def.WhereClause, clauseIndexWhere, rel)
 		if err != nil && c.unknownOnSnapshot(err) {
-			if writtenRead, err = writtenColumns(def.WhereClause, func(n nodes.Node) (AnalyzedExpr, error) {
+			if writtenRead, err = c.writtenReads(def.WhereClause, func(n nodes.Node) (AnalyzedExpr, error) {
 				return c.analyzeIndexExpr(n, clauseIndexWhere, rel)
 			}); err != nil {
 				return err
@@ -1196,7 +1209,7 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		}
 		analyzed, err := c.analyzeIndexExpr(elem.Expr, clauseIndex, rel)
 		if err != nil && c.unknownOnSnapshot(err) {
-			if _, err := writtenColumns(elem.Expr, func(n nodes.Node) (AnalyzedExpr, error) {
+			if _, err := c.writtenReads(elem.Expr, func(n nodes.Node) (AnalyzedExpr, error) {
 				return c.analyzeIndexExpr(n, clauseIndex, rel)
 			}); err != nil {
 				return err

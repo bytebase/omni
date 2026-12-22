@@ -66,7 +66,7 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 			if !c.unknownOnSnapshot(err) {
 				return err
 			}
-			if written[i], err = writtenColumns(elem.Expr, func(n nodes.Node) (AnalyzedExpr, error) {
+			if written[i], err = c.writtenReads(elem.Expr, func(n nodes.Node) (AnalyzedExpr, error) {
 				return c.analyzeStatsExpr(n, rel)
 			}); err != nil {
 				return err
@@ -123,7 +123,7 @@ func (c *Catalog) CreateStatistics(stmt *nodes.CreateStatsStmt) error {
 			continue
 		}
 		if analyzed[i] == nil {
-			for _, e := range written[i] {
+			for _, e := range writtenVars(written[i]) {
 				if v, ok := e.(*VarExpr); ok && v.LevelsUp == 0 {
 					switch {
 					case v.AttNum <= 0:

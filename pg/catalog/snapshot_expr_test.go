@@ -128,6 +128,10 @@ func TestSnapshotExpressionsKeptAsWrittenDependOnTheirColumns(t *testing.T) {
 		{"CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW WHEN (NEW.a === 1) EXECUTE FUNCTION trf(); ALTER TABLE t DROP COLUMN a", CodeDependentObjects, PG12},
 		{"CREATE POLICY p ON t USING (a === 1); ALTER TABLE t DROP COLUMN a", CodeDependentObjects, PG12},
 		{"CREATE POLICY p ON t USING (a === 1 OR EXISTS (SELECT 1 FROM t AS i WHERE i.a = t.a))", "", PG12},
+		{"CREATE TABLE u (x int); CREATE POLICY p ON t USING (a === 1 OR EXISTS (SELECT 1 FROM u)); DROP TABLE u", CodeDependentObjects, PG12},
+		// A CHECK reads the columns its references name, not a string that
+		// spells a column's name.
+		{"ALTER TABLE t ADD CHECK (a === 1 AND 'b' = 'x'); ALTER TABLE t DROP COLUMN b; ALTER TABLE t DROP CONSTRAINT t_a_check", "", PG12},
 	}
 	for _, v := range []Version{PG12, PG18} {
 		for _, tc := range tests {
@@ -281,6 +285,8 @@ func TestSnapshotStillRefusesExpressions(t *testing.T) {
 			"CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW WHEN (OLD.a === 1) EXECUTE FUNCTION trf()":                   CodeInvalidObjectDefinition,
 			"CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW WHEN (nosuchfn(OLD.*)) EXECUTE FUNCTION trf()":               CodeInvalidObjectDefinition,
 			"CREATE TABLE c (a int, g bool GENERATED ALWAYS AS (nosuchfn(c.*)) STORED)":                                     CodeInvalidObjectDefinition,
+			"CREATE INDEX ON t (a) WHERE a === 1 OR EXISTS (SELECT 1)":                                                      CodeFeatureNotSupported,
+			"ALTER TABLE t ALTER COLUMN f SET DEFAULT (1 === 1 OR $1)":                                                      CodeUndefinedParameter,
 		} {
 			t.Run(fmt.Sprintf("%s/%d", sql, v), func(t *testing.T) {
 				assertErrorCode(t, execAll(loadExprSnapshot(t, v), sql), code)

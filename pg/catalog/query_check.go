@@ -86,40 +86,76 @@ func (c *Catalog) unknownOnSnapshot(err error) bool {
 	return false
 }
 
-// writtenColumns analyzes with analyze each column reference of n, an
-// expression a statement keeps as written (unknownOnSnapshot), and returns
-// what they read, which the object the expression belongs to depends on.
-// What a statement refuses of the columns an expression reads it refuses
-// whatever else the expression names: a column the relation lacks, a
-// system or generated column a clause takes none of, a column a trigger's
-// WHEN may not read. A subquery's references, which its own range table
-// resolves, are left alone.
-func writtenColumns(n nodes.Node, analyze func(nodes.Node) (AnalyzedExpr, error)) ([]AnalyzedExpr, error) {
+// writtenReads analyzes with analyze the parts of n, an expression a
+// statement keeps as written (unknownOnSnapshot), that analyze on their own:
+// each largest one whose analysis does not fail for naming what a snapshot
+// lacks. What a statement refuses of those it refuses whatever else the
+// expression names: a column the relation lacks, a parameter, a subquery,
+// aggregate, window or set-returning call where the clause takes none. It
+// returns them, for the checks of the columns they read and for what the
+// object the expression belongs to depends on. A subquery that does not
+// analyze is left to its own range table.
+func (c *Catalog) writtenReads(n nodes.Node, analyze func(nodes.Node) (AnalyzedExpr, error)) ([]AnalyzedExpr, error) {
 	var read []AnalyzedExpr
 	var err error
 	nodes.Inspect(n, func(m nodes.Node) bool {
-		switch m.(type) {
-		case *nodes.SubLink, *nodes.SelectStmt:
+		if m == nil || err != nil {
 			return false
 		}
-		ref, ok := m.(*nodes.ColumnRef)
-		if !ok || err != nil {
-			return err == nil
+		if m == n || !analyzesAlone(m) {
+			// n itself named what the snapshot lacks.
+			return true
 		}
-		// A bare * expands a select list, which these clauses have none of;
-		// a qualified one, as OLD.* or t.*, is the row it names.
-		if items := ref.Fields; items != nil && len(items.Items) == 1 {
+		e, aerr := analyze(m)
+		switch {
+		case aerr == nil:
+			read = append(read, e)
+			return false
+		case c.unknownOnSnapshot(aerr):
+			_, sublink := m.(*nodes.SubLink)
+			return !sublink
+		}
+		err = aerr
+		return false
+	})
+	return read, err
+}
+
+// analyzesAlone reports whether n is an expression that analyzes apart from
+// the one it is part of. A bare * expands a select list, which the clauses a
+// statement keeps as written have none of; a qualified one, as OLD.* or t.*,
+// is the row it names.
+func analyzesAlone(n nodes.Node) bool {
+	switch v := n.(type) {
+	case *nodes.ColumnRef:
+		if items := v.Fields; items != nil && len(items.Items) == 1 {
 			if _, star := items.Items[0].(*nodes.A_Star); star {
 				return false
 			}
 		}
-		var e AnalyzedExpr
-		if e, err = analyze(ref); err == nil {
-			read = append(read, e)
-		}
-		return false
-	})
-	return read, err
+		return true
+	case *nodes.A_Expr, *nodes.BoolExpr, *nodes.FuncCall, *nodes.ParamRef, *nodes.SubLink,
+		*nodes.TypeCast, *nodes.CaseExpr, *nodes.NullTest, *nodes.BooleanTest,
+		*nodes.CoalesceExpr, *nodes.MinMaxExpr, *nodes.A_ArrayExpr, *nodes.RowExpr,
+		*nodes.A_Indirection, *nodes.CollateClause:
+		return true
+	}
+	return false
+}
+
+// writtenVars returns the Vars of the current query level the parts read
+// holds read.
+func writtenVars(read []AnalyzedExpr) []AnalyzedExpr {
+	var vars []AnalyzedExpr
+	for _, e := range read {
+		WalkAnalyzedExpr(e, func(x AnalyzedExpr) bool {
+			if v, ok := x.(*VarExpr); ok && v.LevelsUp == 0 {
+				vars = append(vars, v)
+			}
+			return true
+		})
+	}
+	return vars
 }
 
 // writtenText returns the text of n in the statement being run, "" when its

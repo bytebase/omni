@@ -1846,7 +1846,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			addedCol.HasDefault = true
 			analyzed, err := c.AnalyzeColumnDefaultExpr(colDef.RawDefault, rel)
 			if err != nil && c.unknownOnSnapshot(err) {
-				if _, err := writtenColumns(colDef.RawDefault, func(n nodes.Node) (AnalyzedExpr, error) {
+				if _, err := c.writtenReads(colDef.RawDefault, func(n nodes.Node) (AnalyzedExpr, error) {
 					return c.AnalyzeColumnDefaultExpr(n, rel)
 				}); err != nil {
 					rollbackAddedCol(nil)
@@ -1998,7 +1998,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			analyzed, err := c.AnalyzeColumnDefaultExpr(rawExpr, rel)
 			if err != nil {
 				if c.unknownOnSnapshot(err) {
-					if _, err := writtenColumns(rawExpr, func(n nodes.Node) (AnalyzedExpr, error) {
+					if _, err := c.writtenReads(rawExpr, func(n nodes.Node) (AnalyzedExpr, error) {
 						return c.AnalyzeColumnDefaultExpr(n, rel)
 					}); err != nil {
 						return err

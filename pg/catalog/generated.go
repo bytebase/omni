@@ -87,7 +87,7 @@ func (c *Catalog) analyzeGenerationExpr(expr nodes.Node, rel *Relation) (Analyze
 // lacks is no built-in object, which PostgreSQL refuses there
 // (checkVirtualGeneratedSecurity) if it exists at all.
 func (c *Catalog) checkWrittenGenerationExpr(expr nodes.Node, rel *Relation) ([]AnalyzedExpr, error) {
-	read, err := writtenColumns(expr, func(n nodes.Node) (AnalyzedExpr, error) {
+	read, err := c.writtenReads(expr, func(n nodes.Node) (AnalyzedExpr, error) {
 		return c.analyzeGenerationExpr(n, rel)
 	})
 	for _, v := range read {

@@ -1126,10 +1126,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	for _, expr := range keyExprs {
 		analyzed, err := c.analyzeUtilityExpr(expr, clausePartitionKey, rel, true)
 		if err != nil && c.unknownOnSnapshot(err) {
-			read, err := writtenColumns(expr, func(n nodes.Node) (AnalyzedExpr, error) {
+			read, err := c.writtenReads(expr, func(n nodes.Node) (AnalyzedExpr, error) {
 				return c.analyzeUtilityExpr(n, clausePartitionKey, rel, true)
 			})
-			for _, v := range read {
+			for _, v := range writtenVars(read) {
 				if err == nil {
 					err = c.checkPartitionKeyExpr(rel, v)
 				}
@@ -1418,7 +1418,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			analyzed, err := c.AnalyzeColumnDefaultExpr(cd.RawDefault, rel)
 			if err != nil {
 				if c.unknownOnSnapshot(err) {
-					if _, err := writtenColumns(cd.RawDefault, func(n nodes.Node) (AnalyzedExpr, error) {
+					if _, err := c.writtenReads(cd.RawDefault, func(n nodes.Node) (AnalyzedExpr, error) {
 						return c.AnalyzeColumnDefaultExpr(n, rel)
 					}); err != nil {
 						rollbackRelation()

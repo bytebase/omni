@@ -85,7 +85,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	if stmt.WhereClause != nil {
 		analyzed, aErr := c.analyzeIndexExpr(stmt.WhereClause, clauseIndexWhere, rel)
 		if aErr != nil && c.unknownOnSnapshot(aErr) {
-			read, err := writtenColumns(stmt.WhereClause, func(n nodes.Node) (AnalyzedExpr, error) {
+			read, err := c.writtenReads(stmt.WhereClause, func(n nodes.Node) (AnalyzedExpr, error) {
 				return c.analyzeIndexExpr(n, clauseIndexWhere, rel)
 			})
 			if err != nil {
@@ -113,7 +113,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 			if elem, ok := item.(*nodes.IndexElem); ok && elem.Name == "" && elem.Expr != nil {
 				analyzed, aErr := c.analyzeIndexExpr(elem.Expr, clauseIndex, rel)
 				if aErr != nil && c.unknownOnSnapshot(aErr) {
-					read, err := writtenColumns(elem.Expr, func(n nodes.Node) (AnalyzedExpr, error) {
+					read, err := c.writtenReads(elem.Expr, func(n nodes.Node) (AnalyzedExpr, error) {
 						return c.analyzeIndexExpr(n, clauseIndex, rel)
 					})
 					if err != nil {
