@@ -47,6 +47,9 @@ type Index struct {
 	UserCollationOIDs []uint32
 	AnalyzedExprs     []AnalyzedExpr
 	AnalyzedWhere     AnalyzedExpr
+	// writtenWholeRow marks an expression or predicate a snapshot keeps as
+	// written (unknownOnSnapshot) that reads the whole row.
+	writtenWholeRow bool
 	// ParentIndexOID is the partitioned table's index this partition's index
 	// is attached to, or 0. Such an index comes and goes with its parent.
 	ParentIndexOID uint32
@@ -577,6 +580,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		UserCollationOIDs: keyUserCollOIDs,
 		AnalyzedExprs:     analyzedExprs,
 		AnalyzedWhere:     analyzedWhere,
+		writtenWholeRow:   slices.ContainsFunc(writtenRead, hasWholeRowVar),
 	}
 
 	// The copies on rel's partitions are checked before the index is made:

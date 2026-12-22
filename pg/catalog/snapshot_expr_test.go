@@ -3,7 +3,9 @@ package catalog
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/bytebase/omni/metadata"
 )
@@ -295,5 +297,51 @@ func TestSnapshotStillRefusesExpressions(t *testing.T) {
 				assertErrorCode(t, execAll(loadExprSnapshot(t, v), sql), code)
 			})
 		}
+	}
+}
+
+// TestSnapshotMatchesIndexesKeptAsWrittenByText checks that an index whose
+// expression a snapshot keeps as written matches a partition's by its text:
+// PostgreSQL 12.22 and 18.7 attach an index of the same expression and refuse
+// one of another (42P17), and refuse an index reading the whole row on a
+// partitioned table with a partition (0A000; before 17, an internal error).
+func TestSnapshotMatchesIndexesKeptAsWrittenByText(t *testing.T) {
+	const parts = "CREATE TABLE p (a int, b int) PARTITION BY LIST (b); CREATE TABLE p1 PARTITION OF p FOR VALUES IN (1); "
+	for _, v := range []Version{PG12, PG18} {
+		wholeRow := CodeFeatureNotSupported
+		if v < PG17 {
+			wholeRow = CodeInternalError
+		}
+		for sql, code := range map[string]string{
+			parts + "CREATE INDEX pi ON ONLY p ((a === 1)); CREATE INDEX p1i ON p1 ((a === 1)); ALTER INDEX pi ATTACH PARTITION p1i": "",
+			parts + "CREATE INDEX pi ON ONLY p ((a === 1)); CREATE INDEX p1i ON p1 ((a === 2)); ALTER INDEX pi ATTACH PARTITION p1i": CodeInvalidObjectDefinition,
+			parts + "CREATE INDEX ix ON p (a) WHERE nosuchfn(p.*)":                                                                   wholeRow,
+		} {
+			t.Run(fmt.Sprintf("%s/%d", sql, v), func(t *testing.T) {
+				err := execAll(loadExprSnapshot(t, v), sql)
+				if code == "" {
+					if err != nil {
+						t.Errorf("got %v", err)
+					}
+					return
+				}
+				assertErrorCode(t, err, code)
+			})
+		}
+	}
+}
+
+// TestSnapshotKeepsALongExpressionAsWrittenInLinearTime checks that a long
+// chain of operators around what a snapshot lacks is kept as written in time
+// proportional to its length, not to its square.
+func TestSnapshotKeepsALongExpressionAsWrittenInLinearTime(t *testing.T) {
+	c := loadExprSnapshot(t, PG18)
+	sql := "ALTER TABLE t ALTER COLUMN a SET DEFAULT nosuchfn()" + strings.Repeat(" + 1", 40000)
+	start := time.Now()
+	if err := execAll(c, sql); err != nil {
+		t.Fatal(err)
+	}
+	if d := time.Since(start); d > 5*time.Second {
+		t.Errorf("took %v", d)
 	}
 }

@@ -95,30 +95,70 @@ func (c *Catalog) unknownOnSnapshot(err error) bool {
 // returns them, for the checks of the columns they read and for what the
 // object the expression belongs to depends on. A subquery that does not
 // analyze is left to its own range table.
+//
+// Each part around what the snapshot lacks fails to analyze too, and its
+// analysis walks down to it again; below writtenDepth such parts, one inside
+// another, only columns, parameters and subqueries are analyzed, so that a
+// long chain of operators costs time in proportion to its length.
 func (c *Catalog) writtenReads(n nodes.Node, analyze func(nodes.Node) (AnalyzedExpr, error)) ([]AnalyzedExpr, error) {
-	var read []AnalyzedExpr
-	var err error
-	nodes.Inspect(n, func(m nodes.Node) bool {
-		if m == nil || err != nil {
-			return false
+	w := &writtenWalk{c: c, root: n, analyze: analyze}
+	nodes.Walk(writtenVisitor{w: w}, n)
+	return w.read, w.err
+}
+
+// writtenDepth is how many parts writtenReads analyzes, one inside another,
+// that fail for naming what a snapshot lacks, before it analyzes only the
+// columns, parameters and subqueries inside them.
+const writtenDepth = 8
+
+// writtenWalk is what writtenReads collects as it walks.
+type writtenWalk struct {
+	c       *Catalog
+	root    nodes.Node
+	analyze func(nodes.Node) (AnalyzedExpr, error)
+	read    []AnalyzedExpr
+	err     error
+}
+
+// writtenVisitor walks the parts of an expression inside failed parts that
+// failed to analyze for naming what the snapshot lacks.
+type writtenVisitor struct {
+	w      *writtenWalk
+	failed int
+}
+
+func (v writtenVisitor) Visit(m nodes.Node) nodes.Visitor {
+	w := v.w
+	if m == nil || w.err != nil {
+		return nil
+	}
+	if m == w.root {
+		// The whole expression named what the snapshot lacks.
+		return writtenVisitor{w: w, failed: 1}
+	}
+	if !analyzesAlone(m) {
+		return v
+	}
+	switch m.(type) {
+	case *nodes.ColumnRef, *nodes.ParamRef, *nodes.SubLink:
+	default:
+		if v.failed >= writtenDepth {
+			return v
 		}
-		if m == n || !analyzesAlone(m) {
-			// n itself named what the snapshot lacks.
-			return true
+	}
+	e, err := w.analyze(m)
+	switch {
+	case err == nil:
+		w.read = append(w.read, e)
+		return nil
+	case w.c.unknownOnSnapshot(err):
+		if _, sublink := m.(*nodes.SubLink); sublink {
+			return nil
 		}
-		e, aerr := analyze(m)
-		switch {
-		case aerr == nil:
-			read = append(read, e)
-			return false
-		case c.unknownOnSnapshot(aerr):
-			_, sublink := m.(*nodes.SubLink)
-			return !sublink
-		}
-		err = aerr
-		return false
-	})
-	return read, err
+		return writtenVisitor{w: w, failed: v.failed + 1}
+	}
+	w.err = err
+	return nil
 }
 
 // analyzesAlone reports whether n is an expression that analyzes apart from

@@ -2496,6 +2496,7 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 		UserCollationOIDs: slices.Clone(userCollOIDs),
 		AnalyzedExprs:     slices.Clone(idx.AnalyzedExprs),
 		AnalyzedWhere:     idx.AnalyzedWhere,
+		writtenWholeRow:   idx.writtenWholeRow,
 		ParentIndexOID:    idx.OID,
 	}
 
@@ -2576,7 +2577,7 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 // pg: src/backend/parser/parse_utilcmd.c — generateClonedIndexStmt
 // pg: src/backend/commands/indexcmds.c — CompareIndexInfo, DefineIndex
 func refuseWholeRowIndex(idx *Index) error {
-	if hasWholeRowVar(idx.AnalyzedWhere) || slices.ContainsFunc(idx.AnalyzedExprs, hasWholeRowVar) {
+	if idx.writtenWholeRow || hasWholeRowVar(idx.AnalyzedWhere) || slices.ContainsFunc(idx.AnalyzedExprs, hasWholeRowVar) {
 		return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf(
 			"cannot convert whole-row table reference\nDetail: Index %q contains a whole-row table reference.", idx.Name)}
 	}
@@ -2851,6 +2852,7 @@ func (c *Catalog) cloneLikeIndexes(schema *Schema, src, dst *Relation) {
 			UserCollationOIDs: likeUserCollOIDs,
 			AnalyzedExprs:     slices.Clone(idx.AnalyzedExprs),
 			AnalyzedWhere:     idx.AnalyzedWhere,
+			writtenWholeRow:   idx.writtenWholeRow,
 		}
 
 		// If the source index backs a constraint, clone the constraint too.

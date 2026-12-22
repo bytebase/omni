@@ -76,7 +76,9 @@ func (c *Catalog) indexExpressionsMatch(child *Relation, cidx *Index, parent *Re
 	if slices.Equal(cidx.Exprs, pidx.Exprs) && cidx.WhereClause == pidx.WhereClause && slices.Equal(c.indexRoutines(cidx), c.indexRoutines(pidx)) {
 		return true
 	}
+	// An expression a snapshot keeps as written matches by its text alone.
 	if len(cidx.AnalyzedExprs) != len(cidx.Exprs) || len(pidx.AnalyzedExprs) != len(pidx.Exprs) ||
+		slices.Contains(cidx.AnalyzedExprs, nil) || slices.Contains(pidx.AnalyzedExprs, nil) ||
 		(cidx.AnalyzedWhere == nil) != (cidx.WhereClause == "") || (pidx.AnalyzedWhere == nil) != (pidx.WhereClause == "") {
 		return false
 	}
