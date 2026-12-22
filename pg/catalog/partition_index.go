@@ -461,9 +461,27 @@ func (c *Catalog) partitionIndexesMatch(child *Relation, cidx *Index, parent *Re
 // expressions and predicate call, as it depends on them.
 func (c *Catalog) indexRoutines(idx *Index) []string {
 	var out []string
-	for _, d := range c.deps {
-		if d.ObjType == 'i' && d.ObjOID == idx.OID && (d.RefType == 'f' || d.RefType == 'O') {
-			out = append(out, fmt.Sprintf("%c%d", d.RefType, d.RefOID))
+	if c.indexes[idx.OID] != idx {
+		// An index DefineIndex has yet to make, or its copy, has recorded
+		// nothing: read its expressions and predicate as index_create
+		// records them.
+		var refs []depRef
+		seen := make(map[depRef]bool)
+		for _, e := range append(slices.Clone(idx.AnalyzedExprs), idx.AnalyzedWhere) {
+			if e != nil {
+				c.walkExprRefsWithRel(e, idx.RelOID, &refs, seen)
+			}
+		}
+		for _, r := range refs {
+			if r.refType == 'f' || r.refType == 'O' {
+				out = append(out, fmt.Sprintf("%c%d", r.refType, r.refOID))
+			}
+		}
+	} else {
+		for _, d := range c.deps {
+			if d.ObjType == 'i' && d.ObjOID == idx.OID && (d.RefType == 'f' || d.RefType == 'O') {
+				out = append(out, fmt.Sprintf("%c%d", d.RefType, d.RefOID))
+			}
 		}
 	}
 	slices.Sort(out)
