@@ -399,11 +399,20 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	// pg: src/backend/commands/indexcmds.c:982 (REL_18_7) — DefineIndex
 	if stmt.Unique && rel.RelKind == 'p' && !c.installingSnapshot {
 		kind := partitionKeyConstraintType(stmt.Primary, false)
-		if err := c.checkPartitionKeyIndex(rel, kind, attnums[:nKeyColumns], nil); err != nil {
+		ix := partitionIndexKeys{
+			attnums:    attnums[:nKeyColumns],
+			colls:      keyCollations(collations, keyUserCollOIDs),
+			noEquality: make([]*OpClass, len(opClassRefs)),
+			am:         am,
+		}
+		for j, ref := range opClassRefs {
+			ix.noEquality[j] = c.opClassWithoutEquality(ref, am)
+		}
+		if err := c.checkPartitionIndexKeys(rel, kind, ix); err != nil {
 			return err
 		}
 		if alterTableRecurse(rv) {
-			if err := c.checkPartitionTreeKeyIndex(rel, kind, attnums[:nKeyColumns], nil); err != nil {
+			if err := c.checkPartitionTreeKeyIndex(rel, kind, ix); err != nil {
 				return err
 			}
 		}

@@ -606,6 +606,25 @@ type release struct {
 	// pg: src/backend/parser/parse_utilcmd.c:904 (REL_12_22) — transformTableConstraint
 	partitionedExclusion bool
 
+	// partitionIndexByCompareType (18): DefineIndex matches a unique index
+	// to the partition key by the equality operator its access method gives
+	// for the compare type, so any method that takes unique indexes will do,
+	// and an operator family without one is refused (42704). Before, a
+	// unique index other than btree's is refused (0A000), and a btree family
+	// without an equality operator just leaves the column unmatched.
+	//
+	// pg: src/backend/commands/indexcmds.c:1060 (REL_18_7) — DefineIndex
+	// pg: src/backend/commands/indexcmds.c:1036 (REL_17_12) — DefineIndex
+	partitionIndexByCompareType bool
+
+	// clonedIndexWholeRow (17): CREATE INDEX on a partitioned table copies
+	// the index onto each partition through generateClonedIndexStmt, which
+	// refuses one that reads the whole row (0A000). Before, DefineIndex maps
+	// the statement's Vars itself and fails with an internal error (XX000).
+	//
+	// pg: src/backend/commands/indexcmds.c:1484 (REL_16_16) — DefineIndex
+	clonedIndexWholeRow bool
+
 	// partitionedAccessMethod (17): a partitioned table takes a table access
 	// method, which its partitions inherit. Before, DefineRelation refuses
 	// USING on one (0A000), and ALTER TABLE its SET ACCESS METHOD (42809).
@@ -699,6 +718,8 @@ func newRelease(v Version) release {
 		partitionGenerationExpressions:    v >= PG16,
 		selfReferencingKeysCloned:         v >= PG13,
 		partitionedExclusion:              v >= PG17,
+		partitionIndexByCompareType:       v >= PG18,
+		clonedIndexWholeRow:               v >= PG17,
 		partitionedAccessMethod:           v >= PG17,
 		unloggedPartitionedRefused:        v >= PG18,
 		foreignTableLike:                  v >= PG18,

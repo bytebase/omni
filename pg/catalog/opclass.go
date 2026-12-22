@@ -324,6 +324,11 @@ const (
 	hashAMOID  = 405
 )
 
+// btreeEqualStrategy is btree's equality strategy number.
+//
+// pg: src/include/access/stratnum.h — BTEqualStrategyNumber
+const btreeEqualStrategy = 3
+
 // The kinds of a CREATE OPERATOR CLASS item.
 //
 // pg: src/include/nodes/parsenodes.h — OPCLASS_ITEM_OPERATOR
