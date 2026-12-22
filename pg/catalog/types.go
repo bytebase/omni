@@ -7,6 +7,12 @@ import nodes "github.com/bytebase/omni/pg/ast"
 // pg: src/include/access/htup_details.h — MaxHeapAttributeNumber
 const MaxHeapAttributeNumber = 1600
 
+// maxTupleAttributeNumber is the most columns a tuple, such as a row a ROW
+// constructor makes, may have.
+//
+// pg: src/include/access/htup_details.h — MaxTupleAttributeNumber
+const maxTupleAttributeNumber = 1664
+
 // TypeName identifies a type for resolution.
 type TypeName struct {
 	Schema  string // empty = use search path
