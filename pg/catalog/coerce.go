@@ -104,12 +104,25 @@ func (c *Catalog) getBaseType(typeOID uint32) uint32 {
 
 // CanCoerce returns true if source can be coerced to target in the given
 // context. A record may be coerced to any composite type, or domain over
-// one, which its fields then are.
+// one, which its fields then are; any composite type, or domain over one,
+// to record; and an array of composites to record[].
 //
 // pg: src/backend/parser/parse_coerce.c — can_coerce_type
 func (c *Catalog) CanCoerce(source, target uint32, context byte) bool {
 	p, _ := c.FindCoercionPathway(source, target, context)
-	return p != CoercionNone || c.rowtypeConverts(source, target) || source == RECORDOID && c.typeRelation(target) != nil
+	return p != CoercionNone || c.rowtypeConverts(source, target) ||
+		source == RECORDOID && c.typeRelation(target) != nil ||
+		target == RECORDOID && c.typeRelation(source) != nil ||
+		target == RECORDARRAYOID && c.isComplexArray(source)
+}
+
+// isComplexArray reports whether typeOID is an array of a composite type or
+// of a domain over one.
+//
+// pg: src/backend/parser/parse_coerce.c — is_complex_array
+func (c *Catalog) isComplexArray(typeOID uint32) bool {
+	bt := c.typeByOID[typeOID]
+	return bt != nil && bt.Type != 'd' && bt.Category == 'A' && bt.Elem != 0 && c.typeRelation(bt.Elem) != nil
 }
 
 // rowtypeConverts reports whether a row of source converts to target in any

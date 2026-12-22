@@ -47,6 +47,38 @@ func TestRecordCoercion(t *testing.T) {
 		{"domain set default numeric", "ALTER DOMAIN dc SET DEFAULT ROW(1.5, 'x')", ""},
 		{"domain set default too many", "ALTER DOMAIN dc SET DEFAULT ROW(1, 'x', 2)", CodeCannotCoerce},
 		{"domain set default type", "ALTER DOMAIN dc SET DEFAULT 1", CodeDatatypeMismatch},
+		// So is a domain's DEFAULT, to the base type.
+		{"create domain row", "CREATE DOMAIN dd AS comp DEFAULT ROW(1, 'x')", ""},
+		{"create domain numeric field", "CREATE DOMAIN dd AS comp DEFAULT ROW(1.5, 'x')", ""},
+		{"create domain boolean field", "CREATE DOMAIN dd AS comp DEFAULT ROW(true, 'x')", CodeCannotCoerce},
+		{"create domain too few", "CREATE DOMAIN dd AS comp DEFAULT ROW(1)", CodeCannotCoerce},
+		{"create domain record function", "CREATE DOMAIN dd AS comp DEFAULT f_rec()", CodeCannotCoerce},
+		{"create domain type", "CREATE DOMAIN dd AS int DEFAULT true", CodeDatatypeMismatch},
+		{"create domain literal", "CREATE DOMAIN dd AS int DEFAULT '1'", ""},
+		{"create domain numeric", "CREATE DOMAIN dd AS int DEFAULT 1.5", ""},
+		{"create domain over domain", "CREATE DOMAIN d0 AS int; CREATE DOMAIN dd AS d0 DEFAULT 1", ""},
+		{"create domain text", "CREATE DOMAIN dd AS text DEFAULT 1", ""},
+		{"create domain varchar", "CREATE DOMAIN dd AS varchar(3) DEFAULT 'abcdef'", ""},
+		// And a parameter's DEFAULT, to the parameter's type.
+		{"parameter row", "CREATE FUNCTION gd(c comp DEFAULT ROW(1, 'x')) RETURNS int LANGUAGE sql AS 'SELECT 1'", ""},
+		{"parameter numeric field", "CREATE FUNCTION gd(c comp DEFAULT ROW(1.5, 'x')) RETURNS int LANGUAGE sql AS 'SELECT 1'", ""},
+		{"parameter boolean field", "CREATE FUNCTION gd(c comp DEFAULT ROW(true, 'x')) RETURNS int LANGUAGE sql AS 'SELECT 1'", CodeCannotCoerce},
+		{"parameter too many", "CREATE FUNCTION gd(c comp DEFAULT ROW(1, 'x', 2)) RETURNS int LANGUAGE sql AS 'SELECT 1'", CodeCannotCoerce},
+		{"parameter record function", "CREATE FUNCTION gd(c comp DEFAULT f_rec()) RETURNS int LANGUAGE sql AS 'SELECT 1'", CodeCannotCoerce},
+		{"parameter type", "CREATE FUNCTION gd(i int DEFAULT true) RETURNS int LANGUAGE sql AS 'SELECT 1'", CodeDatatypeMismatch},
+		{"parameter anyelement", "CREATE FUNCTION gd(i anyelement DEFAULT 1) RETURNS int LANGUAGE sql AS 'SELECT 1'", ""},
+		{"parameter anyelement literal", "CREATE FUNCTION gd(i anyelement DEFAULT 'x') RETURNS int LANGUAGE sql AS 'SELECT 1'", ""},
+		{"parameter text", "CREATE FUNCTION gd(t text DEFAULT 1) RETURNS int LANGUAGE sql AS 'SELECT 1'", ""},
+		{"parameter variadic", "CREATE FUNCTION gd(VARIADIC a int[] DEFAULT ARRAY[1]) RETURNS int LANGUAGE sql AS 'SELECT 1'", ""},
+		{"parameter null", "CREATE FUNCTION gd(c comp DEFAULT NULL) RETURNS int LANGUAGE sql AS 'SELECT 1'", ""},
+		{"record parameter composite", "CREATE FUNCTION gd(r record DEFAULT ROW(1, 'x')::comp) RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'", ""},
+		{"record parameter domain over composite", "CREATE FUNCTION gd(r record DEFAULT ROW(1, 'x')::comp::dcomp) RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'", ""},
+		{"record parameter table row", "CREATE FUNCTION gd(r record DEFAULT NULL::t) RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'", ""},
+		{"record parameter row", "CREATE FUNCTION gd(r record DEFAULT ROW(1, 'x')) RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'", ""},
+		{"record parameter integer", "CREATE FUNCTION gd(r record DEFAULT 1) RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'", CodeDatatypeMismatch},
+		{"parameter other composite", "CREATE FUNCTION gd(c comp DEFAULT NULL::t) RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'", CodeDatatypeMismatch},
+		{"parameter inout row", "CREATE FUNCTION gd(INOUT c comp DEFAULT ROW(1, 'x')) LANGUAGE sql AS 'SELECT ROW(1, ''x'')::comp'", ""},
+		{"procedure parameter boolean field", "CREATE PROCEDURE pd(c comp DEFAULT ROW(true, 'x')) LANGUAGE sql AS 'SELECT 1'", CodeCannotCoerce},
 		// USING is coerced by assignment.
 		{"using row", "ALTER TABLE t ALTER COLUMN a TYPE comp USING ROW(a, b)", ""},
 		{"using boolean field", "ALTER TABLE t ALTER COLUMN a TYPE comp USING ROW(a > 0, b)", CodeCannotCoerce},
@@ -152,6 +184,45 @@ func TestRecordCoercionDetail(t *testing.T) {
 		err := execSQLErr(c, tt.sql)
 		if err == nil || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%s: got %v, want %q", tt.sql, err, tt.want)
+		}
+	}
+}
+
+// TestCompositeCoercesToRecord holds can_coerce_type's rules for record: a
+// composite type, or a domain over one, coerces to record, and an array of
+// composites to record[], in any context.
+//
+// pg: src/backend/parser/parse_coerce.c — can_coerce_type
+func TestCompositeCoercesToRecord(t *testing.T) {
+	c := NewWithVersion(PG18)
+	execSQL(t, c, recordCoercionSetup)
+	typ := func(name string) uint32 {
+		t.Helper()
+		oid, _, err := c.ResolveType(TypeName{Name: name, TypeMod: -1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return oid
+	}
+	comp, dcomp := typ("comp"), typ("dcomp")
+	compArray := c.typeByOID[comp].Array
+	tests := []struct {
+		name           string
+		source, target uint32
+		want           bool
+	}{
+		{"composite to record", comp, RECORDOID, true},
+		{"domain over composite to record", dcomp, RECORDOID, true},
+		{"composite array to record array", compArray, RECORDARRAYOID, true},
+		{"integer to record", INT4OID, RECORDOID, false},
+		{"integer array to record array", INT4ARRAYOID, RECORDARRAYOID, false},
+		{"composite to record array", comp, RECORDARRAYOID, false},
+	}
+	for _, tt := range tests {
+		for _, context := range []byte{'i', 'a', 'e'} {
+			if got := c.CanCoerce(tt.source, tt.target, context); got != tt.want {
+				t.Errorf("%s in context %c: got %v, want %v", tt.name, context, got, tt.want)
+			}
 		}
 	}
 }
