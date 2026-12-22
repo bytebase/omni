@@ -1421,6 +1421,9 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		c.recordDependency('i', idx.OID, 0, 'm', am.OID, 0, DepNormal)
 	}
 	c.recordOpClassDependencies('i', idx.OID, c.indexOpClassRefs(rel, allAttnums, len(attnums), def.ExclOpClasses), idx.AccessMethod)
+	for _, e := range writtenRead {
+		c.recordDependencyOnSingleRelExpr('i', idx.OID, e, rel.OID, DepNormal, DepAuto)
+	}
 	for _, opOID := range resolvedExclOpOIDs {
 		if opOID >= FirstNormalObjectId {
 			c.recordDependency('c', conOID, 0, 'O', opOID, 0, DepNormal)

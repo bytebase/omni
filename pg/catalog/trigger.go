@@ -228,6 +228,7 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 	// PG creates two RTEs for OLD (varno=1) and NEW (varno=2).
 	var whenExpr string
 	var whenAnalyzed AnalyzedExpr
+	var whenRead []AnalyzedExpr // what a WHEN kept as written reads
 	if stmt.WhenClause != nil {
 		analyzed, err := c.AnalyzeTriggerWhenExpr(stmt.WhenClause, rel)
 		// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn
@@ -246,10 +247,10 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 			newRTE.ERef = "new"
 			whenExpr = c.DeparseExpr(analyzed, []*RangeTableEntry{oldRTE, newRTE}, true)
 		} else if c.unknownOnSnapshot(err) {
-			read, err := writtenColumns(stmt.WhenClause, func(n nodes.Node) (AnalyzedExpr, error) {
+			whenRead, err = writtenColumns(stmt.WhenClause, func(n nodes.Node) (AnalyzedExpr, error) {
 				return c.AnalyzeTriggerWhenExpr(n, rel)
 			})
-			for _, v := range read {
+			for _, v := range whenRead {
 				if err == nil {
 					err = checkTriggerWhenVars(v, rel, forEachRow, events, timing == TriggerBefore)
 				}
@@ -399,6 +400,9 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 	if whenAnalyzed != nil {
 		c.recordDependencyOnSingleRelExpr('g', trigOID, whenAnalyzed, rel.OID,
 			DepNormal, DepNormal)
+	}
+	for _, v := range whenRead {
+		c.recordDependencyOnSingleRelExpr('g', trigOID, v, rel.OID, DepNormal, DepNormal)
 	}
 
 	// pg: src/backend/commands/trigger.c — CreateTrigger (pg_constraint for constraint triggers)

@@ -1886,10 +1886,12 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			analyzed, err := c.analyzeGenerationExpr(colDef.RawGenExpr, rel)
 			if err != nil {
 				if c.unknownOnSnapshot(err) && addedCol.Generated != 'v' {
-					if err := c.checkWrittenGenerationExpr(colDef.RawGenExpr, rel); err != nil {
+					read, err := c.checkWrittenGenerationExpr(colDef.RawGenExpr, rel)
+					if err != nil {
 						rollbackAddedCol(nil)
 						return err
 					}
+					c.recordWrittenColumnDeps(rel, addedCol.AttNum, read)
 					addedCol.GenerationExpr = c.writtenText(colDef.RawGenExpr)
 					addedCol.Default = addedCol.GenerationExpr
 				} else if !c.installingSnapshot {
@@ -7180,9 +7182,11 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 	analyzed, err := c.analyzeGenerationExpr(expr, rel)
 	if err != nil {
 		if c.unknownOnSnapshot(err) && col.Generated != 'v' {
-			if err := c.checkWrittenGenerationExpr(expr, rel); err != nil {
+			read, err := c.checkWrittenGenerationExpr(expr, rel)
+			if err != nil {
 				return err
 			}
+			c.recordWrittenColumnDeps(rel, col.AttNum, read)
 			col.DefaultAnalyzed = nil
 			col.GenerationExpr = c.writtenText(expr)
 			col.Default = col.GenerationExpr

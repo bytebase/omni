@@ -1464,10 +1464,12 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			// pg: src/backend/catalog/heap.c:3717 (REL_18_7) — cookDefault
 			analyzed, err := c.analyzeGenerationExpr(cd.RawGenExpr, rel)
 			if err != nil && c.unknownOnSnapshot(err) && columns[i].Generated != 'v' {
-				if err := c.checkWrittenGenerationExpr(cd.RawGenExpr, rel); err != nil {
+				read, err := c.checkWrittenGenerationExpr(cd.RawGenExpr, rel)
+				if err != nil {
 					rollbackRelation()
 					return err
 				}
+				c.recordWrittenColumnDeps(rel, columns[i].AttNum, read)
 				columns[i].GenerationExpr = c.writtenText(cd.RawGenExpr)
 				columns[i].Default = columns[i].GenerationExpr
 			} else if err != nil && !c.installingSnapshot {

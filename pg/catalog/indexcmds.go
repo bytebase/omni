@@ -592,6 +592,9 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 	if analyzedWhere != nil {
 		c.recordDependencyOnSingleRelExpr('i', idx.OID, analyzedWhere, rel.OID, DepNormal, DepAuto)
 	}
+	for _, e := range writtenRead {
+		c.recordDependencyOnSingleRelExpr('i', idx.OID, e, rel.OID, DepNormal, DepAuto)
+	}
 	c.recordOpClassDependencies('i', idx.OID, opClassRefs, accessMethod)
 	for _, collOID := range userCollOIDs {
 		c.recordDependency('i', idx.OID, 0, 'L', collOID, 0, DepNormal)

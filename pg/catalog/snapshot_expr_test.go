@@ -109,6 +109,45 @@ func TestSnapshotKeepsExpressionsNamingWhatItLacks(t *testing.T) {
 	}
 }
 
+// TestSnapshotExpressionsKeptAsWrittenDependOnTheirColumns checks that what
+// an expression kept as written reads is recorded as an analyzed one's is,
+// as PostgreSQL 12.22 and 18.7 record it: DROP COLUMN drops an index reading
+// the column (so DROP INDEX then finds none, 42704), and is refused for a
+// trigger or a policy reading it (2BP01), and from 18 for a generated column
+// reading it. A subquery's columns are its own: a policy reading the table
+// through one is taken.
+func TestSnapshotExpressionsKeptAsWrittenDependOnTheirColumns(t *testing.T) {
+	tests := []struct {
+		sql  string
+		code string
+		from Version
+	}{
+		{"CREATE TABLE c (a int, g bool GENERATED ALWAYS AS (a === 1) STORED); ALTER TABLE c DROP COLUMN a", CodeDependentObjects, PG18},
+		{"CREATE INDEX i ON t ((a === 1)); ALTER TABLE t DROP COLUMN a; DROP INDEX i", CodeUndefinedObject, PG12},
+		{"CREATE INDEX i ON t (b) WHERE a === 1; ALTER TABLE t DROP COLUMN a; DROP INDEX i", CodeUndefinedObject, PG12},
+		{"CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW WHEN (NEW.a === 1) EXECUTE FUNCTION trf(); ALTER TABLE t DROP COLUMN a", CodeDependentObjects, PG12},
+		{"CREATE POLICY p ON t USING (a === 1); ALTER TABLE t DROP COLUMN a", CodeDependentObjects, PG12},
+		{"CREATE POLICY p ON t USING (a === 1 OR EXISTS (SELECT 1 FROM t AS i WHERE i.a = t.a))", "", PG12},
+	}
+	for _, v := range []Version{PG12, PG18} {
+		for _, tc := range tests {
+			if v < tc.from {
+				continue
+			}
+			t.Run(fmt.Sprintf("%s/%d", tc.sql, v), func(t *testing.T) {
+				err := execAll(loadExprSnapshot(t, v), tc.sql)
+				if tc.code == "" {
+					if err != nil {
+						t.Errorf("got %v", err)
+					}
+					return
+				}
+				assertErrorCode(t, err, tc.code)
+			})
+		}
+	}
+}
+
 // TestSnapshotRefusesVirtualColumnsNamingWhatItLacks checks that a virtual
 // generated column's expression naming what a snapshot lacks is refused:
 // PostgreSQL 18.7 refuses one calling a user-defined function (0A000) when

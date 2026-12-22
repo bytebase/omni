@@ -87,14 +87,20 @@ func (c *Catalog) unknownOnSnapshot(err error) bool {
 
 // writtenColumns analyzes with analyze each column reference of n, an
 // expression a statement keeps as written (unknownOnSnapshot), and returns
-// what they read. What a statement refuses of the columns an expression
-// reads it refuses whatever else the expression names: a column the
-// relation lacks, a system or generated column a clause takes none of, a
-// column a trigger's WHEN may not read.
+// what they read, which the object the expression belongs to depends on.
+// What a statement refuses of the columns an expression reads it refuses
+// whatever else the expression names: a column the relation lacks, a
+// system or generated column a clause takes none of, a column a trigger's
+// WHEN may not read. A subquery's references, which its own range table
+// resolves, are left alone.
 func writtenColumns(n nodes.Node, analyze func(nodes.Node) (AnalyzedExpr, error)) ([]AnalyzedExpr, error) {
 	var read []AnalyzedExpr
 	var err error
 	nodes.Inspect(n, func(m nodes.Node) bool {
+		switch m.(type) {
+		case *nodes.SubLink, *nodes.SelectStmt:
+			return false
+		}
 		ref, ok := m.(*nodes.ColumnRef)
 		if !ok || err != nil {
 			return err == nil
