@@ -53,34 +53,23 @@ func (c *Catalog) CreateRuleStmt(s *nodes.RuleStmt) error {
 	if s.Event == nodes.CMD_SELECT {
 		return c.createOnSelectRule(rel, s)
 	}
-	if rel.RelKind == 'v' && s.Rulename == "_RETURN" {
-		if !s.Replace {
-			return errDuplicateObject("rule", s.Rulename)
-		}
-		return &Error{
-			Code:    CodeInvalidObjectDefinition,
-			Message: fmt.Sprintf("cannot change event of rule %q", s.Rulename),
-		}
-	}
-	if rel.Rules != nil && rel.Rules[s.Rulename] != nil {
-		if !s.Replace {
-			return errDuplicateObject("rule", s.Rulename)
-		}
-		if rel.Rules[s.Rulename].Event != s.Event {
-			return &Error{
-				Code:    CodeInvalidObjectDefinition,
-				Message: fmt.Sprintf("cannot change event of rule %q", s.Rulename),
-			}
-		}
-	}
 	// Parse analysis of the WHERE and actions (transformRuleStmt) comes
-	// before DefineQueryRewrite's checks of the RETURNING lists.
+	// before DefineQueryRewrite's checks of the RETURNING lists and of the
+	// name, and only then does InsertRule find the name taken. OR REPLACE
+	// replaces a rule's event, INSTEAD, WHERE and actions.
+	// pg: src/backend/rewrite/rewriteDefine.c — DefineQueryRewrite, InsertRule
 	where, actions, err := c.analyzeRule(rel, s)
 	if err != nil {
 		return err
 	}
 	if err := checkRuleReturning(rel, s, actions); err != nil {
 		return err
+	}
+	if s.Rulename == "_RETURN" {
+		return &Error{Code: CodeInvalidObjectDefinition, Message: fmt.Sprintf("non-view rule for %q must not be named \"_RETURN\"", rel.Name)}
+	}
+	if rel.Rules[s.Rulename] != nil && !s.Replace {
+		return errDuplicateObject("rule", s.Rulename)
 	}
 	// pg: src/backend/rewrite/rewriteDefine.c — InsertRule (recordDependencyOnExpr)
 	for _, sq := range append(slices.Clone(actions), where) {
