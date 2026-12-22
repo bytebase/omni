@@ -1,0 +1,60 @@
+package catalog
+
+import (
+	"fmt"
+	"testing"
+)
+
+// TestIndexKeyCollations holds the collation a partitioned table's unique
+// index compares a partition key column under to PostgreSQL 12.22's,
+// 16.16's, 17.12's and 18.7's answers. A copy of an index that
+// generateClonedIndexStmt makes, for CREATE TABLE PARTITION OF, ATTACH
+// PARTITION, and from 17 CREATE INDEX itself, leaves out a key column's
+// collation that is its type's default, so the partition's column's
+// applies; before 17 CREATE INDEX copies its statement, COLLATE clauses and
+// all. ComputeIndexAttrs takes a column under COLLATE clauses as the column,
+// under the outermost clause.
+func TestIndexKeyCollations(t *testing.T) {
+	const setup = `CREATE TABLE p (b text COLLATE "C", k int) PARTITION BY LIST (k);
+CREATE TABLE p2 (b text COLLATE "C") PARTITION BY LIST (b);
+CREATE TABLE tt (b text, c text COLLATE "C", i int);`
+	const missing = CodeFeatureNotSupported
+	tests := []struct {
+		name, sql string
+		codes     [4]string // 12, 16, 17, 18
+	}{
+		{"default collation before a partitioned partition", `CREATE UNIQUE INDEX ON p (k, b COLLATE "default"); CREATE TABLE q PARTITION OF p FOR VALUES IN (1) PARTITION BY LIST (b)`, [4]string{}},
+		{"default collation after a partitioned partition", `CREATE TABLE q PARTITION OF p FOR VALUES IN (1) PARTITION BY LIST (b); CREATE UNIQUE INDEX ON p (k, b COLLATE "default")`, [4]string{missing, missing, "", ""}},
+		{"default collation before ATTACH", `CREATE UNIQUE INDEX ON p (k, b COLLATE "default"); CREATE TABLE q (b text COLLATE "C", k int) PARTITION BY LIST (b); ALTER TABLE p ATTACH PARTITION q FOR VALUES IN (1)`, [4]string{}},
+		{"qualified default collation", `CREATE UNIQUE INDEX ON p (k, b COLLATE pg_catalog."default"); CREATE TABLE q PARTITION OF p FOR VALUES IN (1) PARTITION BY LIST (b)`, [4]string{}},
+		{"another collation before a partitioned partition", `CREATE UNIQUE INDEX ON p (k, b COLLATE "POSIX"); CREATE TABLE q PARTITION OF p FOR VALUES IN (1) PARTITION BY LIST (b)`, [4]string{missing, missing, missing, missing}},
+		{"default collation against a default key", `CREATE UNIQUE INDEX ON p (k, b COLLATE "default"); CREATE TABLE q PARTITION OF p FOR VALUES IN (1) PARTITION BY LIST (b COLLATE "default")`, [4]string{missing, missing, missing, missing}},
+		{"default key before the index", `CREATE TABLE q PARTITION OF p FOR VALUES IN (1) PARTITION BY LIST (b COLLATE "default"); CREATE UNIQUE INDEX ON p (k, b COLLATE "default")`, [4]string{"", "", missing, missing}},
+		{"column under its own collation", `CREATE UNIQUE INDEX ON p2 ((b COLLATE "C"))`, [4]string{}},
+		{"column under another collation", `CREATE UNIQUE INDEX ON p2 ((b COLLATE "POSIX"))`, [4]string{missing, missing, missing, missing}},
+		{"column under the default collation", `CREATE UNIQUE INDEX ON p2 ((b COLLATE "default"))`, [4]string{missing, missing, missing, missing}},
+		{"column under two clauses", `CREATE UNIQUE INDEX ON p2 (((b COLLATE "POSIX") COLLATE "C"))`, [4]string{}},
+		{"element's clause over the column's", `CREATE UNIQUE INDEX ON p2 ((b COLLATE "C") COLLATE "POSIX")`, [4]string{missing, missing, missing, missing}},
+		{"element's clause matching", `CREATE UNIQUE INDEX ON p2 ((b COLLATE "POSIX") COLLATE "C")`, [4]string{}},
+		{"column under a clause with a class", `CREATE UNIQUE INDEX ON p2 ((b COLLATE "C") text_pattern_ops)`, [4]string{}},
+		{"columns under clauses", `CREATE INDEX ix ON tt ((b COLLATE "C"), (c COLLATE "C"), (c COLLATE "POSIX"))`, [4]string{}},
+		{"integer under a clause", `CREATE INDEX ix ON tt ((i COLLATE "C"))`, [4]string{CodeDatatypeMismatch, CodeDatatypeMismatch, CodeDatatypeMismatch, CodeDatatypeMismatch}},
+		{"system column under a clause", `CREATE INDEX ix ON tt ((xmin COLLATE "C"))`, [4]string{CodeDatatypeMismatch, CodeDatatypeMismatch, CodeDatatypeMismatch, CodeDatatypeMismatch}},
+	}
+	for _, tt := range tests {
+		for i, v := range []Version{PG12, PG16, PG17, PG18} {
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v), func(t *testing.T) {
+				c := NewWithVersion(v)
+				execSQL(t, c, setup)
+				err := execSQLErr(c, tt.sql)
+				if tt.codes[i] == "" {
+					if err != nil {
+						t.Fatal(err)
+					}
+					return
+				}
+				assertCode(t, err, tt.codes[i])
+			})
+		}
+	}
+}

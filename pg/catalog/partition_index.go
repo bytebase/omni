@@ -209,6 +209,37 @@ func collationListOID(parts []string, userOID uint32) uint32 {
 	return unresolvedKeyCollation
 }
 
+// clonedKeyCollations returns the COLLATE clauses, and the user collations
+// they resolved to, that a partition's copy of an index on rel names for its
+// key columns, given the index's: generateClonedIndexStmt leaves out a
+// column's collation that is its type's default, so that the partition's
+// column's applies, and keeps every other. attnums are the index's columns.
+//
+// pg: src/backend/parser/parse_utilcmd.c — generateClonedIndexStmt, get_collation
+func (c *Catalog) clonedKeyCollations(rel *Relation, attnums []int16, collations [][]string, userOIDs []uint32) ([][]string, []uint32) {
+	var outColls [][]string
+	var outOIDs []uint32
+	kept := false
+	for i, parts := range collations {
+		var userOID uint32
+		if i < len(userOIDs) {
+			userOID = userOIDs[i]
+		}
+		if len(parts) > 0 && i < len(attnums) && attnums[i] > 0 {
+			if ci := indexOfAttNum(rel, attnums[i]); ci >= 0 && collationListOID(parts, userOID) == c.typeCollation(rel.Columns[ci].TypeOID) {
+				parts, userOID = nil, 0
+			}
+		}
+		outColls = append(outColls, parts)
+		outOIDs = append(outOIDs, userOID)
+		kept = kept || len(parts) > 0
+	}
+	if !kept {
+		return nil, nil
+	}
+	return outColls, outOIDs
+}
+
 // keyCollations is the collation of each of an index's n key columns, for
 // partitionIndexKeys, from the COLLATE clauses the index keeps (Collations,
 // nil when it names none) and the user collations they resolved to
@@ -446,7 +477,7 @@ func (c *Catalog) attachPartitionIndex(cidx, pidx *Index) {
 //
 // pg: src/backend/commands/indexcmds.c:1380 (REL_18_7) — DefineIndex
 // pg: src/backend/commands/tablecmds.c:21323 (REL_18_7) — AttachPartitionEnsureIndexes
-func (c *Catalog) ensurePartitionIndex(parent *Relation, pidx *Index, child *Relation, sameConstraintType bool) error {
+func (c *Catalog) ensurePartitionIndex(parent *Relation, pidx *Index, child *Relation, sameConstraintType, copiesStatement bool) error {
 	if child.RelKind == 'f' {
 		return refuseForeignPartitionIndex(parent, pidx, child, sameConstraintType)
 	}
@@ -460,13 +491,13 @@ func (c *Catalog) ensurePartitionIndex(parent *Relation, pidx *Index, child *Rel
 		}
 		return nil
 	}
-	partIdx, err := c.cloneIndexToPartition(child.Schema, parent, child, pidx)
+	partIdx, err := c.cloneIndexToPartition(child.Schema, parent, child, pidx, copiesStatement)
 	if err != nil || partIdx == nil || child.RelKind != 'p' {
 		return err
 	}
 	for _, oid := range c.findPartitionChildRelations(child.OID) {
 		if grandchild := c.relationByOID[oid]; grandchild != nil {
-			if err := c.ensurePartitionIndex(child, partIdx, grandchild, false); err != nil {
+			if err := c.ensurePartitionIndex(child, partIdx, grandchild, false, copiesStatement); err != nil {
 				return err
 			}
 		}
@@ -1026,7 +1057,7 @@ func (c *Catalog) checkIndexPartitions(rel *Relation, idx *Index) error {
 			}
 		default:
 			if err := refuseWholeRowIndex(idx); err != nil {
-				if !c.release.clonedIndexWholeRow {
+				if !c.release.indexClonedOntoPartitions {
 					return &Error{Code: CodeInternalError, Message: "cannot convert whole-row table reference"}
 				}
 				return err

@@ -186,6 +186,11 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 			var opClassTypeOID uint32
 			var elemColl uint32       // the column's collation
 			var elemExpr AnalyzedExpr // an expression column's expression
+			// collList is the COLLATE clause the key column takes.
+			collList := elem.Collation
+			if collList == nil {
+				collList = &nodes.List{}
+			}
 			if elem.Name == "" {
 				if elem.Expr == nil {
 					attnums = append(attnums, 0)
@@ -198,9 +203,23 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 					analyzed := analyzedElems[elem]
 					// Parenthesized simple column reference ((col)) is treated by
 					// PostgreSQL's ComputeIndexAttrs as a plain attribute reference,
-					// not an expression column. Whole-row Vars (AttNum == 0) remain
-					// expression columns.
-					if v, isVar := analyzed.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum != 0 {
+					// not an expression column, and so is one under COLLATE
+					// clauses, ((col COLLATE x)), which takes the outermost
+					// clause unless the element names its own. Whole-row Vars
+					// (AttNum == 0) remain expression columns.
+					// pg: src/backend/commands/indexcmds.c:2004 (REL_18_7) — ComputeIndexAttrs
+					column := analyzed
+					for {
+						ce, ok := column.(*CollateExprQ)
+						if !ok {
+							break
+						}
+						column = ce.Arg
+					}
+					if v, isVar := column.(*VarExpr); isVar && v.LevelsUp == 0 && v.RangeIdx == 0 && v.AttNum != 0 {
+						if cc, ok := elem.Expr.(*nodes.CollateClause); ok && len(collList.Items) == 0 {
+							collList = cc.Collname
+						}
 						if v.AttNum < 0 {
 							return &Error{Code: CodeFeatureNotSupported,
 								Message: "index creation on system columns is not supported"}
@@ -258,8 +277,8 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 
 			var collParts []string
 			var elemUserCollOID uint32
-			if elem.Collation != nil && len(elem.Collation.Items) > 0 {
-				_, collOID, err := c.resolveColumnCollation(elem.Collation, opClassTypeOID)
+			if len(collList.Items) > 0 {
+				_, collOID, err := c.resolveColumnCollation(collList, opClassTypeOID)
 				if err != nil {
 					return err
 				}
@@ -267,7 +286,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 					userCollOIDs = append(userCollOIDs, collOID)
 					elemUserCollOID = collOID
 				}
-				for _, part := range elem.Collation.Items {
+				for _, part := range collList.Items {
 					collParts = append(collParts, stringVal(part))
 				}
 				elemColl = collOID
@@ -436,7 +455,13 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 			return err
 		}
 		if alterTableRecurse(rv) {
-			if err := c.checkPartitionTreeKeyIndex(rel, kind, ix); err != nil {
+			// From 17 the copies take generateClonedIndexStmt's collations.
+			treeIx := ix
+			if c.release.indexClonedOntoPartitions {
+				treeColls, treeUserOIDs := c.clonedKeyCollations(rel, attnums[:nKeyColumns], collations, keyUserCollOIDs)
+				treeIx.colls = keyCollations(nKeyColumns, treeColls, treeUserOIDs)
+			}
+			if err := c.checkPartitionTreeKeyIndex(rel, kind, treeIx); err != nil {
 				return err
 			}
 		}
