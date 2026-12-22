@@ -1,6 +1,8 @@
 package catalog
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -999,4 +1001,66 @@ func TestCreateExtensionTrgmAfterBtreeGist(t *testing.T) {
 	execSQL(t, c, `CREATE TABLE t (v text, a integer[]);`)
 	execSQL(t, c, `CREATE INDEX t_v_trgm ON t USING gist (v gist_trgm_ops);`)
 	execSQL(t, c, `CREATE INDEX t_v ON t USING gist (v);`)
+}
+
+// TestCreateExtensionOptions holds CREATE EXTENSION's checks of its name and
+// options to PostgreSQL 12.22's and 18.7's answers: each option once, the
+// extension's name and each version a script file name, and, on 12, a FROM
+// version other than the one installed. 13 refuses FROM in the grammar.
+//
+// pg: src/backend/commands/extension.c — CreateExtension, check_valid_extension_name, check_valid_version_name
+func TestCreateExtensionOptions(t *testing.T) {
+	tests := []struct {
+		name, sql, pg12, pg18 string
+	}{
+		{"plain", "CREATE EXTENSION pg_trgm", "", ""},
+		{"schema twice", "CREATE EXTENSION pg_trgm SCHEMA a SCHEMA b", "42601", "42601"},
+		{"version twice", "CREATE EXTENSION pg_trgm VERSION '1.3' VERSION '1.4'", "42601", "42601"},
+		{"cascade twice", "CREATE EXTENSION pg_trgm CASCADE CASCADE", "42601", "42601"},
+		{"from twice", "CREATE EXTENSION pg_trgm FROM '1.0' FROM '1.1'", "42601", "0A000"},
+		{"from the installed version", "CREATE EXTENSION pg_trgm VERSION '1.3' FROM '1.3'", "22023", "0A000"},
+		{"from a bad version", "CREATE EXTENSION pg_trgm FROM '1--0'", "22023", "0A000"},
+		{"name with a double dash", `CREATE EXTENSION "pg--trgm"`, "22023", "22023"},
+		{"name with a leading dash", `CREATE EXTENSION "-pg_trgm"`, "22023", "22023"},
+		{"name with a trailing dash", `CREATE EXTENSION "pg_trgm-"`, "22023", "22023"},
+		{"name with a separator", `CREATE EXTENSION "../pg_trgm"`, "22023", "22023"},
+		{"empty version", "CREATE EXTENSION pg_trgm VERSION ''", "22023", "22023"},
+		{"version with a double dash", "CREATE EXTENSION pg_trgm VERSION '1--3'", "22023", "22023"},
+		{"version with a leading dash", "CREATE EXTENSION pg_trgm VERSION '-1.3'", "22023", "22023"},
+		{"version with a separator", "CREATE EXTENSION pg_trgm VERSION '1/3'", "22023", "22023"},
+		{"existing extension skips its options", "CREATE EXTENSION pg_trgm; CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA a SCHEMA b", "", ""},
+		{"bad name before an existing one", `CREATE EXTENSION IF NOT EXISTS "pg--trgm"`, "22023", "22023"},
+	}
+	for _, tt := range tests {
+		for _, v := range []struct {
+			version Version
+			want    string
+		}{{PG12, tt.pg12}, {PG18, tt.pg18}} {
+			t.Run(fmt.Sprintf("%s/%d", tt.name, v.version), func(t *testing.T) {
+				c := NewWithVersion(v.version)
+				execSQL(t, c, "CREATE SCHEMA a; CREATE SCHEMA b")
+				// Exec parses by the release's grammar.
+				results, err := c.Exec(tt.sql, nil)
+				for _, r := range results {
+					if err == nil {
+						err = r.Error
+					}
+				}
+				var got string
+				var ce *Error
+				var pe *pgparser.ParseError
+				switch {
+				case errors.As(err, &ce):
+					got = ce.Code
+				case errors.As(err, &pe):
+					got = pe.Code
+				case err != nil:
+					t.Fatal(err)
+				}
+				if got != v.want {
+					t.Fatalf("got %q (%v), want %q", got, err, v.want)
+				}
+			})
+		}
+	}
 }

@@ -675,7 +675,7 @@ func (p *Parser) parseOpclassItem() (nodes.Node, error) {
 		}
 		// PostgreSQL 18's opclass_item ends at opclass_purpose (gram.y:6698
 		// at REL_18_7); 17's ended with opt_recheck, which it read and ignored.
-		if p.pre18 && p.isRecheckKeyword() {
+		if p.before(18) && p.isRecheckKeyword() {
 			p.advance()
 		}
 		return &nodes.CreateOpClassItem{

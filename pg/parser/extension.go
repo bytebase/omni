@@ -84,14 +84,23 @@ func (p *Parser) parseCreateExtensionOptItem() (*nodes.DefElem, error) {
 		return makeDefElem("cascade", &nodes.Boolean{Boolval: true}), nil
 	case FROM:
 		// FROM NonReservedWord_or_Sconst: the grammar reads it and its
-		// action refuses it at FROM.
+		// action refuses it at FROM. Before 13 it named the version to
+		// update from.
+		//
+		// pg: src/backend/parser/gram.y (REL_12_22) — create_extension_opt_item
 		from := p.cur.Loc
 		p.advance()
-		if _, err := p.parseNonReservedWordOrSconstStrict(); err != nil {
+		ver, err := p.parseNonReservedWordOrSconstStrict()
+		if err != nil {
 			return nil, err
 		}
 		if p.collectMode() {
 			return nil, errCollecting
+		}
+		if p.before(13) {
+			de := makeDefElem("old_version", &nodes.String{Str: ver})
+			de.Loc = nodes.Loc{Start: from, End: p.prev.End}
+			return de, nil
 		}
 		return nil, &ParseError{Code: "0A000", Message: "CREATE EXTENSION ... FROM is no longer supported", Position: from}
 	// optional-probe: create_extension_opt_list ends at any other token

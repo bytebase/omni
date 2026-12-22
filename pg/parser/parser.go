@@ -33,10 +33,10 @@ type Parser struct {
 	parenRunPast    Token         // first token past that run
 
 	depth int // nesting depth of the productions being parsed (see enterNesting)
-	// pre18 parses by the grammar of a release before PostgreSQL 18 where
-	// it answers otherwise than 18's and the tree cannot tell pg/catalog so
-	// (see ParseRelease).
-	pre18 bool
+	// release is the PostgreSQL major release whose grammar the parser
+	// reads where it answers otherwise than 18's and the tree cannot tell
+	// pg/catalog so (see ParseRelease), or 0 for 18's.
+	release int
 	// targetDepth is the depth at which the expression of the target_el being
 	// parsed is complete, where a keyword may be its bare label; 0 outside one.
 	targetDepth int
@@ -66,7 +66,9 @@ func Parse(sql string) (*nodes.List, error) {
 // ParseRelease parses sql as Parse does, by the grammar of PostgreSQL major
 // release release where that grammar answers otherwise than PostgreSQL 18's
 // and the tree could not tell pg/catalog so. The parser reads PostgreSQL
-// 18's grammar (pg/testdata/gram.y, REL_18_7). A release before 18:
+// 18's grammar (pg/testdata/gram.y, REL_18_7). A release before 13 takes
+// FROM in CREATE EXTENSION's options as the version to update from, which
+// 12's create_extension_opt_item read and 13's refuses. A release before 18:
 //   - takes RECHECK at the end of an operator class item's OPERATOR, which
 //     PostgreSQL 17's opt_recheck read and ignored with a NOTICE and 18
 //     removed;
@@ -82,7 +84,10 @@ func Parse(sql string) (*nodes.List, error) {
 // parses at every release, and pg/catalog refuses it after the parse, as the
 // older release does.
 func ParseRelease(sql string, release int) (*nodes.List, error) {
-	return parseRange(sql, 0, len(sql), release < 18)
+	if release >= 18 {
+		release = 0
+	}
+	return parseRange(sql, 0, len(sql), release)
 }
 
 // ParseRange parses source[start:end] in place. Every Loc and error
@@ -90,15 +95,15 @@ func ParseRelease(sql string, release int) (*nodes.List, error) {
 // parse each segment with absolute positions without copying or padding
 // the text. Text past end is not read.
 func ParseRange(source string, start, end int) (*nodes.List, error) {
-	return parseRange(source, start, end, false)
+	return parseRange(source, start, end, 0)
 }
 
-func parseRange(source string, start, end int, pre18 bool) (*nodes.List, error) {
+func parseRange(source string, start, end int, release int) (*nodes.List, error) {
 	start, end = clampRange(start, end, len(source))
 	p := &Parser{
-		lexer:  NewLexerRange(source, start, end),
-		source: source,
-		pre18:  pre18,
+		lexer:   NewLexerRange(source, start, end),
+		source:  source,
+		release: release,
 	}
 	// A UTF-8 BOM at the start of the script is trivia: psql strips it
 	// before scanning (mainloop.c).
@@ -1574,4 +1579,10 @@ func (p *Parser) resetLexerTo(off int) {
 	p.parenAfter, p.parenIsSubquery = nil, nil
 	p.parenRunStart, p.parenRunPast = 0, Token{}
 	p.advance()
+}
+
+// before reports whether the parser reads the grammar of a release before
+// PostgreSQL major release release.
+func (p *Parser) before(release int) bool {
+	return p.release != 0 && p.release < release
 }
