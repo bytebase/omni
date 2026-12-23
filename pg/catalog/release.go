@@ -722,6 +722,22 @@ type release struct {
 	// pg: src/backend/commands/functioncmds.c:1735 (REL_17_12) — CreateCast
 	binaryCastRefusesRanges bool
 
+	// extensionSchemaNamesChecked (14): CREATE EXTENSION refuses a target
+	// schema, or a required extension's schema, that a search path cannot
+	// name as itself: "$user", pg_temp or a temporary schema (42939). Before,
+	// the script runs on such a search path.
+	//
+	// pg: src/backend/commands/extension.c:989 (REL_14_25) — extension_search_path_element_check
+	extensionSchemaNamesChecked bool
+
+	// extensionScripts are the scripts CREATE EXTENSION runs for the bundled
+	// extensions whose default version on the release makes other objects
+	// than on 18 (extension_scripts.go); the package's extensionScripts
+	// serves the others. 14 dropped seg's @ and ~ and added postgres_fdw's
+	// connection functions, 16 has earthdistance name cube's schema, and 18
+	// changes postgres_fdw_get_connections.
+	extensionScripts map[string]string
+
 	// systemRelations are the release's system catalogs and the views of
 	// pg_catalog and information_schema (system_relations.tsv): 17's columns
 	// stand for 12 to 16's, and 15 added pg_parameter_acl and
@@ -795,6 +811,7 @@ func newRelease(v Version) release {
 		foreignTableLike:                  v >= PG18,
 		partitionedRelOptionsRefused:      v >= PG16,
 		binaryCastRefusesRanges:           v >= PG17,
+		extensionSchemaNamesChecked:       v >= PG14,
 		indexColumnOptions:                v < PG13,
 		alterForeignTableByRelKind:        v >= PG13,
 		rowTypeUsesWidened:                v >= PG14,
@@ -813,6 +830,14 @@ func newRelease(v Version) release {
 	}
 	if v < PG15 {
 		r.systemRelations = systemRelations14
+	}
+	switch {
+	case v < PG14:
+		r.extensionScripts = extensionScripts13
+	case v < PG16:
+		r.extensionScripts = extensionScripts15
+	case v < PG18:
+		r.extensionScripts = extensionScripts17
 	}
 	if v >= PG18 {
 		r.systemRelations = systemRelations18

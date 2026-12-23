@@ -56,7 +56,7 @@ func (c *Catalog) snapshotMayHoldExtensionMember() bool {
 		return false
 	}
 	for _, ext := range c.extensions {
-		if _, bundled := extensionScripts[ext.Name]; !bundled && ext.OID >= FirstNormalObjectId {
+		if _, bundled := c.extensionScript(ext.Name); !bundled && ext.OID >= FirstNormalObjectId {
 			return true
 		}
 	}

@@ -9,7 +9,7 @@ import (
 )
 
 // snapshotScopeMeta is a synced database with a table, a schema, a bundled
-// extension (hstore) and one the catalog does not bundle (postgres_fdw),
+// extension (hstore) and one the catalog does not bundle (mysql_fdw),
 // whose wrapper the sync leaves out with every other wrapper an extension
 // owns.
 func snapshotScopeMeta(extensions ...string) *metadata.DatabaseSchemaMetadata {
@@ -77,11 +77,11 @@ func TestSnapshotTakesObjectsItDoesNotHold(t *testing.T) {
 		{"drop event trigger", "DROP EVENT TRIGGER et", CodeUndefinedObject, PG12},
 		{"alter collation set schema", "ALTER COLLATION mycoll SET SCHEMA s2", CodeUndefinedObject, PG12},
 		{"comment on rule", "COMMENT ON RULE r ON t IS 'x'", CodeUndefinedObject, PG12},
-		{"comment on wrapper", "COMMENT ON FOREIGN DATA WRAPPER postgres_fdw IS 'x'", CodeUndefinedObject, PG12},
-		{"create server", "CREATE SERVER srv FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'x')", CodeUndefinedObject, PG12},
-		{"alter wrapper owner", "ALTER FOREIGN DATA WRAPPER postgres_fdw OWNER TO CURRENT_USER", CodeUndefinedObject, PG12},
-		{"alter wrapper rename", "ALTER FOREIGN DATA WRAPPER postgres_fdw RENAME TO pf2", CodeUndefinedObject, PG12},
-		{"alter wrapper handler", "ALTER FOREIGN DATA WRAPPER postgres_fdw NO HANDLER", CodeUndefinedObject, PG12},
+		{"comment on wrapper", "COMMENT ON FOREIGN DATA WRAPPER mysql_fdw IS 'x'", CodeUndefinedObject, PG12},
+		{"create server", "CREATE SERVER srv FOREIGN DATA WRAPPER mysql_fdw OPTIONS (host 'x')", CodeUndefinedObject, PG12},
+		{"alter wrapper owner", "ALTER FOREIGN DATA WRAPPER mysql_fdw OWNER TO CURRENT_USER", CodeUndefinedObject, PG12},
+		{"alter wrapper rename", "ALTER FOREIGN DATA WRAPPER mysql_fdw RENAME TO pf2", CodeUndefinedObject, PG12},
+		{"alter wrapper handler", "ALTER FOREIGN DATA WRAPPER mysql_fdw NO HANDLER", CodeUndefinedObject, PG12},
 		{"publication tables in schema", "CREATE PUBLICATION p FOR TABLES IN SCHEMA _timescaledb_internal", CodeUndefinedSchema, PG15},
 		{"alter publication add tables in schema", "ALTER PUBLICATION p ADD TABLES IN SCHEMA _timescaledb_internal", CodeUndefinedSchema, PG15},
 		{"comment on schema", "COMMENT ON SCHEMA _timescaledb_internal IS 'x'", CodeUndefinedSchema, PG12},
@@ -94,7 +94,7 @@ func TestSnapshotTakesObjectsItDoesNotHold(t *testing.T) {
 		{"drop schema", "DROP SCHEMA cron", CodeUndefinedSchema, PG12},
 	}
 	for _, v := range []Version{PG12, PG18} {
-		snap := loadScopeSnapshot(t, v, "hstore", "postgres_fdw")
+		snap := loadScopeSnapshot(t, v, "hstore", "mysql_fdw")
 		for _, tc := range tests {
 			if v < tc.from {
 				continue
@@ -104,7 +104,7 @@ func TestSnapshotTakesObjectsItDoesNotHold(t *testing.T) {
 					t.Errorf("snapshot: %v", err)
 				}
 				c := NewWithVersion(v)
-				if err := execAll(c, "CREATE EXTENSION hstore; CREATE EXTENSION postgres_fdw; CREATE TABLE t (a int, b text); CREATE SCHEMA s2"); err != nil {
+				if err := execAll(c, "CREATE EXTENSION hstore; CREATE EXTENSION mysql_fdw; CREATE TABLE t (a int, b text); CREATE SCHEMA s2"); err != nil {
 					t.Fatal(err)
 				}
 				assertErrorCode(t, execAll(c, tc.sql), tc.code)
@@ -148,13 +148,17 @@ func TestSnapshotRefusesObjectsItHolds(t *testing.T) {
 		{"grant on a schema the sync reads", "GRANT USAGE ON SCHEMA nosuch TO PUBLIC", nil, CodeUndefinedSchema},
 		{"drop a schema the sync reads", "DROP SCHEMA nosuch", nil, CodeUndefinedSchema},
 		{"rename onto a schema that exists", "ALTER SCHEMA cron RENAME TO s2", nil, CodeDuplicateSchema},
-		{"wrapper with only bundled extensions", "COMMENT ON FOREIGN DATA WRAPPER postgres_fdw IS 'x'", []string{"hstore"}, CodeUndefinedObject},
-		{"server on a wrapper with only bundled extensions", "CREATE SERVER srv FOREIGN DATA WRAPPER postgres_fdw", []string{"hstore"}, CodeUndefinedObject},
+		{"wrapper with only bundled extensions", "COMMENT ON FOREIGN DATA WRAPPER mysql_fdw IS 'x'", []string{"hstore"}, CodeUndefinedObject},
+		{"server on a wrapper with only bundled extensions", "CREATE SERVER srv FOREIGN DATA WRAPPER mysql_fdw", []string{"hstore"}, CodeUndefinedObject},
 		// PostgreSQL refuses these on an extension's wrapper (2BP01, 55000)
 		// as on a missing one.
-		{"drop an extension's wrapper", "DROP FOREIGN DATA WRAPPER postgres_fdw", []string{"postgres_fdw"}, CodeUndefinedObject},
-		{"add an extension's wrapper", "ALTER EXTENSION hstore ADD FOREIGN DATA WRAPPER postgres_fdw", []string{"hstore", "postgres_fdw"}, CodeUndefinedObject},
-		{"server a snapshot holds", "COMMENT ON SERVER nosuch IS 'x'", []string{"postgres_fdw"}, CodeUndefinedObject},
+		{"drop an extension's wrapper", "DROP FOREIGN DATA WRAPPER mysql_fdw", []string{"mysql_fdw"}, CodeUndefinedObject},
+		{"add an extension's wrapper", "ALTER EXTENSION hstore ADD FOREIGN DATA WRAPPER mysql_fdw", []string{"hstore", "mysql_fdw"}, CodeUndefinedObject},
+		// A bundled extension's script makes its wrapper, which the
+		// snapshot then holds.
+		{"drop a bundled extension's wrapper", "DROP FOREIGN DATA WRAPPER postgres_fdw", []string{"postgres_fdw"}, CodeDependentObjects},
+		{"add a bundled extension's wrapper", "ALTER EXTENSION hstore ADD FOREIGN DATA WRAPPER postgres_fdw", []string{"hstore", "postgres_fdw"}, CodeObjectNotInPrerequisiteState},
+		{"server a snapshot holds", "COMMENT ON SERVER nosuch IS 'x'", []string{"mysql_fdw"}, CodeUndefinedObject},
 		// A schema the sync reads that the snapshot lacks holds nothing.
 		{"aggregate in a schema the sync reads", "COMMENT ON AGGREGATE nosuch.myagg(int) IS 'x'", nil, CodeUndefinedSchema},
 		{"operator in a schema the sync reads", "COMMENT ON OPERATOR nosuch.=== (int, int) IS 'x'", nil, CodeUndefinedFunction},
@@ -163,14 +167,14 @@ func TestSnapshotRefusesObjectsItHolds(t *testing.T) {
 		{"rename onto an event trigger the catalog holds", `CREATE FUNCTION etf() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END';
 CREATE EVENT TRIGGER et2 ON ddl_command_start EXECUTE FUNCTION etf();
 ALTER EVENT TRIGGER et RENAME TO et2`, nil, CodeDuplicateObject},
-		{"rename onto a wrapper the catalog holds", "CREATE FOREIGN DATA WRAPPER w2; ALTER FOREIGN DATA WRAPPER postgres_fdw RENAME TO w2", []string{"postgres_fdw"}, CodeDuplicateObject},
+		{"rename onto a wrapper the catalog holds", "CREATE FOREIGN DATA WRAPPER w2; ALTER FOREIGN DATA WRAPPER mysql_fdw RENAME TO w2", []string{"mysql_fdw"}, CodeDuplicateObject},
 		{"rename onto an operator family the catalog holds", "CREATE OPERATOR FAMILY public.dest USING btree; ALTER OPERATOR FAMILY public.src USING btree RENAME TO dest", nil, CodeDuplicateObject},
 		{"rename onto an operator class the catalog holds", "CREATE OPERATOR CLASS public.dest FOR TYPE int USING btree AS OPERATOR 1 <, FUNCTION 1 btint4cmp(int, int); ALTER OPERATOR CLASS public.src USING btree RENAME TO dest", nil, CodeDuplicateObject},
 		// The new owner is looked up before the object.
 		{"owner that is no role", "CREATE ROLE gone; DROP ROLE gone; ALTER OPERATOR CLASS public.src USING btree OWNER TO gone", nil, CodeUndefinedObject},
 		// Two changes of one option refuse each other whatever the wrapper holds.
-		{"option added twice to an extension's wrapper", "ALTER FOREIGN DATA WRAPPER postgres_fdw OPTIONS (ADD a '1', ADD a '2')", []string{"postgres_fdw"}, CodeDuplicateObject},
-		{"option dropped twice from an extension's wrapper", "ALTER FOREIGN DATA WRAPPER postgres_fdw OPTIONS (DROP a, DROP a)", []string{"postgres_fdw"}, CodeUndefinedObject},
+		{"option added twice to an extension's wrapper", "ALTER FOREIGN DATA WRAPPER mysql_fdw OPTIONS (ADD a '1', ADD a '2')", []string{"mysql_fdw"}, CodeDuplicateObject},
+		{"option dropped twice from an extension's wrapper", "ALTER FOREIGN DATA WRAPPER mysql_fdw OPTIONS (DROP a, DROP a)", []string{"mysql_fdw"}, CodeUndefinedObject},
 		// The schema an object moves to is checked whatever the object, and
 		// so is one of its name there.
 		{"collation moved into the temporary schema", "ALTER COLLATION public.mycoll SET SCHEMA pg_temp", nil, CodeFeatureNotSupported},

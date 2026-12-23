@@ -79,11 +79,19 @@ func generateExtensionDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 		}
 	}
 
-	// Deterministic ordering: drops first, then creates, then alters; within each group by name.
+	// Deterministic ordering: drops first, then creates, then alters. An
+	// extension is created after those it requires and dropped before them,
+	// as PostgreSQL refuses otherwise; the rest go by name.
 	sort.Slice(ops, func(i, j int) bool {
 		oi, oj := opTypeOrder(ops[i].Type), opTypeOrder(ops[j].Type)
 		if oi != oj {
 			return oi < oj
+		}
+		if di, dj := requiresDepth(ops[i].ObjectName), requiresDepth(ops[j].ObjectName); di != dj {
+			if ops[i].Type == OpDropExtension {
+				return di > dj
+			}
+			return di < dj
 		}
 		return ops[i].ObjectName < ops[j].ObjectName
 	})
@@ -105,6 +113,17 @@ func formatCreateExtension(to *Catalog, name string, ext *Extension) string {
 		sql += " VERSION " + quoteLiteral(ext.Version)
 	}
 	return sql
+}
+
+// requiresDepth is the length of the longest chain of bundled extensions
+// an extension requires, through extensionRequires: 0 for one requiring
+// none.
+func requiresDepth(name string) int {
+	depth := 0
+	for _, req := range extensionRequires[name] {
+		depth = max(depth, requiresDepth(req)+1)
+	}
+	return depth
 }
 
 // opTypeOrder returns a sort key for extension op types: drops < creates < alters.
