@@ -68,6 +68,7 @@ const (
 	CodeCollationMismatch            = "42P21"
 	CodeInvalidColumnReference       = "42P10"
 	CodeObjectNotInPrerequisiteState = "55000"
+	CodeCantChangeRuntimeParam       = "55P02"
 	CodeGeneratedAlways              = "428C9"
 	CodeInsufficientPrivilege        = "42501"
 	CodeInternalError                = "XX000"

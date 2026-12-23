@@ -770,19 +770,72 @@ func (c *Catalog) processVariableSet(s *nodes.VariableSetStmt) error {
 	case "role":
 		return c.processSetRole(s)
 	}
-	key := strings.ToLower(s.Name)
-	if key != "" {
-		if c.sessionSettings == nil {
-			c.sessionSettings = make(map[string]string)
+	return c.setSessionSetting(s)
+}
+
+// untrackedSetting is what sessionSettings holds for a parameter the session
+// set to a value the catalog cannot write as SHOW would, an interval of SET
+// TIME ZONE. No value of a parameter holds a NUL.
+const untrackedSetting = "\x00"
+
+// setSessionSetting runs SET, RESET or SET ... TO DEFAULT on a parameter the
+// catalog does not model otherwise, and records what SHOW then writes for it
+// in sessionSettings. A catalog that is not a snapshot refuses what a stock
+// server refuses (gucSettings): an unknown name without a dot, a parameter a
+// session cannot change, and a value of the wrong type or outside its range.
+// A snapshot's server may hold parameters and values the release's table
+// does not, so a snapshot refuses nothing and keeps a value it cannot read
+// as written. Every statement runs as a superuser.
+//
+// pg: src/backend/utils/misc/guc_funcs.c — ExecSetVariableStmt
+func (c *Catalog) setSessionSetting(s *nodes.VariableSetStmt) error {
+	if s.Name == "" || s.Kind == nodes.VAR_SET_MULTI {
+		return nil
+	}
+	if c.sessionSettings == nil {
+		c.sessionSettings = make(map[string]string)
+	}
+	g := c.release.gucSettings().lookup(s.Name)
+	value, tracked := "", true
+	if s.Kind == nodes.VAR_SET_VALUE {
+		v, ok, err := flattenGUCArgs(s.Name, g, s.Args)
+		if err != nil && !c.snapshot {
+			return err
 		}
-		switch s.Kind {
-		case nodes.VAR_SET_VALUE:
-			if val := formatFuncSetArgs(s.Args); val != "" {
-				c.sessionSettings[key] = val
+		value, tracked = v, ok && err == nil
+	}
+	key := gucKey(s.Name)
+	if g == nil {
+		if !c.snapshot && !strings.Contains(s.Name, ".") {
+			return errUnrecognizedSetting(s.Name)
+		}
+	} else {
+		if !c.snapshot {
+			if err := g.checkContext(); err != nil {
+				return err
 			}
-		case nodes.VAR_SET_DEFAULT, nodes.VAR_RESET:
-			delete(c.sessionSettings, key)
 		}
+		key = gucKey(g.name)
+		if s.Kind == nodes.VAR_SET_VALUE && tracked {
+			shown, err := g.parse(value)
+			switch {
+			case err == nil && gucShownAsStock[key]:
+				value = g.stock
+			case err == nil:
+				value = shown
+			case !c.snapshot:
+				return err
+			}
+		}
+	}
+	switch s.Kind {
+	case nodes.VAR_SET_VALUE:
+		if !tracked {
+			value = untrackedSetting
+		}
+		c.sessionSettings[key] = value
+	case nodes.VAR_SET_DEFAULT, nodes.VAR_RESET:
+		delete(c.sessionSettings, key)
 	}
 	return nil
 }

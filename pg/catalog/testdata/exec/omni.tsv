@@ -660,7 +660,7 @@ afunc.set/kind:fn.f_plain=fn.p_plain	12-18	42809	42809
 afunc.set/kind:fn.f_plain=fn.w_plain	12-18	ok	ok
 afunc.set/missing:fn.f_plain	12-18	42883	42883
 afunc.set/system:fn.f_plain=pg_catalog.now()	12-18	ok	ok
-afunc.set_from_current	12-18	ok	0A000
+afunc.set_from_current	12-18	ok	ok
 afunc.strict	12-18	ok	ok
 afunc.strict/dependent:fn.f_plain:default	12-18	ok	ok
 afunc.strict/dependent:fn.f_plain:policy	12-18	ok	ok
@@ -11103,7 +11103,7 @@ func.create.no_language	12-18	42P13	42P13
 func.create.no_return	12-18	42P13	42P13
 func.create.no_schema	12-18	3F000	3F000
 func.create.options_a	12-18	ok	ok
-func.create.options_b	12-18	ok	0A000
+func.create.options_b	12-18	ok	ok
 func.create.options_c	12-18	ok	ok
 func.create.options_d	12-18	ok	ok
 func.create.or_replace	12-18	ok	ok

@@ -2040,7 +2040,7 @@ func (c *Catalog) applyFuncSetConfig(existing []string, vs *nodes.VariableSetStm
 	case nodes.VAR_SET_DEFAULT:
 		return out, nil
 	case nodes.VAR_RESET:
-		if len(out) == len(existing) && !isKnownPGConfigParam(key) {
+		if len(out) == len(existing) && !strings.Contains(key, ".") && c.release.gucSettings().lookup(key) == nil {
 			return nil, &Error{
 				Code:    CodeUndefinedObject,
 				Message: fmt.Sprintf("unrecognized configuration parameter %q", vs.Name),
@@ -2048,15 +2048,17 @@ func (c *Catalog) applyFuncSetConfig(existing []string, vs *nodes.VariableSetStm
 		}
 		return out, nil
 	case nodes.VAR_SET_CURRENT:
-		resolved, ok := c.resolveCurrentSettingValue(key)
-		if !ok {
-			return nil, &Error{
-				Code:    CodeFeatureNotSupported,
-				Message: fmt.Sprintf("untracked configuration parameter %q in SET ... FROM CURRENT", vs.Name),
-			}
+		resolved, err := c.currentSettingSQL(vs.Name)
+		if err != nil {
+			return nil, err
 		}
 		return append(out, fmt.Sprintf("SET %s = %s", quoteIdentAlways(vs.Name), resolved)), nil
 	case nodes.VAR_SET_VALUE:
+		if !c.snapshot {
+			if err := c.checkRoutineSetting(vs); err != nil {
+				return nil, err
+			}
+		}
 		val := formatFuncSetArgs(vs.Args)
 		if val == "" {
 			return out, nil
@@ -2067,10 +2069,83 @@ func (c *Catalog) applyFuncSetConfig(existing []string, vs *nodes.VariableSetStm
 	}
 }
 
-func isKnownPGConfigParam(key string) bool {
-	return strings.Contains(key, ".") || pg17ConfigParams[key]
+// checkRoutineSetting checks a routine's SET clause as GUCArrayAdd does
+// before it stores the value as written: the release has the parameter, or
+// its name has a dot; a superuser may set it in a session; and it takes the
+// value.
+//
+// pg: src/backend/utils/misc/guc.c — validate_option_array_item
+func (c *Catalog) checkRoutineSetting(vs *nodes.VariableSetStmt) error {
+	g := c.release.gucSettings().lookup(vs.Name)
+	value, ok, err := flattenGUCArgs(vs.Name, g, vs.Args)
+	if err != nil {
+		return err
+	}
+	if g == nil {
+		if strings.Contains(vs.Name, ".") {
+			return nil
+		}
+		return errUnrecognizedSetting(vs.Name)
+	}
+	if err := g.checkContext(); err != nil {
+		return err
+	}
+	if !ok {
+		return nil
+	}
+	_, err = g.parse(value)
+	return err
 }
 
+// currentSettingSQL returns the value SET name FROM CURRENT freezes on a
+// routine, written for the routine's SET clause: the session's, or else, on
+// a catalog that is not a snapshot, the release's stock server's. A value
+// the catalog does not know is refused as untracked: one a snapshot's
+// server holds, a placeholder's the session did not set, or one that
+// depends on the connection (gucConnectionSettings). Otherwise the clause is
+// checked as GUCArrayAdd checks a value.
+//
+// pg: src/backend/utils/misc/guc_funcs.c — ExtractSetVariableArgs
+func (c *Catalog) currentSettingSQL(name string) (string, error) {
+	if resolved, ok := c.resolveCurrentSettingValue(gucKey(name)); ok {
+		return resolved, nil
+	}
+	untracked := &Error{
+		Code:    CodeFeatureNotSupported,
+		Message: fmt.Sprintf("untracked configuration parameter %q in SET ... FROM CURRENT", name),
+	}
+	g := c.release.gucSettings().lookup(name)
+	if g == nil {
+		if v, ok := c.sessionSettings[gucKey(name)]; ok && v != untrackedSetting {
+			return quoteLiteral(v), nil
+		}
+		if c.snapshot || strings.Contains(name, ".") {
+			return "", untracked
+		}
+		return "", errUnrecognizedSetting(name)
+	}
+	value, ok := c.sessionSettings[gucKey(g.name)]
+	if !ok {
+		value, ok = g.stock, !c.snapshot && !gucConnectionSettings[gucKey(g.name)]
+	}
+	if !c.snapshot {
+		if err := g.checkContext(); err != nil {
+			return "", err
+		}
+	}
+	if !ok || value == untrackedSetting {
+		return "", untracked
+	}
+	if !c.snapshot {
+		if _, err := g.parse(value); err != nil {
+			return "", err
+		}
+	}
+	return gucValueSQL(g, value), nil
+}
+
+// resolveCurrentSettingValue returns, written for a SET clause, the value of
+// a parameter the catalog models outside sessionSettings.
 func (c *Catalog) resolveCurrentSettingValue(key string) (string, bool) {
 	if c == nil {
 		return "", false
@@ -2097,9 +2172,6 @@ func (c *Catalog) resolveCurrentSettingValue(key string) (string, bool) {
 			return "'none'", true
 		}
 		return quoteLiteral(c.currentUser), true
-	}
-	if val, ok := c.sessionSettings[key]; ok {
-		return val, true
 	}
 	return "", false
 }
