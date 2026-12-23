@@ -17,6 +17,8 @@ It answers for MySQL 5.7.16 (the oldest release Docker serves and Bytebase suppo
 | `mtr.tsv` | Each error mysql-test expects of a DDL statement, and the case that raises it or why none does | Hand |
 | `sites/<release>.tsv` | The error sites in scope of each release's source | `TestDDLSites`, recording |
 | `answers/<family>.txt`, `setups/<family>.txt`, `index.tsv`, `objects/`, `baseline/`, `forms/` | The recorded answers, a target being a release and a profile (`8.0.46/lctn1`) | A recording |
+| `rewrites.tsv`, `changes.tsv`, `renamed.tsv` | What a release reads out or answers otherwise for every object or statement of a kind ("Differences") | Hand |
+| `differences.txt` | The differences between neighboring releases ("Differences") | `-update-differences`, a recording |
 
 Never edit a recorded file by hand. The `go.mod` here holds no code: it keeps the corpus out of the module zip.
 
@@ -63,3 +65,31 @@ A target's answers are stale once the fixture its release builds or the readout 
 An answer is the server's: the result and the rows it affected or the error, its message and SQLSTATE, what `SHOW WARNINGS` then lists, and what changed in `INFORMATION_SCHEMA` and in each object's `SHOW CREATE` text. Two parts of a message differ between servers and are written with `*`: the name of the temporary table a copying `ALTER TABLE` builds, as `#sql-*`, and, before 8.0, the errno a rename error (1025) ends with, as `errno: *`, since 5.7 writes there whatever handler error the session had last. The comment of a view whose tables or columns are gone is read with a query of its own: 8.0.11 to 8.0.15 repeat the first such view's error on every later one a query reads. A refusal's site is where the debug build raised it: the innermost traced function when the diagnostics area last took an error, or, where that was a copy (a stored function's or trigger's error reaching its caller, an error of the parse reaching the statement), when it took the same error number last; a case on which the debug build fails an assertion or dies, where the release build refuses, names the assertion or the signal as its site, and its server is started again. A release build that dies on a case answers `result: crash`, and its server is started again.
 
 `OMNI_DDL_TARGETS=8.0.46/lctn0` records one target, `OMNI_DDL_WORKERS` sets the servers per run (3), `OMNI_DDL_PARALLEL` the targets recording at once (3), `OMNI_DDL_TRY=<regexp>` runs the matching cases and writes nothing, `OMNI_RECORD=verify` records and writes nothing but fails where a file it would write (answers, setups, index, baseline, objects, forms; with `OMNI_DDL_TRY`, the matching cases' answers) differs from the committed one, `OMNI_DDL_SWEEP=1` makes such a trial run the answers alone, on a release the corpus need not record (by its image's tag), and `OMNI_DDL_REPORT=<dir>` writes each answer, each refusal's stack, each case's reductions and how long it took.
+
+## Differences
+
+`differences.txt` compares each case's answers, and each baseline, between neighboring releases under `lctn0`: 5.7.16, 5.7.44, each 8.0 boundary, 8.4.13 and 9.7.4, a case that some release does not answer being compared between the releases that do. The classifier is `enginetest/ddlcorpus`'s, which the PostgreSQL corpus's difference file comes from too, and it puts each line that differs in one kind:
+
+- `real`: the release does something else with the statement: another result, notice, number of rows affected, row it changes or value it writes.
+- `rendering`: the same definition written otherwise: a `SHOW CREATE` text, a table's `CREATE_OPTIONS` listed in another order, a view's definition that qualifies its columns otherwise.
+- `baseline`: a row only one release's fixture holds, or a case's line about one.
+- `wording`: an error's message or site that changed where its code and check did not, or a notice's text where its level and code did not.
+- `new column`, `renamed column`: a column the newer release's readout adds, or one `renamed.tsv` renames or removes.
+- `release change`: a line a row of `rewrites.tsv` or `changes.tsv` accounts for, counted under that row.
+- `setup`: a case's line about a row its setup changed on one release alone, which the setup's own entry lists.
+
+The file lists the real, rendering and baseline lines case by case and counts the rest; its head counts each kind for each pair of releases, and each row's release changes. Read the real lines for what a release changed.
+
+The tables are reviewed by hand, and each row cites why: a release's notes, or the answers or baselines that show it.
+
+- `rewrites.tsv`: first release, `relation.column` or a relation, a regular expression and its replacement, note. It rewrites a value the older release writes into the one the newer writes (8.0.19 drops an integer's display width), or, for a relation alone, the names of its rows (8.0.19 names a partition's InnoDB table `#p#`, not `#P#`). A column's rows apply in turn.
+- `changes.tsv`: first release, relation, a regular expression over a row's name, a condition on one of its columns (`ENGINE ~ MEMORY$`), a column, note. It accounts for a row one release's answer shows and the other's does not, or, with a column, for that column of a row: from that release on, MySQL reads out every such row otherwise. A relation of `result` or `rows affected` names that line of an answer instead, and its expression matches `older → newer` as the file writes them (8.0.12 answers 1822 where 8.0.11 answered 1215). A relation of `notices` names one notice that one release raises and the other does not, its expression matching `∅ → notice` or `notice → ∅`, and rows must account for each such notice of an answer (8.0.17 warns 1681 on an integer's display width). The notices beside a result a row accounts for go with it.
+- `renamed.tsv`: older `relation.column`, newer `relation.column` (empty when removed), first release, note.
+
+A row belongs in a table only where a release writes, counts or names every object of a kind otherwise, takes another default, warns on every statement of a kind, or refuses what it refused before with another code. What a release does otherwise with a statement (refuses it, accepts it, changes other rows) stays real, case by case. A row that accounts for no line fails, as does a file that differs from what the answers and tables give. After a recording or an edit of a table, write the file again and read what moved:
+
+```bash
+go test ./mysql/catalog/ -run '^TestDDLCorpus$' -count=1 -update-differences
+```
+
+The file compares the releases under `lctn0` alone; how `lctn1` and `lctn2` differ from it on one release is not classified yet.

@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -27,6 +28,8 @@ var ddlCorpus = filepath.Join("testdata", "exec")
 var mysqlSources = filepath.Join("..", "testdata", "sources.tsv")
 
 const ddlCorpusBy = "mysql/catalog's TestDDLCorpus"
+
+var updateDifferences = flag.Bool("update-differences", false, "write testdata/exec/differences.txt again from the committed answers")
 
 // TestDDLCorpus holds the corpus's answers to its cases. With no server it
 // writes every case again from the templates and each target's committed
@@ -86,6 +89,7 @@ func TestDDLCorpus(t *testing.T) {
 		for _, p := range ddlcorpus.CheckMTR(mtr, c, old) {
 			t.Error(p)
 		}
+		checkDifferences(t, old, *updateDifferences)
 		return
 	}
 	targets := ddlcorpus.Targets
@@ -242,6 +246,35 @@ func TestDDLCorpus(t *testing.T) {
 	}
 	if err := old.Write(ddlCorpus); err != nil {
 		t.Fatal(err)
+	}
+	checkDifferences(t, old, true)
+}
+
+// checkDifferences classifies the differences between neighboring releases
+// (README.md, "Differences") and fails unless differences.txt holds them,
+// or writes it.
+func checkDifferences(t *testing.T, answers *enginecorpus.Answers, write bool) {
+	eq, err := enginecorpus.ReadEquivalences(ddlCorpus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ds, err := ddlcorpus.Classify(ddlCorpus, answers, eq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range eq.Stale(ds) {
+		t.Error(p)
+	}
+	text := ddlcorpus.DifferencesText(ds)
+	path := filepath.Join(ddlCorpus, "differences.txt")
+	if write {
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if b, err := os.ReadFile(path); err != nil || string(b) != text {
+		t.Errorf("%s does not hold the differences the answers show; run go test ./mysql/catalog -run '^TestDDLCorpus$' -update-differences and read the change", path)
 	}
 }
 

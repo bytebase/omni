@@ -1,0 +1,5 @@
+# Columns a release renames or removes (README.md, "Differences"): on a pair of releases that
+# crosses the first release, the older's column reads as the newer's, or as gone. Each row cites why.
+# columns: older relation.column, newer relation.column (empty when removed), first release, note
+innodb_tables.FILE_FORMAT		8.0.11	8.0 removes innodb_file_format, every table being Barracuda, and the FILE_FORMAT column with it (8.0.0 release notes)
+innodb_tablespaces.FILE_FORMAT		8.0.11	the same, for INNODB_TABLESPACES
