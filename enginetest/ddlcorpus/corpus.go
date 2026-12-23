@@ -2,6 +2,7 @@ package ddlcorpus
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -34,8 +35,9 @@ type Case struct {
 // range, profiles after an @, or both, as in
 // "8.0.16+ success | 5.7@lctn0 error 1146 | @lctn1,lctn2 error 1050", or
 // "-8.0.12 error 1064 | success" for every release up to 8.0.12.
-// The first part whose scope holds a target is the intent there. An empty
-// intent states none: the case asks what each target does.
+// The first part whose scope holds a target is the intent there, so a part
+// with no scope comes last, and no part's scope lies inside an earlier
+// part's. An empty intent states none: the case asks what each target does.
 type Intent []IntentPart
 
 type IntentPart struct {
@@ -90,7 +92,66 @@ func ParseIntent(s string) (Intent, error) {
 		}
 		in = append(in, part)
 	}
+	for i, p := range in {
+		if p.unscoped() && i < len(in)-1 {
+			return nil, fmt.Errorf("intent part %q names no release or profile, so the parts after it never hold: write it last", p.Want)
+		}
+		for _, q := range in[:i] {
+			if q.covers(p) {
+				return nil, fmt.Errorf("intent part %q never holds: %q before it holds on every target it names", p.Want, q.Want)
+			}
+		}
+	}
 	return in, nil
+}
+
+func (p IntentPart) unscoped() bool {
+	return p.Releases.From == nil && p.Releases.To == nil && len(p.Profiles) == 0
+}
+
+// covers reports whether p holds on every target q names.
+func (p IntentPart) covers(q IntentPart) bool {
+	if len(p.Profiles) > 0 {
+		if len(q.Profiles) == 0 {
+			return false
+		}
+		for _, x := range q.Profiles {
+			if !contains(p.Profiles, x) {
+				return false
+			}
+		}
+	}
+	return p.Releases.covers(q.Releases)
+}
+
+// covers reports whether r holds every release s does. A lower bound
+// stands for its release and those after it, the first of them the bound
+// itself; an upper bound for its release and those it is a prefix of
+// ("8.0" holds 8.0.46).
+func (r Range) covers(s Range) bool {
+	lowerOK := r.From == nil || s.From != nil && padCompare(r.From, s.From, 0) <= 0
+	upperOK := r.To == nil || s.To != nil && padCompare(s.To, r.To, math.MaxInt) <= 0
+	return lowerOK && upperOK
+}
+
+// padCompare compares two releases as if the shorter went on with pad.
+func padCompare(v, w Version, pad int) int {
+	for i := 0; i < len(v) || i < len(w); i++ {
+		a, b := pad, pad
+		if i < len(v) {
+			a = v[i]
+		}
+		if i < len(w) {
+			b = w[i]
+		}
+		if a != b {
+			if a < b {
+				return -1
+			}
+			return 1
+		}
+	}
+	return 0
 }
 
 // LoadFamilies reads every case file of a corpus: dir/cases/*.tsv.

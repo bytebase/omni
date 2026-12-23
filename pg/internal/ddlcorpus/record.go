@@ -456,8 +456,7 @@ func (w *worker) onClone(ctx context.Context, g Generated) (*Answer, error) {
 		}
 		// An error names a temporary schema, pg_temp_7, by the backend
 		// that ran it, and the clone by its run: written as what they mean.
-		// The answer files hold a message less a final newline.
-		a.Message = strings.TrimRight(rd.normalize(pgErr.Message), "\n")
+		a.Message = rd.normalize(pgErr.Message)
 		if pgErr.Code == "23505" && strings.HasPrefix(pgErr.ConstraintName, "pg_") {
 			// A catalog's unique index refused a row the statement made,
 			// keyed by the oid it gave its object, which the run decides.

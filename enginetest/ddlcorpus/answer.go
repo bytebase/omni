@@ -37,7 +37,7 @@ func (a *Answer) Text() string {
 		b.WriteString("result: ok\n")
 	case a.Code == Crash:
 		b.WriteString("result: crash\n")
-		fmt.Fprintf(&b, "message: %s\n", IndentLines(a.Message, messageIndent))
+		fmt.Fprintf(&b, "message: %s\n", IndentLines(lessFinalNewlines(a.Message), messageIndent))
 	default:
 		fmt.Fprintf(&b, "result: ERROR %s\n", a.Code)
 		if a.Site != "" {
@@ -47,7 +47,7 @@ func (a *Answer) Text() string {
 				fmt.Fprintf(&b, "site: %s\n", a.Site)
 			}
 		}
-		fmt.Fprintf(&b, "message: %s\n", IndentLines(a.Message, messageIndent))
+		fmt.Fprintf(&b, "message: %s\n", IndentLines(lessFinalNewlines(a.Message), messageIndent))
 	}
 	for _, l := range a.Lines {
 		b.WriteString(l + "\n")
@@ -83,7 +83,7 @@ func (a *Answer) head() string { return Head(a.Setup, a.Statement) }
 // statement; a replay holds the committed answers to the cases it writes
 // with it.
 func Head(setup []string, statement string) string {
-	return SetupKey(setup) + fmt.Sprintf("   %s\n", IndentLines(statement, "   "))
+	return SetupKey(setup) + fmt.Sprintf("   %s\n", IndentLines(lessFinalNewlines(statement), "   "))
 }
 
 // SetupKey is a setup's lines in an answer's head, which name it in the
@@ -91,7 +91,7 @@ func Head(setup []string, statement string) string {
 func SetupKey(setup []string) string {
 	var b strings.Builder
 	for _, s := range setup {
-		fmt.Fprintf(&b, "%s%s\n", SetupPrefix, IndentLines(s, setupIndent))
+		fmt.Fprintf(&b, "%s%s\n", SetupPrefix, IndentLines(lessFinalNewlines(s), setupIndent))
 	}
 	return b.String()
 }
@@ -120,10 +120,15 @@ const (
 )
 
 // IndentLines indents every line of s after its first, so that no line of
-// an answer file starts a case or a target group.
+// an answer file starts a case or a target group. A final newline stays, as
+// a line of the indent alone: a warning's text, or a value, holds it.
 func IndentLines(s, indent string) string {
 	return strings.ReplaceAll(s, "\n", "\n"+indent)
 }
+
+// lessFinalNewlines is a statement or a message as an answer writes it: a
+// final newline says nothing of what ran or why it failed.
+func lessFinalNewlines(s string) string { return strings.TrimRight(s, "\n") }
 
 // ResultOf is an answer's result, as the index writes it: ok or the code.
 func ResultOf(text string) string {
