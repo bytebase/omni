@@ -1,0 +1,181 @@
+# ALTER TABLE on the table itself: table options, RENAME, CONVERT TO CHARACTER SET, FORCE, ORDER BY, ALGORITHM and LOCK alone, validation, DISCARD and IMPORT TABLESPACE, SECONDARY_LOAD and SECONDARY_UNLOAD.
+# columns: id, op (the SQL command and the Alter_info flag sql/sql_alter.h sets), intent, releases, setup, statement
+opt.empty	SQLCOM_ALTER_TABLE	success			ALTER TABLE {rel.t_plain}
+opt.options.spaced	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} COMMENT = 'note' ROW_FORMAT = DYNAMIC STATS_PERSISTENT = 0
+opt.modifier.trailing	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} COMMENT = 'note', ALGORITHM = INPLACE
+opt.engine.myisam	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} ENGINE = MyISAM
+opt.engine.same	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} ENGINE = InnoDB
+opt.engine.memory	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_pk} ENGINE = MEMORY
+opt.engine.memory.full	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1114		SET SESSION max_heap_table_size = 16384; CREATE TABLE rel.t_big (a INT, c CHAR(255)); INSERT INTO rel.t_big VALUES (1, 'x'), (2, 'x'), (3, 'x'), (4, 'x'), (5, 'x'), (6, 'x'), (7, 'x'), (8, 'x'), (9, 'x'), (10, 'x'), (11, 'x'), (12, 'x'), (13, 'x'), (14, 'x'), (15, 'x'), (16, 'x'), (17, 'x'), (18, 'x'), (19, 'x'), (20, 'x'), (21, 'x'), (22, 'x'), (23, 'x'), (24, 'x'), (25, 'x'), (26, 'x'), (27, 'x'), (28, 'x'), (29, 'x'), (30, 'x'), (31, 'x'), (32, 'x'), (33, 'x'), (34, 'x'), (35, 'x'), (36, 'x'), (37, 'x'), (38, 'x'), (39, 'x'), (40, 'x'), (41, 'x'), (42, 'x'), (43, 'x'), (44, 'x'), (45, 'x'), (46, 'x'), (47, 'x'), (48, 'x'), (49, 'x'), (50, 'x'), (51, 'x'), (52, 'x'), (53, 'x'), (54, 'x'), (55, 'x'), (56, 'x'), (57, 'x'), (58, 'x'), (59, 'x'), (60, 'x'), (61, 'x'), (62, 'x'), (63, 'x'), (64, 'x'), (65, 'x'), (66, 'x'), (67, 'x'), (68, 'x'), (69, 'x'), (70, 'x'), (71, 'x'), (72, 'x'), (73, 'x'), (74, 'x'), (75, 'x'), (76, 'x'), (77, 'x'), (78, 'x'), (79, 'x'), (80, 'x'), (81, 'x'), (82, 'x'), (83, 'x'), (84, 'x'), (85, 'x'), (86, 'x'), (87, 'x'), (88, 'x'), (89, 'x'), (90, 'x'), (91, 'x'), (92, 'x'), (93, 'x'), (94, 'x'), (95, 'x'), (96, 'x'), (97, 'x'), (98, 'x'), (99, 'x'), (100, 'x'), (101, 'x'), (102, 'x'), (103, 'x'), (104, 'x'), (105, 'x'), (106, 'x'), (107, 'x'), (108, 'x'), (109, 'x'), (110, 'x'), (111, 'x'), (112, 'x'), (113, 'x'), (114, 'x'), (115, 'x'), (116, 'x'), (117, 'x'), (118, 'x'), (119, 'x'), (120, 'x'), (121, 'x'), (122, 'x'), (123, 'x'), (124, 'x'), (125, 'x'), (126, 'x'), (127, 'x'), (128, 'x'), (129, 'x'), (130, 'x'), (131, 'x'), (132, 'x'), (133, 'x'), (134, 'x'), (135, 'x'), (136, 'x'), (137, 'x'), (138, 'x'), (139, 'x'), (140, 'x'), (141, 'x'), (142, 'x'), (143, 'x'), (144, 'x'), (145, 'x'), (146, 'x'), (147, 'x'), (148, 'x'), (149, 'x'), (150, 'x'), (151, 'x'), (152, 'x'), (153, 'x'), (154, 'x'), (155, 'x'), (156, 'x'), (157, 'x'), (158, 'x'), (159, 'x'), (160, 'x'), (161, 'x'), (162, 'x'), (163, 'x'), (164, 'x'), (165, 'x'), (166, 'x'), (167, 'x'), (168, 'x'), (169, 'x'), (170, 'x'), (171, 'x'), (172, 'x'), (173, 'x'), (174, 'x'), (175, 'x'), (176, 'x'), (177, 'x'), (178, 'x'), (179, 'x'), (180, 'x'), (181, 'x'), (182, 'x'), (183, 'x'), (184, 'x'), (185, 'x'), (186, 'x'), (187, 'x'), (188, 'x'), (189, 'x'), (190, 'x'), (191, 'x'), (192, 'x'), (193, 'x'), (194, 'x'), (195, 'x'), (196, 'x'), (197, 'x'), (198, 'x'), (199, 'x'), (200, 'x')	ALTER TABLE rel.t_big ENGINE = MEMORY
+opt.engine.logtable	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1579			ALTER TABLE mysql.slow_log ENGINE = MEMORY
+opt.engine.systemtable	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1726			ALTER TABLE mysql.time_zone ENGINE = MEMORY
+opt.engine.memory.text	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1163			ALTER TABLE rel.t_plain ENGINE = MEMORY
+opt.engine.archive	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} ENGINE = ARCHIVE
+opt.engine.archive.autoinc	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1022			ALTER TABLE rel.t_ai ENGINE = ARCHIVE
+opt.engine.merge.rows	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE rel.t_myisam ENGINE = MRG_MYISAM
+opt.engine.csv.nullable	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1178			ALTER TABLE rel.t_empty ENGINE = CSV
+opt.engine.blackhole	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_pk} ENGINE = BLACKHOLE
+opt.engine.performance_schema	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1031			ALTER TABLE rel.t_plain ENGINE = PERFORMANCE_SCHEMA
+opt.engine.unknown	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1286			ALTER TABLE rel.t_plain ENGINE = NoSuchEngine
+opt.engine.unknown.substitution	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success		SET sql_mode = ''	ALTER TABLE rel.t_plain ENGINE = NoSuchEngine
+opt.engine.quoted	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} ENGINE = 'MyISAM'
+opt.engine.fkchild	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.12 error 1217 | error 3776			ALTER TABLE rel.t_child ENGINE = MyISAM
+opt.autoinc	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_ai} AUTO_INCREMENT = 100
+opt.autoinc.discarded	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1814	5.7.44+	ALTER TABLE rel.t_ai DISCARD TABLESPACE	ALTER TABLE rel.t_ai AUTO_INCREMENT = 100
+opt.autoinc.lower	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_ai} AUTO_INCREMENT = 1
+opt.autoinc.nocolumn	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} AUTO_INCREMENT = 100
+opt.autoinc.opts	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_opts} AUTO_INCREMENT = 50
+opt.comment	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} COMMENT = 'note'
+opt.comment.readlocked	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1099		LOCK TABLES rel.t_plain READ	ALTER TABLE rel.t_plain COMMENT 'note'
+opt.comment.notlocked	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1100		LOCK TABLES rel.t_pk WRITE	ALTER TABLE rel.t_plain COMMENT 'note'
+opt.comment.readonlytrx	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1792		SET SESSION TRANSACTION READ ONLY	ALTER TABLE rel.t_plain COMMENT 'note'
+opt.comment.ddtable	SQLCOM_ALTER_TABLE ALTER_OPTIONS	5.7 error 1146 | error 3554			ALTER TABLE mysql.tables COMMENT 'note'
+opt.comment.invalidutf8	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-5.7 success | 8.0.11-8.0.27 error 3507 | error 4088		SET NAMES utf8	ALTER TABLE rel.t_plain COMMENT 'tab🐬'
+opt.comment.noequals	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} COMMENT 'note'
+opt.comment.setvar	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} COMMENT := 'note'
+opt.comment.empty	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_opts} COMMENT = ''
+opt.comment.toolong	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1628			ALTER TABLE rel.t_plain COMMENT = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+opt.row_format.dynamic	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} ROW_FORMAT = DYNAMIC
+opt.row_format.compact	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} ROW_FORMAT = COMPACT
+opt.row_format.redundant	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} ROW_FORMAT = REDUNDANT
+opt.row_format.compressed	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} ROW_FORMAT = COMPRESSED
+opt.row_format.compressed.temporary	SQLCOM_ALTER_TABLE ALTER_OPTIONS	5.7 success | error 3500		CREATE TEMPORARY TABLE rel.t_tmp (a INT)	ALTER TABLE rel.t_tmp ROW_FORMAT = COMPRESSED
+opt.row_format.default	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_opts} ROW_FORMAT = DEFAULT
+opt.row_format.fixed	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1478			ALTER TABLE rel.t_plain ROW_FORMAT = FIXED
+opt.key_block_size	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} KEY_BLOCK_SIZE = 8
+opt.key_block_size.zero	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_opts} KEY_BLOCK_SIZE = 0
+opt.key_block_size.uncompressed	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_opts} ROW_FORMAT = DYNAMIC, KEY_BLOCK_SIZE = 0
+opt.key_block_size.bad	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1478			ALTER TABLE rel.t_plain KEY_BLOCK_SIZE = 3
+opt.key_block_size.dynamic	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1478			ALTER TABLE rel.t_plain ROW_FORMAT = DYNAMIC KEY_BLOCK_SIZE = 8
+opt.charset	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} DEFAULT CHARACTER SET = latin1
+opt.charset.nodefault	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} CHARACTER SET latin1
+opt.charset.charset	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} CHARSET = latin1
+opt.charset.collate	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} DEFAULT CHARACTER SET latin1 COLLATE latin1_bin
+opt.collate	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} COLLATE = utf8mb4_bin
+opt.collate.default	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} DEFAULT COLLATE utf8mb4_bin
+opt.collate.default.keyword	SQLCOM_ALTER_TABLE ALTER_OPTIONS	5.7 success | error 1064			ALTER TABLE rel.t_plain COLLATE = DEFAULT
+opt.charset.mismatch	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1253			ALTER TABLE rel.t_plain CHARACTER SET latin1 COLLATE utf8mb4_bin
+opt.charset.unknown	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1115			ALTER TABLE rel.t_plain CHARACTER SET nope
+opt.collate.unknown	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1273			ALTER TABLE rel.t_plain COLLATE nope
+opt.charset.utf8	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} CHARACTER SET utf8
+opt.charset.default	SQLCOM_ALTER_TABLE ALTER_OPTIONS	5.7 success | error 1064			ALTER TABLE rel.t_opts CHARACTER SET DEFAULT
+opt.convert	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} CONVERT TO CHARACTER SET latin1
+opt.convert.conflict	SQLCOM_ALTER_TABLE ALTER_OPTIONS	5.7 success | error 1302			ALTER TABLE rel.t_plain CHARACTER SET utf8mb4, CONVERT TO CHARACTER SET latin1
+opt.convert.mismatch	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1253			ALTER TABLE rel.t_plain CONVERT TO CHARACTER SET latin1 COLLATE utf8mb4_bin
+opt.convert.keytoolong	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.13 error 1071 | 8.0.14-8.0.16 error 13248 | error 3886		CREATE TABLE rel.t_u3 (id INT NOT NULL, s VARCHAR(1000) NOT NULL DEFAULT '', PRIMARY KEY (id, s)) DEFAULT CHARSET = utf8	ALTER TABLE rel.t_u3 CONVERT TO CHARACTER SET utf8mb4
+opt.convert.collate	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_bin
+opt.convert.charset	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} CONVERT TO CHARSET latin1
+opt.convert.default	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-5.7 success | 8.0.11 error 1064 | success			ALTER TABLE {rel.t_opts} CONVERT TO CHARACTER SET DEFAULT
+opt.convert.default.collate	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-5.7 error 1253 | 8.0.11 error 1064 | success			ALTER TABLE {rel.t_opts} CONVERT TO CHARACTER SET DEFAULT COLLATE utf8mb4_bin
+opt.convert.up	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_opts} CONVERT TO CHARACTER SET utf8mb4
+opt.convert.text	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success		CREATE TABLE rel.t_lt (t TEXT, v VARCHAR(20), tt TINYTEXT) CHARSET latin1	ALTER TABLE rel.t_lt CONVERT TO CHARACTER SET utf8mb4
+opt.convert.binary	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} CONVERT TO CHARACTER SET binary
+opt.convert.lossy	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1366	8.0+	INSERT INTO rel.t_empty (c) VALUES ('日本')	ALTER TABLE rel.t_empty CONVERT TO CHARACTER SET latin1
+opt.convert.indexed	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_idx} CONVERT TO CHARACTER SET latin1
+opt.convert.fk	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_child} CONVERT TO CHARACTER SET latin1
+opt.stats_persistent	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} STATS_PERSISTENT = 0
+opt.stats_persistent.default	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_opts} STATS_PERSISTENT = DEFAULT
+opt.ternary.default	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} PACK_KEYS = DEFAULT, STATS_AUTO_RECALC = DEFAULT
+opt.stats_auto_recalc	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} STATS_AUTO_RECALC = 0
+opt.stats_sample_pages	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} STATS_SAMPLE_PAGES = 10
+opt.stats_sample_pages.default	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} STATS_SAMPLE_PAGES = DEFAULT
+opt.stats_sample_pages.zero	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1064			ALTER TABLE rel.t_plain STATS_SAMPLE_PAGES = 0
+opt.pack_keys	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} PACK_KEYS = 1
+opt.checksum	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} CHECKSUM = 1
+opt.table_checksum	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} TABLE_CHECKSUM = 1
+opt.delay_key_write	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} DELAY_KEY_WRITE = 1
+opt.max_rows	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} MAX_ROWS = 1000 MIN_ROWS = 10 AVG_ROW_LENGTH = 100
+opt.compression	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} COMPRESSION = 'zlib'
+opt.compression.none	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} COMPRESSION = 'None'
+opt.compression.bad	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1478			ALTER TABLE rel.t_plain COMPRESSION = 'gzip'
+opt.encryption.off	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} ENCRYPTION = 'N'
+opt.encryption.bad	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 3184			ALTER TABLE rel.t_plain ENCRYPTION = 'P'
+opt.encryption.on	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 3185			ALTER TABLE rel.t_plain ENCRYPTION = 'Y'
+opt.encryption.system	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.12 error 3183 | 8.0.13-8.0.15 error 1478 | error 3825			ALTER TABLE rel.t_plain TABLESPACE = innodb_system ENCRYPTION = 'Y'
+opt.tablespace.system	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} TABLESPACE = innodb_system
+opt.tablespace.perfile	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} TABLESPACE innodb_file_per_table
+opt.tablespace.missing	SQLCOM_ALTER_TABLE ALTER_OPTIONS	5.7 error 1812 | error 3510			ALTER TABLE rel.t_plain TABLESPACE = ts_missing
+opt.tablespace.reserved	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 3119			ALTER TABLE rel.t_plain TABLESPACE = innodb_anything
+opt.tablespace.empty	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 3119			ALTER TABLE rel.t_plain TABLESPACE = ``
+opt.tablespace.mysql	SQLCOM_ALTER_TABLE ALTER_OPTIONS	5.7 error 1812 | error 3723			ALTER TABLE rel.t_plain TABLESPACE = mysql
+opt.tablespace.storage	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} STORAGE DISK
+opt.data_directory	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} DATA DIRECTORY = '/tmp'
+opt.index_directory	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} INDEX DIRECTORY = '/tmp'
+opt.union	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} UNION = (rel.t_empty)
+opt.union.locked	SQLCOM_ALTER_TABLE ALTER_OPTIONS	error 1192		LOCK TABLES rel.t_plain WRITE	ALTER TABLE rel.t_plain UNION = (rel.t_empty)
+opt.insert_method	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} INSERT_METHOD = LAST
+opt.connection	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} CONNECTION = 'mysql://u@h/db/t'
+opt.password	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} PASSWORD = 'secret'
+opt.autoextend_size	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.22 error 1064 | success			ALTER TABLE {rel.t_plain} AUTOEXTEND_SIZE = 4M
+opt.autoextend_size.temporary	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.22 error 1064 | error 4026		CREATE TEMPORARY TABLE rel.t_tmp (a INT)	ALTER TABLE rel.t_tmp AUTOEXTEND_SIZE = 4M
+opt.autoextend_size.bytes	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.22 error 1064 | success			ALTER TABLE {rel.t_plain} AUTOEXTEND_SIZE = 8388608
+opt.autoextend_size.bad	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.22 error 1064 | error 4025			ALTER TABLE rel.t_plain AUTOEXTEND_SIZE = 3M
+opt.autoextend_size.multiple	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.22 error 1064 | error 4023			ALTER TABLE rel.t_plain AUTOEXTEND_SIZE = 5M
+opt.autoextend_size.unit.unknown	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.22 error 1064 | error 1531			ALTER TABLE rel.t_plain AUTOEXTEND_SIZE = 4X
+opt.autoextend_size.unit.overflow	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.22 error 1064 | error 1532			ALTER TABLE rel.t_plain AUTOEXTEND_SIZE = 2147483648K
+opt.secondary_engine	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.12 error 1064 | success			ALTER TABLE {rel.t_plain} SECONDARY_ENGINE = rapid
+opt.secondary_engine.redefine	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.16 error 13230 | 8.0.17-8.4.13 error 3889 | success	8.0.13+	ALTER TABLE rel.t_plain SECONDARY_ENGINE = rapid	ALTER TABLE rel.t_plain SECONDARY_ENGINE = rapid
+opt.secondary_engine.null	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.12 error 1064 | success			ALTER TABLE {rel.t_plain} SECONDARY_ENGINE = NULL
+opt.engine_attribute	SQLCOM_ALTER_TABLE ALTER_OPTIONS ANY_ENGINE_ATTRIBUTE	-8.0.20 error 1064 | error 3981			ALTER TABLE rel.t_plain ENGINE_ATTRIBUTE = '{"x": 1}'
+opt.secondary_engine_attribute	SQLCOM_ALTER_TABLE ALTER_OPTIONS ANY_ENGINE_ATTRIBUTE	-8.0.20 error 1064 | success			ALTER TABLE {rel.t_plain} SECONDARY_ENGINE_ATTRIBUTE = '{"x": 1}'
+opt.start_transaction	SQLCOM_ALTER_TABLE ALTER_OPTIONS	-8.0.20 error 1064 | error 3979			ALTER TABLE rel.t_plain START TRANSACTION
+opt.several	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} ENGINE = InnoDB, COMMENT = 'note', ROW_FORMAT = DYNAMIC
+opt.several.spaced	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} COMMENT 'note' ROW_FORMAT = COMPACT STATS_PERSISTENT = 1
+opt.several.withcolumn	SQLCOM_ALTER_TABLE ALTER_OPTIONS ALTER_ADD_COLUMN	success			ALTER TABLE {rel.t_plain} ADD COLUMN {new.column:x} INT, COMMENT = 'note'
+opt.repeated	SQLCOM_ALTER_TABLE ALTER_OPTIONS	success			ALTER TABLE {rel.t_plain} COMMENT = 'first', COMMENT = 'second'
+opt.rename	SQLCOM_ALTER_TABLE ALTER_RENAME	success			ALTER TABLE {rel.t_plain} RENAME TO {rel}.{new.table:t_new}
+opt.rename.emptyname	SQLCOM_ALTER_TABLE ALTER_RENAME	error 1103			ALTER TABLE rel.t_plain RENAME TO rel.``
+opt.rename.as	SQLCOM_ALTER_TABLE ALTER_RENAME	success			ALTER TABLE {rel.t_plain} RENAME AS {rel}.{new.table:t_new}
+opt.rename.equals	SQLCOM_ALTER_TABLE ALTER_RENAME	success			ALTER TABLE {rel.t_plain} RENAME = {rel}.{new.table:t_new}
+opt.rename.bare	SQLCOM_ALTER_TABLE ALTER_RENAME	success			ALTER TABLE {rel.t_plain} RENAME {rel}.{new.table:t_new}
+opt.rename.unqualified	SQLCOM_ALTER_TABLE ALTER_RENAME	error 1046			ALTER TABLE rel.t_plain RENAME TO t_new
+opt.rename.unqualified.use	SQLCOM_ALTER_TABLE ALTER_RENAME	success		USE other	ALTER TABLE rel.t_idx RENAME TO t_new
+opt.rename.otherdb	SQLCOM_ALTER_TABLE ALTER_RENAME	success			ALTER TABLE {rel.t_idx} RENAME TO {other}.{new.table:t_new}
+opt.rename.emptydb	SQLCOM_ALTER_TABLE ALTER_RENAME	error 1102			ALTER TABLE rel.t_plain RENAME TO ``.t_new
+opt.rename.otherdb.trigger	SQLCOM_ALTER_TABLE ALTER_RENAME	error 1435			ALTER TABLE rel.t_plain RENAME TO other.t_new
+opt.rename.self	SQLCOM_ALTER_TABLE ALTER_RENAME	success			ALTER TABLE {rel.t_plain} RENAME TO rel.t_plain
+opt.rename.case	SQLCOM_ALTER_TABLE ALTER_RENAME	success			ALTER TABLE {rel.t_plain} RENAME TO rel.T_PLAIN
+opt.rename.mixed.lower	SQLCOM_ALTER_TABLE ALTER_RENAME	success			ALTER TABLE {rel.T_Mixed} RENAME TO rel.t_mixed
+opt.rename.withcolumn	SQLCOM_ALTER_TABLE ALTER_RENAME ALTER_ADD_COLUMN	success			ALTER TABLE {rel.t_plain} RENAME TO rel.t_new, ADD COLUMN {new.column:x} INT
+opt.rename.withcolumn.fk.generated.toolong	SQLCOM_ALTER_TABLE ALTER_RENAME ALTER_ADD_COLUMN	error 1059	8.0+	CREATE TABLE rel.t_fkgen (a INT, b INT, FOREIGN KEY (b) REFERENCES rel.t_parent (a))	ALTER TABLE rel.t_fkgen RENAME TO rel.t_renamed_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, ADD COLUMN x INT
+opt.rename.orphan.selfnocolumn	SQLCOM_ALTER_TABLE ALTER_RENAME ALTER_ADD_COLUMN	-8.0.11 success | error 3734	8.0+	SET foreign_key_checks = 0; CREATE TABLE rel.t_orphan (a INT, fk INT, FOREIGN KEY (fk) REFERENCES rel.t_newparent (nocol)); SET foreign_key_checks = 1	ALTER TABLE rel.t_orphan RENAME TO rel.t_newparent, ADD COLUMN x INT
+opt.rename.orphan.selfvirtual	SQLCOM_ALTER_TABLE ALTER_RENAME ALTER_ADD_COLUMN	-8.0.11 success | error 3733	8.0+	SET foreign_key_checks = 0; CREATE TABLE rel.t_orphan (a INT, fk INT, pk INT AS (a + 1) VIRTUAL, FOREIGN KEY (fk) REFERENCES rel.t_newparent (pk)); SET foreign_key_checks = 1	ALTER TABLE rel.t_orphan RENAME TO rel.t_newparent, ADD COLUMN x INT
+opt.rename.fkparent	SQLCOM_ALTER_TABLE ALTER_RENAME	success			ALTER TABLE {rel.t_parent} RENAME TO {rel}.{new.table:t_new}
+opt.rename.fkchild	SQLCOM_ALTER_TABLE ALTER_RENAME	success			ALTER TABLE {rel.t_child} RENAME TO {rel}.{new.table:t_new}
+opt.rename.locktables.orphanchild	SQLCOM_ALTER_TABLE ALTER_RENAME	error 1099	8.0+	SET foreign_key_checks = 0; CREATE TABLE rel.t_orphan (a INT, b INT, FOREIGN KEY (b) REFERENCES rel.t_new (a)); SET foreign_key_checks = 1; LOCK TABLES rel.t_plain WRITE, rel.t_orphan READ	ALTER TABLE rel.t_plain RENAME TO rel.t_new
+opt.rename.viewed	SQLCOM_ALTER_TABLE ALTER_RENAME	success			ALTER TABLE {rel.t_pk} RENAME TO {rel}.{new.table:t_new}
+opt.rename.twice	SQLCOM_ALTER_TABLE ALTER_RENAME	success			ALTER TABLE {rel.t_idx} RENAME TO rel.t_a, RENAME TO rel.t_b
+opt.force	SQLCOM_ALTER_TABLE ALTER_RECREATE	success			ALTER TABLE {rel.t_plain} FORCE
+opt.force.ddse	SQLCOM_ALTER_TABLE ALTER_RECREATE	5.7 success | error 1148			ALTER TABLE mysql.innodb_index_stats FORCE
+opt.force.copy.ddse	SQLCOM_ALTER_TABLE ALTER_RECREATE	error 1148	8.0+		ALTER TABLE mysql.innodb_index_stats FORCE, ALGORITHM = COPY
+opt.force.withcolumn	SQLCOM_ALTER_TABLE ALTER_RECREATE ALTER_ADD_COLUMN	success			ALTER TABLE {rel.t_plain} FORCE, ADD COLUMN {new.column:x} INT
+opt.order	SQLCOM_ALTER_TABLE ALTER_ORDER	success			ALTER TABLE {rel.t_plain} ORDER BY {rel.t_plain.b}
+opt.order.desc	SQLCOM_ALTER_TABLE ALTER_ORDER	success			ALTER TABLE {rel.t_plain} ORDER BY {rel.t_plain.b} DESC, {rel.t_plain.c}
+opt.order.pk	SQLCOM_ALTER_TABLE ALTER_ORDER	success			ALTER TABLE {rel.t_pk} ORDER BY {rel.t_pk.b}
+opt.order.expr	SQLCOM_ALTER_TABLE ALTER_ORDER	error 1064			ALTER TABLE rel.t_plain ORDER BY a + 1
+opt.algorithm.alone	SQLCOM_ALTER_TABLE	success			ALTER TABLE {rel.t_plain} ALGORITHM = INPLACE
+opt.algorithm.default	SQLCOM_ALTER_TABLE	success			ALTER TABLE {rel.t_plain} ALGORITHM = DEFAULT, LOCK = DEFAULT
+opt.algorithm.twice	SQLCOM_ALTER_TABLE	-8.0.11 error 1800 | success			ALTER TABLE {rel.t_plain} ALGORITHM = COPY, ALGORITHM = INSTANT
+opt.algorithm.unknown	SQLCOM_ALTER_TABLE	error 1800			ALTER TABLE rel.t_plain ALGORITHM = FAST
+opt.lock.alone	SQLCOM_ALTER_TABLE	error 1845			ALTER TABLE rel.t_plain LOCK = NONE
+opt.lock.unknown	SQLCOM_ALTER_TABLE	error 1801			ALTER TABLE rel.t_plain LOCK = FULL
+opt.algorithm.noequals	SQLCOM_ALTER_TABLE ALTER_ADD_COLUMN	-8.0.11 error 1800 | success			ALTER TABLE {rel.t_plain} ALGORITHM INSTANT, LOCK DEFAULT, ADD COLUMN {new.column:x} INT
+opt.validation.alone	SQLCOM_ALTER_TABLE	error 1221			ALTER TABLE rel.t_plain WITH VALIDATION
+opt.validation.generated	SQLCOM_ALTER_TABLE ALTER_CHANGE_COLUMN	success			ALTER TABLE {rel.t_gen} WITHOUT VALIDATION, MODIFY COLUMN {rel.t_gen.s} INT AS (b * 3) STORED
+opt.validation.generated.with	SQLCOM_ALTER_TABLE ALTER_CHANGE_COLUMN	success			ALTER TABLE {rel.t_gen} WITH VALIDATION, MODIFY COLUMN {rel.t_gen.g} INT AS (a + 2) VIRTUAL
+opt.discard	SQLCOM_ALTER_TABLE ALTER_DISCARD_TABLESPACE	success			ALTER TABLE {rel.t_plain} DISCARD TABLESPACE
+opt.discard.ddse	SQLCOM_ALTER_TABLE ALTER_DISCARD_TABLESPACE	error 1148	8.0+		ALTER TABLE mysql.innodb_index_stats DISCARD TABLESPACE
+opt.discard.temporary	SQLCOM_ALTER_TABLE ALTER_DISCARD_TABLESPACE	error 3007		CREATE TEMPORARY TABLE rel.t_tmp (a INT)	ALTER TABLE rel.t_tmp DISCARD TABLESPACE
+opt.discard.twice	SQLCOM_ALTER_TABLE ALTER_DISCARD_TABLESPACE	success		ALTER TABLE rel.t_plain DISCARD TABLESPACE	ALTER TABLE rel.t_plain DISCARD TABLESPACE
+opt.discard.system	SQLCOM_ALTER_TABLE ALTER_DISCARD_TABLESPACE	error 1809		ALTER TABLE rel.t_plain TABLESPACE = innodb_system	ALTER TABLE rel.t_plain DISCARD TABLESPACE
+opt.discard.then.column	SQLCOM_ALTER_TABLE ALTER_ADD_COLUMN	-8.0.13 success | error 1814		ALTER TABLE rel.t_plain DISCARD TABLESPACE	ALTER TABLE rel.t_plain ADD COLUMN x INT
+opt.discard.withcolumn	SQLCOM_ALTER_TABLE ALTER_DISCARD_TABLESPACE	error 1064			ALTER TABLE rel.t_plain ADD COLUMN x INT, DISCARD TABLESPACE
+opt.import	SQLCOM_ALTER_TABLE ALTER_IMPORT_TABLESPACE	error 1813			ALTER TABLE rel.t_plain IMPORT TABLESPACE
+opt.import.discarded	SQLCOM_ALTER_TABLE ALTER_IMPORT_TABLESPACE	error 1812		ALTER TABLE rel.t_plain DISCARD TABLESPACE	ALTER TABLE rel.t_plain IMPORT TABLESPACE
+opt.secondary_load	SQLCOM_ALTER_TABLE ALTER_SECONDARY_LOAD	-8.0.12 error 1064 | 8.0.13-8.0.16 error 13230 | error 3889			ALTER TABLE rel.t_plain SECONDARY_LOAD
+opt.secondary_load.partition	SQLCOM_ALTER_TABLE ALTER_SECONDARY_LOAD	8.4+ error 3889 | error 1064			ALTER TABLE rel.t_part SECONDARY_LOAD PARTITION (p0, p1)
+opt.secondary_load.validate	SQLCOM_ALTER_TABLE ALTER_SECONDARY_LOAD	9.7.4 error 3889 | error 1064			ALTER TABLE rel.t_plain SECONDARY_LOAD VALIDATE 10 ROWS ONLY GUIDED ON
+opt.secondary_load.validate.all	SQLCOM_ALTER_TABLE ALTER_SECONDARY_LOAD	9.7.4 error 3889 | error 1064			ALTER TABLE rel.t_plain SECONDARY_LOAD VALIDATE ALL ROWS ONLY GUIDED OFF
+opt.secondary_load.validate.only	SQLCOM_ALTER_TABLE ALTER_SECONDARY_LOAD	9.7.4 error 3889 | error 1064			ALTER TABLE rel.t_plain SECONDARY_LOAD VALIDATE ONLY
+opt.secondary_unload.partition	SQLCOM_ALTER_TABLE ALTER_SECONDARY_UNLOAD	8.4+ error 3889 | error 1064			ALTER TABLE rel.t_part SECONDARY_UNLOAD PARTITION (p0)
+opt.secondary_unload	SQLCOM_ALTER_TABLE ALTER_SECONDARY_UNLOAD	-8.0.12 error 1064 | 8.0.13-8.0.16 error 13230 | error 3889			ALTER TABLE rel.t_plain SECONDARY_UNLOAD

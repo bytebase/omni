@@ -1,0 +1,430 @@
+# Sites of inventory.tsv's scope no case need reach (README.md, "Error sites"):
+# file, function (* any), errno (* any), releases ("" all), class, why.
+mysys/my_open.c	my_register_filename	23	-5.7	fault	The server ran out of file descriptors (EMFILE) opening or creating a file (5.7 my_open.c).
+sql/auth/sql_authorization.cc	check_access	1045		privilege	check_access raises 1045 only for an account lacking the privilege (sql_authorization.cc:2227); the corpus runs as root.
+sql/auth/sql_authorization.cc	check_access	1046		internal	A table name with no database and no default database is refused by the parser with 1046 before check_access runs (sql_authorization.cc:2154).
+sql/auth/sql_authorization.cc	check_access	1698		privilege	Raised for an account without a password that lacks access (sql_authorization.cc:2224); root has every privilege.
+sql/auth/sql_authorization.cc	check_fk_parent_table_access	1142	-5.7	privilege	A foreign key needs the REFERENCES privilege on its parent table (5.7 sql_authorization.cc); the corpus runs as root, which holds every privilege.
+sql/datadict.cc	dd_frm_storage_engine	1059	-5.7	internal	TRUNCATE passes a name the parser and open already checked, so dd_frm_storage_engine's length check never fails (datadict.cc:114).
+sql/datadict.cc	dd_frm_storage_engine	1103	-5.7	internal	TRUNCATE passes a name the parser and open already checked, so dd_frm_storage_engine's name check never fails (datadict.cc:109).
+sql/datadict.cc	dd_frm_storage_engine	3003	-5.7	engine	Needs an .frm naming a storage engine the server has not loaded (datadict.cc:131).
+sql/dd/dd_table.cc	dd::fill_dd_tablespace_id_or_name	3510	8.0+	internal	CREATE and ALTER read a named tablespace's encryption first (dd::is_general_tablespace_and_encrypted, dd_table.cc:2737), which reports a missing one, so this check never fails (dd_table.cc:1278).
+sql/dd/dd_table.cc	dd::is_general_tablespace_and_encrypted	3831	8.0+	fault	Raised when the engine cannot name the type of a tablespace the dictionary holds (dd_table.cc:2750); needs a damaged dictionary.
+sql/dd/dd_table.cc	dd::report_error_as_tablespace_missing	3508	8.0+	fault	Reports a tablespace id the dictionary cannot resolve (dd_table.cc:2702); needs a damaged dictionary.
+sql/dd/dd_table.cc	dd::table_legacy_db_type	1146	8.0+	engine	dd::table_legacy_db_type has no caller in sql/ or the image's engines (dd_table.cc:2588); only an engine outside the image (NDB) uses it.
+sql/dd/dd_table.cc	dd::table_storage_engine	1286	8.0+	engine	Needs a table whose storage engine plugin is no longer loaded (dd_table.cc:2614).
+sql/dd/dd_trigger.cc	dd::create_trigger	1213	8.0+	fault	Raised when storing the trigger in the dictionary fails (dd_trigger.cc:189).
+sql/dd/dd_trigger.cc	dd::fill_in_dd_trigger_object	1273	8.0+	internal	The session's client and connection character sets always resolve, so this resolve_charset failure cannot happen (dd_trigger.cc:150).
+sql/dd/dd_view.cc	dd::fill_dd_view_columns	1041	8.0+	fault	Out of memory while building the view's column list (dd_view.cc:321).
+sql/dd/dd_view.cc	dd::fill_dd_view_columns	3003	8.0+	internal	get_new_handler for the default temporary engine does not return null on a stock server (dd_view.cc:259).
+sql/dd/dd_view.cc	dd::fill_dd_view_definition	1115	8.0+	internal	The view's client character set comes from the live session and always resolves (dd_view.cc:513).
+sql/dd/dd_view.cc	dd::fill_dd_view_definition	1273	8.0+	internal	The view's connection collation comes from the live session and always resolves (dd_view.cc:524).
+sql/dd_sql_view.cc	push_view_warning_or_error	1356	8.0+	scope	Only SHOW FIELDS/DESCRIBE gets the error; the I_S callers get a warning (dd_sql_view.cc:906).
+sql/event_db_repository.cc	Event_db_repository::create_event	1059	-5.7	internal	Event and database names longer than mysql.event's columns are refused first by the parser's sp_check_name and check_db_name (event_db_repository.cc:756).
+sql/event_db_repository.cc	Event_db_repository::create_event	1437	-5.7	internal	mysql.event.body is a LONGBLOB, so no body that max_allowed_packet lets through exceeds it (event_db_repository.cc:771).
+sql/event_db_repository.cc	Event_db_repository::drop_schema_events	1306	8.0+	fault	Raised when dropping a schema's events from the dictionary fails (event_db_repository.cc:277).
+sql/event_db_repository.cc	Event_db_repository::fill_schema_events	1545	-5.7	scope	fill_schema_events serves INFORMATION_SCHEMA.EVENTS and SHOW EVENTS, not DDL (event_db_repository.cc:605).
+sql/event_db_repository.cc	Event_db_repository::fill_schema_events	1877	-5.7.16	scope	Raised only while filling INFORMATION_SCHEMA.EVENTS from a corrupt mysql.event (5.7.16 event_db_repository.cc:598).
+sql/event_db_repository.cc	Event_db_repository::find_named_event	1877	-5.7.16	fault	Needs a corrupt mysql.event table (5.7.16 event_db_repository.cc:1025).
+sql/event_db_repository.cc	Event_db_repository::index_read_for_db_for_i_s	1728	-5.7	scope	Raised while scanning mysql.event for INFORMATION_SCHEMA.EVENTS, and only when the table is damaged (event_db_repository.cc:479).
+sql/event_db_repository.cc	Event_db_repository::load_named_event	1539		scope	load_named_event serves SHOW CREATE EVENT and the scheduler, not DDL (event_db_repository.cc:310).
+sql/event_db_repository.cc	Event_db_repository::load_named_event	1545	-5.7	fault	Needs mysql.event to fail to open (event_db_repository.cc:1137).
+sql/event_db_repository.cc	Event_db_repository::load_named_event	1728		fault	Raised when a stored event cannot be loaded from the dictionary (event_db_repository.cc:315).
+sql/event_db_repository.cc	Event_db_repository::open_event_table	1545	-5.7	fault	Needs mysql.event to fail to open (event_db_repository.cc:670).
+sql/event_db_repository.cc	mysql_event_fill_row	1538	-5.7	internal	The numeric, enum and charset stores it checks cannot overflow on values the parser already range-checked (event_db_repository.cc:425).
+sql/event_db_repository.cc	mysql_event_fill_row	1805	-5.7	fault	Needs mysql.event altered to fewer columns (event_db_repository.cc:262).
+sql/event_db_repository.cc	mysql_event_fill_row	3189	-5.7	upgrade	Needs a mysql.event definer column still sized by an older release (event_db_repository.cc:275).
+sql/events.cc	Events::check_if_system_tables_error	1577	-5.7	fault	Needs mysql.event to be missing or damaged (events.cc:126).
+sql/events.cc	Events::create_event	1037	8.0+	fault	Out of memory while copying the event definition (events.cc:382).
+sql/events.cc	Events::create_event	1105	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (events.cc:430).
+sql/events.cc	Events::drop_event	1105	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (events.cc:685).
+sql/events.cc	Events::reconstruct_interval_expression	1235	-5.7	scope	Only SHOW CREATE EVENT and INFORMATION_SCHEMA.EVENTS rebuild an interval, and CREATE EVENT already refuses MICROSECOND (events.cc:243).
+sql/events.cc	Events::update_event	1037	8.0+	fault	Out of memory while copying the event definition (events.cc:540).
+sql/events.cc	Events::update_event	1105	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (events.cc:590).
+sql/handler.cc	ha_checktype	1289		internal	Every caller passes report_error=false (handler.cc:565 ha_checktype; sql_table.cc, table.cc), so the my_error at handler.cc:574 never runs.
+sql/handler.cc	ha_create_table_from_engine	1146	8.0+	engine	ha_create_table_from_engine (handler.cc:5293) needs an engine with discover (NDB); stock engines have none.
+sql/handler.cc	handler::print_error	1017		fault	ENOENT from the engine (handler.cc:4190-4193) means a missing data file.
+sql/handler.cc	handler::print_error	1020		concurrency	HA_ERR_RECORD_CHANGED (handler.cc:4248) is a row changed by another session between read and update.
+sql/handler.cc	handler::print_error	1027		concurrency	HA_ERR_RECORD_CHANGED/ER_CHECKREAD (handler.cc:4248) needs another session to change the row.
+sql/handler.cc	handler::print_error	1032		fault	HA_ERR_KEY_NOT_FOUND/END_OF_FILE in a DDL copy (handler.cc:4196-4200) means a row vanished or an index is corrupt.
+sql/handler.cc	handler::print_error	1034		fault	HA_ERR_CRASHED (handler.cc:4251) is a corrupt table.
+sql/handler.cc	handler::print_error	1035		upgrade	HA_ERR_OLD_FILE (handler.cc:4275) is a data file from an older format.
+sql/handler.cc	handler::print_error	1036	9.7+	setting	Reached by CREATE TABLE … SELECT into a MERGE table with no children (ct.select.merge on 8.0 and 8.4). 9.7 enforces GTID consistency by default and refuses that statement with 1786 first; ALTER TABLE … ENGINE = MRG_MYISAM copies no rows and succeeds (opt.engine.merge.rows).
+sql/handler.cc	handler::print_error	1041		fault	HA_ERR_OUT_OF_MEM (handler.cc:4266) is out of memory.
+sql/handler.cc	handler::print_error	1146		fault	HA_ERR_NO_SUCH_TABLE (handler.cc:4338) from InnoDB follows its own 1814/1812 report for discarded tablespaces, so first-wins leaves only a missing .ibd file.
+sql/handler.cc	handler::print_error	1148		internal	Every InnoDB return of HA_ERR_NOT_ALLOWED_COMMAND raises its own error first (ha_innodb.cc:15173 for DISCARD/IMPORT, 15919-16353 for tablespace DDL), so print_error's 1148 (handler.cc:4427) is never the first error.
+sql/handler.cc	handler::print_error	1169		internal	HA_ERR_FOUND_DUPP_UNIQUE (handler.cc:4245) comes from MyISAM's unique-hash constraint, which only internal temporary tables use.
+sql/handler.cc	handler::print_error	1194		fault	HA_ERR_WRONG_IN_RECORD/CRASHED_ON_USAGE (handler.cc:4254-4258) is a crashed MyISAM table.
+sql/handler.cc	handler::print_error	1195		fault	HA_ERR_CRASHED_ON_REPAIR (handler.cc:4263) is a table that crashed during repair.
+sql/handler.cc	handler::print_error	1205		concurrency	HA_ERR_LOCK_WAIT_TIMEOUT (handler.cc:4296) needs another session holding the lock.
+sql/handler.cc	handler::print_error	1206		fault	HA_ERR_LOCK_TABLE_FULL (handler.cc:4299) is the buffer pool exhausted by locks.
+sql/handler.cc	handler::print_error	1207		internal	No engine in the tree returns HA_ERR_READ_ONLY_TRANSACTION (handler.cc:4305).
+sql/handler.cc	handler::print_error	1213		concurrency	HA_ERR_LOCK_DEADLOCK (handler.cc:4302) needs a second session.
+sql/handler.cc	handler::print_error	1296		internal	Only InnoDB overrides get_error_message, and it always returns false (ha_innodb.cc:19822), so ER_GET_TEMPORARY_ERRMSG (handler.cc:4453) is never chosen.
+sql/handler.cc	handler::print_error	1297		internal	ER_GET_ERRMSG (handler.cc:4455) needs a non-empty engine message for an unmapped code; InnoDB's only message is the FK detail, whose errors map to their own codes (row0ins.cc:671, ha_innodb.cc:18765).
+sql/handler.cc	handler::print_error	1317		concurrency	HA_ERR_QUERY_INTERRUPTED (handler.cc:4410) needs KILL QUERY from another session.
+sql/handler.cc	handler::print_error	1412		concurrency	HA_ERR_TABLE_DEF_CHANGED (handler.cc:4335) needs another session's older snapshot of the table.
+sql/handler.cc	handler::print_error	1416		internal	HA_ERR_NULL_IN_SPATIAL (handler.cc:4242) needs an empty geometry, but a NOT NULL geometry column refuses NULL with 1138 first (field.h:3968) and Field_geom::store rejects invalid values.
+sql/handler.cc	handler::print_error	1452	9.7+	setting	On 9.7.4 innodb_native_foreign_keys (read-only, default OFF, sys_vars.cc:7692) moves FK checks to the SQL layer, so InnoDB no longer returns HA_ERR_NO_REFERENCED_ROW (9.7.4 handler.cc:4482-4492).
+sql/handler.cc	handler::print_error	1459		upgrade	HA_ERR_TABLE_NEEDS_UPGRADE (handler.cc:4353) is a table from an older release.
+sql/handler.cc	handler::print_error	1534		fault	HA_ERR_RBR_LOGGING_FAILED (handler.cc:4342) is a binlog row-event write failure (handler.cc:7875-7930).
+sql/handler.cc	handler::print_error	1553	8.0+	internal	HA_ERR_DROP_INDEX_FK (handler.cc:4345-4350) is preempted: the SQL layer refuses dropping an FK's index first (sql_table.cc:5690, 6459, 7113).
+sql/handler.cc	handler::print_error	1567		internal	HA_ERR_NO_PARTITION_FOUND is printed as 1526 by Partition_helper::print_partition_error (partition_handler.cc:911) on every DDL path, so handler.cc:4356 is not reached.
+sql/handler.cc	handler::print_error	1637		concurrency	HA_ERR_TOO_MANY_CONCURRENT_TRXS (handler.cc:4368) needs exhausted rollback segment slots from many sessions.
+sql/handler.cc	handler::print_error	1709		internal	convert_error_code_to_mysql raises 1709 itself before returning HA_ERR_INDEX_COL_TOO_LONG (ha_innodb.cc:2240), so handler.cc:4371 is a second error.
+sql/handler.cc	handler::print_error	1712		fault	HA_ERR_INDEX_CORRUPT (handler.cc:4377) is a corrupt index.
+sql/handler.cc	handler::print_error	1713		scope	DB_UNDO_RECORD_TOO_BIG comes only from update undo records (trx0rec.cc:2304), which DML UPDATE writes, not DDL.
+sql/handler.cc	handler::print_error	1725		concurrency	HA_ERR_TABLE_IN_FK_CHECK (handler.cc:4383) needs another session running an FK check on the table (row0mysql.cc:4204).
+sql/handler.cc	handler::print_error	1748		scope	HA_ERR_NOT_IN_LOCK_PARTITIONS (handler.cc:4374) is DML with explicit PARTITION selection (partition_handler.cc:516, 573).
+sql/handler.cc	handler::print_error	1761		scope	HA_ERR_FOREIGN_DUPLICATE_KEY (handler.cc:4233) comes from a cascading UPDATE in DML (row0ins.cc:1684).
+sql/handler.cc	handler::print_error	1762		scope	HA_ERR_FOREIGN_DUPLICATE_KEY without child info (handler.cc:4237) comes from cascading DML (row0ins.cc:1684).
+sql/handler.cc	handler::print_error	1874		setting	HA_ERR_INNODB_READ_ONLY (handler.cc:4397) needs innodb_read_only, a startup option.
+sql/handler.cc	handler::print_error	1877		fault	HA_ERR_TABLE_CORRUPT (handler.cc:4406) is a corrupt table.
+sql/handler.cc	handler::print_error	1878		fault	HA_ERR_TEMP_FILE_WRITE_FAILURE (handler.cc:4400) is a temp file write failure.
+sql/handler.cc	handler::print_error	1881		setting	HA_ERR_INNODB_FORCED_RECOVERY (handler.cc:4403) needs innodb_force_recovery, a startup option.
+sql/handler.cc	handler::print_error	3014		engine	No engine in the tree returns HA_MISSING_CREATE_OPTION (handler.cc:4389-4391).
+sql/handler.cc	handler::print_error	3015		fault	HA_ERR_SE_OUT_OF_MEMORY (handler.cc:4270) comes from InnoDB get_share allocation failure (ha_innodb.cc:7317).
+sql/handler.cc	handler::print_error	3120		scope	HA_ERR_TABLESPACE_IS_NOT_EMPTY (handler.cc:4420) comes from dropping an undo tablespace (ha_innodb.cc:16398).
+sql/handler.cc	handler::print_error	3121		scope	HA_ERR_WRONG_FILE_NAME (handler.cc:4424) comes from tablespace DDL datafile names (ha_innodb.cc:15449-15513).
+sql/handler.cc	handler::print_error	3675	8.0+	fault	HA_ERR_DISK_FULL_NOWAIT (handler.cc:4289) is a full disk.
+sql/handler.cc	handler::print_error	3884	8.0+	fault	HA_ERR_NO_SESSION_TEMP (handler.cc:4430) is an exhausted session temporary tablespace pool.
+sql/handler.cc	handler::print_error	3913	8.0+	internal	HA_ERR_TOO_LONG_PATH (handler.cc:4436) comes from normalize_table_name overflow, impossible with 64-character identifiers (handler0alter.cc:8774, purecov).
+sql/histograms/histogram.cc	histograms::drop_histograms	3626	8.0	fault	Raised when removing a dropped column's statistics from the dictionary fails (histogram.cc:1569).
+sql/item_create.cc	validate_cast_type_and_extract_length	1425	8.0+	gap	CAST(a AS DECIMAL(65,31)) in a generated column, a default or a view would raise it (item_create.cc:1957); no case casts to too big a scale.
+sql/item_create.cc	validate_cast_type_and_extract_length	1426	8.0+	gap	CAST(a AS DECIMAL(66)) or CAST(a AS DATETIME(7)) in a generated column, a default or a view would raise it (item_create.cc:1900, 1950); no case does.
+sql/item_create.cc	validate_cast_type_and_extract_length	1427	8.0+	gap	CAST(a AS DECIMAL(2,3)) in a generated column, a default or a view would raise it (item_create.cc:1944); no case does.
+sql/item_create.cc	validate_cast_type_and_extract_length	1439	8.0+	gap	CAST(a AS CHAR(4294967296)) in a generated column, a default or a view would raise it (item_create.cc:1971); no case does.
+sql/key_spec.cc	Foreign_key_spec::validate	1072	8.0+	internal	The FK's generated index on the same columns is prepared first (sql_table.cc:8195 before 8299), so prepare_key raises 1072 before validate does (key_spec.cc:144).
+sql/parse_tree_helpers.cc	check_resource_group_support	3658	8.0+	scope	Resource groups only (CREATE/ALTER RESOURCE GROUP, parse_tree_helpers.cc:415, callers parse_tree_nodes.cc:4591-4634); no DDL root reaches it.
+sql/parse_tree_helpers.cc	find_sys_var_null_base	1193	-5.7	scope	Only a SET statement names a system variable this way (5.7 parse_tree_nodes.h:1173, 1374), alone or in a stored program's body, which the corpus does not hold (§7.1's stops).
+sql/parse_tree_helpers.cc	validate_resource_group_priority	3654	8.0+	scope	Resource group priority check (parse_tree_helpers.cc:399), reached only from CREATE/ALTER RESOURCE GROUP.
+sql/parse_tree_helpers.cc	validate_vcpu_range	3652	8.0+	scope	Resource group VCPU range (parse_tree_helpers.cc:378), reached only from CREATE/ALTER RESOURCE GROUP.
+sql/parse_tree_nodes.cc	PT_create_srs::make_cmd	3708	8.0+	scope	CREATE SPATIAL REFERENCE SYSTEM attribute check (parse_tree_nodes.cc:4197); create_srs_stmt is not a corpus root.
+sql/parse_tree_nodes.cc	PT_create_srs::make_cmd	3710	8.0+	scope	CREATE SPATIAL REFERENCE SYSTEM (parse_tree_nodes.cc:4211); create_srs_stmt is not a corpus root.
+sql/parse_tree_nodes.cc	PT_create_srs::make_cmd	3711	8.0+	scope	CREATE SPATIAL REFERENCE SYSTEM (parse_tree_nodes.cc:4262); create_srs_stmt is not a corpus root.
+sql/parse_tree_nodes.cc	PT_create_srs::make_cmd	3714	8.0+	scope	CREATE SPATIAL REFERENCE SYSTEM SRID range (parse_tree_nodes.cc:4192); create_srs_stmt is not a corpus root.
+sql/parse_tree_nodes.cc	PT_create_srs::make_cmd	3717	8.0+	scope	CREATE SPATIAL REFERENCE SYSTEM name/definition checks (parse_tree_nodes.cc:4215); create_srs_stmt is not a corpus root.
+sql/parse_tree_nodes.cc	PT_create_srs::make_cmd	3718	8.0+	scope	CREATE SPATIAL REFERENCE SYSTEM (parse_tree_nodes.cc:4221); create_srs_stmt is not a corpus root.
+sql/parse_tree_nodes.cc	PT_create_srs::make_cmd	3950	8.0+	scope	OOM in CREATE SPATIAL REFERENCE SYSTEM (parse_tree_nodes.cc:4205); statement is not a corpus root.
+sql/parse_tree_nodes.cc	PT_drop_srs::make_cmd	3714	8.0+	scope	DROP SPATIAL REFERENCE SYSTEM SRID range (parse_tree_nodes.cc:4323); drop_srs_stmt is not a corpus root.
+sql/parse_tree_nodes.cc	PT_explain_for_connection::make_cmd	6009	8.4+	scope	EXPLAIN INTO ... FOR CONNECTION (parse_tree_nodes.cc:3646 in 8.4); not DDL.
+sql/partition_info.cc	partition_info::check_partition_info	1059	8.0+	crash	ct.part.sub.default.nametoolong: a 64-character partition name makes the default subpartition name too long (partition_info.cc:1565); the debug build dies with signal 11, the release build answers 1059.
+sql/partition_info.cc	partition_info::check_partition_info	1498		internal	tot_partitions is never 0 after set_up_defaults_for_partitioning (partition_info.cc:1487).
+sql/partition_info.cc	partition_info::check_partition_info	1499		gap	Needs more than 8192 explicitly listed partitions or subpartitions (partition_info.cc:1491; defaults are caught first at :679/:758), a ~115KB statement.
+sql/partition_info.cc	partition_info::fix_parser_data	1564		internal	KEY ALGORITHM other than 1 or 2 is refused by the grammar first (sql_yacc.yy:6347), so partition_info.cc:2430/2444 is not reached.
+sql/partition_info.cc	partition_info::fix_parser_data	1653		internal	Column count mismatch is caught at parse (parse_tree_partitions.cc:156) and in prep_alter_part_table (sql_partition.cc:4454) before partition_info.cc:2462.
+sql/partition_info.cc	partition_info::fix_partition_values	1653		internal	added_items != 1 for non-COLUMNS values is caught at parse (1657) and in prep_alter_part_table (sql_partition.cc:4454) first (partition_info.cc:2242).
+sql/partition_info.cc	partition_info::get_column_item	1564	9.7+	internal	From 9.7 Item::convert_charset raises 3854 itself when a value cannot be converted, so the 1564 here comes second and is never the statement's error (9.7 partition_info.cc:2302); part.add.range.columns.charset answers 3854, with 1564 in SHOW WARNINGS.
+sql/partition_info.cc	partition_info::set_partition_bitmaps	1747		engine	Only an engine with HA_USE_AUTO_PARTITION (NDB) leaves partitions unset here (partition_info.cc:278).
+sql/partition_info.cc	partition_info::set_up_default_partitions	1492		internal	RANGE/LIST without definitions is refused at parse and in prep_alter_part_table:4418 before partition_info.cc:679.
+sql/partition_info.cc	partition_info::set_up_default_partitions	1498		engine	Needs a handler whose default partition count is 0 (NDB); Partition_handler default is 1 (partition_info.cc:690).
+sql/sp.cc	Proc_table_intact::report_error	1728	-5.7	fault	Needs a damaged mysql.proc whose structure check fails (sp.cc:396).
+sql/sp.cc	create_routine_precheck	1419	8.0+	privilege	Needs a binlogged routine created by an account without SUPER (sp.cc:671); root has SUPER.
+sql/sp.cc	create_routine_precheck	1437	8.0+	internal	A body over 4 GB cannot arrive in one packet (max_allowed_packet stops at 1 GB), and the other trigger is DBUG (sp.cc:681).
+sql/sp.cc	lock_db_routines	1458	-5.7	fault	Needs a mysql.proc row with a NULL name (sp.cc:1578).
+sql/sp.cc	open_proc_table_for_read	1877	-5.7.16	fault	Needs a corrupt mysql.proc (5.7.16 sp.cc:448).
+sql/sp.cc	sp_cache_routine	1457	-5.7	fault	Needs mysql.proc to return an unexpected error while loading a routine (sp.cc:2200).
+sql/sp.cc	sp_cache_routine	3512	8.0+	upgrade	Raised when a stored routine fails to load, as one written by an older release can (sp.cc:2063).
+sql/sp.cc	sp_create_routine	1059	-5.7	internal	Routine names longer than mysql.proc.name are refused first by the parser's sp_check_name (sp.cc:1102, sp.cc:2654).
+sql/sp.cc	sp_create_routine	1307		concurrency	Raised when the routine's MDL lock or dictionary store fails (sp.cc:811).
+sql/sp.cc	sp_create_routine	1418	-5.7	setting	Checked only when the binary log is on, and the targets start with it off (sp.cc:1197).
+sql/sp.cc	sp_create_routine	1419	-5.7	privilege	Refuses a creator without SUPER while the binary log is on; root has SUPER (sp.cc:1203).
+sql/sp.cc	sp_create_routine	1437	-5.7	internal	mysql.proc.body is a LONGBLOB, so no body max_allowed_packet lets through exceeds it (sp.cc:1107).
+sql/sp.cc	sp_create_routine	3189	-5.7	upgrade	Needs a mysql.proc definer column still sized by an older release (sp.cc:1237).
+sql/sp.cc	sp_drop_db_routines	1306	8.0+	fault	Raised when dropping a schema's routines from the dictionary fails (sp.cc:1279).
+sql/sp.cc	sp_exist_routines	1305		scope	sp_exist_routines serves GRANT and REVOKE on routines (sp.cc:1674).
+sql/sp.cc	sp_show_create_routine	1305		scope	sp_show_create_routine serves SHOW CREATE PROCEDURE/FUNCTION (sp.cc:1511).
+sql/sp.cc	sp_show_create_routine	3512	8.0+	scope	sp_show_create_routine serves SHOW CREATE PROCEDURE/FUNCTION (sp.cc:1483).
+sql/sp.cc	sp_update_routine	1334	8.0+	concurrency	Raised when the routine's exclusive MDL lock cannot be taken (sp.cc:1070).
+sql/sp.cc	sp_update_routine	1418	-5.7	setting	ALTER FUNCTION checks determinism only when the binary log is on (sp.cc:1457).
+sql/sql_alter.cc	Sql_cmd_discard_import_tablespace::execute	1580		setting	Refuses DISCARD/IMPORT on a log table while that log is enabled (sql_alter.cc:411); general_log and slow_query_log are off and global.
+sql/sql_base.cc	insert_fields	1142		privilege	Raised when * expands over a table the user cannot read (sql_base.cc:9414).
+sql/sql_base.cc	open_table	1146		internal	One branch needs prelocked mode with a table absent when the lock list was built, the other an engine-hidden table (sql_base.cc:3016, 3376).
+sql/sql_base.cc	open_table	1194		fault	Needs a table the engine marks crashed (sql_base.cc:3419).
+sql/sql_base.cc	open_table	1792		scope	DDL is refused by the read-only transaction check in mysql_execute_command first; this one serves DML write locks (sql_base.cc:2862).
+sql/sql_base.cc	open_temporary_table	1146		internal	Guards a temporary table that disappears between lookup and open (sql_base.cc:7380).
+sql/sql_cmd_ddl_table.cc	Sql_cmd_create_table::execute	1227	8.0+	privilege	DATA/INDEX DIRECTORY needs FILE (sql_cmd_ddl_table.cc:159); root has it.
+sql/sql_db.cc	find_db_tables_and_rm_known_files	6	-5.7	fault	DROP DATABASE could not delete a file of the database's directory for a reason other than its absence (5.7 sql_db.cc:1205), an I/O or permission failure.
+sql/sql_db.cc	find_unknown_and_remove_deletable_files	1010	8.0+	fault	Needs an rmdir failure on the schema directory (sql_db.cc:1012).
+sql/sql_db.cc	find_unknown_and_remove_deletable_files	6	8.0+	fault	DROP DATABASE could not delete a file of the database's directory for a reason other than its absence (8.0 sql_db.cc:1002), an I/O or permission failure.
+sql/sql_db.cc	mysql_alter_db	3827	8.0+	setting	Needs table_encryption_privilege_check ON, a global set at startup (sql_db.cc:528).
+sql/sql_db.cc	mysql_change_db	1044		privilege	USE of a database the account cannot access (sql_db.cc:1447).
+sql/sql_db.cc	mysql_change_db	1046		scope	mysql_change_db serves USE (sql_db.cc:1385).
+sql/sql_db.cc	mysql_change_db	1049		scope	mysql_change_db serves USE (sql_db.cc:1468).
+sql/sql_db.cc	mysql_create_db	1006	-5.7	fault	Needs mkdir of the database directory to fail for a reason other than existence (sql_db.cc:625).
+sql/sql_db.cc	mysql_create_db	1049	8.0+	internal	Raised only when the system schema's directory is missing (sql_db.cc:427).
+sql/sql_db.cc	mysql_create_db	1860		internal	A database name of 64 characters encodes to at most 320 bytes, so the path cannot be truncated (sql_db.cc:405).
+sql/sql_db.cc	mysql_create_db	3678	8.0+	fault	Needs a stray directory named like the new schema in the data directory (sql_db.cc:433).
+sql/sql_db.cc	mysql_create_db	3680	8.0+	fault	Needs a failure creating the schema directory (sql_db.cc:446).
+sql/sql_db.cc	mysql_create_db	3827	8.0+	setting	Needs table_encryption_privilege_check ON, a global set at startup (sql_db.cc:362).
+sql/sql_db.cc	mysql_rm_db	1010	-5.7	fault	Needs a stray file or a failing rmdir in the database directory (sql_db.cc:1067, sql_db.cc:1262).
+sql/sql_db.cc	mysql_rm_db	1105	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (sql_db.cc:814).
+sql/sql_db.cc	mysql_rm_db	1580	-5.7	setting	Needs DROP DATABASE mysql while the general or slow log writes to a table, which no target enables (sql_db.cc:855).
+sql/sql_db.cc	mysql_rm_db	3091		setting	Needs gtid_mode ON with an assigned GTID (sql_db.cc:913).
+sql/sql_db.cc	mysql_rm_db	3679	8.0.46-8.4.13	fault	Needs the schema's directory removed behind the server's back (sql_db.cc:774).
+sql/sql_db.cc	mysql_rm_db	3681	8.0+	fault	Needs a schema directory with no dictionary entry (sql_db.cc:748).
+sql/sql_db.cc	rm_dir_w_symlink	1010		fault	Needs an rmdir failure on a symlinked schema directory (sql_db.cc:1112).
+sql/sql_insert.cc	check_that_all_fields_are_given_values	1423		scope	Raised for INSERT into a view with a column lacking a default (sql_insert.cc:2191).
+sql/sql_lex.cc	Query_options::merge	1225	-5.7	gap	A view's or CREATE TABLE … SELECT's query naming SQL_CACHE or SQL_NO_CACHE twice would raise it (5.7 sql_lex.cc:4651, 4664); no case does.
+sql/sql_parse.cc	Query_block::add_table_to_list	1248	8.0+	gap	A derived table with no alias in a view's or CREATE TABLE … SELECT's query, FROM (SELECT 1), would raise it (sql_parse.cc:6009); no case has one.
+sql/sql_parse.cc	Query_block::add_table_to_list	3620	8.0+	gap	CREATE TABLE … SELECT reading a hidden INFORMATION_SCHEMA system view would raise it (sql_parse.cc:6089; CREATE VIEW may read one); no case does.
+sql/sql_parse.cc	mysql_execute_command	1041	-5.7	fault	Needs memory allocation to fail while copying the tablespace name (sql_parse.cc:3072).
+sql/sql_parse.cc	mysql_execute_command	1105	-5.7	scope	The only error is a debug-build injection in SHOW CREATE DATABASE; the CREATE ... SELECT one is a warning (sql_parse.cc:3855, sql_parse.cc:3173).
+sql/sql_parse.cc	mysql_execute_command	1125	-5.7	engine	Needs a loaded UDF of the same name, which needs a plugin library (sql_parse.cc:4336).
+sql/sql_parse.cc	mysql_execute_command	1131		scope	SET PASSWORD/ALTER USER for an anonymous user (sql_parse.cc:4846); accounts are out of scope.
+sql/sql_parse.cc	mysql_execute_command	1142	-5.7	scope	Raised for SHOW CREATE VIEW / SHOW CREATE TABLE access checks, not DDL (sql_parse.cc:3548).
+sql/sql_parse.cc	mysql_execute_command	1144		scope	GRANT with column list on a non-table level (sql_parse.cc:4144); GRANT is not DDL in scope.
+sql/sql_parse.cc	mysql_execute_command	1148	-5.7	scope	Raised for LOAD DATA LOCAL (sql_parse.cc:3673).
+sql/sql_parse.cc	mysql_execute_command	1192		scope	START/STOP GROUP_REPLICATION and STOP REPLICA in a transaction (sql_parse.cc:3473,3556,3625); not DDL.
+sql/sql_parse.cc	mysql_execute_command	1204		scope	KILL with a non-constant argument (sql_parse.cc:4256); not DDL.
+sql/sql_parse.cc	mysql_execute_command	1210		scope	PURGE BINARY LOGS BEFORE, SET and SET PASSWORD failures (sql_parse.cc:3420,3747,3790); not DDL.
+sql/sql_parse.cc	mysql_execute_command	1227	5.7.44+	scope	Replication and account statements requiring SUPER etc. (sql_parse.cc:3400-3544,4820); not DDL, and root holds them.
+sql/sql_parse.cc	mysql_execute_command	1237		setting	Needs the replication applier thread with --replicate-* ignore filters (sql_parse.cc:3147,3175).
+sql/sql_parse.cc	mysql_execute_command	1290	8.0+	setting	Needs a server started with --skip-grant-tables (sql_parse.cc:3357).
+sql/sql_parse.cc	mysql_execute_command	1306		fault	UDF drop failure needs a loadable function (sql_parse.cc:4509); sp_drop_routine raises its own error first for every failure but a DD fault (sql_parse.cc:4595).
+sql/sql_parse.cc	mysql_execute_command	1312	-5.7	scope	Raised by CALL of a procedure that returns a result set (sql_parse.cc:4506).
+sql/sql_parse.cc	mysql_execute_command	1334	-5.7	fault	ALTER PROCEDURE/FUNCTION raises it only when updating mysql.proc fails (sql_parse.cc:4584).
+sql/sql_parse.cc	mysql_execute_command	1820		scope	Expired-password session running other than ALTER USER/SET PASSWORD (sql_parse.cc:4852); accounts are out of scope.
+sql/sql_parse.cc	mysql_execute_command	3092		scope	Group Replication START/STOP (sql_parse.cc:3498,3571); not DDL.
+sql/sql_parse.cc	mysql_execute_command	3093		scope	Group Replication START (sql_parse.cc:3501); not DDL.
+sql/sql_parse.cc	mysql_execute_command	3094		scope	Group Replication START (sql_parse.cc:3504); not DDL.
+sql/sql_parse.cc	mysql_execute_command	3095		scope	Group Replication STOP (sql_parse.cc:3576); not DDL.
+sql/sql_parse.cc	mysql_execute_command	3096		scope	Group Replication START (sql_parse.cc:3507); not DDL.
+sql/sql_parse.cc	mysql_execute_command	3097		scope	Group Replication START (sql_parse.cc:3511); not DDL.
+sql/sql_parse.cc	mysql_execute_command	3130		engine	Only a statement run by a plugin over PROTOCOL_PLUGIN (sql_parse.cc:3333).
+sql/sql_parse.cc	mysql_execute_command	3191		scope	Group Replication START (sql_parse.cc:3514); not DDL.
+sql/sql_parse.cc	mysql_execute_command	3619	8.0+	scope	GRANT/REVOKE privilege level checks (sql_parse.cc:4114,4161); not DDL in scope.
+sql/sql_parse.cc	mysql_execute_command	3663	8.0+	scope	Group Replication commands (sql_parse.cc:3485-3586); not DDL.
+sql/sql_parse.cc	mysql_execute_command	3835	8.0+	scope	GRANT ... AS (sql_parse.cc:4029); not DDL in scope.
+sql/sql_parse.cc	mysql_execute_command	3919	8.0+	scope	Group Replication START (sql_parse.cc:3528); not DDL.
+sql/sql_parse.cc	mysql_execute_command	3971	8.0+	scope	START GROUP_REPLICATION with PASSWORD and no USER (sql_parse.cc:3456); not DDL.
+sql/sql_parse.cc	mysql_execute_command	3977	8.0+	gap	Setup CREATE TABLE rel.t_new (a INT) START TRANSACTION then any DDL raises it (sql_parse.cc:2981), but the runner's readout after setup would likely wait on the open table's MDL; needs the runner to skip that readout.
+sql/sql_parse.cc	mysql_execute_command	4022	8.0+	scope	Group Replication START with recovery channel running (sql_parse.cc:3531); not DDL.
+sql/sql_parse.cc	mysql_execute_command	4060	8.0+	scope	ALTER USER ... REGISTRATION for another user (sql_parse.cc:4795); accounts are out of scope.
+sql/sql_parse.cc	mysql_execute_command	4090	8.0+	scope	Group Replication START/STOP with GTID_NEXT assigned (sql_parse.cc:3479,3562); not DDL.
+sql/sql_parse.cc	mysql_execute_command	6001	8.4+	internal	srv_registry is always set in a running server (sql_parse.cc:4342 in 8.4).
+sql/sql_parse.cc	mysql_execute_command	6002	8.4+	engine	Needs a language component that reports the language unsupported; without one only a warning is pushed (sql_parse.cc:4356 in 8.4).
+sql/sql_parse.cc	st_select_lex::add_table_to_list	1248	-5.7	gap	A derived table with no alias in a view's or CREATE TABLE … SELECT's query, FROM (SELECT 1), would raise it (5.7 sql_parse.cc); no case has one.
+sql/sql_partition.cc	expr_to_string	1564	9.7+	internal	From 9.7 Item::convert_charset raises 3854 itself when a value cannot be converted, so the 1564 here comes second and is never the statement's error (9.7 sql_partition.cc:2105); ct.part.columns.charset answers 3854, with 1564 in SHOW WARNINGS.
+sql/sql_partition.cc	fast_alter_partition_table	1505	-5.7	internal	Guarded by assert(0): the caller already checked that the table is partitioned (sql_partition.cc:6958).
+sql/sql_partition.cc	fix_partition_func	1490		internal	assert-guarded impossible partition type (sql_partition.cc:1567).
+sql/sql_partition.cc	fix_partition_func	1492		internal	RANGE/LIST without defined values is refused at parse and in prep_alter_part_table before sql_partition.cc:1571.
+sql/sql_partition.cc	fix_partition_func	1505		internal	assert-guarded default branch (sql_partition.cc:1620).
+sql/sql_partition.cc	generate_partition_syntax	1041		internal	assert-guarded default branch of the partition type switch (sql_partition.cc:2339).
+sql/sql_partition.cc	generate_partition_syntax	1815		fault	Only when writing the partition syntax temp file fails without its own error (sql_partition.cc:2464).
+sql/sql_partition.cc	mem_alloc_error	1037		fault	Out of memory (sql_partition.cc:5273).
+sql/sql_partition.cc	partition_default_handling	1747		internal	assert(0) branch (sql_partition.cc:282).
+sql/sql_partition.cc	prep_alter_part_table	1217	-5.7	engine	Dropping a partition of a table with foreign keys needs NDB; neither MyISAM nor InnoDB partitioned tables can hold one in 5.7 (sql_partition.cc:5489).
+sql/sql_partition.cc	prep_alter_part_table	1521		internal	ha_innopart::alter_flags is never 0 (ha_innopart.h:559), so sql_partition.cc:4399 needs another engine's handler.
+sql/sql_partition.cc	prep_alter_part_table	3110	-5.7	setting	Needs a server started with --skip-partition (sql_partition.cc:6024).
+sql/sql_partition.cc	set_up_field_array	1488		internal	assert(0) branch for a field missing from the column list (sql_partition.cc:501).
+sql/sql_partition.cc	write_log_add_change_partition	1565	-5.7	fault	Needs a write to the DDL log to fail (sql_partition.cc:6443).
+sql/sql_partition.cc	write_log_drop_partition	1565	-5.7	fault	Needs a write to the DDL log to fail (sql_partition.cc:6492).
+sql/sql_partition.cc	write_log_drop_shadow_frm	1565	-5.7	fault	Needs a write to the DDL log to fail (sql_partition.cc:6548).
+sql/sql_partition.cc	write_log_final_change_partition	1565	-5.7	fault	Needs a write to the DDL log to fail (sql_partition.cc:6607).
+sql/sql_partition.cc	write_log_rename_frm	1565	-5.7	fault	Needs a write to the DDL log to fail (sql_partition.cc:6677).
+sql/sql_partition_admin.cc	Sql_cmd_alter_table_exchange_partition::exchange_partition	1505	8.0+	internal	check_exchange_partition raises 1505 for a non-partitioned table first (sql_partition_admin.cc:424).
+sql/sql_partition_admin.cc	Sql_cmd_alter_table_exchange_partition::exchange_partition	1735		internal	add_named_partition raises 1735 for an unknown partition first (sql_partition_admin.cc:367).
+sql/sql_partition_admin.cc	Sql_cmd_alter_table_exchange_partition::exchange_partition	3890	8.0+	engine	Needs a table with a secondary engine (sql_partition_admin.cc:446).
+sql/sql_partition_admin.cc	Sql_cmd_alter_table_truncate_partition::execute	3890	8.0+	engine	Needs a table with a secondary engine (sql_partition_admin.cc:671).
+sql/sql_partition_admin.cc	exchange_name_with_ddl_log	1565	-5.7	fault	Needs a write to the DDL log to fail (sql_partition_admin.cc:445).
+sql/sql_rename.cc	do_rename	3003	-5.7	engine	Needs an .frm naming a storage engine the server has not loaded (sql_rename.cc:284).
+sql/sql_rename.cc	do_rename	3826	8.0+	setting	Needs table_encryption_privilege_check ON, a global set at startup (sql_rename.cc:656).
+sql/sql_rename.cc	mysql_rename_tables	1146	8.0+	internal	Raised only for tables the engine hides (HT_HIDDEN_SE) (sql_rename.cc:302).
+sql/sql_rename.cc	mysql_rename_tables	1581		setting	Needs general or slow query logging to tables, which are global settings (sql_rename.cc:204).
+sql/sql_table.cc	Alter_table_hton_notification_guard::notify	3177	-5.7	engine	Needs an engine that refuses the ALTER TABLE notification (NDB) (sql_table.cc:8978).
+sql/sql_table.cc	Foreign_key_parents_invalidator::invalidate	1213	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (sql_table.cc:1525).
+sql/sql_table.cc	alter_column_name_default_or_visibility	1105	8.0.46-8.4.13	internal	Default branch of a switch over the alter types, assert(0) (sql_table.cc:14522).
+sql/sql_table.cc	alter_table_drop_histograms	3626	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (sql_table.cc:10550).
+sql/sql_table.cc	apply_alter_column_attributes	1105	9.7+	internal	Default branch of a switch over the alter types, assert(0) (9.7 sql_table.cc:15616).
+sql/sql_table.cc	check_promoted_index	1173	8.0+	engine	Needs an engine with HA_REQUIRE_PRIMARY_KEY; none in the image sets it (sql_table.cc:7479).
+sql/sql_table.cc	convert_to_engine_attribute	6509	9.7+	engine	Needs an engine with HTON_SUPPORTS_EXTERNAL_SOURCE; InnoDB refuses the options with 1478 first (9.7 sql_table.cc:9457).
+sql/sql_table.cc	create_table_impl	3110	-5.7	setting	Needs a server started with --skip-partition (sql_table.cc:5441).
+sql/sql_table.cc	create_table_impl	3161	-5.7	setting	Needs --disabled_storage_engines at startup (sql_table.cc:4916).
+sql/sql_table.cc	drop_base_table	1146	8.0+	internal	Raised only for tables the engine hides (HT_HIDDEN_SE) (sql_table.cc:2848).
+sql/sql_table.cc	drop_base_table	1217	8.0+	internal	rm_table_check_fks refuses a referenced parent with 3730 first, so InnoDB never returns ROW_IS_REFERENCED here (sql_table.cc:3014).
+sql/sql_table.cc	drop_base_table	3604	8.0+	fault	Needs the engine to fail dropping the table (sql_table.cc:3022).
+sql/sql_table.cc	drop_base_table	3605	8.0+	fault	Needs the table's file to be missing (sql_table.cc:3021).
+sql/sql_table.cc	drop_base_table	3626	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (sql_table.cc:2869).
+sql/sql_table.cc	execute_ddl_log_action	1031	-5.7	fault	Raised only while replaying a DDL log entry for an engine that is gone (sql_table.cc:1171).
+sql/sql_table.cc	get_viability	3161	8.0+	setting	Needs disabled_storage_engines, a startup option (sql_table.cc:260).
+sql/sql_table.cc	mysql_alter_table	1041		fault	Out of memory (sql_table.cc:16396).
+sql/sql_table.cc	mysql_alter_table	1105	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (sql_table.cc:17827).
+sql/sql_table.cc	mysql_alter_table	1205		fault	Reached only through a DBUG_EXECUTE_IF injection (sql_table.cc:17741).
+sql/sql_table.cc	mysql_alter_table	1580		setting	Needs a log table with that log enabled, a global setting (sql_table.cc:16311).
+sql/sql_table.cc	mysql_alter_table	3161	-5.7	setting	Needs --disabled_storage_engines at startup (sql_table.cc:9192).
+sql/sql_table.cc	mysql_alter_table	3826	8.0+	setting	Needs table_encryption_privilege_check ON, a global set at startup (sql_table.cc:17312).
+sql/sql_table.cc	mysql_alter_table	3832	8.0+	engine	Needs an encrypted general tablespace, which needs a keyring (sql_table.cc:17286).
+sql/sql_table.cc	mysql_create_table_no_lock	3826	8.0+	setting	Needs table_encryption_privilege_check ON, a global set at startup (sql_table.cc:9220).
+sql/sql_table.cc	mysql_inplace_alter_table	1105		fault	Reached only through a DBUG_EXECUTE_IF injection (sql_table.cc:13601).
+sql/sql_table.cc	mysql_prepare_create_table	1173	-5.7	engine	No stock engine sets HA_REQUIRE_PRIMARY_KEY (sql_table.cc:4519).
+sql/sql_table.cc	mysql_prepare_create_table	1273	-5.7	internal	Every compiled character set has a _bin collation, so the BINARY attribute always resolves (sql_table.cc:3545).
+sql/sql_table.cc	mysql_prepare_create_table	1470	-5.7.16	gap	On 5.7.16 a COMPRESSION or ENCRYPTION string over 2048 characters would raise it (sql_table.cc:4547, 4565); 5.7.16 does not check CONNECTION's length (ct.options.connection.toolong succeeds there), and no case gives either option a long string.
+sql/sql_table.cc	mysql_rename_table	1235		concurrency	InnoDB maps only DB_TABLE_IS_BEING_USED to this error, and PERFORMANCE_SCHEMA refuses rename by privilege first (sql_table.cc:10758).
+sql/sql_table.cc	mysql_rename_table	3003	8.0+	engine	Needs a table whose engine plugin cannot be loaded (sql_table.cc:10711).
+sql/sql_table.cc	mysql_rename_table	3890	8.0+	engine	Needs an installed secondary engine that refuses DDL; with no plugin DDL is allowed (sql_table.cc:10666).
+sql/sql_table.cc	mysql_rm_table	1580		setting	Needs a log table with that log enabled, a global setting (sql_table.cc:1595).
+sql/sql_table.cc	mysql_rm_table	1884	-5.7	setting	Needs gtid_next set to a GTID, which needs gtid_mode ON; the targets run with it OFF (sql_table.cc:2196).
+sql/sql_table.cc	mysql_rm_table_no_locks	1105	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (sql_table.cc:3351).
+sql/sql_table.cc	mysql_rm_table_no_locks	3003	-5.7	engine	Needs an .frm naming a storage engine the server has not loaded (sql_table.cc:2543).
+sql/sql_table.cc	prepare_create_field	1067	9.7+	internal	From 9.7 Item::convert_charset raises 3854 itself when a default cannot be converted, so the 1067 here comes second and is never the statement's error (9.7 sql_table.cc:4762); ct.default.charset.unconvertible.char answers 3854, with 1067 in SHOW WARNINGS.
+sql/sql_table.cc	prepare_create_field	1074	-5.7	engine	No stock engine sets HA_NO_VARCHAR (sql_table.cc:3095).
+sql/sql_table.cc	prepare_create_field	1273	8.0+	internal	Every character set has a _bin collation, so this lookup cannot fail (sql_table.cc:4553).
+sql/sql_table.cc	prepare_pack_create_field	1074	8.0+	engine	Needs an engine with HA_NO_VARCHAR; none in the image sets it (sql_table.cc:4047).
+sql/sql_table.cc	prepare_pack_create_field	3504	8.0+	gap	Needs an ENUM with 65536 distinct values, a statement of about 0.5 MB (sql_table.cc:4063).
+sql/sql_table.cc	rename_histograms	3625	8.0+	fault	Raised when renaming column statistics in the dictionary fails (sql_table.cc:10436).
+sql/sql_table.cc	report_fk_index_error	1822	8.4+	gap	From 8.4 a missing parent index answers 6125 while restrict_fk_on_non_standard_key is ON, the default, and 1822 only with it OFF (8.4 sql_table.cc:5609); a case setting it OFF in its setup would reach it, and none does.
+sql/sql_table.cc	rm_table_check_fks	1146	8.0+	internal	Raised only for tables the engine hides (HT_HIDDEN_SE) (sql_table.cc:2474).
+sql/sql_table.cc	rm_table_eval_gtid_and_table_groups_state	1884	8.0+	setting	Needs gtid_mode ON with an assigned GTID (sql_table.cc:2258).
+sql/sql_table.cc	secondary_engine_unload_table_inner	3877	9.7+	engine	Needs a loaded secondary engine plugin (9.7 sql_table.cc:2898).
+sql/sql_table.cc	simple_rename_or_index_change	3826	8.0+	setting	Needs table_encryption_privilege_check ON, a global set at startup (sql_table.cc:15890).
+sql/sql_table.cc	validate_secondary_engine_option	3889	9.7+	gap	From 9.7 setting the same secondary engine again only warns (3877, opt.secondary_engine.redefine); setting a different one on a table that has one would reach it (9.7 sql_table.cc:2724), and no case does.
+sql/sql_table.cc	validate_secondary_engine_option	3890	8.0+	engine	Needs an installed secondary engine that refuses DDL; with no plugin DDL is allowed (sql_table.cc:2637).
+sql/sql_trigger.cc	Sql_cmd_create_trigger::execute	1046	8.0+	internal	The trigger's table takes the trigger's database and the parser refuses an unqualified name with no default database first (sql_trigger.cc:370).
+sql/sql_trigger.cc	Sql_cmd_create_trigger::execute	1105	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (sql_trigger.cc:462).
+sql/sql_trigger.cc	Sql_cmd_create_trigger::execute	1419	8.0+	privilege	Needs a binlogged trigger created by an account without SUPER (sql_trigger.cc:408); root has SUPER.
+sql/sql_trigger.cc	Sql_cmd_create_trigger::execute	3658	8.0+	engine	Needs an engine with HTON_NO_TRIGGER_SUPPORT; none in the image sets it (sql_trigger.cc:428).
+sql/sql_trigger.cc	Sql_cmd_drop_trigger::execute	1046	8.0+	internal	The parser refuses an unqualified trigger name with no default database first (sql_trigger.cc:370).
+sql/sql_trigger.cc	Sql_cmd_drop_trigger::execute	1105	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (sql_trigger.cc:585).
+sql/sql_trigger.cc	Sql_cmd_drop_trigger::execute	1360	8.0+	internal	get_table_for_trigger raises 1360 for a missing trigger first (sql_trigger.cc:119), so this one cannot fire (sql_trigger.cc:569).
+sql/sql_trigger.cc	mysql_create_or_drop_trigger	1046	-5.7	internal	A trigger name with no database is qualified with the current one or refused by the parser first (sql_trigger.cc:100).
+sql/sql_trigger.cc	mysql_create_or_drop_trigger	1360	-5.7	fault	Needs a .TRN file whose table has no matching .TRG (sql_trigger.cc:242).
+sql/sql_trigger.cc	mysql_create_or_drop_trigger	1419	-5.7	privilege	Refuses a creator without SUPER while the binary log is on; root has SUPER (sql_trigger.cc:126).
+sql/sql_truncate.cc	Sql_cmd_truncate_table::truncate_base	3889	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (sql_truncate.cc:521).
+sql/sql_truncate.cc	Sql_cmd_truncate_table::truncate_base	3890	8.0+	engine	Needs an installed secondary engine that refuses DDL (sql_truncate.cc:525).
+sql/sql_view.cc	create_view_precheck	1142	8.0+	privilege	Raised for a view over a table the account cannot read (sql_view.cc:376).
+sql/sql_view.cc	insert_view_fields	1348		scope	insert_view_fields is called only for INSERT (sql_insert.cc:1115) (sql_view.cc:2047).
+sql/sql_view.cc	mysql_create_view	1105	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (sql_view.cc:757).
+sql/sql_view.cc	mysql_create_view	1143		privilege	Raised when the definer lacks column access (sql_view.cc:682).
+sql/sql_view.cc	mysql_create_view	1227	-8.0	privilege	Setting another DEFINER needs SET_USER_ID or SUPER (sql_view.cc:545); root has both.
+sql/sql_view.cc	mysql_drop_view	1105	8.0+	fault	Reached only through a DBUG_EXECUTE_IF injection (sql_view.cc:1895).
+sql/sql_view.cc	mysql_register_view	1041		fault	Out of memory (sql_view.cc:938).
+sql/sql_view.cc	mysql_register_view	1049	8.0+	internal	mysql_create_view checks the schema first and raises 1049 there (sql_view.cc:505), so this one cannot fire (sql_view.cc:1051).
+sql/sql_view.cc	mysql_register_view	1146		internal	ALTER VIEW of a missing view fails at get_table_share first (sql_view.cc:983).
+sql/sql_view.cc	parse_view_definition	1345		scope	Raised only for EXPLAIN of a view (sql_view.cc:1394).
+sql/table.cc	open_table_error	1016	-5.7	fault	Needs an .frm that cannot be opened (table.cc:3756).
+sql/table.cc	open_table_error	1017	-5.7	fault	Needs a missing .frm or data file (table.cc:3775).
+sql/table.cc	open_table_error	1033	-5.7	fault	Needs a corrupt .frm (table.cc:3814).
+sql/table.cc	open_table_error	1273	-5.7	fault	Needs an .frm naming a collation the server lacks (table.cc:3792).
+sql/table.cc	open_table_error	1346	-5.7	fault	Needs an .frm of an unknown type (table.cc:3808).
+sql/table.cc	open_table_error	1812	-5.7	fault	Needs an InnoDB table whose tablespace file is gone (table.cc:3752).
+sql/table_trigger_dispatcher.cc	Table_trigger_dispatcher::create_trigger	1227	-8.0	privilege	Setting another DEFINER on a trigger needs SET_USER_ID or SUPER (table_trigger_dispatcher.cc:213); root has both.
+sql/table_trigger_dispatcher.cc	Table_trigger_dispatcher::create_trigger	1454	8.0+	scope	A trigger without a definer comes only from a replica thread (table_trigger_dispatcher.cc:164).
+sql/table_trigger_dispatcher.cc	Table_trigger_dispatcher::drop_trigger	1360	-5.7	fault	Needs a .TRN file naming a trigger its .TRG file lacks (table_trigger_dispatcher.cc:361).
+sql/trigger_loader.cc	Handle_old_incorrect_trigger_table_hook::process_unknown_string	1343	-5.7	upgrade	Needs a .TRG file written before 5.0 (trigger_loader.cc:495).
+sql/trigger_loader.cc	Trigger_loader::load_triggers	1347	-5.7	fault	Needs a .TRG file of the wrong type (trigger_loader.cc:603).
+sql/trigger_loader.cc	Trigger_loader::load_triggers	1602	-5.7	fault	Needs a corrupt .TRG file (trigger_loader.cc:638).
+sql/trigger_loader.cc	Trigger_loader::load_trn_file	1347	-5.7	fault	Needs a .TRN file of the wrong type (trigger_loader.cc:893).
+storage/innobase/handler/ha_innodb.cc	create_index	1167	5.7.44+	internal	Zero-length key parts are refused by the SQL layer first (sql_table.cc:5212-5227), so create_index's 1167 (ha_innodb.cc:11963) is not reached.
+storage/innobase/handler/ha_innodb.cc	create_table_info_t::create_option_tablespace_is_valid	1812	8.0+	fault	An unknown TABLESPACE name is refused by the DD with 3510 first; 1812 here (ha_innodb.cc:12514) needs a DD tablespace whose file is gone.
+storage/innobase/handler/ha_innodb.cc	create_table_info_t::create_option_tablespace_is_valid	3119	8.0+	scope	An undo tablespace name needs CREATE UNDO TABLESPACE, and the default innodb_undo_00N names are refused as reserved earlier (ha_innodb.cc:12522).
+storage/innobase/handler/ha_innodb.cc	create_table_info_t::create_option_tablespace_is_valid	4024	8.0+	scope	The AUTOEXTEND_SIZE refusal for a general tablespace (ha_innodb.cc:12493) needs CREATE TABLESPACE.
+storage/innobase/handler/ha_innodb.cc	create_table_info_t::create_table	1280		internal	innobase_table_flags catches the same FTS_DOC_ID_INDEX defects first (ha_innodb.cc:13211), so create_table's 1280 (ha_innodb.cc:13867) is not reached.
+storage/innobase/handler/ha_innodb.cc	create_table_info_t::create_table_def	1050		fault	1050 at ha_innodb.cc:11897 is DB_DUPLICATE_KEY from an orphan InnoDB table the DD does not know.
+storage/innobase/handler/ha_innodb.cc	create_table_info_t::create_table_def	1813		fault	1813 at ha_innodb.cc:11897 is a stray .ibd file left in the datadir.
+storage/innobase/handler/ha_innodb.cc	create_table_info_t::create_table_def	3183		internal	8.0+ refuses ENCRYPTION on temporary tables with 3833 first (sql_table.cc:9187); ha_innodb.cc:11751 is not reached.
+storage/innobase/handler/ha_innodb.cc	create_table_info_t::create_table_def	4029	8.0+	setting	ER_INNODB_COMPRESSION_FAILURE at ha_innodb.cc:11845 needs a datadir filesystem without punch hole or an innodb_page_size at the block size (startup).
+storage/innobase/handler/ha_innodb.cc	create_table_info_t::create_table_update_global_dd	1812	8.0+	internal	1812 at ha_innodb.cc:14084 needs the DD tablespace to vanish between checks, reachable only by debug injection.
+storage/innobase/handler/ha_innodb.cc	create_table_info_t::innobase_table_flags	1464	-5.7	internal	InnoDB raises it only for an internal temporary table with a spatial key (ha_innodb.cc:11430).
+storage/innobase/handler/ha_innodb.cc	create_table_info_t::innobase_table_flags	3184		internal	create_option_tablespace_is_valid validates ENCRYPTION first (ha_innodb.cc:12428); ct.options.encryption.bad answers there, not at 13167.
+storage/innobase/handler/ha_innodb.cc	ha_innobase::discard_or_import_tablespace	1148	-5.7	gap	On 5.7 DISCARD TABLESPACE of a table in a general tablespace would raise it (5.7.44 ha_innodb.cc:12403); opt.discard.ddse, which reaches it from 8.0 on through the mysql tablespace, runs from 8.0, and no 5.7 case creates a general tablespace.
+storage/innobase/handler/ha_innodb.cc	ha_innobase::external_lock	1814	8.0+	scope	The discarded check in external_lock (ha_innodb.cc:18719) is FLUSH TABLES ... WITH READ LOCK/FOR EXPORT, not DDL.
+storage/innobase/handler/ha_innodb.cc	ha_innobase::get_extra_columns_and_keys	3502	8.0+	internal	The algorithm fallthrough in get_extra_columns_and_keys (ha_innodb.cc:14867) is debug-asserted unreachable.
+storage/innobase/handler/ha_innodb.cc	ha_innobase::rename_table	1205	5.7.44	concurrency	Needs a lock wait on InnoDB's dictionary rows held by another session (ha_innodb.cc:13449).
+storage/innobase/handler/ha_innodb.cc	ha_innobase::truncate	1812	-5.7	fault	Needs an InnoDB table whose .ibd file is missing (ha_innodb.cc:12541).
+storage/innobase/handler/ha_innodb.cc	ha_innobase::truncate_impl	1148	8.0+	internal	TRUNCATE of a DD table is refused with 3554 first (sql_parse.cc:6192); ha_innodb.cc:15278 is not reached.
+storage/innobase/handler/ha_innodb.cc	innobase_check_identifier_length	1059	8.0+	upgrade	innobase_check_identifier_length (ha_innodb.cc:2376) is called from upgrade (dict0upgrade.cc:75) and a debug-asserted path (dict0crea.ic:83).
+storage/innobase/handler/ha_innopart.cc	ha_innopart::create	1562		internal	create_table_impl refuses partitioned temporary tables first (ct.part.temporary answers there); ha_innopart.cc:2444 is ut_d(ut_error).
+storage/innobase/handler/ha_innopart.cc	ha_innopart::create	1680	5.7.44	gap	On 5.7.44 a partition whose encoded name with its table's is longer than InnoDB's statistics tables allow, but whose path fits FN_REFLEN, would raise it (ha_innopart.cc:2868); ct.part.name.longpath57 passes FN_REFLEN and gets 1860, and ct.part.subpartition.longpath runs from 8.0.
+storage/innobase/handler/ha_innopart.cc	ha_innopart::truncate	1812	-5.7	fault	Needs a partition whose .ibd file is missing (ha_innopart.cc:3212).
+storage/innobase/handler/handler0alter.cc	alter_part_drop::try_commit	1205	8.0+	concurrency	Lock wait timeout in alter_part_drop::try_commit (handler0alter.cc:9034) needs another session holding a lock.
+storage/innobase/handler/handler0alter.cc	commit_try_norebuild	1637	-5.7	concurrency	Needs every rollback segment slot taken by concurrent transactions (handler0alter.cc:7902).
+storage/innobase/handler/handler0alter.cc	commit_try_norebuild	1815	-5.7	internal	Raised on an unexpected InnoDB dictionary error that ut_ad(0) marks impossible (handler0alter.cc:7909, handler0alter.cc:7931).
+storage/innobase/handler/handler0alter.cc	commit_try_norebuild	1859		concurrency	1859 at handler0alter.cc:7163 is a duplicate from concurrent DML logged during online ALTER.
+storage/innobase/handler/handler0alter.cc	commit_try_rebuild	1050		fault	1050 at handler0alter.cc:7062 is a rename collision with an orphan table.
+storage/innobase/handler/handler0alter.cc	commit_try_rebuild	1712		fault	ER_INDEX_CORRUPT at handler0alter.cc:6933, 7013 is a corrupt index.
+storage/innobase/handler/handler0alter.cc	commit_try_rebuild	1799		concurrency	ER_INNODB_ONLINE_LOG_TOO_BIG at handler0alter.cc:7009 needs concurrent DML filling the online log.
+storage/innobase/handler/handler0alter.cc	commit_try_rebuild	1813		fault	1813 at handler0alter.cc:7058 is a stray tablespace file.
+storage/innobase/handler/handler0alter.cc	commit_try_rebuild	3193	-8.0	engine	ref_count>1 at commit_try_rebuild (handler0alter.cc:7049, 8.0.46 only) needs another table handle such as innodb_memcached's.
+storage/innobase/handler/handler0alter.cc	dd_prepare_inplace_alter_table	1815	8.0+	fault	1815 at handler0alter.cc:4176 is dd_create_implicit_tablespace failing.
+storage/innobase/handler/handler0alter.cc	ha_innobase::bulk_load_begin	4152	8.4+	scope	bulk_load_begin (8.4.13 handler0alter.cc:11315) is LOAD DATA ALGORITHM=BULK only (sql_load.cc:368).
+storage/innobase/handler/handler0alter.cc	ha_innobase::bulk_load_check	3658	8.4+	scope	bulk_load_check (8.4.13 handler0alter.cc:11240) is LOAD DATA ALGORITHM=BULK only (sql_load.cc:368).
+storage/innobase/handler/handler0alter.cc	ha_innobase::bulk_load_check	4129	8.4	scope	bulk_load_check (8.4.13 handler0alter.cc:11267) is LOAD DATA ALGORITHM=BULK only (sql_load.cc:368).
+storage/innobase/handler/handler0alter.cc	ha_innobase::bulk_load_check	4130	8.4	scope	bulk_load_check (8.4.13 handler0alter.cc:11246) is LOAD DATA ALGORITHM=BULK only (sql_load.cc:368).
+storage/innobase/handler/handler0alter.cc	ha_innobase::bulk_load_check	4131	8.4+	scope	bulk_load_check (8.4.13 handler0alter.cc:11257) is LOAD DATA ALGORITHM=BULK only (sql_load.cc:368).
+storage/innobase/handler/handler0alter.cc	ha_innobase::bulk_load_check	4132	8.4	scope	bulk_load_check (8.4.13 handler0alter.cc:11252) is LOAD DATA ALGORITHM=BULK only (sql_load.cc:368).
+storage/innobase/handler/handler0alter.cc	ha_innobase::bulk_load_check	6026	8.4+	scope	bulk_load_check (8.4.13 handler0alter.cc:11262) is LOAD DATA ALGORITHM=BULK only (sql_load.cc:368).
+storage/innobase/handler/handler0alter.cc	ha_innobase::bulk_load_end	1317	8.4+	scope	bulk_load_end (8.4.13 handler0alter.cc:11384) is LOAD DATA ALGORITHM=BULK only (sql_load.cc:372).
+storage/innobase/handler/handler0alter.cc	ha_innobase::check_if_supported_inplace_alter	1836	8.0+	setting	ER_READ_ONLY_MODE at handler0alter.cc:969 needs read_only/innodb_read_only, global or startup settings.
+storage/innobase/handler/handler0alter.cc	ha_innobase::check_if_supported_inplace_alter	1881	8.0+	setting	ER_INNODB_FORCED_RECOVERY at handler0alter.cc:967 needs innodb_force_recovery.
+storage/innobase/handler/handler0alter.cc	ha_innobase::commit_inplace_alter_table	1815	-5.7	internal	Raised only under a DBUG_EXECUTE_IF injection (handler0alter.cc:8491).
+storage/innobase/handler/handler0alter.cc	ha_innobase::commit_inplace_alter_table	3193	-5.7	concurrency	Needs another session holding a reference to the table being rebuilt (handler0alter.cc:8786).
+storage/innobase/handler/handler0alter.cc	ha_innobase::commit_inplace_alter_table_impl	1815	8.0+	internal	1815 at handler0alter.cc:7630 is reachable only through UNIV_DEBUG injection.
+storage/innobase/handler/handler0alter.cc	ha_innobase::commit_inplace_alter_table_impl	3193	8.0+	concurrency	3193 at handler0alter.cc:7806 needs another handle on the table while virtual columns change.
+storage/innobase/handler/handler0alter.cc	ha_innobase::inplace_alter_table	1712	-5.7	fault	Needs an index found corrupt during an online build (handler0alter.cc:6524).
+storage/innobase/handler/handler0alter.cc	ha_innobase::inplace_alter_table	1799	-5.7	concurrency	Needs concurrent DML to overflow innodb_online_alter_log_max_size (handler0alter.cc:6519).
+storage/innobase/handler/handler0alter.cc	ha_innobase::inplace_alter_table_impl	1712	8.0+	fault	ER_INDEX_CORRUPT at handler0alter.cc:6306 is a corrupt index.
+storage/innobase/handler/handler0alter.cc	ha_innobase::inplace_alter_table_impl	1799	8.0+	concurrency	ER_INNODB_ONLINE_LOG_TOO_BIG at handler0alter.cc:6301 needs concurrent DML.
+storage/innobase/handler/handler0alter.cc	ha_innobase::prepare_inplace_alter_table	1075	-5.7	internal	The SQL layer already enforces the AUTO_INCREMENT key rule, and the branch carries ut_ad(0) (handler0alter.cc:6181).
+storage/innobase/handler/handler0alter.cc	ha_innobase::prepare_inplace_alter_table	1176	-5.7	fault	Needs the SQL layer's index list and InnoDB's dictionary to disagree (handler0alter.cc:5998).
+storage/innobase/handler/handler0alter.cc	ha_innobase::prepare_inplace_alter_table	1177	-5.7	fault	Needs an InnoDB table whose dictionary entry is missing (handler0alter.cc:5557).
+storage/innobase/handler/handler0alter.cc	ha_innobase::prepare_inplace_alter_table	1709	5.7.44	gap	On 5.7.44 the SQL layer refuses a new prefix over 767 bytes on a COMPACT table first (1071, idx.add.prefix.compact57); ALTER TABLE … ROW_FORMAT = COMPACT on a table whose index has such a prefix would reach InnoDB's check (handler0alter.cc:5772), and no case does.
+storage/innobase/handler/handler0alter.cc	ha_innobase::prepare_inplace_alter_table	1817	-5.7	fault	Needs a corrupt InnoDB index (handler0alter.cc:5757).
+storage/innobase/handler/handler0alter.cc	ha_innobase::prepare_inplace_alter_table	1879	-5.7	upgrade	Needs FTS auxiliary tables named in the old decimal format (handler0alter.cc:5739).
+storage/innobase/handler/handler0alter.cc	ha_innobase::prepare_inplace_alter_table_impl	1075	8.0+	internal	1075 at handler0alter.cc:6017 is blocked earlier by the SQL layer's auto-increment key check.
+storage/innobase/handler/handler0alter.cc	ha_innobase::prepare_inplace_alter_table_impl	1091	8.0+	internal	1091 at handler0alter.cc:5707 asserts DD and InnoDB agree on indexes; the SQL layer checks names first.
+storage/innobase/handler/handler0alter.cc	ha_innobase::prepare_inplace_alter_table_impl	1176	8.0+	internal	1176 at handler0alter.cc:5846 is preempted by the SQL layer's RENAME INDEX checks.
+storage/innobase/handler/handler0alter.cc	ha_innobase::prepare_inplace_alter_table_impl	1177	8.0+	fault	1177 at handler0alter.cc:5474 is a corrupted clustered index.
+storage/innobase/handler/handler0alter.cc	ha_innobase::prepare_inplace_alter_table_impl	1709	8.0+	setting	1709 at handler0alter.cc:5618, 5649 needs a table created under innodb_default_row_format=COMPACT/REDUNDANT, a global (mtr innodb.row_format:225).
+storage/innobase/handler/handler0alter.cc	ha_innobase::prepare_inplace_alter_table_impl	1817	8.0+	fault	ER_INNODB_INDEX_CORRUPT at handler0alter.cc:5636 needs a corrupted FTS index.
+storage/innobase/handler/handler0alter.cc	ha_innopart::exchange_partition_low	1836	8.0+	setting	ER_READ_ONLY_MODE at handler0alter.cc:10920 needs innodb_read_only.
+storage/innobase/handler/handler0alter.cc	ha_innopart::prepare_inplace_alter_partition	1041	8.0+	fault	1041 at handler0alter.cc:10723, 10732 is an allocation failure.
+storage/innobase/handler/handler0alter.cc	innobase_add_virtual_try	1815	-5.7	fault	Raised when InnoDB's dictionary update for a new virtual column fails (handler0alter.cc:3927).
+storage/innobase/handler/handler0alter.cc	innobase_check_foreigns_low	1828	-5.7	internal	Called only when the table is rebuilt; dropping an FK child column in place hits the index check (1553) first (handler0alter.cc:2793, handler0alter.cc:4494).
+storage/innobase/handler/handler0alter.cc	innobase_check_foreigns_low	1829	-5.7	internal	Same: the in-place drop-index FK check (1553) fires before this rebuild-only check (handler0alter.cc:2835).
+storage/innobase/handler/handler0alter.cc	innobase_check_index_keys	1167		internal	innobase_check_index_keys' 1167 (handler0alter.cc:2520, 2534) is preempted by the SQL layer's duplicate-column (1060) and prefix (1089) checks.
+storage/innobase/handler/handler0alter.cc	innobase_check_index_keys	1280		internal	innobase_check_index_keys' 1280 (handler0alter.cc:2432, 2486) is preempted by the SQL layer's duplicate key name check (1061).
+storage/innobase/handler/handler0alter.cc	innobase_drop_virtual_try	1815	-5.7	fault	Raised when InnoDB's dictionary update for a dropped virtual column fails (handler0alter.cc:4151).
+storage/innobase/handler/handler0alter.cc	innobase_get_foreign_key_info	1215		internal	prepare_foreign_key validates FK columns first (con.fk.add.parentnoindex answers there); handler0alter.cc:2130 is not reached.
+storage/innobase/handler/handler0alter.cc	innobase_get_foreign_key_info	1821		internal	The SQL layer resolves FK columns first; handler0alter.cc:2033 is not reached.
+storage/innobase/handler/handler0alter.cc	innobase_get_foreign_key_info	1822	8.0+	internal	The SQL layer refuses FKs on spatial or virtual columns first (con.fk.add.spatial); handler0alter.cc:2114 is not reached.
+storage/innobase/handler/handler0alter.cc	innobase_get_foreign_key_info	1824		internal	The SQL layer refuses a missing parent first (ct.fk.missingparent); handler0alter.cc:2087 is not reached.
+storage/innobase/handler/handler0alter.cc	innobase_get_foreign_key_info	1825		internal	The SQL layer refuses SET NULL on NOT NULL columns first (con.fk.add.setnull.notnull); handler0alter.cc:2156 is not reached.
+storage/innobase/handler/handler0alter.cc	innobase_get_foreign_key_info	1826		internal	The SQL layer refuses duplicate FK names first (con.fk.drop.readd); handler0alter.cc:2142 is not reached.
+storage/innobase/handler/handler0alter.cc	innobase_update_foreign_try	1059		internal	FK names are generated or validated to 64 characters by the server; the length check at handler0alter.cc:6708 (dict0crea.ic:83) cannot fail.
+storage/innobase/handler/handler0alter.cc	innobase_update_foreign_try	1823	8.0+	internal	ER_FK_FAIL_ADD_SYSTEM at handler0alter.cc:6728 is reachable only by DBUG injection.
+storage/innobase/handler/handler0alter.cc	innobase_update_foreign_try	1825		internal	1825 at handler0alter.cc:6718 needs an index the earlier lookup already found.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1030		fault	my_error_innodb's default (handler0alter.cc:427) is reached on stock tables only after another error (1467 at ddl0loader.cc:497, an expression error before DB_COMPUTE_VALUE_FAILED) or with a blocking file (mtr innodb.alter_rename_existing_xtra).
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1032		fault	DB_RECORD_NOT_FOUND (handler0alter.cc:362) at commit is a missing dictionary record.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1034		fault	DB_CORRUPTION (handler0alter.cc:399) is corruption.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1041		fault	DB_OUT_OF_MEMORY (handler0alter.cc:374) is out of memory.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1114		fault	DB_OUT_OF_FILE_SPACE (handler0alter.cc:377) is a full tablespace or disk.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1205		concurrency	DB_LOCK_WAIT_TIMEOUT (handler0alter.cc:368) needs another session's lock.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1206		fault	DB_LOCK_TABLE_FULL (handler0alter.cc:393) is the buffer pool exhausted by locks.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1213		concurrency	DB_DEADLOCK (handler0alter.cc:365) needs another session.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1317		concurrency	DB_INTERRUPTED (handler0alter.cc:371) needs KILL QUERY.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1412		concurrency	DB_MISSING_HISTORY (handler0alter.cc:359) needs another session's old snapshot.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1416		internal	DB_CANT_CREATE_GEOMETRY_OBJECT (handler0alter.cc:413, from ddl0builder.cc:1329) needs a NULL or short geometry the SQL layer never stores.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1637		concurrency	DB_TOO_MANY_CONCURRENT_TRXS (handler0alter.cc:390) needs many concurrent transactions.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1709		concurrency	DB_TOO_BIG_INDEX_COL here (handler0alter.cc:386) comes from applying another session's logged rows (row0log.cc:1079).
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1713		internal	DB_UNDO_RECORD_TOO_BIG (handler0alter.cc:396) comes only from update undo records (trx0rec.cc:2304), which in-place ALTER never writes.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1813		fault	DB_TABLESPACE_EXISTS (handler0alter.cc:416) is a stray tablespace file.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	1878		fault	DB_TEMP_FILE_WRITE_FAIL (handler0alter.cc:383) is a temp file write failure.
+storage/innobase/handler/handler0alter.cc	my_error_innodb	3675	8.0+	fault	DB_OUT_OF_DISK_SPACE (handler0alter.cc:380) is a full disk.
+storage/innobase/handler/handler0alter.cc	prepare_inplace_add_virtual	1167		internal	1167 at handler0alter.cc:3818, 3848 needs a charset number above MAX_CHAR_COLL_NUM, reachable only by debug injection.
+storage/innobase/handler/handler0alter.cc	prepare_inplace_alter_table_dict	1022		internal	DB_DUPLICATE_KEY here (handler0alter.cc:5124) needs an index or FTS auxiliary table that the SQL layer (1061) or ha_innodb.cc:11407 keeps from existing.
+storage/innobase/handler/handler0alter.cc	prepare_inplace_alter_table_dict	1050		fault	1050 at handler0alter.cc:4618 is an orphan table under the rebuild name.
+storage/innobase/handler/handler0alter.cc	prepare_inplace_alter_table_dict	1112		internal	Compression is validated before; dict_set_compression's DB_UNSUPPORTED (handler0alter.cc:4833) is not produced for valid input.
+storage/innobase/handler/handler0alter.cc	prepare_inplace_alter_table_dict	1167		internal	1167 at handler0alter.cc:4685 is preempted by the SQL layer's key checks.
+storage/innobase/handler/handler0alter.cc	prepare_inplace_alter_table_dict	1177		fault	1177 at handler0alter.cc:4873 is a corrupted index.
+storage/innobase/handler/handler0alter.cc	prepare_inplace_alter_table_dict	1235		internal	1235 at handler0alter.cc:4521 is blocked in check_if_supported_inplace_alter first (ut_d(ut_error)).
+storage/innobase/handler/handler0alter.cc	prepare_inplace_alter_table_dict	1464		internal	DB_UNSUPPORTED (handler0alter.cc:5127) comes from innobase_check_gis_columns failing a dictionary update (4891).
+storage/innobase/handler/handler0alter.cc	prepare_inplace_alter_table_dict	1709	8.0+	setting	1709 at handler0alter.cc:4506 needs a table created under innodb_default_row_format=COMPACT/REDUNDANT, a global (mtr innodb.row_format:225).
+storage/innobase/handler/handler0alter.cc	prepare_inplace_alter_table_dict	1813		fault	1813 at handler0alter.cc:4827, 5121 is a stray tablespace file.
+storage/innobase/handler/handler0alter.cc	prepare_inplace_alter_table_dict	3183	5.7.44	engine	Needs a keyring plugin to encrypt the rebuilt table (handler0alter.cc:4699).
+storage/innobase/handler/handler0alter.cc	prepare_inplace_alter_table_dict	3185	5.7.44+	engine	3185 at handler0alter.cc:4786 needs a keyring; encryption changes go through COPY otherwise.
+storage/innobase/handler/handler0alter.cc	prepare_inplace_alter_table_dict	4029	8.0+	setting	ER_INNODB_COMPRESSION_FAILURE at handler0alter.cc:4836 needs a filesystem without punch hole or a small innodb_page_size; 4841's DB_IO_NO_PUNCH_HOLE_TABLESPACE is turned into success (row0mysql.cc:2814).
+storage/innobase/handler/handler0alter.cc	prepare_inplace_drop_virtual	1167		internal	1167 at handler0alter.cc:3947, 3978 needs a charset number above MAX_CHAR_COLL_NUM, reachable only by debug injection.
+storage/innobase/row/row0mysql.cc	row_discard_tablespace_for_mysql	1807		concurrency	Needs a foreign key check running in another session (row0mysql.cc:4024).
+sql/sp.cc	db_load_routine	1049	-5.7	internal	db_find_routine read the routine from the dictionary under its schema, and holds a metadata lock that keeps DROP DATABASE out, so changing to that schema cannot miss it (sp.cc:545 on 8.4). 8.0.46 lists the site with frame * and an unrelated 1049 answer reaches it there.
+sql/sp.cc	db_load_routine	1049	8.4+	internal	db_find_routine read the routine from the dictionary under its schema, and holds a metadata lock that keeps DROP DATABASE out, so changing to that schema cannot miss it (sp.cc:545 on 8.4). 8.0.46 lists the site with frame * and an unrelated 1049 answer reaches it there.

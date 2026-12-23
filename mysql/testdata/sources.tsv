@@ -1,6 +1,28 @@
 # Vendor files mysql's tests read and the repo does not hold: MySQL's sources are
 # under the GPL v2, which is not this repo's license. A test downloads each file
-# once (enginetest.Fetched) and checks its SHA-256 on every use. Each URL names
-# the commit of the source tag in pins.tsv, mysql-8.0.46.
+# once (enginetest.Fetched) and checks its SHA-256 on every use. A source URL
+# names the commit of a release's source tag: sql_yacc.yy is mysql-8.0.46's,
+# the tag in pins.tsv, and sql_yacc-<release>.yy is the grammar of each other
+# release the DDL corpus records (mysql/catalog/testdata/exec). A
+# release's debug server package is the build the DDL corpus names error sites
+# and grammar forms with (mysql/internal/ddlcorpus), from MySQL's yum
+# repository for the image's Oracle Linux release: the debug package from 8.0
+# on, and on 5.7 the server package, which holds mysqld-debug. A release's
+# source tarball, from MySQL's CDN, is what mysql/internal/mysqlsource reads the
+# DDL corpus's error sites from; a release's tarball moves from Downloads/ to
+# archives/ once a newer one of its series is out, and keeps its checksum.
 # columns: name, sha256, url
 sql_yacc.yy	656404be2276fb1618ccb1dad20ab2acf3a9c88eb8f9a6766b803a125f02367f	https://raw.githubusercontent.com/mysql/mysql-server/0a7df2e4693d8f10901a26034ae6257699356e30/sql/sql_yacc.yy
+sql_yacc-5.7.16.yy	28f2fc1ec180b05f8203d1dbde44903041f666dd9e8bf1366c555edb427f9ecb	https://raw.githubusercontent.com/mysql/mysql-server/c28e258157f39f25e044bb72e8bae1ff00989a3d/sql/sql_yacc.yy
+sql_yacc-5.7.44.yy	fb4f33417b0ebc240b888492ae4eb8dc1d79de9c86285783811c4bcaf7439fd4	https://raw.githubusercontent.com/mysql/mysql-server/f7680e98b6bbe3500399fbad465d08a6b75d7a5c/sql/sql_yacc.yy
+sql_yacc-8.4.13.yy	d23e6df858a2a9df6fe5ea6bc620dc866b2b37b8181cca1c9c55481c5012c829	https://raw.githubusercontent.com/mysql/mysql-server/8a180268d832300c09a375115dfa0ea77d83f1af/sql/sql_yacc.yy
+sql_yacc-9.7.4.yy	5d964ee2887ed734cec8dff5acc363efef255e6335784a3cb2066917dec9d2cb	https://raw.githubusercontent.com/mysql/mysql-server/780b506e8296a61f2a7067bf2087d32c78e0bb76/sql/sql_yacc.yy
+mysql-community-server-debug-8.0.46.rpm	7aeb88f6b2bef1dc257aa72438391c6270d00edfb15730698268ceee8f689d50	https://repo.mysql.com/yum/mysql-8.0-community/el/9/x86_64/mysql-community-server-debug-8.0.46-1.el9.x86_64.rpm
+mysql-community-server-5.7.44.rpm	491f239d9376062d911b5376fa631f6657f8136591253927c467d7070ae1b148	https://repo.mysql.com/yum/mysql-5.7-community/el/7/x86_64/mysql-community-server-5.7.44-1.el7.x86_64.rpm
+mysql-community-server-debug-8.4.13.rpm	4a00b3b989a4888d385f0ba37fdbbe0cec989f1aa8e69a33896ebc420389f109	https://repo.mysql.com/yum/mysql-8.4-community/el/9/x86_64/mysql-community-server-debug-8.4.13-1.el9.x86_64.rpm
+mysql-community-server-debug-9.7.4.rpm	575b88047175b03b993d34d9cec2b310df6ebb6adc1570cc6dcd670ccf9f8b07	https://repo.mysql.com/yum/mysql-9.7-community/el/9/x86_64/mysql-community-server-debug-9.7.4-1.el9.x86_64.rpm
+mysql-5.7.16.tar.gz	4935b59974edb275629f6724a0fcf72265a5845faf1e30eeb50ed4b6528318a5	https://cdn.mysql.com/archives/mysql-5.7/mysql-5.7.16.tar.gz
+mysql-5.7.44.tar.gz	d03d8ff688862c40da3488451072a4b2178a86b53b4a7546ee5f864bb15cd919	https://cdn.mysql.com/archives/mysql-5.7/mysql-5.7.44.tar.gz
+mysql-8.0.46.tar.gz	e0d1a98ae5188c6a4efed74c74ff28115d4b791bc9d591a78e14d20aded67344	https://cdn.mysql.com/Downloads/MySQL-8.0/mysql-8.0.46.tar.gz
+mysql-8.4.13.tar.gz	f6ddc7f7fb6462bab8b533b13c06af3fff57fa9ca12259b81ab13cd9930b9d58	https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13.tar.gz
+mysql-9.7.4.tar.gz	9188eb1abec42b8ab8bb69948492f06258dd27e6aabd13e2d4c6197dbcde75b2	https://cdn.mysql.com/Downloads/MySQL-9.7/mysql-9.7.4.tar.gz

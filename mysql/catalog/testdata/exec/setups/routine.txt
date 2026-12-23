@@ -1,0 +1,166 @@
+# routine: what each setup changed from the baseline before its cases ran, on each target. Recorded by mysql/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: CREATE FUNCTION rel.f_nd() RETURNS INT NO SQL RETURN 1
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 3 rows
++ parameters  rel.FUNCTION.f_nd.0
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = int(11)
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_MODE = ∅
+      PARAMETER_NAME = ∅
++ routines  rel.FUNCTION.f_nd
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = latin1_swedish_ci
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = int(11)
+      EXTERNAL_LANGUAGE = ∅
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = RETURN 1
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = f_nd
+      SQL_DATA_ACCESS = NO SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
++ show create function  rel.f_nd
+      text = CREATE DEFINER=`root`@`%` FUNCTION `f_nd`() RETURNS int(11)
+            NO SQL
+        RETURN 1
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 3 rows
++ parameters  rel.FUNCTION.f_nd.0
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = int(11)
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_MODE = ∅
+      PARAMETER_NAME = ∅
++ routines  rel.FUNCTION.f_nd
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = int(11)
+      EXTERNAL_LANGUAGE = SQL
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = RETURN 1
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = f_nd
+      SQL_DATA_ACCESS = NO SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
++ show create function  rel.f_nd
+      text = CREATE DEFINER=`root`@`%` FUNCTION `f_nd`() RETURNS int(11)
+            NO SQL
+        RETURN 1
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 3 rows
++ parameters  rel.FUNCTION.f_nd.0
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = int
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_MODE = ∅
+      PARAMETER_NAME = ∅
++ routines  rel.FUNCTION.f_nd
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = int
+      EXTERNAL_LANGUAGE = SQL
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = RETURN 1
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = f_nd
+      SQL_DATA_ACCESS = NO SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
++ show create function  rel.f_nd
+      text = CREATE DEFINER=`root`@`%` FUNCTION `f_nd`() RETURNS int
+            NO SQL
+        RETURN 1
+
+== setup
+   setup: FLUSH TABLES WITH READ LOCK
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: LOCK TABLES rel.t_plain READ
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET NAMES utf8
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET SESSION TRANSACTION READ ONLY
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET sql_log_bin = 0
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: USE rel
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none

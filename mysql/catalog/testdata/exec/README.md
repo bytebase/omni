@@ -1,0 +1,65 @@
+# The MySQL DDL corpus
+
+What MySQL does with each DDL statement, on each release and `lower_case_table_names` profile it answers for, recorded and replayed without a server. `TestDDLCorpus` in `mysql/catalog` runs it; `mysql/internal/ddlcorpus` records it, and `enginetest/ddlcorpus` holds what every engine's corpus shares. It follows the PostgreSQL corpus (`pg/catalog/testdata/exec`).
+
+It answers for MySQL 5.7.16 (the oldest release Docker serves and Bytebase supports), 5.7.44, 8.0.46, 8.4.13 and 9.7.4, each under `lctn0`, `lctn1` and `lctn2`, and for the 8.0 minors where an answer changes, under `lctn0` ("Releases"), on every statement that creates, changes or drops a database or an object inside one: `ALTER TABLE` (columns, indexes, constraints, partitions, table options), `CREATE`, `DROP`, `RENAME` and `TRUNCATE TABLE`, `CREATE` and `DROP INDEX`, and the statements on databases, views, triggers, stored procedures and functions, and events, run as `root`.
+
+## Files
+
+| File | Holds | Written by |
+| --- | --- | --- |
+| `cases/<family>.tsv` | The cases, one a row: `id`, `op`, `intent`, `releases`, `setup`, `statement` | Hand |
+| `fixture/NN-<name>.sql` | The databases every case runs on, built again before each case. `name@<range>.sql` runs on the releases of its range, after `name.sql` | Hand |
+| `kinds.tsv` | The tables the kind mutation swaps a case's table for | Hand |
+| `grammar.tsv` | The grammar forms the cases must reach: roots, stops and exempt forms | Hand |
+| `inventory.tsv` | The server source whose error sites the cases must reach | Hand |
+| `waivers.tsv` | The sites of that source no case need reach, each with its class | Hand |
+| `mtr.tsv` | Each error mysql-test expects of a DDL statement, and the case that raises it or why none does | Hand |
+| `sites/<release>.tsv` | The error sites in scope of each release's source | `TestDDLSites`, recording |
+| `answers/<family>.txt`, `setups/<family>.txt`, `index.tsv`, `objects/`, `baseline/`, `forms/` | The recorded answers, a target being a release and a profile (`8.0.46/lctn1`) | A recording |
+
+Never edit a recorded file by hand. The `go.mod` here holds no code: it keeps the corpus out of the module zip.
+
+## Releases
+
+A sweep ran the written cases on every 8.0 minor from 8.0.11 (`OMNI_DDL_SWEEP=1`, below). Each minor whose answers differ from the minor before it is a boundary release: 8.0.11 to 8.0.14, 8.0.16 to 8.0.24, 8.0.26 to 8.0.33, and 8.0.41. A minor between two boundaries answers as the boundary before it, and 8.0.42 to 8.0.45 as 8.0.46. A boundary records under `lctn0` alone and on the release build alone, so its answers name no site and it has no forms. An intent holds on boundaries too, so it names the minor where an answer changed: `-8.0.12 error 1064 | success`. Some minors die on a case, as 8.0.28 to 8.0.32 do on a virtual column whose default names itself; the answer is then `result: crash`, and the intent `crash`. Sweep again after adding cases, and add a boundary where a new case's answer changes on a minor that is not one.
+
+## Writing cases
+
+- `id`: `<prefix>.<operation>[.<what it asks>]`, stable and unique across files.
+- `op`: the SQL command and the `Alter_info` flag `sql/sql_alter.h` sets for it, as in `SQLCOM_ALTER_TABLE ALTER_DROP_COLUMN`.
+- `intent`: `success`, `error <number>`, or `crash`. One that differs by release or profile is written `8.0.16+ success | 5.7 error 1146`, `@lctn0 error 1146 | success`.
+- `releases`: every release when empty, else `8.0.16+`, `5.7-8.0.28`, `8.0`.
+- `setup`: statements run before the case, in its session. What it changed is recorded in `setups/`.
+- `statement`: a template. `{rel}` is a database, `{rel.t_plain}` an object in one (a table, view, trigger, procedure, function or event), `{rel.t_plain.b}` an object of a table (a column, index, constraint, partition or subpartition), `{new.column:x}` a name the statement creates, of that kind. `[IF EXISTS]`, `[IF NOT EXISTS]` and `[OR REPLACE]` are clauses the case is written without and a mutation adds.
+- A success case's markers are what its mutations vary: the name in another case (`case:`, and `case-db:` for an object's database), a missing object or database (`missing:`, `missing-db:`, with `if-exists` when the template has `[IF EXISTS]`), each kind of table of `kinds.tsv` in place of a table (`kind:`), every clause at once (`clauses-on`), a new name that is taken (`collision:`, with `if-not-exists` or `or-replace` when the template has the clause), in another case (`case:`) or 64 and 65 characters long (`long64:`, `long65:`), and, for `ALTER TABLE`, `CREATE INDEX` and `DROP INDEX`, each `ALGORITHM` and `LOCK` clause. A mutation that writes a statement a case already holds is dropped.
+
+## Grammar forms
+
+The debug build logs each reduction its parser makes (`parser_debug`), and a recording writes each form a target's cases reached, with the first case to reach it, to `forms/<target>.txt`. `TestDDLCorpus` holds each release's forms to its `sql_yacc.yy` (`mysql/testdata/sources.tsv`, the release's source tag) and to `grammar.tsv`: from each root, every form and each rule a form names is in scope, short of a stop (expressions, queries, names and literals, which the parser corpus holds, and a stored program's body) and of an exempt form (statements on accounts, tablespaces, servers and the instance, and a loadable function), and some case reaches each form in scope. A form no case reaches gets a case, or a row in `grammar.tsv` saying why none can; a row no release's grammar uses fails.
+
+## Error sites
+
+`TestDDLSites` holds the answers to the places in each release's source that raise an error. A recording (`OMNI_RECORD=1 go test ./mysql/catalog/ -run '^TestDDLSites$' -count=1 -timeout 30m`) reads the source tarball `mysql/testdata/sources.tsv` names (`mysql/internal/mysqlsource`): each call of `my_error` and its kin, InnoDB's `ib_senderrf` at error level, and a field's warning, in the server, its storage engines and `mysys` (whose global errors, below 1000, `include/mysys_err.h` numbers), with the error its code names (error 0, any, for a code no constant names, as one the function takes as a parameter), and the trace frames a debug build would name it by, its function's own `DBUG_TRACE` or `DBUG_ENTER`, or those of the callers that open one, found by name, through callers that open none. A function that more than sixteen traced functions call so, or that none calls by name (a checker `std::any_of` calls), is one a text search cannot place, and its sites list `*`, any frame, as does a site inside a lambda, which runs where it is called. It writes to `sites/<release>.tsv` the sites in scope: those of the functions `inventory.tsv` names, of the actions of the grammar rules in `grammar.tsv`'s scope, and of each function whose site an answer names (an answer names a site by its refusal's errno and frame), with a warning only where an answer names it. Record the sites again after recording answers.
+
+Without a server, every site of the file is reached by some answer on that release, or a `waivers.tsv` row waives it with a class (`ddlcorpus.WaiverClasses`): `privilege`, `setting`, `engine`, `fault`, `concurrency`, `scope`, `internal`, `upgrade`, `crash`, a site a case reaches where the debug build dies before naming it, or `gap`, which owns that a case could reach it and none does yet. Each answer's site is one the file lists. A waiver of one function and errno that a case reaches fails, and so does a waiver that waives nothing.
+
+## mysql-test
+
+`mtr.tsv` lists each error 8.0.46's mysql-test expects of a DDL statement (`--error`, paired with the statement after it) and how the corpus answers for it: `case <id>`, a case that raises it on some target, which `TestDDLCorpus` checks, or a verdict (`ddlcorpus.MTRVerdicts`) saying why none does.
+
+## Recording
+
+```bash
+OMNI_RECORD=1 go test ./mysql/catalog/ -run '^TestDDLCorpus$' -count=1 -timeout 12h
+```
+
+On a 20-core machine, a representative release's three profiles take 20 to 90 minutes with `OMNI_DDL_WORKERS=2` (18 servers with the debug build's), three boundaries about an hour with the default 3, and every target, one release after another, about 11 hours.
+
+Each target records on servers of its own, which `mysql/internal/testcontainer.StartFresh` starts from the release's pin (`mysql/testdata/pins.tsv`) with the image's settings and the profile's `lower_case_table_names`; `lctn2` runs in a privileged container on a case-insensitive tmpfs, which needs Linux 6.13 or later. Before each case a worker drops every database but the system's and builds the fixture again, and every twentieth time it reads the result back and fails unless it is the baseline. Three runs: the answers on the release build, the same cases in reverse order on other release servers, which must answer alike, and the debug build, which names each refusal's site from its call trace and reads each statement's grammar reductions with `parser_debug` (a boundary release has the first two alone). A target whose two runs disagree, or one of whose setups fails, writes nothing; one whose answers miss an intent writes them and fails. The debug build is `mysqld-debug`: 5.7.16's image ships it, and for the others a package in `mysql/testdata/sources.tsv` holds it (`mysql-community-server-debug` from 8.0 on, and 5.7.44's server package, which its image deletes it from).
+
+A target's answers are stale once the fixture its release builds or the readout changes (`index.tsv` names what each was recorded on), and `TestDDLCorpus` fails until that target records again; targets record one at a time or together.
+
+An answer is the server's: the result and the rows it affected or the error, its message and SQLSTATE, what `SHOW WARNINGS` then lists, and what changed in `INFORMATION_SCHEMA` and in each object's `SHOW CREATE` text. Two parts of a message differ between servers and are written with `*`: the name of the temporary table a copying `ALTER TABLE` builds, as `#sql-*`, and, before 8.0, the errno a rename error (1025) ends with, as `errno: *`, since 5.7 writes there whatever handler error the session had last. The comment of a view whose tables or columns are gone is read with a query of its own: 8.0.11 to 8.0.15 repeat the first such view's error on every later one a query reads. A refusal's site is where the debug build raised it: the innermost traced function when the diagnostics area last took an error, or, where that was a copy (a stored function's or trigger's error reaching its caller, an error of the parse reaching the statement), when it took the same error number last; a case on which the debug build fails an assertion or dies, where the release build refuses, names the assertion or the signal as its site, and its server is started again. A release build that dies on a case answers `result: crash`, and its server is started again.
+
+`OMNI_DDL_TARGETS=8.0.46/lctn0` records one target, `OMNI_DDL_WORKERS` sets the servers per run (3), `OMNI_DDL_PARALLEL` the targets recording at once (3), `OMNI_DDL_TRY=<regexp>` runs the matching cases and writes nothing, `OMNI_DDL_SWEEP=1` makes such a trial run the answers alone, on a release the corpus need not record (by its image's tag), and `OMNI_DDL_REPORT=<dir>` writes each answer, each refusal's stack, each case's reductions and how long it took.

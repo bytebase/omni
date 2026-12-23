@@ -1,0 +1,229 @@
+# library: what each target did with each case. Recorded by mysql/catalog's TestDDLCorpus; never edit by hand.
+
+== lib.alter
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   setup: CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS $$ export function f(x) { return x; } $$
+   ALTER LIBRARY rel.lib_new COMMENT 'note'
+result: ok
+rows affected: 0
+changes: none
+
+== lib.create
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   CREATE LIBRARY IF NOT EXISTS rel.lib_new LANGUAGE JAVASCRIPT COMMENT 'note' AS $$ export function f(x) { return x; } $$
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY IF NOT EXISTS rel.lib_new LANGUAGE JAVASCRIPT COMMENT 'note' AS $$ expor' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   CREATE LIBRARY IF NOT EXISTS rel.lib_new LANGUAGE JAVASCRIPT COMMENT 'note' AS $$ export function f(x) { return x; } $$
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY IF NOT EXISTS rel.lib_new LANGUAGE JAVASCRIPT COMMENT 'note' AS $$ expor' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   CREATE LIBRARY IF NOT EXISTS rel.lib_new LANGUAGE JAVASCRIPT COMMENT 'note' AS $$ export function f(x) { return x; } $$
+result: ok
+rows affected: 0
+warning: 6001 Language component: Not available.
+changes: none
+
+== lib.create.bin
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS 0b01000001
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS 0b01000001' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS 0b01000001
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS 0b01000001' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS 0b01000001
+result: ok
+rows affected: 0
+warning: 6001 Language component: Not available.
+changes: none
+
+== lib.create.charset.bin
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS _utf8mb4 0b01000001
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS _utf8mb4 0b01000001' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS _utf8mb4 0b01000001
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS _utf8mb4 0b01000001' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS _utf8mb4 0b01000001
+result: ok
+rows affected: 0
+warning: 6001 Language component: Not available.
+changes: none
+
+== lib.create.charset.hex
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS _utf8mb4 0x41
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS _utf8mb4 0x41' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS _utf8mb4 0x41
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS _utf8mb4 0x41' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS _utf8mb4 0x41
+result: ok
+rows affected: 0
+warning: 6001 Language component: Not available.
+changes: none
+
+== lib.create.hex
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS 0x41
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS 0x41' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS 0x41
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS 0x41' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS 0x41
+result: ok
+rows affected: 0
+warning: 6001 Language component: Not available.
+changes: none
+
+== lib.create.nocharacteristics
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   CREATE LIBRARY rel.lib_new AS 'export function f(x) { return x; }'
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY rel.lib_new AS 'export function f(x) { return x; }'' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   CREATE LIBRARY rel.lib_new AS 'export function f(x) { return x; }'
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY rel.lib_new AS 'export function f(x) { return x; }'' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   CREATE LIBRARY rel.lib_new AS 'export function f(x) { return x; }'
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: Language is not specified for library. near 'AS 'export function f(x) { return x; }'' at line 1
+sqlstate: 42000
+changes: none
+
+== lib.drop
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   DROP LIBRARY IF EXISTS rel.lib_new
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY IF EXISTS rel.lib_new' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   DROP LIBRARY IF EXISTS rel.lib_new
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'LIBRARY IF EXISTS rel.lib_new' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   DROP LIBRARY IF EXISTS rel.lib_new
+result: ok
+rows affected: 0
+note: 1305 LIBRARY rel.lib_new does not exist
+changes: none
+
+== lib.using
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2
+   CREATE PROCEDURE rel.p_new() LANGUAGE JAVASCRIPT USING (rel.lib_a AS a, rel.lib_b b, lib_c) AS $$ console.log(1) $$
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'JAVASCRIPT USING (rel.lib_a AS a, rel.lib_b b, lib_c) AS $$ console.log(1) $$' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   CREATE PROCEDURE rel.p_new() LANGUAGE JAVASCRIPT USING (rel.lib_a AS a, rel.lib_b b, lib_c) AS $$ console.log(1) $$
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'JAVASCRIPT USING (rel.lib_a AS a, rel.lib_b b, lib_c) AS $$ console.log(1) $$' at line 1
+sqlstate: 42000
+changes: none
+-- 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   CREATE PROCEDURE rel.p_new() LANGUAGE JAVASCRIPT USING (rel.lib_a AS a, rel.lib_b b, lib_c) AS $$ console.log(1) $$
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'USING (rel.lib_a AS a, rel.lib_b b, lib_c) AS $$ console.log(1) $$' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   CREATE PROCEDURE rel.p_new() LANGUAGE JAVASCRIPT USING (rel.lib_a AS a, rel.lib_b b, lib_c) AS $$ console.log(1) $$
+result: ERROR 1305
+site: mysql_execute_command (sql_parse.cc)
+message: LIBRARY lib_a does not exist
+sqlstate: 42000
+warning: 6001 Language component: Not available.
+changes: none
+
+== lib.using.alter.empty
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   ALTER PROCEDURE rel.p_plain USING ()
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'USING ()' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   ALTER PROCEDURE rel.p_plain USING ()
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'USING ()' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   ALTER PROCEDURE rel.p_plain USING ()
+result: ok
+rows affected: 0
+changes: none
+
+== lib.using.sql
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   CREATE PROCEDURE rel.p_new() USING (rel.lib_a) SELECT 1
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'USING (rel.lib_a) SELECT 1' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   CREATE PROCEDURE rel.p_new() USING (rel.lib_a) SELECT 1
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'USING (rel.lib_a) SELECT 1' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   CREATE PROCEDURE rel.p_new() USING (rel.lib_a) SELECT 1
+result: ERROR 6433
+site: mysql_execute_command (sql_parse.cc)
+message: Libraries are not supported for SQL.
+sqlstate: HY000
+changes: none

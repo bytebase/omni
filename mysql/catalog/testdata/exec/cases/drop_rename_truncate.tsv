@@ -1,0 +1,100 @@
+# DROP TABLE, RENAME TABLE and TRUNCATE TABLE.
+# columns: id, op (the SQL command), intent, releases, setup, statement
+dt.drop	SQLCOM_DROP_TABLE	success			DROP TABLE [IF EXISTS] {rel.t_plain}
+dt.drop.tables	SQLCOM_DROP_TABLE	success			DROP TABLES {rel.t_plain}, {rel.t_idx}
+dt.drop.restrict	SQLCOM_DROP_TABLE	success			DROP TABLE {rel.t_plain} RESTRICT
+dt.drop.cascade	SQLCOM_DROP_TABLE	success			DROP TABLE {rel.t_plain} CASCADE
+dt.drop.partitioned	SQLCOM_DROP_TABLE	success			DROP TABLE {rel.t_part_sub}
+dt.drop.fulltext	SQLCOM_DROP_TABLE	success			DROP TABLE {rel.t_ft}
+dt.drop.viewed	SQLCOM_DROP_TABLE	success			DROP TABLE {rel.t_pk}
+dt.drop.self	SQLCOM_DROP_TABLE	success			DROP TABLE {rel.t_self}
+dt.drop.otherdb	SQLCOM_DROP_TABLE	success			DROP TABLE {rel.t_idx}, {other.t_plain}
+dt.drop.onemissing	SQLCOM_DROP_TABLE	error 1051			DROP TABLE rel.t_plain, rel.t_missing
+dt.drop.onemissing.ifexists	SQLCOM_DROP_TABLE	success			DROP TABLE IF EXISTS rel.t_plain, rel.t_missing
+dt.drop.twice	SQLCOM_DROP_TABLE	error 1066			DROP TABLE rel.t_plain, rel.t_plain
+dt.drop.view	SQLCOM_DROP_TABLE	error 1051			DROP TABLE rel.v_plain
+dt.drop.parent	SQLCOM_DROP_TABLE	-8.0.11 error 1217 | error 3730			DROP TABLE rel.t_parent
+dt.drop.parent.children	SQLCOM_DROP_TABLE	-8.0.11 error 1217 | success			DROP TABLE {rel.t_parent}, {rel.t_child}, {other.t_ref}
+dt.drop.parent.checksoff	SQLCOM_DROP_TABLE	success		SET foreign_key_checks = 0	DROP TABLE rel.t_parent
+dt.drop.child	SQLCOM_DROP_TABLE	success			DROP TABLE {rel.t_child}
+dt.drop.unqualified	SQLCOM_DROP_TABLE	error 1046			DROP TABLE t_plain
+dt.drop.unqualified.use	SQLCOM_DROP_TABLE	success		USE rel	DROP TABLE t_plain, other.t_plain
+dt.drop.temporary.none	SQLCOM_DROP_TABLE	error 1051			DROP TEMPORARY TABLE rel.t_plain
+dt.drop.temporary	SQLCOM_DROP_TABLE	success		CREATE TEMPORARY TABLE rel.t_plain (x INT)	DROP TEMPORARY TABLE rel.t_plain
+dt.drop.shadowed	SQLCOM_DROP_TABLE	success		CREATE TEMPORARY TABLE rel.t_plain (x INT)	DROP TABLE rel.t_plain
+dt.drop.shadowed.twice	SQLCOM_DROP_TABLE	error 1066		CREATE TEMPORARY TABLE rel.t_tmp (x INT)	DROP TABLE rel.t_tmp, rel.t_tmp
+dt.drop.mixed.temporary	SQLCOM_DROP_TABLE	success		CREATE TEMPORARY TABLE rel.t_tmp (x INT)	DROP TABLE rel.t_tmp, rel.t_plain
+dt.drop.discarded	SQLCOM_DROP_TABLE	success		ALTER TABLE rel.t_plain DISCARD TABLESPACE	DROP TABLE rel.t_plain
+dt.drop.information_schema	SQLCOM_DROP_TABLE	error 1044			DROP TABLE information_schema.engines
+dt.drop.locktables.read	SQLCOM_DROP_TABLE	error 1099		LOCK TABLES rel.t_plain READ	DROP TABLE rel.t_plain
+dt.drop.locktables.unlocked	SQLCOM_DROP_TABLE	error 1100		LOCK TABLES rel.t_plain READ	DROP TABLE rel.t_pk
+dt.drop.emptyname	SQLCOM_DROP_TABLE	error 1103			DROP TABLE rel.``
+dt.drop.performance_schema	SQLCOM_DROP_TABLE	-8.0.21 error 1051 | error 1142			DROP TABLE performance_schema.error_log
+dt.drop.globalreadlock	SQLCOM_DROP_TABLE	error 1223		FLUSH TABLES WITH READ LOCK	DROP TABLE rel.t_plain
+dt.drop.trx.readonly	SQLCOM_DROP_TABLE	error 1792		SET SESSION TRANSACTION READ ONLY	DROP TABLE rel.t_plain
+dt.drop.ddtable	SQLCOM_DROP_TABLE	5.7 error 1051 | error 3554			DROP TABLE mysql.events
+dt.drop.temporary.rowformat	SQLCOM_DROP_TABLE	error 3944	8.0.19+	CREATE TEMPORARY TABLE rel.t_tmp (a INT); SET SESSION require_row_format = 1	DROP TEMPORARY TABLE rel.t_tmp
+dt.drop.temporary.xa	SQLCOM_DROP_TABLE	-8.0.28 success | error 4091		CREATE TEMPORARY TABLE rel.t_tmp (a INT); XA START 'x1'	DROP TEMPORARY TABLE rel.t_tmp
+rt.rename	SQLCOM_RENAME_TABLE	success			RENAME TABLE {rel.t_plain} TO {rel}.{new.table:t_new}
+rt.rename.tables	SQLCOM_RENAME_TABLE	success			RENAME TABLES {rel.t_plain} TO {rel}.{new.table:t_new}
+rt.rename.two	SQLCOM_RENAME_TABLE	success			RENAME TABLE {rel.t_plain} TO rel.t_new1, {rel.t_idx} TO rel.t_new2
+rt.rename.swap	SQLCOM_RENAME_TABLE	success			RENAME TABLE rel.t_plain TO rel.t_tmp, rel.t_pk TO rel.t_plain, rel.t_tmp TO rel.t_pk
+rt.rename.chain	SQLCOM_RENAME_TABLE	success			RENAME TABLE rel.t_plain TO rel.t_a, rel.t_a TO rel.t_b
+rt.rename.chain.missing	SQLCOM_RENAME_TABLE	5.7 error 1017 | error 1146			RENAME TABLE rel.t_plain TO rel.t_new, rel.t_missing TO rel.t_other
+rt.rename.taken	SQLCOM_RENAME_TABLE	error 1050			RENAME TABLE rel.t_plain TO rel.t_pk
+rt.rename.self	SQLCOM_RENAME_TABLE	error 1050			RENAME TABLE rel.t_plain TO rel.t_plain
+rt.rename.case	SQLCOM_RENAME_TABLE	@lctn0 success | error 1050			RENAME TABLE {rel.t_plain} TO rel.T_PLAIN
+rt.rename.mixed.lower	SQLCOM_RENAME_TABLE	@lctn0 success | error 1050			RENAME TABLE {rel.T_Mixed} TO rel.t_mixed
+rt.rename.otherdb	SQLCOM_RENAME_TABLE	success			RENAME TABLE {rel.t_idx} TO {other}.{new.table:t_new}
+rt.rename.longpath.db	SQLCOM_RENAME_TABLE	error 1860		CREATE DATABASE `###################################################`	RENAME TABLE rel.t_idx TO `###################################################`.`###################################################`
+rt.rename.otherdb.trigger	SQLCOM_RENAME_TABLE	error 1435			RENAME TABLE rel.t_plain TO other.t_new
+rt.rename.otherdb.fk	SQLCOM_RENAME_TABLE	success			RENAME TABLE {rel.t_child} TO {other}.{new.table:t_new}
+rt.rename.otherdb.fkname57	SQLCOM_RENAME_TABLE	error 1050	5.7	CREATE TABLE other.t_fk (a INT, CONSTRAINT fk_child FOREIGN KEY (a) REFERENCES rel.t_parent (a))	RENAME TABLE rel.t_child TO other.t_new
+rt.rename.view	SQLCOM_RENAME_TABLE	success			RENAME TABLE {rel.v_plain} TO {rel}.{new.view:v_new}
+rt.rename.view.pathtoolong57	SQLCOM_RENAME_TABLE	error 1860	5.7	CREATE DATABASE `###################################################`; CREATE VIEW `###################################################`.v AS SELECT 1	RENAME TABLE `###################################################`.v TO `###################################################`.`###################################################`
+rt.rename.view.otherdb	SQLCOM_RENAME_TABLE	error 1450			RENAME TABLE rel.v_plain TO other.v_new
+rt.rename.parent	SQLCOM_RENAME_TABLE	success			RENAME TABLE {rel.t_parent} TO {rel}.{new.table:t_new}
+rt.rename.viewed	SQLCOM_RENAME_TABLE	success			RENAME TABLE {rel.t_pk} TO {rel}.{new.table:t_new}
+rt.rename.partitioned	SQLCOM_RENAME_TABLE	success			RENAME TABLE {rel.t_part_sub} TO {rel}.{new.table:t_new}
+rt.rename.unqualified	SQLCOM_RENAME_TABLE	error 1046			RENAME TABLE t_plain TO t_new
+rt.rename.unqualified.use	SQLCOM_RENAME_TABLE	success		USE rel	RENAME TABLE t_plain TO t_new
+rt.rename.unqualified.target	SQLCOM_RENAME_TABLE	error 1046			RENAME TABLE rel.t_plain TO t_new
+rt.rename.temporary	SQLCOM_RENAME_TABLE	5.7 error 1017 | error 1146		CREATE TEMPORARY TABLE rel.t_tmp (a INT)	RENAME TABLE rel.t_tmp TO rel.t_tmp2
+rt.rename.shadowed	SQLCOM_RENAME_TABLE	success		CREATE TEMPORARY TABLE rel.t_plain (x INT)	RENAME TABLE rel.t_plain TO rel.t_new
+rt.rename.orphan.noindex	SQLCOM_RENAME_TABLE	-8.0.11 success | 8.0.12-8.0.13 error 1822 | error 1025	8.0+	SET foreign_key_checks = 0; CREATE TABLE rel.t_orphan (fk INT, FOREIGN KEY (fk) REFERENCES rel.t_newparent (a)); SET foreign_key_checks = 1; CREATE TABLE rel.t_p0 (pk INT PRIMARY KEY, a INT)	RENAME TABLE rel.t_p0 TO rel.t_newparent
+rt.rename.performance_schema	SQLCOM_RENAME_TABLE	error 1044			RENAME TABLE performance_schema.error_log TO performance_schema.error_log_new
+rt.rename.locktables.read	SQLCOM_RENAME_TABLE	-8.0.12 error 1192 | error 1099		LOCK TABLES rel.t_plain READ	RENAME TABLE rel.t_plain TO rel.t_new
+rt.rename.locktables.unlocked	SQLCOM_RENAME_TABLE	-8.0.12 error 1192 | error 1100		LOCK TABLES rel.t_plain READ	RENAME TABLE rel.t_pk TO rel.t_new
+rt.rename.emptyname	SQLCOM_RENAME_TABLE	error 1103			RENAME TABLE rel.t_plain TO rel.``
+rt.rename.orphan.partitioned	SQLCOM_RENAME_TABLE	-8.0.12 success | error 1506	8.0+	SET foreign_key_checks = 0; CREATE TABLE rel.t_orphan (fk INT, FOREIGN KEY (fk) REFERENCES rel.t_newparent (pk)); SET foreign_key_checks = 1; CREATE TABLE rel.t_p0 (pk INT PRIMARY KEY) PARTITION BY KEY (pk) PARTITIONS 2	RENAME TABLE rel.t_p0 TO rel.t_newparent
+rt.rename.trx.readonly	SQLCOM_RENAME_TABLE	error 1792		SET SESSION TRANSACTION READ ONLY	RENAME TABLE rel.t_plain TO rel.t_new
+rt.rename.fk.generated.toolong	SQLCOM_RENAME_TABLE	error 1059	8.0+	CREATE TABLE rel.t_fkgen (a INT, b INT, FOREIGN KEY (b) REFERENCES rel.t_parent (a))	RENAME TABLE rel.t_fkgen TO rel.t_renamed_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+rt.rename.check.generated.toolong	SQLCOM_RENAME_TABLE	-8.0.15 success | error 1059			RENAME TABLE rel.t_check TO rel.t_renamed_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+rt.rename.orphan.noindex.checksoff	SQLCOM_RENAME_TABLE	-8.0.11 success | 8.0.12-8.0.46 error 1822 | error 6125	8.0+	SET foreign_key_checks = 0; CREATE TABLE rel.t_orphan (fk INT, FOREIGN KEY (fk) REFERENCES rel.t_newparent (a)); CREATE TABLE rel.t_p0 (pk INT PRIMARY KEY, a INT)	RENAME TABLE rel.t_p0 TO rel.t_newparent
+rt.rename.orphan.virtual	SQLCOM_RENAME_TABLE	-8.0.11 success | error 3733	8.0+	SET foreign_key_checks = 0; CREATE TABLE rel.t_orphan (fk INT, FOREIGN KEY (fk) REFERENCES rel.t_newparent (pk)); CREATE TABLE rel.t_p0 (base INT, pk INT GENERATED ALWAYS AS (base + 1) VIRTUAL, UNIQUE KEY (pk))	RENAME TABLE rel.t_p0 TO rel.t_newparent
+rt.rename.orphan.nocolumn	SQLCOM_RENAME_TABLE	-8.0.11 success | error 3734	8.0+	SET foreign_key_checks = 0; CREATE TABLE rel.t_orphan (fk INT, FOREIGN KEY (fk) REFERENCES rel.t_newparent (nocol)); CREATE TABLE rel.t_p0 (pk INT PRIMARY KEY)	RENAME TABLE rel.t_p0 TO rel.t_newparent
+rt.rename.orphan.incompatible	SQLCOM_RENAME_TABLE	-8.0.13 success | error 3780	8.0+	SET foreign_key_checks = 0; CREATE TABLE rel.t_orphan (fk INT, FOREIGN KEY (fk) REFERENCES rel.t_newparent (pk)); CREATE TABLE rel.t_p0 (pk CHAR(10) PRIMARY KEY)	RENAME TABLE rel.t_p0 TO rel.t_newparent
+tt.truncate	SQLCOM_TRUNCATE	success			TRUNCATE TABLE {rel.t_plain}
+tt.truncate.notable	SQLCOM_TRUNCATE	success			TRUNCATE {rel.t_plain}
+tt.truncate.autoinc	SQLCOM_TRUNCATE	success			TRUNCATE TABLE {rel.t_ai}
+tt.truncate.parent	SQLCOM_TRUNCATE	error 1701			TRUNCATE TABLE rel.t_parent
+tt.truncate.parent.checksoff	SQLCOM_TRUNCATE	success		SET foreign_key_checks = 0	TRUNCATE TABLE rel.t_parent
+tt.truncate.parent.empty	SQLCOM_TRUNCATE	error 1701		DELETE FROM rel.t_child; DELETE FROM other.t_ref	TRUNCATE TABLE rel.t_parent
+tt.truncate.self	SQLCOM_TRUNCATE	success			TRUNCATE TABLE rel.t_self
+tt.truncate.child	SQLCOM_TRUNCATE	success			TRUNCATE TABLE {rel.t_child}
+tt.truncate.partitioned	SQLCOM_TRUNCATE	success			TRUNCATE TABLE {rel.t_part_hash}
+tt.truncate.fulltext	SQLCOM_TRUNCATE	success			TRUNCATE TABLE {rel.t_ft}
+tt.truncate.opts	SQLCOM_TRUNCATE	success			TRUNCATE TABLE {rel.t_opts}
+tt.truncate.view	SQLCOM_TRUNCATE	error 1146			TRUNCATE TABLE rel.v_plain
+tt.truncate.unqualified	SQLCOM_TRUNCATE	error 1046			TRUNCATE TABLE t_plain
+tt.truncate.temporary	SQLCOM_TRUNCATE	success		CREATE TEMPORARY TABLE rel.t_plain (x INT)	TRUNCATE TABLE rel.t_plain
+tt.truncate.discarded	SQLCOM_TRUNCATE	error 1814		ALTER TABLE rel.t_plain DISCARD TABLESPACE	TRUNCATE TABLE rel.t_plain
+tt.truncate.discarded.partition	SQLCOM_TRUNCATE	error 1814		ALTER TABLE rel.t_part DISCARD PARTITION p0 TABLESPACE	TRUNCATE TABLE rel.t_part
+tt.truncate.two	SQLCOM_TRUNCATE	error 1064			TRUNCATE TABLE rel.t_plain, rel.t_pk
+tt.truncate.archive	SQLCOM_TRUNCATE	error 1031	8.0+	CREATE TABLE rel.t_arch (a INT) ENGINE = ARCHIVE; INSERT INTO rel.t_arch VALUES (1)	TRUNCATE TABLE rel.t_arch
+tt.truncate.information_schema	SQLCOM_TRUNCATE	error 1044			TRUNCATE TABLE information_schema.engines
+tt.truncate.locktables.read	SQLCOM_TRUNCATE	error 1099		LOCK TABLES rel.t_plain READ	TRUNCATE TABLE rel.t_plain
+tt.truncate.locktables.unlocked	SQLCOM_TRUNCATE	error 1100		LOCK TABLES rel.t_plain READ	TRUNCATE TABLE rel.t_pk
+tt.truncate.performance_schema	SQLCOM_TRUNCATE	5.7 error 1683 | error 1142			TRUNCATE TABLE performance_schema.threads
+tt.truncate.trx.readonly	SQLCOM_TRUNCATE	error 1792		SET SESSION TRANSACTION READ ONLY	TRUNCATE TABLE rel.t_plain
+tt.truncate.ddtable	SQLCOM_TRUNCATE	5.7 error 1146 | error 3554			TRUNCATE TABLE mysql.events

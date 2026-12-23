@@ -1,0 +1,4712 @@
+# alter_partition: what each setup changed from the baseline before its cases ran, on each target. Recorded by mysql/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: ALTER TABLE rel.t_part DISCARD PARTITION p0 TABLESPACE
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 3 rows
+- innodb_fields  rel/t_part#P#p0.PRIMARY.0
+- innodb_indexes  rel/t_part#P#p0.PRIMARY
+~ innodb_tables  rel/t_part#P#p0
+      rebuilt: a new table id
+-- 8.0.11/lctn0
+changes: 1 rows
+~ innodb_tables  rel/t_part#P#p0
+      rebuilt: a new table id
+-- 8.0.12/lctn0 8.0.13/lctn0
+changes: 4 rows
+- innodb_columns  rel/t_part#P#p0.a
+- innodb_columns  rel/t_part#P#p0.b
+- innodb_columns  rel/t_part#P#p0.c
+~ innodb_tables  rel/t_part#P#p0
+      rebuilt: a new table id
+-- 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0
+changes: 5 rows
+- innodb_columns  rel/t_part#P#p0.a
+- innodb_columns  rel/t_part#P#p0.b
+- innodb_columns  rel/t_part#P#p0.c
+~ innodb_tables  rel/t_part#P#p0
+      rebuilt: a new table id
+~ innodb_tablespaces  rel/t_part#P#p0
+      STATE: normal → discarded
+-- 8.0.18/lctn0
+changes: 11 rows
+- innodb_columns  rel/t_part#P#p0.a
+- innodb_columns  rel/t_part#P#p0.b
+- innodb_columns  rel/t_part#P#p0.c
+- innodb_columns  rel/t_part#P#p1.a
+- innodb_columns  rel/t_part#P#p1.b
+- innodb_columns  rel/t_part#P#p1.c
+- innodb_columns  rel/t_part#P#p2.a
+- innodb_columns  rel/t_part#P#p2.b
+- innodb_columns  rel/t_part#P#p2.c
+~ innodb_tables  rel/t_part#P#p0
+      rebuilt: a new table id
+~ innodb_tablespaces  rel/t_part#P#p0
+      STATE: normal → discarded
+-- 8.0.19/lctn0 8.0.20/lctn0
+changes: 11 rows
+- innodb_columns  rel/t_part#p#p0.a
+- innodb_columns  rel/t_part#p#p0.b
+- innodb_columns  rel/t_part#p#p0.c
+- innodb_columns  rel/t_part#p#p1.a
+- innodb_columns  rel/t_part#p#p1.b
+- innodb_columns  rel/t_part#p#p1.c
+- innodb_columns  rel/t_part#p#p2.a
+- innodb_columns  rel/t_part#p#p2.b
+- innodb_columns  rel/t_part#p#p2.c
+~ innodb_tables  rel/t_part#p#p0
+      rebuilt: a new table id
+~ innodb_tablespaces  rel/t_part#p#p0
+      STATE: normal → discarded
+-- 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 2 rows
+~ innodb_tables  rel/t_part#p#p0
+      rebuilt: a new table id
+~ innodb_tablespaces  rel/t_part#p#p0
+      STATE: normal → discarded
+
+== setup
+   setup: ALTER TABLE rel.t_part EXCHANGE PARTITION p1 WITH TABLE rel.t_swap WITHOUT VALIDATION
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 2 rows
+~ innodb_tables  rel/t_part#P#p1
+      rebuilt: a new table id
+~ innodb_tables  rel/t_swap
+      rebuilt: a new table id
+-- 8.0.11/lctn0
+changes: 8 rows
++ innodb_columns  rel/t_part#P#p1.a
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_part#P#p1.b
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  rel/t_part#P#p1.c
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+- innodb_columns  rel/t_swap.a
+- innodb_columns  rel/t_swap.b
+- innodb_columns  rel/t_swap.c
+~ innodb_tables  rel/t_part#P#p1
+      rebuilt: a new table id
+~ innodb_tables  rel/t_swap
+      rebuilt: a new table id
+-- 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0
+changes: 8 rows
++ innodb_columns  rel/t_part#P#p1.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_part#P#p1.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  rel/t_part#P#p1.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+- innodb_columns  rel/t_swap.a
+- innodb_columns  rel/t_swap.b
+- innodb_columns  rel/t_swap.c
+~ innodb_tables  rel/t_part#P#p1
+      rebuilt: a new table id
+~ innodb_tables  rel/t_swap
+      rebuilt: a new table id
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 2 rows
+~ innodb_tables  rel/t_part#p#p1
+      rebuilt: a new table id
+~ innodb_tables  rel/t_swap
+      rebuilt: a new table id
+
+== setup
+   setup: ALTER TABLE rel.t_part_sub DROP PARTITION p1
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 15 rows
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp0.a
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp0.b
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp0.c
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp1.a
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp1.b
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp1.c
+- innodb_indexes  rel/t_part_sub#P#p1#SP#p1sp0.GEN_CLUST_INDEX
+- innodb_indexes  rel/t_part_sub#P#p1#SP#p1sp1.GEN_CLUST_INDEX
+- innodb_tables  rel/t_part_sub#P#p1#SP#p1sp0
+- innodb_tables  rel/t_part_sub#P#p1#SP#p1sp1
+- innodb_tablespaces  rel/t_part_sub#P#p1#SP#p1sp0
+- innodb_tablespaces  rel/t_part_sub#P#p1#SP#p1sp1
+- partitions  rel.t_part_sub.p1.p1sp0
+- partitions  rel.t_part_sub.p1.p1sp1
+~ show create table  rel.t_part_sub
+      text: CREATE TABLE `t_part_sub` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1
+        /*!50100 PARTITION BY RANGE (a)
+        SUBPARTITION BY HASH (a)
+        SUBPARTITIONS 2
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */ → CREATE TABLE `t_part_sub` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1
+        /*!50100 PARTITION BY RANGE (a)
+        SUBPARTITION BY HASH (a)
+        SUBPARTITIONS 2
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB) */
+-- 8.0.11/lctn0
+changes: 10 rows
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp1.a
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp1.b
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp1.c
+- innodb_tables  rel/t_part_sub#P#p1#SP#p1sp0
+- innodb_tables  rel/t_part_sub#P#p1#SP#p1sp1
+- innodb_tablespaces  rel/t_part_sub#P#p1#SP#p1sp0
+- innodb_tablespaces  rel/t_part_sub#P#p1#SP#p1sp1
+- partitions  rel.t_part_sub.p1.p1sp0
+- partitions  rel.t_part_sub.p1.p1sp1
+~ show create table  rel.t_part_sub
+      text: CREATE TABLE `t_part_sub` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        SUBPARTITION BY HASH (`a`)
+        SUBPARTITIONS 2
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */ → CREATE TABLE `t_part_sub` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        SUBPARTITION BY HASH (`a`)
+        SUBPARTITIONS 2
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB) */
+-- 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0
+changes: 7 rows
+- innodb_tables  rel/t_part_sub#P#p1#SP#p1sp0
+- innodb_tables  rel/t_part_sub#P#p1#SP#p1sp1
+- innodb_tablespaces  rel/t_part_sub#P#p1#SP#p1sp0
+- innodb_tablespaces  rel/t_part_sub#P#p1#SP#p1sp1
+- partitions  rel.t_part_sub.p1.p1sp0
+- partitions  rel.t_part_sub.p1.p1sp1
+~ show create table  rel.t_part_sub
+      text: CREATE TABLE `t_part_sub` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        SUBPARTITION BY HASH (`a`)
+        SUBPARTITIONS 2
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */ → CREATE TABLE `t_part_sub` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        SUBPARTITION BY HASH (`a`)
+        SUBPARTITIONS 2
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB) */
+-- 8.0.18/lctn0
+changes: 13 rows
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp0.a
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp0.b
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp0.c
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp1.a
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp1.b
+- innodb_columns  rel/t_part_sub#P#p1#SP#p1sp1.c
+- innodb_tables  rel/t_part_sub#P#p1#SP#p1sp0
+- innodb_tables  rel/t_part_sub#P#p1#SP#p1sp1
+- innodb_tablespaces  rel/t_part_sub#P#p1#SP#p1sp0
+- innodb_tablespaces  rel/t_part_sub#P#p1#SP#p1sp1
+- partitions  rel.t_part_sub.p1.p1sp0
+- partitions  rel.t_part_sub.p1.p1sp1
+~ show create table  rel.t_part_sub
+      text: CREATE TABLE `t_part_sub` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        SUBPARTITION BY HASH (`a`)
+        SUBPARTITIONS 2
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */ → CREATE TABLE `t_part_sub` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        SUBPARTITION BY HASH (`a`)
+        SUBPARTITIONS 2
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB) */
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 13 rows
+- innodb_columns  rel/t_part_sub#p#p1#sp#p1sp0.a
+- innodb_columns  rel/t_part_sub#p#p1#sp#p1sp0.b
+- innodb_columns  rel/t_part_sub#p#p1#sp#p1sp0.c
+- innodb_columns  rel/t_part_sub#p#p1#sp#p1sp1.a
+- innodb_columns  rel/t_part_sub#p#p1#sp#p1sp1.b
+- innodb_columns  rel/t_part_sub#p#p1#sp#p1sp1.c
+- innodb_tables  rel/t_part_sub#p#p1#sp#p1sp0
+- innodb_tables  rel/t_part_sub#p#p1#sp#p1sp1
+- innodb_tablespaces  rel/t_part_sub#p#p1#sp#p1sp0
+- innodb_tablespaces  rel/t_part_sub#p#p1#sp#p1sp1
+- partitions  rel.t_part_sub.p1.p1sp0
+- partitions  rel.t_part_sub.p1.p1sp1
+~ show create table  rel.t_part_sub
+      text: CREATE TABLE `t_part_sub` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        SUBPARTITION BY HASH (`a`)
+        SUBPARTITIONS 2
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */ → CREATE TABLE `t_part_sub` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        SUBPARTITION BY HASH (`a`)
+        SUBPARTITIONS 2
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB) */
+
+== setup
+   setup: ALTER TABLE rel.t_swap ADD COLUMN x INT, ALGORITHM = INSTANT; ALTER TABLE rel.t_part ADD COLUMN x INT, ALGORITHM = COPY
+-- 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0
+changes: 11 rows
++ columns  rel.t_part.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_swap.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_part#P#p0.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
++ innodb_columns  rel/t_swap.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 1
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
+~ innodb_indexes  rel/t_swap.PRIMARY
+      N_FIELDS: 5 → 6
+~ innodb_tables  rel/t_part#P#p0
+      N_COLS: 6 → 7
+      rebuilt: a new table id
+~ innodb_tables  rel/t_part#P#p1
+      N_COLS: 6 → 7
+      rebuilt: a new table id
+~ innodb_tables  rel/t_part#P#p2
+      N_COLS: 6 → 7
+      rebuilt: a new table id
+~ innodb_tables  rel/t_swap
+      INSTANT_COLS: 0 → 3
+      N_COLS: 6 → 7
+~ show create table  rel.t_part
+      text: CREATE TABLE `t_part` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN (100) ENGINE = InnoDB,
+         PARTITION p2 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */ → CREATE TABLE `t_part` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `x` int(11) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN (100) ENGINE = InnoDB,
+         PARTITION p2 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
+~ show create table  rel.t_swap
+      text: CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `x` int(11) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+-- 8.0.18/lctn0
+changes: 13 rows
++ columns  rel.t_part.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_swap.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_part#P#p0.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
++ innodb_columns  rel/t_part#P#p1.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
++ innodb_columns  rel/t_part#P#p2.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
++ innodb_columns  rel/t_swap.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 1
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
+~ innodb_indexes  rel/t_swap.PRIMARY
+      N_FIELDS: 5 → 6
+~ innodb_tables  rel/t_part#P#p0
+      N_COLS: 6 → 7
+      rebuilt: a new table id
+~ innodb_tables  rel/t_part#P#p1
+      N_COLS: 6 → 7
+      rebuilt: a new table id
+~ innodb_tables  rel/t_part#P#p2
+      N_COLS: 6 → 7
+      rebuilt: a new table id
+~ innodb_tables  rel/t_swap
+      INSTANT_COLS: 0 → 3
+      N_COLS: 6 → 7
+~ show create table  rel.t_part
+      text: CREATE TABLE `t_part` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN (100) ENGINE = InnoDB,
+         PARTITION p2 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */ → CREATE TABLE `t_part` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `x` int(11) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN (100) ENGINE = InnoDB,
+         PARTITION p2 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
+~ show create table  rel.t_swap
+      text: CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `x` int(11) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0
+changes: 13 rows
++ columns  rel.t_part.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_swap.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_part#p#p0.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
++ innodb_columns  rel/t_part#p#p1.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
++ innodb_columns  rel/t_part#p#p2.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
++ innodb_columns  rel/t_swap.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 1
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
+~ innodb_indexes  rel/t_swap.PRIMARY
+      N_FIELDS: 5 → 6
+~ innodb_tables  rel/t_part#p#p0
+      N_COLS: 6 → 7
+      rebuilt: a new table id
+~ innodb_tables  rel/t_part#p#p1
+      N_COLS: 6 → 7
+      rebuilt: a new table id
+~ innodb_tables  rel/t_part#p#p2
+      N_COLS: 6 → 7
+      rebuilt: a new table id
+~ innodb_tables  rel/t_swap
+      INSTANT_COLS: 0 → 3
+      N_COLS: 6 → 7
+~ show create table  rel.t_part
+      text: CREATE TABLE `t_part` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN (100) ENGINE = InnoDB,
+         PARTITION p2 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */ → CREATE TABLE `t_part` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `x` int DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN (100) ENGINE = InnoDB,
+         PARTITION p2 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
+~ show create table  rel.t_swap
+      text: CREATE TABLE `t_swap` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_swap` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `x` int DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+-- 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 13 rows
++ columns  rel.t_part.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_swap.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_part#p#p0.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
++ innodb_columns  rel/t_part#p#p1.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
++ innodb_columns  rel/t_part#p#p2.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
++ innodb_columns  rel/t_swap.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 1
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
+~ innodb_indexes  rel/t_swap.PRIMARY
+      N_FIELDS: 5 → 6
+~ innodb_tables  rel/t_part#p#p0
+      N_COLS: 6 → 7
+      rebuilt: a new table id
+~ innodb_tables  rel/t_part#p#p1
+      N_COLS: 6 → 7
+      rebuilt: a new table id
+~ innodb_tables  rel/t_part#p#p2
+      N_COLS: 6 → 7
+      rebuilt: a new table id
+~ innodb_tables  rel/t_swap
+      N_COLS: 6 → 7
+      TOTAL_ROW_VERSIONS: 0 → 1
+~ show create table  rel.t_part
+      text: CREATE TABLE `t_part` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN (100) ENGINE = InnoDB,
+         PARTITION p2 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */ → CREATE TABLE `t_part` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `x` int DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN (100) ENGINE = InnoDB,
+         PARTITION p2 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
+~ show create table  rel.t_swap
+      text: CREATE TABLE `t_swap` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_swap` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `x` int DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== setup
+   setup: ALTER TABLE rel.t_swap MAX_ROWS = 100
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 2 rows
+~ show create table  rel.t_swap
+      text: CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1 → CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1 MAX_ROWS=100
+~ tables  rel.t_swap
+      CREATE_OPTIONS:  → max_rows=100
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 2 rows
+~ show create table  rel.t_swap
+      text: CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci MAX_ROWS=100
+~ tables  rel.t_swap
+      CREATE_OPTIONS:  → max_rows=100
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 2 rows
+~ show create table  rel.t_swap
+      text: CREATE TABLE `t_swap` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_swap` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci MAX_ROWS=100
+~ tables  rel.t_swap
+      CREATE_OPTIONS:  → max_rows=100
+
+== setup
+   setup: ALTER TABLE rel.t_swap ROW_FORMAT = REDUNDANT
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 4 rows
+~ innodb_tables  rel/t_swap
+      FILE_FORMAT: Barracuda → Antelope
+      FLAG: 33 → 0
+      ROW_FORMAT: Dynamic → Redundant
+      rebuilt: a new table id
+~ innodb_tablespaces  rel/t_swap
+      FILE_FORMAT: Barracuda → Antelope
+      FLAG: 33 → 0
+      ROW_FORMAT: Dynamic → Compact or Redundant
+~ show create table  rel.t_swap
+      text: CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1 → CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=REDUNDANT
+~ tables  rel.t_swap
+      CREATE_OPTIONS:  → row_format=REDUNDANT
+      ROW_FORMAT: Dynamic → Redundant
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 4 rows
+~ innodb_tables  rel/t_swap
+      FLAG: 33 → 0
+      ROW_FORMAT: Dynamic → Redundant
+      rebuilt: a new table id
+~ innodb_tablespaces  rel/t_swap
+      FLAG: 16417 → 16384
+      ROW_FORMAT: Dynamic → Compact or Redundant
+~ show create table  rel.t_swap
+      text: CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=REDUNDANT
+~ tables  rel.t_swap
+      CREATE_OPTIONS:  → row_format=REDUNDANT
+      ROW_FORMAT: Dynamic → Redundant
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 4 rows
+~ innodb_tables  rel/t_swap
+      FLAG: 33 → 0
+      ROW_FORMAT: Dynamic → Redundant
+      rebuilt: a new table id
+~ innodb_tablespaces  rel/t_swap
+      FLAG: 16417 → 16384
+      ROW_FORMAT: Dynamic → Compact or Redundant
+~ show create table  rel.t_swap
+      text: CREATE TABLE `t_swap` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_swap` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=REDUNDANT
+~ tables  rel.t_swap
+      CREATE_OPTIONS:  → row_format=REDUNDANT
+      ROW_FORMAT: Dynamic → Redundant
+
+== setup
+   setup: CREATE TABLE other.t_swap LIKE rel.t_swap
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 15 rows
++ columns  other.t_swap.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  other.t_swap.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ columns  other.t_swap.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  other/t_swap.a
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  other/t_swap.b
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  other/t_swap.c
+      LEN = 20
+      MTYPE = 1
+      POS = 2
+      PRTYPE = 524303
++ innodb_fields  other/t_swap.PRIMARY.0
+      NAME = a
++ innodb_indexes  other/t_swap.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 1
+      TYPE = 3
++ innodb_tables  other/t_swap
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  other/t_swap
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  other.t_swap.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = other
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  other.t_swap
+      text = CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1
++ statistics  other.t_swap.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  other.t_swap.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = other
++ tables  other.t_swap
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = latin1_swedish_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.11/lctn0
+changes: 15 rows
++ columns  other.t_swap.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  other/t_swap.a
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  other/t_swap.b
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  other/t_swap.c
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
++ innodb_fields  other/t_swap.PRIMARY.0
+      NAME = a
++ innodb_indexes  other/t_swap.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
++ innodb_tables  other/t_swap
+      FLAG = 33
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  other/t_swap
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  other.t_swap.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = other
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  other.t_swap
+      text = CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  other.t_swap.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  other.t_swap.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = other
++ tables  other.t_swap
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.12/lctn0
+changes: 15 rows
++ columns  other.t_swap.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  other/t_swap.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  other/t_swap.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  other/t_swap.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
++ innodb_fields  other/t_swap.PRIMARY.0
+      NAME = a
++ innodb_indexes  other/t_swap.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
++ innodb_tables  other/t_swap
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  other/t_swap
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  other.t_swap.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = other
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  other.t_swap
+      text = CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  other.t_swap.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  other.t_swap.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = other
++ tables  other.t_swap
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.13/lctn0
+changes: 15 rows
++ columns  other.t_swap.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  other/t_swap.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  other/t_swap.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  other/t_swap.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
++ innodb_fields  other/t_swap.PRIMARY.0
+      NAME = a
++ innodb_indexes  other/t_swap.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
++ innodb_tables  other/t_swap
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  other/t_swap
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  other.t_swap.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = other
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  other.t_swap
+      text = CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  other.t_swap.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  other.t_swap.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = other
++ tables  other.t_swap
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.14/lctn0
+changes: 15 rows
++ columns  other.t_swap.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  other/t_swap.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  other/t_swap.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  other/t_swap.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
++ innodb_fields  other/t_swap.PRIMARY.0
+      NAME = a
++ innodb_indexes  other/t_swap.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
++ innodb_tables  other/t_swap
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  other/t_swap
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  other.t_swap.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = other
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  other.t_swap
+      text = CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  other.t_swap.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  other.t_swap.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = other
++ tables  other.t_swap
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 15 rows
++ columns  other.t_swap.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  other/t_swap.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  other/t_swap.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  other/t_swap.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
++ innodb_fields  other/t_swap.PRIMARY.0
+      NAME = a
++ innodb_indexes  other/t_swap.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
++ innodb_tables  other/t_swap
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  other/t_swap
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  other.t_swap.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = other
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  other.t_swap
+      text = CREATE TABLE `t_swap` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  other.t_swap.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  other.t_swap.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = other
+      ENFORCED = YES
++ tables  other.t_swap
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0
+changes: 15 rows
++ columns  other.t_swap.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  other/t_swap.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  other/t_swap.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  other/t_swap.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
++ innodb_fields  other/t_swap.PRIMARY.0
+      NAME = a
++ innodb_indexes  other/t_swap.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
++ innodb_tables  other/t_swap
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  other/t_swap
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  other.t_swap.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = other
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  other.t_swap
+      text = CREATE TABLE `t_swap` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  other.t_swap.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  other.t_swap.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = other
+      ENFORCED = YES
++ tables  other.t_swap
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0
+changes: 15 rows
++ columns  other.t_swap.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  other/t_swap.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  other/t_swap.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  other/t_swap.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
++ innodb_fields  other/t_swap.PRIMARY.0
+      NAME = a
++ innodb_indexes  other/t_swap.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
++ innodb_tables  other/t_swap
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  other/t_swap
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  other.t_swap.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = other
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  other.t_swap
+      text = CREATE TABLE `t_swap` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  other.t_swap.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  other.t_swap.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = other
+      ENFORCED = YES
++ tables  other.t_swap
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 15 rows
++ columns  other.t_swap.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  other.t_swap.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  other/t_swap.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  other/t_swap.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  other/t_swap.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
++ innodb_fields  other/t_swap.PRIMARY.0
+      NAME = a
++ innodb_indexes  other/t_swap.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
++ innodb_tables  other/t_swap
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  other/t_swap
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  other.t_swap.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = other
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  other.t_swap
+      text = CREATE TABLE `t_swap` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  other.t_swap.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  other.t_swap.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = other
+      ENFORCED = YES
++ tables  other.t_swap
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+
+== setup
+   setup: CREATE TABLE rel.t_cols_latin1 (c VARCHAR(20) CHARACTER SET latin1 NOT NULL) PARTITION BY RANGE COLUMNS (c) (PARTITION p0 VALUES LESS THAN ('m'))
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 8 rows
++ columns  rel.t_cols_latin1.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_cols_latin1#P#p0.c
+      LEN = 20
+      MTYPE = 1
+      POS = 0
+      PRTYPE = 524559
++ innodb_indexes  rel/t_cols_latin1#P#p0.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  rel/t_cols_latin1#P#p0
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cols_latin1#P#p0
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ partitions  rel.t_cols_latin1.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 'm'
+      PARTITION_EXPRESSION = `c`
+      PARTITION_METHOD = RANGE COLUMNS
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
++ show create table  rel.t_cols_latin1
+      text = CREATE TABLE `t_cols_latin1` (
+          `c` varchar(20) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1
+        /*!50500 PARTITION BY RANGE  COLUMNS(c)
+        (PARTITION p0 VALUES LESS THAN ('m') ENGINE = InnoDB) */
++ tables  rel.t_cols_latin1
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = latin1_swedish_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.11/lctn0
+changes: 7 rows
++ columns  rel.t_cols_latin1.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cols_latin1#P#p0.c
+      LEN = 20
+      MTYPE = 1
+      POS = 0
+      PRTYPE = 524559
++ innodb_tables  rel/t_cols_latin1#P#p0
+      FLAG = 33
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cols_latin1#P#p0
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ partitions  rel.t_cols_latin1.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 'm'
+      PARTITION_EXPRESSION = `c`
+      PARTITION_METHOD = RANGE COLUMNS
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
++ show create table  rel.t_cols_latin1
+      text = CREATE TABLE `t_cols_latin1` (
+          `c` varchar(20) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50500 PARTITION BY RANGE  COLUMNS(c)
+        (PARTITION p0 VALUES LESS THAN ('m') ENGINE = InnoDB) */
++ tables  rel.t_cols_latin1
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.12/lctn0
+changes: 7 rows
++ columns  rel.t_cols_latin1.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cols_latin1#P#p0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 20
+      MTYPE = 1
+      POS = 0
+      PRTYPE = 524559
++ innodb_tables  rel/t_cols_latin1#P#p0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cols_latin1#P#p0
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ partitions  rel.t_cols_latin1.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 'm'
+      PARTITION_EXPRESSION = `c`
+      PARTITION_METHOD = RANGE COLUMNS
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
++ show create table  rel.t_cols_latin1
+      text = CREATE TABLE `t_cols_latin1` (
+          `c` varchar(20) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50500 PARTITION BY RANGE  COLUMNS(c)
+        (PARTITION p0 VALUES LESS THAN ('m') ENGINE = InnoDB) */
++ tables  rel.t_cols_latin1
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.13/lctn0
+changes: 7 rows
++ columns  rel.t_cols_latin1.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cols_latin1#P#p0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 20
+      MTYPE = 1
+      POS = 0
+      PRTYPE = 524559
++ innodb_tables  rel/t_cols_latin1#P#p0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cols_latin1#P#p0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ partitions  rel.t_cols_latin1.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 'm'
+      PARTITION_EXPRESSION = `c`
+      PARTITION_METHOD = RANGE COLUMNS
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
++ show create table  rel.t_cols_latin1
+      text = CREATE TABLE `t_cols_latin1` (
+          `c` varchar(20) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50500 PARTITION BY RANGE  COLUMNS(c)
+        (PARTITION p0 VALUES LESS THAN ('m') ENGINE = InnoDB) */
++ tables  rel.t_cols_latin1
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 7 rows
++ columns  rel.t_cols_latin1.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cols_latin1#P#p0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 20
+      MTYPE = 1
+      POS = 0
+      PRTYPE = 524559
++ innodb_tables  rel/t_cols_latin1#P#p0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cols_latin1#P#p0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ partitions  rel.t_cols_latin1.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 'm'
+      PARTITION_EXPRESSION = `c`
+      PARTITION_METHOD = RANGE COLUMNS
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
++ show create table  rel.t_cols_latin1
+      text = CREATE TABLE `t_cols_latin1` (
+          `c` varchar(20) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50500 PARTITION BY RANGE  COLUMNS(c)
+        (PARTITION p0 VALUES LESS THAN ('m') ENGINE = InnoDB) */
++ tables  rel.t_cols_latin1
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0
+changes: 7 rows
++ columns  rel.t_cols_latin1.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cols_latin1#p#p0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 20
+      MTYPE = 1
+      POS = 0
+      PRTYPE = 524559
++ innodb_tables  rel/t_cols_latin1#p#p0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cols_latin1#p#p0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ partitions  rel.t_cols_latin1.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 'm'
+      PARTITION_EXPRESSION = `c`
+      PARTITION_METHOD = RANGE COLUMNS
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
++ show create table  rel.t_cols_latin1
+      text = CREATE TABLE `t_cols_latin1` (
+          `c` varchar(20) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50500 PARTITION BY RANGE  COLUMNS(c)
+        (PARTITION p0 VALUES LESS THAN ('m') ENGINE = InnoDB) */
++ tables  rel.t_cols_latin1
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0
+changes: 7 rows
++ columns  rel.t_cols_latin1.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cols_latin1#p#p0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 20
+      MTYPE = 1
+      POS = 0
+      PRTYPE = 524559
++ innodb_tables  rel/t_cols_latin1#p#p0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cols_latin1#p#p0
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ partitions  rel.t_cols_latin1.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 'm'
+      PARTITION_EXPRESSION = `c`
+      PARTITION_METHOD = RANGE COLUMNS
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
++ show create table  rel.t_cols_latin1
+      text = CREATE TABLE `t_cols_latin1` (
+          `c` varchar(20) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50500 PARTITION BY RANGE  COLUMNS(c)
+        (PARTITION p0 VALUES LESS THAN ('m') ENGINE = InnoDB) */
++ tables  rel.t_cols_latin1
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+changes: 7 rows
++ columns  rel.t_cols_latin1.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cols_latin1#p#p0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 20
+      MTYPE = 1
+      POS = 0
+      PRTYPE = 524559
++ innodb_tables  rel/t_cols_latin1#p#p0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cols_latin1#p#p0
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ partitions  rel.t_cols_latin1.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 'm'
+      PARTITION_EXPRESSION = `c`
+      PARTITION_METHOD = RANGE COLUMNS
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
++ show create table  rel.t_cols_latin1
+      text = CREATE TABLE `t_cols_latin1` (
+          `c` varchar(20) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50500 PARTITION BY RANGE  COLUMNS(c)
+        (PARTITION p0 VALUES LESS THAN ('m') ENGINE = InnoDB) */
++ tables  rel.t_cols_latin1
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 7 rows
++ columns  rel.t_cols_latin1.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cols_latin1#p#p0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 20
+      MTYPE = 1
+      POS = 0
+      PRTYPE = 524559
++ innodb_tables  rel/t_cols_latin1#p#p0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cols_latin1#p#p0
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ partitions  rel.t_cols_latin1.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 'm'
+      PARTITION_EXPRESSION = `c`
+      PARTITION_METHOD = RANGE COLUMNS
+      PARTITION_ORDINAL_POSITION = 1
+      SECONDARY_LOAD = 0
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
++ show create table  rel.t_cols_latin1
+      text = CREATE TABLE `t_cols_latin1` (
+          `c` varchar(20) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50500 PARTITION BY RANGE  COLUMNS(c)
+        (PARTITION p0 VALUES LESS THAN ('m') ENGINE = InnoDB) */
++ tables  rel.t_cols_latin1
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+
+== setup
+   setup: CREATE TABLE rel.t_csv (a INT NOT NULL) ENGINE = CSV
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 3 rows
++ columns  rel.t_csv.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_csv
+      text = CREATE TABLE `t_csv` (
+          `a` int(11) NOT NULL
+        ) ENGINE=CSV DEFAULT CHARSET=latin1
++ tables  rel.t_csv
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = CSV
+      ROW_FORMAT = Fixed
+      TABLE_COLLATION = latin1_swedish_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 3 rows
++ columns  rel.t_csv.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ show create table  rel.t_csv
+      text = CREATE TABLE `t_csv` (
+          `a` int(11) NOT NULL
+        ) ENGINE=CSV DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_csv
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = CSV
+      ROW_FORMAT = Fixed
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 3 rows
++ columns  rel.t_csv.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ show create table  rel.t_csv
+      text = CREATE TABLE `t_csv` (
+          `a` int NOT NULL
+        ) ENGINE=CSV DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_csv
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = CSV
+      ROW_FORMAT = Fixed
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+
+== setup
+   setup: CREATE TABLE rel.t_ts (a INT, ts TIMESTAMP NULL)
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 9 rows
++ columns  rel.t_ts.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_ts.ts
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = timestamp
+      DATA_TYPE = timestamp
+      DATETIME_PRECISION = 0
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_ts.a
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_columns  rel/t_ts.ts
+      LEN = 4
+      MTYPE = 3
+      POS = 1
+      PRTYPE = 525319
++ innodb_indexes  rel/t_ts.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  rel/t_ts
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_ts
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_ts
+      text = CREATE TABLE `t_ts` (
+          `a` int(11) DEFAULT NULL,
+          `ts` timestamp NULL DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1
++ tables  rel.t_ts
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = latin1_swedish_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.11/lctn0
+changes: 9 rows
++ columns  rel.t_ts.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_ts.ts
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = timestamp
+      DATA_TYPE = timestamp
+      DATETIME_PRECISION = 0
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_ts.a
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_columns  rel/t_ts.ts
+      LEN = 4
+      MTYPE = 3
+      POS = 1
+      PRTYPE = 525319
++ innodb_indexes  rel/t_ts.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_tables  rel/t_ts
+      FLAG = 33
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_ts
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_ts
+      text = CREATE TABLE `t_ts` (
+          `a` int(11) DEFAULT NULL,
+          `ts` timestamp NULL DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_ts
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.12/lctn0
+changes: 9 rows
++ columns  rel.t_ts.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_ts.ts
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = timestamp
+      DATA_TYPE = timestamp
+      DATETIME_PRECISION = 0
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_ts.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_columns  rel/t_ts.ts
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 3
+      POS = 1
+      PRTYPE = 525319
++ innodb_indexes  rel/t_ts.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_tables  rel/t_ts
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_ts
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_ts
+      text = CREATE TABLE `t_ts` (
+          `a` int(11) DEFAULT NULL,
+          `ts` timestamp NULL DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_ts
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.13/lctn0
+changes: 9 rows
++ columns  rel.t_ts.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_ts.ts
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = timestamp
+      DATA_TYPE = timestamp
+      DATETIME_PRECISION = 0
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_ts.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_columns  rel/t_ts.ts
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 3
+      POS = 1
+      PRTYPE = 525319
++ innodb_indexes  rel/t_ts.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_tables  rel/t_ts
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_ts
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_ts
+      text = CREATE TABLE `t_ts` (
+          `a` int(11) DEFAULT NULL,
+          `ts` timestamp NULL DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_ts
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 9 rows
++ columns  rel.t_ts.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_ts.ts
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = timestamp
+      DATA_TYPE = timestamp
+      DATETIME_PRECISION = 0
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_ts.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_columns  rel/t_ts.ts
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 3
+      POS = 1
+      PRTYPE = 525319
++ innodb_indexes  rel/t_ts.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_tables  rel/t_ts
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_ts
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_ts
+      text = CREATE TABLE `t_ts` (
+          `a` int(11) DEFAULT NULL,
+          `ts` timestamp NULL DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_ts
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0
+changes: 9 rows
++ columns  rel.t_ts.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_ts.ts
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = timestamp
+      DATA_TYPE = timestamp
+      DATETIME_PRECISION = 0
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_ts.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_columns  rel/t_ts.ts
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 3
+      POS = 1
+      PRTYPE = 525319
++ innodb_indexes  rel/t_ts.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_tables  rel/t_ts
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_ts
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_ts
+      text = CREATE TABLE `t_ts` (
+          `a` int DEFAULT NULL,
+          `ts` timestamp NULL DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_ts
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0
+changes: 9 rows
++ columns  rel.t_ts.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_ts.ts
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = timestamp
+      DATA_TYPE = timestamp
+      DATETIME_PRECISION = 0
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_ts.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_columns  rel/t_ts.ts
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 3
+      POS = 1
+      PRTYPE = 525319
++ innodb_indexes  rel/t_ts.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_tables  rel/t_ts
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_ts
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_ts
+      text = CREATE TABLE `t_ts` (
+          `a` int DEFAULT NULL,
+          `ts` timestamp NULL DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_ts
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 9 rows
++ columns  rel.t_ts.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_ts.ts
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = timestamp
+      DATA_TYPE = timestamp
+      DATETIME_PRECISION = 0
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_ts.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_columns  rel/t_ts.ts
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 3
+      POS = 1
+      PRTYPE = 525319
++ innodb_indexes  rel/t_ts.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_tables  rel/t_ts
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_ts
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_ts
+      text = CREATE TABLE `t_ts` (
+          `a` int DEFAULT NULL,
+          `ts` timestamp NULL DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_ts
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+
+== setup
+   setup: CREATE TABLE rel.t_xg (a INT NOT NULL, b INT, c VARCHAR(20) AS ('x') VIRTUAL, PRIMARY KEY (a))
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 15 rows
++ columns  rel.t_xg.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_xg.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_xg.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = VIRTUAL GENERATED
+      GENERATION_EXPRESSION = 'x'
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_xg.a
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_xg.b
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  rel/t_xg.c
+      LEN = 20
+      MTYPE = 1
+      POS = 65538
+      PRTYPE = 532495
++ innodb_fields  rel/t_xg.PRIMARY.0
+      NAME = a
++ innodb_indexes  rel/t_xg.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 1
+      TYPE = 3
++ innodb_tables  rel/t_xg
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_xg
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_xg.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_xg
+      text = CREATE TABLE `t_xg` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) GENERATED ALWAYS AS ('x') VIRTUAL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1
++ statistics  rel.t_xg.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_xg.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_xg
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = latin1_swedish_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.11/lctn0
+changes: 15 rows
++ columns  rel.t_xg.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = VIRTUAL GENERATED
+      GENERATION_EXPRESSION = _utf8mb4\'x\'
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_xg.a
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_xg.b
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  rel/t_xg.c
+      LEN = 80
+      MTYPE = 12
+      POS = 65538
+      PRTYPE = 16719887
++ innodb_fields  rel/t_xg.PRIMARY.0
+      NAME = a
++ innodb_indexes  rel/t_xg.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_xg
+      FLAG = 33
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_xg
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_xg.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_xg
+      text = CREATE TABLE `t_xg` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) GENERATED ALWAYS AS (_utf8mb4'x') VIRTUAL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_xg.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_xg.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_xg
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.12/lctn0
+changes: 15 rows
++ columns  rel.t_xg.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = VIRTUAL GENERATED
+      GENERATION_EXPRESSION = _utf8mb4\'x\'
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_xg.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_xg.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  rel/t_xg.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 65538
+      PRTYPE = 16719887
++ innodb_fields  rel/t_xg.PRIMARY.0
+      NAME = a
++ innodb_indexes  rel/t_xg.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_xg
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_xg
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_xg.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_xg
+      text = CREATE TABLE `t_xg` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) GENERATED ALWAYS AS (_utf8mb4'x') VIRTUAL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_xg.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_xg.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_xg
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.13/lctn0
+changes: 15 rows
++ columns  rel.t_xg.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = VIRTUAL GENERATED
+      GENERATION_EXPRESSION = _utf8mb4\'x\'
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_xg.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_xg.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  rel/t_xg.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 65538
+      PRTYPE = 16719887
++ innodb_fields  rel/t_xg.PRIMARY.0
+      NAME = a
++ innodb_indexes  rel/t_xg.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_xg
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_xg
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_xg.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_xg
+      text = CREATE TABLE `t_xg` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) GENERATED ALWAYS AS (_utf8mb4'x') VIRTUAL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_xg.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_xg.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_xg
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.14/lctn0
+changes: 15 rows
++ columns  rel.t_xg.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = VIRTUAL GENERATED
+      GENERATION_EXPRESSION = _utf8mb4\'x\'
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_xg.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_xg.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  rel/t_xg.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 65538
+      PRTYPE = 16719887
++ innodb_fields  rel/t_xg.PRIMARY.0
+      NAME = a
++ innodb_indexes  rel/t_xg.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_xg
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_xg
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_xg.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_xg
+      text = CREATE TABLE `t_xg` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) GENERATED ALWAYS AS (_utf8mb4'x') VIRTUAL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_xg.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_xg.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_xg
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 15 rows
++ columns  rel.t_xg.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = VIRTUAL GENERATED
+      GENERATION_EXPRESSION = _utf8mb4\'x\'
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_xg.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_xg.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  rel/t_xg.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 65538
+      PRTYPE = 16719887
++ innodb_fields  rel/t_xg.PRIMARY.0
+      NAME = a
++ innodb_indexes  rel/t_xg.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_xg
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_xg
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_xg.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_xg
+      text = CREATE TABLE `t_xg` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) GENERATED ALWAYS AS (_utf8mb4'x') VIRTUAL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_xg.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_xg.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ tables  rel.t_xg
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0
+changes: 15 rows
++ columns  rel.t_xg.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = VIRTUAL GENERATED
+      GENERATION_EXPRESSION = _utf8mb4\'x\'
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_xg.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_xg.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  rel/t_xg.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 65538
+      PRTYPE = 16719887
++ innodb_fields  rel/t_xg.PRIMARY.0
+      NAME = a
++ innodb_indexes  rel/t_xg.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_xg
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_xg
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_xg.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_xg
+      text = CREATE TABLE `t_xg` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) GENERATED ALWAYS AS (_utf8mb4'x') VIRTUAL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_xg.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_xg.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ tables  rel.t_xg
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0
+changes: 15 rows
++ columns  rel.t_xg.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = VIRTUAL GENERATED
+      GENERATION_EXPRESSION = _utf8mb4\'x\'
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_xg.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_xg.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  rel/t_xg.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 65538
+      PRTYPE = 16719887
++ innodb_fields  rel/t_xg.PRIMARY.0
+      NAME = a
++ innodb_indexes  rel/t_xg.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_xg
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_xg
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_xg.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_xg
+      text = CREATE TABLE `t_xg` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) GENERATED ALWAYS AS (_utf8mb4'x') VIRTUAL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_xg.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_xg.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ tables  rel.t_xg
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 15 rows
++ columns  rel.t_xg.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_xg.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = VIRTUAL GENERATED
+      GENERATION_EXPRESSION = _utf8mb4\'x\'
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_xg.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_xg.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_columns  rel/t_xg.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 65538
+      PRTYPE = 16719887
++ innodb_fields  rel/t_xg.PRIMARY.0
+      NAME = a
++ innodb_indexes  rel/t_xg.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_xg
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_xg
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_xg.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_xg
+      text = CREATE TABLE `t_xg` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) GENERATED ALWAYS AS (_utf8mb4'x') VIRTUAL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_xg.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_xg.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ tables  rel.t_xg
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+
+== setup
+   setup: CREATE TEMPORARY TABLE rel.t_tmp (a INT)
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: CREATE TEMPORARY TABLE rel.t_tmp LIKE rel.t_swap
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none

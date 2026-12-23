@@ -1,0 +1,1 @@
+# MySQL 8.0.30, lctn0: each grammar form the debug build reduced reading a case, and the first case that reached it.

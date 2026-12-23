@@ -1,0 +1,199 @@
+# MySQL 8.0.46, lctn2: the fixture's tables and columns, which the cases are written from.
+database	db_latin1	latin1
+database	other	utf8mb4
+database	rel	utf8mb4
+table	other.t_plain	BASE TABLE InnoDB
+table	other.t_ref	BASE TABLE InnoDB
+table	other.v_cross	VIEW
+table	rel.T_Mixed	BASE TABLE InnoDB
+table	rel.t_ai	BASE TABLE InnoDB
+table	rel.t_check	BASE TABLE InnoDB
+table	rel.t_child	BASE TABLE InnoDB
+table	rel.t_empty	BASE TABLE InnoDB
+table	rel.t_fidx	BASE TABLE InnoDB
+table	rel.t_ft	BASE TABLE InnoDB
+table	rel.t_gen	BASE TABLE InnoDB
+table	rel.t_geo	BASE TABLE InnoDB
+table	rel.t_idx	BASE TABLE InnoDB
+table	rel.t_memory	BASE TABLE MEMORY
+table	rel.t_myisam	BASE TABLE MyISAM
+table	rel.t_opts	BASE TABLE InnoDB
+table	rel.t_parent	BASE TABLE InnoDB
+table	rel.t_part	BASE TABLE InnoDB
+table	rel.t_part_cols	BASE TABLE InnoDB
+table	rel.t_part_hash	BASE TABLE InnoDB
+table	rel.t_part_key	BASE TABLE InnoDB
+table	rel.t_part_list	BASE TABLE InnoDB
+table	rel.t_part_sub	BASE TABLE InnoDB
+table	rel.t_pk	BASE TABLE InnoDB
+table	rel.t_plain	BASE TABLE InnoDB
+table	rel.t_self	BASE TABLE InnoDB
+table	rel.t_swap	BASE TABLE InnoDB
+table	rel.t_types	BASE TABLE InnoDB
+table	rel.v_check	VIEW
+table	rel.v_func	VIEW
+table	rel.v_nested	VIEW
+table	rel.v_plain	VIEW
+table	rel.v_star	VIEW
+trigger	rel.trg_after	AFTER UPDATE t_pk
+trigger	rel.trg_plain	BEFORE INSERT t_plain
+procedure	rel.p_args	
+procedure	rel.p_plain	
+function	rel.f_plain	int
+event	rel.ev_at	ONE TIME ENABLED
+event	rel.ev_plain	RECURRING DISABLED
+column	other.t_plain.a	int
+column	other.t_plain.b	int
+column	other.t_plain.c	varchar(20)
+column	other.t_ref.a	int
+column	other.t_ref.b	int
+column	other.t_ref.c	varchar(20)
+column	other.v_cross.a	int
+column	other.v_cross.b	int
+column	rel.T_Mixed.a	int
+column	rel.T_Mixed.b	int
+column	rel.T_Mixed.c	varchar(20)
+column	rel.t_ai.a	int
+column	rel.t_ai.b	int
+column	rel.t_ai.c	varchar(20)
+column	rel.t_check.a	int
+column	rel.t_check.b	int
+column	rel.t_check.c	varchar(20)
+column	rel.t_check.d	int
+column	rel.t_child.a	int
+column	rel.t_child.b	int
+column	rel.t_child.c	varchar(20)
+column	rel.t_empty.a	int
+column	rel.t_empty.b	int
+column	rel.t_empty.c	varchar(20)
+column	rel.t_empty.d	text
+column	rel.t_fidx.a	int
+column	rel.t_fidx.b	int
+column	rel.t_fidx.c	varchar(20)
+column	rel.t_ft.a	int
+column	rel.t_ft.b	int
+column	rel.t_ft.c	varchar(200)
+column	rel.t_gen.a	int
+column	rel.t_gen.b	int
+column	rel.t_gen.c	varchar(20)
+column	rel.t_gen.g	int
+column	rel.t_gen.s	int
+column	rel.t_geo.a	int
+column	rel.t_geo.b	int
+column	rel.t_geo.c	varchar(20)
+column	rel.t_geo.g	geometry
+column	rel.t_idx.a	int
+column	rel.t_idx.b	int
+column	rel.t_idx.c	varchar(20)
+column	rel.t_memory.a	int
+column	rel.t_memory.b	int
+column	rel.t_memory.c	varchar(20)
+column	rel.t_myisam.a	int
+column	rel.t_myisam.b	int
+column	rel.t_myisam.c	varchar(20)
+column	rel.t_opts.a	int
+column	rel.t_opts.b	int
+column	rel.t_opts.c	varchar(20)
+column	rel.t_parent.a	int
+column	rel.t_parent.b	int
+column	rel.t_parent.c	varchar(20)
+column	rel.t_part.a	int
+column	rel.t_part.b	int
+column	rel.t_part.c	varchar(20)
+column	rel.t_part_cols.a	int
+column	rel.t_part_cols.b	int
+column	rel.t_part_cols.c	varchar(20)
+column	rel.t_part_hash.a	int
+column	rel.t_part_hash.b	int
+column	rel.t_part_hash.c	varchar(20)
+column	rel.t_part_key.a	int
+column	rel.t_part_key.b	int
+column	rel.t_part_key.c	varchar(20)
+column	rel.t_part_list.a	int
+column	rel.t_part_list.b	int
+column	rel.t_part_list.c	varchar(20)
+column	rel.t_part_sub.a	int
+column	rel.t_part_sub.b	int
+column	rel.t_part_sub.c	varchar(20)
+column	rel.t_pk.a	int
+column	rel.t_pk.b	int
+column	rel.t_pk.c	varchar(20)
+column	rel.t_plain.a	int
+column	rel.t_plain.b	int
+column	rel.t_plain.c	varchar(20)
+column	rel.t_plain.d	text
+column	rel.t_self.a	int
+column	rel.t_self.b	int
+column	rel.t_self.c	varchar(20)
+column	rel.t_swap.a	int
+column	rel.t_swap.b	int
+column	rel.t_swap.c	varchar(20)
+column	rel.t_types.a	int
+column	rel.t_types.b	int
+column	rel.t_types.bl	blob
+column	rel.t_types.c	varchar(20)
+column	rel.t_types.ch	char(5)
+column	rel.t_types.de	decimal(10,2)
+column	rel.t_types.dt	datetime
+column	rel.t_types.e	enum('x','y')
+column	rel.t_types.j	json
+column	rel.t_types.p	point
+column	rel.t_types.ts	timestamp
+column	rel.v_check.a	int
+column	rel.v_check.b	int
+column	rel.v_check.c	varchar(20)
+column	rel.v_func.f	int
+column	rel.v_nested.a	int
+column	rel.v_nested.b	int
+column	rel.v_plain.a	int
+column	rel.v_plain.b	int
+column	rel.v_plain.c	varchar(20)
+column	rel.v_star.a	int
+column	rel.v_star.b	int
+column	rel.v_star.c	varchar(20)
+index	other.t_ref.fk_other	BTREE
+index	rel.t_ai.PRIMARY	BTREE
+index	rel.t_child.k_b	BTREE
+index	rel.t_fidx.k_desc	BTREE
+index	rel.t_fidx.k_expr	BTREE
+index	rel.t_fidx.k_inv	BTREE
+index	rel.t_ft.PRIMARY	BTREE
+index	rel.t_ft.ft_c	FULLTEXT
+index	rel.t_gen.k_g	BTREE
+index	rel.t_geo.sp_g	SPATIAL
+index	rel.t_idx.k_b	BTREE
+index	rel.t_idx.k_bc	BTREE
+index	rel.t_idx.k_prefix	BTREE
+index	rel.t_idx.u_c	BTREE
+index	rel.t_opts.PRIMARY	BTREE
+index	rel.t_parent.PRIMARY	BTREE
+index	rel.t_part.PRIMARY	BTREE
+index	rel.t_part_hash.PRIMARY	BTREE
+index	rel.t_part_key.PRIMARY	BTREE
+index	rel.t_pk.PRIMARY	BTREE
+index	rel.t_self.PRIMARY	BTREE
+index	rel.t_self.fk_self	BTREE
+index	rel.t_swap.PRIMARY	BTREE
+constraint	rel.t_check.chk_ab	CHECK
+constraint	rel.t_check.chk_b	CHECK
+constraint	rel.t_check.t_check_chk_1	CHECK
+constraint	rel.t_child.fk_child	FOREIGN KEY
+partition	rel.t_part.p0	RANGE
+partition	rel.t_part.p1	RANGE
+partition	rel.t_part.p2	RANGE
+partition	rel.t_part_cols.p0	RANGE COLUMNS
+partition	rel.t_part_cols.p1	RANGE COLUMNS
+partition	rel.t_part_hash.p0	HASH
+partition	rel.t_part_hash.p1	HASH
+partition	rel.t_part_hash.p2	HASH
+partition	rel.t_part_hash.p3	HASH
+partition	rel.t_part_key.p0	KEY
+partition	rel.t_part_key.p1	KEY
+partition	rel.t_part_list.p0	LIST
+partition	rel.t_part_list.p1	LIST
+partition	rel.t_part_sub.p0	RANGE
+partition	rel.t_part_sub.p1	RANGE
+subpartition	rel.t_part_sub.p0sp0	HASH
+subpartition	rel.t_part_sub.p0sp1	HASH
+subpartition	rel.t_part_sub.p1sp0	HASH
+subpartition	rel.t_part_sub.p1sp1	HASH

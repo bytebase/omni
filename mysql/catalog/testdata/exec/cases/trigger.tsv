@@ -1,0 +1,56 @@
+# CREATE TRIGGER and DROP TRIGGER.
+# columns: id, op (the SQL command), intent, releases, setup, statement
+trg.create	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER [IF NOT EXISTS] {rel}.{new.trigger:trg_new} BEFORE UPDATE ON {rel.t_plain} FOR EACH ROW SET NEW.b = 1
+trg.create.before.insert	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER {rel}.{new.trigger:trg_new} BEFORE INSERT ON {rel.t_pk} FOR EACH ROW SET NEW.b = NEW.a
+trg.create.before.delete	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER {rel}.{new.trigger:trg_new} BEFORE DELETE ON {rel.t_plain} FOR EACH ROW SET @deleted = OLD.a
+trg.create.after.insert	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER {rel}.{new.trigger:trg_new} AFTER INSERT ON {rel.t_plain} FOR EACH ROW INSERT INTO rel.t_empty (a) VALUES (NEW.a)
+trg.create.after.update	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER {rel}.{new.trigger:trg_new} AFTER UPDATE ON {rel.t_plain} FOR EACH ROW SET @old = OLD.b, @new = NEW.b
+trg.create.after.delete	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER {rel}.{new.trigger:trg_new} AFTER DELETE ON {rel.t_plain} FOR EACH ROW DELETE FROM rel.t_empty WHERE a = OLD.a
+trg.create.second	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER {rel}.{new.trigger:trg_new} BEFORE INSERT ON {rel.t_plain} FOR EACH ROW SET NEW.c = 'v'
+trg.create.follows	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER {rel}.{new.trigger:trg_new} BEFORE INSERT ON {rel.t_plain} FOR EACH ROW FOLLOWS trg_plain SET NEW.c = 'v'
+trg.create.precedes	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER {rel}.{new.trigger:trg_new} BEFORE INSERT ON {rel.t_plain} FOR EACH ROW PRECEDES trg_plain SET NEW.c = 'v'
+trg.create.follows.qualified	SQLCOM_CREATE_TRIGGER	error 1064			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW FOLLOWS rel.trg_plain SET NEW.c = 'v'
+trg.create.follows.missing	SQLCOM_CREATE_TRIGGER	error 3011			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW FOLLOWS trg_missing SET NEW.c = 'v'
+trg.create.follows.otherevent	SQLCOM_CREATE_TRIGGER	error 3011			CREATE TRIGGER rel.trg_new AFTER UPDATE ON rel.t_plain FOR EACH ROW FOLLOWS trg_plain SET @x = 1
+trg.create.follows.quoted	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER {rel}.{new.trigger:trg_new} BEFORE INSERT ON {rel.t_plain} FOR EACH ROW FOLLOWS 'trg_plain' SET NEW.c = 'v'
+trg.create.compound	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER {rel}.{new.trigger:trg_new} BEFORE UPDATE ON {rel.t_plain} FOR EACH ROW BEGIN DECLARE x INT DEFAULT 0; IF NEW.b < 0 THEN SET x = 1; END IF; SET NEW.a = NEW.a + x; END
+trg.create.signal	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER {rel}.{new.trigger:trg_new} BEFORE DELETE ON {rel.t_plain} FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'no'
+trg.create.definer	SQLCOM_CREATE_TRIGGER	success			CREATE DEFINER = CURRENT_USER TRIGGER {rel}.{new.trigger:trg_new} BEFORE UPDATE ON {rel.t_plain} FOR EACH ROW SET NEW.b = 1
+trg.create.definer.missing	SQLCOM_CREATE_TRIGGER	success			CREATE DEFINER = 'nobody'@'%' TRIGGER {rel}.{new.trigger:trg_new} BEFORE UPDATE ON {rel.t_plain} FOR EACH ROW SET NEW.b = 1
+trg.create.body.missingtable	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER {rel}.{new.trigger:trg_new} AFTER INSERT ON {rel.t_plain} FOR EACH ROW INSERT INTO rel.t_missing VALUES (NEW.a)
+trg.create.body.missingcolumn	SQLCOM_CREATE_TRIGGER	error 1054			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW SET NEW.zz = 1
+trg.create.new.delete	SQLCOM_CREATE_TRIGGER	error 1363			CREATE TRIGGER rel.trg_new BEFORE DELETE ON rel.t_plain FOR EACH ROW SET NEW.b = 1
+trg.create.old.insert	SQLCOM_CREATE_TRIGGER	error 1363			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW SET @x = OLD.b
+trg.create.old.set	SQLCOM_CREATE_TRIGGER	error 1362			CREATE TRIGGER rel.trg_new BEFORE UPDATE ON rel.t_plain FOR EACH ROW SET OLD.b = 1
+trg.create.new.after	SQLCOM_CREATE_TRIGGER	error 1362			CREATE TRIGGER rel.trg_new AFTER INSERT ON rel.t_plain FOR EACH ROW SET NEW.b = 1
+trg.create.commit	SQLCOM_CREATE_TRIGGER	error 1422			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW ALTER TABLE rel.t_pk ADD COLUMN x INT
+trg.create.dynamic	SQLCOM_CREATE_TRIGGER	error 1336			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW PREPARE s FROM 'SELECT 1'
+trg.create.resultset	SQLCOM_CREATE_TRIGGER	error 1415			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW SELECT 1
+trg.create.view	SQLCOM_CREATE_TRIGGER	error 1347			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.v_plain FOR EACH ROW SET @x = 1
+trg.create.temporary	SQLCOM_CREATE_TRIGGER	error 1361		CREATE TEMPORARY TABLE rel.t_tmp (a INT)	CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_tmp FOR EACH ROW SET @x = 1
+trg.create.otherdb	SQLCOM_CREATE_TRIGGER	error 1435			CREATE TRIGGER other.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW SET @x = 1
+trg.create.unqualified	SQLCOM_CREATE_TRIGGER	error 1046			CREATE TRIGGER trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW SET @x = 1
+trg.create.unqualified.use	SQLCOM_CREATE_TRIGGER	error 1435		USE other	CREATE TRIGGER trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW SET @x = 1
+trg.create.unqualified.table	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER rel.trg_new BEFORE INSERT ON t_plain FOR EACH ROW SET @x = 1
+trg.create.taken.case	SQLCOM_CREATE_TRIGGER	5.7@lctn0,lctn1 success | error 1359			CREATE TRIGGER rel.TRG_PLAIN BEFORE UPDATE ON rel.t_pk FOR EACH ROW SET NEW.b = 1
+trg.create.taken.otherdb	SQLCOM_CREATE_TRIGGER	success			CREATE TRIGGER other.trg_plain BEFORE INSERT ON other.t_plain FOR EACH ROW SET @x = 1
+trg.create.mysql	SQLCOM_CREATE_TRIGGER	error 1465			CREATE TRIGGER mysql.trg_new BEFORE INSERT ON mysql.db FOR EACH ROW SET @x = 1
+trg.create.performance_schema	SQLCOM_CREATE_TRIGGER	error 1044			CREATE TRIGGER performance_schema.trg_new AFTER INSERT ON performance_schema.user_variables_by_thread FOR EACH ROW SET @a = 1
+trg.create.locktables.read	SQLCOM_CREATE_TRIGGER	error 1099		LOCK TABLES rel.t_plain READ	CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW SET @x = 1
+trg.create.nested	SQLCOM_CREATE_TRIGGER	error 1303			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW BEGIN CREATE PROCEDURE rel.p_inner() SET @x = 3; END
+trg.create.return	SQLCOM_CREATE_TRIGGER	error 1313			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW RETURN 0
+trg.create.badstatement	SQLCOM_CREATE_TRIGGER	error 1314			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW BEGIN LOCK TABLES rel.t_pk READ; END
+trg.create.dropsp	SQLCOM_CREATE_TRIGGER	error 1357			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW DROP FUNCTION rel.f_plain
+trg.create.autocommit	SQLCOM_CREATE_TRIGGER	error 1445			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW SET autocommit = 0
+trg.create.definer.longhost	SQLCOM_CREATE_TRIGGER	error 1470			CREATE DEFINER = 'nobody'@'hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh' TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW SET @x = 1
+trg.create.pathtoolong57	SQLCOM_CREATE_TRIGGER	error 1860	5.7	CREATE DATABASE `###################################################`; CREATE TABLE `###################################################`.`##################################################` (a INT)	CREATE TRIGGER `###################################################`.trg_new BEFORE INSERT ON `###################################################`.`##################################################` FOR EACH ROW SET @x = 1
+trg.create.event	SQLCOM_CREATE_TRIGGER	error 1576			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.t_plain FOR EACH ROW CREATE EVENT rel.ev_new ON SCHEDULE AT '2035-06-01 00:00:00' DO SET @a = 5
+trg.drop	SQLCOM_DROP_TRIGGER	success			DROP TRIGGER [IF EXISTS] {rel.trg_plain}
+trg.drop.after	SQLCOM_DROP_TRIGGER	success			DROP TRIGGER {rel.trg_after}
+trg.drop.unqualified	SQLCOM_DROP_TRIGGER	error 1046			DROP TRIGGER trg_plain
+trg.drop.unqualified.use	SQLCOM_DROP_TRIGGER	success		USE rel	DROP TRIGGER trg_plain
+trg.drop.order	SQLCOM_DROP_TRIGGER	success		CREATE TRIGGER rel.trg_second BEFORE INSERT ON rel.t_plain FOR EACH ROW SET NEW.c = 'v'	DROP TRIGGER rel.trg_plain
+trg.drop.two	SQLCOM_DROP_TRIGGER	error 1064			DROP TRIGGER rel.trg_plain, rel.trg_after
+trg.drop.toolong	SQLCOM_DROP_TRIGGER	error 1059			DROP TRIGGER rel.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+trg.drop.pathtoolong57	SQLCOM_DROP_TRIGGER	error 1860	5.7	CREATE DATABASE `###################################################`	DROP TRIGGER `###################################################`.`###################################################`
+trg.drop.locktables.read	SQLCOM_DROP_TRIGGER	error 1099		LOCK TABLES rel.t_plain READ	DROP TRIGGER rel.trg_plain

@@ -1,0 +1,92 @@
+# The grammar forms the corpus's cases must reach on each release it records
+# sites and forms for (README.md). TestDDLCorpus walks each release's
+# sql_yacc.yy (sources.tsv) from the roots, through every form, into each rule
+# a form names: a stop's forms are no DDL statement's own, and an exempt form
+# is one no case reaches, with what it names. Each form left is one some case
+# of the release reaches (forms/<target>.txt), and each row is used by some
+# release's grammar.
+# columns: kind (root, stop or exempt), a rule (a form for exempt), why
+root	create	
+root	alter	
+root	drop	
+root	rename	
+root	truncate	
+root	create_table_stmt	
+root	create_index_stmt	
+root	alter_table_stmt	
+root	truncate_stmt	
+root	drop_table_stmt	
+root	drop_index_stmt	
+root	alter_database_stmt	
+root	drop_database_stmt	
+root	alter_view_stmt	
+root	drop_view_stmt	
+root	drop_trigger_stmt	
+root	alter_procedure_stmt	
+root	alter_function_stmt	
+root	drop_procedure_stmt	
+root	drop_function_stmt	
+root	alter_event_stmt	
+root	drop_event_stmt	
+root	create_library_stmt	
+root	alter_library_stmt	
+root	drop_library_stmt	
+root	create_masking_policy_stmt	
+root	drop_masking_policy_stmt	
+stop	expr	an expression: the parser corpus (mysql/parser/testdata/compat.tsv) holds its forms, and a DDL statement stores what it reads
+stop	bit_expr	an expression: the parser corpus (mysql/parser/testdata/compat.tsv) holds its forms, and a DDL statement stores what it reads
+stop	interval	an expression: the parser corpus (mysql/parser/testdata/compat.tsv) holds its forms, and a DDL statement stores what it reads
+stop	query_expression	a query: the parser corpus holds its forms, and a view or a table made from a query stores it
+stop	view_select_aux	a query: the parser corpus holds its forms, and a view or a table made from a query stores it
+stop	create_select	a query: the parser corpus holds its forms, and a view or a table made from a query stores it
+stop	union_opt	a query: the parser corpus holds its forms, and a view or a table made from a query stores it
+stop	opt_union_clause	a query: the parser corpus holds its forms, and a view or a table made from a query stores it
+stop	ident	a name or a literal: the parser corpus holds its forms
+stop	ident_or_text	a name or a literal: the parser corpus holds its forms
+stop	text_string	a name or a literal: the parser corpus holds its forms
+stop	TEXT_STRING_sys	a name or a literal: the parser corpus holds its forms
+stop	TEXT_STRING_literal	a name or a literal: the parser corpus holds its forms
+stop	signed_literal	a name or a literal: the parser corpus holds its forms
+stop	signed_literal_or_null	a name or a literal: the parser corpus holds its forms
+stop	ulong_num	a name or a literal: the parser corpus holds its forms
+stop	ulonglong_num	a name or a literal: the parser corpus holds its forms
+stop	real_ulong_num	a name or a literal: the parser corpus holds its forms
+stop	real_ulonglong_num	a name or a literal: the parser corpus holds its forms
+stop	int64_literal	a name or a literal: the parser corpus holds its forms
+stop	ident_or_empty	a name or a literal: the parser corpus holds its forms
+stop	opt_ident	a name or a literal: the parser corpus holds its forms
+stop	simple_ident_nospvar	a name or a literal: the parser corpus holds its forms
+stop	table_ident	a name or a literal: the parser corpus holds its forms
+stop	table_ident_opt_wild	a name or a literal: the parser corpus holds its forms
+stop	field_ident	a name or a literal: the parser corpus holds its forms
+stop	charset_name	a name or a literal: the parser corpus holds its forms
+stop	collation_name	a name or a literal: the parser corpus holds its forms
+stop	simple_ident_list	a name or a literal: the parser corpus holds its forms
+stop	json_attribute	a name or a literal: the parser corpus holds its forms
+stop	IDENT_sys	a name or a literal: the parser corpus holds its forms
+stop	sp_proc_stmt	a stored program's body: its statements are no DDL statement's forms
+stop	ev_sql_stmt	a stored program's body: its statements are no DDL statement's forms
+stop	user	an account: accounts and roles are out of scope
+exempt	create: CREATE USER opt_if_not_exists clear_privileges grant_list require_clause connect_options opt_account_lock_password_expire_options	an account: accounts and roles are out of scope
+exempt	create: CREATE LOGFILE_SYM GROUP_SYM logfile_group_info	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	create: CREATE TABLESPACE_SYM tablespace_info	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	no_definer_tail: udf_tail	a loadable function: the server holds it, not a database
+exempt	create: CREATE SERVER_SYM ident_or_text FOREIGN DATA_SYM WRAPPER_SYM ident_or_text OPTIONS_SYM '(' server_options_list ')'	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	create: CREATE USER opt_if_not_exists create_user_list default_role_clause require_clause connect_options opt_account_lock_password_expire_options opt_user_attribute	an account: accounts and roles are out of scope
+exempt	create: CREATE LOGFILE_SYM GROUP_SYM ident ADD lg_undofile opt_logfile_group_options	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	create: CREATE TABLESPACE_SYM ident opt_ts_datafile_name opt_logfile_group_name opt_tablespace_options	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	create: CREATE UNDO_SYM TABLESPACE_SYM ident ADD ts_datafile opt_undo_tablespace_options	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	alter: ALTER TABLESPACE_SYM alter_tablespace_info	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	alter: ALTER LOGFILE_SYM GROUP_SYM alter_logfile_group_info	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	alter: ALTER TABLESPACE_SYM change_tablespace_info	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	alter: ALTER TABLESPACE_SYM change_tablespace_access	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	alter: ALTER SERVER_SYM ident_or_text OPTIONS_SYM '(' server_options_list ')'	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	alter: alter_user_command grant_list require_clause connect_options opt_account_lock_password_expire_options	an account: accounts and roles are out of scope
+exempt	alter: alter_user_command user_func IDENTIFIED_SYM BY TEXT_STRING	an account: accounts and roles are out of scope
+exempt	alter: alter_instance_stmt	the server instance: out of scope
+exempt	drop: DROP USER if_exists clear_privileges user_list	an account: accounts and roles are out of scope
+exempt	drop: DROP TABLESPACE_SYM tablespace_name drop_ts_options_list	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	drop: DROP LOGFILE_SYM GROUP_SYM logfile_group_name drop_ts_options_list	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	drop: DROP SERVER_SYM if_exists ident_or_text	a tablespace, log file group or server: out of scope, which is a database and what it holds
+exempt	rename: RENAME USER clear_privileges rename_list	an account: accounts and roles are out of scope
+exempt	rename: RENAME USER rename_list	an account: accounts and roles are out of scope

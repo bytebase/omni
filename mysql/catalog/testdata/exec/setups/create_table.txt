@@ -1,0 +1,1518 @@
+# create_table: what each setup changed from the baseline before its cases ran, on each target. Recorded by mysql/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: ALTER DATABASE rel READ ONLY = 1
+-- 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 2 rows
++ schemata_extensions  rel
+      OPTIONS = READ ONLY=1
+~ show create database  rel
+      text: CREATE DATABASE `rel` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */ → CREATE DATABASE `rel` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */ /* READ ONLY = 1 */
+
+== setup
+   setup: CREATE DATABASE `###################################################`
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 2 rows
++ schemata  ###################################################
+      DEFAULT_CHARACTER_SET_NAME = latin1
+      DEFAULT_COLLATION_NAME = latin1_swedish_ci
++ show create database  ###################################################
+      text = CREATE DATABASE `###################################################` /*!40100 DEFAULT CHARACTER SET latin1 */
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0
+changes: 2 rows
++ schemata  ###################################################
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_0900_ai_ci
++ show create database  ###################################################
+      text = CREATE DATABASE `###################################################` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */
+-- 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 2 rows
++ schemata  ###################################################
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_0900_ai_ci
+      DEFAULT_ENCRYPTION = NO
++ show create database  ###################################################
+      text = CREATE DATABASE `###################################################` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */
+
+== setup
+   setup: CREATE FUNCTION rel.f_rec() RETURNS INT DETERMINISTIC RETURN rel.f_rec()
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 3 rows
++ parameters  rel.FUNCTION.f_rec.0
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = int(11)
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_MODE = ∅
+      PARAMETER_NAME = ∅
++ routines  rel.FUNCTION.f_rec
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = latin1_swedish_ci
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = int(11)
+      EXTERNAL_LANGUAGE = ∅
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = RETURN rel.f_rec()
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = f_rec
+      SQL_DATA_ACCESS = CONTAINS SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
++ show create function  rel.f_rec
+      text = CREATE DEFINER=`root`@`%` FUNCTION `f_rec`() RETURNS int(11)
+            DETERMINISTIC
+        RETURN rel.f_rec()
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 3 rows
++ parameters  rel.FUNCTION.f_rec.0
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = int(11)
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_MODE = ∅
+      PARAMETER_NAME = ∅
++ routines  rel.FUNCTION.f_rec
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = int(11)
+      EXTERNAL_LANGUAGE = SQL
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = RETURN rel.f_rec()
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = f_rec
+      SQL_DATA_ACCESS = CONTAINS SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
++ show create function  rel.f_rec
+      text = CREATE DEFINER=`root`@`%` FUNCTION `f_rec`() RETURNS int(11)
+            DETERMINISTIC
+        RETURN rel.f_rec()
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 3 rows
++ parameters  rel.FUNCTION.f_rec.0
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = int
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_MODE = ∅
+      PARAMETER_NAME = ∅
++ routines  rel.FUNCTION.f_rec
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = int
+      EXTERNAL_LANGUAGE = SQL
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = RETURN rel.f_rec()
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = f_rec
+      SQL_DATA_ACCESS = CONTAINS SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
++ show create function  rel.f_rec
+      text = CREATE DEFINER=`root`@`%` FUNCTION `f_rec`() RETURNS int
+            DETERMINISTIC
+        RETURN rel.f_rec()
+
+== setup
+   setup: CREATE PROCEDURE rel.p_rec() CALL rel.p_rec(); CREATE FUNCTION rel.f_callp() RETURNS INT DETERMINISTIC BEGIN CALL rel.p_rec(); RETURN 1; END
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 5 rows
++ parameters  rel.FUNCTION.f_callp.0
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = int(11)
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_MODE = ∅
+      PARAMETER_NAME = ∅
++ routines  rel.FUNCTION.f_callp
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = latin1_swedish_ci
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = int(11)
+      EXTERNAL_LANGUAGE = ∅
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = BEGIN CALL rel.p_rec(); RETURN 1; END
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = f_callp
+      SQL_DATA_ACCESS = CONTAINS SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
++ routines  rel.PROCEDURE.p_rec
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = latin1_swedish_ci
+      DATA_TYPE = 
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = ∅
+      EXTERNAL_LANGUAGE = ∅
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = CALL rel.p_rec()
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = p_rec
+      SQL_DATA_ACCESS = CONTAINS SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
++ show create function  rel.f_callp
+      text = CREATE DEFINER=`root`@`%` FUNCTION `f_callp`() RETURNS int(11)
+            DETERMINISTIC
+        BEGIN CALL rel.p_rec(); RETURN 1; END
++ show create procedure  rel.p_rec
+      text = CREATE DEFINER=`root`@`%` PROCEDURE `p_rec`()
+        CALL rel.p_rec()
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 5 rows
++ parameters  rel.FUNCTION.f_callp.0
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = int(11)
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_MODE = ∅
+      PARAMETER_NAME = ∅
++ routines  rel.FUNCTION.f_callp
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = int(11)
+      EXTERNAL_LANGUAGE = SQL
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = BEGIN CALL rel.p_rec(); RETURN 1; END
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = f_callp
+      SQL_DATA_ACCESS = CONTAINS SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
++ routines  rel.PROCEDURE.p_rec
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DATA_TYPE = 
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = ∅
+      EXTERNAL_LANGUAGE = SQL
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = CALL rel.p_rec()
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = p_rec
+      SQL_DATA_ACCESS = CONTAINS SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
++ show create function  rel.f_callp
+      text = CREATE DEFINER=`root`@`%` FUNCTION `f_callp`() RETURNS int(11)
+            DETERMINISTIC
+        BEGIN CALL rel.p_rec(); RETURN 1; END
++ show create procedure  rel.p_rec
+      text = CREATE DEFINER=`root`@`%` PROCEDURE `p_rec`()
+        CALL rel.p_rec()
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 5 rows
++ parameters  rel.FUNCTION.f_callp.0
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = int
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_MODE = ∅
+      PARAMETER_NAME = ∅
++ routines  rel.FUNCTION.f_callp
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = int
+      EXTERNAL_LANGUAGE = SQL
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = BEGIN CALL rel.p_rec(); RETURN 1; END
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = f_callp
+      SQL_DATA_ACCESS = CONTAINS SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
++ routines  rel.PROCEDURE.p_rec
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DATA_TYPE = 
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = ∅
+      EXTERNAL_LANGUAGE = SQL
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = CALL rel.p_rec()
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = p_rec
+      SQL_DATA_ACCESS = CONTAINS SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
++ show create function  rel.f_callp
+      text = CREATE DEFINER=`root`@`%` FUNCTION `f_callp`() RETURNS int
+            DETERMINISTIC
+        BEGIN CALL rel.p_rec(); RETURN 1; END
++ show create procedure  rel.p_rec
+      text = CREATE DEFINER=`root`@`%` PROCEDURE `p_rec`()
+        CALL rel.p_rec()
+
+== setup
+   setup: CREATE TABLE rel.t_coll (a CHAR(1) CHARACTER SET latin1 COLLATE latin1_swedish_ci, b CHAR(1) CHARACTER SET latin1 COLLATE latin1_german1_ci)
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 9 rows
++ columns  rel.t_coll.a
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_coll.b
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_german1_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_coll.a
+      LEN = 1
+      MTYPE = 2
+      POS = 0
+      PRTYPE = 524542
++ innodb_columns  rel/t_coll.b
+      LEN = 1
+      MTYPE = 13
+      POS = 1
+      PRTYPE = 327934
++ innodb_indexes  rel/t_coll.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  rel/t_coll
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_coll
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_coll
+      text = CREATE TABLE `t_coll` (
+          `a` char(1) DEFAULT NULL,
+          `b` char(1) CHARACTER SET latin1 COLLATE latin1_german1_ci DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1
++ tables  rel.t_coll
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = latin1_swedish_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.11/lctn0
+changes: 9 rows
++ columns  rel.t_coll.a
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_coll.b
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_german1_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_coll.a
+      LEN = 1
+      MTYPE = 2
+      POS = 0
+      PRTYPE = 524542
++ innodb_columns  rel/t_coll.b
+      LEN = 1
+      MTYPE = 13
+      POS = 1
+      PRTYPE = 327934
++ innodb_indexes  rel/t_coll.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_tables  rel/t_coll
+      FLAG = 33
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_coll
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_coll
+      text = CREATE TABLE `t_coll` (
+          `a` char(1) CHARACTER SET latin1 COLLATE latin1_swedish_ci DEFAULT NULL,
+          `b` char(1) CHARACTER SET latin1 COLLATE latin1_german1_ci DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_coll
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.12/lctn0
+changes: 9 rows
++ columns  rel.t_coll.a
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_coll.b
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_german1_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_coll.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 1
+      MTYPE = 2
+      POS = 0
+      PRTYPE = 524542
++ innodb_columns  rel/t_coll.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 1
+      MTYPE = 13
+      POS = 1
+      PRTYPE = 327934
++ innodb_indexes  rel/t_coll.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_tables  rel/t_coll
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_coll
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_coll
+      text = CREATE TABLE `t_coll` (
+          `a` char(1) CHARACTER SET latin1 COLLATE latin1_swedish_ci DEFAULT NULL,
+          `b` char(1) CHARACTER SET latin1 COLLATE latin1_german1_ci DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_coll
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.13/lctn0
+changes: 9 rows
++ columns  rel.t_coll.a
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_coll.b
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_german1_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_coll.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 1
+      MTYPE = 2
+      POS = 0
+      PRTYPE = 524542
++ innodb_columns  rel/t_coll.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 1
+      MTYPE = 13
+      POS = 1
+      PRTYPE = 327934
++ innodb_indexes  rel/t_coll.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_tables  rel/t_coll
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_coll
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_coll
+      text = CREATE TABLE `t_coll` (
+          `a` char(1) CHARACTER SET latin1 COLLATE latin1_swedish_ci DEFAULT NULL,
+          `b` char(1) CHARACTER SET latin1 COLLATE latin1_german1_ci DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_coll
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0
+changes: 9 rows
++ columns  rel.t_coll.a
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_coll.b
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_german1_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_coll.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 1
+      MTYPE = 2
+      POS = 0
+      PRTYPE = 524542
++ innodb_columns  rel/t_coll.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 1
+      MTYPE = 13
+      POS = 1
+      PRTYPE = 327934
++ innodb_indexes  rel/t_coll.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_tables  rel/t_coll
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_coll
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_coll
+      text = CREATE TABLE `t_coll` (
+          `a` char(1) CHARACTER SET latin1 COLLATE latin1_swedish_ci DEFAULT NULL,
+          `b` char(1) CHARACTER SET latin1 COLLATE latin1_german1_ci DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_coll
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0
+changes: 9 rows
++ columns  rel.t_coll.a
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_coll.b
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_german1_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_coll.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 1
+      MTYPE = 2
+      POS = 0
+      PRTYPE = 524542
++ innodb_columns  rel/t_coll.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 1
+      MTYPE = 13
+      POS = 1
+      PRTYPE = 327934
++ innodb_indexes  rel/t_coll.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_tables  rel/t_coll
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_coll
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_coll
+      text = CREATE TABLE `t_coll` (
+          `a` char(1) CHARACTER SET latin1 COLLATE latin1_swedish_ci DEFAULT NULL,
+          `b` char(1) CHARACTER SET latin1 COLLATE latin1_german1_ci DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_coll
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 9 rows
++ columns  rel.t_coll.a
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_coll.b
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 1
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_german1_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(1)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_coll.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 1
+      MTYPE = 2
+      POS = 0
+      PRTYPE = 524542
++ innodb_columns  rel/t_coll.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 1
+      MTYPE = 13
+      POS = 1
+      PRTYPE = 327934
++ innodb_indexes  rel/t_coll.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_tables  rel/t_coll
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_coll
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_coll
+      text = CREATE TABLE `t_coll` (
+          `a` char(1) CHARACTER SET latin1 COLLATE latin1_swedish_ci DEFAULT NULL,
+          `b` char(1) CHARACTER SET latin1 COLLATE latin1_german1_ci DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_coll
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+
+== setup
+   setup: CREATE TABLE rel.t_se (a INT) SECONDARY_ENGINE = rapid
+-- 8.0.13/lctn0
+changes: 7 rows
++ columns  rel.t_se.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_se.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_indexes  rel/t_se.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 1
++ innodb_tables  rel/t_se
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_se
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_se
+      text = CREATE TABLE `t_se` (
+          `a` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci SECONDARY_ENGINE=rapid
++ tables  rel.t_se
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.14/lctn0 8.0.16/lctn0
+changes: 7 rows
++ columns  rel.t_se.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_se.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_indexes  rel/t_se.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 1
++ innodb_tables  rel/t_se
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_se
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_se
+      text = CREATE TABLE `t_se` (
+          `a` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci SECONDARY_ENGINE=rapid
++ tables  rel.t_se
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.17/lctn0 8.0.18/lctn0
+changes: 7 rows
++ columns  rel.t_se.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_se.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_indexes  rel/t_se.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 1
++ innodb_tables  rel/t_se
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_se
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_se
+      text = CREATE TABLE `t_se` (
+          `a` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci SECONDARY_ENGINE=rapid
++ tables  rel.t_se
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = SECONDARY_ENGINE="rapid"
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0
+changes: 7 rows
++ columns  rel.t_se.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_se.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_indexes  rel/t_se.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 1
++ innodb_tables  rel/t_se
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_se
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_se
+      text = CREATE TABLE `t_se` (
+          `a` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci SECONDARY_ENGINE=rapid
++ tables  rel.t_se
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = SECONDARY_ENGINE="rapid"
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0
+changes: 7 rows
++ columns  rel.t_se.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_se.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_indexes  rel/t_se.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 1
++ innodb_tables  rel/t_se
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_se
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_se
+      text = CREATE TABLE `t_se` (
+          `a` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci SECONDARY_ENGINE=rapid
++ tables  rel.t_se
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = SECONDARY_ENGINE="rapid"
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.29/lctn0
+changes: 7 rows
++ columns  rel.t_se.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_se.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_indexes  rel/t_se.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 1
++ innodb_tables  rel/t_se
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_se
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_se
+      text = CREATE TABLE `t_se` (
+          `a` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci SECONDARY_ENGINE=rapid
++ tables  rel.t_se
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = SECONDARY_ENGINE="rapid"
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 7 rows
++ columns  rel.t_se.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_se.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_indexes  rel/t_se.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 1
++ innodb_tables  rel/t_se
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_se
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_se
+      text = CREATE TABLE `t_se` (
+          `a` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci SECONDARY_ENGINE=rapid
++ tables  rel.t_se
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = SECONDARY_ENGINE="rapid" SECONDARY_LOAD="0"
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+
+== setup
+   setup: CREATE TEMPORARY TABLE rel.t_new (a INT)
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: CREATE TEMPORARY TABLE rel.t_tmp (a INT)
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: CREATE TEMPORARY TABLE rel.t_tmp (x INT, y VARCHAR(5))
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: FLUSH TABLES WITH READ LOCK
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: LOCK TABLES rel.t_plain READ
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET NAMES latin1
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET NAMES utf8
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET SESSION TRANSACTION READ ONLY
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET SESSION auto_increment_increment = 300
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET SESSION binlog_format = 'STATEMENT'; SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET SESSION innodb_strict_mode = OFF
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET SESSION require_row_format = 1
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET SESSION sql_generate_invisible_primary_key = ON
+-- 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET SESSION sql_generate_invisible_primary_key = ON; SET SESSION binlog_format = 'STATEMENT'
+-- 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET SESSION sql_require_primary_key = ON
+-- 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET explicit_defaults_for_timestamp = 0
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET explicit_defaults_for_timestamp = 0; SET sql_mode = ''
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET foreign_key_checks = 0
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET sql_log_bin = 0
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET sql_mode = ''
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET sql_mode = 'HIGH_NOT_PRECEDENCE'
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: USE rel
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: XA START 'x'
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none

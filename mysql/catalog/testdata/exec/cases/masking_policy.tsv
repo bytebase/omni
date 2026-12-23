@@ -1,0 +1,11 @@
+# CREATE and DROP MASKING POLICY (9.x), and the column attribute and ALTER TABLE actions that name one.
+# columns: id, op (the SQL command, and the Alter_info flag sql/sql_alter.h sets), intent, releases, setup, statement
+mp.create	SQLCOM_CREATE_MASKING_POLICY	9.7.4 error 6563 | error 1064			CREATE MASKING POLICY IF NOT EXISTS mp_new (v) CONCAT('x', v)
+mp.drop	SQLCOM_DROP_MASKING_POLICY	9.7.4 error 6561 | error 1064			DROP MASKING POLICY IF EXISTS mp_new
+mp.column	SQLCOM_CREATE_TABLE	9.7.4 success | error 1064			CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new)
+mp.column.check	SQLCOM_CREATE_TABLE	9.7.4 error 6572 | error 1064			CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new, CHECK (a > 0))
+mp.column.index	SQLCOM_CREATE_TABLE	9.7.4 error 6572 | error 1064			CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new, KEY k (a))
+mp.column.partitionkey	SQLCOM_CREATE_TABLE	9.7.4 error 6572 | error 1064			CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new) PARTITION BY KEY (a) PARTITIONS 2
+mp.alter.set	SQLCOM_ALTER_TABLE	9.7.4 success | error 1064			ALTER TABLE rel.t_plain ALTER COLUMN c SET MASKING POLICY mp_new
+mp.alter.set.checkcolumn	SQLCOM_ALTER_TABLE	9.7.4 error 6572 | error 1064			ALTER TABLE rel.t_check ALTER COLUMN d SET MASKING POLICY mp_new
+mp.alter.drop	SQLCOM_ALTER_TABLE	9.7.4 success | error 1064			ALTER TABLE rel.t_plain ALTER c DROP MASKING POLICY
