@@ -34,7 +34,8 @@ type Case struct {
 // range, profiles after an @, or both, as in
 // "8.0.16+ success | 5.7@lctn0 error 1146 | @lctn1,lctn2 error 1050", or
 // "-8.0.12 error 1064 | success" for every release up to 8.0.12.
-// The first part whose scope holds a target is the intent there.
+// The first part whose scope holds a target is the intent there. An empty
+// intent states none: the case asks what each target does.
 type Intent []IntentPart
 
 type IntentPart struct {
@@ -66,6 +67,9 @@ var scopePrefix = regexp.MustCompile(`^([0-9][0-9.]*(?:\+|-[0-9][0-9.]*)?|-[0-9]
 
 // ParseIntent reads an intent.
 func ParseIntent(s string) (Intent, error) {
+	if strings.TrimSpace(s) == "" {
+		return nil, nil
+	}
 	var in Intent
 	for _, p := range strings.Split(s, " | ") {
 		p = strings.TrimSpace(p)

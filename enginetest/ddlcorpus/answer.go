@@ -91,13 +91,31 @@ func Head(setup []string, statement string) string {
 func SetupKey(setup []string) string {
 	var b strings.Builder
 	for _, s := range setup {
-		fmt.Fprintf(&b, "%s%s\n", setupPrefix, IndentLines(s, setupIndent))
+		fmt.Fprintf(&b, "%s%s\n", SetupPrefix, IndentLines(s, setupIndent))
+	}
+	return b.String()
+}
+
+// SetupKeyOf reads a setup's key back from the head of an answer's text.
+func SetupKeyOf(text string) string {
+	var b strings.Builder
+	in := false
+	for _, l := range strings.SplitAfter(text, "\n") {
+		switch {
+		case strings.HasPrefix(l, SetupPrefix):
+			in = true
+		case in && strings.HasPrefix(l, setupIndent):
+		default:
+			return b.String()
+		}
+		b.WriteString(l)
 	}
 	return b.String()
 }
 
 const (
-	setupPrefix = "   setup: "
+	// SetupPrefix starts a setup statement's line in an answer's head.
+	SetupPrefix = "   setup: "
 	setupIndent = "          " // a setup statement's continuation lines
 )
 

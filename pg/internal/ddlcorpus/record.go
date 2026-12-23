@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/bytebase/omni/enginetest"
+	"github.com/bytebase/omni/enginetest/ddlcorpus"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
 	"github.com/bytebase/omni/pg/parser"
 )
@@ -444,7 +445,7 @@ func (w *worker) onClone(ctx context.Context, g Generated) (*Answer, error) {
 			return nil, err
 		}
 	}
-	a := &Answer{Setup: g.Setup, Statement: g.Statement, Tree: tree, SetupChanges: setupChanges}
+	a := &Answer{Answer: ddlcorpus.Answer{Setup: g.Setup, Statement: g.Statement, SetupChanges: setupChanges}, Tree: tree}
 	var pgErr *pgconn.PgError
 	switch {
 	case stmtErr == nil:
@@ -455,7 +456,8 @@ func (w *worker) onClone(ctx context.Context, g Generated) (*Answer, error) {
 		}
 		// An error names a temporary schema, pg_temp_7, by the backend
 		// that ran it, and the clone by its run: written as what they mean.
-		a.Message = rd.normalize(pgErr.Message)
+		// The answer files hold a message less a final newline.
+		a.Message = strings.TrimRight(rd.normalize(pgErr.Message), "\n")
 		if pgErr.Code == "23505" && strings.HasPrefix(pgErr.ConstraintName, "pg_") {
 			// A catalog's unique index refused a row the statement made,
 			// keyed by the oid it gave its object, which the run decides.
@@ -480,10 +482,10 @@ func (w *worker) onClone(ctx context.Context, g Generated) (*Answer, error) {
 		// so a notice its lookup raises (a %TYPE reference converted)
 		// comes once or twice by the run: a repeat is written once.
 		t := rd.normalize(noticeText(n))
-		if k := len(a.Notices); k > 0 && a.Notices[k-1] == t {
+		if k := len(a.Notes); k > 0 && a.Notes[k-1] == t {
 			continue
 		}
-		a.Notices = append(a.Notices, t)
+		a.Notes = append(a.Notes, t)
 	}
 	if _, err := pinPath(ctx, pc); err != nil {
 		return nil, err

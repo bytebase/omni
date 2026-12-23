@@ -3,6 +3,8 @@ package ddlcorpus
 import (
 	"strings"
 	"testing"
+
+	"github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
 // TestUnqualifiedMarker holds a marker of a schema or of an object of a kind
@@ -11,11 +13,11 @@ import (
 func TestUnqualifiedMarker(t *testing.T) {
 	objs := newObjects([]Object{{Kind: "server", Path: "srv_plain"}, {Kind: "schema", Path: "rel"}})
 	tmpl := parseTemplate("ALTER SERVER {srv_plain} OWNER TO owner_a")
-	if got, err := tmpl.write(objs, rendering{}); err != nil || got != "ALTER SERVER srv_plain OWNER TO owner_a" {
+	if got, err := writeTemplate(tmpl, objs, ddlcorpus.Rendering{}); err != nil || got != "ALTER SERVER srv_plain OWNER TO owner_a" {
 		t.Fatalf("write = %q, %v", got, err)
 	}
 	c := &Corpus{}
-	out, err := c.mutate(18, objs, "x", Case{ID: "s"}, tmpl, nil)
+	out, err := c.mutate(18, objs, "x", ddlcorpus.Case{ID: "s"}, tmpl, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,10 +28,10 @@ func TestUnqualifiedMarker(t *testing.T) {
 	if want := []string{"s/missing:srv_plain ALTER SERVER missing OWNER TO owner_a"}; strings.Join(ids, "\n") != strings.Join(want, "\n") {
 		t.Errorf("mutations:\n%s\nwant:\n%s", strings.Join(ids, "\n"), strings.Join(want, "\n"))
 	}
-	if _, err := parseTemplate("ALTER SERVER {srv_missing} OWNER TO owner_a").write(objs, rendering{}); err == nil {
+	if _, err := writeTemplate(parseTemplate("ALTER SERVER {srv_missing} OWNER TO owner_a"), objs, ddlcorpus.Rendering{}); err == nil {
 		t.Errorf("a marker of an object the fixture lacks writes")
 	}
-	if got, _ := parseTemplate("CREATE TABLE {rel}.t (a integer)").write(objs, rendering{}); got != "CREATE TABLE rel.t (a integer)" {
+	if got, _ := writeTemplate(parseTemplate("CREATE TABLE {rel}.t (a integer)"), objs, ddlcorpus.Rendering{}); got != "CREATE TABLE rel.t (a integer)" {
 		t.Errorf("schema marker writes %q", got)
 	}
 }
@@ -38,8 +40,8 @@ func TestUnqualifiedMarker(t *testing.T) {
 // markers of one kind draw alike, so that neither answer replaces the other.
 func TestDuplicateMutationIDs(t *testing.T) {
 	objs := newObjects(nil)
-	c := &Corpus{Swaps: []Swap{{Mutation: "type", For: "*", Label: "text", Value: "text", Releases: Range{12, 18}}}, Families: []*Family{{Name: "x", Cases: []Case{{
-		ID: "s", Intent: Intent{{Range{12, 18}, "success"}}, Releases: Range{12, 18},
+	c := &Corpus{Swaps: []Swap{{Mutation: "type", For: "*", Label: "text", Value: "text"}}, Families: []*ddlcorpus.Family{{Name: "x", Cases: []ddlcorpus.Case{{
+		ID: "s", Intent: ddlcorpus.Intent{{Want: "success"}},
 		Statement: "SELECT {type:integer}, {type:integer}",
 	}}}}}
 	out, err := c.Generate(18, objs)

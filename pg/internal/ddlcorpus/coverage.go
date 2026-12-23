@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
 // The coverage check (design §3.4, §7): every (entry group, site) pair of an
@@ -122,7 +124,7 @@ func shows(text, observable string) bool {
 func readTables(dir string, release int, tag string) (*Tables, error) {
 	t := &Tables{Release: release, Tag: tag, Group: map[string]string{}, InScope: map[string]bool{}, Guarded: map[string][]string{},
 		Reach: map[string][]Reached{}, Sites: map[string][]SiteRef{}, All: map[string]bool{}, byKey: map[string]SiteRef{}}
-	if err := readTSV(filepath.Join(dir, "operations.tsv"), 13, func(_ int, c []string) error {
+	if err := ddlcorpus.ReadTSV(filepath.Join(dir, "operations.tsv"), 13, func(_ int, c []string) error {
 		t.Group[c[0]] = c[4]
 		t.InScope[c[0]] = c[5] == "yes"
 		if c[10] != "" && c[10] != "-" {
@@ -335,7 +337,7 @@ type Waiver struct {
 	// Releases are the releases it takes, every one when written empty: a
 	// site one release reaches and another cannot (the persistence 15 gave
 	// an identity column's sequence) is waived only where it cannot.
-	Releases Range
+	Releases ddlcorpus.Range
 	Reason   string
 	Note     string
 	Line     int
@@ -358,11 +360,11 @@ func ReadWaivers(dir string) ([]Waiver, error) {
 		return nil, nil
 	}
 	var out []Waiver
-	err := readTSV(path, 6, func(line int, c []string) error {
+	err := ddlcorpus.ReadTSV(path, 6, func(line int, c []string) error {
 		if !waiverReasons[c[4]] {
 			return fmt.Errorf("reason %q is not one of session, permissions, data, out-of-scope, unreachable, outside, internal", c[4])
 		}
-		rs, err := parseRange(c[3])
+		rs, err := ddlcorpus.ParseRange(c[3])
 		if err != nil {
 			return err
 		}
@@ -394,7 +396,7 @@ func ReadWaivers(dir string) ([]Waiver, error) {
 }
 
 func (w Waiver) covers(release int, group string, s SiteRef) bool {
-	return w.Releases.Has(release) && w.takesGroup(group) && w.takesSite(s)
+	return w.Releases.Has(versionOf(release)) && w.takesGroup(group) && w.takesSite(s)
 }
 
 func (w Waiver) takesGroup(group string) bool {
@@ -452,7 +454,7 @@ func ReadOutside(dir string) ([]OutsideSite, error) {
 		return nil, nil
 	}
 	var out []OutsideSite
-	err := readTSV(path, 4, func(line int, c []string) error {
+	err := ddlcorpus.ReadTSV(path, 4, func(line int, c []string) error {
 		if c[2] != "data" && c[2] != "catalog-key" {
 			return fmt.Errorf("reason %q: a site outside the inventory is listed only as a check of rows (data) or a catalog's unique index (catalog-key); an input check's file joins pgsource's ddlFiles", c[2])
 		}
@@ -527,15 +529,15 @@ func CheckCoverage(c *Corpus, dir string, tables map[int]*Tables, guards *Guards
 // of every case would leave uncovered in those groups if their other cases
 // were dropped. A trial of all of a group's cases reads its real state.
 func TryCoverage(recs []*Recording, tables map[int]*Tables, guards *Guards, waivers []Waiver, outsideSites []OutsideSite) *Coverage {
-	text := map[string]map[int]string{}
+	text := map[string]map[string]string{}
 	cases := map[int][]Generated{}
 	for _, rec := range recs {
 		cases[rec.Release] = rec.Cases
 		for id, a := range rec.Answers {
 			if text[id] == nil {
-				text[id] = map[int]string{}
+				text[id] = map[string]string{}
 			}
-			text[id][rec.Release] = a.Text()
+			text[id][targetName(rec.Release)] = a.Text()
 		}
 	}
 	cov := coverage(text, cases, tables, guards, waivers, outsideSites)
@@ -553,7 +555,7 @@ func TryCoverage(recs []*Recording, tables map[int]*Tables, guards *Guards, waiv
 
 // coverage is the check of CheckCoverage over each release's generated
 // cases and their answers (case id -> release -> text).
-func coverage(answers map[string]map[int]string, casesBy map[int][]Generated, tables map[int]*Tables, guards *Guards, waivers []Waiver, outsideSites []OutsideSite) *Coverage {
+func coverage(answers map[string]map[string]string, casesBy map[int][]Generated, tables map[int]*Tables, guards *Guards, waivers []Waiver, outsideSites []OutsideSite) *Coverage {
 	cov := &Coverage{}
 	outside := map[string][]string{}               // release and unlisted site -> the cases
 	shown := map[int]bool{}                        // outside.tsv entries an answer shows
@@ -589,7 +591,7 @@ func coverage(answers map[string]map[int]string, casesBy map[int][]Generated, ta
 		}
 		interactions := map[string]bool{} // sites interaction cases show, which shared groups count
 		for _, g := range cases {
-			text := answers[g.ID][r]
+			text := answers[g.ID][targetName(r)]
 			if name, _, ok := answerSite(text); ok && len(t.Sites[name]) == 0 {
 				fn, file := outsideSite(text)
 				listed := false
@@ -729,7 +731,7 @@ func coverage(answers map[string]map[int]string, casesBy map[int][]Generated, ta
 	for _, w := range waivers {
 		known := false
 		for r, t := range tables {
-			if !w.Releases.Has(r) {
+			if !w.Releases.Has(versionOf(r)) {
 				continue
 			}
 			if w.Group == "*" {

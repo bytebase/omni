@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
 // CheckRecording runs the checks that read one release's answers (design
@@ -193,7 +195,7 @@ func CheckFixture(c *Corpus, dir string, old *Answers, rec *Recording) []string 
 		}
 	}
 	for _, g := range rec.Cases {
-		prev, ok := old.Text[g.ID][rec.Release]
+		prev, ok := old.Text[g.ID][targetName(rec.Release)]
 		if !ok {
 			continue
 		}
@@ -204,8 +206,8 @@ func CheckFixture(c *Corpus, dir string, old *Answers, rec *Recording) []string 
 	}
 	seen := map[string]bool{}
 	for _, g := range rec.Cases {
-		key := setupKey(g.Setup)
-		prev, ok := old.Setups[g.Family][key][rec.Release]
+		key := ddlcorpus.SetupKey(g.Setup)
+		prev, ok := old.Setups[g.Family][key][targetName(rec.Release)]
 		if !ok || seen[g.Family+key] {
 			continue
 		}
@@ -223,13 +225,13 @@ func CheckFixture(c *Corpus, dir string, old *Answers, rec *Recording) []string 
 // baseline and the objects) must come out as committed.
 func VerifyRecording(dir string, old *Answers, rec *Recording) []string {
 	var problems []string
-	r := rec.Release
+	r, t := rec.Release, targetName(rec.Release)
 	ran := map[string]bool{}
 	setups := map[string]bool{} // family + setup key
 	for _, g := range rec.Cases {
 		ran[g.ID] = true
 		ans := rec.Answers[g.ID]
-		if want, ok := old.Text[g.ID][r]; !ok {
+		if want, ok := old.Text[g.ID][t]; !ok {
 			problems = append(problems, fmt.Sprintf("PostgreSQL %d answers %s, which the answer files do not hold", r, g.ID))
 		} else if got := ans.Text(); want != got {
 			problems = append(problems, fmt.Sprintf("PostgreSQL %d answers %s otherwise than the answer files hold:\n%s", r, g.ID, lineDiff(want, got)))
@@ -237,12 +239,12 @@ func VerifyRecording(dir string, old *Answers, rec *Recording) []string {
 		if len(g.Setup) == 0 {
 			continue
 		}
-		key := setupKey(g.Setup)
+		key := ddlcorpus.SetupKey(g.Setup)
 		if setups[g.Family+key] {
 			continue
 		}
 		setups[g.Family+key] = true
-		if want, ok := old.Setups[g.Family][key][r]; !ok {
+		if want, ok := old.Setups[g.Family][key][t]; !ok {
 			problems = append(problems, fmt.Sprintf("PostgreSQL %d runs the setup of %s, which setups/%s.txt does not hold", r, g.ID, g.Family))
 		} else if got := ans.SetupText(); want != got {
 			problems = append(problems, fmt.Sprintf("PostgreSQL %d changes the catalogs with the setup of %s otherwise than setups/%s.txt holds:\n%s", r, g.ID, g.Family, lineDiff(want, got)))
@@ -253,20 +255,20 @@ func VerifyRecording(dir string, old *Answers, rec *Recording) []string {
 	asked := func(id string) bool { return rec.Match == nil || rec.Match.MatchString(id) }
 	var stale []string
 	for id, byRelease := range old.Text {
-		text, ok := byRelease[r]
+		text, ok := byRelease[t]
 		if !ok {
 			continue
 		}
 		if !asked(id) {
-			setups[old.Family[id]+setupKeyOf(text)] = true
+			setups[old.Family[id]+ddlcorpus.SetupKeyOf(text)] = true
 		} else if !ran[id] {
 			stale = append(stale, fmt.Sprintf("the answer files hold an answer of PostgreSQL %d to %s, which it no longer runs", r, id))
 		}
 	}
 	for fam, bySetup := range old.Setups {
 		for key, byRelease := range bySetup {
-			if _, ok := byRelease[r]; ok && !setups[fam+key] {
-				first, _, _ := strings.Cut(strings.TrimPrefix(key, setupPrefix), "\n")
+			if _, ok := byRelease[t]; ok && !setups[fam+key] {
+				first, _, _ := strings.Cut(strings.TrimPrefix(key, ddlcorpus.SetupPrefix), "\n")
 				stale = append(stale, fmt.Sprintf("setups/%s.txt holds a setup on PostgreSQL %d that it no longer runs: %s", fam, r, first))
 			}
 		}
@@ -287,17 +289,17 @@ func CheckSelection(old *Answers, rec *Recording) []string {
 	if rec.Match == nil {
 		return nil
 	}
-	r := rec.Release
+	r, t := rec.Release, targetName(rec.Release)
 	unasked := map[string]bool{}
 	var problems []string
 	for _, id := range rec.Unasked {
 		unasked[id] = true
-		if _, ok := old.Text[id][r]; !ok {
+		if _, ok := old.Text[id][t]; !ok {
 			problems = append(problems, fmt.Sprintf("PostgreSQL %d now runs %s, which the recording was not asked for: ask for it too", r, id))
 		}
 	}
 	for id, byRelease := range old.Text {
-		if _, ok := byRelease[r]; ok && !unasked[id] && !rec.Match.MatchString(id) {
+		if _, ok := byRelease[t]; ok && !unasked[id] && !rec.Match.MatchString(id) {
 			problems = append(problems, fmt.Sprintf("PostgreSQL %d no longer runs %s, which the recording was not asked for: ask for it too", r, id))
 		}
 	}
@@ -343,9 +345,10 @@ func CheckCases(c *Corpus, dir string) []string {
 	if answers.Fixture != "" && answers.Readout != ReadoutRevision {
 		problems = append(problems, fmt.Sprintf("the readout changed since the answers were recorded (index.tsv: readout %d, now %d): record every release again", answers.Readout, ReadoutRevision))
 	}
-	generated := map[string]map[int]bool{}
-	setups := map[string]map[string]map[int]bool{} // family -> setup -> releases an answer ran it on
+	generated := map[string]map[string]bool{}
+	setups := map[string]map[string]map[string]bool{} // family -> setup -> releases an answer ran it on
 	for _, r := range Releases {
+		t := targetName(r)
 		path := objectsPath(dir, r)
 		if _, err := os.Stat(path); err != nil {
 			continue
@@ -362,11 +365,11 @@ func CheckCases(c *Corpus, dir string) []string {
 		}
 		for _, g := range cases {
 			if generated[g.ID] == nil {
-				generated[g.ID] = map[int]bool{}
+				generated[g.ID] = map[string]bool{}
 			}
-			generated[g.ID][r] = true
-			text, ok := answers.Text[g.ID][r]
-			want := (&Answer{Setup: g.Setup, Statement: g.Statement}).head()
+			generated[g.ID][t] = true
+			text, ok := answers.Text[g.ID][t]
+			want := ddlcorpus.Head(g.Setup, g.Statement)
 			switch {
 			case !ok:
 				problems = append(problems, fmt.Sprintf("PostgreSQL %d has no answer to %s", r, g.ID))
@@ -377,15 +380,15 @@ func CheckCases(c *Corpus, dir string) []string {
 				if len(g.Setup) == 0 {
 					break
 				}
-				key := setupKey(g.Setup)
+				key := ddlcorpus.SetupKey(g.Setup)
 				if setups[g.Family] == nil {
-					setups[g.Family] = map[string]map[int]bool{}
+					setups[g.Family] = map[string]map[string]bool{}
 				}
 				if setups[g.Family][key] == nil {
-					setups[g.Family][key] = map[int]bool{}
+					setups[g.Family][key] = map[string]bool{}
 				}
-				setups[g.Family][key][r] = true
-				if _, ok := answers.Setups[g.Family][key][r]; !ok {
+				setups[g.Family][key][t] = true
+				if _, ok := answers.Setups[g.Family][key][t]; !ok {
 					problems = append(problems, fmt.Sprintf("PostgreSQL %d has no record of what the setup of %s changed (setups/%s.txt)", r, g.ID, g.Family))
 				}
 			}
@@ -395,8 +398,8 @@ func CheckCases(c *Corpus, dir string) []string {
 		for key, byRelease := range bySetup {
 			for r := range byRelease {
 				if !setups[fam][key][r] {
-					first, _, _ := strings.Cut(strings.TrimPrefix(key, setupPrefix), "\n")
-					problems = append(problems, fmt.Sprintf("setups/%s.txt holds a setup on PostgreSQL %d that no answer there ran: %s", fam, r, first))
+					first, _, _ := strings.Cut(strings.TrimPrefix(key, ddlcorpus.SetupPrefix), "\n")
+					problems = append(problems, fmt.Sprintf("setups/%s.txt holds a setup on PostgreSQL %s that no answer there ran: %s", fam, r, first))
 				}
 			}
 		}
@@ -405,7 +408,7 @@ func CheckCases(c *Corpus, dir string) []string {
 	for id, byRelease := range answers.Text {
 		for r := range byRelease {
 			if !generated[id][r] {
-				stale = append(stale, fmt.Sprintf("PostgreSQL %d answers %s, which no case runs there", r, id))
+				stale = append(stale, fmt.Sprintf("PostgreSQL %s answers %s, which no case runs there", r, id))
 			}
 		}
 	}
@@ -430,7 +433,7 @@ func CheckOperations(c *Corpus, opsDir string) []string {
 			continue
 		}
 		ops := map[string]bool{}
-		if err := readTSV(filepath.Join(opsDir, d.Name(), "operations.tsv"), 13, func(_ int, cells []string) error {
+		if err := ddlcorpus.ReadTSV(filepath.Join(opsDir, d.Name(), "operations.tsv"), 13, func(_ int, cells []string) error {
 			ops[cells[0]] = cells[5] == "yes"
 			return nil
 		}); err != nil {
@@ -442,7 +445,7 @@ func CheckOperations(c *Corpus, opsDir string) []string {
 	for _, fam := range c.Families {
 		for _, cs := range fam.Cases {
 			for _, r := range Releases {
-				if !cs.Releases.Has(r) {
+				if !cs.Releases.Has(versionOf(r)) {
 					continue
 				}
 				ops, ok := inScope[r]

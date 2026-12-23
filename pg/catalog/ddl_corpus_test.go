@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/enginetest"
+	enginecorpus "github.com/bytebase/omni/enginetest/ddlcorpus"
 	"github.com/bytebase/omni/pg/internal/ddlcorpus"
 	"github.com/bytebase/omni/pg/internal/pgsource"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
@@ -109,8 +110,8 @@ func TestDDLCorpus(t *testing.T) {
 		}
 		// A pattern that names no case row and no answer is a mistake; one
 		// that names only answers drops them.
-		if !slices.ContainsFunc(c.Families, func(f *ddlcorpus.Family) bool {
-			return slices.ContainsFunc(f.Cases, func(cs ddlcorpus.Case) bool { return match.MatchString(cs.ID) })
+		if !slices.ContainsFunc(c.Families, func(f *enginecorpus.Family) bool {
+			return slices.ContainsFunc(f.Cases, func(cs enginecorpus.Case) bool { return match.MatchString(cs.ID) })
 		}) && !slices.ContainsFunc(slices.Collect(maps.Keys(old.Text)), match.MatchString) {
 			t.Fatalf("OMNI_DDL_CASES=%q matches no case and no answer", pattern)
 		}

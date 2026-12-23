@@ -1,6 +1,6 @@
 # The DDL corpus
 
-What PostgreSQL 12 to 18 do with each DDL statement, recorded and replayed without a server. The design is `docs/specs/2026-12-17-pg-ddl-behavior-across-releases-design.md`; this file says how to work on the corpus. `TestDDLCorpus` in `pg/catalog` runs it.
+What PostgreSQL 12 to 18 do with each DDL statement, recorded and replayed without a server. The design is `docs/specs/2026-12-17-pg-ddl-behavior-across-releases-design.md`; this file says how to work on the corpus. `TestDDLCorpus` in `pg/catalog` runs it; `pg/internal/ddlcorpus` records it, and `enginetest/ddlcorpus` holds what every engine's corpus shares: the case files and their intents, the templates, and the answer, setup and index files.
 
 ## Files
 
@@ -26,7 +26,7 @@ A family's file starts with a comment saying what it holds. Each case:
 
 - `id`: `<prefix>.<operation>[.<what it asks>]`, stable and never reused, unique across files.
 - `op`: the operation as the table names it (`pg/testdata/ddl/REL_18_7/operations.tsv`, first column), such as `AlterTable TABLE AT_AddConstraint`, `Drop INDEX` or `CreateFunction`. An operation under another keyword is its own operation (`AlterTable VIEW AT_SetOptions`). A case of how two subcommands interact names both, joined by ` + `.
-- `intent`: `success`; `skip` for a statement that succeeds and changes nothing; or the message format the case means to raise, as in the source (`cannot drop inherited column "%s"`), prefixed by its function where the format is not unique (`ATExecDropColumn: …`). One that differs by release is written `12-14 <format> | 15+ <format>`, and a release where it succeeds as `12 success | 13+ <format>`.
+- `intent`: `success`; `skip` for a statement that succeeds and changes nothing; or the message format the case means to raise, as in the source (`cannot drop inherited column "%s"`), prefixed by its function where the format is not unique (`ATExecDropColumn: …`). One that differs by release is written `12-14 <format> | 15+ <format>`, and a release where it succeeds as `12 success | 13+ <format>`; a last part with no range holds on every release the parts before it leave out (`12 success | <format>`). An empty intent states none: the case asks what each release does, and gets no mutations.
 - `releases`: `12+` when empty, else `15+`, `12-17`.
 - `setup`: statements run and committed before the case, separated by `; `. It may `SET` a parameter for the session. Its effect is recorded (`setups/`).
 - `statement`: one statement, a template (design §5.2). A success case marks what the generator may vary: `{rel.t_plain}`, `{srv_plain}` (a schema, or an extension, foreign data wrapper, server, publication, language, access method or event trigger), `{fn.f_plain:sig}` (a routine, written with its argument types; after `AGGREGATE` a routine of none is written `(*)`), `{rel.t_plain.b}`, `{new.column:c}`, `{type:integer}`, `{expr:a > 0}`, `{opts:fillfactor=70}`, `{coll:"C"}`, and the clauses `[IF EXISTS]`, `[IF NOT EXISTS]`, `[OR REPLACE]`, `[CASCADE]`, `[ONLY]`. A failure case is usually plain text. Operators, operator classes and families, casts, transforms and user mappings take no marker: their missing and collision cases are written by hand, as are those of a `skip` template, which gets no mutations.
