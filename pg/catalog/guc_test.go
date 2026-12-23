@@ -412,6 +412,51 @@ func TestSessionSettingsFollowStatements(t *testing.T) {
 			"err:0A000: a name set_config computes leaves every parameter unknown"},
 		{[]string{"SET TIME ZONE INTERVAL '+05:30' HOUR TO MINUTE"}, "TimeZone",
 			"err:0A000: SHOW writes the interval as a time zone the catalog does not compute"},
+		// Code the catalog does not run leaves the stock value unknown.
+		{[]string{"DO $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$"}, "work_mem",
+			"err:0A000: the catalog does not run a block whose path depends on data"},
+		{[]string{"DO $$ BEGIN CREATE TABLE guc_d AS SELECT 1 AS a; UPDATE guc_d SET a = length(set_config('work_mem', '8MB', false)); DROP TABLE guc_d; END $$"}, "work_mem",
+			"err:0A000: whether a query runs set_config depends on its rows, which the catalog does not see"},
+		{[]string{
+			"CREATE PROCEDURE guc_p(x int) LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$",
+			"CALL guc_p(1)",
+			"DROP PROCEDURE guc_p(int)",
+		}, "work_mem", "err:0A000: the catalog does not run a procedure that takes arguments"},
+		{[]string{
+			"CREATE FUNCTION guc_f() RETURNS text LANGUAGE sql AS $$ SELECT set_config('work_mem', '8MB', false) $$",
+			"SELECT guc_f()",
+			"DROP FUNCTION guc_f()",
+		}, "work_mem", "err:0A000: the catalog does not run a function a query calls"},
+		{[]string{
+			"CREATE TABLE guc_t (a int)",
+			"CREATE FUNCTION guc_trg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); RETURN NEW; END $$",
+			"CREATE TRIGGER guc_trg BEFORE INSERT ON guc_t FOR EACH ROW EXECUTE FUNCTION guc_trg()",
+			"INSERT INTO guc_t VALUES (1)",
+			"DROP TABLE guc_t",
+			"DROP FUNCTION guc_trg()",
+		}, "work_mem", "err:0A000: the catalog does not run a trigger"},
+		{[]string{
+			"CREATE VIEW guc_v AS SELECT set_config('work_mem', '8MB', false) AS v",
+			"SELECT * FROM guc_v",
+			"DROP VIEW guc_v",
+		}, "work_mem", "err:0A000: the catalog does not run a view's query"},
+		// Code that runs no set_config, or is not run, leaves it stock.
+		{[]string{"DO $$ BEGIN CREATE TABLE guc_d (a int); DROP TABLE guc_d; END $$"}, "work_mem", ""},
+		{[]string{
+			"CREATE FUNCTION guc_one() RETURNS int LANGUAGE plpgsql AS $$ BEGIN RETURN 1; END $$",
+			"SELECT guc_one()",
+			"DROP FUNCTION guc_one()",
+		}, "work_mem", ""},
+		{[]string{
+			"CREATE FUNCTION guc_h() RETURNS language_handler LANGUAGE c AS '$libdir/plpgsql', 'plpgsql_call_handler'",
+			"SELECT 1",
+			"DROP FUNCTION guc_h()",
+		}, "work_mem", ""},
+		{[]string{"CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$"}, "work_mem", ""},
+		{[]string{
+			"CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$",
+			"SELECT 1",
+		}, "work_mem", "err:0A000: the catalog does not see which routines a statement runs, so once one may set a parameter any statement may"},
 	}
 	const create = `CREATE FUNCTION guc_seq() RETURNS int LANGUAGE sql AS 'SELECT 1'`
 	for _, r := range gucReleases {

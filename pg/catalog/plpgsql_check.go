@@ -470,11 +470,13 @@ func plNameList(names []string) *nodes.List {
 }
 
 // checkDo compiles a DO block and runs it when runPLpgSQL can: a block
-// whose path depends on data is compiled only.
+// whose path depends on data is compiled only, and may have set any
+// parameter.
 func (c *Catalog) checkDo(s *nodes.DoStmt) error {
 	if err := c.execDo(s); !errors.Is(err, errNotRun) {
 		return err
 	}
+	c.settingsUnfollowed = true
 	return nil
 }
 

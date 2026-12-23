@@ -90,14 +90,18 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 
 		// Route: DML and non-utility statements are skipped.
 		if isDML(stmt) {
-			c.noteSetConfigCalls(stmt)
+			c.followUnrunCode(stmt)
 			result.Skipped = true
 			results = append(results, result)
 			continue
 		}
 
 		// Execute DDL/utility via ProcessUtility.
+		c.followEventTriggers(stmt)
 		execErr := c.ProcessUtility(stmt)
+		if execErr == nil {
+			c.followUnrunCode(stmt)
+		}
 		result.Error = execErr
 		result.Warnings = c.DrainWarnings()
 		results = append(results, result)

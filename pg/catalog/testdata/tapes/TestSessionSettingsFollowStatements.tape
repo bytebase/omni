@@ -171,6 +171,263 @@
 > exec
 | ALTER FUNCTION guc_seq() RESET ALL
 < ok 0 -
+> exec
+| DO $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d AS SELECT 1 AS a; UPDATE guc_d SET a = length(set_config('work_mem', '8MB', false)); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE PROCEDURE guc_p(x int) LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| CALL guc_p(1)
+< ok 0 -
+> exec
+| DROP PROCEDURE guc_p(int)
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_f() RETURNS text LANGUAGE sql AS $$ SELECT set_config('work_mem', '8MB', false) $$
+< ok 0 -
+> exec
+| SELECT guc_f()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_f()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE TABLE guc_t (a int)
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_trg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); RETURN NEW; END $$
+< ok 0 -
+> exec
+| CREATE TRIGGER guc_trg BEFORE INSERT ON guc_t FOR EACH ROW EXECUTE FUNCTION guc_trg()
+< ok 0 -
+> exec
+| INSERT INTO guc_t VALUES (1)
+< ok 1 -
+> exec
+| DROP TABLE guc_t
+< ok 0 -
+> exec
+| DROP FUNCTION guc_trg()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE VIEW guc_v AS SELECT set_config('work_mem', '8MB', false) AS v
+< ok 0 -
+> exec
+| SELECT * FROM guc_v
+< ok 1 -
+> exec
+| DROP VIEW guc_v
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d (a int); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_one() RETURNS int LANGUAGE plpgsql AS $$ BEGIN RETURN 1; END $$
+< ok 0 -
+> exec
+| SELECT guc_one()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_one()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_h() RETURNS language_handler LANGUAGE c AS '$libdir/plpgsql', 'plpgsql_call_handler'
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| DROP FUNCTION guc_h()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
 
 == TestSessionSettingsFollowStatements pg13#1
 > exec
@@ -331,6 +588,263 @@
 < row
 : string
 | TimeZone=<+05:30>-05:30
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d AS SELECT 1 AS a; UPDATE guc_d SET a = length(set_config('work_mem', '8MB', false)); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE PROCEDURE guc_p(x int) LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| CALL guc_p(1)
+< ok 0 -
+> exec
+| DROP PROCEDURE guc_p(int)
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_f() RETURNS text LANGUAGE sql AS $$ SELECT set_config('work_mem', '8MB', false) $$
+< ok 0 -
+> exec
+| SELECT guc_f()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_f()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE TABLE guc_t (a int)
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_trg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); RETURN NEW; END $$
+< ok 0 -
+> exec
+| CREATE TRIGGER guc_trg BEFORE INSERT ON guc_t FOR EACH ROW EXECUTE FUNCTION guc_trg()
+< ok 0 -
+> exec
+| INSERT INTO guc_t VALUES (1)
+< ok 1 -
+> exec
+| DROP TABLE guc_t
+< ok 0 -
+> exec
+| DROP FUNCTION guc_trg()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE VIEW guc_v AS SELECT set_config('work_mem', '8MB', false) AS v
+< ok 0 -
+> exec
+| SELECT * FROM guc_v
+< ok 1 -
+> exec
+| DROP VIEW guc_v
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d (a int); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_one() RETURNS int LANGUAGE plpgsql AS $$ BEGIN RETURN 1; END $$
+< ok 0 -
+> exec
+| SELECT guc_one()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_one()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_h() RETURNS language_handler LANGUAGE c AS '$libdir/plpgsql', 'plpgsql_call_handler'
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| DROP FUNCTION guc_h()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
 > exec
 | RESET ALL
 < ok 0 -
@@ -503,6 +1017,263 @@
 > exec
 | ALTER FUNCTION guc_seq() RESET ALL
 < ok 0 -
+> exec
+| DO $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d AS SELECT 1 AS a; UPDATE guc_d SET a = length(set_config('work_mem', '8MB', false)); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE PROCEDURE guc_p(x int) LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| CALL guc_p(1)
+< ok 0 -
+> exec
+| DROP PROCEDURE guc_p(int)
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_f() RETURNS text LANGUAGE sql AS $$ SELECT set_config('work_mem', '8MB', false) $$
+< ok 0 -
+> exec
+| SELECT guc_f()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_f()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE TABLE guc_t (a int)
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_trg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); RETURN NEW; END $$
+< ok 0 -
+> exec
+| CREATE TRIGGER guc_trg BEFORE INSERT ON guc_t FOR EACH ROW EXECUTE FUNCTION guc_trg()
+< ok 0 -
+> exec
+| INSERT INTO guc_t VALUES (1)
+< ok 1 -
+> exec
+| DROP TABLE guc_t
+< ok 0 -
+> exec
+| DROP FUNCTION guc_trg()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE VIEW guc_v AS SELECT set_config('work_mem', '8MB', false) AS v
+< ok 0 -
+> exec
+| SELECT * FROM guc_v
+< ok 1 -
+> exec
+| DROP VIEW guc_v
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d (a int); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_one() RETURNS int LANGUAGE plpgsql AS $$ BEGIN RETURN 1; END $$
+< ok 0 -
+> exec
+| SELECT guc_one()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_one()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_h() RETURNS language_handler LANGUAGE c AS '$libdir/plpgsql', 'plpgsql_call_handler'
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| DROP FUNCTION guc_h()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
 
 == TestSessionSettingsFollowStatements pg15#1
 > exec
@@ -663,6 +1434,263 @@
 < row
 : string
 | TimeZone=<+05:30>-05:30
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d AS SELECT 1 AS a; UPDATE guc_d SET a = length(set_config('work_mem', '8MB', false)); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE PROCEDURE guc_p(x int) LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| CALL guc_p(1)
+< ok 0 -
+> exec
+| DROP PROCEDURE guc_p(int)
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_f() RETURNS text LANGUAGE sql AS $$ SELECT set_config('work_mem', '8MB', false) $$
+< ok 0 -
+> exec
+| SELECT guc_f()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_f()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE TABLE guc_t (a int)
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_trg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); RETURN NEW; END $$
+< ok 0 -
+> exec
+| CREATE TRIGGER guc_trg BEFORE INSERT ON guc_t FOR EACH ROW EXECUTE FUNCTION guc_trg()
+< ok 0 -
+> exec
+| INSERT INTO guc_t VALUES (1)
+< ok 1 -
+> exec
+| DROP TABLE guc_t
+< ok 0 -
+> exec
+| DROP FUNCTION guc_trg()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE VIEW guc_v AS SELECT set_config('work_mem', '8MB', false) AS v
+< ok 0 -
+> exec
+| SELECT * FROM guc_v
+< ok 1 -
+> exec
+| DROP VIEW guc_v
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d (a int); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_one() RETURNS int LANGUAGE plpgsql AS $$ BEGIN RETURN 1; END $$
+< ok 0 -
+> exec
+| SELECT guc_one()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_one()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_h() RETURNS language_handler LANGUAGE c AS '$libdir/plpgsql', 'plpgsql_call_handler'
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| DROP FUNCTION guc_h()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
 > exec
 | RESET ALL
 < ok 0 -
@@ -835,6 +1863,263 @@
 > exec
 | ALTER FUNCTION guc_seq() RESET ALL
 < ok 0 -
+> exec
+| DO $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d AS SELECT 1 AS a; UPDATE guc_d SET a = length(set_config('work_mem', '8MB', false)); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE PROCEDURE guc_p(x int) LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| CALL guc_p(1)
+< ok 0 -
+> exec
+| DROP PROCEDURE guc_p(int)
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_f() RETURNS text LANGUAGE sql AS $$ SELECT set_config('work_mem', '8MB', false) $$
+< ok 0 -
+> exec
+| SELECT guc_f()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_f()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE TABLE guc_t (a int)
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_trg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); RETURN NEW; END $$
+< ok 0 -
+> exec
+| CREATE TRIGGER guc_trg BEFORE INSERT ON guc_t FOR EACH ROW EXECUTE FUNCTION guc_trg()
+< ok 0 -
+> exec
+| INSERT INTO guc_t VALUES (1)
+< ok 1 -
+> exec
+| DROP TABLE guc_t
+< ok 0 -
+> exec
+| DROP FUNCTION guc_trg()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE VIEW guc_v AS SELECT set_config('work_mem', '8MB', false) AS v
+< ok 0 -
+> exec
+| SELECT * FROM guc_v
+< ok 1 -
+> exec
+| DROP VIEW guc_v
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d (a int); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_one() RETURNS int LANGUAGE plpgsql AS $$ BEGIN RETURN 1; END $$
+< ok 0 -
+> exec
+| SELECT guc_one()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_one()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_h() RETURNS language_handler LANGUAGE c AS '$libdir/plpgsql', 'plpgsql_call_handler'
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| DROP FUNCTION guc_h()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
 
 == TestSessionSettingsFollowStatements pg17#1
 > exec
@@ -1001,6 +2286,263 @@
 > exec
 | ALTER FUNCTION guc_seq() RESET ALL
 < ok 0 -
+> exec
+| DO $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d AS SELECT 1 AS a; UPDATE guc_d SET a = length(set_config('work_mem', '8MB', false)); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE PROCEDURE guc_p(x int) LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| CALL guc_p(1)
+< ok 0 -
+> exec
+| DROP PROCEDURE guc_p(int)
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_f() RETURNS text LANGUAGE sql AS $$ SELECT set_config('work_mem', '8MB', false) $$
+< ok 0 -
+> exec
+| SELECT guc_f()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_f()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE TABLE guc_t (a int)
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_trg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); RETURN NEW; END $$
+< ok 0 -
+> exec
+| CREATE TRIGGER guc_trg BEFORE INSERT ON guc_t FOR EACH ROW EXECUTE FUNCTION guc_trg()
+< ok 0 -
+> exec
+| INSERT INTO guc_t VALUES (1)
+< ok 1 -
+> exec
+| DROP TABLE guc_t
+< ok 0 -
+> exec
+| DROP FUNCTION guc_trg()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE VIEW guc_v AS SELECT set_config('work_mem', '8MB', false) AS v
+< ok 0 -
+> exec
+| SELECT * FROM guc_v
+< ok 1 -
+> exec
+| DROP VIEW guc_v
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d (a int); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_one() RETURNS int LANGUAGE plpgsql AS $$ BEGIN RETURN 1; END $$
+< ok 0 -
+> exec
+| SELECT guc_one()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_one()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_h() RETURNS language_handler LANGUAGE c AS '$libdir/plpgsql', 'plpgsql_call_handler'
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| DROP FUNCTION guc_h()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
 
 == TestSessionSettingsFollowStatements pg18#1
 > exec
@@ -1161,6 +2703,263 @@
 < row
 : string
 | TimeZone=<+05:30>-05:30
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d AS SELECT 1 AS a; UPDATE guc_d SET a = length(set_config('work_mem', '8MB', false)); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE PROCEDURE guc_p(x int) LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| CALL guc_p(1)
+< ok 0 -
+> exec
+| DROP PROCEDURE guc_p(int)
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_f() RETURNS text LANGUAGE sql AS $$ SELECT set_config('work_mem', '8MB', false) $$
+< ok 0 -
+> exec
+| SELECT guc_f()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_f()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE TABLE guc_t (a int)
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_trg() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); RETURN NEW; END $$
+< ok 0 -
+> exec
+| CREATE TRIGGER guc_trg BEFORE INSERT ON guc_t FOR EACH ROW EXECUTE FUNCTION guc_trg()
+< ok 0 -
+> exec
+| INSERT INTO guc_t VALUES (1)
+< ok 1 -
+> exec
+| DROP TABLE guc_t
+< ok 0 -
+> exec
+| DROP FUNCTION guc_trg()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE VIEW guc_v AS SELECT set_config('work_mem', '8MB', false) AS v
+< ok 0 -
+> exec
+| SELECT * FROM guc_v
+< ok 1 -
+> exec
+| DROP VIEW guc_v
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=8MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| DO $$ BEGIN CREATE TABLE guc_d (a int); DROP TABLE guc_d; END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_one() RETURNS int LANGUAGE plpgsql AS $$ BEGIN RETURN 1; END $$
+< ok 0 -
+> exec
+| SELECT guc_one()
+< ok 1 -
+> exec
+| DROP FUNCTION guc_one()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE FUNCTION guc_h() RETURNS language_handler LANGUAGE c AS '$libdir/plpgsql', 'plpgsql_call_handler'
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| DROP FUNCTION guc_h()
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
+> exec
+| RESET ALL
+< ok 0 -
+> exec
+| ALTER FUNCTION guc_seq() RESET ALL
+< ok 0 -
+> exec
+| CREATE OR REPLACE FUNCTION guc_set() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM set_config('work_mem', '8MB', false); END $$
+< ok 0 -
+> exec
+| SELECT 1
+< ok 1 -
+> exec
+| ALTER FUNCTION guc_seq() SET "work_mem" FROM CURRENT
+< ok 0 -
+> query
+| SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'
+< result
+< column "proconfig" "TEXT"
+< row
+: string
+| work_mem=4MB
 > exec
 | RESET ALL
 < ok 0 -

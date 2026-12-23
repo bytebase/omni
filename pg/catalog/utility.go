@@ -404,6 +404,8 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		if err := c.execCall(s.Funccall); !errors.Is(err, errNotRun) {
 			return err
 		}
+		// A procedure the catalog does not run may have set any parameter.
+		c.settingsUnfollowed = true
 		return nil
 	case *nodes.PrepareStmt:
 		if s.Name != "" && c.preparedStmts[s.Name] != nil {
@@ -880,6 +882,77 @@ func (c *Catalog) setTransactionCharacteristics(s *nodes.VariableSetStmt) error 
 	return nil
 }
 
+// followUnrunCode follows, after the catalog ran or skipped stmt, the
+// session's parameters through the code stmt may have run that the catalog
+// does not run. A statement that evaluates its expressions once, as a query
+// does, has its set_config calls noted (noteSetConfigCalls). Any other that
+// calls set_config may store the call, in a view, a default or a prepared
+// statement, to run on later statements (settingCode). Once the catalog
+// holds such code, a statement that may run it leaves every parameter the
+// session did not SET unknown.
+func (c *Catalog) followUnrunCode(stmt nodes.Node) {
+	switch stmt.(type) {
+	case *nodes.SelectStmt, *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt,
+		*nodes.CallStmt, *nodes.ExecuteStmt, *nodes.ExplainStmt, *nodes.CopyStmt:
+		c.noteSetConfigCalls(stmt)
+	default:
+		if callsSetConfig(stmt) {
+			c.settingCode = true
+		}
+	}
+	if c.settingCode && c.mayRunCode(stmt) {
+		c.settingsUnfollowed = true
+	}
+}
+
+// followEventTriggers leaves every parameter the session did not SET
+// unknown before a statement an event trigger may run on, as
+// ddl_command_start fires before the statement reads a parameter's value,
+// once the catalog holds code that may set one.
+//
+// pg: src/backend/commands/event_trigger.c — EventTriggerDDLCommandStart
+func (c *Catalog) followEventTriggers(stmt nodes.Node) {
+	if c.settingCode && len(c.eventTriggers) > 0 && c.mayRunCode(stmt) {
+		c.settingsUnfollowed = true
+	}
+}
+
+// mayRunCode reports whether stmt may run a routine or a stored expression:
+// every statement but those that set, show or discard session state, and,
+// while the catalog holds no event trigger, those that only define a
+// routine, a trigger, a view or a rule, or comment on or grant an object.
+func (c *Catalog) mayRunCode(stmt nodes.Node) bool {
+	switch stmt.(type) {
+	case *nodes.VariableSetStmt, *nodes.VariableShowStmt, *nodes.DiscardStmt:
+		return false
+	case *nodes.CreateFunctionStmt, *nodes.AlterFunctionStmt, *nodes.CreateTrigStmt,
+		*nodes.ViewStmt, *nodes.RuleStmt, *nodes.CommentStmt, *nodes.GrantStmt:
+		return len(c.eventTriggers) > 0
+	}
+	return true
+}
+
+// isSetConfigCall reports whether fc calls set_config.
+func isSetConfigCall(fc *nodes.FuncCall) bool {
+	if fc.Funcname == nil || len(fc.Funcname.Items) == 0 {
+		return false
+	}
+	last, ok := fc.Funcname.Items[len(fc.Funcname.Items)-1].(*nodes.String)
+	return ok && last.Str == "set_config"
+}
+
+// callsSetConfig reports whether stmt holds a call of set_config.
+func callsSetConfig(stmt nodes.Node) bool {
+	found := false
+	nodes.Inspect(stmt, func(n nodes.Node) bool {
+		if fc, ok := n.(*nodes.FuncCall); ok && isSetConfigCall(fc) {
+			found = true
+		}
+		return !found
+	})
+	return found
+}
+
 // noteSetConfigCalls follows a statement the catalog does not run (DML) as
 // far as its calls of set_config go: whether and how often one runs depends
 // on the rows, so a parameter it names loses the value the catalog knew, and
@@ -887,10 +960,7 @@ func (c *Catalog) setTransactionCharacteristics(s *nodes.VariableSetStmt) error 
 func (c *Catalog) noteSetConfigCalls(stmt nodes.Node) {
 	nodes.Inspect(stmt, func(n nodes.Node) bool {
 		fc, ok := n.(*nodes.FuncCall)
-		if !ok || fc.Funcname == nil || len(fc.Funcname.Items) == 0 {
-			return true
-		}
-		if last, ok := fc.Funcname.Items[len(fc.Funcname.Items)-1].(*nodes.String); !ok || last.Str != "set_config" {
+		if !ok || !isSetConfigCall(fc) {
 			return true
 		}
 		name := ""

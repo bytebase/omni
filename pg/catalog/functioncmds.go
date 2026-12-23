@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -841,6 +842,9 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			up.sqlBody = parsedBody
 			up.sqlStandIn = false
 			up.ArgNames, up.ArgModes, up.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes
+			if up.mayChangeSettings() {
+				c.settingCode = true
+			}
 		}
 		existing.ArgNames, existing.ArgModes, existing.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes
 		existing.Volatile = volatile
@@ -928,6 +932,9 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	if err := validateBody(); err != nil {
 		c.removeFunction(procOID, name)
 		return err
+	}
+	if up.mayChangeSettings() {
+		c.settingCode = true
 	}
 	return nil
 }
@@ -2160,6 +2167,31 @@ func (c *Catalog) settingValue(g *gucSetting) (string, bool) {
 		return "", false
 	}
 	return g.stock, true
+}
+
+// settingStatement matches what in a SQL or PL/pgSQL body may set a
+// parameter: SET or RESET (so UPDATE ... SET too), set_config, and EXECUTE,
+// which runs a statement the body builds.
+var settingStatement = regexp.MustCompile(`(?i)\b(re)?set\b|set_config|\bexecute\b`)
+
+// mayChangeSettings reports whether running the routine may set a session's
+// parameters, as read from its definition: a SQL or PL/pgSQL body that may
+// (settingStatement), an internal function that is set_config's, a C
+// function in a library outside $libdir, and any function in another
+// language, whose code the catalog does not read. A library in $libdir, or
+// named without a directory, which the stock dynamic_library_path finds
+// there, is a module the server ships, and none of those sets a parameter
+// but a dotted one of its own.
+func (up *UserProc) mayChangeSettings() bool {
+	switch strings.ToLower(up.Language) {
+	case "sql", "plpgsql":
+		return settingStatement.MatchString(up.Body)
+	case "internal":
+		return strings.Contains(strings.ToLower(up.Body), "set_config")
+	case "c":
+		return strings.Contains(up.Body, "/") && !strings.HasPrefix(up.Body, "$libdir/")
+	}
+	return true
 }
 
 // resolveCurrentSettingValue returns, written for a SET clause, the value of

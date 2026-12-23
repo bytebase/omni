@@ -210,6 +210,11 @@ func (c *Catalog) createExtension(name, schemaName, version string, cascade bool
 	// Execute each statement through ProcessUtility, which reads what it
 	// keeps as written from the script.
 	defer c.setSource(sql)()
+	// An extension's routines are the module's code, which sets no parameter
+	// but a dotted one of its own (pg_trgm's set_limit sets
+	// pg_trgm.similarity_threshold), whose value is never the stock one, so
+	// they are not code that may set one (settingCode).
+	defer func(held bool) { c.settingCode = held }(c.settingCode)
 	if list != nil {
 		for _, item := range list.Items {
 			var node nodes.Node
