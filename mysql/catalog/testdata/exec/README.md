@@ -28,7 +28,7 @@ A sweep ran the written cases on every 8.0 minor from 8.0.11 (`OMNI_DDL_SWEEP=1`
 
 - `id`: `<prefix>.<operation>[.<what it asks>]`, stable and unique across files.
 - `op`: the SQL command and the `Alter_info` flag `sql/sql_alter.h` sets for it, as in `SQLCOM_ALTER_TABLE ALTER_DROP_COLUMN`.
-- `intent`: `success`, `error <number>`, or `crash`. One that differs by release or profile is written `8.0.16+ success | 5.7 error 1146`, `@lctn0 error 1146 | success`.
+- `intent`: `success`, `error <number>`, or `crash`. One that differs by release or profile is written `8.0.16+ success | 5.7 error 1146`, `@lctn0 error 1146 | success`: the first part whose scope holds a target is the intent there, so a part with no scope comes last, and a part an earlier one covers is refused.
 - `releases`: every release when empty, else `8.0.16+`, `5.7-8.0.28`, `8.0`.
 - `setup`: statements run before the case, in its session. What it changed is recorded in `setups/`.
 - `statement`: a template. `{rel}` is a database, `{rel.t_plain}` an object in one (a table, view, trigger, procedure, function or event), `{rel.t_plain.b}` an object of a table (a column, index, constraint, partition or subpartition), `{new.column:x}` a name the statement creates, of that kind. `[IF EXISTS]`, `[IF NOT EXISTS]` and `[OR REPLACE]` are clauses the case is written without and a mutation adds.

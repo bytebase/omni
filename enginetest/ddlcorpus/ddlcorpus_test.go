@@ -294,3 +294,47 @@ func TestEmptyIntent(t *testing.T) {
 		t.Errorf("At = %q", got)
 	}
 }
+
+// TestIntentOrder: a part with no scope comes last, and a part an earlier
+// part covers, which would never hold, is refused.
+func TestIntentOrder(t *testing.T) {
+	for _, s := range []string{
+		"12-14 cannot x | 15+ success",
+		"12 success | cannot x",
+		"8.0.16+ success | 5.7@lctn0 error 1146 | @lctn1,lctn2 error 1050 | error 1064",
+		"-8.0.12 error 1064 | 8.0.28-8.0.32 crash | success",
+		"5.7-8.0.28 error 1064 | 8.0 success",
+		"@lctn1 error 1146 | @lctn1,lctn2 error 1050",
+		"@lctn0 error 1146 | 8.0@lctn1 success",
+	} {
+		if _, err := ParseIntent(s); err != nil {
+			t.Errorf("ParseIntent(%q): %v", s, err)
+		}
+	}
+	for _, c := range []struct{ intent, want string }{
+		{"12-14 x | y | 18+ z", `intent part "y" names no release or profile`},
+		{"success | 12 cannot x", `intent part "success" names no release or profile`},
+		{"12+ success | 14 cannot x", `intent part "cannot x" never holds: "success" before it`},
+		{"8.0 error 1064 | 8.0.16-8.0.28 success", `intent part "success" never holds`},
+		{"-8.0.28 error 1064 | 5.7 success", `intent part "success" never holds`},
+		{"@lctn1,lctn2 error 1050 | 9.7@lctn2 success", `intent part "success" never holds`},
+		{"8.0 error 1064 | 8.0.16@lctn0 success", `intent part "success" never holds`},
+	} {
+		_, err := ParseIntent(c.intent)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("ParseIntent(%q) = %v, want an error containing %q", c.intent, err, c.want)
+		}
+	}
+}
+
+// TestHeadLessFinalNewline: a statement, a setup statement or a message
+// ending in a newline is written without it; a warning keeps it.
+func TestHeadLessFinalNewline(t *testing.T) {
+	if got, want := Head([]string{"CREATE TABLE t (a INT)\n"}, "ALTER TABLE t\nADD b INT\n"), "   setup: CREATE TABLE t (a INT)\n   ALTER TABLE t\n   ADD b INT\n"; got != want {
+		t.Errorf("Head = %q, want %q", got, want)
+	}
+	a := &Answer{Statement: "DROP TABLE t", Code: "1051", Message: "Unknown table 't'\n", Notes: []string{IndentLines("warning: 1 x\n", "          ")}}
+	if want := "   DROP TABLE t\nresult: ERROR 1051\nmessage: Unknown table 't'\nwarning: 1 x\n          \nchanges: none\n"; a.Text() != want {
+		t.Errorf("Text = %q, want %q", a.Text(), want)
+	}
+}
