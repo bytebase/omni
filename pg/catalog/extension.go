@@ -257,9 +257,12 @@ func (c *Catalog) createExtension(name, schemaName, version string, cascade bool
 	return nil
 }
 
-// extensionScript returns the script CREATE EXTENSION runs for a bundled
-// extension on the catalog's release.
+// extensionScript returns the script CREATE EXTENSION runs for an
+// extension on the catalog's release: a registered one, or the bundled one.
 func (c *Catalog) extensionScript(name string) (string, bool) {
+	if sql, ok := registeredExtensionScripts[name]; ok {
+		return sql, true
+	}
 	if sql, ok := c.release.extensionScripts[name]; ok {
 		return sql, true
 	}
@@ -1436,10 +1439,14 @@ func (c *Catalog) diffsMemberSetting(oid uint32, other *Catalog, isFrom, baselin
 }
 
 // RegisterExtensionSQL allows external code to register extension DDL scripts.
-// Once registered, CREATE EXTENSION <name> will execute the provided SQL.
+// Once registered, CREATE EXTENSION <name> will execute the provided SQL, on
+// every release, in place of a bundled script.
 func RegisterExtensionSQL(name, sql string) {
-	extensionScripts[name] = sql
+	registeredExtensionScripts[name] = sql
 }
+
+// registeredExtensionScripts are the scripts RegisterExtensionSQL gave.
+var registeredExtensionScripts = map[string]string{}
 
 // alterExtensionNamespace moves an extension and its relocatable members to
 // another schema.

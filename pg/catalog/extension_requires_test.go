@@ -248,3 +248,22 @@ func TestExtensionRequiresSnapshot(t *testing.T) {
 		}
 	}
 }
+
+// TestRegisteredScriptOverridesRelease holds that a script registered for
+// a bundled extension runs on every release, in place of the release's
+// own version of the bundled one.
+func TestRegisteredScriptOverridesRelease(t *testing.T) {
+	RegisterExtensionSQL("seg", `CREATE FUNCTION seg_marker() RETURNS int LANGUAGE sql AS 'SELECT 1';`)
+	t.Cleanup(func() { delete(registeredExtensionScripts, "seg") })
+	for _, v := range []Version{PG12, PG14, PG18} {
+		c := NewWithVersion(v)
+		execSQL(t, c, `CREATE EXTENSION seg`)
+		var names []string
+		for _, p := range c.userProcs {
+			names = append(names, p.Name)
+		}
+		if !slices.Equal(names, []string{"seg_marker"}) {
+			t.Errorf("on %d: functions %q, want only seg_marker", v, names)
+		}
+	}
+}
