@@ -174,9 +174,9 @@ func TestConfigurationParameters(t *testing.T) {
 // guc_try sets a parameter for the rest of a subtransaction it then rolls
 // back and returns ok: and what SHOW writes, or err: and the SQLSTATE;
 // guc_func sets it on a function (ALTER FUNCTION ... SET) and returns the
-// function's configuration item or the error; and guc_current sets it in the
-// session first when it is given a value, then freezes it on a function
-// with SET ... FROM CURRENT.
+// function's configuration item or the error; and guc_current runs a
+// statement and sets the parameter in the session first, when it is given
+// them, then freezes it on a function with SET ... FROM CURRENT.
 var gucValueProbeFunctions = []string{
 	`CREATE FUNCTION pg_temp.guc_dummy() RETURNS int LANGUAGE sql AS 'SELECT 1'`,
 	`CREATE FUNCTION pg_temp.guc_try(n text, v text) RETURNS text LANGUAGE plpgsql AS $f$
@@ -203,10 +203,13 @@ BEGIN
   END;
   RETURN r;
 END $f$`,
-	`CREATE FUNCTION pg_temp.guc_current(n text, v text) RETURNS text LANGUAGE plpgsql AS $f$
+	`CREATE FUNCTION pg_temp.guc_current(n text, v text, pre text) RETURNS text LANGUAGE plpgsql AS $f$
 DECLARE r text;
 BEGIN
   BEGIN
+    IF pre IS NOT NULL THEN
+      EXECUTE pre;
+    END IF;
     IF v IS NOT NULL THEN
       EXECUTE format('SET LOCAL %I = %s', n, v);
     END IF;
@@ -221,10 +224,12 @@ END $f$`,
 }
 
 // gucProbe is a parameter and a value, written as SET's argument list, that
-// TestConfigurationParameterValues sends PostgreSQL and the catalog. gap,
-// where set, is what the catalog answers instead of PostgreSQL's, and why.
+// TestConfigurationParameterValues sends PostgreSQL and the catalog, after
+// the statement pre where one is given. gap, where set, is what the catalog
+// answers instead of PostgreSQL's, and why.
 type gucProbe struct {
 	name, value string
+	pre         string
 	gap         string
 }
 
@@ -302,6 +307,12 @@ func TestConfigurationParameterValues(t *testing.T) {
 		{name: "no_such_param"}, {name: "password_encryption"}, {name: "transaction_isolation"}, {name: "effective_io_concurrency"},
 		{name: "allow_system_table_mods"}, {name: "temp_tablespaces"}, {name: "idle_in_transaction_session_timeout"},
 		{name: "sort_mem"}, {name: "no_such.param", value: "'abc'"},
+		{name: "default_transaction_isolation", pre: "SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE"},
+		{name: "default_transaction_read_only", pre: "SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY"},
+		{name: "default_transaction_deferrable", pre: "SET SESSION CHARACTERISTICS AS TRANSACTION DEFERRABLE"},
+		{name: "transaction_isolation", pre: "SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE",
+			gap: "err:0A000: the default holds from the next transaction, whose start the catalog does not see"},
+		{name: "work_mem", pre: "SELECT set_config('work_mem', '8MB', false)", gap: "err:0A000: whether a query runs set_config depends on its rows, which the catalog does not see"},
 		{name: "no_such.param", gap: "err:0A000: a module may define a parameter whose name has a dot, so the catalog takes none it did not see set"},
 		{name: "application_name", gap: "err:0A000: the client sets it when it connects (gucConnectionSettings)"},
 	}
@@ -325,13 +336,20 @@ func TestConfigurationParameterValues(t *testing.T) {
 		} {
 			values := make([]string, len(kind.probes))
 			for i, p := range kind.probes {
-				arg := "NULL"
+				arg, pre := "NULL", "NULL"
 				if p.value != "" {
 					arg = quoteLiteral(p.value)
 				}
-				values[i] = fmt.Sprintf("(%d, %s, %s)", i, quoteLiteral(p.name), arg)
+				if p.pre != "" {
+					pre = quoteLiteral(p.pre)
+				}
+				values[i] = fmt.Sprintf("(%d, %s, %s, %s)", i, quoteLiteral(p.name), arg, pre)
 			}
-			rows, err := db.Query(fmt.Sprintf("SELECT pg_temp.%s(n, v) FROM (VALUES %s) AS p(i, n, v) ORDER BY i", kind.fn, strings.Join(values, ", ")))
+			args := "n, v"
+			if kind.fn == "guc_current" {
+				args = "n, v, pre"
+			}
+			rows, err := db.Query(fmt.Sprintf("SELECT pg_temp.%s(%s) FROM (VALUES %s) AS p(i, n, v, pre) ORDER BY i", kind.fn, args, strings.Join(values, ", ")))
 			if err != nil {
 				t.Fatalf("%s: %v", r.role, err)
 			}
@@ -367,6 +385,73 @@ func TestConfigurationParameterValues(t *testing.T) {
 				if got != want {
 					t.Errorf("%d %s %s = %s: PostgreSQL answers %s, the catalog %s", r.release, kind.name, p.name, p.value, want, got)
 				}
+			}
+		}
+	}
+}
+
+// TestSessionSettingsFollowStatements holds what FROM CURRENT freezes after
+// statements that change a session's settings, each its own transaction, to
+// what each release's pinned server does on one session. gap, where set,
+// is what the catalog answers instead, and why.
+func TestSessionSettingsFollowStatements(t *testing.T) {
+	scripts := []struct {
+		stmts []string
+		name  string
+		gap   string
+	}{
+		{[]string{"SET work_mem = '8MB'", "DISCARD ALL"}, "work_mem", ""},
+		{[]string{"SET work_mem = '8MB'", "RESET ALL"}, "work_mem", ""},
+		{[]string{"SET work_mem = '8MB'", "RESET work_mem"}, "work_mem", ""},
+		{[]string{"SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL REPEATABLE READ"}, "default_transaction_isolation", ""},
+		{[]string{"SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL REPEATABLE READ"}, "transaction_isolation",
+			"err:0A000: the default holds from the next transaction, whose start the catalog does not see"},
+		{[]string{"SELECT set_config('work_mem', '8MB', false)"}, "work_mem",
+			"err:0A000: whether a query runs set_config depends on its rows, which the catalog does not see"},
+		{[]string{"SELECT set_config(name, '8MB', false) FROM pg_settings WHERE name = 'work_mem'"}, "maintenance_work_mem",
+			"err:0A000: a name set_config computes leaves every parameter unknown"},
+		{[]string{"SET TIME ZONE INTERVAL '+05:30' HOUR TO MINUTE"}, "TimeZone",
+			"err:0A000: SHOW writes the interval as a time zone the catalog does not compute"},
+	}
+	const create = `CREATE FUNCTION guc_seq() RETURNS int LANGUAGE sql AS 'SELECT 1'`
+	for _, r := range gucReleases {
+		v := Version(r.release)
+		db := testcontainer.OpenRole(t, r.role)
+		if _, err := db.Exec(create); err != nil {
+			t.Fatalf("%s: %v", r.role, err)
+		}
+		for _, sc := range scripts {
+			from := fmt.Sprintf("ALTER FUNCTION guc_seq() SET %s FROM CURRENT", quoteIdentAlways(sc.name))
+			want := ""
+			for _, stmt := range append(slices.Clone(sc.stmts), from) {
+				if _, err := db.Exec(stmt); err != nil {
+					want = "err:" + sqlState(t, err)
+					break
+				}
+			}
+			if want == "" {
+				var item string
+				if err := db.QueryRow("SELECT proconfig[1] FROM pg_proc WHERE proname = 'guc_seq'").Scan(&item); err != nil {
+					t.Fatalf("%s: %v", r.role, err)
+				}
+				_, value, _ := strings.Cut(item, "=")
+				want = "ok:" + fmt.Sprintf("SET %s = %s", quoteIdentAlways(sc.name), gucValueSQL(newRelease(v).gucSettings().lookup(sc.name), value))
+			}
+			for _, stmt := range []string{"RESET ALL", "ALTER FUNCTION guc_seq() RESET ALL"} {
+				if _, err := db.Exec(stmt); err != nil {
+					t.Fatalf("%s: %v", r.role, err)
+				}
+			}
+			got := omniCurrentSetting(v, gucProbe{name: sc.name, pre: strings.Join(sc.stmts, "; ")})
+			if sc.gap != "" {
+				gap, _, _ := strings.Cut(sc.gap, ": ")
+				if got != gap || want == gap {
+					t.Errorf("%d %v then FROM CURRENT %s: PostgreSQL answers %s, the catalog %s; the gap says it answers %s", r.release, sc.stmts, sc.name, want, got, gap)
+				}
+				continue
+			}
+			if got != want {
+				t.Errorf("%d %v then FROM CURRENT %s: PostgreSQL answers %s, the catalog %s", r.release, sc.stmts, sc.name, want, got)
 			}
 		}
 	}
@@ -418,6 +503,9 @@ func omniCurrentSetting(v Version, p gucProbe) string {
 	sql := fmt.Sprintf("ALTER FUNCTION guc_dummy() SET %s FROM CURRENT", quoteIdentAlways(p.name))
 	if p.value != "" {
 		sql = fmt.Sprintf("SET %s = %s; %s", quoteIdentAlways(p.name), p.value, sql)
+	}
+	if p.pre != "" {
+		sql = p.pre + "; " + sql
 	}
 	c, verdict := omniSetting(v, `CREATE FUNCTION guc_dummy() RETURNS int LANGUAGE sql AS 'SELECT 1'`, sql)
 	if c == nil {

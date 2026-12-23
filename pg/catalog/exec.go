@@ -90,6 +90,7 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 
 		// Route: DML and non-utility statements are skipped.
 		if isDML(stmt) {
+			c.noteSetConfigCalls(stmt)
 			result.Skipped = true
 			results = append(results, result)
 			continue

@@ -374,6 +374,8 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 			c.defaultTablespace = ""
 			c.defaultTableAccessMethod = ""
 			c.ResetRole()
+			clear(c.sessionSettings) // DISCARD ALL runs RESET ALL
+			c.settingsUnfollowed = false
 			c.discardTempObjects()
 		}
 		return nil
@@ -758,6 +760,7 @@ func (c *Catalog) processVariableSet(s *nodes.VariableSetStmt) error {
 		c.defaultTablespace = ""
 		c.defaultTableAccessMethod = ""
 		clear(c.sessionSettings)
+		c.settingsUnfollowed = false
 		return nil
 	}
 	switch strings.ToLower(s.Name) {
@@ -789,7 +792,10 @@ const untrackedSetting = "\x00"
 //
 // pg: src/backend/utils/misc/guc_funcs.c — ExecSetVariableStmt
 func (c *Catalog) setSessionSetting(s *nodes.VariableSetStmt) error {
-	if s.Name == "" || s.Kind == nodes.VAR_SET_MULTI {
+	if s.Kind == nodes.VAR_SET_MULTI {
+		return c.setTransactionCharacteristics(s)
+	}
+	if s.Name == "" {
 		return nil
 	}
 	if c.sessionSettings == nil {
@@ -828,16 +834,87 @@ func (c *Catalog) setSessionSetting(s *nodes.VariableSetStmt) error {
 			}
 		}
 	}
-	switch s.Kind {
-	case nodes.VAR_SET_VALUE:
+	switch {
+	case gucTransactionDefaults[key] != "" && s.Kind != nodes.VAR_SET_CURRENT:
+		// Which transaction the setting holds for, the catalog does not see.
+		c.sessionSettings[key] = untrackedSetting
+	case s.Kind == nodes.VAR_SET_VALUE:
 		if !tracked {
 			value = untrackedSetting
 		}
 		c.sessionSettings[key] = value
-	case nodes.VAR_SET_DEFAULT, nodes.VAR_RESET:
+	case s.Kind == nodes.VAR_SET_DEFAULT, s.Kind == nodes.VAR_RESET:
 		delete(c.sessionSettings, key)
 	}
 	return nil
+}
+
+// setTransactionCharacteristics runs SET SESSION CHARACTERISTICS AS
+// TRANSACTION, which sets default_transaction_isolation, _read_only and
+// _deferrable, and SET TRANSACTION, which sets the current transaction's
+// transaction_isolation, _read_only and _deferrable.
+//
+// pg: src/backend/utils/misc/guc_funcs.c — ExecSetVariableStmt (VAR_SET_MULTI)
+func (c *Catalog) setTransactionCharacteristics(s *nodes.VariableSetStmt) error {
+	prefix := ""
+	switch s.Name {
+	case "SESSION CHARACTERISTICS":
+		prefix = "default_"
+	case "TRANSACTION":
+	default:
+		return nil // TRANSACTION SNAPSHOT sets no parameter
+	}
+	if s.Args == nil {
+		return nil
+	}
+	for _, item := range s.Args.Items {
+		de, ok := item.(*nodes.DefElem)
+		if !ok || de.Arg == nil {
+			continue
+		}
+		set := &nodes.VariableSetStmt{Kind: nodes.VAR_SET_VALUE, Name: prefix + de.Defname, Args: &nodes.List{Items: []nodes.Node{de.Arg}}, IsLocal: s.IsLocal}
+		if err := c.setSessionSetting(set); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// noteSetConfigCalls follows a statement the catalog does not run (DML) as
+// far as its calls of set_config go: whether and how often one runs depends
+// on the rows, so a parameter it names loses the value the catalog knew, and
+// a name it computes leaves every parameter unknown.
+func (c *Catalog) noteSetConfigCalls(stmt nodes.Node) {
+	nodes.Inspect(stmt, func(n nodes.Node) bool {
+		fc, ok := n.(*nodes.FuncCall)
+		if !ok || fc.Funcname == nil || len(fc.Funcname.Items) == 0 {
+			return true
+		}
+		if last, ok := fc.Funcname.Items[len(fc.Funcname.Items)-1].(*nodes.String); !ok || last.Str != "set_config" {
+			return true
+		}
+		name := ""
+		if fc.Args != nil && len(fc.Args.Items) > 0 {
+			if ac, ok := fc.Args.Items[0].(*nodes.A_Const); ok {
+				if str, ok := ac.Val.(*nodes.String); ok {
+					name = str.Str
+				}
+			}
+		}
+		if name == "" {
+			c.settingsUnfollowed = true
+			return true
+		}
+		key := gucKey(name)
+		if g := c.release.gucSettings().lookup(name); g != nil {
+			key = gucKey(g.name)
+		}
+		if c.sessionSettings == nil {
+			c.sessionSettings = make(map[string]string)
+		}
+		c.sessionSettings[key] = untrackedSetting
+		return true
+	})
 }
 
 // processSetSearchPath handles SET search_path = ...

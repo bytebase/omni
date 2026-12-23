@@ -242,6 +242,18 @@ var gucConnectionSettings = map[string]bool{
 	"tcp_user_timeout":        true,
 }
 
+// gucTransactionDefaults are the parameters a transaction takes from another
+// when it starts: its isolation, read-only and deferrable modes. A session
+// that sets either of a pair leaves the transaction's value unknown, since
+// the catalog does not see where a transaction starts.
+//
+// pg: src/backend/access/transam/xact.c — StartTransaction
+var gucTransactionDefaults = map[string]string{
+	"transaction_isolation":  "default_transaction_isolation",
+	"transaction_read_only":  "default_transaction_read_only",
+	"transaction_deferrable": "default_transaction_deferrable",
+}
+
 // gucShownAsStock are the parameters SHOW writes the same for whatever value
 // they hold: show_random_seed writes unavailable for seed.
 //

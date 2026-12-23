@@ -167,6 +167,11 @@ type Catalog struct {
 	// can freeze them. A parameter the session did not set has its stock
 	// value (gucSettings).
 	sessionSettings map[string]string
+	// settingsUnfollowed marks a session that ran a statement the catalog
+	// does not run which may have set any parameter (set_config with a name
+	// it computes), so no parameter the session did not SET has its stock
+	// value any longer.
+	settingsUnfollowed bool
 	// snapshot marks a catalog loaded from a live schema. A snapshot carries
 	// no tablespace or access-method objects, so a name it does not hold may
 	// still exist on the server the snapshot came from.

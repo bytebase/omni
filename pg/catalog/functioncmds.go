@@ -2124,10 +2124,7 @@ func (c *Catalog) currentSettingSQL(name string) (string, error) {
 		}
 		return "", errUnrecognizedSetting(name)
 	}
-	value, ok := c.sessionSettings[gucKey(g.name)]
-	if !ok {
-		value, ok = g.stock, !c.snapshot && !gucConnectionSettings[gucKey(g.name)]
-	}
+	value, ok := c.settingValue(g)
 	if !c.snapshot {
 		if err := g.checkContext(); err != nil {
 			return "", err
@@ -2142,6 +2139,27 @@ func (c *Catalog) currentSettingSQL(name string) (string, error) {
 		}
 	}
 	return gucValueSQL(g, value), nil
+}
+
+// settingValue returns a parameter's value in the session as SHOW writes
+// it, and whether the catalog knows it: the value the session set, or else,
+// on a catalog that is not a snapshot, the stock server's, unless the value
+// depends on the connection, on a default the session set for its
+// transaction, or on a statement the catalog does not run.
+func (c *Catalog) settingValue(g *gucSetting) (string, bool) {
+	key := gucKey(g.name)
+	if v, ok := c.sessionSettings[key]; ok {
+		return v, v != untrackedSetting
+	}
+	if def := gucTransactionDefaults[key]; def != "" {
+		if _, ok := c.sessionSettings[def]; ok {
+			return "", false
+		}
+	}
+	if c.snapshot || c.settingsUnfollowed || gucConnectionSettings[key] {
+		return "", false
+	}
+	return g.stock, true
 }
 
 // resolveCurrentSettingValue returns, written for a SET clause, the value of

@@ -460,6 +460,7 @@ func (c *Catalog) Clone() *Catalog {
 	}
 	clone.defaultTablespace = c.defaultTablespace
 	clone.defaultTableAccessMethod = c.defaultTableAccessMethod
+	clone.settingsUnfollowed = c.settingsUnfollowed
 	clone.sessionSettings = make(map[string]string, len(c.sessionSettings))
 	for k, v := range c.sessionSettings {
 		clone.sessionSettings[k] = v
