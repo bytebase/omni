@@ -104,6 +104,73 @@ func CheckCases(c *Corpus, dir string, ans *ddlcorpus.Answers) []string {
 	return out
 }
 
+// VerifyRecording holds a recording that writes nothing (OMNI_RECORD=verify)
+// to the committed files it would have written: each case's answer and
+// each setup's changes, no answer or setup the target no longer runs, and
+// the target's baseline, objects and forms. A recording of some cases
+// (asked) is held to the answers of those cases alone.
+func VerifyRecording(dir string, old *ddlcorpus.Answers, rec *Recording, asked func(id string) bool) []string {
+	var out []string
+	name := rec.Target.String()
+	ran := map[string]bool{}
+	setups := map[string]bool{} // family + setup key
+	for _, g := range rec.Cases {
+		ran[g.ID] = true
+		ans := rec.Answers[g.ID]
+		if want, ok := old.Text[g.ID][name]; !ok {
+			out = append(out, fmt.Sprintf("%s: %s is answered, but the answer files hold no answer of it", name, g.ID))
+		} else if got := ans.Text(); got != want {
+			out = append(out, fmt.Sprintf("%s: %s is answered otherwise than the answer files hold:\n%s", name, g.ID, ddlcorpus.LineDiff(want, got)))
+		}
+		if len(g.Setup) == 0 {
+			continue
+		}
+		key := ddlcorpus.SetupKey(g.Setup)
+		if setups[g.Family+key] {
+			continue
+		}
+		setups[g.Family+key] = true
+		if want, ok := old.Setups[g.Family][key][name]; !ok {
+			out = append(out, fmt.Sprintf("%s: the setup of %s runs, but setups/%s.txt does not hold it", name, g.ID, g.Family))
+		} else if got := ans.SetupText(); got != want {
+			out = append(out, fmt.Sprintf("%s: the setup of %s changes the schema otherwise than setups/%s.txt holds:\n%s", name, g.ID, g.Family, ddlcorpus.LineDiff(want, got)))
+		}
+	}
+	if asked != nil {
+		return out
+	}
+	var stale []string
+	for id, byTarget := range old.Text {
+		if _, ok := byTarget[name]; ok && !ran[id] {
+			stale = append(stale, fmt.Sprintf("%s: the answer files hold an answer of %s, which the target no longer runs", name, id))
+		}
+	}
+	for fam, bySetup := range old.Setups {
+		for key, byTarget := range bySetup {
+			if _, ok := byTarget[name]; ok && !setups[fam+key] {
+				first, _, _ := strings.Cut(strings.TrimSpace(key), "\n")
+				stale = append(stale, fmt.Sprintf("%s: setups/%s.txt holds a setup the target no longer runs: %s", name, fam, first))
+			}
+		}
+	}
+	sort.Strings(stale)
+	out = append(out, stale...)
+	forms := ""
+	if len(rec.Forms) > 0 {
+		forms = FormsText(rec)
+	}
+	for _, f := range []struct{ kind, text string }{
+		{"baseline", rec.Baseline},
+		{"objects", rec.Objects.Text()},
+		{"forms", forms},
+	} {
+		if want := ddlcorpus.ReadTargetFile(dir, f.kind, name); want != f.text {
+			out = append(out, fmt.Sprintf("%s: %s/%s.txt differs from the recording:\n%s", name, f.kind, strings.ReplaceAll(name, "/", "-"), ddlcorpus.LineDiff(want, f.text)))
+		}
+	}
+	return out
+}
+
 // answerOf reads back what an intent asks of an answer's text: its result
 // and message.
 func answerOf(text string) *ddlcorpus.Answer {

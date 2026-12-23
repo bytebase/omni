@@ -195,7 +195,24 @@ func TestDDLCorpus(t *testing.T) {
 		}
 		recorded = append(recorded, rec)
 	}
-	if enginetest.Verifying(t) || only != nil {
+	if sweep {
+		return
+	}
+	if enginetest.Verifying(t) {
+		// A verify run writes nothing and fails where a recording would
+		// have written otherwise than the committed files hold.
+		for _, rec := range recorded {
+			name := rec.Target.String()
+			if on, ok := old.On[name]; !ok || on != recordedOn(rec.Target) {
+				t.Errorf("%s: index.tsv names another fixture or readout than the recording's: record it again (OMNI_DDL_TARGETS=%s)", name, name)
+			}
+			for _, p := range ddlcorpus.VerifyRecording(ddlCorpus, old, rec, only) {
+				t.Error(p)
+			}
+		}
+		return
+	}
+	if only != nil {
 		return
 	}
 	for _, rec := range recorded {
