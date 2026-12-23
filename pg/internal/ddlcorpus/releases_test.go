@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
 // TestAnswerDifferences holds the classification of a case's differing
@@ -124,21 +126,21 @@ func TestSetupDifferences(t *testing.T) {
 	}
 
 	a := newAnswers()
-	key := setupKey([]string{"ALTER TABLE t ALTER COLUMN a SET NOT NULL", "CREATE TABLE u (a int,\n  b int)"})
-	a.Setups["f"] = map[string]map[int]string{key: {17: "changes: none\n", 18: "changes: none\n", 12: "changes: 1 rows\n+ pg_class  table u\n      relkind = r\n"}}
+	key := ddlcorpus.SetupKey([]string{"ALTER TABLE t ALTER COLUMN a SET NOT NULL", "CREATE TABLE u (a int,\n  b int)"})
+	a.Setups["f"] = map[string]map[string]string{key: {"17": "changes: none\n", "18": "changes: none\n", "12": "changes: 1 rows\n+ pg_class  table u\n      relkind = r\n"}}
 	dir := t.TempDir()
-	if err := a.writeSetups(dir); err != nil {
+	if err := a.Write(dir); err != nil {
 		t.Fatal(err)
 	}
 	b, err := ReadAnswers(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := b.Setups["f"][key], a.Setups["f"][key]; len(got) != len(want) || got[12] != want[12] || got[18] != want[18] {
+	if got, want := b.Setups["f"][key], a.Setups["f"][key]; len(got) != len(want) || got["12"] != want["12"] || got["18"] != want["18"] {
 		t.Errorf("setups read back as %v, want %v", got, want)
 	}
-	if got := setupKeyOf(key + "   ALTER TABLE t DROP COLUMN a\n"); got != key {
-		t.Errorf("setupKeyOf = %q, want %q", got, key)
+	if got := ddlcorpus.SetupKeyOf(key + "   ALTER TABLE t DROP COLUMN a\n"); got != key {
+		t.Errorf("SetupKeyOf = %q, want %q", got, key)
 	}
 	if got, want := setupName(key), "(setup) ALTER TABLE t ALTER COLUMN a SET NOT NULL; CREATE TABLE u (a int, b int)"; got != want {
 		t.Errorf("setupName = %q, want %q", got, want)

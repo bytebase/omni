@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
 // placeholder is a name a dependent's or a long name's setup leaves for the
@@ -33,11 +35,11 @@ func (c *Corpus) Generate(release int, objs *Objects) ([]Generated, error) {
 	var written, mutations []Generated
 	for _, fam := range c.Families {
 		for _, cs := range fam.Cases {
-			if !cs.Releases.Has(release) {
+			if !cs.Releases.Has(versionOf(release)) {
 				continue
 			}
 			t := parseTemplate(cs.Statement)
-			stmt, err := t.write(objs, rendering{})
+			stmt, err := writeTemplate(t, objs, ddlcorpus.Rendering{})
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", cs.ID, err)
 			}
@@ -45,11 +47,11 @@ func (c *Corpus) Generate(release int, objs *Objects) ([]Generated, error) {
 			if err != nil {
 				return nil, fmt.Errorf("%s: setup: %w", cs.ID, err)
 			}
-			intent := cs.Intent.At(release)
+			intent := cs.Intent.At(ddlcorpus.Target{Release: versionOf(release)})
 			written = append(written, Generated{ID: cs.ID, Family: fam.Name, Op: cs.Op, Intent: intent, Setup: setup, Statement: stmt})
 			// Only what is marked varies: a success case written without
 			// markers is fixed text, and has no mutations.
-			if intent != "success" || !t.marked() {
+			if intent != "success" || !t.Marked() {
 				continue
 			}
 			ms, err := c.mutate(release, objs, fam.Name, cs, t, setup)
@@ -89,7 +91,7 @@ func writeSetup(setup string, objs *Objects) ([]string, error) {
 	if strings.TrimSpace(setup) == "" {
 		return nil, nil
 	}
-	s, err := parseTemplate(setup).write(objs, rendering{})
+	s, err := writeTemplate(parseTemplate(setup), objs, ddlcorpus.Rendering{})
 	if err != nil {
 		return nil, err
 	}
@@ -97,10 +99,10 @@ func writeSetup(setup string, objs *Objects) ([]string, error) {
 }
 
 // mutate derives the mutations of one success case (design §5.3).
-func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t template, setup []string) ([]Generated, error) {
+func (c *Corpus) mutate(release int, objs *Objects, family string, cs ddlcorpus.Case, t ddlcorpus.Template, setup []string) ([]Generated, error) {
 	var out []Generated
-	add := func(id string, r rendering, extra ...string) error {
-		stmt, err := t.write(objs, r)
+	add := func(id string, r ddlcorpus.Rendering, extra ...string) error {
+		stmt, err := writeTemplate(t, objs, r)
 		if err != nil {
 			return fmt.Errorf("mutation %s: %w", id, err)
 		}
@@ -110,19 +112,19 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 			}
 		}
 		s := append(append([]string(nil), setup...), extra...)
-		out = append(out, Generated{ID: cs.ID + "/" + id, Family: family, Op: cs.Op, Setup: s, Statement: stmt, Mutation: true, Added: r.added})
+		out = append(out, Generated{ID: cs.ID + "/" + id, Family: family, Op: cs.Op, Setup: s, Statement: stmt, Mutation: true, Added: r.Added})
 		return nil
 	}
-	base := rendering{}
-	ifExists := t.clauseIndexes("IF EXISTS")
-	ifNotExists := t.clauseIndexes("IF NOT EXISTS")
-	orReplace := t.clauseIndexes("OR REPLACE")
-	cascade := t.clauseIndexes("CASCADE")
-	only := t.clauseIndexes("ONLY")
+	base := ddlcorpus.Rendering{}
+	ifExists := t.ClauseIndexes("IF EXISTS")
+	ifNotExists := t.ClauseIndexes("IF NOT EXISTS")
+	orReplace := t.ClauseIndexes("OR REPLACE")
+	cascade := t.ClauseIndexes("CASCADE")
+	only := t.ClauseIndexes("ONLY")
 
 	// eachOn calls fn with the rendering as it is, then with each clause
 	// of idx turned on alone.
-	eachOn := func(r rendering, name string, idx []int, fn func(rendering, string) error) error {
+	eachOn := func(r ddlcorpus.Rendering, name string, idx []int, fn func(ddlcorpus.Rendering, string) error) error {
 		if err := fn(r, ""); err != nil {
 			return err
 		}
@@ -131,32 +133,32 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 			if len(idx) > 1 {
 				suffix += fmt.Sprintf("@%d", n+1)
 			}
-			if err := fn(r.on(i), suffix); err != nil {
+			if err := fn(r.On(i), suffix); err != nil {
 				return err
 			}
 		}
 		return nil
 	}
-	allOn := func(r rendering, name string, idx []int, fn func(rendering, string) error) error {
+	allOn := func(r ddlcorpus.Rendering, name string, idx []int, fn func(ddlcorpus.Rendering, string) error) error {
 		if err := fn(r, ""); err != nil {
 			return err
 		}
 		if len(idx) == 0 {
 			return nil
 		}
-		return fn(r.on(idx...), "+"+name)
+		return fn(r.On(idx...), "+"+name)
 	}
 
-	tops := t.distinct(tObject)
-	children := t.distinct(tChild)
-	funcs := t.distinct(tFunc)
+	tops := t.Distinct(ddlcorpus.Object)
+	children := t.Distinct(ddlcorpus.Child)
+	funcs := t.Distinct(ddlcorpus.Func)
 
 	// Missing: the object missing, and its schema; each with and without
 	// each IF EXISTS.
 	for _, p := range tops {
 		variants := []struct{ id, to string }{
 			{"missing:" + p, schemaOf(p) + ".missing"},
-			{"missing_schema:" + p, "no_such_schema." + lastPart(p)},
+			{"missing_schema:" + p, "no_such_schema." + ddlcorpus.LastPart(p)},
 		}
 		if !strings.Contains(p, ".") {
 			// a schema, or an object of a kind with no schema
@@ -164,7 +166,7 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 			variants[0].to = "missing"
 		}
 		for _, v := range variants {
-			if err := eachOn(base.with("obj:"+p, v.to), "if_exists", ifExists, func(r rendering, s string) error {
+			if err := eachOn(base.With("obj:"+p, v.to), "if_exists", ifExists, func(r ddlcorpus.Rendering, s string) error {
 				return add(v.id+s, r)
 			}); err != nil {
 				return nil, err
@@ -172,7 +174,7 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 		}
 	}
 	for _, p := range children {
-		if err := eachOn(base.with("child:"+p, "missing"), "if_exists", ifExists, func(r rendering, s string) error {
+		if err := eachOn(base.With("child:"+p, "missing"), "if_exists", ifExists, func(r ddlcorpus.Rendering, s string) error {
 			return add("missing:"+p+s, r)
 		}); err != nil {
 			return nil, err
@@ -181,7 +183,7 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 	for _, p := range funcs {
 		sig, _ := signature(objs, p)
 		args := sig[strings.Index(sig, "("):]
-		if err := eachOn(base.with("func:"+p, schemaOf(p)+".missing"+args), "if_exists", ifExists, func(r rendering, s string) error {
+		if err := eachOn(base.With("func:"+p, schemaOf(p)+".missing"+args), "if_exists", ifExists, func(r ddlcorpus.Rendering, s string) error {
 			return add("missing:"+p+s, r)
 		}); err != nil {
 			return nil, err
@@ -194,7 +196,7 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 	// other case can (design §7): a missing object turns IF EXISTS on only
 	// where the statement then does nothing.
 	if on := append(append(append([]int{}, ifExists...), ifNotExists...), cascade...); len(on) > 0 {
-		if err := add("clauses_on", base.on(on...)); err != nil {
+		if err := add("clauses_on", base.On(on...)); err != nil {
 			return nil, err
 		}
 	}
@@ -213,7 +215,7 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 		}
 		swapped := map[string]bool{}
 		for _, k := range c.Kinds {
-			if !fams[k.Family] || k.Object == p || !k.Releases.Has(release) || swapped[k.Object] {
+			if !fams[k.Family] || k.Object == p || !k.Releases.Has(versionOf(release)) || swapped[k.Object] {
 				continue
 			}
 			swapped[k.Object] = true
@@ -227,13 +229,13 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 			} else if _, err := objs.Top(k.Object); err != nil {
 				return nil, fmt.Errorf("kinds.tsv: %w", err)
 			}
-			r := base.with(key, to)
+			r := base.With(key, to)
 			id := "kind:" + p + "=" + k.Object
 			if err := add(id, r); err != nil {
 				return nil, err
 			}
 			if k.Parent && len(only) > 0 {
-				if err := add(id+"+only", r.on(only...)); err != nil {
+				if err := add(id+"+only", r.On(only...)); err != nil {
 					return nil, err
 				}
 			}
@@ -261,7 +263,7 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 		}
 		rel := p[:strings.LastIndex(p, ".")]
 		targets = append(targets, target{"column", p, relkind(rel), map[string]string{
-			"{rel}": rel, "{col}": lastPart(p), "{other}": siblingColumn(objs, p), "{schema}": schemaOf(p)}})
+			"{rel}": rel, "{col}": ddlcorpus.LastPart(p), "{other}": siblingColumn(objs, p), "{schema}": schemaOf(p)}})
 	}
 	for _, p := range tops {
 		x, _ := objs.Top(p)
@@ -291,7 +293,7 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 	}
 	for _, tg := range targets {
 		for _, d := range c.Dependents {
-			if d.Type != tg.typ || !d.Releases.Has(release) || !d.builds(tg.relkind) {
+			if d.Type != tg.typ || !d.Releases.Has(versionOf(release)) || !d.builds(tg.relkind) {
 				continue
 			}
 			s := d.Setup
@@ -299,7 +301,7 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 				s = strings.ReplaceAll(s, k, v)
 			}
 			id := "dependent:" + tg.marker + ":" + d.Label
-			if err := allOn(base, "cascade", cascade, func(r rendering, sfx string) error {
+			if err := allOn(base, "cascade", cascade, func(r ddlcorpus.Rendering, sfx string) error {
 				return add(id+sfx, r, s)
 			}); err != nil {
 				return nil, err
@@ -316,7 +318,7 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 			}
 		}
 		for _, s := range c.swaps("system", fam, release) {
-			if err := add("system:"+p+"="+s.Value, base.with("obj:"+p, s.Value)); err != nil {
+			if err := add("system:"+p+"="+s.Value, base.With("obj:"+p, s.Value)); err != nil {
 				return nil, err
 			}
 		}
@@ -324,14 +326,14 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 	for _, p := range children {
 		x, _ := objs.Child(p)
 		for _, s := range c.swaps("system", x.Kind, release) {
-			if err := add("system:"+p+"="+s.Value, base.with("child:"+p, s.Value)); err != nil {
+			if err := add("system:"+p+"="+s.Value, base.With("child:"+p, s.Value)); err != nil {
 				return nil, err
 			}
 		}
 	}
 	for _, p := range funcs {
 		for _, s := range c.swaps("system", "function", release) {
-			if err := add("system:"+p+"="+s.Value, base.with("func:"+p, s.Value)); err != nil {
+			if err := add("system:"+p+"="+s.Value, base.With("func:"+p, s.Value)); err != nil {
 				return nil, err
 			}
 		}
@@ -339,11 +341,11 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 
 	// Collision: each name a statement creates, written as one that is
 	// taken; with and without each IF NOT EXISTS and OR REPLACE.
-	for _, tok := range t.toks {
-		if tok.kind != tNew {
+	for _, tok := range t.Toks {
+		if tok.Kind != ddlcorpus.New {
 			continue
 		}
-		for _, s := range c.swaps("collision", tok.path, release) {
+		for _, s := range c.swaps("collision", tok.Path, release) {
 			// {own} is the name of the column the template names, and
 			// {sibling} another column of its relation; with no column
 			// marker, {sibling} is the first column of the template's
@@ -365,7 +367,7 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 			case to == "{own}" && own == "":
 				continue
 			case to == "{own}":
-				to = lastPart(own)
+				to = ddlcorpus.LastPart(own)
 			case to == "{sibling}" && own != "":
 				to = siblingColumn(objs, own)
 			case to == "{sibling}":
@@ -374,10 +376,10 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 					return nil, fmt.Errorf("collision {sibling} needs a relation with a column to take it from")
 				}
 			}
-			r := base.with("new:"+tok.text, to)
-			id := "collision:" + tok.text + "=" + s.Label
-			if err := eachOn(r, "if_not_exists", ifNotExists, func(r rendering, sfx string) error {
-				return eachOn(r, "or_replace", orReplace, func(r rendering, sfx2 string) error {
+			r := base.With("new:"+tok.Text, to)
+			id := "collision:" + tok.Text + "=" + s.Label
+			if err := eachOn(r, "if_not_exists", ifNotExists, func(r ddlcorpus.Rendering, sfx string) error {
+				return eachOn(r, "or_replace", orReplace, func(r ddlcorpus.Rendering, sfx2 string) error {
 					if sfx != "" && sfx2 != "" {
 						return nil
 					}
@@ -396,7 +398,7 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 		if !strings.Contains(p, ".") {
 			continue // a schema, or an object of a kind with no schema
 		}
-		name, schema := lastPart(p), schemaOf(p)
+		name, schema := ddlcorpus.LastPart(p), schemaOf(p)
 		// cross_database names another database: every lookup of a
 		// qualified name refuses that before it looks.
 		variants := []struct{ id, path, write string }{
@@ -408,22 +410,22 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 			variants = append(variants, struct{ id, path, write string }{"shadowed", "shadow, " + schema, name})
 		}
 		for _, s := range c.swaps("nameres", c.familyOf(p), release) {
-			variants = append(variants, struct{ id, path, write string }{"catalog_" + s.Label, schemaOf(s.Value), lastPart(s.Value)})
+			variants = append(variants, struct{ id, path, write string }{"catalog_" + s.Label, schemaOf(s.Value), ddlcorpus.LastPart(s.Value)})
 		}
 		for _, v := range variants {
-			if err := add("nameres:"+p+"="+v.id, base.with("obj:"+p, v.write), "SET search_path = "+v.path); err != nil {
+			if err := add("nameres:"+p+"="+v.id, base.With("obj:"+p, v.write), "SET search_path = "+v.path); err != nil {
 				return nil, err
 			}
 		}
 	}
 
 	// Long name: over 63 bytes; and two long names equal once truncated.
-	for _, tok := range t.toks {
-		if tok.kind != tNew {
+	for _, tok := range t.Toks {
+		if tok.Kind != ddlcorpus.New {
 			continue
 		}
-		long := tok.text + "_" + strings.Repeat("x", 64)
-		if err := add("long:"+tok.text, base.with("new:"+tok.text, long)); err != nil {
+		long := tok.Text + "_" + strings.Repeat("x", 64)
+		if err := add("long:"+tok.Text, base.With("new:"+tok.Text, long)); err != nil {
 			return nil, err
 		}
 		rel := ""
@@ -433,7 +435,7 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 		case len(tops) > 0:
 			rel = tops[0]
 		}
-		kind := tok.path
+		kind := tok.Path
 		if kind == "column" && relkind(rel) == "c" {
 			// a composite type's columns are attributes, added by ALTER TYPE
 			kind = "attribute"
@@ -447,19 +449,19 @@ func (c *Corpus) mutate(release int, objs *Objects, family string, cs Case, t te
 			if len(tops) > 0 {
 				st = strings.ReplaceAll(st, "{obj}", tops[0])
 			}
-			if err := add("long:"+tok.text+"=truncated_equal", base.with("new:"+tok.text, second), st); err != nil {
+			if err := add("long:"+tok.Text+"=truncated_equal", base.With("new:"+tok.Text, second), st); err != nil {
 				return nil, err
 			}
 		}
 	}
 
 	// Values: each swap of a value marker.
-	for i, tok := range t.toks {
-		if tok.kind != tValue {
+	for i, tok := range t.Toks {
+		if tok.Kind != ddlcorpus.Value {
 			continue
 		}
-		for _, s := range c.swaps(tok.path, "*", release) {
-			if err := add(fmt.Sprintf("%s:%s", tok.path, s.Label), base.with(fmt.Sprintf("value:%d", i), s.Value)); err != nil {
+		for _, s := range c.swaps(tok.Path, "*", release) {
+			if err := add(fmt.Sprintf("%s:%s", tok.Path, s.Label), base.With(fmt.Sprintf("value:%d", i), s.Value)); err != nil {
 				return nil, err
 			}
 		}
@@ -520,7 +522,7 @@ func (c *Corpus) familyOf(path string) string {
 func (c *Corpus) swaps(mutation, of string, release int) []Swap {
 	var out []Swap
 	for _, s := range c.Swaps {
-		if s.Mutation == mutation && (s.For == of || s.For == "*") && s.Releases.Has(release) {
+		if s.Mutation == mutation && (s.For == of || s.For == "*") && s.Releases.Has(versionOf(release)) {
 			out = append(out, s)
 		}
 	}
@@ -533,7 +535,7 @@ func siblingColumn(objs *Objects, col string) string {
 	rel := col[:strings.LastIndex(col, ".")]
 	for _, x := range objs.List {
 		if x.Kind == "column" && x.Path != col && strings.HasPrefix(x.Path, rel+".") && strings.Count(x.Path, ".") == 2 {
-			return lastPart(x.Path)
+			return ddlcorpus.LastPart(x.Path)
 		}
 	}
 	return "missing"
@@ -545,7 +547,7 @@ func firstColumn(objs *Objects, paths []string) string {
 	for _, p := range paths {
 		for _, x := range objs.List {
 			if x.Kind == "column" && strings.HasPrefix(x.Path, p+".") && strings.Count(x.Path, ".") == 2 {
-				return lastPart(x.Path)
+				return ddlcorpus.LastPart(x.Path)
 			}
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 )
 
 // A Template is a statement with markers: what a generator may vary.
@@ -45,16 +46,29 @@ type Token struct {
 
 var marker = regexp.MustCompile(`\{(?:new\.([a-z_]+):([A-Za-z0-9_]+)|(type|expr|opts|coll):([^}]*)|([A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)(:sig)?|([a-z_][a-z0-9_]*))\}`)
 
+// clauseMarkers is the expression of each list of clauses ParseTemplate was
+// given, compiled once.
+var clauseMarkers sync.Map // the clauses joined by NUL -> *regexp.Regexp
+
+func clauseMarker(clauses []string) *regexp.Regexp {
+	if len(clauses) == 0 {
+		return nil
+	}
+	key := strings.Join(clauses, "\x00")
+	if re, ok := clauseMarkers.Load(key); ok {
+		return re.(*regexp.Regexp)
+	}
+	quoted := make([]string, len(clauses))
+	for i, c := range clauses {
+		quoted[i] = regexp.QuoteMeta(c)
+	}
+	re, _ := clauseMarkers.LoadOrStore(key, regexp.MustCompile(`\[(`+strings.Join(quoted, "|")+`)\]`))
+	return re.(*regexp.Regexp)
+}
+
 // ParseTemplate reads a template whose clause markers are clauses.
 func ParseTemplate(s string, clauses []string) Template {
-	var clause *regexp.Regexp
-	if len(clauses) > 0 {
-		quoted := make([]string, len(clauses))
-		for i, c := range clauses {
-			quoted[i] = regexp.QuoteMeta(c)
-		}
-		clause = regexp.MustCompile(`\[(` + strings.Join(quoted, "|") + `)\]`)
-	}
+	clause := clauseMarker(clauses)
 	var t Template
 	for s != "" {
 		mi := marker.FindStringSubmatchIndex(s)
@@ -120,6 +134,14 @@ type Resolver interface {
 	Signature(path string) (string, error)
 }
 
+// A SignatureSpeller is a Resolver whose grammar spells a routine's
+// signature by the text before it, as PostgreSQL's writes an aggregate of
+// no arguments as (*): Write asks it of every routine it writes, one a
+// rendering swaps in too.
+type SignatureSpeller interface {
+	SpellSignature(sig, before string) string
+}
+
 // A Rendering is how a template is written: what each marker writes, and
 // which clauses are on.
 type Rendering struct {
@@ -182,6 +204,9 @@ func (t Template) Write(res Resolver, r Rendering) (string, error) {
 			}
 			if v, ok := r.Subst["func:"+tok.Path]; ok {
 				sig = v
+			}
+			if sp, ok := res.(SignatureSpeller); ok {
+				sig = sp.SpellSignature(sig, b.String())
 			}
 			b.WriteString(sig)
 		case New:

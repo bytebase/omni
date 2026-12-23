@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
 // A FormExemption takes a form, or every form of an operation, out of the
@@ -35,7 +37,7 @@ func ReadFormExemptions(c *Corpus, dir string) ([]FormExemption, error) {
 		}
 	}
 	var out []FormExemption
-	err := readTSV(path, 5, func(line int, cells []string) error {
+	err := ddlcorpus.ReadTSV(path, 5, func(line int, cells []string) error {
 		e := FormExemption{Op: cells[0], Form: cells[1], Reason: cells[2], Case: cells[3], Note: cells[4], Line: line}
 		if !formReasons[e.Reason] {
 			return fmt.Errorf("reason %q is not one of transformation, out-of-scope, refused, no-effect", e.Reason)

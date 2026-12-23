@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
 // The kinds of difference between neighboring releases (design §8.2).
@@ -84,7 +86,7 @@ func ReadEquivalences(dir string) (*Equivalences, error) {
 	eq := &Equivalences{values: map[string]map[[2]string]bool{}, renamed: map[string]string{},
 		newer: map[string]string{}, aliases: map[[2]string]int{}}
 	read := func(name string, fn func(c []string) error) error {
-		err := readTSV(filepath.Join(dir, name), 4, func(_ int, c []string) error { return fn(c) })
+		err := ddlcorpus.ReadTSV(filepath.Join(dir, name), 4, func(_ int, c []string) error { return fn(c) })
 		if os.IsNotExist(err) {
 			return nil
 		}
@@ -118,7 +120,7 @@ func ReadEquivalences(dir string) (*Equivalences, error) {
 	}); err != nil {
 		return nil, err
 	}
-	err := readTSV(filepath.Join(dir, "changes.tsv"), 6, func(line int, c []string) error {
+	err := ddlcorpus.ReadTSV(filepath.Join(dir, "changes.tsv"), 6, func(line int, c []string) error {
 		r, err := strconv.Atoi(c[0])
 		if err != nil {
 			return fmt.Errorf("first release %q", c[0])
@@ -333,7 +335,11 @@ func Classify(dir string, tables map[int]*Tables, eq *Equivalences) ([]Differenc
 	for id, byRelease := range answers.Text {
 		ids = append(ids, id)
 		parsed[id] = map[int]*parsedAnswer{}
-		for r, text := range byRelease {
+		for _, r := range Releases {
+			text, ok := byRelease[targetName(r)]
+			if !ok {
+				continue
+			}
 			a := parseAnswer(text)
 			parsed[id][r] = a
 			for header, row := range a.rows {
@@ -352,8 +358,8 @@ func Classify(dir string, tables map[int]*Tables, eq *Equivalences) ([]Differenc
 			if setups[key] == nil {
 				setups[key] = map[int]*parsedAnswer{}
 			}
-			for r, text := range byRelease {
-				if setups[key][r] == nil {
+			for _, r := range Releases {
+				if text, ok := byRelease[targetName(r)]; ok && setups[key][r] == nil {
 					setups[key][r] = parseSetup(text)
 				}
 			}
@@ -400,18 +406,18 @@ func Classify(dir string, tables map[int]*Tables, eq *Equivalences) ([]Differenc
 	for _, id := range ids {
 		var rs []int
 		for _, r := range Releases {
-			if _, ok := answers.Text[id][r]; ok {
+			if _, ok := answers.Text[id][targetName(r)]; ok {
 				rs = append(rs, r)
 			}
 		}
 		for i := 1; i < len(rs); i++ {
 			from, to := rs[i-1], rs[i]
-			if answers.Text[id][from] == answers.Text[id][to] {
+			if answers.Text[id][targetName(from)] == answers.Text[id][targetName(to)] {
 				continue
 			}
 			var sr [2]map[string]*shownRow
 			for j, r := range []int{from, to} {
-				if s := setups[setupKeyOf(answers.Text[id][r])][r]; s != nil {
+				if s := setups[ddlcorpus.SetupKeyOf(answers.Text[id][targetName(r)])][r]; s != nil {
 					sr[j] = s.rows
 				}
 			}
@@ -435,7 +441,7 @@ func parseSetup(text string) *parsedAnswer {
 func setupName(key string) string {
 	var stmts []string
 	for _, l := range strings.Split(strings.TrimSuffix(key, "\n"), "\n") {
-		if s, ok := strings.CutPrefix(l, setupPrefix); ok {
+		if s, ok := strings.CutPrefix(l, ddlcorpus.SetupPrefix); ok {
 			stmts = append(stmts, s)
 		} else if len(stmts) > 0 {
 			stmts[len(stmts)-1] += " " + strings.TrimSpace(l)

@@ -7,25 +7,18 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
-// An Answer is what one release did with one case.
+// An Answer is what one release did with one case: the shared answer, its
+// Site the site's name or the routine when the site is not known, and what
+// a PostgreSQL error says besides.
 type Answer struct {
-	Setup     []string // the setup statements, as run
-	Statement string
-	Code      string // "" for ok, else the SQLSTATE
-	Routine   string // the function that raised the error
-	File      string
-	Line      int
-	Site      string // the site's name, or the routine when the site is not known
-	Message   string
-	Lines     []string // the error's other fields, rendered
-	Notices   []string
-	Changes   []string // each changed row: a header line, then its columns
-	Tree      string   // the statement's parse tree, from FirstTreeRelease on; not written
-	// SetupChanges is what the setup changed from the baseline, as Changes
-	// holds a statement's; the setup files hold it (design §6.4, §6.5).
-	SetupChanges []string
+	ddlcorpus.Answer
+	Routine string // the function that raised the error
+	Line    int
+	Tree    string // the statement's parse tree, from FirstTreeRelease on; not written
 }
 
 // FirstTreeRelease is the first release that prints every field of a parse
@@ -33,82 +26,9 @@ type Answer struct {
 // prints ALTER TABLE as a bare ?.
 const FirstTreeRelease = 16
 
-// OK reports whether the statement succeeded.
-func (a *Answer) OK() bool { return a.Code == "" }
-
-// Text is the answer as the answer files hold it.
-func (a *Answer) Text() string {
-	var b strings.Builder
-	b.WriteString(a.head())
-	if a.OK() {
-		b.WriteString("result: ok\n")
-	} else {
-		fmt.Fprintf(&b, "result: ERROR %s\n", a.Code)
-		fmt.Fprintf(&b, "site: %s (%s)\n", a.Site, a.File)
-		fmt.Fprintf(&b, "message: %s\n", indentLines(a.Message, messageIndent))
-		for _, l := range a.Lines {
-			b.WriteString(l + "\n")
-		}
-	}
-	for _, n := range a.Notices {
-		b.WriteString(n + "\n")
-	}
-	b.WriteString(changesText(a.Changes))
-	return b.String()
-}
-
-// SetupText is what the setup changed, as the setup files hold it.
-func (a *Answer) SetupText() string { return changesText(a.SetupChanges) }
-
-func changesText(rows []string) string {
-	if len(rows) == 0 {
-		return "changes: none\n"
-	}
-	var b strings.Builder
-	fmt.Fprintf(&b, "changes: %d rows\n", len(rows))
-	for _, c := range rows {
-		b.WriteString(c)
-	}
-	return b.String()
-}
-
-// head is the lines that say what ran: the setup, then the statement.
-func (a *Answer) head() string {
-	return setupKey(a.Setup) + fmt.Sprintf("   %s\n", indentLines(a.Statement, "   "))
-}
-
-// setupKey is a setup's lines in an answer's head, which name it in the
-// setup files; "" for none.
-func setupKey(setup []string) string {
-	var b strings.Builder
-	for _, s := range setup {
-		fmt.Fprintf(&b, "%s%s\n", setupPrefix, indentLines(s, setupIndent))
-	}
-	return b.String()
-}
-
-const (
-	setupPrefix = "   setup: "
-	setupIndent = "          " // a setup statement's continuation lines
-)
-
-// setupKeyOf reads the setup lines back from the head of an answer's text.
-func setupKeyOf(text string) string {
-	var b strings.Builder
-	in := false
-	for _, l := range strings.SplitAfter(text, "\n") {
-		switch {
-		case strings.HasPrefix(l, setupPrefix):
-			in = true
-		case in && strings.HasPrefix(l, setupIndent):
-		default:
-			return b.String()
-		}
-		b.WriteString(l)
-	}
-	return b.String()
-}
-
+// indentLines indents every line of s after its first, less a final
+// newline, so that no line of an answer file starts a case or a release
+// group.
 func indentLines(s, indent string) string {
 	return strings.ReplaceAll(strings.TrimRight(s, "\n"), "\n", "\n"+indent)
 }

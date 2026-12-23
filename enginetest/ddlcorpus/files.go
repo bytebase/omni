@@ -24,6 +24,20 @@ type Answers struct {
 	Setups  map[string]map[string]map[string]string // family -> setup key -> target -> text
 	On      map[string]RecordedOn                   // target -> what its answers were recorded on
 	By      string                                  // what records them, as the files' headers name it
+	// Noun is what the files' headers call a target, "target" when empty:
+	// PostgreSQL's corpus answers for releases.
+	Noun string
+	// Header is lines the index opens with, before the targets' recorded-on
+	// lines: what a corpus that records every target on one fixture says of
+	// the fixture. ReadAnswers leaves it to the corpus to read.
+	Header string
+}
+
+func (a *Answers) noun() string {
+	if a.Noun == "" {
+		return "target"
+	}
+	return a.Noun
 }
 
 // RecordedOn is what a target's answers were recorded on: the hash of the
@@ -42,10 +56,9 @@ func answersDir(dir string) string { return filepath.Join(dir, "answers") }
 func setupsDir(dir string) string  { return filepath.Join(dir, "setups") }
 func indexPath(dir string) string  { return filepath.Join(dir, "index.tsv") }
 
-// ReadAnswers reads a corpus's committed answers; a corpus that has none yet
-// has empty answers.
-func ReadAnswers(dir string, targets []string, by string) (*Answers, error) {
-	a := &Answers{
+// NewAnswers is a corpus's answers before any is recorded.
+func NewAnswers(targets []string, by string) *Answers {
+	return &Answers{
 		Targets: targets,
 		Family:  map[string]string{},
 		Text:    map[string]map[string]string{},
@@ -53,6 +66,12 @@ func ReadAnswers(dir string, targets []string, by string) (*Answers, error) {
 		On:      map[string]RecordedOn{},
 		By:      by,
 	}
+}
+
+// ReadAnswers reads a corpus's committed answers; a corpus that has none yet
+// has empty answers.
+func ReadAnswers(dir string, targets []string, by string) (*Answers, error) {
+	a := NewAnswers(targets, by)
 	b, err := os.ReadFile(indexPath(dir))
 	if os.IsNotExist(err) {
 		return a, nil
@@ -190,9 +209,27 @@ type Recorded struct {
 // otherwise, which rebuilding the fixture for each case should make
 // impossible.
 func (a *Answers) Merge(target string, cases []Recorded) error {
+	return a.MergeSome(target, cases, nil)
+}
+
+// MergeSome is Merge of a recording of the cases asked names, nil for
+// every case: every other case's answer on the target, and each setup
+// another case still runs there, stay as they were.
+func (a *Answers) MergeSome(target string, cases []Recorded, asked func(id string) bool) error {
+	if asked == nil {
+		asked = func(string) bool { return true }
+	}
+	kept := map[string]bool{} // family + setup key, which a case not asked for runs
+	for id, byTarget := range a.Text {
+		if text, ok := byTarget[target]; ok && !asked(id) {
+			kept[a.Family[id]+"\x00"+SetupKeyOf(text)] = true
+		}
+	}
 	for fam, bySetup := range a.Setups {
 		for key, byTarget := range bySetup {
-			delete(byTarget, target)
+			if !kept[fam+"\x00"+key] {
+				delete(byTarget, target)
+			}
 			if len(byTarget) == 0 {
 				delete(bySetup, key)
 			}
@@ -228,7 +265,7 @@ func (a *Answers) Merge(target string, cases []Recorded) error {
 		a.Setups[g.Family][key][target] = g.Answer.SetupText()
 	}
 	for id, byTarget := range a.Text {
-		if !ran[id] {
+		if !ran[id] && asked(id) {
 			delete(byTarget, target)
 		}
 		if len(byTarget) == 0 {
@@ -255,12 +292,13 @@ func (a *Answers) Write(dir string) error {
 		return err
 	}
 	var index strings.Builder
+	index.WriteString(a.Header)
 	for _, t := range a.Targets {
 		if on, ok := a.On[t]; ok {
 			fmt.Fprintf(&index, recordedOnLine+"\n", t, on.Fixture, on.Readout)
 		}
 	}
-	index.WriteString("# Each case's result on each target; equal letters in a row mean equal answers (answers/<family>.txt).\n")
+	fmt.Fprintf(&index, "# Each case's result on each %s; equal letters in a row mean equal answers (answers/<family>.txt).\n", a.noun())
 	index.WriteString("id")
 	for _, t := range a.Targets {
 		index.WriteString("\t" + t)
@@ -270,7 +308,7 @@ func (a *Answers) Write(dir string) error {
 		ids := byFamily[fam]
 		sort.Strings(ids)
 		var b strings.Builder
-		fmt.Fprintf(&b, "# %s: what each target did with each case. Recorded by %s; never edit by hand.\n", fam, a.By)
+		fmt.Fprintf(&b, "# %s: what each %s did with each case. Recorded by %s; never edit by hand.\n", fam, a.noun(), a.By)
 		for _, id := range ids {
 			fmt.Fprintf(&b, "\n== %s\n", id)
 			letters := a.writeGroups(&b, a.Text[id])
@@ -318,7 +356,7 @@ func (a *Answers) writeSetups(dir string) error {
 	}
 	for _, fam := range sortedKeys(a.Setups) {
 		var b strings.Builder
-		fmt.Fprintf(&b, "# %s: what each setup changed from the baseline before its cases ran, on each target. Recorded by %s; never edit by hand.\n", fam, a.By)
+		fmt.Fprintf(&b, "# %s: what each setup changed from the baseline before its cases ran, on each %s. Recorded by %s; never edit by hand.\n", fam, a.noun(), a.By)
 		for _, key := range sortedKeys(a.Setups[fam]) {
 			b.WriteString("\n" + setupHeader + key)
 			a.writeGroups(&b, a.Setups[fam][key])

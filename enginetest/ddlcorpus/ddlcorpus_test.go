@@ -1,8 +1,11 @@
 package ddlcorpus
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -126,5 +129,168 @@ func TestAnswersRoundTrip(t *testing.T) {
 	}
 	if want := "x.case\t1146 A\tok B\n"; !strings.Contains("\n"+string(index), "\n"+want) {
 		t.Errorf("index.tsv lacks %q:\n%s", want, index)
+	}
+}
+
+// TestMergeSome: a recording of some cases replaces their answers on its
+// target and leaves every other answer, and each setup another case still
+// runs there, as it was; a setup only the recorded cases ran there goes,
+// and their new setups come in. A recording of every case replaces the
+// target whole.
+func TestMergeSome(t *testing.T) {
+	answer := func(setup []string, stmt string) *Answer {
+		return &Answer{Setup: setup, Statement: stmt, SetupChanges: []string{"+ row of " + stmt + "\n"}}
+	}
+	oldSetup, newSetup, shared := []string{"DO $$ x $$"}, []string{"CREATE TYPE x"}, []string{"CREATE TABLE s ()"}
+	targets := []string{"12", "18"}
+	base := func() *Answers {
+		a := NewAnswers(targets, "a test")
+		for _, c := range []struct {
+			id, family string
+			setup      []string
+		}{
+			{"f.asked", "f", oldSetup},
+			{"f.shares", "f", shared},
+			{"f.asked_shared", "f", shared},
+			{"f.gone", "f", nil},
+			{"g.other", "g", nil},
+		} {
+			a.Family[c.id] = c.family
+			a.Text[c.id] = map[string]string{}
+			for _, tg := range targets {
+				a.Text[c.id][tg] = answer(c.setup, "old "+c.id).Text()
+				if c.setup != nil {
+					if a.Setups[c.family] == nil {
+						a.Setups[c.family] = map[string]map[string]string{}
+					}
+					if a.Setups[c.family][SetupKey(c.setup)] == nil {
+						a.Setups[c.family][SetupKey(c.setup)] = map[string]string{}
+					}
+					a.Setups[c.family][SetupKey(c.setup)][tg] = answer(c.setup, "old f.shares").SetupText()
+				}
+			}
+		}
+		return a
+	}
+	asked := regexp.MustCompile(`^f\.(asked|asked_shared|gone)$`).MatchString
+	askedAnswer := answer(newSetup, "new f.asked")
+	// The shared setup changed the schema as it did for f.shares.
+	sharedAnswer := answer(shared, "new f.asked_shared")
+	sharedAnswer.SetupChanges = []string{"+ row of old f.shares\n"}
+	cases := []Recorded{
+		{ID: "f.asked", Family: "f", Setup: newSetup, Answer: askedAnswer},
+		{ID: "f.asked_shared", Family: "f", Setup: shared, Answer: sharedAnswer},
+	}
+
+	a := base()
+	if err := a.MergeSome("18", cases, asked); err != nil {
+		t.Fatal(err)
+	}
+	want := base()
+	want.Text["f.asked"]["18"] = askedAnswer.Text()
+	want.Text["f.asked_shared"]["18"] = sharedAnswer.Text()
+	delete(want.Text["f.gone"], "18")
+	delete(want.Setups["f"][SetupKey(oldSetup)], "18")
+	want.Setups["f"][SetupKey(newSetup)] = map[string]string{"18": askedAnswer.SetupText()}
+	for id := range want.Text {
+		if !maps.Equal(a.Text[id], want.Text[id]) {
+			t.Errorf("%s: got %v, want %v", id, a.Text[id], want.Text[id])
+		}
+	}
+	if !slices.Equal(slices.Sorted(maps.Keys(a.Text)), slices.Sorted(maps.Keys(want.Text))) {
+		t.Errorf("cases: got %v, want %v", slices.Sorted(maps.Keys(a.Text)), slices.Sorted(maps.Keys(want.Text)))
+	}
+	for key, byTarget := range want.Setups["f"] {
+		if !maps.Equal(a.Setups["f"][key], byTarget) {
+			t.Errorf("setup %q: got %v, want %v", key, a.Setups["f"][key], byTarget)
+		}
+	}
+	if len(a.Setups["f"]) != len(want.Setups["f"]) {
+		t.Errorf("setups: got %d, want %d", len(a.Setups["f"]), len(want.Setups["f"]))
+	}
+
+	// A target that no longer runs a case asked for (its releases were
+	// narrowed) loses the case's answer there, and the setup only it ran.
+	a = base()
+	if err := a.MergeSome("12", nil, regexp.MustCompile(`^f\.asked$`).MatchString); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := a.Text["f.asked"]["12"]; ok {
+		t.Errorf("f.asked keeps its answer on 12, which no longer runs it")
+	}
+	if _, ok := a.Text["f.asked"]["18"]; !ok {
+		t.Errorf("f.asked lost its answer on 18, which was not recorded")
+	}
+	if _, ok := a.Setups["f"][SetupKey(oldSetup)]["12"]; ok {
+		t.Errorf("the setup only f.asked ran keeps 12")
+	}
+	if !maps.Equal(a.Text["f.shares"], base().Text["f.shares"]) {
+		t.Errorf("f.shares changed: %v", a.Text["f.shares"])
+	}
+
+	// The same cases recorded as every case of the target: the others lose
+	// their answers there, and the setups only those cases ran.
+	a = base()
+	if err := a.Merge("18", cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"f.shares", "f.gone", "g.other"} {
+		if _, ok := a.Text[id]["18"]; ok {
+			t.Errorf("%s keeps an answer on 18 after a recording of every case", id)
+		}
+	}
+	if _, ok := a.Setups["f"][SetupKey(oldSetup)]["18"]; ok {
+		t.Errorf("the old setup keeps 18 after a recording of every case")
+	}
+}
+
+// TestNounAndHeader: a corpus that calls its targets otherwise, and opens
+// its index with lines of its own, writes them; ReadAnswers reads the rest
+// as it would.
+func TestNounAndHeader(t *testing.T) {
+	dir := t.TempDir()
+	a, err := ReadAnswers(dir, []string{"17", "18"}, "a test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Noun, a.Header = "release", "# fixture 0123456789abcdef readout 3\n"
+	ok := &Answer{Statement: "CREATE TABLE t ()", Changes: []string{"+ pg_class  table t\n"}}
+	if err := a.Merge("18", []Recorded{{ID: "x.ok", Family: "f", Answer: ok}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Write(dir); err != nil {
+		t.Fatal(err)
+	}
+	index, err := os.ReadFile(filepath.Join(dir, "index.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "# fixture 0123456789abcdef readout 3\n# Each case's result on each release; equal letters in a row mean equal answers (answers/<family>.txt).\nid\t17\t18\nx.ok\t\tok A\n"; string(index) != want {
+		t.Errorf("index.tsv:\n%s\nwant:\n%s", index, want)
+	}
+	answers, err := os.ReadFile(filepath.Join(dir, "answers", "f.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "# f: what each release did with each case. Recorded by a test; never edit by hand.\n"; !strings.HasPrefix(string(answers), want) {
+		t.Errorf("answers/f.txt starts\n%s\nwant\n%s", answers, want)
+	}
+	b, err := ReadAnswers(dir, []string{"17", "18"}, "a test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Text["x.ok"]["18"] != ok.Text() || len(b.On) != 0 {
+		t.Errorf("read back %+v", b)
+	}
+}
+
+// TestEmptyIntent: an empty intent states none on any target.
+func TestEmptyIntent(t *testing.T) {
+	in, err := ParseIntent(" ")
+	if err != nil || in != nil {
+		t.Fatalf("ParseIntent(\" \") = %v, %v", in, err)
+	}
+	if got := in.At(Target{Release: MustVersion("18")}); got != "" {
+		t.Errorf("At = %q", got)
 	}
 }

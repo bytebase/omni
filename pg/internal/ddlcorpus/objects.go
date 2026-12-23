@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
 // An Object is one object of the fixture, as the generator resolves markers
@@ -219,7 +221,7 @@ func (o *Objects) Text() string {
 // ReadObjects reads an objects file.
 func ReadObjects(path string) (*Objects, error) {
 	var list []Object
-	err := readTSV(path, 3, func(_ int, cells []string) error {
+	err := ddlcorpus.ReadTSV(path, 3, func(_ int, cells []string) error {
 		list = append(list, Object{Kind: cells[0], Path: cells[1], Detail: cells[2]})
 		return nil
 	})

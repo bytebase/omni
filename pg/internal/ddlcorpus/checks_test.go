@@ -4,17 +4,20 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/enginetest"
+	"github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
 // TestCheckCasesStaleIndex: answers recorded on another fixture, or by
 // another readout revision, fail a replay even when no case is left without
 // an answer.
 func TestCheckCasesStaleIndex(t *testing.T) {
-	c := &Corpus{Fixture: []FixtureFile{{Name: "plain.sql", Text: "CREATE TABLE t_plain (a int);\n"}}}
+	c := &Corpus{Fixture: []ddlcorpus.FixtureFile{{Name: "plain.sql", Text: "CREATE TABLE t_plain (a int);\n"}}}
 	for _, tc := range []struct {
 		name, header string
 		want         []string
@@ -55,7 +58,7 @@ func TestVerifyRecording(t *testing.T) {
 		{ID: "at.b", Family: "at", Setup: setup, Statement: "ALTER TABLE t_x DROP COLUMN a"},
 	}
 	answer := func(g Generated, setupChange string) *Answer {
-		return &Answer{Setup: g.Setup, Statement: g.Statement, SetupChanges: []string{setupChange}}
+		return &Answer{Answer: ddlcorpus.Answer{Setup: g.Setup, Statement: g.Statement, SetupChanges: []string{setupChange}}}
 	}
 	recording := func(setupChange, baseline, detail string) *Recording {
 		rec := &Recording{
@@ -125,4 +128,41 @@ func TestVerifyRecording(t *testing.T) {
 			t.Fatalf("VerifyRecording = %q", got)
 		}
 	})
+}
+
+// TestCheckSelection: a recording of some cases is refused for each case it
+// was not asked for that its release now runs or no longer runs, as when a
+// new case displaces another case's mutation, and not for one it runs as
+// before or one another release runs.
+func TestCheckSelection(t *testing.T) {
+	old := newAnswers()
+	for id, releases := range map[string][]int{
+		"f.asked":           {18},
+		"f.kept":            {18},
+		"f.kept/mutation:x": {18},
+		"f.other_release":   {12},
+	} {
+		old.Text[id] = map[string]string{}
+		for _, r := range releases {
+			old.Text[id][targetName(r)] = "answer"
+		}
+	}
+	rec := &Recording{
+		Release: 18,
+		Match:   regexp.MustCompile(`^f\.asked$`),
+		Cases:   []Generated{{ID: "f.asked"}},
+		Unasked: []string{"f.kept", "f.new/mutation:y"},
+	}
+	got := CheckSelection(old, rec)
+	want := []string{
+		"PostgreSQL 18 no longer runs f.kept/mutation:x, which the recording was not asked for: ask for it too",
+		"PostgreSQL 18 now runs f.new/mutation:y, which the recording was not asked for: ask for it too",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	rec.Match, rec.Unasked = nil, nil
+	if got := CheckSelection(old, rec); got != nil {
+		t.Errorf("a recording of every case: got %q", got)
+	}
 }
