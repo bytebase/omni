@@ -108,7 +108,7 @@ func TestGrantExecuteOnTableError(t *testing.T) {
 			&nodes.RangeVar{Relname: "t"},
 		}},
 		Privileges: &nodes.List{Items: []nodes.Node{
-			&nodes.AccessPriv{PrivName: "EXECUTE"},
+			&nodes.AccessPriv{PrivName: "execute"},
 		}},
 		Grantees: &nodes.List{Items: []nodes.Node{
 			&nodes.RoleSpec{Roletype: int(nodes.ROLESPEC_PUBLIC)},
@@ -149,7 +149,7 @@ func TestGrantSelectOnFunctionError(t *testing.T) {
 			},
 		}},
 		Privileges: &nodes.List{Items: []nodes.Node{
-			&nodes.AccessPriv{PrivName: "SELECT"},
+			&nodes.AccessPriv{PrivName: "select"},
 		}},
 		Grantees: &nodes.List{Items: []nodes.Node{
 			&nodes.RoleSpec{Roletype: int(nodes.ROLESPEC_PUBLIC)},
@@ -180,7 +180,7 @@ func TestGrantUsageOnSequenceOK(t *testing.T) {
 			&nodes.RangeVar{Relname: "myseq"},
 		}},
 		Privileges: &nodes.List{Items: []nodes.Node{
-			&nodes.AccessPriv{PrivName: "USAGE"},
+			&nodes.AccessPriv{PrivName: "usage"},
 		}},
 		Grantees: &nodes.List{Items: []nodes.Node{
 			&nodes.RoleSpec{Roletype: int(nodes.ROLESPEC_PUBLIC)},
@@ -230,7 +230,7 @@ func TestPrivilegeValidationInsertOnSequence(t *testing.T) {
 			&nodes.RangeVar{Relname: "myseq"},
 		}},
 		Privileges: &nodes.List{Items: []nodes.Node{
-			&nodes.AccessPriv{PrivName: "INSERT"},
+			&nodes.AccessPriv{PrivName: "insert"},
 		}},
 		Grantees: &nodes.List{Items: []nodes.Node{
 			&nodes.RoleSpec{Roletype: int(nodes.ROLESPEC_PUBLIC)},

@@ -287,6 +287,26 @@ type release struct {
 	// pg: src/backend/parser/parse_func.c — LookupFuncWithArgs (include_out_arguments)
 	procedureOutArgs bool
 
+	// parameterPrivileges (15): GRANT and REVOKE take ON PARAMETER and the
+	// privileges SET and ALTER SYSTEM. Before, the grammar has neither, and
+	// string_to_privilege does not know SET (42601).
+	//
+	// pg: src/backend/catalog/aclchk.c — string_to_privilege, ExecuteGrantStmt
+	parameterPrivileges bool
+
+	// maintainPrivilege (17): string_to_privilege knows MAINTAIN, a
+	// relation's privilege. Before, it is unrecognized (42601).
+	//
+	// pg: src/backend/catalog/aclchk.c — string_to_privilege
+	maintainPrivilege bool
+
+	// rulePrivilegeIgnored (until 18): string_to_privilege reads RULE, the
+	// privilege 8.2 removed, as no privilege, so granting or revoking it
+	// does nothing. From 18 it is unrecognized (42601).
+	//
+	// pg: src/backend/catalog/aclchk.c — string_to_privilege (REL_17_12)
+	rulePrivilegeIgnored bool
+
 	// statisticsExpressions (14): CREATE STATISTICS takes expressions,
 	// which transformStatsStmt analyzes before the relation's kind is
 	// checked, counts its columns and expressions before it reads them,
@@ -755,6 +775,9 @@ func newRelease(v Version) release {
 		alterOperatorLinks:                v >= PG17,
 		funcLookupByKind:                  v >= PG14,
 		procedureOutArgs:                  v >= PG14,
+		parameterPrivileges:               v >= PG15,
+		maintainPrivilege:                 v >= PG17,
+		rulePrivilegeIgnored:              v < PG18,
 		statisticsExpressions:             v >= PG14,
 		multirangeOwnerFollowsRange:       v >= PG17,
 		multirangeConstructors:            v >= PG14,

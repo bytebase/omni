@@ -1,7 +1,10 @@
 package catalog
 
 import (
+	"errors"
 	"fmt"
+	"slices"
+	"sort"
 	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
@@ -21,22 +24,25 @@ type Grant struct {
 	FromExtension bool
 }
 
-// ExecGrantStmt processes GRANT and REVOKE statements.
-// For pgddl, grants are stored for catalog completeness but do not affect DDL semantics.
+// ExecGrantStmt processes GRANT and REVOKE statements as ExecuteGrantStmt
+// does: it finds the objects the statement names, reads its privileges
+// against those the object type takes, checks each object as the
+// ExecGrant_* routine of its type does, and records the grants on the
+// objects whose grants the catalog keeps: relations, sequences, routines,
+// schemas and types. A database, tablespace, language, large object,
+// foreign-data wrapper, foreign server or parameter keeps none, and the
+// catalog holds no database, tablespace, language, large object or
+// parameter, so a GRANT on one of those is checked by its privileges alone.
 //
-// pg: src/backend/catalog/aclchk.c — ExecGrantStmt_oids
+// pg: src/backend/catalog/aclchk.c — ExecuteGrantStmt, ExecGrantStmt_oids
 func (c *Catalog) ExecGrantStmt(stmt *nodes.GrantStmt) error {
-	// Extract privileges.
-	privs := c.extractPrivileges(stmt.Privileges)
-
-	// Extract grantees.
-	grantees := c.extractGrantees(stmt.Grantees)
+	if err := c.refuseGrantSyntax(stmt); err != nil {
+		return err
+	}
 	// A dump grants to cluster-wide roles it does not create, so a grantee is
 	// recorded as observed rather than required — but only once the statement
 	// has succeeded, as PostgreSQL's rollback would undo an earlier record.
-
-	// Determine object type code.
-	objTypeCode := grantObjTypeCode(nodes.ObjectType(stmt.Objtype))
+	grantees := c.extractGrantees(stmt.Grantees)
 
 	grantor := c.currentOwner()
 	if stmt.Grantor != nil {
@@ -45,14 +51,29 @@ func (c *Catalog) ExecGrantStmt(stmt *nodes.GrantStmt) error {
 			return err
 		}
 	}
-	var execErr error
-	if stmt.IsGrant {
-		execErr = c.execGrant(stmt, objTypeCode, privs, grantees, grantor)
-	} else {
-		execErr = c.execRevoke(stmt, objTypeCode, privs, grantees, grantor)
+	if stmt.Objects == nil {
+		return nil
 	}
-	if execErr != nil {
-		return execErr
+	targets, err := c.grantTargets(stmt)
+	if err != nil {
+		return err
+	}
+	privs, err := c.grantPrivileges(stmt)
+	if err != nil {
+		return err
+	}
+	for i := range targets {
+		if err := c.checkGrantTarget(stmt, &targets[i], privs); err != nil {
+			return err
+		}
+	}
+	if stmt.IsGrant {
+		err = c.execGrant(stmt, targets, grantees, grantor)
+	} else {
+		err = c.execRevoke(stmt, targets, privs, grantees, grantor)
+	}
+	if err != nil {
+		return err
 	}
 	if stmt.IsGrant {
 		for _, grantee := range grantees {
@@ -64,10 +85,54 @@ func (c *Catalog) ExecGrantStmt(stmt *nodes.GrantStmt) error {
 	return nil
 }
 
-func (c *Catalog) execGrant(stmt *nodes.GrantStmt, objTypeCode byte, privs []grantPriv, grantees []string, grantor string) error {
-	// PG forbids WITH GRANT OPTION to PUBLIC.
-	// pg: src/backend/catalog/aclchk.c — aclcheck (line 208-211)
-	if stmt.GrantOption {
+// refuseGrantSyntax refuses, in a catalog simulating a release before 15,
+// the GRANT and REVOKE syntax 15 added, as the older grammar does: ALTER
+// SYSTEM among the privileges, where 14's privilege rule reads one word and
+// stops at SYSTEM, and ON PARAMETER, which 14's privilege_target lacks: it
+// reads PARAMETER as a table's name and stops at the parameter's.
+//
+// pg: src/backend/parser/gram.y — privilege, privilege_target (REL_14_25)
+func (c *Catalog) refuseGrantSyntax(stmt *nodes.GrantStmt) error {
+	if c.release.parameterPrivileges || c.installingSnapshot {
+		return nil
+	}
+	if stmt.Privileges != nil {
+		for _, item := range stmt.Privileges.Items {
+			if ap, ok := item.(*nodes.AccessPriv); ok && ap.PrivName == "alter system" {
+				return syntaxErrorAt("SYSTEM")
+			}
+		}
+	}
+	if stmt.Objtype == nodes.OBJECT_PARAMETER_ACL && stmt.Objects != nil && len(stmt.Objects.Items) > 0 {
+		name, _, _ := strings.Cut(stringVal(stmt.Objects.Items[0]), ".")
+		return syntaxErrorAt(name)
+	}
+	return nil
+}
+
+// syntaxErrorAt is the raw parser refusing the token it names.
+func syntaxErrorAt(token string) error {
+	return &Error{Code: CodeSyntaxError, Message: `syntax error at or near "` + token + `"`}
+}
+
+// A grantTarget is an object a GRANT or REVOKE names.
+type grantTarget struct {
+	code byte      // what the catalog records grants on it under; 0 for none
+	oid  uint32    // 0 for an object whose grants the catalog does not record
+	rel  *Relation // a relation a TABLE grant names, checked as ExecGrant_Relation checks it
+	seq  *Sequence // a sequence a TABLE grant names, likewise
+	lang string    // a language, checked as ExecGrant_Language checks it
+	// privs is what is granted on it: the statement's privileges, less those
+	// a sequence that a TABLE grant names does not take.
+	privs []grantPriv
+}
+
+func (c *Catalog) execGrant(stmt *nodes.GrantStmt, targets []grantTarget, grantees []string, grantor string) error {
+	// Grant options go to roles alone, which merge_acl_with_grant checks of
+	// each object it grants on: a GRANT that finds none checks nothing.
+	//
+	// pg: src/backend/catalog/aclchk.c — merge_acl_with_grant
+	if stmt.GrantOption && len(targets) > 0 {
 		for _, g := range grantees {
 			if g == "" { // empty string represents PUBLIC
 				return &Error{Code: CodeInvalidGrantOperation,
@@ -75,36 +140,15 @@ func (c *Catalog) execGrant(stmt *nodes.GrantStmt, objTypeCode byte, privs []gra
 			}
 		}
 	}
-
-	// Validate privileges are valid for the object type.
-	// pg: src/backend/catalog/aclchk.c — ExecGrant_Relation, ExecGrant_Sequence, ExecGrant_Function, ExecGrant_Namespace
-	for _, priv := range privs {
-		if !isValidPrivilege(priv.name, objTypeCode) {
-			return &Error{Code: CodeInvalidGrantOperation,
-				Message: fmt.Sprintf("invalid privilege type %s for %s", priv.name, grantObjTypeName(objTypeCode))}
+	for _, t := range targets {
+		if t.code == 0 || t.oid == 0 {
+			continue
 		}
-	}
-
-	// Resolve all target objects before mutating c.grants.
-	if stmt.Objects == nil {
-		return nil
-	}
-	objOIDs := make([]uint32, 0, len(stmt.Objects.Items))
-	for _, obj := range stmt.Objects.Items {
-		objOID, err := c.resolveGrantObject(stmt.Objtype, objTypeCode, obj)
-		if err != nil {
-			return err
-		}
-		if objOID != 0 {
-			objOIDs = append(objOIDs, objOID)
-		}
-	}
-	for _, objOID := range objOIDs {
 		for _, grantee := range grantees {
-			for _, priv := range privs {
+			for _, priv := range t.privs {
 				c.grants = append(c.grants, Grant{
-					ObjType:   objTypeCode,
-					ObjOID:    objOID,
+					ObjType:   t.code,
+					ObjOID:    t.oid,
 					Grantee:   grantee,
 					Grantor:   grantor,
 					Privilege: priv.name,
@@ -117,33 +161,19 @@ func (c *Catalog) execGrant(stmt *nodes.GrantStmt, objTypeCode byte, privs []gra
 	return nil
 }
 
-func (c *Catalog) execRevoke(stmt *nodes.GrantStmt, objTypeCode byte, privs []grantPriv, grantees []string, grantor string) error {
-	for _, priv := range privs {
-		if !isValidPrivilege(priv.name, objTypeCode) {
-			return &Error{Code: CodeInvalidGrantOperation,
-				Message: fmt.Sprintf("invalid privilege type %s for %s", priv.name, grantObjTypeName(objTypeCode))}
-		}
-	}
-	if stmt.Objects == nil {
-		return nil
-	}
-	objOIDs := make([]uint32, 0, len(stmt.Objects.Items))
-	for _, obj := range stmt.Objects.Items {
-		objOID, err := c.resolveGrantObject(stmt.Objtype, objTypeCode, obj)
-		if err != nil {
-			return err
-		}
-		if objOID != 0 {
-			objOIDs = append(objOIDs, objOID)
-		}
-	}
+func (c *Catalog) execRevoke(stmt *nodes.GrantStmt, targets []grantTarget, privs []grantPriv, grantees []string, grantor string) error {
 	if len(c.grants) == 0 {
 		return nil
 	}
-
-	targetOIDs := make(map[uint32]bool, len(objOIDs))
-	for _, oid := range objOIDs {
-		targetOIDs[oid] = true
+	type grantedOn struct {
+		code byte
+		oid  uint32
+	}
+	targeted := make(map[grantedOn]bool, len(targets))
+	for _, t := range targets {
+		if t.code != 0 && t.oid != 0 {
+			targeted[grantedOn{t.code, t.oid}] = true
+		}
 	}
 	cascade := stmt.Behavior == nodes.DROP_CASCADE
 	grantPrivCovers := func(held, passed string) bool {
@@ -157,7 +187,7 @@ func (c *Catalog) execRevoke(stmt *nodes.GrantStmt, objTypeCode byte, privs []gr
 	removed := make([]bool, len(trial))
 	lostGrantOpt := make([]bool, len(trial))
 	for i, g := range trial {
-		if g.ObjType == objTypeCode && targetOIDs[g.ObjOID] && g.Grantor == grantor &&
+		if targeted[grantedOn{g.ObjType, g.ObjOID}] && g.Grantor == grantor &&
 			matchGrantee(g.Grantee, grantees) && matchPriv(g.Privilege, privs) {
 			if g.WithGrant {
 				lostGrantOpt[i] = true
@@ -233,36 +263,62 @@ func matchPriv(priv string, privs []grantPriv) bool {
 	return false
 }
 
-// grantPriv holds a privilege name and optional column list.
+// grantPriv is a privilege a GRANT or REVOKE names: its name, as the
+// grants record it ("ALL" for ALL PRIVILEGES), its AclMode bit (0 for ALL),
+// and the columns it is granted on, if any.
 type grantPriv struct {
 	name    string
+	mode    int
 	columns []string
 }
 
-func (c *Catalog) extractPrivileges(privList *nodes.List) []grantPriv {
-	if privList == nil {
-		// nil means ALL PRIVILEGES.
-		return []grantPriv{{name: "ALL"}}
+// grantPrivileges reads a GRANT's or REVOKE's privileges as ExecuteGrantStmt
+// does, against those the object type takes: a column list only on a TABLE
+// grant (its privileges are read against each relation, by
+// checkGrantRelation), and each other privilege one the release knows
+// (42601) and the type takes (0LP01). A RULE privilege, which a release
+// before 18 reads as none, grants nothing.
+//
+// pg: src/backend/catalog/aclchk.c — ExecuteGrantStmt
+func (c *Catalog) grantPrivileges(stmt *nodes.GrantStmt) ([]grantPriv, error) {
+	if stmt.Privileges == nil {
+		return []grantPriv{{name: "ALL"}}, nil
 	}
-	var result []grantPriv
-	for _, item := range privList.Items {
+	rights, what := grantRights(stmt.Objtype)
+	var out []grantPriv
+	for _, item := range stmt.Privileges.Items {
 		ap, ok := item.(*nodes.AccessPriv)
 		if !ok {
 			continue
 		}
-		name := ap.PrivName
-		if name == "" {
-			name = "ALL"
+		p := grantPriv{name: ap.PrivName}
+		if p.name == "" {
+			p.name = "ALL"
 		}
-		var cols []string
-		if ap.Cols != nil {
-			for _, col := range ap.Cols.Items {
-				cols = append(cols, stringVal(col))
+		if ap.Cols != nil && len(ap.Cols.Items) > 0 {
+			if stmt.Objtype != nodes.OBJECT_TABLE {
+				return nil, &Error{Code: CodeInvalidGrantOperation, Message: "column privileges are only valid for relations"}
 			}
+			for _, col := range ap.Cols.Items {
+				p.columns = append(p.columns, stringVal(col))
+			}
+			out = append(out, p)
+			continue
 		}
-		result = append(result, grantPriv{name: name, columns: cols})
+		mode, str, err := c.privilegeMode(ap.PrivName)
+		if err != nil {
+			return nil, err
+		}
+		if mode&^rights != 0 {
+			return nil, &Error{Code: CodeInvalidGrantOperation, Message: fmt.Sprintf("invalid privilege type %s for %s", str, what)}
+		}
+		if mode == 0 {
+			continue
+		}
+		p.mode = mode
+		out = append(out, p)
 	}
-	return result
+	return out, nil
 }
 
 func (c *Catalog) extractGrantees(granteeList *nodes.List) []string {
@@ -300,81 +356,86 @@ func roleSpecName(rs *nodes.RoleSpec) string {
 	}
 }
 
-func grantObjTypeCode(objType nodes.ObjectType) byte {
-	switch objType {
-	case nodes.OBJECT_TABLE, nodes.OBJECT_VIEW, nodes.OBJECT_MATVIEW, nodes.OBJECT_FOREIGN_TABLE:
-		return 'r'
-	case nodes.OBJECT_SEQUENCE:
-		return 's'
-	case nodes.OBJECT_FUNCTION, nodes.OBJECT_PROCEDURE, nodes.OBJECT_ROUTINE, nodes.OBJECT_AGGREGATE:
-		return 'f'
-	case nodes.OBJECT_SCHEMA:
-		return 'n'
-	case nodes.OBJECT_TYPE, nodes.OBJECT_DOMAIN:
-		return 'T'
-	default:
-		return 'r'
+// grantTargets finds the objects a GRANT or REVOKE names, as
+// objectNamesToOids and objectsInSchemaToOids do.
+//
+// pg: src/backend/catalog/aclchk.c — objectNamesToOids, objectsInSchemaToOids
+func (c *Catalog) grantTargets(stmt *nodes.GrantStmt) ([]grantTarget, error) {
+	if stmt.Targtype == nodes.ACL_TARGET_ALL_IN_SCHEMA {
+		return c.grantTargetsInSchemas(stmt.Objtype, stmt.Objects)
 	}
+	var out []grantTarget
+	for _, obj := range stmt.Objects.Items {
+		t, err := c.grantTarget(stmt.Objtype, obj)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, nil
 }
 
-// resolveGrantObject finds the object a GRANT or REVOKE names, or returns 0
-// for one the catalog does not hold that may exist all the same.
-func (c *Catalog) resolveGrantObject(objType nodes.ObjectType, objTypeCode byte, obj nodes.Node) (uint32, error) {
-	switch objTypeCode {
-	case 'r':
-		// Table/view: obj is a *RangeVar.
+// grantTarget finds one object a GRANT or REVOKE names. A TABLE grant names
+// any relation, a sequence among them. A database, tablespace, language,
+// large object or parameter the catalog holds none of, so any name is
+// taken; a foreign-data wrapper or server it holds, as CREATE SERVER and
+// COMMENT find them.
+func (c *Catalog) grantTarget(objType nodes.ObjectType, obj nodes.Node) (grantTarget, error) {
+	switch objType {
+	case nodes.OBJECT_TABLE:
 		rv, ok := obj.(*nodes.RangeVar)
 		if !ok {
-			return 0, errInvalidParameterValue("expected RangeVar for GRANT on relation")
+			return grantTarget{}, errInvalidParameterValue("expected RangeVar for GRANT on relation")
 		}
 		_, rel, err := c.findRelation(rv.Schemaname, rv.Relname)
-		if err != nil {
-			return 0, err
+		if err == nil {
+			return grantTarget{code: 'r', oid: rel.OID, rel: rel}, nil
 		}
-		return rel.OID, nil
-	case 's':
-		// Sequence: obj is a *RangeVar.
+		var refusal *Error
+		if errors.As(err, &refusal) && refusal.Code == CodeWrongObjectType {
+			if seq, seqErr := c.findSequence(rv.Schemaname, rv.Relname); seqErr == nil {
+				return grantTarget{code: 's', oid: seq.OID, seq: seq}, nil
+			}
+		}
+		return grantTarget{}, err
+	case nodes.OBJECT_SEQUENCE:
 		rv, ok := obj.(*nodes.RangeVar)
 		if !ok {
-			return 0, errInvalidParameterValue("expected RangeVar for GRANT on sequence")
+			return grantTarget{}, errInvalidParameterValue("expected RangeVar for GRANT on sequence")
 		}
 		seq, err := c.findSequence(rv.Schemaname, rv.Relname)
 		if err != nil {
-			return 0, err
+			return grantTarget{}, err
 		}
-		return seq.OID, nil
-	case 'f':
-		// Function/procedure/routine/aggregate: obj is *ObjectWithArgs.
+		return grantTarget{code: 's', oid: seq.OID}, nil
+	case nodes.OBJECT_FUNCTION, nodes.OBJECT_PROCEDURE, nodes.OBJECT_ROUTINE:
 		owa, ok := obj.(*nodes.ObjectWithArgs)
 		if !ok {
-			return 0, errInvalidParameterValue("expected ObjectWithArgs for GRANT on function")
+			return grantTarget{}, errInvalidParameterValue("expected ObjectWithArgs for GRANT on function")
 		}
-		return c.resolveGrantRoutine(objType, owa)
-	case 'n':
-		// Schema: obj may be a *String or a *List wrapping a single *String.
-		// pg grammar: GRANT ... ON SCHEMA name_list produces List nodes.
-		var name string
-		if lst, ok := obj.(*nodes.List); ok && len(lst.Items) > 0 {
-			name = stringVal(lst.Items[len(lst.Items)-1])
-		} else {
-			name = stringVal(obj)
+		oid, err := c.resolveGrantRoutine(objType, owa)
+		if err != nil {
+			return grantTarget{}, err
 		}
+		return grantTarget{code: 'f', oid: oid}, nil
+	case nodes.OBJECT_SCHEMA:
+		name := grantObjectName(obj)
 		s := c.schemaByName[name]
 		if s == nil {
 			if c.snapshotMayHoldSchema(name) {
-				return 0, nil
+				return grantTarget{}, nil
 			}
-			return 0, errUndefinedSchema(name)
+			return grantTarget{}, errUndefinedSchema(name)
 		}
-		return s.OID, nil
-	case 'T':
-		// Type/domain: obj is a *nodes.List of name parts (like DROP TYPE).
+		return grantTarget{code: 'n', oid: s.OID}, nil
+	case nodes.OBJECT_TYPE, nodes.OBJECT_DOMAIN:
+		// obj is a *nodes.List of name parts (like DROP TYPE).
 		schemaName, typeName := extractDropObjectName(obj)
 		var bt *BuiltinType
 		if schemaName != "" {
 			schema, err := c.resolveTargetSchema(schemaName)
 			if err != nil {
-				return 0, err
+				return grantTarget{}, err
 			}
 			bt = c.typeByName[typeKey{ns: schema.OID, name: typeName}]
 		} else {
@@ -386,15 +447,224 @@ func (c *Catalog) resolveGrantObject(objType nodes.ObjectType, objTypeCode byte,
 			}
 		}
 		if bt == nil {
-			return 0, errUndefinedType(typeName)
+			return grantTarget{}, errUndefinedType(typeName)
 		}
 		if objType == nodes.OBJECT_DOMAIN && bt.Type != 'd' {
-			return 0, errWrongObjectType(typeName, "a domain")
+			return grantTarget{}, errWrongObjectType(typeName, "a domain")
 		}
-		return bt.OID, nil
-	default:
-		return 0, errInvalidParameterValue("unsupported grant object type")
+		return grantTarget{code: 'T', oid: bt.OID}, nil
+	case nodes.OBJECT_FDW:
+		name := grantObjectName(obj)
+		if c.fdws[name] == nil && !c.allowImplicitForeignServer && !c.snapshotMayHoldExtensionMember() {
+			return grantTarget{}, errUndefinedObject("foreign-data wrapper", name)
+		}
+		return grantTarget{}, nil
+	case nodes.OBJECT_FOREIGN_SERVER:
+		name := grantObjectName(obj)
+		if c.foreignServers[name] == nil && !c.allowImplicitForeignServer {
+			return grantTarget{}, errUndefinedObject("server", name)
+		}
+		return grantTarget{}, nil
+	case nodes.OBJECT_LANGUAGE:
+		return grantTarget{lang: grantObjectName(obj)}, nil
+	case nodes.OBJECT_DATABASE, nodes.OBJECT_TABLESPACE, nodes.OBJECT_LARGEOBJECT, nodes.OBJECT_PARAMETER_ACL:
+		return grantTarget{}, nil
 	}
+	return grantTarget{}, errInvalidParameterValue("unsupported grant object type")
+}
+
+// grantObjectName reads the name of a schema, database, tablespace,
+// language, foreign-data wrapper or server a GRANT names, which the parser
+// writes as a one-name list.
+func grantObjectName(obj nodes.Node) string {
+	if lst, ok := obj.(*nodes.List); ok && len(lst.Items) > 0 {
+		return stringVal(lst.Items[len(lst.Items)-1])
+	}
+	return stringVal(obj)
+}
+
+// grantTargetsInSchemas finds the objects of a GRANT's or REVOKE's ALL ...
+// IN SCHEMA: each table, view, materialized view, foreign table and
+// partitioned table, each sequence, or each routine of the kinds named
+// (FUNCTIONS takes aggregates and window functions too), of each schema.
+// A schema a snapshot may hold though the catalog does not adds none.
+//
+// pg: src/backend/catalog/aclchk.c — objectsInSchemaToOids, getRelationsInNamespace
+func (c *Catalog) grantTargetsInSchemas(objType nodes.ObjectType, names *nodes.List) ([]grantTarget, error) {
+	var out []grantTarget
+	for _, item := range names.Items {
+		name := grantObjectName(item)
+		s := c.schemaByName[name]
+		if s == nil {
+			if c.snapshotMayHoldSchema(name) {
+				continue
+			}
+			return nil, errUndefinedSchema(name)
+		}
+		switch objType {
+		case nodes.OBJECT_TABLE:
+			for _, kind := range []byte{'r', 'v', 'm', 'f', 'p'} {
+				var rels []*Relation
+				for _, rel := range s.Relations {
+					if rel.RelKind == kind {
+						rels = append(rels, rel)
+					}
+				}
+				sort.Slice(rels, func(i, j int) bool { return rels[i].OID < rels[j].OID })
+				for _, rel := range rels {
+					out = append(out, grantTarget{code: 'r', oid: rel.OID, rel: rel})
+				}
+			}
+		case nodes.OBJECT_SEQUENCE:
+			var seqs []*Sequence
+			for _, seq := range s.Sequences {
+				seqs = append(seqs, seq)
+			}
+			sort.Slice(seqs, func(i, j int) bool { return seqs[i].OID < seqs[j].OID })
+			for _, seq := range seqs {
+				out = append(out, grantTarget{code: 's', oid: seq.OID})
+			}
+		case nodes.OBJECT_FUNCTION, nodes.OBJECT_PROCEDURE, nodes.OBJECT_ROUTINE:
+			// The catalog records no grant on a built-in routine of
+			// pg_catalog's: PostgreSQL's ACL of each changes, and the
+			// statement holds.
+			var oids []uint32
+			for oid, up := range c.userProcs {
+				if up.Schema == s && lookupKindAdmits(objType, up.Kind) {
+					oids = append(oids, oid)
+				}
+			}
+			slices.Sort(oids)
+			for _, oid := range oids {
+				out = append(out, grantTarget{code: 'f', oid: oid})
+			}
+		}
+	}
+	return out, nil
+}
+
+// checkGrantTarget checks an object a GRANT or REVOKE found as the
+// ExecGrant_* routine of its type does, and settles what is granted on it.
+//
+// pg: src/backend/catalog/aclchk.c — ExecGrant_Relation, ExecGrant_Language
+func (c *Catalog) checkGrantTarget(stmt *nodes.GrantStmt, t *grantTarget, privs []grantPriv) error {
+	t.privs = privs
+	switch {
+	case t.rel != nil:
+		return c.checkGrantRelation(t.rel, privs)
+	case t.seq != nil:
+		kept, err := c.grantSequenceAsTable(t.seq, privs)
+		if err != nil {
+			return err
+		}
+		t.privs = kept
+	case t.lang == "c" || t.lang == "internal":
+		// Of the languages every database holds, these two are untrusted;
+		// any other the catalog does not know.
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("language %q is not trusted", t.lang)}
+	}
+	return nil
+}
+
+// checkGrantRelation checks a relation a TABLE grant names: no composite
+// type, no USAGE (a sequence's privilege, which the statement's
+// privileges were read with), and each column privilege one a column takes,
+// on columns the relation has.
+//
+// pg: src/backend/catalog/aclchk.c — ExecGrant_Relation, expand_col_privileges
+func (c *Catalog) checkGrantRelation(rel *Relation, privs []grantPriv) error {
+	if rel.RelKind == 'c' {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is a composite type", rel.Name)}
+	}
+	for _, p := range privs {
+		if p.columns == nil && p.mode&^relationRights != 0 {
+			return &Error{Code: CodeInvalidGrantOperation, Message: "invalid privilege type USAGE for table"}
+		}
+	}
+	for _, p := range privs {
+		if p.columns == nil {
+			continue
+		}
+		if err := c.checkColumnPrivilege(p); err != nil {
+			return err
+		}
+		for _, col := range p.columns {
+			if _, ok := rel.colByName[col]; !ok && !hasSystemColumn(rel, col) {
+				return &Error{Code: CodeUndefinedColumn, Message: fmt.Sprintf("column %q of relation %q does not exist", col, rel.Name)}
+			}
+		}
+	}
+	return nil
+}
+
+// checkColumnPrivilege refuses a column privilege no column takes.
+func (c *Catalog) checkColumnPrivilege(p grantPriv) error {
+	if p.name == "ALL" {
+		return nil
+	}
+	mode, str, err := c.privilegeMode(p.name)
+	if err != nil {
+		return err
+	}
+	if mode&^columnRights != 0 {
+		return &Error{Code: CodeInvalidGrantOperation, Message: fmt.Sprintf("invalid privilege type %s for column", str)}
+	}
+	return nil
+}
+
+// grantSequenceAsTable returns what a TABLE grant naming a sequence grants
+// on it: the privileges a sequence takes, with a warning for those it
+// drops, and of its column privileges SELECT alone, on columns a sequence
+// has, likewise.
+//
+// pg: src/backend/catalog/aclchk.c — ExecGrant_Relation, expand_col_privileges
+func (c *Catalog) grantSequenceAsTable(seq *Sequence, privs []grantPriv) ([]grantPriv, error) {
+	var kept []grantPriv
+	dropped := false
+	for _, p := range privs {
+		if p.columns == nil && p.mode&^sequenceRights != 0 {
+			dropped = true
+			continue
+		}
+		if p.columns == nil {
+			kept = append(kept, p)
+		}
+	}
+	if dropped {
+		c.addWarning(CodeInvalidGrantOperation, fmt.Sprintf("sequence %q only supports USAGE, SELECT, and UPDATE privileges", seq.Name))
+	}
+	for _, p := range privs {
+		if p.columns == nil {
+			continue
+		}
+		if err := c.checkColumnPrivilege(p); err != nil {
+			return nil, err
+		}
+		if p.name != "select" {
+			c.addWarning(CodeInvalidGrantOperation, fmt.Sprintf("sequence %q only supports SELECT column privileges", seq.Name))
+		}
+		for _, col := range p.columns {
+			if !sequenceColumn(col) {
+				return nil, &Error{Code: CodeUndefinedColumn, Message: fmt.Sprintf("column %q of relation %q does not exist", col, seq.Name)}
+			}
+		}
+		if p.name == "select" || p.name == "ALL" {
+			kept = append(kept, grantPriv{name: "select", mode: aclSelect, columns: p.columns})
+		}
+	}
+	return kept, nil
+}
+
+// sequenceColumn reports whether a sequence has a column of the name: the
+// three its relation stores, or a system column.
+//
+// pg: src/backend/commands/sequence.c — DefineSequence
+func sequenceColumn(name string) bool {
+	switch name {
+	case "last_value", "log_cnt", "is_called":
+		return true
+	}
+	return isSystemColumnName(name)
 }
 
 func (c *Catalog) resolveGrantRoutine(objType nodes.ObjectType, owa *nodes.ObjectWithArgs) (uint32, error) {
@@ -509,60 +779,55 @@ func (c *Catalog) removeGrantsForObject(objType byte, objOID uint32) {
 	c.grants = c.grants[:n]
 }
 
-// isValidPrivilege checks whether a privilege name is valid for a given object type code.
+// The privileges each kind of object takes.
 //
-// pg: src/backend/catalog/aclchk.c — ExecGrant_Relation, ExecGrant_Sequence, etc. (privilege validation)
-func isValidPrivilege(priv string, objTypeCode byte) bool {
-	p := strings.ToUpper(priv)
-	if p == "ALL" {
-		return true
-	}
-	switch objTypeCode {
-	case 'r': // relation (table/view/matview)
-		switch p {
-		case "SELECT", "INSERT", "UPDATE", "DELETE", "REFERENCES", "TRIGGER", "TRUNCATE":
-			return true
-		}
-	case 's': // sequence
-		switch p {
-		case "USAGE", "SELECT", "UPDATE":
-			return true
-		}
-	case 'f': // function/procedure
-		switch p {
-		case "EXECUTE":
-			return true
-		}
-	case 'n': // schema
-		switch p {
-		case "CREATE", "USAGE":
-			return true
-		}
-	case 'T': // type/domain
-		switch p {
-		case "USAGE":
-			return true
-		}
-	}
-	return false
-}
+// pg: src/include/utils/acl.h — ACL_ALL_RIGHTS_*
+const (
+	relationRights = aclInsert | aclSelect | aclUpdate | aclDelete | aclTruncate | aclReferences | aclTrigger | aclMaintain
+	sequenceRights = aclUsage | aclSelect | aclUpdate
+	columnRights   = aclInsert | aclSelect | aclUpdate | aclReferences
+)
 
-// grantObjTypeName returns a human-readable name for a grant object type code.
-func grantObjTypeName(objTypeCode byte) string {
-	switch objTypeCode {
-	case 'r':
-		return "relation"
-	case 's':
-		return "sequence"
-	case 'f':
-		return "function"
-	case 'n':
-		return "schema"
-	case 'T':
-		return "type"
-	default:
-		return "object"
+// grantRights returns the privileges a GRANT on an object type takes, and
+// the word its refusal names the type by. A TABLE grant may name a
+// sequence, so it takes a sequence's privileges too until it finds which
+// (checkGrantRelation, grantSequenceAsTable).
+//
+// pg: src/backend/catalog/aclchk.c — ExecuteGrantStmt
+func grantRights(objType nodes.ObjectType) (int, string) {
+	switch objType {
+	case nodes.OBJECT_TABLE:
+		return relationRights | sequenceRights, "relation"
+	case nodes.OBJECT_SEQUENCE:
+		return sequenceRights, "sequence"
+	case nodes.OBJECT_DATABASE:
+		return aclCreate | aclCreateTemp | aclConnect, "database"
+	case nodes.OBJECT_DOMAIN:
+		return aclUsage, "domain"
+	case nodes.OBJECT_FUNCTION:
+		return aclExecute, "function"
+	case nodes.OBJECT_LANGUAGE:
+		return aclUsage, "language"
+	case nodes.OBJECT_LARGEOBJECT:
+		return aclSelect | aclUpdate, "large object"
+	case nodes.OBJECT_SCHEMA:
+		return aclUsage | aclCreate, "schema"
+	case nodes.OBJECT_PROCEDURE:
+		return aclExecute, "procedure"
+	case nodes.OBJECT_ROUTINE:
+		return aclExecute, "routine"
+	case nodes.OBJECT_TABLESPACE:
+		return aclCreate, "tablespace"
+	case nodes.OBJECT_TYPE:
+		return aclUsage, "type"
+	case nodes.OBJECT_FDW:
+		return aclUsage, "foreign-data wrapper"
+	case nodes.OBJECT_FOREIGN_SERVER:
+		return aclUsage, "foreign server"
+	case nodes.OBJECT_PARAMETER_ACL:
+		return aclSet | aclAlterSystem, "parameter"
 	}
+	return 0, "object"
 }
 
 // AclMode bits, as PostgreSQL numbers them.
@@ -623,7 +888,38 @@ func stringToPrivilege(name string) (mode int, str string, err error) {
 			}
 		}
 	}
-	return 0, "", &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("unrecognized privilege type %q", name)}
+	return 0, "", unrecognizedPrivilege(name)
+}
+
+// privilegeMode reads a privilege name as the release's string_to_privilege
+// does: SET and ALTER SYSTEM from 15, where 14's grammar stops at ALTER
+// SYSTEM's SYSTEM; MAINTAIN from 17; and RULE, before 18, as no privilege.
+//
+// pg: src/backend/catalog/aclchk.c — string_to_privilege
+func (c *Catalog) privilegeMode(name string) (mode int, str string, err error) {
+	switch name {
+	case "rule":
+		if c.release.rulePrivilegeIgnored {
+			return 0, "", nil
+		}
+	case "alter system":
+		if !c.release.parameterPrivileges {
+			return 0, "", syntaxErrorAt("SYSTEM")
+		}
+	case "set":
+		if !c.release.parameterPrivileges {
+			return 0, "", unrecognizedPrivilege(name)
+		}
+	case "maintain":
+		if !c.release.maintainPrivilege {
+			return 0, "", unrecognizedPrivilege(name)
+		}
+	}
+	return stringToPrivilege(name)
+}
+
+func unrecognizedPrivilege(name string) error {
+	return &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("unrecognized privilege type %q", name)}
 }
 
 // execAlterDefaultPrivileges checks an ALTER DEFAULT PRIVILEGES as
@@ -666,10 +962,10 @@ func (c *Catalog) execAlterDefaultPrivileges(stmt *nodes.AlterDefaultPrivilegesS
 	var what string
 	switch action.Objtype {
 	case nodes.OBJECT_TABLE:
-		allRights = aclInsert | aclSelect | aclUpdate | aclDelete | aclTruncate | aclReferences | aclTrigger | aclMaintain
+		allRights = relationRights
 		what = "relation"
 	case nodes.OBJECT_SEQUENCE:
-		allRights = aclUsage | aclSelect | aclUpdate
+		allRights = sequenceRights
 		what = "sequence"
 	case nodes.OBJECT_FUNCTION:
 		allRights = aclExecute
@@ -704,7 +1000,7 @@ func (c *Catalog) execAlterDefaultPrivileges(stmt *nodes.AlterDefaultPrivilegesS
 			if ap.PrivName == "" {
 				continue
 			}
-			mode, str, err := stringToPrivilege(ap.PrivName)
+			mode, str, err := c.privilegeMode(ap.PrivName)
 			if err != nil {
 				return err
 			}
