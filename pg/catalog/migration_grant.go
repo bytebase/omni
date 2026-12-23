@@ -223,7 +223,7 @@ func formatGrantSQL(g Grant, objName string) string {
 	b.WriteString("GRANT ")
 	b.WriteString(formatGrantPrivilege(g))
 	b.WriteString(" ON ")
-	b.WriteString(formatGrantObjectRef(g.ObjType, objName))
+	b.WriteString(formatGrantObjectRef(g, objName))
 	b.WriteString(" TO ")
 	b.WriteString(formatGrantee(g.Grantee))
 	if g.WithGrant {
@@ -238,7 +238,7 @@ func formatRevokeSQL(g Grant, objName string) string {
 	b.WriteString("REVOKE ")
 	b.WriteString(formatGrantPrivilege(g))
 	b.WriteString(" ON ")
-	b.WriteString(formatGrantObjectRef(g.ObjType, objName))
+	b.WriteString(formatGrantObjectRef(g, objName))
 	b.WriteString(" FROM ")
 	b.WriteString(formatGrantee(g.Grantee))
 	return b.String()
@@ -257,12 +257,18 @@ func formatGrantPrivilege(g Grant) string {
 	return priv
 }
 
-// formatGrantObjectRef formats the ON clause for a grant/revoke.
-func formatGrantObjectRef(objType byte, objName string) string {
-	switch objType {
+// formatGrantObjectRef formats the ON clause for a grant/revoke. A column
+// privilege on a sequence is granted ON TABLE: ON SEQUENCE takes none.
+//
+// pg: src/backend/catalog/aclchk.c — ExecuteGrantStmt ("column privileges are only valid for relations")
+func formatGrantObjectRef(g Grant, objName string) string {
+	switch g.ObjType {
 	case 'r':
 		return fmt.Sprintf("TABLE %s", formatQualifiedDescription(objName))
 	case 's':
+		if len(g.Columns) > 0 {
+			return fmt.Sprintf("TABLE %s", formatQualifiedDescription(objName))
+		}
 		return fmt.Sprintf("SEQUENCE %s", formatQualifiedDescription(objName))
 	case 'f':
 		return fmt.Sprintf("FUNCTION %s", objName)
