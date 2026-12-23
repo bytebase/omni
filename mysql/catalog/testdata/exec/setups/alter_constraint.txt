@@ -1,0 +1,3245 @@
+# alter_constraint: what each setup changed from the baseline before its cases ran, on each target. Recorded by mysql/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: ALTER TABLE rel.t_check ALTER CHECK chk_b NOT ENFORCED; INSERT INTO rel.t_check (a, b, c, d) VALUES (-5, -1, 'z', 1)
+-- 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 2 rows
+~ show create table  rel.t_check
+      text: CREATE TABLE `t_check` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` int(11) DEFAULT NULL,
+          CONSTRAINT `chk_ab` CHECK ((`a` < `b`)),
+          CONSTRAINT `chk_b` CHECK ((`b` > 0)),
+          CONSTRAINT `t_check_chk_1` CHECK ((`d` < 100))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_check` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` int(11) DEFAULT NULL,
+          CONSTRAINT `chk_ab` CHECK ((`a` < `b`)),
+          CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */,
+          CONSTRAINT `t_check_chk_1` CHECK ((`d` < 100))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+~ table_constraints  rel.t_check.CHECK.chk_b
+      ENFORCED: YES → NO
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 2 rows
+~ show create table  rel.t_check
+      text: CREATE TABLE `t_check` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` int DEFAULT NULL,
+          CONSTRAINT `chk_ab` CHECK ((`a` < `b`)),
+          CONSTRAINT `chk_b` CHECK ((`b` > 0)),
+          CONSTRAINT `t_check_chk_1` CHECK ((`d` < 100))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_check` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` int DEFAULT NULL,
+          CONSTRAINT `chk_ab` CHECK ((`a` < `b`)),
+          CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */,
+          CONSTRAINT `t_check_chk_1` CHECK ((`d` < 100))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+~ table_constraints  rel.t_check.CHECK.chk_b
+      ENFORCED: YES → NO
+
+== setup
+   setup: ALTER TABLE rel.t_child ADD CONSTRAINT c_same CHECK (a > 0), ADD CONSTRAINT c_same FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 11 rows
+~ columns  rel.t_child.a
+      COLUMN_KEY:  → MUL
++ innodb_fields  rel/t_child.c_same.0
+      NAME = a
++ innodb_foreign  rel/c_same
+      FOR_NAME = rel/t_child
+      N_COLS = 1
+      REF_NAME = rel/t_parent
+      TYPE = 0
++ innodb_foreign_cols  rel/c_same.0
+      FOR_COL_NAME = a
+      REF_COL_NAME = a
++ innodb_indexes  rel/t_child.c_same
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 1
+      TYPE = 0
+~ innodb_tables  rel/t_child
+      rebuilt: a new table id
++ key_column_usage  rel.t_child.c_same.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = a
+      REFERENCED_TABLE_NAME = t_parent
+      REFERENCED_TABLE_SCHEMA = rel
++ referential_constraints  rel.t_child.c_same
+      DELETE_RULE = RESTRICT
+      MATCH_OPTION = NONE
+      REFERENCED_TABLE_NAME = t_parent
+      UNIQUE_CONSTRAINT_NAME = PRIMARY
+      UNIQUE_CONSTRAINT_SCHEMA = rel
+      UPDATE_RULE = RESTRICT
+~ show create table  rel.t_child
+      text: CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1 → CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          KEY `c_same` (`a`),
+          CONSTRAINT `c_same` FOREIGN KEY (`a`) REFERENCES `t_parent` (`a`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1
++ statistics  rel.t_child.c_same.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_child.FOREIGN KEY.c_same
+      CONSTRAINT_SCHEMA = rel
+-- 8.0.11/lctn0 8.0.12/lctn0
+changes: 11 rows
+~ columns  rel.t_child.a
+      COLUMN_KEY:  → MUL
++ innodb_fields  rel/t_child.c_same.0
+      NAME = a
++ innodb_foreign  rel/c_same
+      FOR_NAME = rel/t_child
+      N_COLS = 1
+      REF_NAME = rel/t_parent
+      TYPE = 0
++ innodb_foreign_cols  rel/c_same.1
+      FOR_COL_NAME = a
+      REF_COL_NAME = a
++ innodb_indexes  rel/t_child.c_same
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 0
+~ innodb_tables  rel/t_child
+      rebuilt: a new table id
++ key_column_usage  rel.t_child.c_same.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = a
+      REFERENCED_TABLE_NAME = t_parent
+      REFERENCED_TABLE_SCHEMA = rel
++ referential_constraints  rel.t_child.c_same
+      DELETE_RULE = NO ACTION
+      MATCH_OPTION = NONE
+      REFERENCED_TABLE_NAME = t_parent
+      UNIQUE_CONSTRAINT_NAME = PRIMARY
+      UNIQUE_CONSTRAINT_SCHEMA = rel
+      UPDATE_RULE = NO ACTION
+~ show create table  rel.t_child
+      text: CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          KEY `c_same` (`a`),
+          CONSTRAINT `c_same` FOREIGN KEY (`a`) REFERENCES `t_parent` (`a`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_child.c_same.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_child.FOREIGN KEY.c_same
+      CONSTRAINT_SCHEMA = rel
+-- 8.0.13/lctn0 8.0.14/lctn0
+changes: 11 rows
+~ columns  rel.t_child.a
+      COLUMN_KEY:  → MUL
++ innodb_fields  rel/t_child.c_same.0
+      NAME = a
++ innodb_foreign  rel/c_same
+      FOR_NAME = rel/t_child
+      N_COLS = 1
+      REF_NAME = rel/t_parent
+      TYPE = 0
++ innodb_foreign_cols  rel/c_same.1
+      FOR_COL_NAME = a
+      REF_COL_NAME = a
++ innodb_indexes  rel/t_child.c_same
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 0
+~ innodb_tables  rel/t_child
+      rebuilt: a new table id
++ key_column_usage  rel.t_child.c_same.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = a
+      REFERENCED_TABLE_NAME = t_parent
+      REFERENCED_TABLE_SCHEMA = rel
++ referential_constraints  rel.t_child.c_same
+      DELETE_RULE = NO ACTION
+      MATCH_OPTION = NONE
+      REFERENCED_TABLE_NAME = t_parent
+      UNIQUE_CONSTRAINT_NAME = PRIMARY
+      UNIQUE_CONSTRAINT_SCHEMA = rel
+      UPDATE_RULE = NO ACTION
+~ show create table  rel.t_child
+      text: CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          KEY `c_same` (`a`),
+          CONSTRAINT `c_same` FOREIGN KEY (`a`) REFERENCES `t_parent` (`a`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_child.c_same.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_child.FOREIGN KEY.c_same
+      CONSTRAINT_SCHEMA = rel
+-- 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 13 rows
++ check_constraints  rel.c_same
+      CHECK_CLAUSE = (`a` > 0)
+~ columns  rel.t_child.a
+      COLUMN_KEY:  → MUL
++ innodb_fields  rel/t_child.c_same.0
+      NAME = a
++ innodb_foreign  rel/c_same
+      FOR_NAME = rel/t_child
+      N_COLS = 1
+      REF_NAME = rel/t_parent
+      TYPE = 48
++ innodb_foreign_cols  rel/c_same.1
+      FOR_COL_NAME = a
+      REF_COL_NAME = a
++ innodb_indexes  rel/t_child.c_same
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 0
+~ innodb_tables  rel/t_child
+      rebuilt: a new table id
++ key_column_usage  rel.t_child.c_same.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = a
+      REFERENCED_TABLE_NAME = t_parent
+      REFERENCED_TABLE_SCHEMA = rel
++ referential_constraints  rel.t_child.c_same
+      DELETE_RULE = NO ACTION
+      MATCH_OPTION = NONE
+      REFERENCED_TABLE_NAME = t_parent
+      UNIQUE_CONSTRAINT_NAME = PRIMARY
+      UNIQUE_CONSTRAINT_SCHEMA = rel
+      UPDATE_RULE = NO ACTION
+~ show create table  rel.t_child
+      text: CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          KEY `c_same` (`a`),
+          CONSTRAINT `c_same` FOREIGN KEY (`a`) REFERENCES `t_parent` (`a`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`),
+          CONSTRAINT `c_same` CHECK ((`a` > 0))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_child.c_same.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_child.CHECK.c_same
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ table_constraints  rel.t_child.FOREIGN KEY.c_same
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 13 rows
++ check_constraints  rel.c_same
+      CHECK_CLAUSE = (`a` > 0)
+~ columns  rel.t_child.a
+      COLUMN_KEY:  → MUL
++ innodb_fields  rel/t_child.c_same.0
+      NAME = a
++ innodb_foreign  rel/c_same
+      FOR_NAME = rel/t_child
+      N_COLS = 1
+      REF_NAME = rel/t_parent
+      TYPE = 48
++ innodb_foreign_cols  rel/c_same.1
+      FOR_COL_NAME = a
+      REF_COL_NAME = a
++ innodb_indexes  rel/t_child.c_same
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 0
+~ innodb_tables  rel/t_child
+      rebuilt: a new table id
++ key_column_usage  rel.t_child.c_same.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = a
+      REFERENCED_TABLE_NAME = t_parent
+      REFERENCED_TABLE_SCHEMA = rel
++ referential_constraints  rel.t_child.c_same
+      DELETE_RULE = NO ACTION
+      MATCH_OPTION = NONE
+      REFERENCED_TABLE_NAME = t_parent
+      UNIQUE_CONSTRAINT_NAME = PRIMARY
+      UNIQUE_CONSTRAINT_SCHEMA = rel
+      UPDATE_RULE = NO ACTION
+~ show create table  rel.t_child
+      text: CREATE TABLE `t_child` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_child` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          KEY `c_same` (`a`),
+          CONSTRAINT `c_same` FOREIGN KEY (`a`) REFERENCES `t_parent` (`a`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`),
+          CONSTRAINT `c_same` CHECK ((`a` > 0))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_child.c_same.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_child.CHECK.c_same
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ table_constraints  rel.t_child.FOREIGN KEY.c_same
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+
+== setup
+   setup: CREATE TABLE rel.t_cp (x INT NOT NULL, y INT NOT NULL, PRIMARY KEY (x, y))
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 16 rows
++ columns  rel.t_cp.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_cp.y
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_cp.x
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_cp.y
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1283
++ innodb_fields  rel/t_cp.PRIMARY.0
+      NAME = x
++ innodb_fields  rel/t_cp.PRIMARY.1
+      NAME = y
++ innodb_indexes  rel/t_cp.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 3
++ innodb_tables  rel/t_cp
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cp
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_cp.PRIMARY.1
+      COLUMN_NAME = x
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ key_column_usage  rel.t_cp.PRIMARY.2
+      COLUMN_NAME = y
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_cp
+      text = CREATE TABLE `t_cp` (
+          `x` int(11) NOT NULL,
+          `y` int(11) NOT NULL,
+          PRIMARY KEY (`x`,`y`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1
++ statistics  rel.t_cp.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = x
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_cp.PRIMARY.2
+      COLLATION = A
+      COLUMN_NAME = y
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_cp.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_cp
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = latin1_swedish_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.11/lctn0
+changes: 16 rows
++ columns  rel.t_cp.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_cp.y
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cp.x
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_cp.y
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1283
++ innodb_fields  rel/t_cp.PRIMARY.0
+      NAME = x
++ innodb_fields  rel/t_cp.PRIMARY.1
+      NAME = y
++ innodb_indexes  rel/t_cp.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_cp
+      FLAG = 33
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cp
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_cp.PRIMARY.1
+      COLUMN_NAME = x
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ key_column_usage  rel.t_cp.PRIMARY.2
+      COLUMN_NAME = y
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_cp
+      text = CREATE TABLE `t_cp` (
+          `x` int(11) NOT NULL,
+          `y` int(11) NOT NULL,
+          PRIMARY KEY (`x`,`y`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_cp.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = x
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_cp.PRIMARY.2
+      COLLATION = A
+      COLUMN_NAME = y
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_cp.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_cp
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.12/lctn0
+changes: 16 rows
++ columns  rel.t_cp.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_cp.y
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cp.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_cp.y
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1283
++ innodb_fields  rel/t_cp.PRIMARY.0
+      NAME = x
++ innodb_fields  rel/t_cp.PRIMARY.1
+      NAME = y
++ innodb_indexes  rel/t_cp.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_cp
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cp
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_cp.PRIMARY.1
+      COLUMN_NAME = x
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ key_column_usage  rel.t_cp.PRIMARY.2
+      COLUMN_NAME = y
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_cp
+      text = CREATE TABLE `t_cp` (
+          `x` int(11) NOT NULL,
+          `y` int(11) NOT NULL,
+          PRIMARY KEY (`x`,`y`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_cp.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = x
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_cp.PRIMARY.2
+      COLLATION = A
+      COLUMN_NAME = y
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_cp.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_cp
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.13/lctn0
+changes: 16 rows
++ columns  rel.t_cp.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_cp.y
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cp.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_cp.y
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1283
++ innodb_fields  rel/t_cp.PRIMARY.0
+      NAME = x
++ innodb_fields  rel/t_cp.PRIMARY.1
+      NAME = y
++ innodb_indexes  rel/t_cp.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_cp
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cp
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_cp.PRIMARY.1
+      COLUMN_NAME = x
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ key_column_usage  rel.t_cp.PRIMARY.2
+      COLUMN_NAME = y
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_cp
+      text = CREATE TABLE `t_cp` (
+          `x` int(11) NOT NULL,
+          `y` int(11) NOT NULL,
+          PRIMARY KEY (`x`,`y`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_cp.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = x
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_cp.PRIMARY.2
+      COLLATION = A
+      COLUMN_NAME = y
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_cp.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_cp
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.14/lctn0
+changes: 16 rows
++ columns  rel.t_cp.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_cp.y
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cp.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_cp.y
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1283
++ innodb_fields  rel/t_cp.PRIMARY.0
+      NAME = x
++ innodb_fields  rel/t_cp.PRIMARY.1
+      NAME = y
++ innodb_indexes  rel/t_cp.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_cp
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cp
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_cp.PRIMARY.1
+      COLUMN_NAME = x
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ key_column_usage  rel.t_cp.PRIMARY.2
+      COLUMN_NAME = y
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_cp
+      text = CREATE TABLE `t_cp` (
+          `x` int(11) NOT NULL,
+          `y` int(11) NOT NULL,
+          PRIMARY KEY (`x`,`y`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_cp.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = x
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_cp.PRIMARY.2
+      COLLATION = A
+      COLUMN_NAME = y
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_cp.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_cp
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 16 rows
++ columns  rel.t_cp.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_cp.y
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cp.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_cp.y
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1283
++ innodb_fields  rel/t_cp.PRIMARY.0
+      NAME = x
++ innodb_fields  rel/t_cp.PRIMARY.1
+      NAME = y
++ innodb_indexes  rel/t_cp.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_cp
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cp
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_cp.PRIMARY.1
+      COLUMN_NAME = x
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ key_column_usage  rel.t_cp.PRIMARY.2
+      COLUMN_NAME = y
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_cp
+      text = CREATE TABLE `t_cp` (
+          `x` int(11) NOT NULL,
+          `y` int(11) NOT NULL,
+          PRIMARY KEY (`x`,`y`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_cp.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = x
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_cp.PRIMARY.2
+      COLLATION = A
+      COLUMN_NAME = y
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_cp.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ tables  rel.t_cp
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0
+changes: 16 rows
++ columns  rel.t_cp.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_cp.y
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cp.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_cp.y
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1283
++ innodb_fields  rel/t_cp.PRIMARY.0
+      NAME = x
++ innodb_fields  rel/t_cp.PRIMARY.1
+      NAME = y
++ innodb_indexes  rel/t_cp.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_cp
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cp
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_cp.PRIMARY.1
+      COLUMN_NAME = x
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ key_column_usage  rel.t_cp.PRIMARY.2
+      COLUMN_NAME = y
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_cp
+      text = CREATE TABLE `t_cp` (
+          `x` int NOT NULL,
+          `y` int NOT NULL,
+          PRIMARY KEY (`x`,`y`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_cp.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = x
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_cp.PRIMARY.2
+      COLLATION = A
+      COLUMN_NAME = y
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_cp.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ tables  rel.t_cp
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0
+changes: 16 rows
++ columns  rel.t_cp.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_cp.y
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cp.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_cp.y
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1283
++ innodb_fields  rel/t_cp.PRIMARY.0
+      NAME = x
++ innodb_fields  rel/t_cp.PRIMARY.1
+      NAME = y
++ innodb_indexes  rel/t_cp.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_cp
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cp
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_cp.PRIMARY.1
+      COLUMN_NAME = x
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ key_column_usage  rel.t_cp.PRIMARY.2
+      COLUMN_NAME = y
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_cp
+      text = CREATE TABLE `t_cp` (
+          `x` int NOT NULL,
+          `y` int NOT NULL,
+          PRIMARY KEY (`x`,`y`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_cp.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = x
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_cp.PRIMARY.2
+      COLLATION = A
+      COLUMN_NAME = y
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_cp.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ tables  rel.t_cp
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 16 rows
++ columns  rel.t_cp.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_cp.y
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_cp.x
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_cp.y
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1283
++ innodb_fields  rel/t_cp.PRIMARY.0
+      NAME = x
++ innodb_fields  rel/t_cp.PRIMARY.1
+      NAME = y
++ innodb_indexes  rel/t_cp.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_cp
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_cp
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_cp.PRIMARY.1
+      COLUMN_NAME = x
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ key_column_usage  rel.t_cp.PRIMARY.2
+      COLUMN_NAME = y
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_cp
+      text = CREATE TABLE `t_cp` (
+          `x` int NOT NULL,
+          `y` int NOT NULL,
+          PRIMARY KEY (`x`,`y`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_cp.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = x
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_cp.PRIMARY.2
+      COLLATION = A
+      COLUMN_NAME = y
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_cp.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ tables  rel.t_cp
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+
+== setup
+   setup: CREATE TABLE rel.t_gself (pk POINT SRID 0 NOT NULL, fk POINT SRID 0 NOT NULL, KEY (pk))
+-- 8.0.11/lctn0
+changes: 12 rows
++ columns  rel.t_gself.fk
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = point
+      DATA_TYPE = point
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = 0
++ columns  rel.t_gself.pk
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = point
+      DATA_TYPE = point
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = 0
++ innodb_columns  rel/t_gself.fk
+      LEN = 12
+      MTYPE = 14
+      POS = 1
+      PRTYPE = 1535
++ innodb_columns  rel/t_gself.pk
+      LEN = 12
+      MTYPE = 14
+      POS = 0
+      PRTYPE = 1535
++ innodb_fields  rel/t_gself.pk.0
+      NAME = pk
++ innodb_indexes  rel/t_gself.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_indexes  rel/t_gself.pk
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 0
++ innodb_tables  rel/t_gself
+      FLAG = 33
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_gself
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_gself
+      text = CREATE TABLE `t_gself` (
+          `pk` point NOT NULL /*!80003 SRID 0 */,
+          `fk` point NOT NULL /*!80003 SRID 0 */,
+          KEY `pk` (`pk`(25))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_gself.pk.1
+      COLLATION = A
+      COLUMN_NAME = pk
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = 25
++ tables  rel.t_gself
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.12/lctn0
+changes: 12 rows
++ columns  rel.t_gself.fk
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = point
+      DATA_TYPE = point
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = 0
++ columns  rel.t_gself.pk
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = point
+      DATA_TYPE = point
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = 0
++ innodb_columns  rel/t_gself.fk
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 12
+      MTYPE = 14
+      POS = 1
+      PRTYPE = 1535
++ innodb_columns  rel/t_gself.pk
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 12
+      MTYPE = 14
+      POS = 0
+      PRTYPE = 1535
++ innodb_fields  rel/t_gself.pk.0
+      NAME = pk
++ innodb_indexes  rel/t_gself.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_indexes  rel/t_gself.pk
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 64
++ innodb_tables  rel/t_gself
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_gself
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_gself
+      text = CREATE TABLE `t_gself` (
+          `pk` point NOT NULL /*!80003 SRID 0 */,
+          `fk` point NOT NULL /*!80003 SRID 0 */,
+          SPATIAL KEY `pk` (`pk`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_gself.pk.1
+      COLLATION = A
+      COLUMN_NAME = pk
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = SPATIAL
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = 32
++ tables  rel.t_gself
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.13/lctn0
+changes: 12 rows
++ columns  rel.t_gself.fk
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = point
+      DATA_TYPE = point
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = 0
++ columns  rel.t_gself.pk
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = point
+      DATA_TYPE = point
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = 0
++ innodb_columns  rel/t_gself.fk
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 12
+      MTYPE = 14
+      POS = 1
+      PRTYPE = 1535
++ innodb_columns  rel/t_gself.pk
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 12
+      MTYPE = 14
+      POS = 0
+      PRTYPE = 1535
++ innodb_fields  rel/t_gself.pk.0
+      NAME = pk
++ innodb_indexes  rel/t_gself.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_indexes  rel/t_gself.pk
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 64
++ innodb_tables  rel/t_gself
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_gself
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_gself
+      text = CREATE TABLE `t_gself` (
+          `pk` point NOT NULL /*!80003 SRID 0 */,
+          `fk` point NOT NULL /*!80003 SRID 0 */,
+          SPATIAL KEY `pk` (`pk`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_gself.pk.1
+      COLLATION = A
+      COLUMN_NAME = pk
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = SPATIAL
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = 32
++ tables  rel.t_gself
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0
+changes: 12 rows
++ columns  rel.t_gself.fk
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = point
+      DATA_TYPE = point
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = 0
++ columns  rel.t_gself.pk
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = point
+      DATA_TYPE = point
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = 0
++ innodb_columns  rel/t_gself.fk
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 12
+      MTYPE = 14
+      POS = 1
+      PRTYPE = 1535
++ innodb_columns  rel/t_gself.pk
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 12
+      MTYPE = 14
+      POS = 0
+      PRTYPE = 1535
++ innodb_fields  rel/t_gself.pk.0
+      NAME = pk
++ innodb_indexes  rel/t_gself.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_indexes  rel/t_gself.pk
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 64
++ innodb_tables  rel/t_gself
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_gself
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_gself
+      text = CREATE TABLE `t_gself` (
+          `pk` point NOT NULL /*!80003 SRID 0 */,
+          `fk` point NOT NULL /*!80003 SRID 0 */,
+          SPATIAL KEY `pk` (`pk`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_gself.pk.1
+      COLLATION = A
+      COLUMN_NAME = pk
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = SPATIAL
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = 32
++ tables  rel.t_gself
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0
+changes: 12 rows
++ columns  rel.t_gself.fk
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = point
+      DATA_TYPE = point
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = 0
++ columns  rel.t_gself.pk
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = point
+      DATA_TYPE = point
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = 0
++ innodb_columns  rel/t_gself.fk
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 12
+      MTYPE = 14
+      POS = 1
+      PRTYPE = 1535
++ innodb_columns  rel/t_gself.pk
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 12
+      MTYPE = 14
+      POS = 0
+      PRTYPE = 1535
++ innodb_fields  rel/t_gself.pk.0
+      NAME = pk
++ innodb_indexes  rel/t_gself.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_indexes  rel/t_gself.pk
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 64
++ innodb_tables  rel/t_gself
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_gself
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_gself
+      text = CREATE TABLE `t_gself` (
+          `pk` point NOT NULL /*!80003 SRID 0 */,
+          `fk` point NOT NULL /*!80003 SRID 0 */,
+          SPATIAL KEY `pk` (`pk`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_gself.pk.1
+      COLLATION = A
+      COLUMN_NAME = pk
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = SPATIAL
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = 32
++ tables  rel.t_gself
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 12 rows
++ columns  rel.t_gself.fk
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = point
+      DATA_TYPE = point
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = 0
++ columns  rel.t_gself.pk
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = point
+      DATA_TYPE = point
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = 0
++ innodb_columns  rel/t_gself.fk
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 12
+      MTYPE = 14
+      POS = 1
+      PRTYPE = 1535
++ innodb_columns  rel/t_gself.pk
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 12
+      MTYPE = 14
+      POS = 0
+      PRTYPE = 1535
++ innodb_fields  rel/t_gself.pk.0
+      NAME = pk
++ innodb_indexes  rel/t_gself.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 1
++ innodb_indexes  rel/t_gself.pk
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 64
++ innodb_tables  rel/t_gself
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_gself
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_gself
+      text = CREATE TABLE `t_gself` (
+          `pk` point NOT NULL /*!80003 SRID 0 */,
+          `fk` point NOT NULL /*!80003 SRID 0 */,
+          SPATIAL KEY `pk` (`pk`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_gself.pk.1
+      COLLATION = A
+      COLUMN_NAME = pk
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = SPATIAL
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = 32
++ tables  rel.t_gself
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+
+== setup
+   setup: CREATE TABLE rel.t_mp (a INT, b INT) ENGINE = MyISAM PARTITION BY HASH (a)
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 5 rows
++ columns  rel.t_mp.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_mp.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ partitions  rel.t_mp.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = ∅
+      PARTITION_EXPRESSION = a
+      PARTITION_METHOD = HASH
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
++ show create table  rel.t_mp
+      text = CREATE TABLE `t_mp` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL
+        ) ENGINE=MyISAM DEFAULT CHARSET=latin1
+        /*!50100 PARTITION BY HASH (a) */
++ tables  rel.t_mp
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = MyISAM
+      ROW_FORMAT = Fixed
+      TABLE_COLLATION = latin1_swedish_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+
+== setup
+   setup: CREATE TABLE rel.t_tree (id INT NOT NULL PRIMARY KEY, parent INT)
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 13 rows
++ columns  rel.t_tree.id
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_tree.parent
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_tree.id
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_tree.parent
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_fields  rel/t_tree.PRIMARY.0
+      NAME = id
++ innodb_indexes  rel/t_tree.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 1
+      TYPE = 3
++ innodb_tables  rel/t_tree
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_tree
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_tree.PRIMARY.1
+      COLUMN_NAME = id
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_tree
+      text = CREATE TABLE `t_tree` (
+          `id` int(11) NOT NULL,
+          `parent` int(11) DEFAULT NULL,
+          PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1
++ statistics  rel.t_tree.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = id
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_tree.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_tree
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = latin1_swedish_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.11/lctn0
+changes: 13 rows
++ columns  rel.t_tree.id
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_tree.parent
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_tree.id
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_tree.parent
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_fields  rel/t_tree.PRIMARY.0
+      NAME = id
++ innodb_indexes  rel/t_tree.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_tree
+      FLAG = 33
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_tree
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_tree.PRIMARY.1
+      COLUMN_NAME = id
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_tree
+      text = CREATE TABLE `t_tree` (
+          `id` int(11) NOT NULL,
+          `parent` int(11) DEFAULT NULL,
+          PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_tree.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = id
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_tree.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_tree
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.12/lctn0
+changes: 13 rows
++ columns  rel.t_tree.id
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_tree.parent
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_tree.id
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_tree.parent
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_fields  rel/t_tree.PRIMARY.0
+      NAME = id
++ innodb_indexes  rel/t_tree.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_tree
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_tree
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_tree.PRIMARY.1
+      COLUMN_NAME = id
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_tree
+      text = CREATE TABLE `t_tree` (
+          `id` int(11) NOT NULL,
+          `parent` int(11) DEFAULT NULL,
+          PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_tree.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = id
+      COMMENT = 
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_tree.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_tree
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.13/lctn0
+changes: 13 rows
++ columns  rel.t_tree.id
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_tree.parent
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_tree.id
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_tree.parent
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_fields  rel/t_tree.PRIMARY.0
+      NAME = id
++ innodb_indexes  rel/t_tree.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_tree
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_tree
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_tree.PRIMARY.1
+      COLUMN_NAME = id
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_tree
+      text = CREATE TABLE `t_tree` (
+          `id` int(11) NOT NULL,
+          `parent` int(11) DEFAULT NULL,
+          PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_tree.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = id
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_tree.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_tree
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.14/lctn0
+changes: 13 rows
++ columns  rel.t_tree.id
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_tree.parent
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_tree.id
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_tree.parent
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_fields  rel/t_tree.PRIMARY.0
+      NAME = id
++ innodb_indexes  rel/t_tree.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_tree
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_tree
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_tree.PRIMARY.1
+      COLUMN_NAME = id
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_tree
+      text = CREATE TABLE `t_tree` (
+          `id` int(11) NOT NULL,
+          `parent` int(11) DEFAULT NULL,
+          PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_tree.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = id
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_tree.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_tree
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0
+changes: 13 rows
++ columns  rel.t_tree.id
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_tree.parent
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_tree.id
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_tree.parent
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_fields  rel/t_tree.PRIMARY.0
+      NAME = id
++ innodb_indexes  rel/t_tree.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_tree
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_tree
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_tree.PRIMARY.1
+      COLUMN_NAME = id
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_tree
+      text = CREATE TABLE `t_tree` (
+          `id` int(11) NOT NULL,
+          `parent` int(11) DEFAULT NULL,
+          PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_tree.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = id
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_tree.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ tables  rel.t_tree
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0
+changes: 13 rows
++ columns  rel.t_tree.id
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_tree.parent
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_tree.id
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_tree.parent
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_fields  rel/t_tree.PRIMARY.0
+      NAME = id
++ innodb_indexes  rel/t_tree.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_tree
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_tree
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_tree.PRIMARY.1
+      COLUMN_NAME = id
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_tree
+      text = CREATE TABLE `t_tree` (
+          `id` int NOT NULL,
+          `parent` int DEFAULT NULL,
+          PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_tree.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = id
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_tree.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ tables  rel.t_tree
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0
+changes: 13 rows
++ columns  rel.t_tree.id
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_tree.parent
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_tree.id
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_tree.parent
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_fields  rel/t_tree.PRIMARY.0
+      NAME = id
++ innodb_indexes  rel/t_tree.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_tree
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_tree
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_tree.PRIMARY.1
+      COLUMN_NAME = id
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_tree
+      text = CREATE TABLE `t_tree` (
+          `id` int NOT NULL,
+          `parent` int DEFAULT NULL,
+          PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_tree.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = id
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_tree.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ tables  rel.t_tree
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+-- 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 13 rows
++ columns  rel.t_tree.id
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ columns  rel.t_tree.parent
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_tree.id
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
++ innodb_columns  rel/t_tree.parent
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
++ innodb_fields  rel/t_tree.PRIMARY.0
+      NAME = id
++ innodb_indexes  rel/t_tree.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 3
++ innodb_tables  rel/t_tree
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 5
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_tree
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ key_column_usage  rel.t_tree.PRIMARY.1
+      COLUMN_NAME = id
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_tree
+      text = CREATE TABLE `t_tree` (
+          `id` int NOT NULL,
+          `parent` int DEFAULT NULL,
+          PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ statistics  rel.t_tree.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = id
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_tree.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
++ tables  rel.t_tree
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+
+== setup
+   setup: CREATE TEMPORARY TABLE rel.t_tmp (a INT)
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: DELETE FROM rel.t_gen
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: LOCK TABLES rel.t_empty WRITE
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET SESSION foreign_key_checks = 0
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET foreign_key_checks = 0
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: UPDATE rel.t_idx SET b = 1
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none

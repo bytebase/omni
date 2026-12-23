@@ -1,0 +1,6 @@
+# library: what each setup changed from the baseline before its cases ran, on each target. Recorded by mysql/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS $$ export function f(x) { return x; } $$
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none

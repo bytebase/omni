@@ -1,0 +1,1197 @@
+# MySQL 9.7.4, lctn2: each grammar form the debug build reduced reading a case, and the first case that reached it.
+IDENT_sys: IDENT	ct.select.collation.mix
+IDENT_sys: IDENT_QUOTED	col.add
+NUM_literal: DECIMAL_NUM	ct.part.range.value.decimal
+NUM_literal: int64_literal	col.add.default
+TEXT_STRING_literal: TEXT_STRING	col.modify.enum
+TEXT_STRING_sys: TEXT_STRING	col.add.comment
+TEXT_STRING_validated: TEXT_STRING	view.create.alias.unconvertible
+all_or_alt_part_name_list: ALL	part.truncate.all
+all_or_alt_part_name_list: ident_string_list	part.truncate
+alter_algorithm_option: ALGORITHM_SYM opt_equal alter_algorithm_option_value	col.add.reserved.db_row_id
+alter_algorithm_option_value: DEFAULT_SYM	part.truncate.modifier
+alter_algorithm_option_value: ident	col.add.reserved.db_row_id
+alter_commands_modifier: alter_algorithm_option	col.add.reserved.db_row_id
+alter_commands_modifier: alter_lock_option	opt.algorithm.default
+alter_commands_modifier: with_validation	opt.validation.alone
+alter_commands_modifier_list: alter_commands_modifier	part.truncate.modifier
+alter_commands_modifier_list: alter_commands_modifier_list ',' alter_commands_modifier	opt.algorithm.default
+alter_database_option: READ_SYM ONLY_SYM opt_equal ternary_option	db.alter.readonly
+alter_database_option: create_database_option	db.alter.charset
+alter_database_options: alter_database_option	db.alter.charset
+alter_database_options: alter_database_options alter_database_option	db.alter.schema
+alter_database_stmt: ALTER DATABASE ident_or_empty alter_database_options	db.alter.charset
+alter_event_stmt: ALTER definer_opt EVENT_SYM sp_name ev_alter_on_schedule_completion opt_ev_rename_to opt_ev_status opt_ev_comment opt_ev_sql_stmt	ev.alter.schedule
+alter_function_stmt: ALTER FUNCTION_SYM sp_name sp_a_chistics	func.alter.comment
+alter_library_stmt: ALTER LIBRARY_SYM sp_name COMMENT_SYM TEXT_STRING_sys	lib.alter
+alter_list: alter_list ',' alter_commands_modifier	col.add.reserved.db_row_id
+alter_list: alter_list ',' alter_list_item	col.add.rowsize
+alter_list: alter_list ',' create_table_options_space_separated	opt.key_block_size.uncompressed
+alter_list: alter_list_item	col.add
+alter_list: create_table_options_space_separated	opt.options.spaced
+alter_list_item: ADD opt_column '(' table_element_list ')'	col.add.list
+alter_list_item: ADD opt_column ident field_def opt_references opt_place	col.add
+alter_list_item: ADD table_constraint_def	con.fk.add
+alter_list_item: ALTER CHECK_SYM ident constraint_enforcement	con.check.enforcement.off
+alter_list_item: ALTER CONSTRAINT ident constraint_enforcement	con.any.enforcement.off
+alter_list_item: ALTER INDEX_SYM ident visibility	idx.visibility.invisible
+alter_list_item: ALTER opt_column ident DROP DEFAULT_SYM	col.default.drop
+alter_list_item: ALTER opt_column ident DROP MASKING_SYM POLICY_SYM	mp.alter.drop
+alter_list_item: ALTER opt_column ident SET_SYM DEFAULT_SYM '(' expr ')'	col.default.expr
+alter_list_item: ALTER opt_column ident SET_SYM DEFAULT_SYM signed_literal_or_null	col.default.set
+alter_list_item: ALTER opt_column ident SET_SYM MASKING_SYM POLICY_SYM ident	mp.alter.set
+alter_list_item: ALTER opt_column ident SET_SYM visibility	col.visible.set
+alter_list_item: CHANGE opt_column ident ident field_def opt_place	col.change.fkchild.copy
+alter_list_item: CONVERT_SYM TO_SYM character_set DEFAULT_SYM opt_collate	opt.convert.default
+alter_list_item: CONVERT_SYM TO_SYM character_set charset_name opt_collate	opt.convert
+alter_list_item: DISABLE_SYM KEYS	idx.keys.disable
+alter_list_item: DROP CHECK_SYM ident	con.check.drop
+alter_list_item: DROP CONSTRAINT ident	con.any.drop.check
+alter_list_item: DROP FOREIGN KEY_SYM ident	con.fk.drop
+alter_list_item: DROP PRIMARY_SYM KEY_SYM	idx.add.pk.replace
+alter_list_item: DROP key_or_index ident	con.fk.drop.andindex
+alter_list_item: DROP opt_column ident opt_restrict	col.drop
+alter_list_item: ENABLE_SYM KEYS	idx.keys.enable
+alter_list_item: FORCE_SYM	opt.force
+alter_list_item: MODIFY_SYM opt_column ident field_def opt_place	col.modify
+alter_list_item: ORDER_SYM BY alter_order_list	opt.order
+alter_list_item: RENAME COLUMN_SYM ident TO_SYM ident	col.rename
+alter_list_item: RENAME key_or_index ident TO_SYM ident	idx.rename
+alter_list_item: RENAME opt_to table_ident	opt.rename
+alter_lock_option: LOCK_SYM opt_equal alter_lock_option_value	opt.algorithm.default
+alter_lock_option_value: DEFAULT_SYM	opt.algorithm.default
+alter_lock_option_value: ident	opt.lock.alone
+alter_order_item: simple_ident_nospvar opt_ordering_direction	opt.order
+alter_order_list: alter_order_item	opt.order
+alter_order_list: alter_order_list ',' alter_order_item	opt.order.desc
+alter_procedure_stmt: ALTER PROCEDURE_SYM sp_name sp_a_chistics	lib.using.alter.empty
+alter_table_partition_options: REMOVE_SYM PARTITIONING_SYM	part.remove
+alter_table_partition_options: partition_clause	part.by.range
+alter_table_stmt: ALTER TABLE_SYM table_ident opt_alter_table_actions	col.add
+alter_table_stmt: ALTER TABLE_SYM table_ident standalone_alter_table_action	part.add.list
+alter_view_stmt: ALTER definer_opt view_tail	view.alter
+alter_view_stmt: ALTER view_algorithm_or_materialization definer_opt view_tail	view.alter.algorithm
+as_create_query_expression: AS query_expression_with_opt_locking_clauses	ct.select
+as_create_query_expression: query_expression_with_opt_locking_clauses	ct.select.paren.columns
+ascii: ASCII_SYM	ct.types.ascii
+ascii: ASCII_SYM BINARY_SYM	ct.types.ascii
+ascii: BINARY_SYM ASCII_SYM	ct.types.ascii
+bit_expr: bit_expr '*' bit_expr	col.modify.storedtovirtual
+bit_expr: bit_expr '+' bit_expr	col.add.exprdefault
+bit_expr: bit_expr '-' bit_expr	func.create.compound
+bit_expr: bit_expr '/' bit_expr	ct.select.divzero
+bit_expr: bit_expr DIV_SYM bit_expr	ct.part.hash.multibyte.div
+bit_expr: simple_expr	col.add.exprdefault
+bool_pri: bool_pri IS NULL_SYM	con.check.add.twocolumns
+bool_pri: bool_pri IS not NULL_SYM	ct.check.fkaction
+bool_pri: bool_pri comp_op predicate	col.add.check
+bool_pri: predicate	col.add.exprdefault
+call_stmt: CALL_SYM sp_name opt_paren_expr_list	proc.create.recursive
+cast_type: CHAR_SYM opt_field_length opt_charset_with_opt_binary	idx.add.expr.json
+cast_type: JSON_SYM	ci.create.expr.json
+cast_type: UNSIGNED_SYM	idx.add.expr.multivalued
+cast_type: YEAR_SYM	ci.create.expr.yeararray
+character_set: CHARSET	opt.charset.charset
+character_set: CHAR_SYM SET_SYM	col.add.rowsize
+charset_name: BINARY_SYM	opt.convert.binary
+charset_name: ident_or_text	col.add.rowsize
+check_constraint: CHECK_SYM '(' expr ')'	col.add.check
+collation_name: ident_or_text	col.add.charset
+column_attribute: AUTO_INC	col.add.autoinc
+column_attribute: COLLATE_SYM collation_name	col.add.charset
+column_attribute: COLUMN_FORMAT_SYM column_format	ct.column.format
+column_attribute: COMMENT_SYM TEXT_STRING_sys	col.add.comment
+column_attribute: DEFAULT_SYM '(' expr ')'	col.add.exprdefault
+column_attribute: DEFAULT_SYM now_or_signed_literal	col.add.default
+column_attribute: ENGINE_ATTRIBUTE_SYM opt_equal json_attribute	ct.column.external_format.engine_attribute
+column_attribute: EXTERNAL_FORMAT_SYM TEXT_STRING_sys	ct.column.external_format
+column_attribute: MASKING_SYM POLICY_SYM ident	mp.column
+column_attribute: NULL_SYM	col.modify.pknull
+column_attribute: ON_SYM UPDATE_SYM now	ct.default.now
+column_attribute: SECONDARY_ENGINE_ATTRIBUTE_SYM opt_equal json_attribute	ct.column.secondary_engine_attribute
+column_attribute: SERIAL_SYM DEFAULT_SYM VALUE_SYM	ct.default.serial
+column_attribute: SRID_SYM real_ulonglong_num	col.add.srid.unknown
+column_attribute: STORAGE_SYM storage_media	ct.column.format
+column_attribute: UNIQUE_SYM	col.add.unique
+column_attribute: UNIQUE_SYM KEY_SYM	ct.unique.inline
+column_attribute: constraint_enforcement	ct.check.column.notenforced
+column_attribute: not NULL_SYM	col.add.geometry.notnull
+column_attribute: not SECONDARY_SYM	ct.column.secondary
+column_attribute: opt_constraint_name check_constraint	col.add.check
+column_attribute: opt_primary KEY_SYM	col.add.pk.rows
+column_attribute: visibility	col.add.invisible
+column_attribute_list: column_attribute	col.add.srid.unknown
+column_attribute_list: column_attribute_list column_attribute	col.add.default
+column_def: ident field_def opt_references	col.add.list
+column_format: DEFAULT_SYM	ct.column.format.default
+column_format: DYNAMIC_SYM	ct.column.format
+column_format: FIXED_SYM	ct.column.format
+columns_clause: COLUMNS '(' columns_list ')'	view.create.json_table
+columns_list: jt_column	view.create.json_table
+commit: COMMIT_SYM opt_work opt_chain opt_release	func.create.commit
+common_index_option: COMMENT_SYM TEXT_STRING_sys	idx.add.comment
+common_index_option: ENGINE_ATTRIBUTE_SYM opt_equal json_attribute	ci.create.engine_attribute
+common_index_option: KEY_BLOCK_SIZE opt_equal ulong_num	idx.add.key_block_size
+common_index_option: SECONDARY_ENGINE_ATTRIBUTE_SYM opt_equal json_attribute	ci.create.secondary_engine_attribute
+common_index_option: visibility	idx.add.invisible
+common_table_expr: ident opt_derived_column_list AS table_subquery	ct.select.with
+comp_op: EQ	ev.alter.everything
+comp_op: GT_SYM	col.add.check
+comp_op: LT	con.check.add.twocolumns
+comp_op: NE	ct.check
+constraint_enforcement: opt_not ENFORCED_SYM	con.check.add.enforced
+constraint_key_type: PRIMARY_SYM KEY_SYM	idx.add.expr.pk
+constraint_key_type: UNIQUE_SYM opt_key_or_index	idx.add.expr.unique
+create: CREATE DATABASE opt_if_not_exists ident opt_create_database_options	db.create
+create: CREATE view_or_trigger_or_sp_or_event	ev.create
+create_database_option: default_charset	db.create.charset
+create_database_option: default_collation	db.create.charset.equals
+create_database_option: default_encryption	db.create.encryption.off
+create_database_options: create_database_option	db.create.charset
+create_database_options: create_database_options create_database_option	db.create.charset.equals
+create_index_stmt: CREATE FULLTEXT_SYM INDEX_SYM ident ON_SYM table_ident '(' key_list_with_expression ')' opt_fulltext_index_options opt_index_lock_and_algorithm	ci.create.fulltext
+create_index_stmt: CREATE SPATIAL_SYM INDEX_SYM ident ON_SYM table_ident '(' key_list_with_expression ')' opt_spatial_index_options opt_index_lock_and_algorithm	ci.create.spatial
+create_index_stmt: CREATE opt_unique INDEX_SYM ident opt_index_type_clause ON_SYM table_ident '(' key_list_with_expression ')' opt_index_options opt_index_lock_and_algorithm	ci.create
+create_library_stmt: CREATE LIBRARY_SYM opt_if_not_exists sp_name lib_chistics AS library_string	lib.create
+create_masking_policy_stmt: CREATE MASKING_SYM POLICY_SYM opt_if_not_exists ident '(' ident ')' expr	mp.create
+create_table_option: ALLOW_MISSING_FILES_SYM opt_equal ternary_option	ct.option.files
+create_table_option: AUTO_INC opt_equal ulonglong_num	opt.autoinc
+create_table_option: AUTO_REFRESH_SOURCE_SYM opt_equal NONE_SYM	ct.option.files
+create_table_option: AUTO_REFRESH_SOURCE_SYM opt_equal TEXT_STRING_sys	ct.option.auto_refresh_source
+create_table_option: AUTO_REFRESH_SYM opt_equal ternary_option	ct.option.files
+create_table_option: AVG_ROW_LENGTH opt_equal ulonglong_num	opt.max_rows
+create_table_option: CHECKSUM_SYM opt_equal ulong_num	opt.checksum
+create_table_option: COMMENT_SYM opt_equal TEXT_STRING_sys	opt.options.spaced
+create_table_option: COMPRESSION_SYM opt_equal TEXT_STRING_sys	opt.compression
+create_table_option: CONNECTION_SYM opt_equal TEXT_STRING_sys	opt.connection
+create_table_option: DATA_SYM DIRECTORY_SYM opt_equal TEXT_STRING_sys	opt.data_directory
+create_table_option: DELAY_KEY_WRITE_SYM opt_equal ulong_num	opt.delay_key_write
+create_table_option: ENCRYPTION_SYM opt_equal TEXT_STRING_sys	opt.encryption.off
+create_table_option: ENGINE_ATTRIBUTE_SYM opt_equal json_attribute	opt.engine_attribute
+create_table_option: ENGINE_SYM opt_equal ident_or_text	opt.engine.myisam
+create_table_option: FILES_SYM opt_equal '(' external_files ')'	ct.external
+create_table_option: FILE_FORMAT_SYM opt_equal '(' opt_outfile_file_info opt_field_term opt_line_term opt_ignore_lines ')'	ct.option.file_format
+create_table_option: INDEX_SYM DIRECTORY_SYM opt_equal TEXT_STRING_sys	opt.index_directory
+create_table_option: INSERT_METHOD opt_equal merge_insert_types	opt.insert_method
+create_table_option: KEY_BLOCK_SIZE opt_equal ulonglong_num	opt.key_block_size
+create_table_option: MAX_ROWS opt_equal ulonglong_num	opt.max_rows
+create_table_option: MIN_ROWS opt_equal ulonglong_num	opt.max_rows
+create_table_option: PACK_KEYS_SYM opt_equal ternary_option	opt.ternary.default
+create_table_option: PASSWORD opt_equal TEXT_STRING_sys	opt.password
+create_table_option: ROW_FORMAT_SYM opt_equal row_types	opt.options.spaced
+create_table_option: SECONDARY_ENGINE_ATTRIBUTE_SYM opt_equal json_attribute	opt.secondary_engine_attribute
+create_table_option: SECONDARY_ENGINE_SYM opt_equal NULL_SYM	opt.secondary_engine.null
+create_table_option: SECONDARY_ENGINE_SYM opt_equal ident_or_text	opt.secondary_engine
+create_table_option: START_SYM TRANSACTION_SYM	opt.start_transaction
+create_table_option: STATS_AUTO_RECALC_SYM opt_equal ternary_option	opt.ternary.default
+create_table_option: STATS_PERSISTENT_SYM opt_equal ternary_option	opt.options.spaced
+create_table_option: STATS_SAMPLE_PAGES_SYM opt_equal DEFAULT_SYM	opt.stats_sample_pages.default
+create_table_option: STATS_SAMPLE_PAGES_SYM opt_equal ulong_num	opt.stats_sample_pages
+create_table_option: STORAGE_SYM DISK_SYM	opt.tablespace.storage
+create_table_option: STORAGE_SYM MEMORY_SYM	ct.options.storage.memory
+create_table_option: STRICT_LOAD_SYM opt_equal ternary_option	ct.option.files
+create_table_option: TABLESPACE_SYM opt_equal ident	opt.encryption.system
+create_table_option: TABLE_CHECKSUM_SYM opt_equal ulong_num	opt.table_checksum
+create_table_option: UNION_SYM opt_equal '(' opt_table_list ')'	opt.union
+create_table_option: VERIFY_KEY_CONSTRAINTS_SYM opt_equal ternary_option	ct.option.files
+create_table_option: default_charset	opt.charset
+create_table_option: default_collation	opt.charset.collate
+create_table_option: option_autoextend_size	opt.autoextend_size
+create_table_options: create_table_option	ct.system.engine
+create_table_options: create_table_options opt_comma create_table_option	ct.option.files
+create_table_options_space_separated: create_table_option	opt.options.spaced
+create_table_options_space_separated: create_table_options_space_separated create_table_option	opt.options.spaced
+create_table_stmt: CREATE opt_temporary_or_external TABLE_SYM opt_if_not_exists table_ident '(' LIKE table_ident ')'	ct.like.paren
+create_table_stmt: CREATE opt_temporary_or_external TABLE_SYM opt_if_not_exists table_ident '(' table_element_list ')' opt_create_table_options_etc	ct.plain
+create_table_stmt: CREATE opt_temporary_or_external TABLE_SYM opt_if_not_exists table_ident LIKE table_ident	ct.like
+create_table_stmt: CREATE opt_temporary_or_external TABLE_SYM opt_if_not_exists table_ident opt_create_table_options_etc	ct.nocolumns
+deallocate: deallocate_or_drop PREPARE_SYM ident	proc.create.dynamic
+deallocate_or_drop: DEALLOCATE_SYM	proc.create.dynamic
+default_charset: opt_default character_set opt_equal charset_name	opt.charset
+default_collation: opt_default COLLATE_SYM opt_equal collation_name	opt.charset.collate
+default_encryption: opt_default ENCRYPTION_SYM opt_equal TEXT_STRING_sys	db.create.encryption.off
+definer: DEFINER_SYM EQ user	ev.create.definer
+definer_opt: definer	ev.alter.everything
+definer_opt: no_definer	ci.create.orreplace
+definer_tail: event_tail	ev.create.definer
+definer_tail: sf_tail	func.create.definer.missing
+definer_tail: sp_tail	proc.create.definer
+definer_tail: trigger_tail	trg.create.definer
+definer_tail: view_tail	view.create.definer
+delete_option: CASCADE	con.fk.add.cascade
+delete_option: NO_SYM ACTION	con.fk.add.updatefirst
+delete_option: RESTRICT	con.fk.add.updatefirst
+delete_option: SET_SYM DEFAULT_SYM	con.fk.add.setdefault
+delete_option: SET_SYM NULL_SYM	con.fk.add.setnull
+delete_stmt: opt_with_clause DELETE_SYM opt_delete_options FROM table_ident opt_table_alias opt_use_partition opt_where_clause opt_order_clause opt_simple_limit	ev.create
+derived_table: table_subquery opt_table_alias opt_derived_column_list	view.create.derived
+drop_database_stmt: DROP DATABASE if_exists ident	db.alter.readonly.then.drop
+drop_event_stmt: DROP EVENT_SYM if_exists sp_name	ev.drop
+drop_function_stmt: DROP FUNCTION_SYM if_exists ident	func.drop.unqualified
+drop_function_stmt: DROP FUNCTION_SYM if_exists ident '.' ident	func.drop
+drop_index_stmt: DROP INDEX_SYM ident ON_SYM table_ident opt_index_lock_and_algorithm	ci.drop
+drop_library_stmt: DROP LIBRARY_SYM if_exists sp_name	lib.drop
+drop_masking_policy_stmt: DROP MASKING_SYM POLICY_SYM if_exists ident	mp.drop
+drop_procedure_stmt: DROP PROCEDURE_SYM if_exists sp_name	proc.drop
+drop_table_stmt: DROP opt_temporary table_or_tables if_exists table_list opt_restrict	dt.drop
+drop_trigger_stmt: DROP TRIGGER_SYM if_exists sp_name	trg.drop
+drop_view_stmt: DROP VIEW_SYM if_exists table_list opt_restrict	view.drop
+duplicate: IGNORE_SYM	ct.select.ignore
+duplicate: REPLACE_SYM	ct.select.replace
+equal: EQ	col.add.reserved.db_row_id
+equal: SET_VAR	opt.comment.setvar
+ev_alter_on_schedule_completion: %empty	ev.alter.rename
+ev_alter_on_schedule_completion: ON_SYM SCHEDULE_SYM ev_schedule_time	ev.alter.schedule
+ev_alter_on_schedule_completion: ON_SYM SCHEDULE_SYM ev_schedule_time ev_on_completion	ev.alter.everything
+ev_alter_on_schedule_completion: ev_on_completion	ev.alter.completion
+ev_ends: %empty	ev.create.every.compound
+ev_ends: ENDS_SYM expr	ev.create.every
+ev_on_completion: ON_SYM COMPLETION_SYM NOT_SYM PRESERVE_SYM	ev.create.notpreserve
+ev_on_completion: ON_SYM COMPLETION_SYM PRESERVE_SYM	ev.create.at.past.preserve
+ev_schedule_time: AT_SYM expr	ev.create
+ev_schedule_time: EVERY_SYM expr interval ev_starts ev_ends	ev.create.every
+ev_sql_stmt: ev_sql_stmt_inner	ev.create
+ev_sql_stmt_inner: sp_proc_stmt_statement	ev.create
+ev_sql_stmt_inner: sp_unlabeled_block	ev.create.compound
+ev_starts: %empty	ev.create.every.zero.nostarts
+ev_starts: STARTS_SYM expr	ev.create.every
+event_tail: EVENT_SYM opt_if_not_exists sp_name ON_SYM SCHEDULE_SYM ev_schedule_time opt_ev_on_completion opt_ev_status opt_ev_comment DO_SYM ev_sql_stmt	ev.create
+execute: EXECUTE_SYM ident execute_using	proc.create.dynamic
+execute_using: %empty	proc.create.dynamic
+explicit_table: TABLE_SYM table_ident	ct.select.table
+expr: bool_pri	col.add.exprdefault
+expr: expr or expr	con.check.add.twocolumns
+expr_list: expr	col.add.virtual.row
+expr_list: expr_list ',' expr	ct.select.collation.mix
+expr_or_default: expr	ct.select.values
+external_files: external_files ',' file_attributes	ct.option.files
+external_files: file_attributes	ct.external
+field_def: type opt_collate opt_generated_always AS '(' expr ')' opt_stored_attribute opt_column_attribute_list	col.add.virtual
+field_def: type opt_column_attribute_list	col.add
+field_length: '(' DECIMAL_NUM ')'	ct.types.length.decimal
+field_length: '(' LONG_NUM ')'	col.add.length.overflow
+field_length: '(' NUM ')'	col.add.rowsize
+field_length: '(' ULONGLONG_NUM ')'	ct.types.length.ulonglong
+field_opt_list: field_opt_list field_option	ct.types.displaywidth
+field_opt_list: field_option	ct.types.integer
+field_option: SIGNED_SYM	ct.types.bare
+field_option: UNSIGNED_SYM	ct.types.integer
+field_option: ZEROFILL_SYM	ct.types.displaywidth
+field_options: %empty	col.add
+field_options: field_opt_list	ct.types.integer
+field_term: DATETIME_SYM FORMAT_SYM text_string	ct.option.file_format
+field_term: DATE_SYM FORMAT_SYM text_string	ct.option.file_format
+field_term: EMPTY_SYM VALUE_SYM text_string	ct.option.file_format
+field_term: ENCLOSED BY text_string	ct.option.file_format.enclosed
+field_term: ESCAPED BY text_string	ct.option.file_format
+field_term: NOT_SYM ENCLOSED	ct.option.file_format.enclosed
+field_term: NULL_SYM AS text_string	ct.option.file_format
+field_term: OPTIONALLY ENCLOSED BY text_string	ct.option.file_format
+field_term: TERMINATED BY text_string	ct.option.file_format
+field_term: TIME_SYM FORMAT_SYM text_string	ct.option.file_format
+field_term_list: field_term	ct.option.file_format
+field_term_list: field_term_list field_term	ct.option.file_format
+file_attribute: ALLOW_MISSING_FILES_SYM opt_equal ternary_option	ct.option.files
+file_attribute: FILE_NAME_SYM opt_equal text_string	ct.option.files
+file_attribute: FILE_PATTERN_SYM opt_equal text_string	ct.option.files
+file_attribute: FILE_PREFIX_SYM opt_equal text_string	ct.option.files
+file_attribute: STRICT_LOAD_SYM opt_equal ternary_option	ct.option.files
+file_attribute: URI_SYM opt_equal text_string	ct.external
+file_attribute: URL_SYM opt_equal text_string	ct.option.files
+file_attributes: file_attribute	ct.external
+file_attributes: file_attributes file_attribute	ct.option.files
+float_options: %empty	ct.types.decimal
+float_options: field_length	ct.types.decimal
+float_options: precision	ct.types.decimal
+from_clause: FROM from_tables	ct.select.paren.columns
+from_tables: DUAL_SYM	view.create.dual.star
+from_tables: table_reference_list	ct.select.paren.columns
+fulltext_index_option: WITH PARSER_SYM IDENT_sys	idx.add.fulltext.parser
+fulltext_index_option: common_index_option	ci.create.fulltext.options
+fulltext_index_options: fulltext_index_option	idx.add.fulltext.parser
+fulltext_index_options: fulltext_index_options fulltext_index_option	ci.create.fulltext.options
+func_datetime_precision: %empty	ct.default.now
+func_datetime_precision: '(' ')'	ct.default.now
+func_datetime_precision: '(' NUM ')'	ct.default.now
+function_call_conflict: ASCII_SYM '(' expr ')'	ct.part.func.ascii
+function_call_conflict: COALESCE '(' expr_list ')'	ct.select.collation.mix
+function_call_conflict: geometry_function	ct.default.expr.text
+function_call_generic: IDENT_sys '(' opt_udf_expr_list ')'	col.add.exprdefault.rand
+function_call_generic: ident '.' ident '(' opt_expr_list ')'	col.default.expr.storedfunction
+function_call_keyword: JSON_DUALITY_OBJECT_SYM '(' opt_jdv_table_tags jdv_name_value_list ')'	view.create.duality
+function_call_nonkeyword: CURDATE optional_braces	ct.default.expr
+function_call_nonkeyword: now	ct.select.expr
+geometry_function: POINT_SYM '(' expr ',' expr ')'	ct.default.expr.text
+group_list: grouping_expr	view.create.algorithm.unmergeable
+grouping_expr: expr	view.create.algorithm.unmergeable
+ident: IDENT_sys	col.add
+ident: ident_keyword	part.by.sub.named
+ident_keyword: ident_keywords_ambiguous_2_labels	ct.charset.column
+ident_keyword: ident_keywords_ambiguous_3_roles	opt.lock.alone
+ident_keyword: ident_keywords_unambiguous	part.by.sub.named
+ident_keywords_ambiguous_2_labels: ASCII_SYM	ct.charset.column
+ident_keywords_ambiguous_3_roles: NONE_SYM	opt.lock.alone
+ident_keywords_unambiguous: ENGINE_SYM	ci.create.infoschema
+ident_keywords_unambiguous: FAST_SYM	opt.algorithm.unknown
+ident_keywords_unambiguous: FULL	opt.lock.unknown
+ident_keywords_unambiguous: MEMORY_SYM	opt.engine.memory
+ident_keywords_unambiguous: MERGE_SYM	ct.options.union
+ident_keywords_unambiguous: NAMES_SYM	proc.create.set.names
+ident_keywords_unambiguous: ONE_SYM	view.create.nofrom
+ident_keywords_unambiguous: S3_SYM	part.by.sub.named
+ident_or_empty: %empty	db.alter.unnamed
+ident_or_empty: ident	db.alter.charset
+ident_or_text: LEX_HOSTNAME	con.check.add.variable
+ident_or_text: TEXT_STRING_sys	opt.engine.quoted
+ident_or_text: ident	col.add.rowsize
+ident_string_list: ident	part.drop
+ident_string_list: ident_string_list ',' ident	part.drop.two
+if_exists: %empty	db.alter.readonly.then.drop
+if_exists: IF EXISTS	dt.drop.onemissing.ifexists
+in_sum_expr: opt_all expr	col.add.exprdefault.aggregate
+index_hint_clause: %empty	view.create.indexhint.view
+index_hint_definition: USE_SYM key_or_index index_hint_clause '(' opt_key_usage_list ')'	view.create.indexhint.view
+index_hints_list: index_hint_definition	view.create.indexhint.view
+index_option: common_index_option	idx.add.invisible
+index_option: index_type_clause	idx.add.using.after
+index_options: index_option	idx.add.invisible
+index_options: index_options index_option	ci.create.options.using
+index_type: BTREE_SYM	idx.add.using
+index_type: HASH_SYM	idx.add.using.hash
+index_type: RTREE_SYM	ci.create.rtree
+index_type_clause: TYPE_SYM index_type	ci.create.type
+index_type_clause: USING index_type	idx.add.using.after
+init_lex_create_info: %empty	ci.create.orreplace
+inner_join_type: JOIN_SYM	ct.select.ambiguous
+insert_column: simple_ident_nospvar	ev.create.compound
+insert_columns: insert_column	ev.create.compound
+insert_from_constructor: '(' insert_columns ')' insert_values	ev.create.compound
+insert_from_constructor: insert_values	trg.create.body.missingtable
+insert_lock_option: %empty	ev.create.compound
+insert_query_expression: query_expression_with_opt_locking_clauses	proc.create.information_schema
+insert_stmt: INSERT_SYM insert_lock_option opt_ignore opt_INTO table_ident opt_use_partition insert_from_constructor opt_values_reference opt_insert_update_list	ev.create.compound
+insert_stmt: INSERT_SYM insert_lock_option opt_ignore opt_INTO table_ident opt_use_partition insert_query_expression opt_insert_update_list	proc.create.information_schema
+insert_values: value_or_values values_list	ev.create.compound
+int64_literal: NUM	col.add.default
+int_type: BIGINT_SYM	col.modify
+int_type: INT_SYM	col.add
+int_type: MEDIUMINT_SYM	ct.types.integer
+int_type: SMALLINT_SYM	ct.types.integer
+int_type: TINYINT_SYM	ct.types.integer
+interval: HOUR_MINUTE_SYM	ev.create.every.compound
+interval: interval_time_stamp	ev.create.every
+interval_time_stamp: DAY_SYM	ev.create.every.zero
+interval_time_stamp: HOUR_SYM	ev.create.every
+interval_time_stamp: MICROSECOND_SYM	ev.create.every.microsecond
+interval_time_stamp: WEEK_SYM	ev.alter.everything
+into_clause: INTO into_destination	ct.select.into
+into_destination: select_var_list	ct.select.into
+jdv_name_value: TEXT_STRING_sys ':' expr	view.create.duality
+jdv_name_value_list: jdv_name_value	view.create.duality
+joined_table: table_reference inner_join_type table_reference	ct.select.ambiguous
+joined_table: table_reference inner_join_type table_reference ON_SYM expr	view.create.qualifiedstar
+json_attribute: TEXT_STRING_sys	opt.engine_attribute
+jt_column: ident type opt_collate jt_column_type PATH_SYM text_literal opt_on_empty_or_error_json_table	view.create.json_table
+jt_column_type: %empty	view.create.json_table
+key_list: key_list ',' key_part	con.fk.add.count
+key_list: key_part	con.fk.add
+key_list_with_expression: key_list_with_expression ',' key_part_with_expression	idx.add.noname.taken
+key_list_with_expression: key_part_with_expression	idx.add
+key_or_index: INDEX_SYM	con.fk.drop.andindex
+key_or_index: KEY_SYM	idx.add.key
+key_part: ident '(' NUM ')' opt_ordering_direction	con.fk.add.prefix
+key_part: ident opt_ordering_direction	con.fk.add
+key_part_with_expression: '(' expr ')' opt_ordering_direction	idx.add.expr
+key_part_with_expression: key_part	idx.add
+key_usage_element: ident	view.create.indexhint.view
+key_usage_list: key_usage_element	view.create.indexhint.view
+label_ident: IDENT_sys	proc.create.compound
+lib_chistic: COMMENT_SYM TEXT_STRING_sys	lib.create
+lib_chistic: LANGUAGE_SYM ident	lib.create
+lib_chistics: %empty	lib.create
+lib_chistics: lib_chistics lib_chistic	lib.create
+library_list: library_list ',' library_name	lib.using
+library_list: library_name	lib.using
+library_name: sp_name opt_library_alias	lib.using
+library_string: BIN_NUM	lib.create.bin
+library_string: HEX_NUM	lib.create.hex
+library_string: UNDERSCORE_CHARSET BIN_NUM	lib.create.charset.bin
+library_string: UNDERSCORE_CHARSET HEX_NUM	lib.create.charset.hex
+library_string: routine_string	lib.create
+limit_clause: LIMIT limit_options	ct.select.into
+limit_option: NUM	ct.select.into
+limit_option: ident	proc.create.limit.undeclared
+limit_options: limit_option	ct.select.into
+line_term: STARTING BY text_string	ct.option.file_format
+line_term: TERMINATED BY text_string	ct.option.file_format
+line_term_list: line_term	ct.option.file_format
+line_term_list: line_term_list line_term	ct.option.file_format
+lines_or_rows: LINES	ct.option.file_format
+lines_or_rows: ROWS_SYM	ct.option.file_format.enclosed
+literal: BIN_NUM	ct.default.literal
+literal: HEX_NUM	ct.default.expr.text
+literal: NUM_literal	col.add.default
+literal: TRUE_SYM	con.check.add.boolean
+literal: UNDERSCORE_CHARSET HEX_NUM	part.add.range.columns.charset
+literal: temporal_literal	col.default.temporalliteral
+literal: text_literal	col.add.default.zerodate
+literal_or_null: literal	col.add.exprdefault
+literal_or_null: null_as_literal	col.add.stored.notnull
+lock_strength: SHARE_SYM	view.create.forshare.nowait
+lock_strength: UPDATE_SYM	ct.select.forupdate
+locked_row_action: NOWAIT_SYM	view.create.forshare.nowait
+locked_row_action: SKIP_SYM LOCKED_SYM	view.create.forupdate.of
+locking_clause: FOR_SYM lock_strength opt_locked_row_action	ct.select.forupdate
+locking_clause: FOR_SYM lock_strength table_locking_list opt_locked_row_action	view.create.forupdate.of
+locking_clause: LOCK_SYM IN_SYM SHARE_SYM MODE_SYM	view.create.lockinsharemode
+locking_clause_list: locking_clause	ct.select.forupdate
+locking_clause_list: locking_clause_list locking_clause	view.create.forupdate.of
+lvalue_ident: IDENT_sys	proc.create.params
+lvalue_variable: lvalue_ident	proc.create.params
+lvalue_variable: lvalue_ident '.' ident	trg.create
+merge_insert_types: FIRST_SYM	ct.options.union.first
+merge_insert_types: LAST_SYM	opt.insert_method
+merge_insert_types: NO_SYM	ct.options.union.noinsert
+mi_check_type: CHANGED	part.check.options
+mi_check_type: EXTENDED_SYM	part.check.options
+mi_check_type: FAST_SYM	part.check.options
+mi_check_type: FOR_SYM UPGRADE_SYM	part.check.forupgrade
+mi_check_type: MEDIUM_SYM	part.check.options
+mi_check_type: QUICK	part.check.options
+mi_check_types: mi_check_type	part.check.options
+mi_check_types: mi_check_type mi_check_types	part.check.options
+mi_repair_type: EXTENDED_SYM	part.repair.options
+mi_repair_type: QUICK	part.repair.options
+mi_repair_type: USE_FRM	part.repair.options
+mi_repair_types: mi_repair_type	part.repair.options
+mi_repair_types: mi_repair_types mi_repair_type	part.repair.options
+name_list: ident	part.by.range.columns
+name_list: name_list ',' ident	part.by.range.columns.two
+nchar: NATIONAL_SYM CHAR_SYM	ct.types.string
+nchar: NCHAR_SYM	ct.types.bare
+no_definer: %empty	ci.create.orreplace
+no_definer_tail: event_tail	ev.create
+no_definer_tail: sf_tail	func.create
+no_definer_tail: sp_tail	lib.using
+no_definer_tail: trigger_tail	trg.create
+no_definer_tail: view_tail	view.create
+not: NOT2_SYM	ct.column.notnull.highnot
+not: NOT_SYM	col.add.geometry.notnull
+now: NOW_SYM func_datetime_precision	ct.default.now
+now_or_signed_literal: now	ct.default.now
+now_or_signed_literal: signed_literal_or_null	col.add.default
+null_as_literal: NULL_SYM	col.add.stored.notnull
+numeric_type: DECIMAL_SYM	ct.types.decimal
+numeric_type: FIXED_SYM	ct.types.alias
+numeric_type: FLOAT_SYM	ct.types.decimal
+numeric_type: NUMERIC_SYM	ct.types.decimal
+nvarchar: NATIONAL_SYM CHAR_SYM VARYING	ct.types.national
+nvarchar: NATIONAL_SYM VARCHAR_SYM	ct.types.nationalvarchar
+nvarchar: NCHAR_SYM VARCHAR_SYM	ct.types.national
+nvarchar: NCHAR_SYM VARYING	ct.types.national
+nvarchar: NVARCHAR_SYM	ct.types.string
+olap_opt: %empty	view.create.algorithm.unmergeable
+opt_INTO: INTO	ev.create.compound
+opt_PRECISION: %empty	col.add.exprdefault.rand
+opt_PRECISION: PRECISION	ct.types.decimal
+opt_all: %empty	col.add.exprdefault.aggregate
+opt_alter_command_list: %empty	part.by.range
+opt_alter_command_list: alter_commands_modifier_list	opt.algorithm.alone
+opt_alter_command_list: alter_commands_modifier_list ',' alter_list	opt.algorithm.noequals
+opt_alter_command_list: alter_list	col.add
+opt_alter_table_actions: opt_alter_command_list	col.add
+opt_alter_table_actions: opt_alter_command_list alter_table_partition_options	part.by.range
+opt_array_cast: %empty	idx.add.expr.json
+opt_array_cast: ARRAY_SYM	idx.add.expr.multivalued
+opt_as: %empty	ct.select.temporary.twice
+opt_as: AS	view.create.derived
+opt_bin_mod: %empty	col.add.rowsize
+opt_bin_mod: BINARY_SYM	ct.types.bare
+opt_chain: %empty	func.create.commit
+opt_charset_with_opt_binary: %empty	col.add.instant.rowsize
+opt_charset_with_opt_binary: BINARY_SYM	ct.types.binaryattr
+opt_charset_with_opt_binary: BINARY_SYM character_set charset_name	ct.types.byte
+opt_charset_with_opt_binary: BYTE_SYM	ct.types.byte
+opt_charset_with_opt_binary: ascii	ct.types.ascii
+opt_charset_with_opt_binary: character_set charset_name opt_bin_mod	col.add.rowsize
+opt_charset_with_opt_binary: unicode	ct.types.unicode
+opt_collate: %empty	col.add.virtual
+opt_collate: COLLATE_SYM collation_name	opt.convert.mismatch
+opt_column: %empty	col.add.nokeyword
+opt_column: COLUMN_SYM	col.add
+opt_column_attribute_list: %empty	col.add
+opt_column_attribute_list: column_attribute_list	col.add.srid.unknown
+opt_comma: %empty	ct.option.files
+opt_comma: ','	ct.options.commas
+opt_constraint_enforcement: %empty	con.check.add
+opt_constraint_enforcement: constraint_enforcement	con.check.add.enforced
+opt_constraint_name: %empty	col.add.check
+opt_constraint_name: CONSTRAINT opt_ident	con.fk.add
+opt_create_database_options: %empty	db.create
+opt_create_database_options: create_database_options	db.create.charset
+opt_create_partitioning_etc: opt_duplicate_as_qe	ct.plain
+opt_create_partitioning_etc: partition_clause opt_duplicate_as_qe	ct.part.subpartition.longpath
+opt_create_table_options_etc: create_table_options opt_create_partitioning_etc	ct.system.engine
+opt_create_table_options_etc: opt_create_partitioning_etc	ct.plain
+opt_default: %empty	part.by.withcolumn.comma
+opt_default: DEFAULT_SYM	opt.charset
+opt_delete_options: %empty	ev.create
+opt_derived_column_list: %empty	ct.select.with
+opt_derived_column_list: '(' simple_ident_list ')'	view.create.columns
+opt_duplicate_as_qe: %empty	ct.plain
+opt_duplicate_as_qe: as_create_query_expression	ct.select.paren.columns
+opt_duplicate_as_qe: duplicate as_create_query_expression	ct.select.ignore
+opt_equal: %empty	part.by.hash.named
+opt_equal: equal	col.add.reserved.db_row_id
+opt_ev_comment: %empty	ev.create
+opt_ev_comment: COMMENT_SYM TEXT_STRING_sys	ev.create.comment
+opt_ev_on_completion: %empty	ev.create
+opt_ev_on_completion: ev_on_completion	ev.create.at.past.preserve
+opt_ev_rename_to: %empty	ev.alter.schedule
+opt_ev_rename_to: RENAME TO_SYM sp_name	ev.alter.rename
+opt_ev_sql_stmt: %empty	ev.alter.schedule
+opt_ev_sql_stmt: DO_SYM ev_sql_stmt	ev.alter.body
+opt_ev_status: %empty	ev.create
+opt_ev_status: DISABLE_SYM	ev.create.disable
+opt_ev_status: DISABLE_SYM ON_SYM REPLICA_SYM	ev.create.disable.replica.new
+opt_ev_status: DISABLE_SYM ON_SYM SLAVE	ev.create.disable.replica
+opt_ev_status: ENABLE_SYM	ev.create.enable
+opt_existing_window_name: %empty	col.add.virtual.window
+opt_expr_list: %empty	ct.select.function.recursive
+opt_expr_list: expr_list	col.default.expr.storedfunction
+opt_field_length: %empty	col.add
+opt_field_length: field_length	col.modify.year2
+opt_field_term: %empty	ct.option.file_format.empty
+opt_field_term: COLUMNS field_term_list	ct.option.file_format
+opt_from_clause: %empty	col.add.virtual.subquery
+opt_from_clause: from_clause	ct.select.paren.columns
+opt_fulltext_index_options: %empty	idx.add.fulltext
+opt_fulltext_index_options: fulltext_index_options	idx.add.fulltext.parser
+opt_generated_always: %empty	col.add.virtual
+opt_generated_always: GENERATED ALWAYS_SYM	col.add.stored.notnull
+opt_group_clause: %empty	col.add.virtual.subquery
+opt_group_clause: GROUP_SYM BY simple_grouping_expr_list olap_opt	view.create.algorithm.unmergeable
+opt_guided: %empty	opt.secondary_load
+opt_guided: GUIDED_SYM OFF_SYM	opt.secondary_load.validate.all
+opt_guided: GUIDED_SYM ON_SYM	opt.secondary_load.validate
+opt_having_clause: %empty	col.add.virtual.subquery
+opt_ident: %empty	con.fk.add
+opt_ident: ident	con.fk.add
+opt_if_not_exists: %empty	ct.plain
+opt_if_not_exists: IF not EXISTS	ct.select.existing.ifnotexists
+opt_ignore: %empty	ev.create.compound
+opt_ignore_lines: %empty	ct.option.file_format.empty
+opt_ignore_lines: IGNORE_SYM NUM lines_or_rows	ct.option.file_format
+opt_index_hints_list: %empty	ct.select.paren.columns
+opt_index_hints_list: index_hints_list	view.create.indexhint.view
+opt_index_lock_and_algorithm: %empty	ci.create
+opt_index_lock_and_algorithm: alter_algorithm_option	ci.create.algorithm
+opt_index_lock_and_algorithm: alter_algorithm_option alter_lock_option	ci.create.algorithmlock
+opt_index_lock_and_algorithm: alter_lock_option	ci.create.lock
+opt_index_lock_and_algorithm: alter_lock_option alter_algorithm_option	ci.create.lockalgorithm
+opt_index_name_and_type: ident TYPE_SYM index_type	idx.add.type
+opt_index_name_and_type: opt_ident	idx.add
+opt_index_name_and_type: opt_ident USING index_type	idx.add.using
+opt_index_options: %empty	idx.add
+opt_index_options: index_options	idx.add.invisible
+opt_index_type_clause: %empty	ci.create
+opt_index_type_clause: index_type_clause	ci.create.using
+opt_insert_update_list: %empty	ev.create.compound
+opt_jdv_table_tags: %empty	view.create.duality
+opt_json_duality: %empty	ci.create.orreplace
+opt_json_duality: JSON_SYM opt_relational DUALITY_SYM	view.create.duality
+opt_key_algo: %empty	part.by.range.subpart.keys
+opt_key_algo: ALGORITHM_SYM EQ real_ulong_num	part.by.key.algorithm
+opt_key_definition: opt_index_hints_list	ct.select.paren.columns
+opt_key_or_index: %empty	idx.add.many
+opt_key_or_index: key_or_index	idx.add.expr.unique
+opt_key_usage_list: key_usage_list	view.create.indexhint.view
+opt_library_alias: %empty	lib.using
+opt_library_alias: AS ident	lib.using
+opt_library_alias: ident	lib.using
+opt_limit_clause: %empty	col.add.virtual.subquery
+opt_limit_clause: limit_clause	ct.select.into
+opt_line_term: %empty	ct.option.file_format.enclosed
+opt_line_term: LINES line_term_list	ct.option.file_format
+opt_linear: %empty	part.by.range.subpart.keys
+opt_linear: LINEAR_SYM	part.by.hash.linear
+opt_locked_row_action: %empty	ct.select.forupdate
+opt_locked_row_action: locked_row_action	view.create.forshare.nowait
+opt_match_clause: %empty	con.fk.add
+opt_match_clause: MATCH FULL	con.fk.add.match
+opt_match_clause: MATCH PARTIAL	con.fk.add.match.partial
+opt_match_clause: MATCH SIMPLE_SYM	con.fk.add.match.simple
+opt_mi_check_types: %empty	part.check
+opt_mi_check_types: mi_check_types	part.check.options
+opt_mi_repair_types: %empty	part.repair
+opt_mi_repair_types: mi_repair_types	part.repair.options
+opt_name_list: %empty	part.by.key.empty
+opt_name_list: name_list	part.by.key
+opt_no_write_to_binlog: %empty	part.add.list
+opt_no_write_to_binlog: LOCAL_SYM	part.add.list.local
+opt_no_write_to_binlog: NO_WRITE_TO_BINLOG	part.add.list.nowrite
+opt_not: %empty	con.check.add.enforced
+opt_not: NOT_SYM	con.check.add.notenforced
+opt_num_parts: %empty	part.by.range
+opt_num_parts: PARTITIONS_SYM real_ulong_num	part.by.hash
+opt_num_subparts: %empty	part.by.sub.named
+opt_num_subparts: SUBPARTITIONS_SYM real_ulong_num	part.by.range.subpart.keys
+opt_on_empty_or_error: %empty	view.create.json_table
+opt_on_empty_or_error_json_table: opt_on_empty_or_error	view.create.json_table
+opt_on_update_delete: %empty	con.fk.add
+opt_on_update_delete: ON_SYM DELETE_SYM delete_option	con.fk.add.setnull
+opt_on_update_delete: ON_SYM DELETE_SYM delete_option ON_SYM UPDATE_SYM delete_option	con.fk.add.cascade
+opt_on_update_delete: ON_SYM UPDATE_SYM delete_option	con.fk.add.storedbase.inplace
+opt_on_update_delete: ON_SYM UPDATE_SYM delete_option ON_SYM DELETE_SYM delete_option	con.fk.add.updatefirst
+opt_order_clause: %empty	col.add.virtual.subquery
+opt_order_clause: order_clause	view.create.orderlimit
+opt_ordering_direction: %empty	col.add.virtual.window
+opt_ordering_direction: ordering_direction	idx.add.desc
+opt_outfile_file_info: %empty	ct.option.file_format.empty
+opt_outfile_file_info: outfile_file_info_list	ct.option.file_format
+opt_paren_expr_list: '(' opt_expr_list ')'	proc.create.recursive
+opt_part_defs: %empty	part.by.range.nodefs
+opt_part_defs: '(' part_def_list ')'	part.by.range
+opt_part_options: %empty	part.by.range
+opt_part_options: part_option_list	part.option.nodegroup
+opt_part_values: %empty	part.by.hash.named
+opt_part_values: VALUES IN_SYM part_values_in	part.by.range.values.in
+opt_part_values: VALUES LESS_SYM THAN_SYM part_func_max	part.by.range
+opt_partition_clause: %empty	col.add.virtual.window
+opt_place: %empty	col.add
+opt_place: AFTER_SYM ident	col.add.after
+opt_place: FIRST_SYM	col.add.first
+opt_precision: %empty	col.add.exprdefault.rand
+opt_precision: precision	ct.types.floatmd
+opt_primary: %empty	ct.pk.key
+opt_primary: PRIMARY_SYM	col.add.pk.rows
+opt_qualify_clause: %empty	col.add.virtual.subquery
+opt_ref_list: %empty	con.fk.add.nocolumns
+opt_ref_list: '(' reference_list ')'	con.fk.add
+opt_references: %empty	col.add
+opt_references: references	con.fk.add.inline
+opt_relational: %empty	view.create.duality
+opt_relational: RELATIONAL_SYM	view.create.duality.relational
+opt_release: %empty	func.create.commit
+opt_restrict: %empty	col.drop
+opt_restrict: CASCADE	dt.drop.cascade
+opt_restrict: RESTRICT	dt.drop.restrict
+opt_rvalue_system_variable_type: SESSION_SYM '.'	col.add.exprdefault.variable
+opt_set_signal_information: SET_SYM signal_information_item_list	trg.create.signal
+opt_simple_limit: %empty	ev.create
+opt_spatial_index_options: %empty	idx.add.spatial
+opt_spatial_index_options: spatial_index_options	ci.create.spatial.options
+opt_storage: %empty	part.by.options
+opt_storage: STORAGE_SYM	part.by.options
+opt_stored_attribute: %empty	col.add.virtual.aggregate
+opt_stored_attribute: STORED_SYM	col.add.stored
+opt_stored_attribute: VIRTUAL_SYM	col.add.virtual
+opt_sub_part: %empty	part.by.range
+opt_sub_part: SUBPARTITION_SYM BY opt_linear HASH_SYM '(' bit_expr ')' opt_num_subparts	part.by.sub
+opt_sub_part: SUBPARTITION_SYM BY opt_linear KEY_SYM opt_key_algo '(' name_list ')' opt_num_subparts	part.by.range.subpart.keys
+opt_sub_partition: %empty	part.by.range
+opt_sub_partition: '(' sub_part_list ')'	part.by.sub.named
+opt_table: %empty	tt.truncate.notable
+opt_table: TABLE_SYM	tt.truncate
+opt_table_alias: %empty	ct.select.paren.columns
+opt_table_alias: opt_as ident	ct.select.temporary.twice
+opt_table_list: %empty	ct.options.union.empty
+opt_table_list: table_list	opt.union
+opt_tablesample_clause: %empty	ct.select.paren.columns
+opt_temporary: %empty	dt.drop
+opt_temporary: TEMPORARY	dt.drop.temporary.none
+opt_temporary_or_external: %empty	ct.plain
+opt_temporary_or_external: EXTERNAL_SYM	ct.external
+opt_temporary_or_external: TEMPORARY	ct.part.temporary
+opt_to: %empty	opt.rename.bare
+opt_to: AS	opt.rename.as
+opt_to: EQ	opt.rename.equals
+opt_to: TO_SYM	opt.rename
+opt_udf_expr_list: %empty	col.add.exprdefault.rand
+opt_udf_expr_list: udf_expr_list	idx.add.expr.pk
+opt_unique: %empty	ci.create
+opt_unique: UNIQUE_SYM	ci.create.unique
+opt_use_partition: %empty	opt.secondary_load
+opt_use_partition: use_partition	opt.secondary_load.partition
+opt_validation_only: %empty	opt.secondary_load
+opt_validation_only: VALIDATE_SYM opt_validation_row_limit ONLY_SYM	opt.secondary_load.validate
+opt_validation_row_limit: %empty	opt.secondary_load.validate.only
+opt_validation_row_limit: ALL ROWS_SYM	opt.secondary_load.validate.all
+opt_validation_row_limit: int64_literal ROWS_SYM	opt.secondary_load.validate
+opt_value: %empty	proc.create.sqlstate.bad
+opt_values: values	ct.select.values
+opt_values_reference: %empty	ev.create.compound
+opt_where_clause: %empty	col.add.virtual.subquery
+opt_where_clause: where_clause	ev.alter.everything
+opt_wild: %empty	view.create.forupdate.of
+opt_window_clause: %empty	col.add.virtual.subquery
+opt_window_frame_clause: %empty	col.add.virtual.window
+opt_window_order_by_clause: ORDER_SYM BY order_list	col.add.virtual.window
+opt_windowing_clause: %empty	col.add.exprdefault.aggregate
+opt_with_clause: %empty	ev.create
+opt_with_validation: %empty	part.exchange
+opt_with_validation: with_validation	part.exchange.validation
+opt_work: %empty	func.create.commit
+option_autoextend_size: AUTOEXTEND_SIZE_SYM opt_equal size_number	opt.autoextend_size
+option_value: option_value_no_option_type	trg.create.after.update
+option_value_list: option_value	trg.create.after.update
+option_value_list_continued: %empty	proc.create.params
+option_value_list_continued: ',' option_value_list	trg.create.after.update
+option_value_no_option_type: '@' ident_or_text equal expr	proc.create.deterministic
+option_value_no_option_type: NAMES_SYM equal expr	proc.create.set.names
+option_value_no_option_type: lvalue_variable equal set_expr_or_default	proc.create.params
+optional_braces: %empty	ct.default.expr
+optional_braces: '(' ')'	view.create.definer.paren
+or: OR_SYM	con.check.add.twocolumns
+order_clause: ORDER_SYM BY order_list	view.create.orderlimit
+order_expr: expr opt_ordering_direction	col.add.virtual.window
+order_list: order_expr	col.add.virtual.window
+ordering_direction: ASC	idx.add.asc
+ordering_direction: DESC	idx.add.desc
+outfile_file_info_elem: COMPRESSION_SYM ident_or_text	ct.option.file_format
+outfile_file_info_elem: FORMAT_SYM ident_or_text	ct.option.file_format
+outfile_file_info_elem: HEADER_SYM OFF_SYM	ct.option.file_format.enclosed
+outfile_file_info_elem: HEADER_SYM ON_SYM	ct.option.file_format
+outfile_file_info_elem: character_set charset_name	ct.option.file_format
+outfile_file_info_list: outfile_file_info_elem	ct.option.file_format
+outfile_file_info_list: outfile_file_info_list outfile_file_info_elem	ct.option.file_format
+part_def_list: part_def_list ',' part_definition	part.by.range
+part_def_list: part_definition	part.by.range
+part_definition: PARTITION_SYM ident opt_part_values opt_part_options opt_sub_partition	part.by.range
+part_func_max: MAX_VALUE_SYM	part.by.range
+part_func_max: part_value_item_list_paren	part.by.range
+part_option: COMMENT_SYM opt_equal TEXT_STRING_sys	part.by.hash.named
+part_option: DATA_SYM DIRECTORY_SYM opt_equal TEXT_STRING_sys	part.option.datadirectory
+part_option: INDEX_SYM DIRECTORY_SYM opt_equal TEXT_STRING_sys	part.option.indexdirectory
+part_option: MAX_ROWS opt_equal real_ulonglong_num	part.by.options
+part_option: MIN_ROWS opt_equal real_ulonglong_num	part.by.options
+part_option: NODEGROUP_SYM opt_equal real_ulong_num	part.option.nodegroup
+part_option: TABLESPACE_SYM opt_equal ident	part.by.tablespace
+part_option: opt_storage ENGINE_SYM opt_equal ident_or_text	part.by.options
+part_option_list: part_option	part.option.nodegroup
+part_option_list: part_option_list part_option	part.by.options
+part_type_def: LIST_SYM '(' bit_expr ')'	part.by.list
+part_type_def: LIST_SYM COLUMNS '(' name_list ')'	part.by.list.columns
+part_type_def: RANGE_SYM '(' bit_expr ')'	part.by.range
+part_type_def: RANGE_SYM COLUMNS '(' name_list ')'	part.by.range.columns
+part_type_def: opt_linear HASH_SYM '(' bit_expr ')'	part.by.hash
+part_type_def: opt_linear KEY_SYM opt_key_algo '(' opt_name_list ')'	part.by.key
+part_value_item: MAX_VALUE_SYM	part.by.range.columns
+part_value_item: bit_expr	part.by.range
+part_value_item_list: part_value_item	part.by.range
+part_value_item_list: part_value_item_list ',' part_value_item	part.by.range.columns.two
+part_value_item_list_paren: '(' part_value_item_list ')'	part.by.range
+part_value_list: part_value_item_list_paren	part.by.list.columns.multi
+part_value_list: part_value_list ',' part_value_item_list_paren	part.by.list.columns.multi
+part_values_in: '(' part_value_list ')'	part.by.list.columns.multi
+part_values_in: part_value_item_list_paren	part.by.range.values.in
+partition_clause: PARTITION_SYM BY part_type_def opt_num_parts opt_sub_part opt_part_defs	part.by.range
+precision: '(' NUM ',' NUM ')'	ct.types.decimal
+predicate: bit_expr	col.add.exprdefault
+predicate: bit_expr IN_SYM table_subquery	con.check.add.subquery
+predicate: bit_expr LIKE simple_expr ESCAPE_SYM simple_expr	ci.create.expr.escape
+prepare: PREPARE_SYM ident FROM prepare_src	proc.create.dynamic
+prepare_src: TEXT_STRING_sys	proc.create.dynamic
+query_expression: query_expression_body opt_order_clause opt_limit_clause	col.add.virtual.subquery
+query_expression: with_clause query_expression_body opt_order_clause opt_limit_clause	ct.select.with
+query_expression_body: query_expression_body UNION_SYM union_option query_expression_body	ct.select.union
+query_expression_body: query_expression_parens	ct.select.paren.columns
+query_expression_body: query_primary	col.add.virtual.subquery
+query_expression_parens: '(' query_expression_with_opt_locking_clauses ')'	col.add.virtual.subquery
+query_expression_with_opt_locking_clauses: query_expression	col.add.virtual.subquery
+query_expression_with_opt_locking_clauses: query_expression locking_clause_list	ct.select.forupdate
+query_primary: explicit_table	ct.select.table
+query_primary: query_specification	col.add.virtual.subquery
+query_primary: table_value_constructor	ct.select.values
+query_specification: SELECT_SYM select_options select_item_list into_clause opt_from_clause opt_where_clause opt_group_clause opt_having_clause opt_window_clause opt_qualify_clause	ct.select.into
+query_specification: SELECT_SYM select_options select_item_list opt_from_clause opt_where_clause opt_group_clause opt_having_clause opt_window_clause opt_qualify_clause	col.add.virtual.subquery
+real_type: DOUBLE_SYM opt_PRECISION	col.add.exprdefault.rand
+real_type: REAL_SYM	ct.types.decimal
+real_ulong_num: NUM	part.option.nodegroup
+real_ulonglong_num: LONG_NUM	ct.column.srid.range
+real_ulonglong_num: NUM	col.add.srid.unknown
+reference_list: ident	con.fk.add
+reference_list: reference_list ',' ident	con.fk.add.composite
+references: REFERENCES table_ident opt_ref_list opt_match_clause opt_on_update_delete	con.fk.add
+rename: RENAME table_or_tables table_to_table_list	rt.rename
+routine_string: DOLLAR_QUOTED_STRING_SYM	lib.create
+routine_string: TEXT_STRING_literal	lib.create.nocharacteristics
+row_subquery: subquery	col.add.virtual.subquery
+row_types: COMPACT_SYM	opt.row_format.compact
+row_types: COMPRESSED_SYM	opt.row_format.compressed
+row_types: DEFAULT_SYM	opt.row_format.default
+row_types: DYNAMIC_SYM	opt.options.spaced
+row_types: FIXED_SYM	opt.row_format.fixed
+row_types: REDUNDANT_SYM	opt.row_format.redundant
+row_value: '(' opt_values ')'	ev.create.compound
+row_value_explicit: ROW_SYM '(' opt_values ')'	ct.select.values
+rvalue_system_or_user_variable: '@' '@' opt_rvalue_system_variable_type rvalue_system_variable	col.add.exprdefault.variable
+rvalue_system_or_user_variable: '@' ident_or_text	con.check.add.variable
+rvalue_system_variable: ident_or_text	col.add.exprdefault.variable
+select_alias: %empty	col.add.virtual.subquery
+select_alias: AS TEXT_STRING_validated	view.create.alias.unconvertible
+select_alias: AS ident	ct.select.expr
+select_item: expr select_alias	col.add.virtual.subquery
+select_item: table_wild	view.create.qualifiedstar
+select_item_list: '*'	ct.select.noas
+select_item_list: select_item	col.add.virtual.subquery
+select_item_list: select_item_list ',' select_item	ct.select
+select_options: %empty	col.add.virtual.subquery
+select_stmt: query_expression	ev.create.resultset
+select_var_ident: '@' ident_or_text	ct.select.into
+select_var_ident: ident_or_text	proc.create.cursor.into
+select_var_list: select_var_ident	ct.select.into
+set: SET_SYM start_option_value_list	proc.create.params
+set_expr_or_default: expr	proc.create.params
+set_function_specification: sum_expr	col.add.exprdefault.aggregate
+sf_tail: FUNCTION_SYM opt_if_not_exists sp_name '(' sp_fdparam_list ')' RETURNS_SYM type opt_collate sp_c_chistics stored_routine_body	func.create
+signal_allowed_expr: literal_or_null	proc.create.signal.dupitem
+signal_condition_information_item_name: MESSAGE_TEXT_SYM	proc.create.signal.dupitem
+signal_information_item_list: signal_condition_information_item_name EQ signal_allowed_expr	proc.create.signal.dupitem
+signal_stmt: SIGNAL_SYM signal_value opt_set_signal_information	trg.create.signal
+signal_value: ident	proc.create.signal.dupitem
+signal_value: sqlstate	trg.create.signal
+signed_literal: '-' NUM_literal	ct.default.literal
+signed_literal: literal	col.add.default
+signed_literal_or_null: null_as_literal	ct.default.literal
+signed_literal_or_null: signed_literal	col.add.default
+simple_expr: '(' expr ',' expr_list ')'	col.add.virtual.row
+simple_expr: '-' simple_expr	con.check.add.second.noname
+simple_expr: CAST_SYM '(' expr AS cast_type opt_array_cast ')'	idx.add.expr.json
+simple_expr: DEFAULT_SYM '(' simple_ident ')'	col.add.virtual.defaultself
+simple_expr: ROW_SYM '(' expr ',' expr_list ')'	ev.create.at.row
+simple_expr: function_call_conflict	ct.default.expr.text
+simple_expr: function_call_generic	col.add.exprdefault.rand
+simple_expr: function_call_keyword	view.create.duality
+simple_expr: function_call_nonkeyword	ct.default.expr
+simple_expr: literal_or_null	col.add.exprdefault
+simple_expr: row_subquery	col.add.virtual.subquery
+simple_expr: rvalue_system_or_user_variable	col.add.exprdefault.variable
+simple_expr: set_function_specification	col.add.exprdefault.aggregate
+simple_expr: simple_expr COLLATE_SYM ident_or_text	idx.add.expr.json
+simple_expr: simple_ident	col.add.exprdefault
+simple_expr: simple_ident JSON_SEPARATOR_SYM TEXT_STRING_literal	idx.add.expr.multivalued
+simple_expr: simple_ident JSON_UNQUOTED_SEPARATOR_SYM TEXT_STRING_literal	idx.add.expr.json
+simple_expr: window_func_call	col.add.virtual.window
+simple_grouping_expr_list: group_list	view.create.algorithm.unmergeable
+simple_ident: ident	col.add.exprdefault
+simple_ident: simple_ident_q	ct.select.temporary.twice
+simple_ident_list: ident	view.create.columns
+simple_ident_list: simple_ident_list ',' ident	view.create.columns
+simple_ident_nospvar: ident	opt.order
+simple_ident_q: ident '.' ident	ct.select.temporary.twice
+simple_statement: alter_database_stmt	db.alter.charset
+simple_statement: alter_event_stmt	ev.alter.schedule
+simple_statement: alter_function_stmt	func.alter.comment
+simple_statement: alter_library_stmt	lib.alter
+simple_statement: alter_procedure_stmt	lib.using.alter.empty
+simple_statement: alter_table_stmt	col.add
+simple_statement: alter_view_stmt	view.alter
+simple_statement: call_stmt	proc.create.recursive
+simple_statement: commit	func.create.commit
+simple_statement: create	db.create
+simple_statement: create_index_stmt	ci.create
+simple_statement: create_library_stmt	lib.create
+simple_statement: create_masking_policy_stmt	mp.create
+simple_statement: create_table_stmt	ct.plain
+simple_statement: deallocate	proc.create.dynamic
+simple_statement: delete_stmt	ev.create
+simple_statement: drop_database_stmt	db.alter.readonly.then.drop
+simple_statement: drop_event_stmt	ev.drop
+simple_statement: drop_function_stmt	func.drop
+simple_statement: drop_index_stmt	ci.drop
+simple_statement: drop_library_stmt	lib.drop
+simple_statement: drop_masking_policy_stmt	mp.drop
+simple_statement: drop_procedure_stmt	proc.drop
+simple_statement: drop_table_stmt	dt.drop
+simple_statement: drop_trigger_stmt	trg.drop
+simple_statement: drop_view_stmt	view.drop
+simple_statement: execute	proc.create.dynamic
+simple_statement: insert_stmt	ev.create.compound
+simple_statement: prepare	proc.create.dynamic
+simple_statement: rename	rt.rename
+simple_statement: select_stmt	ev.create.resultset
+simple_statement: set	proc.create.params
+simple_statement: signal_stmt	trg.create.signal
+simple_statement: truncate_stmt	tt.truncate
+simple_statement_or_begin: simple_statement	col.add
+single_table: table_ident opt_use_partition opt_table_alias opt_key_definition opt_tablesample_clause	ct.select.paren.columns
+size_number: IDENT_sys	opt.autoextend_size
+size_number: real_ulonglong_num	opt.autoextend_size.bytes
+sp_a_chistic: USING '(' ')'	lib.using.alter.empty
+sp_a_chistic: sp_chistic	proc.alter.comment
+sp_a_chistics: %empty	lib.using.alter.empty
+sp_a_chistics: sp_a_chistics sp_a_chistic	lib.using.alter.empty
+sp_block_content: BEGIN_SYM sp_decls sp_proc_stmts END	ev.create.compound
+sp_c_chistic: DETERMINISTIC_SYM	proc.create.deterministic
+sp_c_chistic: not DETERMINISTIC_SYM	proc.create.characteristics
+sp_c_chistic: sp_chistic	lib.using
+sp_c_chistics: %empty	lib.using
+sp_c_chistics: sp_c_chistics sp_c_chistic	lib.using
+sp_chistic: COMMENT_SYM TEXT_STRING_sys	proc.create.characteristics
+sp_chistic: CONTAINS_SYM SQL_SYM	proc.create.characteristics
+sp_chistic: LANGUAGE_SYM SQL_SYM	proc.create.characteristics
+sp_chistic: LANGUAGE_SYM ident	lib.using
+sp_chistic: MODIFIES_SYM SQL_SYM DATA_SYM	proc.create.modifies
+sp_chistic: NO_SYM SQL_SYM	proc.create.deterministic
+sp_chistic: READS_SYM SQL_SYM DATA_SYM	proc.create.reads
+sp_chistic: USING '(' library_list ')'	lib.using
+sp_chistic: sp_suid	proc.create.characteristics
+sp_cond: sqlstate	proc.create.signal.dupitem
+sp_cond: ulong_num	proc.create.condition.dup
+sp_decl: DECLARE_SYM ident CONDITION_SYM FOR_SYM sp_cond	proc.create.condition.dup
+sp_decl: DECLARE_SYM ident CURSOR_SYM FOR_SYM select_stmt	proc.create.declare.order
+sp_decl: DECLARE_SYM sp_decl_idents type opt_collate sp_opt_default	ev.create.compound
+sp_decl: DECLARE_SYM sp_handler_type HANDLER_SYM FOR_SYM sp_hcond_list sp_proc_stmt	proc.create.compound
+sp_decl_idents: ident	ev.create.compound
+sp_decls: %empty	ev.create.compound
+sp_decls: sp_decls sp_decl ';'	ev.create.compound
+sp_elseifs: %empty	trg.create.compound
+sp_fdparam: ident type opt_collate	func.create
+sp_fdparam_list: %empty	func.create.noparams
+sp_fdparam_list: sp_fdparams	func.create
+sp_fdparams: sp_fdparam	func.create
+sp_fdparams: sp_fdparams ',' sp_fdparam	func.create.twoparams
+sp_handler_type: CONTINUE_SYM	proc.create.compound
+sp_hcond: SQLEXCEPTION_SYM	proc.create.compound
+sp_hcond_element: sp_hcond	proc.create.compound
+sp_hcond_list: sp_hcond_element	proc.create.compound
+sp_if: expr THEN_SYM sp_proc_stmts1 sp_elseifs	trg.create.compound
+sp_labeled_control: label_ident ':' sp_unlabeled_control sp_opt_label	proc.create.compound
+sp_name: ident	ev.create.unqualified.use
+sp_name: ident '.' ident	ev.create
+sp_opt_default: %empty	proc.create.declare.order
+sp_opt_default: DEFAULT_SYM expr	ev.create.compound
+sp_opt_inout: %empty	proc.create.params
+sp_opt_inout: INOUT_SYM	proc.create.params
+sp_opt_inout: IN_SYM	proc.create.params
+sp_opt_inout: OUT_SYM	proc.create.params
+sp_opt_label: label_ident	proc.create.compound
+sp_pdparam: sp_opt_inout ident type opt_collate	proc.create.params
+sp_pdparam_list: %empty	lib.using
+sp_pdparam_list: sp_pdparams	proc.create.params
+sp_pdparams: sp_pdparam	proc.create.params
+sp_pdparams: sp_pdparams ',' sp_pdparam	proc.create.params
+sp_proc_stmt: sp_labeled_control	proc.create.compound
+sp_proc_stmt: sp_proc_stmt_if	trg.create.compound
+sp_proc_stmt: sp_proc_stmt_return	func.create
+sp_proc_stmt: sp_proc_stmt_statement	ev.create.compound
+sp_proc_stmt: sp_proc_stmt_unlabeled	func.create.compound
+sp_proc_stmt: sp_unlabeled_block	proc.create.compound
+sp_proc_stmt_if: IF sp_if END IF	trg.create.compound
+sp_proc_stmt_return: RETURN_SYM expr	func.create
+sp_proc_stmt_statement: simple_statement	ev.create
+sp_proc_stmt_unlabeled: sp_unlabeled_control	func.create.compound
+sp_proc_stmts1: sp_proc_stmt ';'	proc.create.compound
+sp_proc_stmts1: sp_proc_stmts1 sp_proc_stmt ';'	func.create.compound
+sp_proc_stmts: %empty	ev.create.compound
+sp_proc_stmts: sp_proc_stmts sp_proc_stmt ';'	ev.create.compound
+sp_suid: SQL_SYM SECURITY_SYM DEFINER_SYM	proc.alter.security.definer
+sp_suid: SQL_SYM SECURITY_SYM INVOKER_SYM	proc.create.characteristics
+sp_tail: PROCEDURE_SYM opt_if_not_exists sp_name '(' sp_pdparam_list ')' sp_c_chistics stored_routine_body	lib.using
+sp_unlabeled_block: sp_block_content	ev.create.compound
+sp_unlabeled_control: WHILE_SYM expr DO_SYM sp_proc_stmts1 END WHILE_SYM	proc.create.compound
+spatial_index_option: common_index_option	ci.create.spatial.options
+spatial_index_options: spatial_index_option	ci.create.spatial.options
+spatial_index_options: spatial_index_options spatial_index_option	ci.create.spatial.options
+spatial_type: GEOMETRYCOLLECTION_SYM	ct.types.spatial
+spatial_type: GEOMETRY_SYM	col.modify.geometry.rows
+spatial_type: LINESTRING_SYM	ct.types.spatial
+spatial_type: MULTILINESTRING_SYM	ct.types.spatial
+spatial_type: MULTIPOINT_SYM	ct.types.spatial
+spatial_type: MULTIPOLYGON_SYM	ct.types.spatial
+spatial_type: POINT_SYM	col.add.srid.unknown
+spatial_type: POLYGON_SYM	ct.types.spatial
+sql_statement: simple_statement_or_begin END_OF_INPUT	col.add
+sqlstate: SQLSTATE_SYM opt_value TEXT_STRING_literal	proc.create.signal.dupitem
+standalone_alter_commands: ADD PARTITION_SYM opt_no_write_to_binlog	part.add.empty
+standalone_alter_commands: ADD PARTITION_SYM opt_no_write_to_binlog '(' part_def_list ')'	part.add.list
+standalone_alter_commands: ADD PARTITION_SYM opt_no_write_to_binlog PARTITIONS_SYM real_ulong_num	part.add.hash.count
+standalone_alter_commands: ANALYZE_SYM PARTITION_SYM opt_no_write_to_binlog all_or_alt_part_name_list	part.analyze
+standalone_alter_commands: CHECK_SYM PARTITION_SYM all_or_alt_part_name_list opt_mi_check_types	part.check
+standalone_alter_commands: COALESCE PARTITION_SYM opt_no_write_to_binlog real_ulong_num	part.coalesce
+standalone_alter_commands: DISCARD_SYM PARTITION_SYM all_or_alt_part_name_list TABLESPACE_SYM	part.discard
+standalone_alter_commands: DISCARD_SYM TABLESPACE_SYM	opt.discard
+standalone_alter_commands: DROP PARTITION_SYM ident_string_list	part.drop
+standalone_alter_commands: EXCHANGE_SYM PARTITION_SYM ident WITH TABLE_SYM table_ident opt_with_validation	part.exchange
+standalone_alter_commands: IMPORT PARTITION_SYM all_or_alt_part_name_list TABLESPACE_SYM	part.import
+standalone_alter_commands: IMPORT TABLESPACE_SYM	opt.import
+standalone_alter_commands: OPTIMIZE PARTITION_SYM opt_no_write_to_binlog all_or_alt_part_name_list	part.optimize
+standalone_alter_commands: REBUILD_SYM PARTITION_SYM opt_no_write_to_binlog all_or_alt_part_name_list	part.rebuild
+standalone_alter_commands: REORGANIZE_SYM PARTITION_SYM opt_no_write_to_binlog	part.reorganize.hash
+standalone_alter_commands: REORGANIZE_SYM PARTITION_SYM opt_no_write_to_binlog ident_string_list INTO '(' part_def_list ')'	part.reorganize.split
+standalone_alter_commands: REPAIR PARTITION_SYM opt_no_write_to_binlog all_or_alt_part_name_list opt_mi_repair_types	part.repair
+standalone_alter_commands: SECONDARY_LOAD_SYM opt_use_partition opt_validation_only opt_guided	opt.secondary_load
+standalone_alter_commands: SECONDARY_UNLOAD_SYM opt_use_partition	opt.secondary_unload.partition
+standalone_alter_commands: TRUNCATE_SYM PARTITION_SYM all_or_alt_part_name_list	part.truncate
+standalone_alter_table_action: alter_commands_modifier_list ',' standalone_alter_commands	part.truncate.modifier
+standalone_alter_table_action: standalone_alter_commands	part.add.list
+start_entry: sql_statement	col.add
+start_option_value_list: option_value_no_option_type option_value_list_continued	proc.create.params
+storage_media: DEFAULT_SYM	ct.column.format.default
+storage_media: DISK_SYM	ct.column.format
+storage_media: MEMORY_SYM	ct.column.format
+stored_routine_body: AS routine_string	lib.using
+stored_routine_body: sp_proc_stmt	lib.using.sql
+string_list: string_list ',' text_string	col.modify.enum
+string_list: text_string	col.modify.enum
+sub_part_definition: SUBPARTITION_SYM ident_or_text opt_part_options	part.by.sub.named
+sub_part_list: sub_part_definition	part.by.sub.named
+sub_part_list: sub_part_list ',' sub_part_definition	part.by.sub.named
+subquery: query_expression_parens	col.add.virtual.subquery
+sum_expr: COUNT_SYM '(' opt_all '*' ')' opt_windowing_clause	proc.create.reads
+sum_expr: MAX_SYM '(' in_sum_expr ')' opt_windowing_clause	ev.create.at.subquery
+sum_expr: SUM_SYM '(' in_sum_expr ')' opt_windowing_clause	col.add.exprdefault.aggregate
+table_alias_ref_list: table_alias_ref_list ',' table_ident_opt_wild	view.create.forupdate.oflist
+table_alias_ref_list: table_ident_opt_wild	view.create.forupdate.of
+table_constraint_def: FULLTEXT_SYM opt_key_or_index opt_ident '(' key_list_with_expression ')' opt_fulltext_index_options	idx.add.fulltext
+table_constraint_def: SPATIAL_SYM opt_key_or_index opt_ident '(' key_list_with_expression ')' opt_spatial_index_options	idx.add.spatial
+table_constraint_def: key_or_index opt_index_name_and_type '(' key_list_with_expression ')' opt_index_options	idx.add
+table_constraint_def: opt_constraint_name FOREIGN KEY_SYM opt_ident '(' key_list ')' references	con.fk.add
+table_constraint_def: opt_constraint_name check_constraint opt_constraint_enforcement	con.check.add
+table_constraint_def: opt_constraint_name constraint_key_type opt_index_name_and_type '(' key_list_with_expression ')' opt_index_options	idx.add.expr.pk
+table_element: column_def	col.add.list
+table_element: table_constraint_def	ct.types.vector.key
+table_element_list: table_element	col.add.list
+table_element_list: table_element_list ',' table_element	col.add.list
+table_factor: derived_table	view.create.derived
+table_factor: single_table	ct.select.paren.columns
+table_factor: table_function	view.create.json_table
+table_function: JSON_TABLE_SYM '(' expr ',' text_literal columns_clause ')' opt_table_alias	view.create.json_table
+table_ident: ident	opt.rename.unqualified
+table_ident: ident '.' ident	col.add
+table_ident_opt_wild: ident opt_wild	view.create.forupdate.of
+table_list: table_ident	opt.union
+table_list: table_list ',' table_ident	dt.drop.tables
+table_locking_list: OF_SYM table_alias_ref_list	view.create.forupdate.of
+table_or_tables: TABLES	dt.drop.tables
+table_or_tables: TABLE_SYM	dt.drop
+table_reference: joined_table	ct.select.ambiguous
+table_reference: table_factor	ct.select.paren.columns
+table_reference_list: table_reference	ct.select.paren.columns
+table_reference_list: table_reference_list ',' table_reference	view.create.forupdate.of
+table_subquery: subquery	con.check.add.subquery
+table_to_table: table_ident TO_SYM table_ident	rt.rename
+table_to_table_list: table_to_table	rt.rename
+table_to_table_list: table_to_table_list ',' table_to_table	rt.rename.two
+table_value_constructor: VALUES values_row_list	ct.select.values
+table_wild: ident '.' '*'	view.create.qualifiedstar
+temporal_literal: TIMESTAMP_SYM TEXT_STRING	col.default.temporalliteral
+ternary_option: DEFAULT_SYM	opt.stats_persistent.default
+ternary_option: ulong_num	opt.options.spaced
+text_literal: TEXT_STRING	col.add.default.zerodate
+text_string: TEXT_STRING_literal	col.modify.enum
+trg_action_time: AFTER_SYM	trg.create.after.insert
+trg_action_time: BEFORE_SYM	proc.create.nested.trigger
+trg_event: DELETE_SYM	trg.create.before.delete
+trg_event: INSERT_SYM	proc.create.nested.trigger
+trg_event: UPDATE_SYM	trg.create
+trigger_action_order: FOLLOWS_SYM	trg.create.follows
+trigger_action_order: PRECEDES_SYM	trg.create.precedes
+trigger_follows_precedes_clause: %empty	proc.create.nested.trigger
+trigger_follows_precedes_clause: trigger_action_order ident_or_text	trg.create.follows
+trigger_tail: TRIGGER_SYM opt_if_not_exists sp_name trg_action_time trg_event ON_SYM table_ident FOR_SYM EACH_SYM ROW_SYM trigger_follows_precedes_clause sp_proc_stmt	trg.create
+truncate_stmt: TRUNCATE_SYM opt_table table_ident	tt.truncate
+type: BINARY_SYM	ct.types.bare
+type: BINARY_SYM field_length	ct.types.string
+type: BIT_SYM	ct.types.bare
+type: BIT_SYM field_length	ct.types.integer
+type: BLOB_SYM opt_field_length	ct.types.string
+type: BOOLEAN_SYM	ct.types.bare
+type: BOOL_SYM	ct.types.integer
+type: CHAR_SYM field_length opt_charset_with_opt_binary	ct.types.string
+type: CHAR_SYM opt_charset_with_opt_binary	ct.types.string
+type: DATETIME_SYM type_datetime_precision	col.add.notnull.datetime
+type: DATE_SYM	col.add.stored.notnull
+type: ENUM_SYM '(' string_list ')' opt_charset_with_opt_binary	col.modify.enum
+type: JSON_SYM	ct.types.json
+type: LONGBLOB_SYM	ct.types.string
+type: LONGTEXT_SYM opt_charset_with_opt_binary	ct.types.string
+type: LONG_SYM VARBINARY_SYM	ct.types.alias
+type: LONG_SYM opt_charset_with_opt_binary	ct.types.bare
+type: LONG_SYM varchar opt_charset_with_opt_binary	ct.types.alias
+type: MEDIUMBLOB_SYM	ct.types.string
+type: MEDIUMTEXT_SYM opt_charset_with_opt_binary	ct.types.string
+type: SERIAL_SYM	ct.types.integer
+type: SET_SYM '(' string_list ')' opt_charset_with_opt_binary	ct.types.enum
+type: TEXT_SYM opt_field_length opt_charset_with_opt_binary	col.add.textdefault
+type: TIMESTAMP_SYM type_datetime_precision	col.add.timestamp
+type: TIME_SYM type_datetime_precision	ct.types.temporal
+type: TINYBLOB_SYM	ct.types.string
+type: TINYTEXT_SYN opt_charset_with_opt_binary	ct.types.string
+type: VARBINARY_SYM field_length	col.add.length.overflow
+type: VECTOR_SYM opt_field_length	ct.types.vector
+type: YEAR_SYM opt_field_length field_options	ct.types.temporal
+type: int_type opt_field_length field_options	col.add
+type: nchar field_length opt_bin_mod	ct.types.string
+type: nchar opt_bin_mod	ct.types.bare
+type: numeric_type float_options field_options	ct.types.decimal
+type: nvarchar field_length opt_bin_mod	ct.types.string
+type: real_type opt_precision field_options	col.add.exprdefault.rand
+type: spatial_type	col.add.srid.unknown
+type: varchar field_length opt_charset_with_opt_binary	col.add.rowsize
+type_datetime_precision: %empty	col.add.notnull.datetime
+type_datetime_precision: '(' NUM ')'	ct.types.temporal
+udf_expr: expr select_alias	idx.add.expr.pk
+udf_expr_list: udf_expr	idx.add.expr.pk
+udf_expr_list: udf_expr_list ',' udf_expr	ct.default.expr.name_const
+ulong_num: NUM	idx.add.key_block_size
+ulonglong_num: NUM	opt.autoinc
+ulonglong_num: ULONGLONG_NUM	ct.select.autoinc.erange
+unicode: BINARY_SYM UNICODE_SYM	ct.types.unicode
+unicode: UNICODE_SYM	ct.types.unicode
+unicode: UNICODE_SYM BINARY_SYM	ct.types.unicode
+union_option: %empty	ct.select.union
+union_option: ALL	view.create.union
+use_partition: PARTITION_SYM '(' using_list ')'	opt.secondary_load.partition
+user: CURRENT_USER optional_braces	ev.create.definer
+user: user_ident_or_text	ev.create.definer.missing
+user_ident_or_text: ident_or_text '@' ident_or_text	ev.create.definer.missing
+using_list: ident_string_list	opt.secondary_load.partition
+value_or_values: VALUES	ev.create.compound
+values: expr_or_default	ct.select.values
+values: values ',' expr_or_default	ct.select.values
+values_list: row_value	ev.create.compound
+values_row_list: row_value_explicit	ct.select.values
+values_row_list: values_row_list ',' row_value_explicit	ct.select.values
+varchar: CHAR_SYM VARYING	ct.types.alias
+varchar: VARCHAR_SYM	col.add.rowsize
+view_algorithm: ALGORITHM_SYM EQ MERGE_SYM	view.create.algorithm.merge
+view_algorithm: ALGORITHM_SYM EQ TEMPTABLE_SYM	view.create.algorithm.temptable
+view_algorithm: ALGORITHM_SYM EQ UNDEFINED_SYM	view.create.algorithm.undefined
+view_algorithm_or_materialization: view_algorithm	view.alter.algorithm
+view_algorithm_or_materialization: view_algorithm view_materialization	view.alter.algorithm.materialized
+view_algorithm_or_materialization: view_materialization	view.alter.materialized
+view_check_option: %empty	proc.create.view.into
+view_check_option: WITH CASCADED CHECK_SYM OPTION	view.create.check.cascaded
+view_check_option: WITH CHECK_SYM OPTION	view.create.check
+view_check_option: WITH LOCAL_SYM CHECK_SYM OPTION	view.create.allclauses
+view_materialization: MATERIALIZED_SYM	view.create.materialized
+view_or_trigger_or_sp_or_event: definer init_lex_create_info definer_tail	ev.create.definer
+view_or_trigger_or_sp_or_event: no_definer init_lex_create_info no_definer_tail	ev.create
+view_or_trigger_or_sp_or_event: view_prefix definer_opt init_lex_create_info view_tail	view.create.algorithm.merge
+view_prefix: view_materialization	view.create.materialized
+view_prefix: view_replace_or_algorithm	ci.create.orreplace
+view_prefix: view_replace_or_algorithm view_materialization	view.create.materialized.replace
+view_query_block: query_expression_with_opt_locking_clauses view_check_option	view.create
+view_replace: OR_SYM REPLACE_SYM	ci.create.orreplace
+view_replace_or_algorithm: view_algorithm	view.create.algorithm.merge
+view_replace_or_algorithm: view_replace	ci.create.orreplace
+view_replace_or_algorithm: view_replace view_algorithm	view.create.orreplace.algorithm
+view_suid: %empty	ci.create.orreplace
+view_suid: SQL_SYM SECURITY_SYM DEFINER_SYM	view.create.definer.paren
+view_suid: SQL_SYM SECURITY_SYM INVOKER_SYM	view.create.invoker
+view_tail: view_suid opt_json_duality VIEW_SYM opt_if_not_exists table_ident opt_derived_column_list AS view_query_block	view.create
+visibility: INVISIBLE_SYM	col.add.invisible
+visibility: VISIBLE_SYM	idx.visibility.visible
+where_clause: WHERE expr	ev.alter.everything
+window_func_call: ROW_NUMBER_SYM '(' ')' windowing_clause	col.add.virtual.window
+window_name_or_spec: window_spec	col.add.virtual.window
+window_spec: '(' window_spec_details ')'	col.add.virtual.window
+window_spec_details: opt_existing_window_name opt_partition_clause opt_window_order_by_clause opt_window_frame_clause	col.add.virtual.window
+windowing_clause: OVER_SYM window_name_or_spec	col.add.virtual.window
+with_clause: WITH RECURSIVE_SYM with_list	view.create.with.recursive
+with_clause: WITH with_list	ct.select.with
+with_list: common_table_expr	ct.select.with
+with_validation: WITH VALIDATION_SYM	part.exchange.validation
+with_validation: WITHOUT_SYM VALIDATION_SYM	part.exchange.misfit.without

@@ -1,0 +1,64 @@
+# CREATE, ALTER and DROP EVENT. Every schedule is written out, far enough ahead that no event runs, since a schedule left to default starts at the time the statement runs.
+# columns: id, op (the SQL command), intent, releases, setup, statement
+ev.create	SQLCOM_CREATE_EVENT	success			CREATE EVENT [IF NOT EXISTS] {rel}.{new.event:ev_new} ON SCHEDULE AT '2035-06-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.every	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE EVERY 1 HOUR STARTS '2035-01-01 00:00:00' ENDS '2036-01-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.every.compound	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE EVERY '1:30' HOUR_MINUTE STARTS '2035-01-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.every.zero	SQLCOM_CREATE_EVENT	error 1542			CREATE EVENT rel.ev_new ON SCHEDULE EVERY 0 DAY STARTS '2035-01-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.every.zero.nostarts	SQLCOM_CREATE_EVENT	error 1542			CREATE EVENT rel.ev_new ON SCHEDULE EVERY 0 DAY DO DELETE FROM rel.t_empty
+ev.create.every.microsecond	SQLCOM_CREATE_EVENT	error 1235			CREATE EVENT rel.ev_new ON SCHEDULE EVERY 10 MICROSECOND STARTS '2035-01-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.ends.before	SQLCOM_CREATE_EVENT	error 1543			CREATE EVENT rel.ev_new ON SCHEDULE EVERY 1 DAY STARTS '2036-01-01 00:00:00' ENDS '2035-01-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.at.invalid	SQLCOM_CREATE_EVENT	error 1525			CREATE EVENT rel.ev_new ON SCHEDULE AT 'garbage' DO DELETE FROM rel.t_empty
+ev.create.at.past	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2020-01-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.at.past.preserve	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2020-01-01 00:00:00' ON COMPLETION PRESERVE DO DELETE FROM rel.t_empty
+ev.create.ends.past	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE EVERY 1 DAY STARTS '2019-01-01 00:00:00' ENDS '2020-01-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.notpreserve	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2035-06-01 00:00:00' ON COMPLETION NOT PRESERVE DO DELETE FROM rel.t_empty
+ev.create.disable	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2035-06-01 00:00:00' DISABLE DO DELETE FROM rel.t_empty
+ev.create.enable	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2035-06-01 00:00:00' ENABLE DO DELETE FROM rel.t_empty
+ev.create.disable.replica	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2035-06-01 00:00:00' DISABLE ON SLAVE DO DELETE FROM rel.t_empty
+ev.create.disable.replica.new	SQLCOM_CREATE_EVENT	8.4+ success | error 1064			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2035-06-01 00:00:00' DISABLE ON REPLICA DO DELETE FROM rel.t_empty
+ev.create.comment	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2035-06-01 00:00:00' COMMENT 'note' DO DELETE FROM rel.t_empty
+ev.create.compound	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2035-06-01 00:00:00' DO BEGIN DECLARE x INT DEFAULT 1; INSERT INTO rel.t_empty (a) VALUES (x); END
+ev.create.ddl	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2035-06-01 00:00:00' DO CREATE TABLE rel.t_event (a INT)
+ev.create.missingtable	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2035-06-01 00:00:00' DO DELETE FROM rel.t_missing
+ev.create.definer	SQLCOM_CREATE_EVENT	success			CREATE DEFINER = CURRENT_USER EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2035-06-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.definer.missing	SQLCOM_CREATE_EVENT	success			CREATE DEFINER = 'nobody'@'%' EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2035-06-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.unqualified	SQLCOM_CREATE_EVENT	error 1046			CREATE EVENT ev_new ON SCHEDULE AT '2035-06-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.unqualified.use	SQLCOM_CREATE_EVENT	success		USE rel	CREATE EVENT ev_new ON SCHEDULE AT '2035-06-01 00:00:00' DO DELETE FROM t_empty
+ev.create.taken.case	SQLCOM_CREATE_EVENT	error 1537			CREATE EVENT rel.EV_PLAIN ON SCHEDULE AT '2035-06-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.resultset	SQLCOM_CREATE_EVENT	success			CREATE EVENT {rel}.{new.event:ev_new} ON SCHEDULE AT '2035-06-01 00:00:00' DO SELECT 1
+ev.create.recursive	SQLCOM_CREATE_EVENT	error 1576			CREATE EVENT rel.ev_new ON SCHEDULE AT '2035-06-01 00:00:00' DO CREATE EVENT rel.ev_inner ON SCHEDULE AT '2035-06-01 00:00:00' DO SELECT 1
+ev.create.noschedule	SQLCOM_CREATE_EVENT	error 1064			CREATE EVENT rel.ev_new DO DELETE FROM rel.t_empty
+ev.create.information_schema	SQLCOM_CREATE_EVENT	error 1044			CREATE EVENT information_schema.ev_new ON SCHEDULE AT '2035-06-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.locktables	SQLCOM_CREATE_EVENT	error 1192		LOCK TABLES rel.t_plain READ	CREATE EVENT rel.ev_new ON SCHEDULE AT '2035-06-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.at.row	SQLCOM_CREATE_EVENT	error 1241			CREATE EVENT rel.ev_new ON SCHEDULE AT ROW(1, 2) DO DELETE FROM rel.t_empty
+ev.create.at.subquery	SQLCOM_CREATE_EVENT	error 1235			CREATE EVENT rel.ev_new ON SCHEDULE AT (SELECT MAX(a) FROM rel.t_plain) DO DELETE FROM rel.t_empty
+ev.create.definer.longhost	SQLCOM_CREATE_EVENT	error 1470			CREATE DEFINER = 'nobody'@'hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh' EVENT rel.ev_new ON SCHEDULE AT '2035-06-01 00:00:00' DO DELETE FROM rel.t_empty
+ev.create.comment.invalid	SQLCOM_CREATE_EVENT	-5.7 error 1552 | 8.0.11-8.0.27 error 1300 | error 4088		SET NAMES utf8	CREATE EVENT rel.ev_new ON SCHEDULE AT '2035-06-01 00:00:00' COMMENT 'evt🐬' DO DELETE FROM rel.t_empty
+ev.alter.schedule	SQLCOM_ALTER_EVENT	success			ALTER EVENT {rel.ev_plain} ON SCHEDULE EVERY 2 DAY STARTS '2035-01-01 00:00:00'
+ev.alter.schedule.at	SQLCOM_ALTER_EVENT	success			ALTER EVENT {rel.ev_plain} ON SCHEDULE AT '2035-03-01 00:00:00'
+ev.alter.rename	SQLCOM_ALTER_EVENT	success			ALTER EVENT {rel.ev_plain} RENAME TO {rel}.{new.event:ev_new}
+ev.alter.rename.otherdb	SQLCOM_ALTER_EVENT	success			ALTER EVENT {rel.ev_plain} RENAME TO {other}.{new.event:ev_new}
+ev.alter.rename.self	SQLCOM_ALTER_EVENT	error 1551			ALTER EVENT rel.ev_plain RENAME TO rel.ev_plain
+ev.alter.rename.unqualified	SQLCOM_ALTER_EVENT	error 1046			ALTER EVENT rel.ev_plain RENAME TO ev_new
+ev.alter.enable	SQLCOM_ALTER_EVENT	success			ALTER EVENT {rel.ev_plain} ENABLE
+ev.alter.disable	SQLCOM_ALTER_EVENT	success			ALTER EVENT {rel.ev_at} DISABLE
+ev.alter.disable.replica	SQLCOM_ALTER_EVENT	success			ALTER EVENT {rel.ev_at} DISABLE ON SLAVE
+ev.alter.comment	SQLCOM_ALTER_EVENT	success			ALTER EVENT {rel.ev_plain} COMMENT 'changed'
+ev.alter.body	SQLCOM_ALTER_EVENT	success			ALTER EVENT {rel.ev_plain} DO INSERT INTO rel.t_empty (a) VALUES (2)
+ev.alter.completion	SQLCOM_ALTER_EVENT	success			ALTER EVENT {rel.ev_at} ON COMPLETION NOT PRESERVE
+ev.alter.completion.past	SQLCOM_ALTER_EVENT	success			ALTER EVENT {rel.ev_at} ON SCHEDULE AT '2020-01-01 00:00:00'
+ev.alter.everything	SQLCOM_ALTER_EVENT	success			ALTER DEFINER = CURRENT_USER EVENT {rel.ev_plain} ON SCHEDULE EVERY 1 WEEK STARTS '2035-02-01 00:00:00' ON COMPLETION PRESERVE RENAME TO rel.ev_renamed ENABLE COMMENT 'all' DO DELETE FROM rel.t_empty WHERE a = 1
+ev.alter.nothing	SQLCOM_ALTER_EVENT	error 1064			ALTER EVENT rel.ev_plain
+ev.alter.unqualified	SQLCOM_ALTER_EVENT	error 1046			ALTER EVENT ev_plain ENABLE
+ev.alter.information_schema	SQLCOM_ALTER_EVENT	error 1044			ALTER EVENT information_schema.ev_plain DISABLE
+ev.alter.locktables	SQLCOM_ALTER_EVENT	error 1192		LOCK TABLES rel.t_plain READ	ALTER EVENT rel.ev_plain DISABLE
+ev.alter.recursive	SQLCOM_ALTER_EVENT	error 1576			ALTER EVENT rel.ev_plain DO ALTER EVENT rel.ev_plain DO SET @a = 4
+ev.alter.ends.past	SQLCOM_ALTER_EVENT	error 1589			ALTER EVENT rel.ev_plain ON SCHEDULE EVERY 1 HOUR STARTS '1999-01-01 00:00:00' ENDS '1999-01-02 00:00:00'
+ev.alter.comment.invalid	SQLCOM_ALTER_EVENT	-5.7 error 1552 | 8.0.11-8.0.27 error 1300 | error 4088		SET NAMES utf8	ALTER EVENT rel.ev_plain COMMENT 'evt🐬'
+ev.drop	SQLCOM_DROP_EVENT	success			DROP EVENT [IF EXISTS] {rel.ev_plain}
+ev.drop.at	SQLCOM_DROP_EVENT	success			DROP EVENT {rel.ev_at}
+ev.drop.unqualified	SQLCOM_DROP_EVENT	error 1046			DROP EVENT ev_plain
+ev.drop.unqualified.use	SQLCOM_DROP_EVENT	success		USE rel	DROP EVENT ev_plain
+ev.drop.information_schema	SQLCOM_DROP_EVENT	error 1044			DROP EVENT information_schema.ev_plain
+ev.drop.two	SQLCOM_DROP_EVENT	error 1064			DROP EVENT rel.ev_plain, rel.ev_at
+ev.drop.locktables	SQLCOM_DROP_EVENT	error 1192		LOCK TABLES rel.t_plain READ	DROP EVENT rel.ev_plain

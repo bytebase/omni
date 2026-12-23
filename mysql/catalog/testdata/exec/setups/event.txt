@@ -1,0 +1,16 @@
+# event: what each setup changed from the baseline before its cases ran, on each target. Recorded by mysql/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: LOCK TABLES rel.t_plain READ
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: SET NAMES utf8
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: USE rel
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none

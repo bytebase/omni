@@ -1,0 +1,5208 @@
+# MySQL 8.4.13, lctn2 (mysql84 mysql:8.4.13 sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902 mysql-8.4.13): every row the readout reads of the fixture, before any case.
+check_constraints  rel.chk_ab
+      CHECK_CLAUSE = (`a` < `b`)
+check_constraints  rel.chk_b
+      CHECK_CLAUSE = (`b` > 0)
+check_constraints  rel.t_check_chk_1
+      CHECK_CLAUSE = (`d` < 100)
+columns  other.t_plain.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  other.t_plain.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  other.t_plain.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  other.t_ref.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  other.t_ref.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  other.t_ref.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  other.v_cross.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  other.v_cross.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.T_Mixed.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.T_Mixed.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.T_Mixed.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_ai.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = auto_increment
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_ai.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_ai.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_check.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_check.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_check.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_check.d
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_child.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_child.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_child.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_empty.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_empty.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_empty.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_empty.d
+      CHARACTER_MAXIMUM_LENGTH = 65535
+      CHARACTER_OCTET_LENGTH = 65535
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = text
+      DATA_TYPE = text
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_fidx.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_fidx.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_fidx.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_ft.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_ft.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_ft.c
+      CHARACTER_MAXIMUM_LENGTH = 200
+      CHARACTER_OCTET_LENGTH = 800
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = varchar(200)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_gen.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_gen.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_gen.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_gen.g
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = VIRTUAL GENERATED
+      GENERATION_EXPRESSION = (`a` + 1)
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_gen.s
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = STORED GENERATED
+      GENERATION_EXPRESSION = (`b` * 2)
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_geo.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_geo.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_geo.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_geo.g
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = geometry
+      DATA_TYPE = geometry
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = 4326
+columns  rel.t_idx.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_idx.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_idx.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = UNI
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_memory.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_memory.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_memory.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_myisam.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_myisam.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_myisam.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_opts.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = auto_increment
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_opts.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_opts.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_parent.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_parent.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_parent.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_cols.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_cols.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_cols.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_hash.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_hash.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_hash.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_key.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_key.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_key.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_list.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_list.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_list.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_sub.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_sub.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_part_sub.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_pk.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_pk.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_pk.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_plain.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_plain.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_plain.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_plain.d
+      CHARACTER_MAXIMUM_LENGTH = 65535
+      CHARACTER_OCTET_LENGTH = 65535
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = text
+      DATA_TYPE = text
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_self.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_self.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_self.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_swap.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_swap.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_swap.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_types.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_types.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_types.bl
+      CHARACTER_MAXIMUM_LENGTH = 65535
+      CHARACTER_OCTET_LENGTH = 65535
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = blob
+      DATA_TYPE = blob
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 9
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_types.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_types.ch
+      CHARACTER_MAXIMUM_LENGTH = 5
+      CHARACTER_OCTET_LENGTH = 5
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_swedish_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(5)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 10
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_types.de
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = decimal(10,2)
+      DATA_TYPE = decimal
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 2
+      ORDINAL_POSITION = 8
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_types.dt
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = CURRENT_TIMESTAMP
+      COLUMN_KEY = 
+      COLUMN_TYPE = datetime
+      DATA_TYPE = datetime
+      DATETIME_PRECISION = 0
+      EXTRA = DEFAULT_GENERATED on update CURRENT_TIMESTAMP
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 6
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_types.e
+      CHARACTER_MAXIMUM_LENGTH = 1
+      CHARACTER_OCTET_LENGTH = 4
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = enum('x','y')
+      DATA_TYPE = enum
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_types.j
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = json
+      DATA_TYPE = json
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_types.p
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = point
+      DATA_TYPE = point
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 11
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.t_types.ts
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = timestamp
+      DATA_TYPE = timestamp
+      DATETIME_PRECISION = 0
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 7
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.v_check.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.v_check.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.v_check.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.v_func.f
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.v_nested.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.v_nested.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.v_plain.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.v_plain.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.v_plain.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.v_star.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.v_star.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+columns  rel.v_star.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
+events  rel.ev_at
+      CHARACTER_SET_CLIENT = utf8mb4
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DEFINER = root@%
+      ENDS = ∅
+      EVENT_BODY = SQL
+      EVENT_COMMENT = 
+      EVENT_DEFINITION = INSERT INTO rel.t_empty (a) VALUES (1);
+      EVENT_TYPE = ONE TIME
+      EXECUTE_AT = 2035-01-01 00:00:00
+      INTERVAL_FIELD = ∅
+      INTERVAL_VALUE = ∅
+      ON_COMPLETION = PRESERVE
+      ORIGINATOR = 1
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      STARTS = ∅
+      STATUS = ENABLED
+      TIME_ZONE = SYSTEM
+events  rel.ev_plain
+      CHARACTER_SET_CLIENT = utf8mb4
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DEFINER = root@%
+      ENDS = ∅
+      EVENT_BODY = SQL
+      EVENT_COMMENT = daily
+      EVENT_DEFINITION = DELETE FROM rel.t_empty;
+      EVENT_TYPE = RECURRING
+      EXECUTE_AT = ∅
+      INTERVAL_FIELD = DAY
+      INTERVAL_VALUE = 1
+      ON_COMPLETION = NOT PRESERVE
+      ORIGINATOR = 1
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      STARTS = 2035-01-01 00:00:00
+      STATUS = DISABLED
+      TIME_ZONE = SYSTEM
+innodb_columns  other/t_plain.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
+innodb_columns  other/t_plain.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  other/t_plain.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  other/t_ref.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
+innodb_columns  other/t_ref.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  other/t_ref.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_ai.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_ai.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_ai.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_check.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
+innodb_columns  rel/t_check.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_check.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_check.d
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
+innodb_columns  rel/t_child.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
+innodb_columns  rel/t_child.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_child.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_empty.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
+innodb_columns  rel/t_empty.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_empty.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_empty.d
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 10
+      MTYPE = 5
+      POS = 3
+      PRTYPE = 16711932
+innodb_columns  rel/t_fidx.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
+innodb_columns  rel/t_fidx.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_fidx.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_ft.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_ft.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_ft.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 800
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16715791
+innodb_columns  rel/t_gen.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
+innodb_columns  rel/t_gen.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_gen.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_gen.g
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 65539
+      PRTYPE = 9219
+innodb_columns  rel/t_gen.s
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 1027
+innodb_columns  rel/t_geo.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
+innodb_columns  rel/t_geo.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_geo.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_geo.g
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 12
+      MTYPE = 14
+      POS = 3
+      PRTYPE = 1535
+innodb_columns  rel/t_idx.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
+innodb_columns  rel/t_idx.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_idx.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_mixed.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
+innodb_columns  rel/t_mixed.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_mixed.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_opts.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_opts.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_opts.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 20
+      MTYPE = 1
+      POS = 2
+      PRTYPE = 524303
+innodb_columns  rel/t_parent.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_parent.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_parent.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part#p#p0.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part#p#p0.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part#p#p0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part#p#p1.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part#p#p1.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part#p#p1.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part#p#p2.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part#p#p2.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part#p#p2.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part_cols#p#p0.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_cols#p#p0.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_cols#p#p0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711951
+innodb_columns  rel/t_part_cols#p#p1.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_cols#p#p1.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_cols#p#p1.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711951
+innodb_columns  rel/t_part_hash#p#p0.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_hash#p#p0.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_hash#p#p0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part_hash#p#p1.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_hash#p#p1.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_hash#p#p1.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part_hash#p#p2.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_hash#p#p2.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_hash#p#p2.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part_hash#p#p3.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_hash#p#p3.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_hash#p#p3.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part_key#p#p0.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_key#p#p0.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_key#p#p0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part_key#p#p1.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_key#p#p1.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_key#p#p1.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part_list#p#p0.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_list#p#p0.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_list#p#p0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part_list#p#p1.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_list#p#p1.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_list#p#p1.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part_sub#p#p0#sp#p0sp0.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_sub#p#p0#sp#p0sp0.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_sub#p#p0#sp#p0sp0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part_sub#p#p0#sp#p0sp1.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_sub#p#p0#sp#p0sp1.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_sub#p#p0#sp#p0sp1.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part_sub#p#p1#sp#p1sp0.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_sub#p#p1#sp#p1sp0.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_sub#p#p1#sp#p1sp0.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_part_sub#p#p1#sp#p1sp1.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_part_sub#p#p1#sp#p1sp1.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_part_sub#p#p1#sp#p1sp1.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_pk.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_pk.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_pk.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_plain.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
+innodb_columns  rel/t_plain.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_plain.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_plain.d
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 10
+      MTYPE = 5
+      POS = 3
+      PRTYPE = 16711932
+innodb_columns  rel/t_self.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_self.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_self.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_swap.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1283
+innodb_columns  rel/t_swap.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_swap.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_types.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
+innodb_columns  rel/t_types.b
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 1
+      PRTYPE = 1027
+innodb_columns  rel/t_types.bl
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 10
+      MTYPE = 5
+      POS = 8
+      PRTYPE = 4130044
+innodb_columns  rel/t_types.c
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 80
+      MTYPE = 12
+      POS = 2
+      PRTYPE = 16711695
+innodb_columns  rel/t_types.ch
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 5
+      MTYPE = 2
+      POS = 9
+      PRTYPE = 524542
+innodb_columns  rel/t_types.de
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 5
+      MTYPE = 3
+      POS = 7
+      PRTYPE = 525558
+innodb_columns  rel/t_types.dt
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 5
+      MTYPE = 3
+      POS = 5
+      PRTYPE = 525324
+innodb_columns  rel/t_types.e
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 1
+      MTYPE = 6
+      POS = 3
+      PRTYPE = 766
+innodb_columns  rel/t_types.j
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 12
+      MTYPE = 5
+      POS = 4
+      PRTYPE = 3015925
+innodb_columns  rel/t_types.p
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 12
+      MTYPE = 14
+      POS = 10
+      PRTYPE = 1279
+innodb_columns  rel/t_types.ts
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 3
+      POS = 6
+      PRTYPE = 525319
+innodb_fields  other/t_ref.fk_other.0
+      NAME = b
+innodb_fields  rel/t_ai.PRIMARY.0
+      NAME = a
+innodb_fields  rel/t_child.k_b.0
+      NAME = b
+innodb_fields  rel/t_fidx.k_desc.0
+      NAME = a
+innodb_fields  rel/t_fidx.k_desc.1
+      NAME = c
+innodb_fields  rel/t_fidx.k_expr.0
+      NAME = !hidden!k_expr!0!0
+innodb_fields  rel/t_fidx.k_inv.0
+      NAME = b
+innodb_fields  rel/t_ft.PRIMARY.0
+      NAME = a
+innodb_fields  rel/t_ft.ft_c.0
+      NAME = c
+innodb_fields  rel/t_gen.k_g.0
+      NAME = g
+innodb_fields  rel/t_geo.sp_g.0
+      NAME = g
+innodb_fields  rel/t_idx.k_b.0
+      NAME = b
+innodb_fields  rel/t_idx.k_bc.0
+      NAME = b
+innodb_fields  rel/t_idx.k_bc.1
+      NAME = c
+innodb_fields  rel/t_idx.k_prefix.0
+      NAME = c
+innodb_fields  rel/t_idx.u_c.0
+      NAME = c
+innodb_fields  rel/t_opts.PRIMARY.0
+      NAME = a
+innodb_fields  rel/t_parent.PRIMARY.0
+      NAME = a
+innodb_fields  rel/t_pk.PRIMARY.0
+      NAME = a
+innodb_fields  rel/t_self.PRIMARY.0
+      NAME = a
+innodb_fields  rel/t_self.fk_self.0
+      NAME = b
+innodb_fields  rel/t_swap.PRIMARY.0
+      NAME = a
+innodb_foreign  other/fk_other
+      FOR_NAME = other/t_ref
+      N_COLS = 1
+      REF_NAME = rel/t_parent
+      TYPE = 48
+innodb_foreign  rel/fk_child
+      FOR_NAME = rel/t_child
+      N_COLS = 1
+      REF_NAME = rel/t_parent
+      TYPE = 48
+innodb_foreign  rel/fk_self
+      FOR_NAME = rel/t_self
+      N_COLS = 1
+      REF_NAME = rel/t_self
+      TYPE = 9
+innodb_foreign_cols  other/fk_other.1
+      FOR_COL_NAME = b
+      REF_COL_NAME = a
+innodb_foreign_cols  rel/fk_child.1
+      FOR_COL_NAME = b
+      REF_COL_NAME = a
+innodb_foreign_cols  rel/fk_self.1
+      FOR_COL_NAME = b
+      REF_COL_NAME = a
+innodb_indexes  other/t_plain.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 6
+      TYPE = 1
+innodb_indexes  other/t_ref.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 6
+      TYPE = 1
+innodb_indexes  other/t_ref.fk_other
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 0
+innodb_indexes  rel/t_ai.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
+innodb_indexes  rel/t_check.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 7
+      TYPE = 1
+innodb_indexes  rel/t_child.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 6
+      TYPE = 1
+innodb_indexes  rel/t_child.k_b
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 0
+innodb_indexes  rel/t_empty.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 7
+      TYPE = 1
+innodb_indexes  rel/t_fidx.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 6
+      TYPE = 1
+innodb_indexes  rel/t_fidx.k_desc
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 3
+      TYPE = 0
+innodb_indexes  rel/t_fidx.k_expr
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 128
+innodb_indexes  rel/t_fidx.k_inv
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 0
+innodb_indexes  rel/t_ft.FTS_DOC_ID_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 2
+innodb_indexes  rel/t_ft.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 6
+      TYPE = 3
+innodb_indexes  rel/t_ft.ft_c
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 1
+      TYPE = 32
+innodb_indexes  rel/t_gen.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 7
+      TYPE = 1
+innodb_indexes  rel/t_gen.k_g
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 128
+innodb_indexes  rel/t_geo.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 7
+      TYPE = 1
+innodb_indexes  rel/t_geo.sp_g
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 64
+innodb_indexes  rel/t_idx.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 6
+      TYPE = 1
+innodb_indexes  rel/t_idx.k_b
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 0
+innodb_indexes  rel/t_idx.k_bc
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 3
+      TYPE = 0
+innodb_indexes  rel/t_idx.k_prefix
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 0
+innodb_indexes  rel/t_idx.u_c
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 2
+innodb_indexes  rel/t_mixed.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 6
+      TYPE = 1
+innodb_indexes  rel/t_opts.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
+innodb_indexes  rel/t_parent.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
+innodb_indexes  rel/t_pk.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
+innodb_indexes  rel/t_plain.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 7
+      TYPE = 1
+innodb_indexes  rel/t_self.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
+innodb_indexes  rel/t_self.fk_self
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 2
+      TYPE = 0
+innodb_indexes  rel/t_swap.PRIMARY
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 5
+      TYPE = 3
+innodb_indexes  rel/t_types.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 14
+      TYPE = 1
+innodb_tables  other/t_plain
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  other/t_ref
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_ai
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_check
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 7
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_child
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_empty
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 7
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_fidx
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_ft
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 7
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_gen
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 7
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_geo
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 7
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_idx
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_mixed
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_opts
+      FLAG = 41
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Compressed
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 8192
+innodb_tables  rel/t_parent
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part#p#p0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part#p#p1
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part#p#p2
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_cols#p#p0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_cols#p#p1
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_hash#p#p0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_hash#p#p1
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_hash#p#p2
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_hash#p#p3
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_key#p#p0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_key#p#p1
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_list#p#p0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_list#p#p1
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_sub#p#p0#sp#p0sp0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_sub#p#p0#sp#p0sp1
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_sub#p#p1#sp#p1sp0
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_part_sub#p#p1#sp#p1sp1
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_pk
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_plain
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 7
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_self
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_swap
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 6
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tables  rel/t_types
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 14
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  other/t_plain
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  other/t_ref
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_ai
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_check
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_child
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_empty
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_fidx
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_ft
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_gen
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_geo
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_idx
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_mixed
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_opts
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16425
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Compressed
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 8192
+innodb_tablespaces  rel/t_parent
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part#p#p0
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part#p#p1
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part#p#p2
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_cols#p#p0
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_cols#p#p1
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_hash#p#p0
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_hash#p#p1
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_hash#p#p2
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_hash#p#p3
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_key#p#p0
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_key#p#p1
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_list#p#p0
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_list#p#p1
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_sub#p#p0#sp#p0sp0
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_sub#p#p0#sp#p0sp1
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_sub#p#p1#sp#p1sp0
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_part_sub#p#p1#sp#p1sp1
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_pk
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_plain
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_self
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_swap
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_tablespaces  rel/t_types
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
+innodb_virtual  rel/t_fidx.65539.0
+innodb_virtual  rel/t_fidx.65539.1
+innodb_virtual  rel/t_gen.65539.0
+key_column_usage  other.t_ref.fk_other.1
+      COLUMN_NAME = b
+      CONSTRAINT_SCHEMA = other
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = a
+      REFERENCED_TABLE_NAME = t_parent
+      REFERENCED_TABLE_SCHEMA = rel
+key_column_usage  rel.t_ai.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+key_column_usage  rel.t_child.fk_child.1
+      COLUMN_NAME = b
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = a
+      REFERENCED_TABLE_NAME = t_parent
+      REFERENCED_TABLE_SCHEMA = rel
+key_column_usage  rel.t_ft.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+key_column_usage  rel.t_idx.u_c.1
+      COLUMN_NAME = c
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+key_column_usage  rel.t_opts.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+key_column_usage  rel.t_parent.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+key_column_usage  rel.t_part.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+key_column_usage  rel.t_part_hash.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+key_column_usage  rel.t_part_key.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+key_column_usage  rel.t_pk.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+key_column_usage  rel.t_self.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+key_column_usage  rel.t_self.fk_self.1
+      COLUMN_NAME = b
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = a
+      REFERENCED_TABLE_NAME = t_self
+      REFERENCED_TABLE_SCHEMA = rel
+key_column_usage  rel.t_swap.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+parameters  rel.FUNCTION.f_plain.0
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = int
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_MODE = ∅
+      PARAMETER_NAME = ∅
+parameters  rel.FUNCTION.f_plain.1
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = int
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_MODE = IN
+      PARAMETER_NAME = x
+parameters  rel.PROCEDURE.p_args.1
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = int
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_MODE = IN
+      PARAMETER_NAME = x
+parameters  rel.PROCEDURE.p_args.2
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_0900_ai_ci
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = varchar(20)
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      PARAMETER_MODE = OUT
+      PARAMETER_NAME = y
+parameters  rel.PROCEDURE.p_args.3
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DTD_IDENTIFIER = int
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_MODE = INOUT
+      PARAMETER_NAME = z
+partitions  rel.t_part.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 10
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = RANGE
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part.p1
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 100
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = RANGE
+      PARTITION_ORDINAL_POSITION = 2
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part.p2
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = MAXVALUE
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = RANGE
+      PARTITION_ORDINAL_POSITION = 3
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_cols.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 'm'
+      PARTITION_EXPRESSION = `c`
+      PARTITION_METHOD = RANGE COLUMNS
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_cols.p1
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 't'
+      PARTITION_EXPRESSION = `c`
+      PARTITION_METHOD = RANGE COLUMNS
+      PARTITION_ORDINAL_POSITION = 2
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_hash.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = ∅
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = HASH
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_hash.p1
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = ∅
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = HASH
+      PARTITION_ORDINAL_POSITION = 2
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_hash.p2
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = ∅
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = HASH
+      PARTITION_ORDINAL_POSITION = 3
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_hash.p3
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = ∅
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = HASH
+      PARTITION_ORDINAL_POSITION = 4
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_key.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = ∅
+      PARTITION_EXPRESSION = ∅
+      PARTITION_METHOD = KEY
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_key.p1
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = ∅
+      PARTITION_EXPRESSION = ∅
+      PARTITION_METHOD = KEY
+      PARTITION_ORDINAL_POSITION = 2
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_list.p0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 1,2,3
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = LIST
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_list.p1
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 4,5,6
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = LIST
+      PARTITION_ORDINAL_POSITION = 2
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_sub.p0.p0sp0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 10
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = RANGE
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = `a`
+      SUBPARTITION_METHOD = HASH
+      SUBPARTITION_ORDINAL_POSITION = 1
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_sub.p0.p0sp1
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 10
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = RANGE
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = `a`
+      SUBPARTITION_METHOD = HASH
+      SUBPARTITION_ORDINAL_POSITION = 2
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_sub.p1.p1sp0
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = MAXVALUE
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = RANGE
+      PARTITION_ORDINAL_POSITION = 2
+      SUBPARTITION_EXPRESSION = `a`
+      SUBPARTITION_METHOD = HASH
+      SUBPARTITION_ORDINAL_POSITION = 1
+      TABLESPACE_NAME = ∅
+partitions  rel.t_part_sub.p1.p1sp1
+      NODEGROUP = default
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = MAXVALUE
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = RANGE
+      PARTITION_ORDINAL_POSITION = 2
+      SUBPARTITION_EXPRESSION = `a`
+      SUBPARTITION_METHOD = HASH
+      SUBPARTITION_ORDINAL_POSITION = 2
+      TABLESPACE_NAME = ∅
+referential_constraints  other.t_ref.fk_other
+      DELETE_RULE = NO ACTION
+      MATCH_OPTION = NONE
+      REFERENCED_TABLE_NAME = t_parent
+      UNIQUE_CONSTRAINT_NAME = PRIMARY
+      UNIQUE_CONSTRAINT_SCHEMA = rel
+      UPDATE_RULE = NO ACTION
+referential_constraints  rel.t_child.fk_child
+      DELETE_RULE = NO ACTION
+      MATCH_OPTION = NONE
+      REFERENCED_TABLE_NAME = t_parent
+      UNIQUE_CONSTRAINT_NAME = PRIMARY
+      UNIQUE_CONSTRAINT_SCHEMA = rel
+      UPDATE_RULE = NO ACTION
+referential_constraints  rel.t_self.fk_self
+      DELETE_RULE = CASCADE
+      MATCH_OPTION = NONE
+      REFERENCED_TABLE_NAME = t_self
+      UNIQUE_CONSTRAINT_NAME = PRIMARY
+      UNIQUE_CONSTRAINT_SCHEMA = rel
+      UPDATE_RULE = SET NULL
+routines  rel.FUNCTION.f_plain
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = int
+      EXTERNAL_LANGUAGE = SQL
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = RETURN x + 1;
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = f_plain
+      SQL_DATA_ACCESS = CONTAINS SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
+routines  rel.PROCEDURE.p_args
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DATA_TYPE = 
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = ∅
+      EXTERNAL_LANGUAGE = SQL
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = args
+      ROUTINE_DEFINITION = BEGIN
+          SET y = 'v';
+          SET z = z + x;
+        END
+      SECURITY_TYPE = INVOKER
+      SPECIFIC_NAME = p_args
+      SQL_DATA_ACCESS = CONTAINS SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
+routines  rel.PROCEDURE.p_plain
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHARACTER_SET_NAME = ∅
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      COLLATION_NAME = ∅
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DATA_TYPE = 
+      DATETIME_PRECISION = ∅
+      DEFINER = root@%
+      DTD_IDENTIFIER = ∅
+      EXTERNAL_LANGUAGE = SQL
+      EXTERNAL_NAME = ∅
+      IS_DETERMINISTIC = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      PARAMETER_STYLE = SQL
+      ROUTINE_BODY = SQL
+      ROUTINE_COMMENT = 
+      ROUTINE_DEFINITION = SELECT a, b FROM rel.t_plain;
+      SECURITY_TYPE = DEFINER
+      SPECIFIC_NAME = p_plain
+      SQL_DATA_ACCESS = CONTAINS SQL
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+      SQL_PATH = ∅
+schemata  db_latin1
+      DEFAULT_CHARACTER_SET_NAME = latin1
+      DEFAULT_COLLATION_NAME = latin1_swedish_ci
+      DEFAULT_ENCRYPTION = NO
+schemata  other
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_0900_ai_ci
+      DEFAULT_ENCRYPTION = NO
+schemata  rel
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_0900_ai_ci
+      DEFAULT_ENCRYPTION = NO
+show create database  db_latin1
+      text = CREATE DATABASE `db_latin1` /*!40100 DEFAULT CHARACTER SET latin1 */ /*!80016 DEFAULT ENCRYPTION='N' */
+show create database  other
+      text = CREATE DATABASE `other` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */
+show create database  rel
+      text = CREATE DATABASE `rel` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */
+show create event  rel.ev_at
+      text = CREATE DEFINER=`root`@`%` EVENT `ev_at` ON SCHEDULE AT '2035-01-01 00:00:00' ON COMPLETION PRESERVE ENABLE DO INSERT INTO rel.t_empty (a) VALUES (1);
+show create event  rel.ev_plain
+      text = CREATE DEFINER=`root`@`%` EVENT `ev_plain` ON SCHEDULE EVERY 1 DAY STARTS '2035-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE COMMENT 'daily' DO DELETE FROM rel.t_empty;
+show create function  rel.f_plain
+      text = CREATE DEFINER=`root`@`%` FUNCTION `f_plain`(x INT) RETURNS int
+            DETERMINISTIC
+        RETURN x + 1;
+show create procedure  rel.p_args
+      text = CREATE DEFINER=`root`@`%` PROCEDURE `p_args`(IN x INT, OUT y VARCHAR(20), INOUT z INT)
+            SQL SECURITY INVOKER
+            COMMENT 'args'
+        BEGIN
+          SET y = 'v';
+          SET z = z + x;
+        END
+show create procedure  rel.p_plain
+      text = CREATE DEFINER=`root`@`%` PROCEDURE `p_plain`()
+        SELECT a, b FROM rel.t_plain;
+show create table  other.t_plain
+      text = CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  other.t_ref
+      text = CREATE TABLE `t_ref` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `fk_other` (`b`),
+          CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.T_Mixed
+      text = CREATE TABLE `T_Mixed` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_ai
+      text = CREATE TABLE `t_ai` (
+          `a` int NOT NULL AUTO_INCREMENT,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_check
+      text = CREATE TABLE `t_check` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` int DEFAULT NULL,
+          CONSTRAINT `chk_ab` CHECK ((`a` < `b`)),
+          CONSTRAINT `chk_b` CHECK ((`b` > 0)),
+          CONSTRAINT `t_check_chk_1` CHECK ((`d` < 100))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_child
+      text = CREATE TABLE `t_child` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_empty
+      text = CREATE TABLE `t_empty` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_fidx
+      text = CREATE TABLE `t_fidx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_inv` (`b`) /*!80000 INVISIBLE */,
+          KEY `k_desc` (`a` DESC,`c`),
+          KEY `k_expr` (((`a` + `b`)))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_ft
+      text = CREATE TABLE `t_ft` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(200) DEFAULT NULL,
+          PRIMARY KEY (`a`),
+          FULLTEXT KEY `ft_c` (`c`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_gen
+      text = CREATE TABLE `t_gen` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `g` int GENERATED ALWAYS AS ((`a` + 1)) VIRTUAL,
+          `s` int GENERATED ALWAYS AS ((`b` * 2)) STORED,
+          KEY `k_g` (`g`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_geo
+      text = CREATE TABLE `t_geo` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `g` geometry NOT NULL /*!80003 SRID 4326 */,
+          SPATIAL KEY `sp_g` (`g`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_idx
+      text = CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_b` (`b`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_memory
+      text = CREATE TABLE `t_memory` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=MEMORY DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_myisam
+      text = CREATE TABLE `t_myisam` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_opts
+      text = CREATE TABLE `t_opts` (
+          `a` int NOT NULL AUTO_INCREMENT,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB AUTO_INCREMENT=101 DEFAULT CHARSET=latin1 STATS_PERSISTENT=0 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8 COMMENT='options'
+show create table  rel.t_parent
+      text = CREATE TABLE `t_parent` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_part
+      text = CREATE TABLE `t_part` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN (100) ENGINE = InnoDB,
+         PARTITION p2 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
+show create table  rel.t_part_cols
+      text = CREATE TABLE `t_part_cols` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50500 PARTITION BY RANGE  COLUMNS(c)
+        (PARTITION p0 VALUES LESS THAN ('m') ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN ('t') ENGINE = InnoDB) */
+show create table  rel.t_part_hash
+      text = CREATE TABLE `t_part_hash` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY HASH (`a`)
+        PARTITIONS 4 */
+show create table  rel.t_part_key
+      text = CREATE TABLE `t_part_key` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY KEY ()
+        PARTITIONS 2 */
+show create table  rel.t_part_list
+      text = CREATE TABLE `t_part_list` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY LIST (`a`)
+        (PARTITION p0 VALUES IN (1,2,3) ENGINE = InnoDB,
+         PARTITION p1 VALUES IN (4,5,6) ENGINE = InnoDB) */
+show create table  rel.t_part_sub
+      text = CREATE TABLE `t_part_sub` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        /*!50100 PARTITION BY RANGE (`a`)
+        SUBPARTITION BY HASH (`a`)
+        SUBPARTITIONS 2
+        (PARTITION p0 VALUES LESS THAN (10) ENGINE = InnoDB,
+         PARTITION p1 VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
+show create table  rel.t_pk
+      text = CREATE TABLE `t_pk` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_plain
+      text = CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_self
+      text = CREATE TABLE `t_self` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`),
+          KEY `fk_self` (`b`),
+          CONSTRAINT `fk_self` FOREIGN KEY (`b`) REFERENCES `t_self` (`a`) ON DELETE CASCADE ON UPDATE SET NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_swap
+      text = CREATE TABLE `t_swap` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create table  rel.t_types
+      text = CREATE TABLE `t_types` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `e` enum('x','y') DEFAULT NULL,
+          `j` json DEFAULT NULL,
+          `dt` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          `ts` timestamp NULL DEFAULT NULL,
+          `de` decimal(10,2) DEFAULT NULL,
+          `bl` blob,
+          `ch` char(5) CHARACTER SET latin1 COLLATE latin1_swedish_ci DEFAULT NULL,
+          `p` point DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+show create trigger  rel.trg_after
+      text = CREATE DEFINER=`root`@`%` TRIGGER `trg_after` AFTER UPDATE ON `t_pk` FOR EACH ROW INSERT INTO rel.t_empty (a) VALUES (NEW.a);
+show create trigger  rel.trg_plain
+      text = CREATE DEFINER=`root`@`%` TRIGGER `trg_plain` BEFORE INSERT ON `t_plain` FOR EACH ROW SET NEW.b = NEW.b + 1;
+show create view  other.v_cross
+      text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `other`.`v_cross` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`b` AS `b` from `rel`.`t_plain`
+show create view  rel.v_check
+      text = CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `rel`.`v_check` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`b` AS `b`,`rel`.`t_plain`.`c` AS `c` from `rel`.`t_plain` where (`rel`.`t_plain`.`b` > 0) WITH CASCADED CHECK OPTION
+show create view  rel.v_func
+      text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_func` AS select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
+show create view  rel.v_nested
+      text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_nested` AS select `rel`.`v_plain`.`a` AS `a`,`rel`.`v_plain`.`b` AS `b` from `rel`.`v_plain`
+show create view  rel.v_plain
+      text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_plain` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`b` AS `b`,`rel`.`t_plain`.`c` AS `c` from `rel`.`t_plain`
+show create view  rel.v_star
+      text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_star` AS select `rel`.`t_pk`.`a` AS `a`,`rel`.`t_pk`.`b` AS `b`,`rel`.`t_pk`.`c` AS `c` from `rel`.`t_pk`
+statistics  other.t_ref.fk_other.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_ai.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_child.k_b.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_fidx.k_desc.1
+      COLLATION = D
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_fidx.k_desc.2
+      COLLATION = A
+      COLUMN_NAME = c
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_fidx.k_expr.1
+      COLLATION = A
+      COLUMN_NAME = ∅
+      COMMENT = 
+      EXPRESSION = (`a` + `b`)
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_fidx.k_inv.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = NO
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_ft.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_ft.ft_c.1
+      COLLATION = ∅
+      COLUMN_NAME = c
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = FULLTEXT
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_gen.k_g.1
+      COLLATION = A
+      COLUMN_NAME = g
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_geo.sp_g.1
+      COLLATION = A
+      COLUMN_NAME = g
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = SPATIAL
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = 32
+statistics  rel.t_idx.k_b.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_idx.k_bc.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_idx.k_bc.2
+      COLLATION = A
+      COLUMN_NAME = c
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_idx.k_prefix.1
+      COLLATION = A
+      COLUMN_NAME = c
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = 5
+statistics  rel.t_idx.u_c.1
+      COLLATION = A
+      COLUMN_NAME = c
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_opts.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_parent.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_part.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_part_hash.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_part_key.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_pk.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_self.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_self.fk_self.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_swap.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
+table_constraints  other.t_ref.FOREIGN KEY.fk_other
+      CONSTRAINT_SCHEMA = other
+      ENFORCED = YES
+table_constraints  rel.t_ai.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_check.CHECK.chk_ab
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_check.CHECK.chk_b
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_check.CHECK.t_check_chk_1
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_child.FOREIGN KEY.fk_child
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_ft.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_idx.UNIQUE.u_c
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_opts.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_parent.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_part.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_part_hash.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_part_key.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_pk.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_self.FOREIGN KEY.fk_self
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_self.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+table_constraints  rel.t_swap.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+      ENFORCED = YES
+tables  other.t_plain
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  other.t_ref
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  other.v_cross
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = ∅
+      ENGINE = ∅
+      ROW_FORMAT = ∅
+      TABLE_COLLATION = ∅
+      TABLE_COMMENT = VIEW
+      TABLE_TYPE = VIEW
+tables  rel.T_Mixed
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_ai
+      AUTO_INCREMENT = 3
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_check
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_child
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_empty
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_fidx
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_ft
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_gen
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_geo
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_idx
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_memory
+      AUTO_INCREMENT = 1
+      CREATE_OPTIONS = 
+      ENGINE = MEMORY
+      ROW_FORMAT = Fixed
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_myisam
+      AUTO_INCREMENT = 1
+      CREATE_OPTIONS = 
+      ENGINE = MyISAM
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_opts
+      AUTO_INCREMENT = 101
+      CREATE_OPTIONS = row_format=COMPRESSED KEY_BLOCK_SIZE=8 stats_persistent=0
+      ENGINE = InnoDB
+      ROW_FORMAT = Compressed
+      TABLE_COLLATION = latin1_swedish_ci
+      TABLE_COMMENT = options
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_parent
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_part
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_part_cols
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_part_hash
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_part_key
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_part_list
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_part_sub
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_pk
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_plain
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_self
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_swap
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.t_types
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+tables  rel.v_check
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = ∅
+      ENGINE = ∅
+      ROW_FORMAT = ∅
+      TABLE_COLLATION = ∅
+      TABLE_COMMENT = VIEW
+      TABLE_TYPE = VIEW
+tables  rel.v_func
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = ∅
+      ENGINE = ∅
+      ROW_FORMAT = ∅
+      TABLE_COLLATION = ∅
+      TABLE_COMMENT = VIEW
+      TABLE_TYPE = VIEW
+tables  rel.v_nested
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = ∅
+      ENGINE = ∅
+      ROW_FORMAT = ∅
+      TABLE_COLLATION = ∅
+      TABLE_COMMENT = VIEW
+      TABLE_TYPE = VIEW
+tables  rel.v_plain
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = ∅
+      ENGINE = ∅
+      ROW_FORMAT = ∅
+      TABLE_COLLATION = ∅
+      TABLE_COMMENT = VIEW
+      TABLE_TYPE = VIEW
+tables  rel.v_star
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = ∅
+      ENGINE = ∅
+      ROW_FORMAT = ∅
+      TABLE_COLLATION = ∅
+      TABLE_COMMENT = VIEW
+      TABLE_TYPE = VIEW
+triggers  rel.trg_after
+      ACTION_CONDITION = ∅
+      ACTION_ORDER = 1
+      ACTION_ORIENTATION = ROW
+      ACTION_REFERENCE_NEW_ROW = NEW
+      ACTION_REFERENCE_NEW_TABLE = ∅
+      ACTION_REFERENCE_OLD_ROW = OLD
+      ACTION_REFERENCE_OLD_TABLE = ∅
+      ACTION_STATEMENT = INSERT INTO rel.t_empty (a) VALUES (NEW.a);
+      ACTION_TIMING = AFTER
+      CHARACTER_SET_CLIENT = utf8mb4
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DEFINER = root@%
+      EVENT_MANIPULATION = UPDATE
+      EVENT_OBJECT_SCHEMA = rel
+      EVENT_OBJECT_TABLE = t_pk
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+triggers  rel.trg_plain
+      ACTION_CONDITION = ∅
+      ACTION_ORDER = 1
+      ACTION_ORIENTATION = ROW
+      ACTION_REFERENCE_NEW_ROW = NEW
+      ACTION_REFERENCE_NEW_TABLE = ∅
+      ACTION_REFERENCE_OLD_ROW = OLD
+      ACTION_REFERENCE_OLD_TABLE = ∅
+      ACTION_STATEMENT = SET NEW.b = NEW.b + 1;
+      ACTION_TIMING = BEFORE
+      CHARACTER_SET_CLIENT = utf8mb4
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DEFINER = root@%
+      EVENT_MANIPULATION = INSERT
+      EVENT_OBJECT_SCHEMA = rel
+      EVENT_OBJECT_TABLE = t_plain
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+views  other.v_cross
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHECK_OPTION = NONE
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DEFINER = root@%
+      IS_UPDATABLE = YES
+      SECURITY_TYPE = DEFINER
+      VIEW_DEFINITION = select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`b` AS `b` from `rel`.`t_plain`
+views  rel.v_check
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHECK_OPTION = CASCADED
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DEFINER = root@%
+      IS_UPDATABLE = YES
+      SECURITY_TYPE = INVOKER
+      VIEW_DEFINITION = select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`b` AS `b`,`rel`.`t_plain`.`c` AS `c` from `rel`.`t_plain` where (`rel`.`t_plain`.`b` > 0)
+views  rel.v_func
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHECK_OPTION = NONE
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DEFINER = root@%
+      IS_UPDATABLE = NO
+      SECURITY_TYPE = DEFINER
+      VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
+views  rel.v_nested
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHECK_OPTION = NONE
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DEFINER = root@%
+      IS_UPDATABLE = YES
+      SECURITY_TYPE = DEFINER
+      VIEW_DEFINITION = select `rel`.`v_plain`.`a` AS `a`,`rel`.`v_plain`.`b` AS `b` from `rel`.`v_plain`
+views  rel.v_plain
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHECK_OPTION = NONE
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DEFINER = root@%
+      IS_UPDATABLE = YES
+      SECURITY_TYPE = DEFINER
+      VIEW_DEFINITION = select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`b` AS `b`,`rel`.`t_plain`.`c` AS `c` from `rel`.`t_plain`
+views  rel.v_star
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHECK_OPTION = NONE
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DEFINER = root@%
+      IS_UPDATABLE = YES
+      SECURITY_TYPE = DEFINER
+      VIEW_DEFINITION = select `rel`.`t_pk`.`a` AS `a`,`rel`.`t_pk`.`b` AS `b`,`rel`.`t_pk`.`c` AS `c` from `rel`.`t_pk`

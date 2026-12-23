@@ -1,0 +1,84 @@
+# CREATE INDEX and DROP INDEX, which MySQL runs as an ALTER TABLE.
+# columns: id, op (the SQL command), intent, releases, setup, statement
+ci.create	SQLCOM_CREATE_INDEX	success			CREATE INDEX {new.index:k_new} ON {rel.t_plain} ({rel.t_plain.b})
+ci.create.archive	SQLCOM_CREATE_INDEX	error 1030	8.0+	SET SESSION sql_mode = 'NO_ENGINE_SUBSTITUTION'; CREATE TABLE rel.t_arch (c1 DECIMAL(19, 14) NOT NULL) ENGINE = ARCHIVE	CREATE INDEX i1 ON rel.t_arch (c1)
+ci.create.infoschema	SQLCOM_CREATE_INDEX	error 1044			CREATE INDEX k_new ON information_schema.engines (engine)
+ci.create.virtual.notnull	SQLCOM_CREATE_INDEX	error 1048	8.0+	ALTER TABLE rel.t_plain ADD COLUMN x DATE GENERATED ALWAYS AS (NULL) VIRTUAL NOT NULL	CREATE INDEX k_new ON rel.t_plain (x)
+ci.create.samecolumn	SQLCOM_CREATE_INDEX	error 1060			CREATE INDEX k_new ON rel.t_plain (b, b)
+ci.create.toomany	SQLCOM_CREATE_INDEX	error 1069		CREATE TABLE rel.t_keys (c1 INT, c2 INT, c3 INT, c4 INT, c5 INT, c6 INT, c7 INT, c8 INT, c9 INT, c10 INT, c11 INT, c12 INT, c13 INT, c14 INT, c15 INT, c16 INT, c17 INT, c18 INT, c19 INT, c20 INT, c21 INT, c22 INT, c23 INT, c24 INT, c25 INT, c26 INT, c27 INT, c28 INT, c29 INT, c30 INT, c31 INT, c32 INT, c33 INT, c34 INT, c35 INT, c36 INT, c37 INT, c38 INT, c39 INT, c40 INT, c41 INT, c42 INT, c43 INT, c44 INT, c45 INT, c46 INT, c47 INT, c48 INT, c49 INT, c50 INT, c51 INT, c52 INT, c53 INT, c54 INT, c55 INT, c56 INT, c57 INT, c58 INT, c59 INT, c60 INT, c61 INT, c62 INT, c63 INT, c64 INT, c65 INT, KEY k1 (c1), KEY k2 (c2), KEY k3 (c3), KEY k4 (c4), KEY k5 (c5), KEY k6 (c6), KEY k7 (c7), KEY k8 (c8), KEY k9 (c9), KEY k10 (c10), KEY k11 (c11), KEY k12 (c12), KEY k13 (c13), KEY k14 (c14), KEY k15 (c15), KEY k16 (c16), KEY k17 (c17), KEY k18 (c18), KEY k19 (c19), KEY k20 (c20), KEY k21 (c21), KEY k22 (c22), KEY k23 (c23), KEY k24 (c24), KEY k25 (c25), KEY k26 (c26), KEY k27 (c27), KEY k28 (c28), KEY k29 (c29), KEY k30 (c30), KEY k31 (c31), KEY k32 (c32), KEY k33 (c33), KEY k34 (c34), KEY k35 (c35), KEY k36 (c36), KEY k37 (c37), KEY k38 (c38), KEY k39 (c39), KEY k40 (c40), KEY k41 (c41), KEY k42 (c42), KEY k43 (c43), KEY k44 (c44), KEY k45 (c45), KEY k46 (c46), KEY k47 (c47), KEY k48 (c48), KEY k49 (c49), KEY k50 (c50), KEY k51 (c51), KEY k52 (c52), KEY k53 (c53), KEY k54 (c54), KEY k55 (c55), KEY k56 (c56), KEY k57 (c57), KEY k58 (c58), KEY k59 (c59), KEY k60 (c60), KEY k61 (c61), KEY k62 (c62), KEY k63 (c63), KEY k64 (c64))	CREATE INDEX k65 ON rel.t_keys (c65)
+ci.create.toolong	SQLCOM_CREATE_INDEX	5.7 success | error 1071			CREATE INDEX k_new ON rel.t_plain (d(800))
+ci.create.prefix.int	SQLCOM_CREATE_INDEX	error 1089			CREATE INDEX k_new ON rel.t_plain (b(2))
+ci.create.emptytable	SQLCOM_CREATE_INDEX	error 1103			CREATE INDEX k_new ON rel.`` (c1)
+ci.create.compressed.toobig	SQLCOM_CREATE_INDEX	error 1118		CREATE TABLE rel.t_z (a1 INT, a2 TEXT NOT NULL) CHARSET latin1 KEY_BLOCK_SIZE = 1	CREATE INDEX k_new ON rel.t_z (a2(436))
+ci.create.virtual.divzero	SQLCOM_CREATE_INDEX	error 1365		ALTER TABLE rel.t_plain ADD COLUMN x INT AS (a / (b - 10)) VIRTUAL	CREATE INDEX k_new ON rel.t_plain (x)
+ci.create.comment.toolong	SQLCOM_CREATE_INDEX	error 1688			CREATE INDEX k_new ON rel.t_plain (b) COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+ci.create.columns	SQLCOM_CREATE_INDEX	success			CREATE INDEX {new.index:k_new} ON {rel.t_plain} ({rel.t_plain.b} DESC, {rel.t_plain.c}(4))
+ci.create.unique	SQLCOM_CREATE_INDEX	success			CREATE UNIQUE INDEX {new.index:u_new} ON {rel.t_plain} ({rel.t_plain.a})
+ci.create.unique.spatial	SQLCOM_CREATE_INDEX	-8.0.11 error 1170 | error 3728			CREATE UNIQUE INDEX u_new ON rel.t_geo (g)
+ci.create.unique.dups	SQLCOM_CREATE_INDEX	error 1062			CREATE UNIQUE INDEX u_new ON rel.t_idx (b)
+ci.create.fulltext	SQLCOM_CREATE_INDEX	success			CREATE FULLTEXT INDEX {new.index:ft_new} ON {rel.t_plain} ({rel.t_plain.c})
+ci.create.fulltext.int	SQLCOM_CREATE_INDEX	error 1283			CREATE FULLTEXT INDEX ft_new ON rel.t_plain (b)
+ci.create.fulltext.docid.signed	SQLCOM_CREATE_INDEX	error 1797		CREATE TABLE rel.t_wp (FTS_DOC_ID BIGINT PRIMARY KEY, title VARCHAR(255) NOT NULL DEFAULT '')	CREATE FULLTEXT INDEX ft_new ON rel.t_wp (title)
+ci.create.fulltext.docidindex	SQLCOM_CREATE_INDEX	error 1798		CREATE TABLE rel.t_fd (t TEXT, FTS_DOC_ID BIGINT UNSIGNED NOT NULL, b INT); CREATE UNIQUE INDEX FTS_DOC_ID_INDEX ON rel.t_fd (FTS_DOC_ID, b)	CREATE FULLTEXT INDEX ft_new ON rel.t_fd (t)
+ci.create.fulltext.parser	SQLCOM_CREATE_INDEX	success			CREATE FULLTEXT INDEX {new.index:ft_new} ON {rel.t_ft} ({rel.t_ft.c}) WITH PARSER ngram
+ci.create.fulltext.options	SQLCOM_CREATE_INDEX	success			CREATE FULLTEXT INDEX {new.index:ft_new} ON {rel.t_ft} ({rel.t_ft.c}) WITH PARSER ngram COMMENT 'note'
+ci.create.spatial	SQLCOM_CREATE_INDEX	success			CREATE SPATIAL INDEX {new.index:sp_new} ON {rel.t_geo} ({rel.t_geo.g})
+ci.create.spatial.two	SQLCOM_CREATE_INDEX	error 1070			CREATE SPATIAL INDEX sp_new ON rel.t_geo (g, a)
+ci.create.spatial.asc	SQLCOM_CREATE_INDEX	5.7 success | error 1221			CREATE SPATIAL INDEX sp_new ON rel.t_geo (g ASC)
+ci.create.spatial.nullable	SQLCOM_CREATE_INDEX	error 1252			CREATE SPATIAL INDEX sp_new ON rel.t_types (p)
+ci.create.spatial.int	SQLCOM_CREATE_INDEX	error 1687			CREATE SPATIAL INDEX sp_new ON rel.t_geo (b)
+ci.create.spatial.virtual	SQLCOM_CREATE_INDEX	error 3106		CREATE TABLE rel.t_vg (x INT, y INT, g POINT AS (POINT(x, y)) VIRTUAL NOT NULL)	CREATE SPATIAL INDEX sp_new ON rel.t_vg (g)
+ci.create.spatial.options	SQLCOM_CREATE_INDEX	success			CREATE SPATIAL INDEX {new.index:sp_new} ON {rel.t_geo} ({rel.t_geo.g}) COMMENT 'note' KEY_BLOCK_SIZE = 8
+ci.create.engine_attribute	SQLCOM_CREATE_INDEX	-8.0.20 error 1064 | error 3981			CREATE INDEX k_new ON rel.t_plain (b) ENGINE_ATTRIBUTE = '{}'
+ci.create.secondary_engine_attribute	SQLCOM_CREATE_INDEX	-8.0.20 error 1064 | success			CREATE INDEX {new.index:k_new} ON {rel.t_plain} ({rel.t_plain.b}) SECONDARY_ENGINE_ATTRIBUTE = '{}'
+ci.create.using	SQLCOM_CREATE_INDEX	success			CREATE INDEX {new.index:k_new} USING BTREE ON {rel.t_plain} ({rel.t_plain.b})
+ci.create.using.spatial	SQLCOM_CREATE_INDEX	-8.0.11 error 1170 | error 3729			CREATE INDEX k_new ON rel.t_geo (g) USING BTREE
+ci.create.options.using	SQLCOM_CREATE_INDEX	success			CREATE INDEX {new.index:k_new} USING BTREE ON {rel.t_plain} ({rel.t_plain.b}) COMMENT 'note' KEY_BLOCK_SIZE = 8
+ci.create.rtree	SQLCOM_CREATE_INDEX	-8.0.11 error 1070 | error 1687			CREATE INDEX {new.index:k_new} USING RTREE ON {rel.t_plain} ({rel.t_plain.b})
+ci.create.rtree.twocolumns57	SQLCOM_CREATE_INDEX	error 1235	5.7		CREATE INDEX k_new USING RTREE ON rel.t_plain (a, b)
+ci.create.using.after	SQLCOM_CREATE_INDEX	success			CREATE INDEX {new.index:k_new} ON {rel.t_plain} ({rel.t_plain.b}) USING HASH
+ci.create.type	SQLCOM_CREATE_INDEX	success			CREATE INDEX {new.index:k_new} TYPE BTREE ON {rel.t_plain} ({rel.t_plain.b})
+ci.create.expr	SQLCOM_CREATE_INDEX	-8.0.12 error 1064 | success			CREATE INDEX {new.index:k_new} ON {rel.t_plain} (({rel.t_plain.a} + {rel.t_plain.b}))
+ci.create.expr.escape	SQLCOM_CREATE_INDEX	-8.0.12 error 1064 | error 1210			CREATE INDEX k_new ON rel.t_plain ((c LIKE 'x' ESCAPE 'ab'))
+ci.create.expr.yeararray	SQLCOM_CREATE_INDEX	-8.0.21 error 1064 | error 1235			CREATE INDEX k_new ON rel.t_types ((CAST(j->'$' AS YEAR ARRAY)))
+ci.create.expr.json	SQLCOM_CREATE_INDEX	-8.0.12 error 1064 | error 3753			CREATE INDEX k_new ON rel.t_plain ((CAST(c AS JSON)))
+ci.create.expr.autoinc	SQLCOM_CREATE_INDEX	-8.0.12 error 1064 | error 3754			CREATE INDEX k_new ON rel.t_ai ((a + 1))
+ci.create.expr.rand	SQLCOM_CREATE_INDEX	-8.0.12 error 1064 | error 3758			CREATE INDEX k_new ON rel.t_plain ((a + RAND()))
+ci.create.expr.multivalued.null	SQLCOM_CREATE_INDEX	-8.0.16 error 1064 | error 3903		INSERT INTO rel.t_types (j) VALUES (CAST('null' AS JSON))	CREATE INDEX k_new ON rel.t_types ((CAST(j AS UNSIGNED ARRAY)))
+ci.create.expr.multivalued.boolean	SQLCOM_CREATE_INDEX	-8.0.16 error 1064 | error 1235		INSERT INTO rel.t_types (j) VALUES ('true')	CREATE INDEX k_new ON rel.t_types ((CAST(j AS UNSIGNED ARRAY)))
+ci.create.expr.multivalued.toomany	SQLCOM_CREATE_INDEX	-8.0.16 error 1064 | error 3905	8.0+	SET SESSION cte_max_recursion_depth = 10000; INSERT INTO rel.t_types (j) WITH RECURSIVE s (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 5000) SELECT JSON_ARRAYAGG(n) FROM s	CREATE INDEX k_new ON rel.t_types ((CAST(j AS UNSIGNED ARRAY)))
+ci.create.expr.multivalued.space	SQLCOM_CREATE_INDEX	-8.0.16 error 1064 | error 3906	8.0+	INSERT INTO rel.t_types (j) WITH RECURSIVE s (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 100) SELECT JSON_ARRAYAGG(CONCAT(n, REPEAT('x', 200))) FROM s	CREATE INDEX k_new ON rel.t_types ((CAST(j AS CHAR(250) ARRAY)))
+ci.create.expr.multivalued.explicitorder	SQLCOM_CREATE_INDEX	-8.0.16 error 1064 | error 1221			CREATE INDEX k_new ON rel.t_types ((CAST(j AS UNSIGNED ARRAY)) ASC)
+ci.create.expr.multivalued.twoparts	SQLCOM_CREATE_INDEX	-8.0.16 error 1064 | error 1235			CREATE INDEX k_new ON rel.t_types ((CAST(j->'$.a' AS UNSIGNED ARRAY)), (CAST(j->'$.b' AS UNSIGNED ARRAY)))
+ci.create.expr.multivalued.range	SQLCOM_CREATE_INDEX	-8.0.16 error 1064 | error 3904		INSERT INTO rel.t_types (j) VALUES ('1111111111111111111111')	CREATE INDEX k_new ON rel.t_types ((CAST(j AS UNSIGNED ARRAY)))
+ci.create.expr.multivalued.wrong	SQLCOM_CREATE_INDEX	-8.0.16 error 1064 | error 3908		INSERT INTO rel.t_types (j) VALUES ('{"a":1}')	CREATE INDEX k_new ON rel.t_types ((CAST(JSON_ARRAY(j) AS UNSIGNED ARRAY)))
+ci.create.options	SQLCOM_CREATE_INDEX	5.7 error 1064 | success			CREATE INDEX {new.index:k_new} ON {rel.t_plain} ({rel.t_plain.b}) INVISIBLE COMMENT 'note' KEY_BLOCK_SIZE = 4
+ci.create.lockalgorithm	SQLCOM_CREATE_INDEX	success			CREATE INDEX {new.index:k_new} ON {rel.t_plain} ({rel.t_plain.b}) LOCK = NONE ALGORITHM = INPLACE
+ci.create.algorithmlock	SQLCOM_CREATE_INDEX	success			CREATE INDEX {new.index:k_new} ON {rel.t_plain} ({rel.t_plain.b}) ALGORITHM = COPY LOCK = SHARED
+ci.create.algorithm	SQLCOM_CREATE_INDEX	success			CREATE INDEX {new.index:k_new} ON {rel.t_plain} ({rel.t_plain.b}) ALGORITHM = INPLACE
+ci.create.lock	SQLCOM_CREATE_INDEX	success			CREATE INDEX {new.index:k_new} ON {rel.t_plain} ({rel.t_plain.b}) LOCK = NONE
+ci.create.algorithm.unknown	SQLCOM_CREATE_INDEX	error 1800			CREATE INDEX k_new ON rel.t_plain (b) ALGORITHM = FAST
+ci.create.noname	SQLCOM_CREATE_INDEX	-5.7 error 1064 | 8.0.11 success | error 1064			CREATE INDEX ON rel.t_plain (b)
+ci.create.pkname	SQLCOM_CREATE_INDEX	error 1280			CREATE INDEX `PRIMARY` ON rel.t_plain (a)
+ci.create.dupname	SQLCOM_CREATE_INDEX	error 1061			CREATE INDEX k_b ON rel.t_idx (c)
+ci.create.ifnotexists	SQLCOM_CREATE_INDEX	error 1064			CREATE INDEX IF NOT EXISTS k_new ON rel.t_plain (b)
+ci.create.orreplace	SQLCOM_CREATE_INDEX	error 1064			CREATE OR REPLACE INDEX k_new ON rel.t_plain (b)
+ci.create.unqualified	SQLCOM_CREATE_INDEX	error 1046			CREATE INDEX k_new ON t_plain (b)
+ci.create.unqualified.use	SQLCOM_CREATE_INDEX	success		USE rel	CREATE INDEX k_new ON t_plain (b)
+ci.create.temporary	SQLCOM_CREATE_INDEX	success		CREATE TEMPORARY TABLE rel.t_tmp (a INT)	CREATE INDEX k_new ON rel.t_tmp (a)
+ci.create.shadowed	SQLCOM_CREATE_INDEX	success		CREATE TEMPORARY TABLE rel.t_plain (x INT)	CREATE INDEX k_new ON rel.t_plain (x)
+ci.drop	SQLCOM_DROP_INDEX	success			DROP INDEX {rel.t_idx.k_b} ON {rel.t_idx}
+ci.drop.perfschema	SQLCOM_DROP_INDEX	error 1044			DROP INDEX `PRIMARY` ON performance_schema.accounts
+ci.drop.emptytable	SQLCOM_DROP_INDEX	error 1103			DROP INDEX k_b ON rel.``
+ci.drop.unique	SQLCOM_DROP_INDEX	success			DROP INDEX {rel.t_idx.u_c} ON {rel.t_idx}
+ci.drop.pk	SQLCOM_DROP_INDEX	success			DROP INDEX `PRIMARY` ON {rel.t_pk}
+ci.drop.pk.gipkmode	SQLCOM_DROP_INDEX	error 1235	8.0.30+	SET SESSION sql_generate_invisible_primary_key = ON	DROP INDEX `PRIMARY` ON rel.t_pk
+ci.drop.fulltext	SQLCOM_DROP_INDEX	success			DROP INDEX {rel.t_ft.ft_c} ON {rel.t_ft}
+ci.drop.functional	SQLCOM_DROP_INDEX	success	8.0.13+		DROP INDEX {rel.t_fidx.k_expr} ON {rel.t_fidx}
+ci.drop.fkindex	SQLCOM_DROP_INDEX	error 1553			DROP INDEX k_b ON rel.t_child
+ci.drop.fkautoindex	SQLCOM_DROP_INDEX	error 1553			DROP INDEX fk_self ON rel.t_self
+ci.drop.pk.autoinc	SQLCOM_DROP_INDEX	error 1075			DROP INDEX `PRIMARY` ON rel.t_ai
+ci.drop.lockalgorithm	SQLCOM_DROP_INDEX	success			DROP INDEX {rel.t_idx.k_b} ON {rel.t_idx} LOCK = DEFAULT ALGORITHM = DEFAULT
+ci.drop.ifexists	SQLCOM_DROP_INDEX	error 1064			DROP INDEX IF EXISTS k_b ON rel.t_idx
+ci.drop.noon	SQLCOM_DROP_INDEX	error 1064			DROP INDEX rel.t_idx.k_b
+ci.drop.unqualified	SQLCOM_DROP_INDEX	error 1046			DROP INDEX k_b ON t_idx

@@ -1,0 +1,141 @@
+# trigger: what each setup changed from the baseline before its cases ran, on each target. Recorded by mysql/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: CREATE DATABASE `###################################################`
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 2 rows
++ schemata  ###################################################
+      DEFAULT_CHARACTER_SET_NAME = latin1
+      DEFAULT_COLLATION_NAME = latin1_swedish_ci
++ show create database  ###################################################
+      text = CREATE DATABASE `###################################################` /*!40100 DEFAULT CHARACTER SET latin1 */
+
+== setup
+   setup: CREATE DATABASE `###################################################`; CREATE TABLE `###################################################`.`##################################################` (a INT)
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 9 rows
++ columns  ###################################################.##################################################.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  @0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023/@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023.a
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_indexes  @0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023/@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  @0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023/@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  @0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023/@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023@0023
+      FILE_FORMAT = Barracuda
+      FLAG = 33
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ schemata  ###################################################
+      DEFAULT_CHARACTER_SET_NAME = latin1
+      DEFAULT_COLLATION_NAME = latin1_swedish_ci
++ show create database  ###################################################
+      text = CREATE DATABASE `###################################################` /*!40100 DEFAULT CHARACTER SET latin1 */
++ show create table  ###################################################.##################################################
+      text = CREATE TABLE `##################################################` (
+          `a` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1
++ tables  ###################################################.##################################################
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = latin1_swedish_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+
+== setup
+   setup: CREATE TEMPORARY TABLE rel.t_tmp (a INT)
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: CREATE TRIGGER rel.trg_second BEFORE INSERT ON rel.t_plain FOR EACH ROW SET NEW.c = 'v'
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2
+changes: 2 rows
++ show create trigger  rel.trg_second
+      text = CREATE DEFINER=`root`@`%` TRIGGER rel.trg_second BEFORE INSERT ON rel.t_plain FOR EACH ROW SET NEW.c = 'v'
++ triggers  rel.trg_second
+      ACTION_CONDITION = ∅
+      ACTION_ORDER = 2
+      ACTION_ORIENTATION = ROW
+      ACTION_REFERENCE_NEW_ROW = NEW
+      ACTION_REFERENCE_NEW_TABLE = ∅
+      ACTION_REFERENCE_OLD_ROW = OLD
+      ACTION_REFERENCE_OLD_TABLE = ∅
+      ACTION_STATEMENT = SET NEW.c = 'v'
+      ACTION_TIMING = BEFORE
+      CHARACTER_SET_CLIENT = utf8mb4
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DATABASE_COLLATION = latin1_swedish_ci
+      DEFINER = root@%
+      EVENT_MANIPULATION = INSERT
+      EVENT_OBJECT_SCHEMA = rel
+      EVENT_OBJECT_TABLE = t_plain
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: 2 rows
++ show create trigger  rel.trg_second
+      text = CREATE DEFINER=`root`@`%` TRIGGER `trg_second` BEFORE INSERT ON `t_plain` FOR EACH ROW SET NEW.c = 'v'
++ triggers  rel.trg_second
+      ACTION_CONDITION = ∅
+      ACTION_ORDER = 2
+      ACTION_ORIENTATION = ROW
+      ACTION_REFERENCE_NEW_ROW = NEW
+      ACTION_REFERENCE_NEW_TABLE = ∅
+      ACTION_REFERENCE_OLD_ROW = OLD
+      ACTION_REFERENCE_OLD_TABLE = ∅
+      ACTION_STATEMENT = SET NEW.c = 'v'
+      ACTION_TIMING = BEFORE
+      CHARACTER_SET_CLIENT = utf8mb4
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DATABASE_COLLATION = utf8mb4_0900_ai_ci
+      DEFINER = root@%
+      EVENT_MANIPULATION = INSERT
+      EVENT_OBJECT_SCHEMA = rel
+      EVENT_OBJECT_TABLE = t_plain
+      SQL_MODE = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+
+== setup
+   setup: LOCK TABLES rel.t_plain READ
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: USE other
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none
+
+== setup
+   setup: USE rel
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+changes: none

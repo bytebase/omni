@@ -1,0 +1,45 @@
+# The server source whose error sites the corpus answers for (README.md,
+# "Error sites"): each site in a function a row names is one a case reaches,
+# or waivers.tsv waives it. A function whose site an answer names is in
+# scope without a row, and so are the actions of the grammar rules in
+# grammar.tsv's scope. Columns: file (in the source tree), functions (a
+# regular expression the whole name matches), why it is DDL's.
+sql/sql_table.cc	.*	CREATE, ALTER, DROP TABLE; CREATE, DROP INDEX
+sql/sql_db.cc	.*	CREATE, ALTER, DROP DATABASE
+sql/sql_view.cc	.*	CREATE, ALTER, DROP VIEW
+sql/dd_sql_view.cc	.*	views' columns after their tables change
+sql/sql_trigger.cc	.*	CREATE, DROP TRIGGER
+sql/table_trigger_dispatcher.cc	.*	a table's triggers
+sql/trigger_chain.cc	.*	the order of a table's triggers
+sql/trigger_loader.cc	.*	5.7's trigger files
+sql/sp.cc	.*	CREATE, ALTER, DROP PROCEDURE and FUNCTION
+sql/events.cc	.*	CREATE, ALTER, DROP EVENT
+sql/event_db_repository.cc	.*	events' storage
+sql/event_parse_data.cc	.*	an event's schedule
+sql/sql_rename.cc	.*	RENAME TABLE
+sql/sql_truncate.cc	.*	TRUNCATE TABLE
+sql/sql_alter.cc	.*	ALTER TABLE's commands
+sql/sql_cmd_ddl_table.cc	.*	CREATE, DROP TABLE's commands
+sql/sql_partition.cc	.*	partitioning
+sql/sql_partition_admin.cc	.*	ALTER TABLE's partition commands
+sql/partition_info.cc	.*	partitioning
+sql/parse_tree_partitions.cc	.*	partition clauses
+sql/sql_constraint.cc	.*	ALTER TABLE's constraint commands
+sql/sql_check_constraint.cc	.*	CHECK constraints
+sql/sql_gipk.cc	.*	generated invisible primary keys
+sql/create_field.cc	.*	column definitions
+sql/key_spec.cc	.*	index and foreign key definitions
+sql/parse_tree_column_attrs.h	.*	column attributes
+sql/parse_tree_helpers.cc	.*	column types
+sql/unireg.cc	.*	5.7's table definitions (.frm)
+sql/dd/dd_table.cc	.*	tables in the data dictionary
+sql/dd/dd_view.cc	.*	views in the data dictionary
+sql/dd/dd_trigger.cc	.*	triggers in the data dictionary
+sql/dd/dd_routine.cc	.*	routines in the data dictionary
+sql/parse_tree_nodes.cc	PT_alter_table_.*|PT_create_.*_stmt::.*|PT_create_table_.*|PT_foreign_key_definition::.*|PT_inline_index_definition::.*|PT_check_constraint::.*|PT_column_def::.*|PT_table_.*_option.*|PT_.*partition.*|setup_index|set_default_charset|set_trigger_new_row	DDL statements' parse trees
+sql/sql_parse.cc	Alter_info::add_field|prepare_index_and_data_dir_path	column and table definitions
+sql/table.cc	validate_value_generator_expr|check_and_convert_db_name|check_db_name	generated columns and defaults; names
+sql/handler.cc	Alter_inplace_info::report_unsupported_error|ha_create_table.*|ha_delete_table|ha_checktype|handler::ha_create.*|handler::ha_rename_table|handler::ha_delete_table|handler::ha_truncate	tables' storage
+storage/innobase/handler/handler0alter.cc	.*	InnoDB's ALTER TABLE
+storage/innobase/handler/ha_innodb.cc	create_table_info_t::.*|ha_innobase::(create|delete_table|rename_table|truncate_impl|discard_or_import_tablespace|get_extra_columns_and_keys|check_if_supported_inplace_alter)|innobase_index_name_is_reserved|innobase_check_identifier_length|create_index	InnoDB's tables
+storage/innobase/handler/ha_innopart.cc	ha_innopart::(create|.*inplace.*|truncate.*|delete_table|rename_table|discard_or_import_tablespace)	InnoDB's partitioned tables

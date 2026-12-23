@@ -1,0 +1,130 @@
+# ALTER TABLE on indexes: ADD and DROP INDEX, KEY, UNIQUE, PRIMARY KEY, FULLTEXT and SPATIAL; RENAME INDEX; ALTER INDEX; DISABLE and ENABLE KEYS.
+# columns: id, op (the SQL command and the Alter_info flag sql/sql_alter.h sets), intent, releases, setup, statement
+idx.add	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} ({rel.t_plain.b})
+idx.add.archive	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1030	8.0+	SET SESSION sql_mode = 'NO_ENGINE_SUBSTITUTION'; CREATE TABLE rel.t_arch (c1 DECIMAL(19, 14) NOT NULL) ENGINE = ARCHIVE	ALTER TABLE rel.t_arch ADD INDEX i1 (c1)
+idx.add.toomany	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1069		CREATE TABLE rel.t_keys (c1 INT, c2 INT, c3 INT, c4 INT, c5 INT, c6 INT, c7 INT, c8 INT, c9 INT, c10 INT, c11 INT, c12 INT, c13 INT, c14 INT, c15 INT, c16 INT, c17 INT, c18 INT, c19 INT, c20 INT, c21 INT, c22 INT, c23 INT, c24 INT, c25 INT, c26 INT, c27 INT, c28 INT, c29 INT, c30 INT, c31 INT, c32 INT, c33 INT, c34 INT, c35 INT, c36 INT, c37 INT, c38 INT, c39 INT, c40 INT, c41 INT, c42 INT, c43 INT, c44 INT, c45 INT, c46 INT, c47 INT, c48 INT, c49 INT, c50 INT, c51 INT, c52 INT, c53 INT, c54 INT, c55 INT, c56 INT, c57 INT, c58 INT, c59 INT, c60 INT, c61 INT, c62 INT, c63 INT, c64 INT, c65 INT, KEY k1 (c1), KEY k2 (c2), KEY k3 (c3), KEY k4 (c4), KEY k5 (c5), KEY k6 (c6), KEY k7 (c7), KEY k8 (c8), KEY k9 (c9), KEY k10 (c10), KEY k11 (c11), KEY k12 (c12), KEY k13 (c13), KEY k14 (c14), KEY k15 (c15), KEY k16 (c16), KEY k17 (c17), KEY k18 (c18), KEY k19 (c19), KEY k20 (c20), KEY k21 (c21), KEY k22 (c22), KEY k23 (c23), KEY k24 (c24), KEY k25 (c25), KEY k26 (c26), KEY k27 (c27), KEY k28 (c28), KEY k29 (c29), KEY k30 (c30), KEY k31 (c31), KEY k32 (c32), KEY k33 (c33), KEY k34 (c34), KEY k35 (c35), KEY k36 (c36), KEY k37 (c37), KEY k38 (c38), KEY k39 (c39), KEY k40 (c40), KEY k41 (c41), KEY k42 (c42), KEY k43 (c43), KEY k44 (c44), KEY k45 (c45), KEY k46 (c46), KEY k47 (c47), KEY k48 (c48), KEY k49 (c49), KEY k50 (c50), KEY k51 (c51), KEY k52 (c52), KEY k53 (c53), KEY k54 (c54), KEY k55 (c55), KEY k56 (c56), KEY k57 (c57), KEY k58 (c58), KEY k59 (c59), KEY k60 (c60), KEY k61 (c61), KEY k62 (c62), KEY k63 (c63), KEY k64 (c64))	ALTER TABLE rel.t_keys ADD INDEX k65 (c65)
+idx.add.char0	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1167		ALTER TABLE rel.t_plain ADD COLUMN x CHAR(0) NOT NULL	ALTER TABLE rel.t_plain ADD INDEX k_new (x)
+idx.add.key	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD KEY {new.index:k_new} ({rel.t_plain.b})
+idx.add.noname	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX ({rel.t_plain.b})
+idx.add.noname.taken	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success		ALTER TABLE rel.t_plain ADD INDEX (b)	ALTER TABLE rel.t_plain ADD INDEX (b, c)
+idx.add.multi	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} ({rel.t_plain.b}, {rel.t_plain.c})
+idx.add.prefix	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} ({rel.t_plain.c}(5))
+idx.add.prefix.compact57	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	5.7.44 error 1071 | error 1709	5.7	CREATE TABLE rel.t_rf (a INT, c VARCHAR(1000)) ROW_FORMAT = COMPACT	ALTER TABLE rel.t_rf ADD INDEX k_new (c(1000))
+idx.add.prefix.whole	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1089			ALTER TABLE rel.t_plain ADD INDEX k_new (c(30))
+idx.add.prefix.int	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1089			ALTER TABLE rel.t_plain ADD INDEX k_new (b(2))
+idx.add.text	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1170			ALTER TABLE rel.t_plain ADD INDEX k_new (d)
+idx.add.text.prefix	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} (d(10))
+idx.add.toolong	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	5.7 success | error 1071			ALTER TABLE rel.t_plain ADD INDEX k_new (d(800))
+idx.add.json	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 3152			ALTER TABLE rel.t_types ADD INDEX k_new (j)
+idx.add.desc	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} ({rel.t_plain.b} DESC)
+idx.add.asc	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} ({rel.t_plain.b} ASC)
+idx.add.expr	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.12 error 1064 | success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} (({rel.t_plain.a} + {rel.t_plain.b}))
+idx.add.expr.pk	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.12 error 1064 | error 3756			ALTER TABLE rel.t_plain ADD PRIMARY KEY ((ABS(a)))
+idx.add.expr.mixed	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.12 error 1064 | success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} ({rel.t_plain.c}, (a + 1) DESC)
+idx.add.expr.noparens	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1064			ALTER TABLE rel.t_plain ADD INDEX k_new (a + 1)
+idx.add.expr.column	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.12 error 1064 | error 3762			ALTER TABLE rel.t_plain ADD INDEX k_new ((b))
+idx.add.expr.rand	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.12 error 1064 | error 3758			ALTER TABLE rel.t_plain ADD INDEX k_new ((a + RAND()))
+idx.add.expr.json	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.12 error 1064 | success			ALTER TABLE {rel.t_types} ADD INDEX {new.index:k_new} ((CAST(j->>'$.x' AS CHAR(10)) COLLATE utf8mb4_bin))
+idx.add.expr.json.text	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.12 error 1064 | error 3757			ALTER TABLE rel.t_types ADD INDEX k_new ((j->>'$.x'))
+idx.add.expr.multivalued	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.16 error 1064 | success			ALTER TABLE {rel.t_types} ADD INDEX {new.index:k_new} ((CAST(j->'$.x' AS UNSIGNED ARRAY)))
+idx.add.expr.multivalued.badvalue	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.16 error 1064 | error 3903		INSERT INTO rel.t_types (j) VALUES ('["foobar"]')	ALTER TABLE rel.t_types ADD INDEX k_new ((CAST(j->'$[0]' AS UNSIGNED ARRAY)))
+idx.add.expr.unique	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.12 error 1064 | success			ALTER TABLE {rel.t_plain} ADD UNIQUE INDEX {new.index:u_new} ((a * 10))
+idx.add.invisible	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	5.7 error 1064 | success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} ({rel.t_plain.b}) INVISIBLE
+idx.add.comment	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} ({rel.t_plain.b}) COMMENT 'note'
+idx.add.comment.toolong	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1688			ALTER TABLE rel.t_plain ADD INDEX k_new (b) COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+idx.add.using	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} USING BTREE ({rel.t_plain.b})
+idx.add.using.after	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} ({rel.t_plain.b}) USING BTREE
+idx.add.using.hash	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} ({rel.t_plain.b}) USING HASH
+idx.add.type	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} TYPE BTREE ({rel.t_plain.b})
+idx.add.key_block_size	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX {new.index:k_new} ({rel.t_plain.b}) KEY_BLOCK_SIZE = 8
+idx.add.dupname	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1061			ALTER TABLE rel.t_idx ADD INDEX k_b (c)
+idx.add.dupcolumns	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_idx} ADD INDEX {new.index:k_new} ({rel.t_idx.b})
+idx.add.samecolumn	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1060			ALTER TABLE rel.t_plain ADD INDEX k_new (b, b)
+idx.add.missingcolumn	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1072			ALTER TABLE rel.t_plain ADD INDEX k_new (zz)
+idx.add.virtual	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_gen} ADD INDEX {new.index:k_new} ({rel.t_gen.g}, {rel.t_gen.b})
+idx.add.stored	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_gen} ADD INDEX {new.index:k_new} ({rel.t_gen.s})
+idx.add.many	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD INDEX k1 (a), ADD UNIQUE u1 (b), ADD INDEX k2 (c)
+idx.add.unique	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD UNIQUE {new.index:u_new} ({rel.t_plain.a})
+idx.add.unique.key	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD UNIQUE KEY {new.index:u_new} ({rel.t_plain.a})
+idx.add.unique.index	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD UNIQUE INDEX {new.index:u_new} ({rel.t_plain.a})
+idx.add.unique.constraint	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD CONSTRAINT {new.index:u_new} UNIQUE ({rel.t_plain.a})
+idx.add.unique.constraint.indexname	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD CONSTRAINT c_sym UNIQUE KEY k_idx ({rel.t_plain.a})
+idx.add.unique.constraint.noname	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD CONSTRAINT UNIQUE ({rel.t_plain.a})
+idx.add.unique.nulls	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD UNIQUE {new.index:u_new} ({rel.t_plain.b})
+idx.add.unique.dups	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1062			ALTER TABLE rel.t_idx ADD UNIQUE u_new (b)
+idx.add.pk	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD PRIMARY KEY ({rel.t_plain.a})
+idx.add.pk.compressed.toobig	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1118		CREATE TABLE rel.t_z (a TEXT CHARACTER SET utf8 NOT NULL) KEY_BLOCK_SIZE = 1	ALTER TABLE rel.t_z ADD PRIMARY KEY (a(220))
+idx.add.pk.named	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD CONSTRAINT pk_name PRIMARY KEY ({rel.t_plain.a})
+idx.add.pk.indexname	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD PRIMARY KEY k_name ({rel.t_plain.a})
+idx.add.pk.using	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD PRIMARY KEY USING BTREE ({rel.t_plain.a})
+idx.add.pk.nulls	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1138			ALTER TABLE rel.t_plain ADD PRIMARY KEY (b)
+idx.add.pk.second	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1068			ALTER TABLE rel.t_pk ADD PRIMARY KEY (b)
+idx.add.pk.invisible	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	5.7 error 1064 | error 3522			ALTER TABLE rel.t_plain ADD PRIMARY KEY (a) INVISIBLE
+idx.add.pk.replace	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_pk} DROP PRIMARY KEY, ADD PRIMARY KEY ({rel.t_pk.a}, {rel.t_pk.b})
+idx.add.pk.replace.gipk	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX ALTER_ADD_INDEX	error 4111	8.0.30+	SET SESSION sql_generate_invisible_primary_key = ON; CREATE TABLE rel.t_gipk (a INT, b INT)	ALTER TABLE rel.t_gipk DROP PRIMARY KEY, ADD PRIMARY KEY (a)
+idx.add.pk.prefix	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_empty} ADD PRIMARY KEY ({rel.t_empty.c}(1), {rel.t_empty.a})
+idx.add.fulltext	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD FULLTEXT INDEX {new.index:ft_new} ({rel.t_plain.c})
+idx.add.fulltext.docid.signed	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX ALTER_ADD_COLUMN	error 1797			ALTER TABLE rel.t_plain ADD FULLTEXT INDEX ft_new (c), ADD COLUMN FTS_DOC_ID BIGINT
+idx.add.fulltext.docidindex	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1798		CREATE TABLE rel.t_fd (t TEXT, FTS_DOC_ID BIGINT UNSIGNED NOT NULL, b INT); CREATE UNIQUE INDEX FTS_DOC_ID_INDEX ON rel.t_fd (FTS_DOC_ID, b)	ALTER TABLE rel.t_fd ADD FULLTEXT INDEX ft_new (t)
+idx.add.fulltext.docidindex.dropped	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX ALTER_ADD_INDEX	error 1798		CREATE TABLE rel.t_fd (t TEXT, FTS_DOC_ID BIGINT UNSIGNED NOT NULL, b INT); CREATE UNIQUE INDEX FTS_DOC_ID_INDEX ON rel.t_fd (FTS_DOC_ID, b)	ALTER TABLE rel.t_fd DROP INDEX FTS_DOC_ID_INDEX, ADD FULLTEXT INDEX ft_new (t)
+idx.add.fulltext.nokeyword	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD FULLTEXT {new.index:ft_new} ({rel.t_plain.c}, {rel.t_plain.d})
+idx.add.fulltext.second	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_ft} ADD FULLTEXT KEY {new.index:ft_new} ({rel.t_ft.c})
+idx.add.fulltext.two	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1795			ALTER TABLE rel.t_plain ADD FULLTEXT ft_1 (c), ADD FULLTEXT ft_2 (d)
+idx.add.fulltext.parser	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD FULLTEXT INDEX {new.index:ft_new} ({rel.t_plain.c}) WITH PARSER ngram
+idx.add.fulltext.parser.missing	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1128			ALTER TABLE rel.t_plain ADD FULLTEXT INDEX ft_new (c) WITH PARSER no_such_parser
+idx.add.fulltext.int	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1283			ALTER TABLE rel.t_plain ADD FULLTEXT ft_new (b)
+idx.add.fulltext.using	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1064			ALTER TABLE rel.t_plain ADD FULLTEXT ft_new USING BTREE (c)
+idx.add.spatial	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_geo} ADD SPATIAL INDEX {new.index:sp_new} ({rel.t_geo.g})
+idx.add.spatial.unique	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.11 error 1170 | error 3728			ALTER TABLE rel.t_geo ADD UNIQUE INDEX u_new (g)
+idx.add.spatial.nullable	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1252			ALTER TABLE rel.t_types ADD SPATIAL INDEX sp_new (p)
+idx.add.spatial.nosrid	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success		ALTER TABLE rel.t_types MODIFY p POINT NOT NULL	ALTER TABLE rel.t_types ADD SPATIAL INDEX sp_new (p)
+idx.add.spatial.int	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1687			ALTER TABLE rel.t_geo ADD SPATIAL INDEX sp_new (b)
+idx.add.spatial.two	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1070			ALTER TABLE rel.t_geo ADD SPATIAL INDEX sp_new (g, a)
+idx.add.geometry.multicolumn	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.11 error 1170 | error 1070			ALTER TABLE rel.t_geo ADD INDEX k_new (g, a)
+idx.add.geometry.asc	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.11 error 1170 | error 1221			ALTER TABLE rel.t_geo ADD INDEX k_new (g ASC)
+idx.add.spatial.prefix	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	error 1089			ALTER TABLE rel.t_geo ADD SPATIAL INDEX sp_new (g(10))
+idx.add.spatial.btree	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.11 success | error 1089			ALTER TABLE rel.t_geo ADD INDEX k_new (g(10))
+idx.add.spatial.using.btree	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	-8.0.11 error 1170 | error 3729			ALTER TABLE rel.t_geo ADD INDEX k_new (g) USING BTREE
+idx.drop	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	success			ALTER TABLE {rel.t_idx} DROP INDEX {rel.t_idx.k_b}
+idx.drop.key	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	success			ALTER TABLE {rel.t_idx} DROP KEY {rel.t_idx.k_bc}
+idx.drop.unique	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	success			ALTER TABLE {rel.t_idx} DROP INDEX {rel.t_idx.u_c}
+idx.drop.prefix	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	success			ALTER TABLE {rel.t_idx} DROP INDEX {rel.t_idx.k_prefix}
+idx.drop.pk	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	success			ALTER TABLE {rel.t_pk} DROP PRIMARY KEY
+idx.drop.pk.gipkmode	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	error 1235	8.0.30+	SET SESSION sql_generate_invisible_primary_key = ON	ALTER TABLE rel.t_pk DROP PRIMARY KEY
+idx.drop.pk.requirepk	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	error 3750	8.0.13+	SET SESSION sql_require_primary_key = ON	ALTER TABLE rel.t_pk DROP PRIMARY KEY
+idx.drop.pk.byname	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	success			ALTER TABLE {rel.t_pk} DROP INDEX `PRIMARY`
+idx.drop.pk.none	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	error 1091			ALTER TABLE rel.t_plain DROP PRIMARY KEY
+idx.drop.pk.autoinc	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	error 1075			ALTER TABLE rel.t_ai DROP PRIMARY KEY
+idx.drop.pk.referenced	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	-5.7 error 1025 | 8.0.11 success | error 1553			ALTER TABLE rel.t_parent DROP PRIMARY KEY
+idx.drop.fkindex	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	error 1553			ALTER TABLE rel.t_child DROP INDEX k_b
+idx.drop.fkindex.replaced	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	success			ALTER TABLE {rel.t_child} DROP INDEX {rel.t_child.k_b}, ADD INDEX k_b2 (b, a)
+idx.drop.fulltext	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	success			ALTER TABLE {rel.t_ft} DROP INDEX {rel.t_ft.ft_c}
+idx.drop.spatial	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	success			ALTER TABLE {rel.t_geo} DROP INDEX {rel.t_geo.sp_g}
+idx.drop.functional	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	success	8.0.13+		ALTER TABLE {rel.t_fidx} DROP INDEX {rel.t_fidx.k_expr}
+idx.drop.virtual	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	success			ALTER TABLE {rel.t_gen} DROP INDEX {rel.t_gen.k_g}
+idx.drop.twice	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX	error 1091			ALTER TABLE rel.t_idx DROP INDEX k_b, DROP INDEX k_b
+idx.drop.readd	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_idx} DROP INDEX {rel.t_idx.k_b}, ADD INDEX k_b ({rel.t_idx.c})
+idx.drop.column.and.index	SQLCOM_ALTER_TABLE ALTER_DROP_INDEX ALTER_DROP_COLUMN	success			ALTER TABLE {rel.t_idx} DROP INDEX {rel.t_idx.k_bc}, DROP COLUMN {rel.t_idx.c}
+idx.rename	SQLCOM_ALTER_TABLE ALTER_RENAME_INDEX	success			ALTER TABLE {rel.t_idx} RENAME INDEX {rel.t_idx.k_b} TO {new.index:k_new}
+idx.rename.key	SQLCOM_ALTER_TABLE ALTER_RENAME_INDEX	success			ALTER TABLE {rel.t_idx} RENAME KEY {rel.t_idx.k_b} TO {new.index:k_new}
+idx.rename.unique	SQLCOM_ALTER_TABLE ALTER_RENAME_INDEX	success			ALTER TABLE {rel.t_idx} RENAME INDEX {rel.t_idx.u_c} TO {new.index:u_new}
+idx.rename.fkindex	SQLCOM_ALTER_TABLE ALTER_RENAME_INDEX	success			ALTER TABLE {rel.t_child} RENAME INDEX {rel.t_child.k_b} TO {new.index:k_new}
+idx.rename.same	SQLCOM_ALTER_TABLE ALTER_RENAME_INDEX	success			ALTER TABLE {rel.t_idx} RENAME INDEX {rel.t_idx.k_b} TO k_b
+idx.rename.case	SQLCOM_ALTER_TABLE ALTER_RENAME_INDEX	success			ALTER TABLE {rel.t_idx} RENAME INDEX {rel.t_idx.k_b} TO K_B
+idx.rename.pk	SQLCOM_ALTER_TABLE ALTER_RENAME_INDEX	error 1280			ALTER TABLE rel.t_pk RENAME INDEX `PRIMARY` TO k_new
+idx.rename.topk	SQLCOM_ALTER_TABLE ALTER_RENAME_INDEX	error 1280			ALTER TABLE rel.t_idx RENAME INDEX k_b TO `PRIMARY`
+idx.rename.swap	SQLCOM_ALTER_TABLE ALTER_RENAME_INDEX	success			ALTER TABLE rel.t_idx RENAME INDEX k_b TO k_bc, RENAME INDEX k_bc TO k_b
+idx.rename.dropped	SQLCOM_ALTER_TABLE ALTER_RENAME_INDEX	error 1176			ALTER TABLE rel.t_idx DROP INDEX k_b, RENAME INDEX k_b TO k_new
+idx.visibility.invisible	SQLCOM_ALTER_TABLE ALTER_INDEX_VISIBILITY	5.7 error 1064 | success			ALTER TABLE {rel.t_idx} ALTER INDEX {rel.t_idx.k_b} INVISIBLE
+idx.visibility.visible	SQLCOM_ALTER_TABLE ALTER_INDEX_VISIBILITY	success	8.0.13+		ALTER TABLE {rel.t_fidx} ALTER INDEX {rel.t_fidx.k_inv} VISIBLE
+idx.visibility.same	SQLCOM_ALTER_TABLE ALTER_INDEX_VISIBILITY	5.7 error 1064 | success			ALTER TABLE {rel.t_idx} ALTER INDEX {rel.t_idx.k_b} VISIBLE
+idx.visibility.unique	SQLCOM_ALTER_TABLE ALTER_INDEX_VISIBILITY	5.7 error 1064 | success			ALTER TABLE {rel.t_idx} ALTER INDEX {rel.t_idx.u_c} INVISIBLE
+idx.visibility.pk	SQLCOM_ALTER_TABLE ALTER_INDEX_VISIBILITY	5.7 error 1064 | error 3522			ALTER TABLE rel.t_pk ALTER INDEX `PRIMARY` INVISIBLE
+idx.visibility.implicitpk	SQLCOM_ALTER_TABLE ALTER_INDEX_VISIBILITY	5.7 error 1064 | error 3522		CREATE TABLE rel.t_upk (a INT NOT NULL, b INT, UNIQUE KEY u_a (a))	ALTER TABLE rel.t_upk ALTER INDEX u_a INVISIBLE
+idx.visibility.fulltext	SQLCOM_ALTER_TABLE ALTER_INDEX_VISIBILITY	5.7 error 1064 | success			ALTER TABLE {rel.t_ft} ALTER INDEX {rel.t_ft.ft_c} INVISIBLE
+idx.visibility.dropped	SQLCOM_ALTER_TABLE ALTER_INDEX_VISIBILITY	5.7 error 1064 | error 1176			ALTER TABLE rel.t_idx DROP INDEX k_b, ALTER INDEX k_b INVISIBLE
+idx.visibility.generated.redundant	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX ALTER_INDEX_VISIBILITY	5.7 error 1064 | error 1176			ALTER TABLE other.t_ref ADD INDEX k_new (b, a), ALTER INDEX fk_other INVISIBLE
+idx.keys.disable	SQLCOM_ALTER_TABLE ALTER_KEYS_ONOFF	success			ALTER TABLE {rel.t_idx} DISABLE KEYS
+idx.keys.enable	SQLCOM_ALTER_TABLE ALTER_KEYS_ONOFF	success			ALTER TABLE {rel.t_idx} ENABLE KEYS
+idx.keys.disable.myisam	SQLCOM_ALTER_TABLE ALTER_KEYS_ONOFF	success		ALTER TABLE rel.t_myisam ADD INDEX k_b (b)	ALTER TABLE rel.t_myisam DISABLE KEYS
+idx.keys.disable.withadd	SQLCOM_ALTER_TABLE ALTER_KEYS_ONOFF ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_idx} DISABLE KEYS, ADD INDEX {new.index:k_new} ({rel.t_idx.a})

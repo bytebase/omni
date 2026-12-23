@@ -1,0 +1,266 @@
+# masking_policy: what each target did with each case. Recorded by mysql/catalog's TestDDLCorpus; never edit by hand.
+
+== mp.alter.drop
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   ALTER TABLE rel.t_plain ALTER c DROP MASKING POLICY
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   ALTER TABLE rel.t_plain ALTER c DROP MASKING POLICY
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   ALTER TABLE rel.t_plain ALTER c DROP MASKING POLICY
+result: ok
+rows affected: 0
+changes: none
+
+== mp.alter.set
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   ALTER TABLE rel.t_plain ALTER COLUMN c SET MASKING POLICY mp_new
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY mp_new' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   ALTER TABLE rel.t_plain ALTER COLUMN c SET MASKING POLICY mp_new
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY mp_new' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   ALTER TABLE rel.t_plain ALTER COLUMN c SET MASKING POLICY mp_new
+result: ok
+rows affected: 0
+changes: 2 rows
+~ columns  rel.t_plain.c
+      EXTRA:  → MASKING POLICY
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) MASKING POLICY `mp_new` DEFAULT NULL,
+          `d` text
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== mp.alter.set.checkcolumn
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   ALTER TABLE rel.t_check ALTER COLUMN d SET MASKING POLICY mp_new
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY mp_new' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   ALTER TABLE rel.t_check ALTER COLUMN d SET MASKING POLICY mp_new
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY mp_new' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   ALTER TABLE rel.t_check ALTER COLUMN d SET MASKING POLICY mp_new
+result: ERROR 6572
+site: prepare_check_constraints_for_alter (sql_table.cc)
+message: Column 'd' cannot have a MASKING POLICY and be referenced by a CHECK constraint.
+sqlstate: 42000
+changes: none
+
+== mp.column
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new)
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY mp_new)' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new)
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY mp_new)' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new)
+result: ok
+rows affected: 0
+changes: 7 rows
++ columns  rel.t_new.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = MASKING POLICY
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 10
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+      SRS_ID = ∅
++ innodb_columns  rel/t_new.a
+      DEFAULT_VALUE = ∅
+      HAS_DEFAULT = 0
+      LEN = 4
+      MTYPE = 6
+      POS = 0
+      PRTYPE = 1027
++ innodb_indexes  rel/t_new.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 4
+      TYPE = 1
++ innodb_tables  rel/t_new
+      FLAG = 33
+      INSTANT_COLS = 0
+      N_COLS = 4
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      TOTAL_ROW_VERSIONS = 0
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_new
+      AUTOEXTEND_SIZE = 0
+      ENCRYPTION = N
+      FLAG = 16417
+      PAGE_SIZE = 16384
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      STATE = normal
+      ZIP_PAGE_SIZE = 0
++ show create table  rel.t_new
+      text = CREATE TABLE `t_new` (
+          `a` int MASKING POLICY `mp_new` DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
++ tables  rel.t_new
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_0900_ai_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+
+== mp.column.check
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new, CHECK (a > 0))
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY mp_new, CHECK (a > 0))' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new, CHECK (a > 0))
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY mp_new, CHECK (a > 0))' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new, CHECK (a > 0))
+result: ERROR 6572
+site: prepare_check_constraints_for_create (sql_table.cc)
+message: Column 'a' cannot have a MASKING POLICY and be referenced by a CHECK constraint.
+sqlstate: 42000
+changes: none
+
+== mp.column.index
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new, KEY k (a))
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY mp_new, KEY k (a))' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new, KEY k (a))
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY mp_new, KEY k (a))' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new, KEY k (a))
+result: ERROR 6572
+site: prepare_key_column (sql_table.cc)
+message: Column 'a' cannot have a MASKING POLICY and have an index.
+sqlstate: 42000
+changes: none
+
+== mp.column.partitionkey
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new) PARTITION BY KEY (a) PARTITIONS 2
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY mp_new) PARTITION BY KEY (a) PARTITIONS 2' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new) PARTITION BY KEY (a) PARTITIONS 2
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY mp_new) PARTITION BY KEY (a) PARTITIONS 2' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   CREATE TABLE rel.t_new (a INT MASKING POLICY mp_new) PARTITION BY KEY (a) PARTITIONS 2
+result: ERROR 6572
+site: set_up_field_array (sql_partition.cc)
+message: Column 'a' cannot have a MASKING POLICY and be referenced by a partitioning function.
+sqlstate: 42000
+changes: none
+
+== mp.create
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   CREATE MASKING POLICY IF NOT EXISTS mp_new (v) CONCAT('x', v)
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY IF NOT EXISTS mp_new (v) CONCAT('x', v)' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   CREATE MASKING POLICY IF NOT EXISTS mp_new (v) CONCAT('x', v)
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY IF NOT EXISTS mp_new (v) CONCAT('x', v)' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   CREATE MASKING POLICY IF NOT EXISTS mp_new (v) CONCAT('x', v)
+result: ERROR 6563
+site: parse_sql (sql_parse.cc)
+message: MASKING POLICY must use CASE.
+sqlstate: 42000
+changes: none
+
+== mp.drop
+-- 5.7.16/lctn0 5.7.16/lctn1 5.7.16/lctn2 5.7.44/lctn0 5.7.44/lctn1 5.7.44/lctn2 8.0.46/lctn0 8.0.46/lctn1 8.0.46/lctn2 8.4.13/lctn0 8.4.13/lctn1 8.4.13/lctn2
+   DROP MASKING POLICY IF EXISTS mp_new
+result: ERROR 1064
+site: parse_sql (sql_parse.cc)
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY IF EXISTS mp_new' at line 1
+sqlstate: 42000
+changes: none
+-- 8.0.11/lctn0 8.0.12/lctn0 8.0.13/lctn0 8.0.14/lctn0 8.0.16/lctn0 8.0.17/lctn0 8.0.18/lctn0 8.0.19/lctn0 8.0.20/lctn0 8.0.21/lctn0 8.0.22/lctn0 8.0.23/lctn0 8.0.24/lctn0 8.0.26/lctn0 8.0.27/lctn0 8.0.28/lctn0 8.0.29/lctn0 8.0.30/lctn0 8.0.31/lctn0 8.0.32/lctn0 8.0.33/lctn0 8.0.41/lctn0
+   DROP MASKING POLICY IF EXISTS mp_new
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MASKING POLICY IF EXISTS mp_new' at line 1
+sqlstate: 42000
+changes: none
+-- 9.7.4/lctn0 9.7.4/lctn1 9.7.4/lctn2
+   DROP MASKING POLICY IF EXISTS mp_new
+result: ERROR 6561
+site: mysql_execute_command (sql_parse.cc)
+message: MASKING POLICY component error: component is unavailable.
+sqlstate: HY000
+changes: none

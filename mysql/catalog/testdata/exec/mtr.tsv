@@ -1,0 +1,635 @@
+# Each error mysql-test's --error lines expect of a DDL statement (8.0.46's
+# mysql-test, a --error paired with the statement after it), and how the
+# corpus answers for it (README.md, "mysql-test"): case <id> names the case
+# that raises it, any other verdict says why none does. Columns: statement
+# kind, errno, verdict, note.
+ALTER_DB	1059	case db.alter.toolong	A 65-character database name fails check_and_convert_db_name (ctype_create.test:127).
+ALTER_DB	1102	case db.alter.empty	An empty database name is ER_WRONG_DB_NAME (ctype_create.test:129).
+ALTER_DB	1115	case db.alter.charset.unknown	An unknown character set, as db.create.charset.unknown does for CREATE (charset.test:30).
+ALTER_DB	1192	case db.alter.locktables	lock_schema_name refuses under LOCK TABLES (lock.cc:745; ndb_global_schema_lock.test:73).
+ALTER_DB	1205	session	Lock wait timeout needs another session holding the schema lock (rename_myisam.test:121).
+ALTER_DB	1273	case db.alter.collate.unknown	An unknown collation (charset.test:32).
+ALTER_EVENT	1044	case ev.alter.information_schema	Root is denied EVENT on information_schema by check_access in Events::update_event (events.cc:488).
+ALTER_EVENT	1105	debug	non_table_atomic_ddl.test:211 sets a DEBUG point to fail the event update.
+ALTER_EVENT	1192	case ev.alter.locktables	lock_object_name refuses under LOCK TABLES (events.cc:492; events_2.test:223).
+ALTER_EVENT	1205	session	Lock wait timeout needs a backup lock held by another session (lock_backup_ddl.test:109).
+ALTER_EVENT	1227	privileges	Needs a user without SYSTEM_USER (system_user_priv.test:368).
+ALTER_EVENT	1290	server-setting	Needs global read_only for a non-super user (events_bugs.test:1041).
+ALTER_EVENT	1576	case ev.alter.recursive	An event body that alters an event is refused by the parser (events_1.test:90).
+ALTER_EVENT	1589	case ev.alter.ends.past	ENDS in the past on a NOT PRESERVE event (event_parse_data.cc:104 via check_dates; events_2.test:399).
+ALTER_EVENT	4088	case ev.alter.comment.invalid	A 4-byte character in a utf8mb3 session fails is_invalid_string (event_parse_data.cc:460; invalid_comment.test:111).
+ALTER_ROUTINE	1192	case proc.alter.locktables	lock_object_name refuses under LOCK TABLES (sp-lock.test:97).
+ALTER_ROUTINE	1205	session	Lock wait timeout needs a backup lock held by another session (lock_backup_ddl.test:107).
+ALTER_ROUTINE	1227	privileges	Needs a user without SYSTEM_USER (system_user_priv.test:308).
+ALTER_ROUTINE	1334	debug	ER_SP_CANT_ALTER is only reached by a DEBUG failure point (non_table_atomic_ddl.test:58; sp.cc:1135).
+ALTER_ROUTINE	1370	privileges	Needs a user without ALTER ROUTINE (automatic_sp_privileges_func.test:94).
+ALTER_ROUTINE	1418	case func.alter.notdeterministic	Binary logging is on by default in 8.0, so a non-deterministic CONTAINS SQL function is unsafe (sp.cc:1103; binlog_sf.test:36).
+ALTER_ROUTINE	4088	case proc.alter.comment.invalid	A 4-byte character in a utf8mb3 session fails is_invalid_string (sp.cc:1118; sp-error.test:3783).
+ALTER_TABLE	1	os	tmpdir.test:40 needs the server's tmpdir removed; the ndb rows are the exit code of an --exec.
+ALTER_TABLE	145	os	myisam.test:1752 copies a corrupt .MYI file into the datadir.
+ALTER_TABLE	762	engine	ndb_alter_table_online.test:657 needs an NDB backup.
+ALTER_TABLE	1005	engine	Every example is an NDB test (ndb_*.test).
+ALTER_TABLE	1017	debug	transportable_tbsp_debug_zip.test injects through DBUG; schema_myisam removes table files.
+ALTER_TABLE	1022	alternative	partition_exchange.test:644 accepts ER_DUP_ENTRY or ER_DUP_KEY for misplaced duplicates; which one a release build returns cannot be settled from sql/.
+ALTER_TABLE	1025	os	alter_rename_existing*.test places a stray .ibd in the datadir; the others use DBUG.
+ALTER_TABLE	1026	debug	Examples inject write failures through DBUG.
+ALTER_TABLE	1030	case idx.add.archive	archive.test:1698 (CREATE INDEX form): ARCHIVE refuses a key on a non-AUTO_INCREMENT column with ER_GET_ERRNO.
+ALTER_TABLE	1034	debug	Examples corrupt index files or inject through DBUG.
+ALTER_TABLE	1041	debug	innodb_OOM_* tests simulate out-of-memory through DBUG.
+ALTER_TABLE	1044	case col.add.infoschema	is_engines.test:113; also col.add.perfschema (perfschema/ddl_mutex_instances.test:4).
+ALTER_TABLE	1048	case col.add.stored.notnull	alter_table.test:2856: stored NOT NULL column whose expression is NULL on existing rows.
+ALTER_TABLE	1067	case col.default.enum.invalid	type_enum.test:147; also col.add.default.zerodate (type_datetime.test:593, NO_ZERO_DATE).
+ALTER_TABLE	1069	case idx.add.toomany	A 65th index on a table with 64 (ER_TOO_MANY_KEYS in sql_table.cc).
+ALTER_TABLE	1090	case col.drop.only	Existing case: dropping the only column.
+ALTER_TABLE	1099	case opt.comment.readlocked	flush.test:624: ALTER of a table locked READ under LOCK TABLES.
+ALTER_TABLE	1100	case opt.comment.notlocked	ALTER of a table outside LOCK TABLES; also con.fk.add.parentnotlocked (foreign_key.test:2354).
+ALTER_TABLE	1102	case opt.rename.emptydb	parser.test:2000: RENAME TO an empty database name.
+ALTER_TABLE	1103	case opt.rename.emptyname	alter_table.test:237; also part.exchange.emptyname (parser.test:2021).
+ALTER_TABLE	1105	debug	Examples reach ER_UNKNOWN_ERROR through DBUG injection.
+ALTER_TABLE	1111	case col.add.virtual.aggregate	gcol_bugfixes.test:360; also col.add.exprdefault.aggregate (default_as_expr.test:450).
+ALTER_TABLE	1114	case opt.engine.memory.full	Examples are NDB or DBUG; a copy into MEMORY above the session max_heap_table_size fills the table.
+ALTER_TABLE	1117	case col.add.toomanycolumns	innodb_too_many_columns.test:119: a 1018th column on InnoDB.
+ALTER_TABLE	1118	case idx.add.pk.compressed.toobig	innodb_zip/bug53591.test:13; also col.add.rowsize (the 65535-byte row limit of the SQL layer).
+ALTER_TABLE	1142	privileges	Needs a user lacking the table privilege.
+ALTER_TABLE	1148	os	create_tablespace.test:991 needs a general tablespace, a datafile the fixture rebuild does not drop.
+ALTER_TABLE	1167	case idx.add.char0	create.test:34 form: a key on a CHAR(0) column (sql_table.cc:5227).
+ALTER_TABLE	1168	case col.add.merge.mismatch	merge_myisam.test:78: MERGE table whose columns differ from its child table.
+ALTER_TABLE	1169	engine	ndb_alter_table3.test:53: ER_DUP_UNIQUE is NDB's; InnoDB reports 1062.
+ALTER_TABLE	1192	case opt.union.locked	sql_table.cc:16550: UNION= on a table under LOCK TABLES.
+ALTER_TABLE	1205	session	Needs another session holding a conflicting lock.
+ALTER_TABLE	1213	debug	innodb_rename_index_err.test:18 forces the deadlock with ib_rename_index_fail1 (DBUG).
+ALTER_TABLE	1215	case con.fk.add.temporary	Existing case: foreign key on a temporary table.
+ALTER_TABLE	1235	case idx.drop.pk.gipkmode	sql_gipk.cc:287: dropping a primary key while the session sets sql_generate_invisible_primary_key.
+ALTER_TABLE	1290	server-setting	Needs read_only, super_read_only or another global mode.
+ALTER_TABLE	1292	case col.add.notnull.datetime	alter_table.test:637: NOT NULL DATETIME added to rows under NO_ZERO_DATE.
+ALTER_TABLE	1296	engine	NDB error messages (ndb_*.test).
+ALTER_TABLE	1300	case col.change.4byte.names	innodb-alter.test:103: a 4-byte character in a column name.
+ALTER_TABLE	1302	case opt.convert.conflict	alter_table.test:2182: CHARACTER SET and CONVERT TO a different character set.
+ALTER_TABLE	1317	session	Needs KILL QUERY from another session.
+ALTER_TABLE	1364	case col.add.virtual.defaultself	default_as_expr.test:1221: DEFAULT() of a generated column.
+ALTER_TABLE	1366	case opt.convert.lossy	Existing case: CONVERT TO a character set that cannot hold the data.
+ALTER_TABLE	1412	engine	ndb_bug24444878.test:22 (NDB).
+ALTER_TABLE	1416	case col.modify.geometry.rows	gis.test:2543 form: converting non-geometry rows to GEOMETRY.
+ALTER_TABLE	1436	debug	Stack overrun is forced through DBUG or a tiny thread_stack.
+ALTER_TABLE	1439	case col.add.length.overflow	alter_table.test:3682; create_field.cc:321.
+ALTER_TABLE	1485	case part.reorganize.sub.count	partition_mgm.test:65: three subpartitions where the table has two.
+ALTER_TABLE	1486	case part.by.range.timestamp	partition_error.test:716: TO_DAYS of a TIMESTAMP column.
+ALTER_TABLE	1513	case part.add.sub.count	partition_mgm_err.test:104: added partition with the wrong number of subpartitions.
+ALTER_TABLE	1516	case part.reorganize.toomany	partition_mgm_err.test:47; sql_partition.cc:4845.
+ALTER_TABLE	1521	engine	ndb_fragmentation.test:47 (NDB).
+ALTER_TABLE	1524	server-setting	ngram_2.test restarts the server with the ngram parser disabled.
+ALTER_TABLE	1562	case part.by.temporary	sql_table.cc:8866: partitioning a temporary table.
+ALTER_TABLE	1572	case part.by.csv	partition_not_supported.test:63 with ENGINE CSV; partition_info.cc:1082.
+ALTER_TABLE	1579	case opt.engine.logtable	log_tables_myisam.test:101: mysql.slow_log to MEMORY while table logging is off.
+ALTER_TABLE	1580	server-setting	Needs the general or slow log enabled with log_output=TABLE (global).
+ALTER_TABLE	1629	case col.add.comment.toolong	comment_column.test:85: 1025-character column comment.
+ALTER_TABLE	1637	debug	too_many_concurrent_trxs.test exhausts rollback segments through DBUG.
+ALTER_TABLE	1653	case part.add.range.columns.count	partition_column.test:497 form; sql_partition.cc:4454.
+ALTER_TABLE	1656	alternative	parse_tree_partitions.cc:109 raises it through the parser, which a release build reports as ER_PARSE_ERROR.
+ALTER_TABLE	1674	case col.add.exprdefault.rand	default_as_expr.test:972; sql_table.cc:16361 with sql_log_bin on and ROW binlog_format.
+ALTER_TABLE	1688	case idx.add.comment.toolong	comment_index.test:78: 1025-character index comment.
+ALTER_TABLE	1709	server-setting	Needs a global innodb_default_row_format of COMPACT or REDUNDANT; an explicit ROW_FORMAT gives 1071.
+ALTER_TABLE	1726	case opt.engine.systemtable	alter_table.test:1532: a system table to an engine that cannot hold it.
+ALTER_TABLE	1731	case part.exchange.rowformat	partition_exchange.test:148: the table's ROW_FORMAT differs from the partition's.
+ALTER_TABLE	1733	case part.exchange.temporary	Existing case: exchange with a temporary table.
+ALTER_TABLE	1792	case opt.comment.readonlytrx	commit.test:436: DDL under SET SESSION TRANSACTION READ ONLY.
+ALTER_TABLE	1797	case idx.add.fulltext.docid.signed	innodb-alter.test:209: FULLTEXT with a signed FTS_DOC_ID column.
+ALTER_TABLE	1798	case idx.add.fulltext.docidindex	innodb_fts/ddl.test:296 form: FTS_DOC_ID_INDEX that is not a single-column key.
+ALTER_TABLE	1799	debug	builder_error_case.test:38 uses DBUG.
+ALTER_TABLE	1805	replication	rpl_alter_repository.test:127 alters the replication repository tables.
+ALTER_TABLE	1808	os	Every example imports a copied .ibd/.cfg.
+ALTER_TABLE	1810	os	Every example imports a copied tablespace file.
+ALTER_TABLE	1812	case opt.import.discarded	Existing case: IMPORT after DISCARD with no file.
+ALTER_TABLE	1814	case opt.discard.then.column	Existing case: ALTER of a discarded tablespace.
+ALTER_TABLE	1815	case col.add.hiddenname	functional_index.test:109: a column named as a functional index's hidden column; the ndb and import rows need NDB or DBUG.
+ALTER_TABLE	1817	debug	transportable_tbsp-debug.test:1076 corrupts through DBUG.
+ALTER_TABLE	1818	case col.modify.year2	type_year.test:145.
+ALTER_TABLE	1821	case con.fk.add.spatial	foreign_key.test:3358: the FK's generated index becomes SPATIAL.
+ALTER_TABLE	1823	debug	innodb-index-online-fk.test:173 uses innodb_test_cannot_add_fk_system (DBUG).
+ALTER_TABLE	1825	debug	innodb-index-online-fk.test:160 uses innodb_test_wrong_fk_option (DBUG).
+ALTER_TABLE	1832	case col.change.fkchild.copy	innodb-alter-varchar.test:44; sql_table.cc:15653 on the COPY path.
+ALTER_TABLE	1836	server-setting	innodb_read_only (startup).
+ALTER_TABLE	1863	case part.rebuild.misfit	partition_exchange.test:628: REBUILD after EXCHANGE ... WITHOUT VALIDATION.
+ALTER_TABLE	1874	server-setting	innodb_force_recovery (startup).
+ALTER_TABLE	1877	os	import_tablespace_page_corrupt.test:38 imports a corrupt file.
+ALTER_TABLE	1878	debug	innodb-index-debug.test:75 (DBUG).
+ALTER_TABLE	1881	server-setting	innodb_force_recovery (startup).
+ALTER_TABLE	2003	engine	ndb_alter_table_temp_files_cleanup.test:40 (NDB, client connection lost).
+ALTER_TABLE	2013	debug	Every example crashes the server through DBUG or kills the connection.
+ALTER_TABLE	3007	case opt.discard.temporary	alter_table.test:1849: DISCARD TABLESPACE on a temporary table.
+ALTER_TABLE	3102	case col.add.virtual.subquery	alter_table.test:3617; item_subselect.h:236.
+ALTER_TABLE	3119	case opt.tablespace.reserved	create_tablespace.test:831; also opt.tablespace.empty (mdl_tablespace.test:981).
+ALTER_TABLE	3161	server-setting	disabled_storage_engines (startup).
+ALTER_TABLE	3184	case opt.encryption.bad	table_encrypt_1.test:102: ENCRYPTION='P'.
+ALTER_TABLE	3192	case con.fk.add.storedbase.inplace	stored_fk.test:29: FK on a stored column's base column, INPLACE, foreign_key_checks=0.
+ALTER_TABLE	3500	case opt.row_format.compressed.temporary	temporary_table.test:536.
+ALTER_TABLE	3548	case col.add.srid.unknown	gis/ddl.test:457.
+ALTER_TABLE	3554	case opt.comment.ddtable	dd_table_access.test, mysql_ts_alter_encrypt_2.test:222: a data-dictionary table.
+ALTER_TABLE	3593	case col.add.virtual.window	window_functions.test:2341.
+ALTER_TABLE	3625	debug	histograms_debug.test:60 (DBUG).
+ALTER_TABLE	3626	debug	histograms_debug.test:41 (DBUG).
+ALTER_TABLE	3643	case col.modify.srid.rows	gis/ddl.test:36: a row's SRID differs from the new column SRID.
+ALTER_TABLE	3644	case col.modify.srid.indexed	gis/ddl.test:230: SRID change under a spatial index.
+ALTER_TABLE	3655	engine	ndb_block_ddl_during_upgrade.test (NDB).
+ALTER_TABLE	3723	case opt.tablespace.mysql	tablespace.test:297.
+ALTER_TABLE	3728	case idx.add.spatial.unique	alter_table.test:1995, spatial_indexing.test:465.
+ALTER_TABLE	3729	case idx.add.spatial.using.btree	spatial_indexing.test:543.
+ALTER_TABLE	3750	case idx.drop.pk.requirepk	constraints.test:205 with the session sql_require_primary_key.
+ALTER_TABLE	3755	case col.drop.hidden	functional_index_debug.test:164; sql_table.cc:16186 matches the hidden name without DBUG.
+ALTER_TABLE	3756	case idx.add.expr.pk	functional_index.test:160.
+ALTER_TABLE	3763	case col.add.virtual.rand	partition.test:3089 form (named non-deterministic function).
+ALTER_TABLE	3764	case col.add.virtual.row	gcol_bugfixes.test:522.
+ALTER_TABLE	3766	case col.drop.defaultref	default_as_expr.test:197.
+ALTER_TABLE	3767	case col.add.exprdefault.later	default_as_expr.test:67 form: a default naming a later column with an expression default.
+ALTER_TABLE	3770	case col.default.expr.storedfunction	default_as_expr.test:712.
+ALTER_TABLE	3772	case col.add.exprdefault.variable	default_as_expr.test:770.
+ALTER_TABLE	3825	case opt.encryption.system	table_encrypt_1.test:90; sql_table.cc:9071 (innodb_system is unencrypted).
+ALTER_TABLE	3832	plugin	Needs an encrypted table, so a keyring (tablespace_encrypt_4.test).
+ALTER_TABLE	3837	case col.drop.functionalindex	functional_index.test:407.
+ALTER_TABLE	3874	plugin	clone/error_ddl.test needs a clone in progress (clone plugin).
+ALTER_TABLE	3886	case opt.convert.keytoolong	key.test:638; sql_table.cc:5249.
+ALTER_TABLE	3903	case idx.add.expr.multivalued.badvalue	array_index.test:805.
+ALTER_TABLE	3939	case con.any.drop.ambiguous	Existing case: a name shared by two constraints.
+ALTER_TABLE	3949	os	import_cfg.test:362 imports a crafted .cfg file.
+ALTER_TABLE	4023	case opt.autoextend_size.multiple	innodb_autoextend_table_ddl.test:45.
+ALTER_TABLE	4024	os	innodb_autoextend_tbsp_ddl.test:99 needs a general tablespace, a datafile the fixture rebuild does not drop.
+ALTER_TABLE	4026	case opt.autoextend_size.temporary	innodb_autoextend_table_ddl.test:443; sql_table.cc:16405.
+ALTER_TABLE	4028	case col.visible.last	Existing case: hiding the last visible column.
+ALTER_TABLE	4088	case opt.comment.invalidutf8	invalid_comment.test:65: a 4-byte character sent under SET NAMES utf8.
+ALTER_TABLE	4092	case col.add.instant.maxversions	instant_ddl_limitations.test:150: the 65th row version.
+ALTER_TABLE	4110	case col.change.gipk	generated_invisible_primary_key.test:289.
+ALTER_TABLE	4111	case idx.add.pk.replace.gipk	generated_invisible_primary_key.test:181; sql_gipk.cc:336.
+ALTER_TABLE	4157	case col.add.instant.rowsize	row_size.test:61.
+ALTER_TABLE	4158	case col.add.instant.maxfields	instant_max_column_crash.test:68; the scenario itself needs no DBUG.
+CREATE_DB	1	not-ddl	Exit code 1 belongs to an --exec client call (noacl_imply_nonet.test:5).
+CREATE_DB	13	case db.create.pathtoolong	The name encodes to a 256-byte directory name, so stat fails with ENAMETOOLONG (sql_db.cc:438; tablespace_per_table_not_windows.test:68).
+CREATE_DB	255	not-ddl	Exit code 255 belongs to an --exec of ndb_restore (ndb_restore_misc.test:613).
+CREATE_DB	1030	not-ddl	The error belongs to the preceding --eval CREATE TABLE (tablespace_per_table_not_windows.test:105).
+CREATE_DB	1192	case db.create.locktables	lock_schema_name refuses under LOCK TABLES (lock.cc:745; ndb_global_schema_lock.test:71).
+CREATE_DB	1205	session	Lock wait timeout needs another session holding the lock (dd_debug.test:58).
+CREATE_DB	1209	alternative	drop.test:60 lists the obsolete 1209 beside 1223, which 8.0 raises.
+CREATE_DB	1223	case db.create.globalreadlock	The session holding FLUSH TABLES WITH READ LOCK cannot take the protection (drop.test:61).
+CREATE_DB	1290	server-setting	Needs global read_only and a non-super user (read_only.test:290).
+CREATE_DB	1792	case db.create.trx.readonly	DDL is refused in a read-only transaction (commit.test:474).
+CREATE_DB	3678	os	Needs a schema directory created in the datadir beforehand (schema.test:660).
+CREATE_EVENT	1044	case ev.create.information_schema	Root is denied EVENT on information_schema by check_access in Events::create_event (events.cc:353).
+CREATE_EVENT	1105	debug	non_table_atomic_ddl.test:184 sets a DEBUG point to fail the event store.
+CREATE_EVENT	1192	case ev.create.locktables	lock_object_name refuses under LOCK TABLES (events.cc:358; events_2.test:221).
+CREATE_EVENT	1205	session	Lock wait timeout needs a backup lock held by another session (lock_backup_ddl.test:41).
+CREATE_EVENT	1227	privileges	Needs a user without SYSTEM_USER (system_user_priv.test:361).
+CREATE_EVENT	1241	case ev.create.at.row	A row value as the AT time is ER_OPERAND_COLUMNS (events_bugs.test:1428).
+CREATE_EVENT	1290	server-setting	Needs global read_only and a non-super user (events_bugs.test:1036).
+CREATE_EVENT	1317	debug	events_bugs_debug.test:12 interrupts the statement with a DEBUG sync point.
+CREATE_EVENT	1470	case ev.create.definer.longhost	A definer host longer than 255 characters is ER_WRONG_STRING_LENGTH (sql_parse.cc:6994; hostname_length.test:31).
+CREATE_EVENT	4088	case ev.create.comment.invalid	A 4-byte character in a utf8mb3 session fails is_invalid_string (event_parse_data.cc:460; invalid_comment.test:55).
+CREATE_INDEX	1030	case ci.create.archive	archive.test:1698: ARCHIVE refuses a key on a non-AUTO_INCREMENT column.
+CREATE_INDEX	1041	debug	plugin_debug.test, misc_debug.test, innodb-index-online.test simulate it through DBUG.
+CREATE_INDEX	1044	case ci.create.infoschema	is_engines.test:108.
+CREATE_INDEX	1048	case ci.create.virtual.notnull	alter_table.test:2853.
+CREATE_INDEX	1060	case ci.create.samecolumn	innodb-large-prefix.test:18.
+CREATE_INDEX	1069	case ci.create.toomany	binlog_spurious_ddl_errors.test:81 form: a 65th index.
+CREATE_INDEX	1070	case ci.create.spatial.two	gis.test:828.
+CREATE_INDEX	1071	case ci.create.toolong	innodb-large-prefix.test:20 form.
+CREATE_INDEX	1089	case ci.create.prefix.int	alter_table.test:1114 form: a prefix on a non-string column.
+CREATE_INDEX	1103	case ci.create.emptytable	parser.test:2018.
+CREATE_INDEX	1112	engine	ndb_index_ordered.test:391 (NDB).
+CREATE_INDEX	1118	case ci.create.compressed.toobig	innodb_zip/index_large_prefix.test:142.
+CREATE_INDEX	1142	privileges	grant.test:2690 needs a user lacking INDEX.
+CREATE_INDEX	1169	engine	ndb_index_unique.test:31: ER_DUP_UNIQUE is NDB's.
+CREATE_INDEX	1177	debug	innodb_corrupt_bit.test marks the index corrupt through DBUG.
+CREATE_INDEX	1205	session	Needs a lock held by another session.
+CREATE_INDEX	1210	case ci.create.expr.escape	functional_index.test:346 form; item_cmpfunc.cc:6427 (two-character ESCAPE).
+CREATE_INDEX	1221	case ci.create.spatial.asc	create_spatial_index.test:23.
+CREATE_INDEX	1235	case ci.create.expr.yeararray	array_index.test:489.
+CREATE_INDEX	1252	case ci.create.spatial.nullable	spatial_indexing.test:673.
+CREATE_INDEX	1283	case ci.create.fulltext.int	spatial_indexing.test:649 form: FULLTEXT on a non-text column.
+CREATE_INDEX	1296	engine	ndb_err4012.test (NDB).
+CREATE_INDEX	1297	engine	ndb_errinsert.test:8 (NDB).
+CREATE_INDEX	1365	case ci.create.virtual.divzero	virtual_basic.test:847.
+CREATE_INDEX	1687	case ci.create.spatial.int	gis.test:785.
+CREATE_INDEX	1688	case ci.create.comment.toolong	comment_index.test:93.
+CREATE_INDEX	1797	case ci.create.fulltext.docid.signed	innodb_fts/fic.test:214.
+CREATE_INDEX	1798	case ci.create.fulltext.docidindex	innodb_fts/ddl.test:296.
+CREATE_INDEX	3106	case ci.create.spatial.virtual	spatial_indexing.test:715; sql_table.cc:4935.
+CREATE_INDEX	3728	case ci.create.unique.spatial	spatial_indexing.test:463.
+CREATE_INDEX	3729	case ci.create.using.spatial	spatial_indexing.test:541.
+CREATE_INDEX	3753	case ci.create.expr.json	functional_index.test:73.
+CREATE_INDEX	3754	case ci.create.expr.autoinc	functional_index.test:90.
+CREATE_INDEX	3758	case ci.create.expr.rand	functional_index.test:60.
+CREATE_INDEX	3903	case ci.create.expr.multivalued.null	array_index.test:24.
+CREATE_INDEX	3904	case ci.create.expr.multivalued.range	array_index.test:29.
+CREATE_INDEX	3908	case ci.create.expr.multivalued.wrong	array_index.test:218.
+CREATE_ROUTINE	1044	case proc.create.information_schema	An updating reference to an information_schema table is refused at parse time (sql_parse.cc:6069; is_basics_mixed.test:461).
+CREATE_ROUTINE	1054	not-ddl	The 1054 comes from the SET after the CREATE in the same multi-statement line (storedproc.test:2901).
+CREATE_ROUTINE	1102	case proc.create.emptydb	sp_name rejects an empty database name (sql_yacc.yy sp_name; sp-error.test:1554).
+CREATE_ROUTINE	1123	out-of-scope	A loadable UDF (CREATE FUNCTION ... SONAME), not a stored routine (udf_skip_grants.test:23).
+CREATE_ROUTINE	1147	not-ddl	The 1147 belongs to an --eval REVOKE before the CREATE (rpl_grant.test:107).
+CREATE_ROUTINE	1166	case proc.create.default.variable	DEFAULT() of a routine variable is ER_WRONG_COLUMN_NAME at parse time (sp-error.test:881).
+CREATE_ROUTINE	1192	case proc.create.locktables	lock_object_name refuses under LOCK TABLES (sp-lock.test:95).
+CREATE_ROUTINE	1205	session	Lock wait timeout needs a backup lock held by another session (lock_backup_ddl.test:34).
+CREATE_ROUTINE	1221	case func.create.castarray	CAST ... AS ARRAY outside a functional index is ER_WRONG_USAGE (array_index.test:92).
+CREATE_ROUTINE	1227	privileges	Needs a user without SYSTEM_USER (system_user_priv.test:301).
+CREATE_ROUTINE	1300	case proc.create.name.invalid	With the client charset equal to utf8mb3 an identifier holding a 4-byte character is ER_INVALID_CHARACTER_STRING (sp-error.test:3727).
+CREATE_ROUTINE	1303	case proc.create.nested	A routine body cannot create a routine (sp-error.test:50).
+CREATE_ROUTINE	1305	not-ddl	The 1305 belongs to a --reap in another connection (sp_sync.test:215).
+CREATE_ROUTINE	1307	debug	non_table_atomic_ddl.test:29 sets a DEBUG point to fail storing the routine.
+CREATE_ROUTINE	1309	case proc.create.label.redefine	A nested label of the same name is ER_SP_LABEL_REDEFINE (storedproc.test:5569).
+CREATE_ROUTINE	1314	case proc.create.use	USE is not allowed in a routine body (storedproc.test:3008).
+CREATE_ROUTINE	1319	case proc.create.handler.undefined	A handler for an undeclared condition is ER_SP_COND_MISMATCH (sp-error.test:141).
+CREATE_ROUTINE	1323	case proc.create.cursor.into	A cursor SELECT with INTO is ER_SP_BAD_CURSOR_SELECT (storedproc.test:16902).
+CREATE_ROUTINE	1324	case proc.create.cursor.undefined	Opening an undeclared cursor is ER_SP_CURSOR_MISMATCH (storedproc.test:16946).
+CREATE_ROUTINE	1327	case proc.create.limit.undeclared	An undeclared name as LIMIT in a routine body is ER_SP_UNDECLARED_VAR (parse_tree_helpers.cc:93; get_diagnostics.test:104 reaches it through GET DIAGNOSTICS).
+CREATE_ROUTINE	1331	case proc.create.var.dup	A variable declared twice is ER_SP_DUP_VAR (sp-error.test:303).
+CREATE_ROUTINE	1332	case proc.create.condition.dup	A condition declared twice is ER_SP_DUP_COND (storedproc.test:16481).
+CREATE_ROUTINE	1333	case proc.create.cursor.dup	A cursor declared twice is ER_SP_DUP_CURS (storedproc.test:16867).
+CREATE_ROUTINE	1338	case proc.create.cursor.afterhandler	A cursor declared after a handler is ER_SP_CURSOR_AFTER_HANDLER (storedproc.test:7174).
+CREATE_ROUTINE	1350	case proc.create.view.into	A view definition with INTO is refused while parsing the body (parse_tree_nodes.cc:3959; sp-error.test:1656).
+CREATE_ROUTINE	1351	case proc.create.view.variable	A view selecting a routine parameter is ER_VIEW_SELECT_VARIABLE (sp-error.test:1664).
+CREATE_ROUTINE	1357	case proc.create.dropsp	A routine body cannot drop a routine (storedproc.test:893).
+CREATE_ROUTINE	1407	case proc.create.sqlstate.bad	A handler for an SQLSTATE of class '00' is ER_SP_BAD_SQLSTATE (sp-error.test:2223; storedproc.test:16502).
+CREATE_ROUTINE	1413	case proc.create.handler.dup	Two handlers for the same condition in one block are ER_SP_DUP_HANDLER (storedproc.test:16719).
+CREATE_ROUTINE	1419	privileges	Needs a user without SUPER/SET_USER_ID while log_bin_trust_function_creators is off (log_bin_trust_function_creators_func.test:67).
+CREATE_ROUTINE	1425	case proc.create.param.scale	A DECIMAL scale above 30 is ER_TOO_BIG_SCALE (storedproc.test:392).
+CREATE_ROUTINE	1426	case proc.create.param.precision	A DECIMAL precision above 65 is ER_TOO_BIG_PRECISION (storedproc.test:132).
+CREATE_ROUTINE	1437	debug	sp_debug.test:27 uses a DEBUG point to simulate a body that is too long.
+CREATE_ROUTINE	1445	case func.create.autocommit	A stored function cannot set autocommit (sp-error.test:1103).
+CREATE_ROUTINE	1452	not-ddl	The --error was consumed by delimiter handling; 1452 is raised when the function runs (func_rollback.test:468).
+CREATE_ROUTINE	1453	case proc.create.set.names	A variable named names cannot be SET (ER_SP_BAD_VAR_SHADOW; sp-error.test:1175).
+CREATE_ROUTINE	1470	case proc.create.definer.longuser	A definer user longer than 32 characters is ER_WRONG_STRING_LENGTH (sql_parse.cc:6994; sp.test:6022).
+CREATE_ROUTINE	1525	case proc.create.handler.zero	A handler for error code 0 is ER_WRONG_VALUE (sp-error.test:2237).
+CREATE_ROUTINE	1576	case proc.create.event	A routine body cannot create an event (ps.test:2614).
+CREATE_ROUTINE	1585	out-of-scope	A loadable UDF name colliding with a native function (udf.test:222).
+CREATE_ROUTINE	1641	case proc.create.signal.dupitem	A SIGNAL setting one item twice is ER_DUP_SIGNAL_SET (signal.test:240).
+CREATE_ROUTINE	1646	case proc.create.signal.badcondition	SIGNAL of a condition declared by error number is ER_SIGNAL_BAD_CONDITION_TYPE (signal.test:130).
+CREATE_ROUTINE	1726	out-of-scope	A loadable UDF after mysql.func was altered to another engine (system_tables_myisam.test:40).
+CREATE_ROUTINE	1792	case proc.create.trx.readonly	DDL is refused in a read-only transaction (commit.test:447).
+CREATE_ROUTINE	1805	out-of-scope	A loadable UDF after mysql.func was altered (system_tables_myisam.test:47).
+CREATE_ROUTINE	3505	case proc.create.param.enumlong	An ENUM parameter element longer than 255 characters fails the dictionary check (parameter_type_element_impl.cc:76; type_enum.test:293).
+CREATE_ROUTINE	3554	case proc.create.ddtable	A routine body naming a data-dictionary-engine table for DDL is refused at parse time (sp_head.cc:3253; dd_table_access.test:82).
+CREATE_ROUTINE	4088	case proc.create.comment.invalid	A 4-byte character in a utf8mb3 session fails is_invalid_string (sp.cc:692; sp-error.test:3775).
+CREATE_ROUTINE	4089	case proc.create.body.invalid	A 4-byte character in the body of a utf8mb3 session fails is_invalid_string (sp.cc:705; invalid_comment.test:124).
+CREATE_ROUTINE	4101	not-ddl	The error belongs to an --eval CREATE FUNCTION IF NOT EXISTS ... SONAME UDF (create_if_not_exists.test:55).
+CREATE_TABLE	1	not-ddl	The --error 1 is an exit code for an --exec of mysqld at startup, not a CREATE TABLE answer (rpl/t/rpl_encryption_master_key_rotation_at_startup.test:77).
+CREATE_TABLE	2	not-ddl	The --error 2 is an exit code of an --exec ndb_restore, not a CREATE TABLE answer (ndb/t/ndb_restore_schema_rewrites.test:144).
+CREATE_TABLE	1005	engine	Every hit is an NDB schema-transaction failure (ndb_ddl/schema_trans_fail.test:9); InnoDB on a stock server reports its own errors instead.
+CREATE_TABLE	1018	not-ddl	The statement under the --error is IMPORT TABLE with an empty secure_file_priv dir, not CREATE TABLE (t/import_empty_secure_file_priv.test:23).
+CREATE_TABLE	1030	case ct.name.longpath	A file-per-table name that expands past 251 bytes fails with ENAMETOOLONG (innodb/t/tablespace_per_table_not_windows.test:106); the example itself needs DEBUG simulate_max_char_col.
+CREATE_TABLE	1031	case ct.options.row_format.fixed	InnoDB refuses ROW_FORMAT=FIXED under the default innodb_strict_mode (innodb_zip/t/create_options.test:80).
+CREATE_TABLE	1036	case ct.select.merge	CREATE ... SELECT into a MERGE table with no UNION is read-only (t/merge_myisam.test:877).
+CREATE_TABLE	1044	case ct.information_schema	root may not create a table in information_schema (ndbcluster/information_schema.test:20).
+CREATE_TABLE	1045	plugin	Access denied comes from a version_token plugin user setup (t/version_token.test:217).
+CREATE_TABLE	1052	case ct.select.ambiguous	An unqualified column present in both joined tables is ambiguous in the SELECT part (t/bug35507223.test:4).
+CREATE_TABLE	1054	case ct.index.expr.missingcolumn	A functional index naming a missing column (t/functional_index.test:239).
+CREATE_TABLE	1069	case ct.index.toomany	InnoDB allows 64 secondary indexes, the 65th fails in mysql_prepare_create_table (sql_table.cc:8159); the example is NDBINFO (ndb/t/ndbinfo.test:184).
+CREATE_TABLE	1071	case ct.index.toolong	A unique key over a 3073-byte column passes the 3072-byte limit (innodb_zip/t/16k.test:212).
+CREATE_TABLE	1072	case ct.index.missingcolumn	An index naming a column the table lacks (ndb/t/ndb_fk_bugs.test:275 is NDB, the check is server-level in sql_table.cc).
+CREATE_TABLE	1089	case ct.index.prefix.int	A prefix length on an INT key part is refused (gis/t/spatial_indexing.test:475).
+CREATE_TABLE	1100	case ct.locked	Under LOCK TABLES a new table not in the lock set is refused (t/create.test:112; example ndb/t/ndb_global_schema_lock.test:95).
+CREATE_TABLE	1105	debug	ER_UNKNOWN_ERROR is injected by DBUG_EXECUTE_IF in t/dd_debug.test:21.
+CREATE_TABLE	1109	case ct.select.information_schema.missing	SELECT from a missing information_schema table (t/information_schema_cs.test:444).
+CREATE_TABLE	1112	case ct.temporary.compression.nonstrict	With innodb_strict_mode off per session, COMPRESSION on a temporary table is unsupported (innodb/t/table_compress.test:319).
+CREATE_TABLE	1117	case ct.columns.toomany	InnoDB caps a table at 1017 columns (t/create-big.test:565; example t/view_myisam.test:120).
+CREATE_TABLE	1128	case ct.index.fulltext.parser.missing	FULLTEXT ... WITH PARSER naming an uninstalled parser (innodb_fts/t/ngram_2.test:109).
+CREATE_TABLE	1137	case ct.select.temporary.twice	A temporary table opened twice in one SELECT (t/sp-error.test:2051).
+CREATE_TABLE	1142	privileges	Needs a user without CREATE on the table (funcs_1/t/is_user_privileges.test:175).
+CREATE_TABLE	1163	case ct.memory.text	MEMORY tables refuse TEXT/BLOB columns (t/create.test:36).
+CREATE_TABLE	1164	case ct.options.engine.csv.autoinc	CSV sets HA_NO_AUTO_INCREMENT, refused at sql_table.cc:8131 (example ndb/t/ndbinfo.test:193 is NDBINFO).
+CREATE_TABLE	1167	case ct.index.char0	An index on a CHAR(0) column (t/create.test:34).
+CREATE_TABLE	1197	server-setting	Needs a small global max_binlog_cache_size (binlog_nogtid/t/binlog_bug23533.test:37).
+CREATE_TABLE	1205	session	Lock wait timeout needs another session holding the lock (t/dd_debug.test:57).
+CREATE_TABLE	1210	case ct.select.wrongarguments	CEIL over ST_LINESTRINGFROMWKB(1) DIV NULL raises wrong arguments in CREATE ... SELECT (t/func_math.test:356).
+CREATE_TABLE	1213	session	Deadlock needs a second session (ndb_ddl/tablespace_mdl.test:156).
+CREATE_TABLE	1214	case ct.part.fulltext	Partitioned InnoDB tables refuse FULLTEXT indexes (innodb/t/innodb_i_s_columns.test:67).
+CREATE_TABLE	1222	case ct.select.union.columns	UNION arms with different column counts (t/union.test:61).
+CREATE_TABLE	1223	case ct.globalreadlock	FLUSH TABLES WITH READ LOCK in the same session blocks the CREATE (t/drop.test:60).
+CREATE_TABLE	1235	case ct.select.castarray	CAST ... AS UNSIGNED ARRAY outside a functional index is not supported (json/t/array_index_debug.test:12, no debug point needed).
+CREATE_TABLE	1239	case ct.fk.columncount	A two-column foreign key referencing one parent column (innodb/t/innodb.test:1252).
+CREATE_TABLE	1252	case ct.index.spatial.nullable	A SPATIAL index on a nullable column (gis/t/spatial_indexing.test:399).
+CREATE_TABLE	1267	case ct.select.collation.mix	Mixing latin1_swedish_ci and latin1_bin in COALESCE (t/union.test:462).
+CREATE_TABLE	1271	case ct.select.union.collations	UNION arms of incompatible collations (t/union.test:668).
+CREATE_TABLE	1273	case ct.collation.unknown	COLLATE naming an unknown collation (t/populate_charsets.test:40).
+CREATE_TABLE	1280	case ct.index.name.gen_clust	GEN_CLUST_INDEX is reserved by InnoDB as an index name (innodb/t/innodb_bug46000.test:9).
+CREATE_TABLE	1283	case ct.index.fulltext.int	A FULLTEXT key part on an INT column (innodb_fts/t/fulltext.test:188).
+CREATE_TABLE	1290	server-setting	Needs read_only/super_read_only set globally (group_replication/t/gr_recovery_super_read_only.test:49).
+CREATE_TABLE	1292	case ct.select.date.invalid	A non-date string into a DATE column in strict CREATE ... SELECT (gcol/t/gcol_bugfixes.test:556).
+CREATE_TABLE	1300	case ct.name.invalidstring	A 4-byte identifier under SET NAMES utf8 is invalid (t/charset.test:93; example t/ctype_recoding.test:160).
+CREATE_TABLE	1302	case ct.charset.conflict	Two different table CHARACTER SET clauses (t/ctype_create.test:99).
+CREATE_TABLE	1317	debug	The interruption comes from a debug sync/crash point (binlog_nogtid/t/binlog_row_create_select_crash.test:38).
+CREATE_TABLE	1364	case ct.select.nodefault	A NOT NULL column without default that the SELECT does not fill (t/temp_table.test:375).
+CREATE_TABLE	1365	case ct.select.divzero	1/0 under strict ERROR_FOR_DIVISION_BY_ZERO in CREATE ... SELECT (t/strict.test:480).
+CREATE_TABLE	1366	case ct.select.int.invalid	A non-numeric string into an INT column in strict CREATE ... SELECT (t/type_newdecimal.test:867).
+CREATE_TABLE	1367	case ct.set.comma	A SET member containing a comma (t/create.test:696).
+CREATE_TABLE	1370	privileges	Needs a user without EXECUTE on a routine (t/errors.test:226).
+CREATE_TABLE	1391	case ct.index.prefix.zero	A zero-length key prefix (t/key.test:198).
+CREATE_TABLE	1399	case ct.xa.active	CREATE TABLE's implicit commit inside an active XA transaction (t/xa_detach_on_prepare_off.test:24).
+CREATE_TABLE	1425	case ct.decimal.scale.toobig	DECIMAL scale 31 is over the 30 limit (t/type_float.test:75).
+CREATE_TABLE	1432	engine	FEDERATED is not enabled on a stock server (federated/t/federated.test:31).
+CREATE_TABLE	1452	case ct.fk.select.violated	CREATE ... SELECT inserting a child row with no parent once binlog is off for the session (t/create_select_foreign_key.test:95).
+CREATE_TABLE	1478	case ct.generated.indexed.myisam	MyISAM refuses an index on a virtual generated column (sql_table.cc:4940); the example is NDB temp tables.
+CREATE_TABLE	1480	case ct.part.hash.values	VALUES LESS THAN under HASH partitioning (t/partition_error.test:1022).
+CREATE_TABLE	1481	case ct.part.range.maxvalue.notlast	MAXVALUE in a partition that is not last (t/partition_error.test:1351).
+CREATE_TABLE	1486	case ct.part.expr.dayofweek	DAYOFWEEK over a VARBINARY column as a partitioning function (t/partition_error.test:47).
+CREATE_TABLE	1488	case ct.part.columns.missing	RANGE COLUMNS naming a missing column (t/partition_error.test:907).
+CREATE_TABLE	1491	case ct.part.func.wrongtype	FROM_DAYS over a VARCHAR returns the wrong type for HASH (t/partition_error.test:286).
+CREATE_TABLE	1492	case ct.part.list.undefined	LIST partitioning with PARTITIONS n and no definitions (t/partition_error.test:850).
+CREATE_TABLE	1493	case ct.part.range.order	VALUES LESS THAN not strictly increasing (parts/t/partition_value_error.test:11).
+CREATE_TABLE	1495	case ct.part.list.duplicate	The same constant in two LIST partitions (parts/t/partition_list_error.test:4).
+CREATE_TABLE	1497	case ct.part.engine.mix	One partition naming ENGINE and another not, with no table ENGINE (t/partition_myisam.test:25, partition_info.cc:1607).
+CREATE_TABLE	1500	case ct.part.key.subpartition	Subpartitioning a KEY-partitioned table (t/partition_error.test:1067).
+CREATE_TABLE	1502	case ct.part.columns.blob	A BLOB column in RANGE COLUMNS (t/partition_column.test:46).
+CREATE_TABLE	1517	case ct.part.dupname	Two partitions with the same name (parts/t/partition_value_error.test:4).
+CREATE_TABLE	1523	engine	Only NDB limits VALUES to 32-bit integers (ndb/t/ndb_partition_error.test:90).
+CREATE_TABLE	1525	case ct.options.index_directory.relative	A relative INDEX DIRECTORY path is refused by append_file_to_dir (t/create.test:1815, sql_parse.cc:6676).
+CREATE_TABLE	1563	case ct.part.range.unsigned.negative	A negative VALUES LESS THAN on a BIGINT UNSIGNED partitioning column (t/partition_error.test:1626).
+CREATE_TABLE	1564	case ct.part.func.ascii	ASCII() over a character column is not an allowed partition function (t/partition_charset.test:27).
+CREATE_TABLE	1566	case ct.part.columns.null	NULL in VALUES LESS THAN of RANGE COLUMNS (t/partition_column.test:205).
+CREATE_TABLE	1567	case ct.part.name.trailingspace	A partition name ending in a space (t/partition.test:1623).
+CREATE_TABLE	1572	case ct.part.engine.merge	ENGINE = MERGE for a partition (t/partition.test:1676).
+CREATE_TABLE	1625	engine	Bad mysql.ndb_replication schema is NDB-only (ndb/t/ndb_err4012.test:68).
+CREATE_TABLE	1626	engine	Conflict function parsing is NDB replication (ndb_rpl/t/ndb_rpl_rep_error.test:176).
+CREATE_TABLE	1628	case ct.comment.table.toolong	A table comment over 2048 characters in strict mode (engines/funcs/t/comment_table.test:52).
+CREATE_TABLE	1637	debug	Running out of concurrent transactions is forced by a debug point (innodb/t/too_many_concurrent_trxs.test:11).
+CREATE_TABLE	1652	case ct.part.key.dupfield	KEY partitioning naming a column twice (ndb/t/ndb_basic.test:476; the check is server-level).
+CREATE_TABLE	1653	case ct.part.columns.listlength	RANGE COLUMNS with more values than columns (t/partition_column.test:459).
+CREATE_TABLE	1654	case ct.part.columns.valuetype	An integer value for a CHAR column in RANGE COLUMNS (t/partition_column.test:170).
+CREATE_TABLE	1656	alternative	8.0 reports MAXVALUE in VALUES IN as a syntax error (parse_tree_partitions.cc:109); t/partition_column.test:210 accepts both.
+CREATE_TABLE	1657	case ct.part.range.toomanyvalues	Two values in VALUES LESS THAN for plain RANGE (t/partition_range.test:103).
+CREATE_TABLE	1659	case ct.part.columns.decimal	A DECIMAL column in RANGE COLUMNS (t/partition_column.test:41).
+CREATE_TABLE	1660	case ct.part.key.toolong	KEY partitioning over a VARCHAR(3070) utf8mb4 column is too long (t/partition_datatype.test:216).
+CREATE_TABLE	1662	engine	Needs a statement-only engine such as EXAMPLE under ROW binlog (binlog_nogtid/t/binlog_spurious_ddl_errors.test:83).
+CREATE_TABLE	1665	case ct.select.binlog.stmt.rc	SET SESSION binlog_format=STATEMENT with READ COMMITTED makes CREATE ... SELECT from InnoDB unloggable (binlog_nogtid/t/binlog_spurious_ddl_errors.test:53).
+CREATE_TABLE	1680	case ct.options.index_directory.toolong	An INDEX DIRECTORY path over FN_REFLEN (t/create.test:1805, sql_parse.cc:6674).
+CREATE_TABLE	1683	case ct.options.engine.performance_schema	ENGINE = PERFORMANCE_SCHEMA outside performance_schema (perfschema/t/misc.test:115).
+CREATE_TABLE	1687	case ct.index.spatial.int	A SPATIAL index on an INT column (gis/t/spatial_indexing.test:402).
+CREATE_TABLE	1690	case ct.column.srid.range	SRID 4294967296 overflows the unsigned 32-bit SRID (gis/t/ddl.test:159).
+CREATE_TABLE	1697	case ct.part.range.value.decimal	A DECIMAL literal in VALUES LESS THAN (t/partition_error.test:735).
+CREATE_TABLE	1709	server-setting	Needs global innodb_default_row_format=COMPACT; an explicit ROW_FORMAT=COMPACT is caught at server level as 1071 (rpl/t/default_row_format_01.test:60).
+CREATE_TABLE	1726	case ct.system.engine	mysql.db re-created with ENGINE = MEMORY, which cannot hold a system table (innodb_zip/t/4k.test:477, t/alter_table.test:1536).
+CREATE_TABLE	1778	replication	Needs GTID_NEXT set to a GTID, which needs gtid_mode on (binlog_gtid/t/binlog_gtid_errors.test:261).
+CREATE_TABLE	1782	replication	Needs global GTID_MODE=ON (binlog_gtid/t/binlog_gtid_not_yet_determined_reacquire.test:91).
+CREATE_TABLE	1786	replication	Needs enforce_gtid_consistency on (binlog_gtid/t/binlog_gtid_errors.test:294).
+CREATE_TABLE	1792	case ct.readonlytransaction	CREATE TABLE after SET SESSION TRANSACTION READ ONLY (t/commit.test:433).
+CREATE_TABLE	1796	case ct.temporary.fulltext	A temporary InnoDB table refuses FULLTEXT (innodb_fts/t/tablespace_location.test:114).
+CREATE_TABLE	1797	case ct.fulltext.docid.type	FTS_DOC_ID of type INT UNSIGNED instead of BIGINT UNSIGNED (innodb_fts/t/ddl.test:170).
+CREATE_TABLE	1798	case ct.fulltext.docid.index	FTS_DOC_ID_INDEX that is not unique (innodb_fts/t/ddl.test:182).
+CREATE_TABLE	1812	plugin	A tablespace missing after a keyring change (innodb/t/tablespace_encrypt_6.test:283); the missing-tablespace path is already ct.options.tablespace.missing on 5.7.
+CREATE_TABLE	1815	debug	The internal error is injected by a debug point (innodb/t/innodb_extend_and_initialize_debug.test:48).
+CREATE_TABLE	1818	case ct.year.width	YEAR(3) is an unsupported display width (t/type_blob.test:529).
+CREATE_TABLE	1821	case ct.fk.spatial.self	A foreign key between POINT columns of the new table itself (foreign_key.test:3354; example is NDB).
+CREATE_TABLE	1830	case ct.fk.setnull.notnull	ON DELETE SET NULL on a NOT NULL column (t/foreign_key.test:3473).
+CREATE_TABLE	1836	server-setting	Needs --innodb-read-only at startup (innodb/t/innodb_read_only-1.test:83).
+CREATE_TABLE	1874	server-setting	Needs --innodb-read-only or force recovery at startup (innodb/t/innodb_read_only-1.test:388).
+CREATE_TABLE	2013	debug	Lost connection after a debug crash point (innodb/t/table_encrypt_debug.test:57).
+CREATE_TABLE	3013	case ct.bit.zero	BIT(0) is refused (t/type_bit_innodb.test:25).
+CREATE_TABLE	3092	plugin	Group Replication configuration error (group_replication/t/gr_ip_allowlist_options.test:90).
+CREATE_TABLE	3093	plugin	Group Replication running state (group_replication/t/gr_fragmentation_options.test:107).
+CREATE_TABLE	3098	plugin	Group Replication before-DML validation (group_replication/t/gr_create_table_as_select.test:43).
+CREATE_TABLE	3104	case ct.fk.generated.cascade	ON UPDATE CASCADE on a foreign key over a stored generated column (t/foreign_key.test:387).
+CREATE_TABLE	3106	case ct.generated.memory	MEMORY does not support generated columns (gcol/t/gcol_merge.test:47).
+CREATE_TABLE	3119	case ct.options.tablespace.reserved	A tablespace name with the reserved innodb_ prefix (innodb_undo/t/undo_tablespace.test:120).
+CREATE_TABLE	3133	plugin	Needs the locking_service functions installed and a second session (t/locking_service.test:185).
+CREATE_TABLE	3137	plugin	Needs the version_token plugin (t/version_token.test:229).
+CREATE_TABLE	3161	server-setting	Needs --disabled_storage_engines at startup (t/disabled_storage_engines.test:19).
+CREATE_TABLE	3184	case ct.options.encryption.bad	ENCRYPTION = 'Yes' is not Y or N (innodb/t/table_encrypt_3.test:133).
+CREATE_TABLE	3505	case ct.enum.toolong	An ENUM value over 255 characters fails DD validation (engines/funcs/t/tc_column_enum_long.test:9, dd/impl/types/column_type_element_impl.cc:82).
+CREATE_TABLE	3554	case ct.system.ddse	DDL on the DDSE table mysql.innodb_index_stats is refused to any user thread (t/dd_table_access.test:66, sql_parse.cc:6206); the test's have_debug gates other parts.
+CREATE_TABLE	3566	case ct.select.nativefunction	CAN_ACCESS_TABLE is an I_S-only native function a user query may not call (t/information_schema_cs.test:2083).
+CREATE_TABLE	3593	case ct.generated.window	A window function in a generated column expression (t/window_functions.test:2337).
+CREATE_TABLE	3622	case ct.part.expr.toolong	A HASH partitioning expression over 512 characters (t/partition.test:2728).
+CREATE_TABLE	3655	engine	NDB schema distribution during deferred upgrade (ndb_ddl/schema_dist_deferred_upgrade.test:25).
+CREATE_TABLE	3664	debug	SDI failure is injected by a debug point (innodb/t/sdi_debug.test:6).
+CREATE_TABLE	3723	case ct.options.tablespace.mysql	TABLESPACE = mysql for a user table (innodb/t/session_temp_tablespaces.test:306).
+CREATE_TABLE	3728	case ct.index.spatial.unique	A UNIQUE key on a POINT column (gis/t/spatial_indexing.test:393).
+CREATE_TABLE	3729	case ct.index.spatial.btree	A BTREE index on a geometry column (gis/t/spatial_indexing.test:535).
+CREATE_TABLE	3733	case ct.fk.virtual	A foreign key over a virtual generated column (innodb/t/virtual_basic.test:236).
+CREATE_TABLE	3734	case ct.fk.missingparentcolumn	A foreign key naming a missing parent column (ndb/t/ndb_fk_no_fk.test:192; InnoDB raises it too).
+CREATE_TABLE	3748	replication	Needs enforce_gtid_consistency with statement binlog in a transaction (rpl_gtid/t/rpl_statement_create_drop_temporary_in_transaction.test:52).
+CREATE_TABLE	3750	case ct.require_primary_key	SET SESSION sql_require_primary_key then a table without a key (rpl/t/rpl_sql_require_primary_key.test:18).
+CREATE_TABLE	3756	case ct.index.expr.pk	A functional key part in a PRIMARY KEY (t/functional_index.test:151).
+CREATE_TABLE	3757	case ct.index.expr.lob	A functional index over a LOB-typed expression (t/functional_index.test:397).
+CREATE_TABLE	3758	case ct.index.expr.rand	A functional index over RAND() (t/functional_index.test:59).
+CREATE_TABLE	3760	case ct.index.expr.spatial	A functional index over a spatial expression (t/functional_index.test:264).
+CREATE_TABLE	3761	case ct.index.expr.const	A functional index over a constant expression (t/functional_index.test:147).
+CREATE_TABLE	3762	case ct.index.expr.column	A functional index that is a bare column (t/functional_index.test:295).
+CREATE_TABLE	3764	case ct.generated.row	A ROW value as a generated column expression (gcol/t/gcol_bugfixes.test:521).
+CREATE_TABLE	3769	case ct.default.expr.name_const	NAME_CONST in a default expression (t/default_as_expr.test:674).
+CREATE_TABLE	3771	case ct.default.expr.row	A ROW value as a default expression (t/default_as_expr.test:677).
+CREATE_TABLE	3772	case ct.default.expr.variable	A user variable in a default expression (t/default_as_expr.test:758).
+CREATE_TABLE	3773	case ct.default.expr.default	DEFAULT() of a column with an expression default inside a default expression (t/default_as_expr.test:178).
+CREATE_TABLE	3774	case ct.default.expr.memory	MEMORY does not support expression defaults (example ndb/t/ndb_default_as_expr.test:10 is NDB).
+CREATE_TABLE	3800	case ct.index.expr.row	A ROW value in a functional index (t/functional_index.test:439).
+CREATE_TABLE	3812	case ct.check.nonboolean	A non-boolean check constraint expression (t/check_constraints.test:28).
+CREATE_TABLE	3815	case ct.check.subquery	A subquery in a check constraint (t/check_constraints.test:1063).
+CREATE_TABLE	3816	case ct.check.variable	A user variable in a check constraint (t/check_constraints.test:1053).
+CREATE_TABLE	3820	case ct.check.missingcolumn	A check constraint naming a missing column (t/check_constraints.test:93).
+CREATE_TABLE	3823	case ct.check.fkaction	A check constraint on a column with a SET NULL foreign key action (t/check_constraints.test:1544).
+CREATE_TABLE	3825	case ct.options.encryption.system	ENCRYPTION = 'Y' in the unencrypted innodb_system tablespace (innodb/t/table_encrypt_3.test:193, sql_table.cc:9071).
+CREATE_TABLE	3833	case ct.temporary.encryption	ENCRYPTION on a temporary table (innodb/t/table_encrypt_3.test:211, sql_table.cc:9187).
+CREATE_TABLE	3884	debug	Session temp tablespace exhaustion is forced by a debug point (innodb/t/session_temp_tablespaces.test:253).
+CREATE_TABLE	3889	case ct.temporary.secondary_engine	SECONDARY_ENGINE on a temporary table is refused before the engine is looked up (secondary_engine/t/define.test:10, sql_table.cc:8758).
+CREATE_TABLE	3913	os	The path-length limit is Windows-only (innodb/t/tablespace_per_table_windows.test:76).
+CREATE_TABLE	3944	case ct.temporary.require_row_format	SET SESSION require_row_format = 1 refuses CREATE TEMPORARY TABLE (sys_vars/t/require_row_format_restrictions.test:48, rpl_utility.cc:1357).
+CREATE_TABLE	3977	session	Needs a CREATE TABLE ... START TRANSACTION left open in the session, after which the recorder's own SET SESSION debug and readout statements are refused too (t/create_select_atomic.test:294, sql_parse.cc:2978).
+CREATE_TABLE	3978	case ct.fk.select.rowbinlog	CREATE ... SELECT with a foreign key under the default ROW binlog is refused (t/create_select_foreign_key.test:138).
+CREATE_TABLE	3979	case ct.options.start_transaction.myisam	START TRANSACTION with a MyISAM table (t/create_select_atomic.test:285).
+CREATE_TABLE	3989	case ct.readonlyschema	CREATE TABLE in a schema set READ ONLY in setup (ndb_ddl/alter_schema.test:21; db.alter.readonly.then.ddl covers ALTER TABLE).
+CREATE_TABLE	4023	case ct.options.autoextend.multiple	AUTOEXTEND_SIZE not a multiple of 4M (innodb/t/innodb_autoextend_table_ddl.test:18).
+CREATE_TABLE	4024	out-of-scope	Needs a general tablespace from CREATE TABLESPACE ... ADD DATAFILE; with innodb_system the error is 1478 (innodb/t/innodb_autoextend_tbsp_ddl.test:90).
+CREATE_TABLE	4025	case ct.options.autoextend.range	AUTOEXTEND_SIZE below 4M (innodb/t/innodb_autoextend_table_ddl.test:9).
+CREATE_TABLE	4026	case ct.temporary.autoextend	AUTOEXTEND_SIZE on a temporary table (innodb/t/innodb_autoextend_table_ddl.test:437).
+CREATE_TABLE	4029	os	Compression failure depends on a file system without punch-hole support (innodb/t/import_compress_no_punch_hole.test:10).
+CREATE_TABLE	4088	case ct.comment.invalidstring	A 4-byte column comment under SET NAMES utf8 (t/charset.test:96).
+CREATE_TABLE	4091	case ct.temporary.xa	CREATE TEMPORARY TABLE inside XA with the default xa_detach_on_prepare=ON (t/xa_default.test:868, sql_base.cc:7373).
+CREATE_TABLE	4094	plugin	Group Replication primary change in progress (group_replication/t/gr_switch_primary_timeout_begin_transactions_rollback.test:70).
+CREATE_TABLE	4108	case ct.gipk.column.exists	SET SESSION sql_generate_invisible_primary_key with a my_row_id column (t/generated_invisible_primary_key.test:53).
+CREATE_TABLE	4109	case ct.gipk.autoinc	SET SESSION sql_generate_invisible_primary_key with an AUTO_INCREMENT column (t/generated_invisible_primary_key.test:58).
+CREATE_TABLE	4112	case ct.gipk.select.statement	GIPK with session binlog_format=STATEMENT refuses CREATE ... SELECT (rpl/t/rpl_stm_generated_invisible_primary_key.test:31).
+CREATE_TRIGGER	1044	case trg.create.performance_schema	TRIGGER is forbidden on the performance_schema database even for root (dml_uvar_by_thread.test:40).
+CREATE_TRIGGER	1099	case trg.create.locktables.read	The subject table is locked only for READ (trigger.test:2085).
+CREATE_TRIGGER	1105	debug	non_table_atomic_ddl.test:130 sets a DEBUG point to fail the trigger store.
+CREATE_TRIGGER	1142	privileges	Needs a definer without TRIGGER on the table (trigger.test:2857).
+CREATE_TRIGGER	1205	session	Lock wait timeout needs another session holding the table (trigger_mdl.test:32).
+CREATE_TRIGGER	1213	debug	trigger_debug.test:33 forces the deadlock with DEBUG_SYNC.
+CREATE_TRIGGER	1227	privileges	Needs a user without SYSTEM_USER (system_user_priv.test:327).
+CREATE_TRIGGER	1303	case trg.create.nested	A trigger body cannot create a routine (sp-error.test:1320).
+CREATE_TRIGGER	1313	case trg.create.return	RETURN is only allowed in a function (trigger.test:1028).
+CREATE_TRIGGER	1314	case trg.create.badstatement	LOCK TABLES is not allowed in a trigger body (ER_SP_BADSTATEMENT; sp-error.test:1003 uses HELP).
+CREATE_TRIGGER	1357	case trg.create.dropsp	A trigger body cannot drop a routine (sp-error.test:1325).
+CREATE_TRIGGER	1361	case trg.create.temporary	Already raised by trg.create.temporary, whose setup the pairing script missed (trigger.test:335).
+CREATE_TRIGGER	1445	case trg.create.autocommit	A trigger cannot set autocommit (sp-error.test:1125).
+CREATE_TRIGGER	1470	case trg.create.definer.longhost	A definer host longer than 255 characters is ER_WRONG_STRING_LENGTH (hostname_length.test:100).
+CREATE_TRIGGER	1576	case trg.create.event	A trigger body cannot create an event (events_2.test:129).
+CREATE_VIEW	1030	debug	view_debug.test:12 sets a DEBUG point to fail the view update.
+CREATE_VIEW	1044	case view.create.information_schema	A new view in information_schema is an updating reference refused at parse time (sql_parse.cc:6069; information_schema_cs.test:1565).
+CREATE_VIEW	1096	case view.create.dual.star	SELECT * with no tables is ER_NO_TABLES_USED (view.test:600).
+CREATE_VIEW	1105	debug	non_table_atomic_ddl.test:270 sets a DEBUG point to fail the view store.
+CREATE_VIEW	1117	case view.create.toomanycolumns	A view of 4097 distinct constant columns exceeds MAX_FIELDS, ER_TOO_MANY_FIELDS (sql_view.cc:631; view_myisam.test:121).
+CREATE_VIEW	1142	privileges	Needs a user without SELECT on the base table (view_grant.test:42).
+CREATE_VIEW	1143	privileges	Needs a user without column SELECT (view_grant.test:364).
+CREATE_VIEW	1205	session	Lock wait timeout needs another session holding the lock (dd_debug.test:183).
+CREATE_VIEW	1223	case view.create.globalreadlock	The session holding FLUSH TABLES WITH READ LOCK cannot create a view (view.test:4148).
+CREATE_VIEW	1227	privileges	Needs a user without SYSTEM_USER (system_user_priv.test:342).
+CREATE_VIEW	1352	case view.create.temporary	Already raised by view.create.temporary, whose setup the pairing script missed (tablespace_temp_table_1.test:250).
+CREATE_VIEW	1370	privileges	Needs a user without EXECUTE on the function (sp-security.test:480).
+CREATE_VIEW	1470	case view.create.definer.longuser	A definer user longer than 32 characters is ER_WRONG_STRING_LENGTH (view_grant.test:2997).
+CREATE_VIEW	1792	case view.create.trx.readonly	DDL is refused in a read-only transaction (commit.test:456).
+CREATE_VIEW	3566	case view.create.internalfunction	Internal dictionary functions are refused outside system views (information_schema_cs.test:2086).
+CREATE_VIEW	3854	case view.create.alias.unconvertible	A column alias that utf8mb3 cannot hold is ER_CANNOT_CONVERT_STRING (charset.test:83).
+CREATE_VIEW	4089	case view.create.body.invalid	A 4-byte character in the definition of a utf8mb3 session fails is_invalid_string (sql_view.cc:1018; invalid_comment.test:43).
+DROP_DB	1	not-ddl	Exit code 1 belongs to an --exec client call (mysql_no_login.test:57).
+DROP_DB	76	not-ddl	Exit code 76 belongs to an --exec mysqlpump call (mysqlpump_bugs.test:99).
+DROP_DB	245	not-ddl	Exit code 245 belongs to an --exec mysqlpump call (mysqlpump_bugs.test:130).
+DROP_DB	1010	os	Needs a stray file in the schema directory so rmdir fails (rpl_drop_db.test:25).
+DROP_DB	1059	case db.drop.toolong	A 65-character database name fails check_and_convert_db_name (create.test:950).
+DROP_DB	1105	debug	rpl_drop_db.test:37 uses a DEBUG point to fail the drop.
+DROP_DB	1142	not-ddl	Exit code or 1142 belong to an --exec client call (mysql_no_login.test:106).
+DROP_DB	1146	not-ddl	The 1146 belongs to a --reap in another connection (schema.test:240).
+DROP_DB	1192	case db.drop.locktables	lock_schema_name refuses under LOCK TABLES (lock.cc:745; ndb_global_schema_lock.test:75).
+DROP_DB	1205	session	Lock wait timeout needs another session holding the lock (dd_debug.test:111).
+DROP_DB	1208	alternative	drop.test:66 lists the obsolete 1208 beside 1223, which 8.0 raises.
+DROP_DB	1223	case db.drop.globalreadlock	The session holding FLUSH TABLES WITH READ LOCK cannot drop a database (drop.test:67; lock_multi.test:427).
+DROP_DB	1280	alternative	overflow.test:7 lists 1064, 1059 and 1280; 8.0 raises 1059, which db.drop.toolong covers.
+DROP_DB	1290	server-setting	Needs global read_only and a non-super user (read_only.test:293).
+DROP_DB	1306	debug	sp_debug.test:36 uses a DEBUG point to fail dropping the routines.
+DROP_DB	1356	not-ddl	The 1356 belongs to an --exec mysqlpump call (mysqlpump_bugs.test:99).
+DROP_DB	1524	not-ddl	The 1524 belongs to an --exec client call (mysql_no_login.test:57).
+DROP_DB	1525	server-setting	Needs a server restart so a table whose CHECK is invalid under the default sql_mode is reopened (sql_mode.test:691-701); the table left behind would also block the fixture rebuild.
+DROP_DB	1792	case db.drop.trx.readonly	DDL is refused in a read-only transaction (commit.test:476).
+DROP_DB	3604	server-setting	Needs innodb_read_only at startup (innodb_read_only.test:56).
+DROP_DB	3655	engine	NDB upgrade state (ndb_block_ddl_during_upgrade.test:84).
+DROP_DB	3679	os	Needs the schema directory removed from the datadir (schema.test:352).
+DROP_DB	3681	os	Needs a directory and an unrelated file made in the datadir (create.test:1795).
+DROP_EVENT	1044	case ev.drop.information_schema	Root is denied EVENT on information_schema by check_access in Events::drop_event (events.cc:642).
+DROP_EVENT	1064	case ev.drop.two	DROP EVENT takes one sp_name, so a list is a syntax error (events_bugs.test:616 uses a subquery).
+DROP_EVENT	1105	debug	non_table_atomic_ddl.test:231 sets a DEBUG point to fail the drop.
+DROP_EVENT	1192	case ev.drop.locktables	lock_object_name refuses under LOCK TABLES (events.cc:646; events_2.test:227).
+DROP_EVENT	1227	privileges	Needs a user without SYSTEM_USER (system_user_priv.test:370).
+DROP_EVENT	1290	server-setting	Needs global read_only and a non-super user (events_bugs.test:1046).
+DROP_INDEX	1044	case ci.drop.perfschema	perfschema/ddl_accounts.test:16.
+DROP_INDEX	1103	case ci.drop.emptytable	parser.test:2027.
+DROP_INDEX	1235	case ci.drop.pk.gipkmode	generated_invisible_primary_key.test:221.
+DROP_INDEX	1296	engine	ndb_err4012.test:104 (NDB).
+DROP_INDEX	1524	server-setting	ngram_2.test restarts the server with the ngram parser disabled.
+DROP_INDEX	1881	server-setting	innodb_force_recovery (startup).
+DROP_ROUTINE	1	not-ddl	Exit code 1 belongs to an --exec client call (sp.test:4972).
+DROP_ROUTINE	2	not-ddl	Exit code 2 belongs to an --exec mysqldump call (mysqldump.test:1556).
+DROP_ROUTINE	1059	case proc.drop.toolong	sp_check_name rejects a 65-character routine name (sp.cc:2413; storedproc.test:48).
+DROP_ROUTINE	1102	case proc.drop.emptydb	sp_name rejects an empty database name (sql_yacc.yy sp_name; sp-error.test:3680 uses an overlong one).
+DROP_ROUTINE	1125	not-ddl	The 1125 belongs to an --eval CREATE FUNCTION ... SONAME UDF (create_if_not_exists.test:50).
+DROP_ROUTINE	1146	server-setting	Needs a system privilege table renamed away (sp-destruct.test:20), which would outlive the case.
+DROP_ROUTINE	1192	case proc.drop.locktables	lock_object_name refuses under LOCK TABLES (sp-lock.test:99).
+DROP_ROUTINE	1205	session	Lock wait timeout needs another session (ndb_binlog_blob_disconnect.test:121).
+DROP_ROUTINE	1213	not-ddl	The 1213 belongs to a --reap of a background load (ndb_ddl/tablespace_mdl.test:176).
+DROP_ROUTINE	1223	case proc.drop.globalreadlock	The session holding FLUSH TABLES WITH READ LOCK cannot drop a routine (sp.test:6056).
+DROP_ROUTINE	1227	privileges	Needs a user without SYSTEM_USER (system_user_priv.test:310).
+DROP_ROUTINE	1306	debug	non_table_atomic_ddl.test:89 sets a DEBUG point to fail the drop.
+DROP_ROUTINE	1370	privileges	Needs a user without ALTER ROUTINE (automatic_sp_privileges_func.test:99).
+DROP_ROUTINE	1726	out-of-scope	A loadable UDF after mysql.func was altered to another engine (system_tables_myisam.test:42).
+DROP_ROUTINE	1792	case proc.drop.trx.readonly	DDL is refused in a read-only transaction (commit.test:449).
+DROP_ROUTINE	1805	out-of-scope	A loadable UDF after mysql.func was altered (system_tables_myisam.test:49).
+DROP_ROUTINE	3100	not-ddl	The 3100 belongs to a --reap on a Group Replication member (gr_stop_procedure_hang.test:82).
+DROP_ROUTINE	3501	debug	transactional_acl_tables.test:1941 fails the ACL update with a DEBUG point.
+DROP_ROUTINE	3623	plugin	A UDF registered by a component (udf_mix_old_new.test:13).
+DROP_TABLE	1	not-ddl	Exit code 1 belongs to an --exec call (rpl_relay_log_space_limit_with_backup_lock.test:92).
+DROP_TABLE	2	not-ddl	Exit code 2 belongs to an --exec ndb_restore call (ndb_restore_apply_status.test:73).
+DROP_TABLE	6	not-ddl	Exit code 6 belongs to an --exec mysqldump call (mysqldump.test:704).
+DROP_TABLE	12	not-ddl	Exit code 12 belongs to an --exec mysqlbinlog call (binlog_reader_coverage.test:47).
+DROP_TABLE	255	not-ddl	Exit code 255 belongs to an --exec NDB tool call (ndb_addnode.test:197).
+DROP_TABLE	256	not-ddl	Exit code 256 belongs to an --exec ndb_print_file call (ndb_print_file.test:37).
+DROP_TABLE	1005	not-ddl	The 1005 belongs to a --reap of an NDB CREATE (ndb_waiting_for_gsl.test:26).
+DROP_TABLE	1044	case dt.drop.information_schema	An updating reference to an information_schema table is refused at parse time (sql_parse.cc:6069; is_engines.test:116).
+DROP_TABLE	1049	not-ddl	The 1049 belongs to a --reap in another connection (mdl_sync.test:5765).
+DROP_TABLE	1062	not-ddl	The 1062 belongs to an --eval LOAD DATA before the DROP (rpl_mts_delete_file_event.test:39).
+DROP_TABLE	1064	not-ddl	The 1064 belongs to a --query ALTER TABLE before the DROP (parser.test:747).
+DROP_TABLE	1099	case dt.drop.locktables.read	Dropping a table locked only for READ is ER_TABLE_NOT_LOCKED_FOR_WRITE (ndb_global_schema_lock.test:110).
+DROP_TABLE	1100	case dt.drop.locktables.unlocked	Dropping a table not in the LOCK TABLES list is ER_TABLE_NOT_LOCKED (lock_myisam.test:64).
+DROP_TABLE	1103	case dt.drop.emptyname	An empty table name is ER_WRONG_TABLE_NAME in add_table_to_list (create.test:97).
+DROP_TABLE	1105	debug	rpl_binlog_failed_drop_table.test:51 uses a DEBUG point to fail the drop.
+DROP_TABLE	1142	case dt.drop.performance_schema	performance_schema table ACLs refuse DROP even for root (error_log.test:496); 5.7 has no error_log table.
+DROP_TABLE	1146	engine	An NDB hidden system table (hidden_ndb_schema.test:74).
+DROP_TABLE	1205	session	Lock wait timeout needs another session holding the table (dd_debug.test:170).
+DROP_TABLE	1213	session	Deadlock needs another session (ndb_ddl/tablespace_mdl.test:166).
+DROP_TABLE	1223	case dt.drop.globalreadlock	The session holding FLUSH TABLES WITH READ LOCK cannot drop a table (flush.test:33).
+DROP_TABLE	1262	not-ddl	The 1262 belongs to an --eval LOAD DATA before the DROP (outfile_loaddata.test:312).
+DROP_TABLE	1286	plugin	A table of an engine whose plugin was uninstalled (plugin.test:71).
+DROP_TABLE	1290	not-ddl	The error belongs to a --reap on a Group Replication member (gr_parallel_stop_dml.test:79).
+DROP_TABLE	1306	engine	NDB backup state (ndbinfo_backup.test:68).
+DROP_TABLE	1317	not-ddl	The 1317 belongs to a --reap of a query killed from another connection (query_preparation_debug.test:96; kill.test:290).
+DROP_TABLE	1360	alternative	rpl_row_trig001.test:26 accepts 0 or 1360; stock 8.0 drops the table.
+DROP_TABLE	1397	not-ddl	The 1397 belongs to a --reap in another connection (xa_debug.test:305).
+DROP_TABLE	1416	not-ddl	The 1416 belongs to an --eval LOAD DATA before the DROP (loaddata.test:636).
+DROP_TABLE	1525	server-setting	Needs a server restart so a table whose CHECK is invalid under the default sql_mode is reopened (sql_mode.test:691-704); the table left behind would also block the fixture rebuild.
+DROP_TABLE	1533	not-ddl	The 1533 belongs to a --reap of ALTER TABLESPACE in another connection (mdl_tablespace.test:318).
+DROP_TABLE	1580	server-setting	Needs general_log ON with log_output=TABLE (log_tables_myisam.test:33).
+DROP_TABLE	1792	case dt.drop.trx.readonly	DDL is refused in a read-only transaction (commit.test:438).
+DROP_TABLE	2006	not-ddl	Client error 2006 belongs to a --reap on a Group Replication member (gr_uninstall_while_network_blocked.test:104).
+DROP_TABLE	2013	not-ddl	Client error 2013 belongs to a --reap on a Group Replication member (gr_uninstall_while_network_blocked.test:104).
+DROP_TABLE	3092	not-ddl	The 3092 belongs to a --reap of START GROUP_REPLICATION (gr_exit_state_action_on_recovery_stage0.test:191).
+DROP_TABLE	3094	not-ddl	The 3094 belongs to a --reap of START GROUP_REPLICATION (gr_exit_state_action_on_recovery_stage0.test:191).
+DROP_TABLE	3100	debug	The one direct DROP is drop_debug.test:302 with a DEBUG point; the Group Replication examples are --reap pairs.
+DROP_TABLE	3101	not-ddl	The 3101 belongs to a --reap on a Group Replication member (gr_primary_mode_group_operations_06.test:193).
+DROP_TABLE	3505	not-ddl	The 3505 belongs to an --eval ALTER TABLE before the DROP (create-big.test:644).
+DROP_TABLE	3554	case dt.drop.ddtable	DDL on a data-dictionary table is refused at parse time (sql_parse.cc:6190; mysql_ts_alter_encrypt_2.test:248).
+DROP_TABLE	3604	engine	NDB error injection (ndb_err4012.test:80).
+DROP_TABLE	3605	os	Needs the table files removed from the datadir (myisam-system.test:18).
+DROP_TABLE	3622	not-ddl	The 3622 belongs to an --eval CREATE TABLE before the DROP (partition.test:2728).
+DROP_TABLE	3626	debug	histograms_debug.test:20 uses a DEBUG point to fail dropping histograms.
+DROP_TABLE	3655	engine	NDB upgrade state (ndb_block_ddl_during_upgrade.test:45).
+DROP_TABLE	3664	debug	sdi_debug.test:15 uses a DEBUG point to fail the SDI write.
+DROP_TABLE	3745	not-ddl	The 3745 belongs to a SET binlog_format before the DROP (binlog_temp_table_prevents_switch_session_binlog_format.test:77).
+DROP_TABLE	3748	replication	Needs GTID consistency enforcement with statement binlog format (rpl_statement_create_drop_temporary_in_transaction.test:73).
+DROP_TABLE	3819	not-ddl	The 3819 belongs to an --eval LOAD XML before the DROP (check_constraints.test:2621).
+DROP_TABLE	3910	not-ddl	The 3910 belongs to a --reap of a Group Replication UDF call (gr_primary_mode_group_operations_26_1.test:226).
+DROP_TABLE	3944	case dt.drop.temporary.rowformat	require_row_format refuses temporary-table DDL in the session (sql_parse.cc:478; require_row_format_restrictions.test:89).
+DROP_TABLE	4091	case dt.drop.temporary.xa	Temporary tables are refused inside an XA transaction under the default xa_detach_on_prepare (sql_base.cc:7373; xa_default.test:883).
+DROP_TRIGGER	1059	case trg.drop.toolong	sp_check_name rejects a 65-character trigger name (sql_yacc.yy sp_name; create.test:1018).
+DROP_TRIGGER	1099	case trg.drop.locktables.read	The subject table is locked only for READ (trigger.test:2097).
+DROP_TRIGGER	1105	debug	non_table_atomic_ddl.test:150 sets a DEBUG point to fail the drop.
+DROP_TRIGGER	1142	privileges	Needs a definer whose TRIGGER privilege was revoked (trigger.test:2896).
+DROP_VIEW	2	not-ddl	Exit code 2 belongs to an --exec mysqldump call (mysqldump.test:1252).
+DROP_VIEW	1044	case view.drop.information_schema	DROP VIEW adds an updating reference, refused in information_schema at parse time (sql_parse.cc:6069; information_schema_cs.test:1563).
+DROP_VIEW	1105	debug	non_table_atomic_ddl.test:325 sets a DEBUG point to fail the drop.
+DROP_VIEW	1192	case view.drop.locktables	mysql_drop_view refuses under LOCK TABLES (sql_view.cc:1750; lock.test:119).
+DROP_VIEW	1205	session	Lock wait timeout needs another session holding the view (dd_debug.test:199).
+DROP_VIEW	1227	privileges	Needs a user without SYSTEM_USER (system_user_priv.test:347).
+DROP_VIEW	1317	not-ddl	The 1317 belongs to the --reap of a KILLed query in another connection (sp.test:9533).
+DROP_VIEW	1792	case view.drop.trx.readonly	DDL is refused in a read-only transaction (commit.test:461).
+RENAME_TABLE	1	os	Needs a MyISAM DATA DIRECTORY file planted beforehand (symlink.test:140).
+RENAME_TABLE	1025	case rt.rename.orphan.noindex	With checks on, InnoDB refuses a new parent without an index on the orphan key (foreign_key.test:3084).
+RENAME_TABLE	1026	debug	rename_debug_myisam.test:40 and rename_debug.test:16 fail the rename with DEBUG points.
+RENAME_TABLE	1044	case rt.rename.performance_schema	ALTER is forbidden on the performance_schema database even for root (error_log.test:493).
+RENAME_TABLE	1099	case rt.rename.locktables.read	Renaming a table locked only for READ is ER_TABLE_NOT_LOCKED_FOR_WRITE (rename.test:136); 5.7 refuses RENAME under LOCK TABLES.
+RENAME_TABLE	1100	case rt.rename.locktables.unlocked	Renaming a table not in the LOCK TABLES list is ER_TABLE_NOT_LOCKED (rename.test:132).
+RENAME_TABLE	1103	case rt.rename.emptyname	An empty target name is ER_WRONG_TABLE_NAME (alter_table.test:239).
+RENAME_TABLE	1142	privileges	Needs a user without ALTER/DROP or CREATE/INSERT (grant.test:558).
+RENAME_TABLE	1205	session	Lock wait timeout needs another session holding the table (foreign_key.test:1232).
+RENAME_TABLE	1290	server-setting	Needs global read_only and a non-super user (read_only.test:378).
+RENAME_TABLE	1506	case rt.rename.orphan.partitioned	A partitioned table cannot become the parent of an orphan foreign key (foreign_key.test:3433).
+RENAME_TABLE	1581	server-setting	Needs a log table enabled (log_output=TABLE with general_log or slow_query_log ON) (sql_rename.cc:169; log_tables.test:212).
+RENAME_TABLE	1792	case rt.rename.trx.readonly	DDL is refused in a read-only transaction (commit.test:467).
+RENAME_TABLE	1815	engine	NDB foreign key rename failure (alter_rename_update_fk_name_fail.test:32).
+RENAME_TABLE	1822	case rt.rename.orphan.noindex.checksoff	With checks off, the SQL layer refuses a new parent without an index on the orphan key (foreign_key.test:3087).
+RENAME_TABLE	3655	engine	NDB upgrade state (ndb_block_ddl_during_upgrade.test:41).
+RENAME_TABLE	3733	case rt.rename.orphan.virtual	A new parent whose referenced column is virtual is ER_FK_CANNOT_USE_VIRTUAL_COLUMN (foreign_key.test:3331).
+RENAME_TABLE	3734	case rt.rename.orphan.nocolumn	A new parent lacking the referenced column is ER_FK_NO_COLUMN_PARENT (foreign_key.test:3246).
+RENAME_TABLE	3780	case rt.rename.orphan.incompatible	A new parent whose column type differs from the orphan key is ER_FK_INCOMPATIBLE_COLUMNS (foreign_key.test:4883).
+TRUNCATE	1	not-ddl	Exit code 1 belongs to an --exec call (ndb_restore_debug.test:56).
+TRUNCATE	2	not-ddl	Exit code 2 belongs to an --exec mysqldump call (mysqldump.test:2044).
+TRUNCATE	1030	debug	truncate_debug.test:9 fails the truncate with DEBUG points.
+TRUNCATE	1031	case tt.truncate.archive	ARCHIVE refuses to truncate a non-empty table (archive.test:1642).
+TRUNCATE	1036	server-setting	Needs innodb_read_only or innodb_force_recovery at startup (innodb_read_only.test:48).
+TRUNCATE	1044	case tt.truncate.information_schema	An updating reference to an information_schema table is refused at parse time (sql_parse.cc:6069; is_engines.test:105).
+TRUNCATE	1083	not-ddl	The 1083 belongs to an --eval LOAD DATA before the TRUNCATE (outfile_loaddata.test:158).
+TRUNCATE	1099	case tt.truncate.locktables.read	Truncating a table locked only for READ is ER_TABLE_NOT_LOCKED_FOR_WRITE (truncate.test:85).
+TRUNCATE	1100	case tt.truncate.locktables.unlocked	Truncating a table not in the LOCK TABLES list is ER_TABLE_NOT_LOCKED (truncate.test:91).
+TRUNCATE	1142	case tt.truncate.performance_schema	performance_schema.threads cannot be truncated even by root (ddl_threads.test:7).
+TRUNCATE	1290	replication	Group Replication super_read_only on a secondary (gr_single_primary_read_write_auto_setting.test:123).
+TRUNCATE	1296	engine	FEDERATED is disabled on a stock server (federated.test:2032).
+TRUNCATE	1524	plugin	Needs a full-text parser plugin that is not loaded (ngram_2.test:99).
+TRUNCATE	1709	os	Needs a datadir upgraded from 5.7 with an over-long index (row_format.test:345-374).
+TRUNCATE	1792	case tt.truncate.trx.readonly	DDL is refused in a read-only transaction (commit.test:471).
+TRUNCATE	1812	os	Needs the tablespace file removed from disk (choose_tbsp_location-discard.test:447).
+TRUNCATE	1814	case tt.truncate.discarded	Already raised by tt.truncate.discarded, whose setup the pairing script missed (choose_tbsp_location-discard.test:442).
+TRUNCATE	3164	plugin	Needs the audit_null plugin (audit_plugin_2.test:1127).
+TRUNCATE	3554	case tt.truncate.ddtable	DDL on a data-dictionary table is refused at parse time (sql_parse.cc:6190; mysql_ts_alter_encrypt_2.test:246).
+TRUNCATE	3889	debug	truncate_debug.test:20 needs the MOCK secondary engine and a DEBUG point.

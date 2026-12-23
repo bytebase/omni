@@ -1,0 +1,10 @@
+# The tables the kind mutation swaps a marker's table for: each has columns
+# a, b and c. columns: object, label, releases
+rel.v_plain	view	
+rel.t_part	partitioned	
+rel.t_myisam	myisam	
+rel.t_memory	memory	
+rel.t_parent	fk-parent	
+rel.t_child	fk-child	
+rel.T_Mixed	mixed-case	
+other.t_plain	other-db	

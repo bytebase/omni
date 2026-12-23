@@ -1,0 +1,13 @@
+# CREATE, ALTER and DROP LIBRARY (9.x: a database's library of JavaScript a stored program imports with USING), and a routine's USING.
+# columns: id, op (the SQL command), intent, releases, setup, statement
+lib.create	SQLCOM_CREATE_LIBRARY	9.7.4 success | error 1064			CREATE LIBRARY IF NOT EXISTS rel.lib_new LANGUAGE JAVASCRIPT COMMENT 'note' AS $$ export function f(x) { return x; } $$
+lib.create.nocharacteristics	SQLCOM_CREATE_LIBRARY	error 1064			CREATE LIBRARY rel.lib_new AS 'export function f(x) { return x; }'
+lib.create.hex	SQLCOM_CREATE_LIBRARY	9.7.4 success | error 1064			CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS 0x41
+lib.create.bin	SQLCOM_CREATE_LIBRARY	9.7.4 success | error 1064			CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS 0b01000001
+lib.create.charset.hex	SQLCOM_CREATE_LIBRARY	9.7.4 success | error 1064			CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS _utf8mb4 0x41
+lib.create.charset.bin	SQLCOM_CREATE_LIBRARY	9.7.4 success | error 1064			CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS _utf8mb4 0b01000001
+lib.alter	SQLCOM_ALTER_LIBRARY	success	9.7	CREATE LIBRARY rel.lib_new LANGUAGE JAVASCRIPT AS $$ export function f(x) { return x; } $$	ALTER LIBRARY rel.lib_new COMMENT 'note'
+lib.drop	SQLCOM_DROP_LIBRARY	9.7.4 success | error 1064			DROP LIBRARY IF EXISTS rel.lib_new
+lib.using	SQLCOM_CREATE_PROCEDURE	9.7.4 error 1305 | error 1064			CREATE PROCEDURE rel.p_new() LANGUAGE JAVASCRIPT USING (rel.lib_a AS a, rel.lib_b b, lib_c) AS $$ console.log(1) $$
+lib.using.sql	SQLCOM_CREATE_PROCEDURE	9.7.4 error 6433 | error 1064			CREATE PROCEDURE rel.p_new() USING (rel.lib_a) SELECT 1
+lib.using.alter.empty	SQLCOM_ALTER_PROCEDURE	9.7.4 success | error 1064			ALTER PROCEDURE rel.p_plain USING ()

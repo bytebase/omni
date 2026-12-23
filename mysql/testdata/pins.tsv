@@ -10,7 +10,11 @@
 # supports, held to the SQL omni writes for a server (TestMySQL57Outputs):
 # 5.7.16 is the oldest 5.7 image Docker 29 still pulls, as 5.7.9 to 5.7.12
 # are schema-1 manifests it refuses and 5.7.13 to 5.7.15 name layers Docker
-# Hub no longer serves.
+# Hub no longer serves. mysql5744 (the last 5.7 release) and mysql97 (the 9.7
+# LTS release) serve the DDL corpus only (mysql/catalog/testdata/exec), which
+# also records on mysql57, default and mysql84, and so do the mysql80NN rows:
+# the 8.0 minors whose answers differ from the minor before them, which the
+# corpus records as boundary releases.
 #
 # parser judge revision 2 samples a real system variable (autocommit) for
 # lvalue_variable so SET near-misses parse past the 1193 variable lookup, and
@@ -22,3 +26,27 @@ parser	mysql:8.0.46	sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196df
 lctn1	mysql:8.0.46	sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b	mysql-8.0.46
 mysql84	mysql:8.4.13	sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902	mysql-8.4.13
 mysql57	mysql:5.7.16	sha256:89cc6ff6a7ac9916c3384e864fb04b8ee9415b572f872a2a4cf5b909dbbca81b	mysql-5.7.16
+mysql5744	mysql:5.7.44	sha256:4bc6bc963e6d8443453676cae56536f4b8156d78bae03c0145cbe47c2aad73bb	mysql-5.7.44
+mysql97	mysql:9.7.4	sha256:2649e23cc0ddb47550b1d4159662390e43a2326a190ae40365479ef94bded9c0	mysql-9.7.4
+mysql8011	mysql:8.0.11	sha256:ffa442557c7a350939d9cd531f77d6cbb98e868aeb4a328289e0e5469101c20e	mysql-8.0.11
+mysql8012	mysql:8.0.12	sha256:8fdc47e9ccb8112a62148032ae70484e3453b628ab6fe02bccf159e2966b750e	mysql-8.0.12
+mysql8013	mysql:8.0.13	sha256:196c04e1944c5e4ea3ab86ae5f78f697cf18ee43865f25e334a6ffb1dbea81e6	mysql-8.0.13
+mysql8014	mysql:8.0.14	sha256:048c2c616866c47c8a9fb604548d32ce842be292b56fba3d90fc07e0e143dac4	mysql-8.0.14
+mysql8016	mysql:8.0.16	sha256:5d11283aee9b73509b737785e0ad79a2d9abf51f4abf3f221702a8add0e36bf2	mysql-8.0.16
+mysql8017	mysql:8.0.17	sha256:6d95fa56e008425121e24d2c01b76ebbf51ca1df0bafb1edbe1a46937f4a149d	mysql-8.0.17
+mysql8018	mysql:8.0.18	sha256:e1b0fd480a11e5c37425a2591b6fbd32af886bfc6d6f404bd362be5e50a2e632	mysql-8.0.18
+mysql8019	mysql:8.0.19	sha256:9643e9fbd6330d10686f8922292dcb20995e7b792c17d4e94ddf95255f1d5449	mysql-8.0.19
+mysql8020	mysql:8.0.20	sha256:8b7b328a7ff6de46ef96bcf83af048cb00a1c86282bfca0cb119c84568b4caf6	mysql-8.0.20
+mysql8021	mysql:8.0.21	sha256:86b7c83e24c824163927db1016d5ab153a9a04358951be8b236171286e3289a4	mysql-8.0.21
+mysql8022	mysql:8.0.22	sha256:0fd2898dc1c946b34dceaccc3b80d38b1049285c1dab70df7480de62265d6213	mysql-8.0.22
+mysql8023	mysql:8.0.23	sha256:6e0014cdd88092545557dee5e9eb7e1a3c84c9a14ad2418d5f2231e930967a38	mysql-8.0.23
+mysql8024	mysql:8.0.24	sha256:04ee7141256e83797ea4a84a4d31b1f1bc10111c8d1bc1879d52729ccd19e20a	mysql-8.0.24
+mysql8026	mysql:8.0.26	sha256:5d52dc010398db422949f079c76e98f6b62230e5b59c0bf7582409d2c85abacb	mysql-8.0.26
+mysql8027	mysql:8.0.27	sha256:e9027fe4d91c0153429607251656806cc784e914937271037f7738bd5b8e7709	mysql-8.0.27
+mysql8028	mysql:8.0.28	sha256:fc77d54cacef90ad3d75964837fad0f2a9a368b69e7d799665a3f4e90e600c2d	mysql-8.0.28
+mysql8029	mysql:8.0.29	sha256:152cf187a3efc56afb0b3877b4d21e231d1d6eb828ca9221056590b0ac834c75	mysql-8.0.29
+mysql8030	mysql:8.0.30	sha256:3c1aab708f6e57fc4dccafe36baccc7219acfb4ec450f3fb6d370ea89409e906	mysql-8.0.30
+mysql8031	mysql:8.0.31	sha256:3d7ae561cf6095f6aca8eb7830e1d14734227b1fb4748092f2be2cfbccf7d614	mysql-8.0.31
+mysql8032	mysql:8.0.32	sha256:f496c25da703053a6e0717f1d52092205775304ea57535cc9fcaa6f35867800b	mysql-8.0.32
+mysql8033	mysql:8.0.33	sha256:ea68e51ffe9b96fef6076f1218af11301aeaf13c6201e0ec9aaef5791d5ddc5d	mysql-8.0.33
+mysql8041	mysql:8.0.41	sha256:bf577825b52ab281d6281fb281eabbfdc73507eda8f2c2745790251533ef0306	mysql-8.0.41

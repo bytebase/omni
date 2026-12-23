@@ -1,0 +1,73 @@
+# CREATE, ALTER and DROP DATABASE (and SCHEMA).
+# columns: id, op (the SQL command), intent, releases, setup, statement
+db.create	SQLCOM_CREATE_DB	success			CREATE DATABASE [IF NOT EXISTS] {new.database:d_new}
+db.create.schema	SQLCOM_CREATE_DB	success			CREATE SCHEMA {new.database:d_new}
+db.create.charset	SQLCOM_CREATE_DB	success			CREATE DATABASE {new.database:d_new} CHARACTER SET latin1
+db.create.charset.equals	SQLCOM_CREATE_DB	success			CREATE DATABASE {new.database:d_new} DEFAULT CHARACTER SET = latin1 DEFAULT COLLATE = latin1_bin
+db.create.charset.charset	SQLCOM_CREATE_DB	success			CREATE DATABASE {new.database:d_new} CHARSET utf8mb4
+db.create.collate	SQLCOM_CREATE_DB	success			CREATE DATABASE {new.database:d_new} COLLATE utf8mb4_bin
+db.create.collate.charset	SQLCOM_CREATE_DB	success			CREATE DATABASE {new.database:d_new} COLLATE latin1_bin CHARACTER SET latin1
+db.create.utf8	SQLCOM_CREATE_DB	success			CREATE DATABASE {new.database:d_new} CHARACTER SET utf8
+db.create.charset.mismatch	SQLCOM_CREATE_DB	error 1253			CREATE DATABASE d_new CHARACTER SET latin1 COLLATE utf8mb4_bin
+db.create.charset.twice	SQLCOM_CREATE_DB	error 1302			CREATE DATABASE d_new CHARACTER SET latin1 CHARACTER SET utf8mb4
+db.create.charset.unknown	SQLCOM_CREATE_DB	error 1115			CREATE DATABASE d_new CHARACTER SET nope
+db.create.collate.unknown	SQLCOM_CREATE_DB	error 1273			CREATE DATABASE d_new COLLATE nope
+db.create.encryption.off	SQLCOM_CREATE_DB	-8.0.15 error 1064 | success			CREATE DATABASE {new.database:d_new} ENCRYPTION = 'N'
+db.create.encryption.on	SQLCOM_CREATE_DB	-8.0.15 error 1064 | success			CREATE DATABASE d_new ENCRYPTION = 'Y'
+db.create.encryption.bad	SQLCOM_CREATE_DB	-8.0.15 error 1064 | error 1525			CREATE DATABASE d_new ENCRYPTION = 'X'
+db.create.readonly	SQLCOM_CREATE_DB	error 1064			CREATE DATABASE d_new READ ONLY = 1
+db.create.quoted	SQLCOM_CREATE_DB	success			CREATE DATABASE `d new`
+db.create.trailingspace	SQLCOM_CREATE_DB	error 1102			CREATE DATABASE `d_new `
+db.create.dot	SQLCOM_CREATE_DB	success			CREATE DATABASE `d.new`
+db.create.empty	SQLCOM_CREATE_DB	error 1102			CREATE DATABASE ``
+db.create.reserved.iblogfile	SQLCOM_CREATE_DB	5.7.16 success | 5.7.44 error 1102 | 8.0.11-8.0.13 success | error 1102			CREATE DATABASE ib_logfile_db
+db.create.system	SQLCOM_CREATE_DB	5.7 error 1007 | error 3552			CREATE DATABASE mysql
+db.create.information_schema	SQLCOM_CREATE_DB	error 1044			CREATE DATABASE information_schema
+db.create.information_schema.case	SQLCOM_CREATE_DB	error 1044			CREATE DATABASE INFORMATION_SCHEMA
+db.create.pathtoolong	SQLCOM_CREATE_DB	error 13			CREATE DATABASE `##################################################_long_`
+db.create.locktables	SQLCOM_CREATE_DB	error 1192		LOCK TABLES rel.t_plain READ	CREATE DATABASE d_new
+db.create.globalreadlock	SQLCOM_CREATE_DB	error 1223		FLUSH TABLES WITH READ LOCK	CREATE DATABASE d_new
+db.create.trx.readonly	SQLCOM_CREATE_DB	error 1792		SET SESSION TRANSACTION READ ONLY	CREATE DATABASE d_new
+db.alter.charset	SQLCOM_ALTER_DB	success			ALTER DATABASE {rel} CHARACTER SET latin1
+db.alter.collate	SQLCOM_ALTER_DB	success			ALTER DATABASE {rel} COLLATE utf8mb4_bin
+db.alter.upgrade	SQLCOM_ALTER_DB_UPGRADE	5.7 error 1221 | error 1064			ALTER DATABASE rel UPGRADE DATA DIRECTORY NAME
+db.alter.upgrade.missing57	SQLCOM_ALTER_DB_UPGRADE	error 1049	5.7		ALTER DATABASE `#mysql50#d_missing` UPGRADE DATA DIRECTORY NAME
+db.alter.schema	SQLCOM_ALTER_DB	success			ALTER SCHEMA {rel} DEFAULT CHARACTER SET = latin1 DEFAULT COLLATE = latin1_general_ci
+db.alter.back	SQLCOM_ALTER_DB	success			ALTER DATABASE {db_latin1} CHARACTER SET utf8mb4
+db.alter.same	SQLCOM_ALTER_DB	success			ALTER DATABASE {rel} CHARACTER SET utf8mb4
+db.alter.unnamed	SQLCOM_ALTER_DB	error 1046			ALTER DATABASE CHARACTER SET latin1
+db.alter.unnamed.use	SQLCOM_ALTER_DB	success		USE other	ALTER DATABASE CHARACTER SET latin1
+db.alter.encryption	SQLCOM_ALTER_DB	-8.0.15 error 1064 | success			ALTER DATABASE {rel} ENCRYPTION = 'N'
+db.alter.encryption.on	SQLCOM_ALTER_DB	-8.0.15 error 1064 | success			ALTER DATABASE rel ENCRYPTION = 'Y'
+db.alter.readonly	SQLCOM_ALTER_DB	-8.0.21 error 1064 | success			ALTER DATABASE {rel} READ ONLY = 1
+db.alter.readonly.default	SQLCOM_ALTER_DB	success	8.0.22+	ALTER DATABASE rel READ ONLY = 1	ALTER DATABASE rel READ ONLY = DEFAULT
+db.alter.readonly.off	SQLCOM_ALTER_DB	-8.0.21 error 1064 | success			ALTER DATABASE {rel} READ ONLY = 0
+db.alter.readonly.bad	SQLCOM_ALTER_DB	error 1064			ALTER DATABASE rel READ ONLY = 2
+db.alter.readonly.conflict	SQLCOM_ALTER_DB	-8.0.21 error 1064 | error 1302			ALTER DATABASE rel READ ONLY = 0 READ ONLY = 1
+db.alter.readonly.charset	SQLCOM_ALTER_DB	-8.0.21 error 1064 | success			ALTER DATABASE {rel} READ ONLY = 1 CHARACTER SET latin1
+db.alter.readonly.then.ddl	SQLCOM_ALTER_TABLE ALTER_ADD_COLUMN	error 3989	8.0.22+	ALTER DATABASE rel READ ONLY = 1	ALTER TABLE rel.t_plain ADD COLUMN x INT
+db.alter.readonly.then.charset	SQLCOM_ALTER_DB	error 3989	8.0.22+	ALTER DATABASE rel READ ONLY = 1	ALTER DATABASE rel CHARACTER SET latin1
+db.alter.readonly.then.drop	SQLCOM_DROP_DB	error 3989	8.0.22+	ALTER DATABASE rel READ ONLY = 1	DROP DATABASE rel
+db.alter.system	SQLCOM_ALTER_DB	5.7 success | error 3552			ALTER DATABASE mysql CHARACTER SET latin1
+db.alter.information_schema	SQLCOM_ALTER_DB	error 1044			ALTER DATABASE information_schema CHARACTER SET latin1
+db.alter.nothing	SQLCOM_ALTER_DB	error 1064			ALTER DATABASE rel
+db.alter.toolong	SQLCOM_ALTER_DB	error 1059			ALTER DATABASE aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa CHARACTER SET latin1
+db.alter.empty	SQLCOM_ALTER_DB	error 1102			ALTER DATABASE `` CHARACTER SET latin1
+db.alter.charset.unknown	SQLCOM_ALTER_DB	error 1115			ALTER DATABASE rel CHARACTER SET nope
+db.alter.locktables	SQLCOM_ALTER_DB	error 1192		LOCK TABLES rel.t_plain READ	ALTER DATABASE rel CHARACTER SET latin1
+db.alter.collate.unknown	SQLCOM_ALTER_DB	error 1273			ALTER DATABASE rel COLLATE nope
+db.drop	SQLCOM_DROP_DB	success			DROP DATABASE [IF EXISTS] {other}
+db.drop.schema	SQLCOM_DROP_DB	success			DROP SCHEMA {db_latin1}
+db.drop.referenced	SQLCOM_DROP_DB	-8.0.11 error 1217 | error 3730			DROP DATABASE rel
+db.drop.referenced.checksoff	SQLCOM_DROP_DB	success		SET foreign_key_checks = 0	DROP DATABASE rel
+db.drop.everything	SQLCOM_DROP_DB	success		DROP TABLE other.t_ref	DROP DATABASE rel
+db.drop.used	SQLCOM_DROP_DB	success		USE other	DROP DATABASE other
+db.drop.temporary	SQLCOM_DROP_DB	success		CREATE TEMPORARY TABLE other.t_tmp (a INT)	DROP DATABASE other
+db.drop.system	SQLCOM_DROP_DB	error 3552	8.0+		DROP DATABASE mysql
+db.drop.information_schema	SQLCOM_DROP_DB	error 1044			DROP DATABASE information_schema
+db.drop.performance_schema	SQLCOM_DROP_DB	-8.0.11 success | error 1044	8.0+		DROP DATABASE performance_schema
+db.drop.noname	SQLCOM_DROP_DB	error 1064			DROP DATABASE
+db.drop.toolong	SQLCOM_DROP_DB	error 1059			DROP DATABASE aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+db.drop.locktables	SQLCOM_DROP_DB	error 1192		LOCK TABLES rel.t_plain READ	DROP DATABASE other
+db.drop.globalreadlock	SQLCOM_DROP_DB	error 1223		FLUSH TABLES WITH READ LOCK	DROP DATABASE other
+db.drop.trx.readonly	SQLCOM_DROP_DB	error 1792		SET SESSION TRANSACTION READ ONLY	DROP DATABASE other
