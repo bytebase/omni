@@ -14,17 +14,52 @@ var extensionScripts = map[string]string{
 	"cube":          cubeSQL,
 	"dblink":        dblinkSQL,
 	"earthdistance": earthdistanceSQL,
+	"file_fdw":      fileFdwSQL,
 	"fuzzystrmatch": fuzzystrmatchSQL,
 	"hstore":        hstoreSQL,
 	"intarray":      intarraySQL,
 	"ltree":         ltreeSQL,
 	"pg_trgm":       pgTrgmSQL,
 	"pgcrypto":      pgcryptoSQL,
+	"postgres_fdw":  postgresFdwSQL,
+	"seg":           segSQL,
 	"tablefunc":     tablefuncSQL,
 	"unaccent":      unaccentSQL,
 	"uuid-ossp":     uuidOSSPSQL,
 	"vector":        pgvectorSQL,
 }
+
+// extensionRequires holds the extensions each bundled extension's control
+// file requires, which CREATE EXTENSION installs first and whose schemas its
+// script reads.
+//
+// pg: contrib/earthdistance/earthdistance.control
+var extensionRequires = map[string][]string{
+	"earthdistance": {"cube"},
+}
+
+// The scripts of the bundled extensions whose default version on a release
+// before 18 makes other objects than 18's: newRelease picks one of these
+// for each release, and extensionScripts serves the extensions it leaves
+// out.
+var (
+	// 16 and 17 install postgres_fdw 1.1.
+	extensionScripts17 = map[string]string{
+		"postgres_fdw": postgresFdw11SQL,
+	}
+	// 14 and 15 install earthdistance 1.1 as well, whose script names cube's
+	// objects through the search path.
+	extensionScripts15 = map[string]string{
+		"earthdistance": earthdistance11SQL,
+		"postgres_fdw":  postgresFdw11SQL,
+	}
+	// 12 and 13 install postgres_fdw 1.0 and seg 1.3 too.
+	extensionScripts13 = map[string]string{
+		"earthdistance": earthdistance11SQL,
+		"postgres_fdw":  postgresFdw10SQL,
+		"seg":           seg13SQL,
+	}
+)
 
 // citextSQL is the DDL for the citext extension (case-insensitive text type).
 // Derived from contrib/citext/citext--1.6.sql.
@@ -958,9 +993,28 @@ CREATE OPERATOR CLASS cube_ops DEFAULT FOR TYPE cube USING btree AS OPERATOR 1 <
 CREATE OPERATOR CLASS gist_cube_ops DEFAULT FOR TYPE cube USING gist AS OPERATOR 3 &&, OPERATOR 6 =, OPERATOR 7 @>, OPERATOR 8 <@, OPERATOR 17 <-> (cube, cube) FOR ORDER BY float_ops, FUNCTION 1 g_cube_consistent(internal, cube, smallint, oid, internal);
 `
 
-// earthdistanceSQL is the DDL subset for the earthdistance extension.
+// earthdistanceSQL is the DDL subset for the earthdistance extension from
+// 16, whose scripts name cube's objects in the schema cube lives in
+// (@extschema:cube@), which CREATE EXTENSION substitutes.
 // Derived from contrib/earthdistance/earthdistance--1.1.sql through earthdistance--1.2.sql.
 const earthdistanceSQL = `
+CREATE DOMAIN earth AS @extschema:cube@.cube;
+CREATE FUNCTION earth() RETURNS double precision AS 'earth' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION sec_to_gc(double precision) RETURNS double precision AS 'sec_to_gc' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION gc_to_sec(double precision) RETURNS double precision AS 'gc_to_sec' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION ll_to_earth(double precision, double precision) RETURNS earth AS 'll_to_earth' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION latitude(earth) RETURNS double precision AS 'latitude' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION longitude(earth) RETURNS double precision AS 'longitude' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION earth_distance(earth, earth) RETURNS double precision AS 'earth_distance' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION earth_box(earth, double precision) RETURNS @extschema:cube@.cube AS 'earth_box' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION geo_distance(point, point) RETURNS double precision AS 'geo_distance' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE OPERATOR <@> (LEFTARG = point, RIGHTARG = point, PROCEDURE = geo_distance, COMMUTATOR = <@>);
+`
+
+// earthdistance11SQL is earthdistanceSQL as 12 to 15 install it, at 1.1,
+// whose script names cube's objects through the search path.
+// Derived from contrib/earthdistance/earthdistance--1.1.sql of REL_15_20.
+const earthdistance11SQL = `
 CREATE DOMAIN earth AS cube;
 CREATE FUNCTION earth() RETURNS double precision AS 'earth' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
 CREATE FUNCTION sec_to_gc(double precision) RETURNS double precision AS 'sec_to_gc' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
@@ -1015,4 +1069,144 @@ CREATE FUNCTION text_soundex(text) RETURNS text AS 'soundex' LANGUAGE C STRICT I
 CREATE FUNCTION difference(text, text) RETURNS integer AS 'difference' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
 CREATE FUNCTION dmetaphone(text) RETURNS text AS 'dmetaphone' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
 CREATE FUNCTION dmetaphone_alt(text) RETURNS text AS 'dmetaphone_alt' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+`
+
+// postgresFdwSQL is the DDL for the postgres_fdw extension at 1.2, which 18
+// installs: 1.2 drops 1.1's postgres_fdw_get_connections and makes it
+// again with an argument and more columns.
+// Derived from contrib/postgres_fdw/postgres_fdw--1.0.sql through postgres_fdw--1.1--1.2.sql.
+const postgresFdwSQL = postgresFdw10SQL + `
+CREATE FUNCTION postgres_fdw_disconnect(text) RETURNS bool AS '$libdir/postgres_fdw' LANGUAGE C STRICT PARALLEL RESTRICTED;
+CREATE FUNCTION postgres_fdw_disconnect_all() RETURNS bool AS '$libdir/postgres_fdw' LANGUAGE C STRICT PARALLEL RESTRICTED;
+CREATE FUNCTION postgres_fdw_get_connections(IN check_conn boolean DEFAULT false, OUT server_name text, OUT user_name text, OUT valid boolean, OUT used_in_xact boolean, OUT closed boolean, OUT remote_backend_pid int4) RETURNS SETOF record AS '$libdir/postgres_fdw', 'postgres_fdw_get_connections_1_2' LANGUAGE C STRICT PARALLEL RESTRICTED;
+`
+
+// postgresFdw11SQL is postgres_fdw at 1.1, which 14 to 17 install.
+// Derived from contrib/postgres_fdw/postgres_fdw--1.0.sql and postgres_fdw--1.0--1.1.sql.
+const postgresFdw11SQL = postgresFdw10SQL + `
+CREATE FUNCTION postgres_fdw_get_connections(OUT server_name text, OUT valid boolean) RETURNS SETOF record AS '$libdir/postgres_fdw' LANGUAGE C STRICT PARALLEL RESTRICTED;
+CREATE FUNCTION postgres_fdw_disconnect(text) RETURNS bool AS '$libdir/postgres_fdw' LANGUAGE C STRICT PARALLEL RESTRICTED;
+CREATE FUNCTION postgres_fdw_disconnect_all() RETURNS bool AS '$libdir/postgres_fdw' LANGUAGE C STRICT PARALLEL RESTRICTED;
+`
+
+// postgresFdw10SQL is postgres_fdw at 1.0, which 12 and 13 install.
+// Derived from contrib/postgres_fdw/postgres_fdw--1.0.sql.
+const postgresFdw10SQL = `
+CREATE FUNCTION postgres_fdw_handler() RETURNS fdw_handler AS '$libdir/postgres_fdw' LANGUAGE C STRICT;
+CREATE FUNCTION postgres_fdw_validator(text[], oid) RETURNS void AS '$libdir/postgres_fdw' LANGUAGE C STRICT;
+CREATE FOREIGN DATA WRAPPER postgres_fdw HANDLER postgres_fdw_handler VALIDATOR postgres_fdw_validator;
+`
+
+// fileFdwSQL is the DDL for the file_fdw extension.
+// Derived from contrib/file_fdw/file_fdw--1.0.sql.
+const fileFdwSQL = `
+CREATE FUNCTION file_fdw_handler() RETURNS fdw_handler AS '$libdir/file_fdw' LANGUAGE C STRICT;
+CREATE FUNCTION file_fdw_validator(text[], oid) RETURNS void AS '$libdir/file_fdw' LANGUAGE C STRICT;
+CREATE FOREIGN DATA WRAPPER file_fdw HANDLER file_fdw_handler VALIDATOR file_fdw_validator;
+`
+
+// segSQL is the DDL for the seg extension at 1.4, which 14 and later
+// install: 1.3 dropped the GiST compress and decompress functions, and 1.4
+// the @ and ~ operators.
+// Derived from contrib/seg/seg--1.1.sql through seg--1.3--1.4.sql.
+const segSQL = segTypeSQL + segOperatorsSQL + segSupportSQL + `
+CREATE OPERATOR CLASS gist_seg_ops DEFAULT FOR TYPE seg USING gist AS
+	OPERATOR 1 <<, OPERATOR 2 &<, OPERATOR 3 &&, OPERATOR 4 &>, OPERATOR 5 >>,
+	OPERATOR 6 =, OPERATOR 7 @>, OPERATOR 8 <@,
+	FUNCTION 1 gseg_consistent(internal, seg, smallint, oid, internal),
+	FUNCTION 2 gseg_union(internal, internal),
+	FUNCTION 5 gseg_penalty(internal, internal, internal),
+	FUNCTION 6 gseg_picksplit(internal, internal),
+	FUNCTION 7 gseg_same(seg, seg, internal);
+`
+
+// seg13SQL is seg at 1.3, which 12 and 13 install, with the @ and ~
+// operators, also in its GiST operator class.
+// Derived from contrib/seg/seg--1.1.sql through seg--1.2--1.3.sql.
+const seg13SQL = segTypeSQL + segOperatorsSQL + `
+CREATE OPERATOR @ (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_contains, COMMUTATOR = ~, RESTRICT = contsel, JOIN = contjoinsel);
+CREATE OPERATOR ~ (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_contained, COMMUTATOR = @, RESTRICT = contsel, JOIN = contjoinsel);
+` + segSupportSQL + `
+CREATE OPERATOR CLASS gist_seg_ops DEFAULT FOR TYPE seg USING gist AS
+	OPERATOR 1 <<, OPERATOR 2 &<, OPERATOR 3 &&, OPERATOR 4 &>, OPERATOR 5 >>,
+	OPERATOR 6 =, OPERATOR 7 @>, OPERATOR 8 <@, OPERATOR 13 @, OPERATOR 14 ~,
+	FUNCTION 1 gseg_consistent(internal, seg, smallint, oid, internal),
+	FUNCTION 2 gseg_union(internal, internal),
+	FUNCTION 5 gseg_penalty(internal, internal, internal),
+	FUNCTION 6 gseg_picksplit(internal, internal),
+	FUNCTION 7 gseg_same(seg, seg, internal);
+`
+
+// segTypeSQL is the seg type and its functions, which every version of seg
+// makes alike.
+const segTypeSQL = `
+CREATE FUNCTION seg_in(cstring) RETURNS seg AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION seg_out(seg) RETURNS cstring AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE TYPE seg (INTERNALLENGTH = 12, INPUT = seg_in, OUTPUT = seg_out);
+COMMENT ON TYPE seg IS 'floating point interval ''FLOAT .. FLOAT'', ''.. FLOAT'', ''FLOAT ..'' or ''FLOAT''';
+CREATE FUNCTION seg_over_left(seg, seg) RETURNS bool AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_over_left(seg, seg) IS 'overlaps or is left of';
+CREATE FUNCTION seg_over_right(seg, seg) RETURNS bool AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_over_right(seg, seg) IS 'overlaps or is right of';
+CREATE FUNCTION seg_left(seg, seg) RETURNS bool AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_left(seg, seg) IS 'is left of';
+CREATE FUNCTION seg_right(seg, seg) RETURNS bool AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_right(seg, seg) IS 'is right of';
+CREATE FUNCTION seg_lt(seg, seg) RETURNS bool AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_lt(seg, seg) IS 'less than';
+CREATE FUNCTION seg_le(seg, seg) RETURNS bool AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_le(seg, seg) IS 'less than or equal';
+CREATE FUNCTION seg_gt(seg, seg) RETURNS bool AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_gt(seg, seg) IS 'greater than';
+CREATE FUNCTION seg_ge(seg, seg) RETURNS bool AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_ge(seg, seg) IS 'greater than or equal';
+CREATE FUNCTION seg_contains(seg, seg) RETURNS bool AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_contains(seg, seg) IS 'contains';
+CREATE FUNCTION seg_contained(seg, seg) RETURNS bool AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_contained(seg, seg) IS 'contained in';
+CREATE FUNCTION seg_overlap(seg, seg) RETURNS bool AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_overlap(seg, seg) IS 'overlaps';
+CREATE FUNCTION seg_same(seg, seg) RETURNS bool AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_same(seg, seg) IS 'same as';
+CREATE FUNCTION seg_different(seg, seg) RETURNS bool AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_different(seg, seg) IS 'different';
+CREATE FUNCTION seg_cmp(seg, seg) RETURNS int4 AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+COMMENT ON FUNCTION seg_cmp(seg, seg) IS 'btree comparison function';
+CREATE FUNCTION seg_union(seg, seg) RETURNS seg AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION seg_inter(seg, seg) RETURNS seg AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION seg_size(seg) RETURNS float4 AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION seg_center(seg) RETURNS float4 AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION seg_upper(seg) RETURNS float4 AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+CREATE FUNCTION seg_lower(seg) RETURNS float4 AS '$libdir/seg' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
+`
+
+// segOperatorsSQL is seg's operators other than @ and ~, with the
+// selectivity estimators 1.2 gave <= and >=.
+const segOperatorsSQL = `
+CREATE OPERATOR < (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_lt, COMMUTATOR = >, NEGATOR = >=, RESTRICT = scalarltsel, JOIN = scalarltjoinsel);
+CREATE OPERATOR <= (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_le, COMMUTATOR = >=, NEGATOR = >, RESTRICT = scalarlesel, JOIN = scalarlejoinsel);
+CREATE OPERATOR > (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_gt, COMMUTATOR = <, NEGATOR = <=, RESTRICT = scalargtsel, JOIN = scalargtjoinsel);
+CREATE OPERATOR >= (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_ge, COMMUTATOR = <=, NEGATOR = <, RESTRICT = scalargesel, JOIN = scalargejoinsel);
+CREATE OPERATOR << (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_left, COMMUTATOR = >>, RESTRICT = positionsel, JOIN = positionjoinsel);
+CREATE OPERATOR &< (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_over_left, RESTRICT = positionsel, JOIN = positionjoinsel);
+CREATE OPERATOR && (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_overlap, COMMUTATOR = &&, RESTRICT = areasel, JOIN = areajoinsel);
+CREATE OPERATOR &> (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_over_right, RESTRICT = positionsel, JOIN = positionjoinsel);
+CREATE OPERATOR >> (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_right, COMMUTATOR = <<, RESTRICT = positionsel, JOIN = positionjoinsel);
+CREATE OPERATOR = (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_same, COMMUTATOR = =, NEGATOR = <>, RESTRICT = eqsel, JOIN = eqjoinsel, MERGES);
+CREATE OPERATOR <> (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_different, COMMUTATOR = <>, NEGATOR = =, RESTRICT = neqsel, JOIN = neqjoinsel);
+CREATE OPERATOR @> (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_contains, COMMUTATOR = <@, RESTRICT = contsel, JOIN = contjoinsel);
+CREATE OPERATOR <@ (LEFTARG = seg, RIGHTARG = seg, PROCEDURE = seg_contained, COMMUTATOR = @>, RESTRICT = contsel, JOIN = contjoinsel);
+`
+
+// segSupportSQL is seg's GiST support functions as 1.3 leaves them, and its
+// B-tree operator class.
+const segSupportSQL = `
+CREATE FUNCTION gseg_consistent(internal, seg, smallint, oid, internal) RETURNS bool AS '$libdir/seg' LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION gseg_penalty(internal, internal, internal) RETURNS internal AS '$libdir/seg' LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION gseg_picksplit(internal, internal) RETURNS internal AS '$libdir/seg' LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION gseg_union(internal, internal) RETURNS seg AS '$libdir/seg' LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE FUNCTION gseg_same(seg, seg, internal) RETURNS internal AS '$libdir/seg' LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+CREATE OPERATOR CLASS seg_ops DEFAULT FOR TYPE seg USING btree AS
+	OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >,
+	FUNCTION 1 seg_cmp(seg, seg);
 `

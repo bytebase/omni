@@ -23,9 +23,13 @@ type Extension struct {
 	// Version is the VERSION the extension was created with, or "" when the
 	// statement named none.
 	Version string
+	// requires are the extensions its control file requires, which it
+	// depends on.
+	requires []string
 }
 
-// CreateExtension loads and executes a bundled extension DDL script.
+// CreateExtension loads and executes a bundled extension DDL script, after
+// installing the extensions it requires that CASCADE lets it install.
 //
 // pg: src/backend/commands/extension.c — CreateExtension
 func (c *Catalog) CreateExtension(stmt *nodes.CreateExtensionStmt) error {
@@ -93,11 +97,33 @@ func (c *Catalog) CreateExtension(stmt *nodes.CreateExtensionStmt) error {
 		}
 	}
 
+	// The statement installs the extensions it cascades to and the one it
+	// names, or none of them.
+	saved := c.Clone()
+	if err := c.createExtension(stmt.Extname, schemaName, version, given["cascade"]); err != nil {
+		warnings := c.warnings
+		*c = *saved
+		c.warnings = warnings
+		return err
+	}
+	return nil
+}
+
+// createExtension installs an extension the catalog does not hold, in the
+// schema named or the first of the search path. The extensions its control
+// file requires must be installed, or are installed first, in that schema
+// at their default versions, when cascade is given. Its script runs with
+// the extension's schema first on the search path and the required
+// extensions' after, and names a required extension's schema where it
+// writes @extschema:name@.
+//
+// pg: src/backend/commands/extension.c — CreateExtensionInternal, get_required_extension, execute_extension_script
+func (c *Catalog) createExtension(name, schemaName, version string, cascade bool) error {
 	// Resolve target schema.
 	// Default: first in search path (typically "public"), or pg_catalog for plpgsql.
 	var targetSchema *Schema
 	var err error
-	if schemaName == "" && stmt.Extname == "plpgsql" {
+	if schemaName == "" && name == "plpgsql" {
 		targetSchema = c.schemas[PGCatalogNamespace]
 	} else {
 		targetSchema, err = c.resolveTargetSchema(schemaName)
@@ -106,17 +132,67 @@ func (c *Catalog) CreateExtension(stmt *nodes.CreateExtensionStmt) error {
 		}
 	}
 
+	requires := extensionRequires[name]
+	var requiredSchemas []*Schema
+	for _, req := range requires {
+		ext := c.extByName[req]
+		if ext == nil {
+			if !cascade {
+				return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("required extension %q is not installed", req)}
+			}
+			c.addWarning(CodeWarningSkip, fmt.Sprintf("installing required extension %q", req))
+			if err := c.createExtension(req, schemaName, "", cascade); err != nil {
+				return err
+			}
+			ext = c.extByName[req]
+		}
+		s := c.schemas[ext.SchemaOID]
+		if s == nil {
+			return fmt.Errorf("extension %q: the schema of required extension %q is unknown", name, req)
+		}
+		requiredSchemas = append(requiredSchemas, s)
+	}
+
 	// An extension without a bundled script is registered with no objects.
-	sql, ok := extensionScripts[stmt.Extname]
+	sql, ok := c.extensionScript(name)
 	if !ok {
 		c.addWarning(CodeWarning,
-			fmt.Sprintf("extension %q is not bundled; its objects are unknown", stmt.Extname))
+			fmt.Sprintf("extension %q is not bundled; its objects are unknown", name))
+	}
+
+	// The script's search path names the extension's schema, then each
+	// required extension's but pg_catalog, which is searched anyway, then
+	// pg_temp.
+	searchPath := []string{targetSchema.Name}
+	for _, s := range append([]*Schema{targetSchema}, requiredSchemas...) {
+		if err := c.checkExtensionSchemaName(s.Name); err != nil {
+			return err
+		}
+	}
+	for _, s := range requiredSchemas {
+		if s.OID != PGCatalogNamespace {
+			searchPath = append(searchPath, s.Name)
+		}
+	}
+	searchPath = append(searchPath, "pg_temp")
+
+	// A script names a required extension's schema as @extschema:name@,
+	// which takes only a name that cannot quote its way out of the script.
+	for i, req := range requires {
+		token := "@extschema:" + req + "@"
+		if !strings.Contains(sql, token) {
+			continue
+		}
+		if err := checkSubstitutionName(requiredSchemas[i].Name, req); err != nil {
+			return err
+		}
+		sql = strings.ReplaceAll(sql, token, quoteIdent(requiredSchemas[i].Name))
 	}
 
 	// Parse the extension DDL script.
 	list, err := pgparser.Parse(sql)
 	if err != nil {
-		return fmt.Errorf("extension %q: parse error: %w", stmt.Extname, err)
+		return fmt.Errorf("extension %q: parse error: %w", name, err)
 	}
 	firstMember, firstGrant := c.oidGen.next, len(c.grants)
 	commentsBefore := maps.Clone(c.comments)
@@ -125,24 +201,10 @@ func (c *Catalog) CreateExtension(stmt *nodes.CreateExtensionStmt) error {
 		castsBefore[key] = true
 	}
 
-	// Snapshot catalog state before executing script so a mid-script error rolls back cleanly.
-	saved := c.Clone()
-
-	// Temporarily prepend target schema to search path so unqualified types
-	// and functions land in the extension's schema.
-	// pg: src/backend/commands/extension.c — execute_extension_script (line 973)
+	// pg: src/backend/commands/extension.c — execute_extension_script (search_path)
 	origSearchPath := c.searchPath
 	if targetSchema.Name != "" {
-		found := false
-		for _, s := range c.searchPath {
-			if s == targetSchema.Name {
-				found = true
-				break
-			}
-		}
-		if !found {
-			c.searchPath = append([]string{targetSchema.Name}, c.searchPath...)
-		}
+		c.searchPath = searchPath
 	}
 
 	// Execute each statement through ProcessUtility, which reads what it
@@ -157,15 +219,14 @@ func (c *Catalog) CreateExtension(stmt *nodes.CreateExtensionStmt) error {
 				node = item.(nodes.Node)
 			}
 			if err := c.ProcessUtility(node); err != nil {
-				*c = *saved
-				return fmt.Errorf("extension %q: %w", stmt.Extname, err)
+				return fmt.Errorf("extension %q: %w", name, err)
 			}
 		}
 	}
 
 	// Restore original search path.
 	c.searchPath = origSearchPath
-	c.markExtensionMembers(firstMember, c.oidGen.next, stmt.Extname)
+	c.markExtensionMembers(firstMember, c.oidGen.next, name)
 	for i := firstGrant; i < len(c.grants); i++ {
 		c.grants[i].FromExtension = true
 	}
@@ -176,22 +237,67 @@ func (c *Catalog) CreateExtension(stmt *nodes.CreateExtensionStmt) error {
 	}
 	for key := range c.castIndex {
 		if !castsBefore[key] {
-			c.extensionCasts[key] = stmt.Extname
+			c.extensionCasts[key] = name
 		}
 	}
 
 	// Register extension metadata.
 	ext := &Extension{
 		OID:         c.oidGen.Next(),
-		Name:        stmt.Extname,
+		Name:        name,
 		SchemaOID:   targetSchema.OID,
 		OwnerName:   c.currentOwner(),
-		Relocatable: stmt.Extname != "plpgsql",
+		Relocatable: name != "plpgsql",
 		Version:     version,
+		requires:    requires,
 	}
 	c.extensions[ext.OID] = ext
 	c.extByName[ext.Name] = ext
 
+	return nil
+}
+
+// extensionScript returns the script CREATE EXTENSION runs for a bundled
+// extension on the catalog's release.
+func (c *Catalog) extensionScript(name string) (string, bool) {
+	if sql, ok := c.release.extensionScripts[name]; ok {
+		return sql, true
+	}
+	sql, ok := extensionScripts[name]
+	return sql, ok
+}
+
+// checkExtensionSchemaName refuses, from 14, a schema for an extension's
+// script search path that the search path would read as another: "$user",
+// pg_temp, or a temporary schema.
+//
+// pg: src/backend/commands/extension.c — extension_search_path_element_check
+func (c *Catalog) checkExtensionSchemaName(name string) error {
+	if !c.release.extensionSchemaNamesChecked {
+		return nil
+	}
+	if strings.HasPrefix(name, "pg_temp_") || strings.HasPrefix(name, "pg_toast_temp_") || name == "pg_temp" || name == "$user" {
+		return &Error{Code: CodeReservedName, Message: fmt.Sprintf("unacceptable extension schema name %q", name)}
+	}
+	return nil
+}
+
+// checkSubstitutionName refuses a schema name an extension script cannot
+// take in place of @extschema:name@: one holding a quote, a comment
+// delimiter or a substitution token, which quoting would not keep inside
+// the name.
+//
+// pg: src/backend/commands/extension.c — check_substitution_name
+func checkSubstitutionName(schema, ext string) error {
+	const quotingRelevant = "\"$'\\"
+	switch {
+	case strings.ContainsAny(schema, quotingRelevant):
+		return &Error{Code: CodeInvalidTextRepresentation, Message: fmt.Sprintf(`invalid character in extension %q schema: must not contain any of "%s"`, ext, quotingRelevant)}
+	case strings.ContainsAny(schema, "\n\r") || strings.Contains(schema, "--") || strings.Contains(schema, "/*") || strings.Contains(schema, "*/"):
+		return &Error{Code: CodeInvalidTextRepresentation, Message: fmt.Sprintf(`invalid string in extension %q schema: must not contain newline, carriage return, "--", "/*", or "*/"`, ext)}
+	case strings.Contains(schema, "@extowner@") || strings.Contains(schema, "@extschema") || strings.Contains(schema, "MODULE_PATHNAME"):
+		return &Error{Code: CodeInvalidTextRepresentation, Message: fmt.Sprintf(`invalid string in extension %q schema: must not contain "@extowner@", "@extschema", or "MODULE_PATHNAME"`, ext)}
+	}
 	return nil
 }
 
@@ -255,6 +361,20 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 					exts = append(exts, ownerExt)
 					changed = true
 				}
+			}
+		}
+		// An extension that requires one the drop removes depends on it.
+		// pg: src/backend/commands/extension.c — CreateExtensionInternal (recordDependencyOn the required extensions)
+		if requiring := c.extensionsRequiring(dropExtNames); len(requiring) > 0 {
+			if !cascade {
+				return errDependentObjects("extension", exts[0].Name)
+			}
+			for _, name := range requiring {
+				ext := c.extByName[name]
+				dropExtNames[name] = true
+				dropExtOIDs[ext.OID] = true
+				exts = append(exts, ext)
+				changed = true
 			}
 		}
 		if cascade {
@@ -1097,6 +1217,25 @@ func (c *Catalog) memberNamespace(oid uint32) (uint32, bool) {
 		}
 	}
 	return 0, false
+}
+
+// extensionsRequiring returns, sorted, the extensions outside names that
+// require one in names.
+func (c *Catalog) extensionsRequiring(names map[string]bool) []string {
+	var out []string
+	for _, ext := range c.extensions {
+		if names[ext.Name] || c.extensionsDropping[ext.Name] {
+			continue
+		}
+		for _, req := range ext.requires {
+			if names[req] {
+				out = append(out, ext.Name)
+				break
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // extensionsReachedByDrop returns the extensions outside names that a

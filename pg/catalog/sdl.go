@@ -671,6 +671,11 @@ func extractRefs(stmt nodes.Node, declared map[string]bool) (refs []string, fkRe
 	}
 
 	switch s := stmt.(type) {
+	case *nodes.CreateExtensionStmt:
+		// An extension comes after the extensions its control file requires.
+		for _, req := range extensionRequires[s.Extname] {
+			addRef("extension:" + req)
+		}
 	case *nodes.CreateStmt:
 		// Column types.
 		if s.TableElts != nil {
