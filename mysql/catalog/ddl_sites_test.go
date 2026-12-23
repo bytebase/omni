@@ -18,7 +18,9 @@ import (
 // sites"): every site of inventory.tsv's scope is one a case's answer
 // names, or waivers.tsv waives it, and every site an answer names is one
 // the file lists. A recording (OMNI_RECORD=1) reads each release's source
-// again, from the tarball sources.tsv names, and writes its sites file.
+// again, from the tarball sources.tsv names, and writes its sites file; a
+// verify run (OMNI_RECORD=verify) reads it, fails where the committed file
+// differs, and replays.
 func TestDDLSites(t *testing.T) {
 	inv, err := ddlcorpus.LoadInventory(ddlCorpus)
 	if err != nil {
@@ -56,14 +58,25 @@ func TestDDLSites(t *testing.T) {
 			}
 			rows, dropped, u := ddlcorpus.SiteRows(sites, inv, rules, ddlcorpus.AnsweredSites(old, release))
 			used = append(used, u)
+			text := ddlcorpus.SitesText(release.String(), rows, dropped)
+			path := ddlcorpus.SitesFile(ddlCorpus, release)
 			if enginetest.Verifying(t) {
+				// A verify run writes nothing: the committed file must be
+				// what the source gives now, and the replay below then
+				// holds the answers to it.
+				b, err := os.ReadFile(path)
+				switch {
+				case err != nil:
+					t.Errorf("%s: %v: record it", release, err)
+				case string(b) != text:
+					t.Errorf("sites/%s.tsv is not what the source gives now: record it again\n%s", release, enginecorpus.LineDiff(string(b), text))
+				}
 				continue
 			}
-			path := ddlcorpus.SitesFile(ddlCorpus, release)
 			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(path, []byte(ddlcorpus.SitesText(release.String(), rows, dropped)), 0o644); err != nil {
+			if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 				t.Fatal(err)
 			}
 			t.Logf("%s: %d sites in scope", release, len(rows))
@@ -71,7 +84,9 @@ func TestDDLSites(t *testing.T) {
 		for _, p := range ddlcorpus.UnusedInventory(inv, used...) {
 			t.Error(p)
 		}
-		return
+		if !enginetest.Verifying(t) {
+			return
+		}
 	}
 	waivers, err := ddlcorpus.LoadWaivers(ddlCorpus)
 	if err != nil {
