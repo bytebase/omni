@@ -680,7 +680,9 @@ func hexDigit(b byte) int {
 // NaN, a hexadecimal number after 0x with an optional binary exponent, or a
 // decimal one with an optional exponent. It returns the value, the index
 // where reading stopped (0 when it read no number), and whether the value
-// overflowed a double.
+// overflowed or underflowed a double, for which strtod sets ERANGE: the
+// servers' C library (musl, in the pinned images) sets it for a value that
+// rounds to zero or to a subnormal number as well as for one too large.
 func cStrtod(s string) (float64, int, bool) {
 	i := 0
 	for i < len(s) && isCSpace(s[i]) {
@@ -691,6 +693,7 @@ func cStrtod(s string) (float64, int, bool) {
 		i++
 	}
 	rest := strings.ToLower(s[i:])
+	nonzero := false // a digit of the mantissa is not 0
 	switch {
 	case strings.HasPrefix(rest, "infinity"):
 		i += len("infinity")
@@ -711,12 +714,14 @@ func cStrtod(s string) (float64, int, bool) {
 		}
 		mant := 0
 		for i < len(s) && digit(s[i]) {
+			nonzero = nonzero || s[i] != '0'
 			i++
 			mant++
 		}
 		if i < len(s) && s[i] == '.' {
 			j := i + 1
 			for j < len(s) && digit(s[j]) {
+				nonzero = nonzero || s[j] != '0'
 				j++
 				mant++
 			}
@@ -754,6 +759,9 @@ func cStrtod(s string) (float64, int, bool) {
 			return v, i, true
 		}
 		return 0, 0, false
+	}
+	if v != 0 && math.Abs(v) < 0x1p-1022 || v == 0 && nonzero {
+		return v, i, true
 	}
 	return v, i, false
 }

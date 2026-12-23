@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -841,6 +842,9 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			up.sqlBody = parsedBody
 			up.sqlStandIn = false
 			up.ArgNames, up.ArgModes, up.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes
+			if up.mayChangeSettings() {
+				c.settingCode = true
+			}
 		}
 		existing.ArgNames, existing.ArgModes, existing.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes
 		existing.Volatile = volatile
@@ -928,6 +932,9 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	if err := validateBody(); err != nil {
 		c.removeFunction(procOID, name)
 		return err
+	}
+	if up.mayChangeSettings() {
+		c.settingCode = true
 	}
 	return nil
 }
@@ -2040,7 +2047,7 @@ func (c *Catalog) applyFuncSetConfig(existing []string, vs *nodes.VariableSetStm
 	case nodes.VAR_SET_DEFAULT:
 		return out, nil
 	case nodes.VAR_RESET:
-		if len(out) == len(existing) && !isKnownPGConfigParam(key) {
+		if len(out) == len(existing) && !strings.Contains(key, ".") && c.release.gucSettings().lookup(key) == nil {
 			return nil, &Error{
 				Code:    CodeUndefinedObject,
 				Message: fmt.Sprintf("unrecognized configuration parameter %q", vs.Name),
@@ -2048,15 +2055,17 @@ func (c *Catalog) applyFuncSetConfig(existing []string, vs *nodes.VariableSetStm
 		}
 		return out, nil
 	case nodes.VAR_SET_CURRENT:
-		resolved, ok := c.resolveCurrentSettingValue(key)
-		if !ok {
-			return nil, &Error{
-				Code:    CodeFeatureNotSupported,
-				Message: fmt.Sprintf("untracked configuration parameter %q in SET ... FROM CURRENT", vs.Name),
-			}
+		resolved, err := c.currentSettingSQL(vs.Name)
+		if err != nil {
+			return nil, err
 		}
 		return append(out, fmt.Sprintf("SET %s = %s", quoteIdentAlways(vs.Name), resolved)), nil
 	case nodes.VAR_SET_VALUE:
+		if !c.snapshot {
+			if err := c.checkRoutineSetting(vs); err != nil {
+				return nil, err
+			}
+		}
 		val := formatFuncSetArgs(vs.Args)
 		if val == "" {
 			return out, nil
@@ -2067,10 +2076,126 @@ func (c *Catalog) applyFuncSetConfig(existing []string, vs *nodes.VariableSetStm
 	}
 }
 
-func isKnownPGConfigParam(key string) bool {
-	return strings.Contains(key, ".") || pg17ConfigParams[key]
+// checkRoutineSetting checks a routine's SET clause as GUCArrayAdd does
+// before it stores the value as written: the release has the parameter, or
+// its name has a dot; a superuser may set it in a session; and it takes the
+// value.
+//
+// pg: src/backend/utils/misc/guc.c — validate_option_array_item
+func (c *Catalog) checkRoutineSetting(vs *nodes.VariableSetStmt) error {
+	g := c.release.gucSettings().lookup(vs.Name)
+	value, ok, err := flattenGUCArgs(vs.Name, g, vs.Args)
+	if err != nil {
+		return err
+	}
+	if g == nil {
+		if strings.Contains(vs.Name, ".") {
+			return nil
+		}
+		return errUnrecognizedSetting(vs.Name)
+	}
+	if err := g.checkContext(); err != nil {
+		return err
+	}
+	if !ok {
+		return nil
+	}
+	_, err = g.parse(value)
+	return err
 }
 
+// currentSettingSQL returns the value SET name FROM CURRENT freezes on a
+// routine, written for the routine's SET clause: the session's, or else, on
+// a catalog that is not a snapshot, the release's stock server's. A value
+// the catalog does not know is refused as untracked: one a snapshot's
+// server holds, a placeholder's the session did not set, or one that
+// depends on the connection (gucConnectionSettings). Otherwise the clause is
+// checked as GUCArrayAdd checks a value.
+//
+// pg: src/backend/utils/misc/guc_funcs.c — ExtractSetVariableArgs
+func (c *Catalog) currentSettingSQL(name string) (string, error) {
+	if resolved, ok := c.resolveCurrentSettingValue(gucKey(name)); ok {
+		return resolved, nil
+	}
+	untracked := &Error{
+		Code:    CodeFeatureNotSupported,
+		Message: fmt.Sprintf("untracked configuration parameter %q in SET ... FROM CURRENT", name),
+	}
+	g := c.release.gucSettings().lookup(name)
+	if g == nil {
+		if v, ok := c.sessionSettings[gucKey(name)]; ok && v != untrackedSetting {
+			return quoteLiteral(v), nil
+		}
+		if c.snapshot || strings.Contains(name, ".") {
+			return "", untracked
+		}
+		return "", errUnrecognizedSetting(name)
+	}
+	value, ok := c.settingValue(g)
+	if !c.snapshot {
+		if err := g.checkContext(); err != nil {
+			return "", err
+		}
+	}
+	if !ok || value == untrackedSetting {
+		return "", untracked
+	}
+	if !c.snapshot {
+		if _, err := g.parse(value); err != nil {
+			return "", err
+		}
+	}
+	return gucValueSQL(g, value), nil
+}
+
+// settingValue returns a parameter's value in the session as SHOW writes
+// it, and whether the catalog knows it: the value the session set, or else,
+// on a catalog that is not a snapshot, the stock server's, unless the value
+// depends on the connection, on a default the session set for its
+// transaction, or on a statement the catalog does not run.
+func (c *Catalog) settingValue(g *gucSetting) (string, bool) {
+	key := gucKey(g.name)
+	if v, ok := c.sessionSettings[key]; ok {
+		return v, v != untrackedSetting
+	}
+	if def := gucTransactionDefaults[key]; def != "" {
+		if _, ok := c.sessionSettings[def]; ok {
+			return "", false
+		}
+	}
+	if c.snapshot || c.settingsUnfollowed || gucConnectionSettings[key] {
+		return "", false
+	}
+	return g.stock, true
+}
+
+// settingStatement matches what in a SQL or PL/pgSQL body may set a
+// parameter: SET or RESET (so UPDATE ... SET too), set_config, and EXECUTE,
+// which runs a statement the body builds.
+var settingStatement = regexp.MustCompile(`(?i)\b(re)?set\b|set_config|\bexecute\b`)
+
+// mayChangeSettings reports whether running the routine may set a session's
+// parameters, as read from its definition: a SQL or PL/pgSQL body that may
+// (settingStatement), an internal function that is set_config's, a C
+// function in a library outside $libdir, and any function in another
+// language, whose code the catalog does not read. A library in $libdir, or
+// named without a directory, which the stock dynamic_library_path finds
+// there, is a module the server ships, and none of those sets a parameter
+// but a dotted one of its own.
+func (up *UserProc) mayChangeSettings() bool {
+	switch strings.ToLower(up.Language) {
+	case "sql", "plpgsql":
+		return settingStatement.MatchString(up.Body)
+	case "internal":
+		return strings.Contains(strings.ToLower(up.Body), "set_config")
+	case "c":
+		return strings.Contains(up.Body, "/") && !strings.HasPrefix(up.Body, "$libdir/")
+	}
+	return true
+}
+
+// resolveCurrentSettingValue returns, written for a SET clause, the value of
+// a parameter the catalog models outside sessionSettings.
 func (c *Catalog) resolveCurrentSettingValue(key string) (string, bool) {
 	if c == nil {
 		return "", false
@@ -2097,9 +2222,6 @@ func (c *Catalog) resolveCurrentSettingValue(key string) (string, bool) {
 			return "'none'", true
 		}
 		return quoteLiteral(c.currentUser), true
-	}
-	if val, ok := c.sessionSettings[key]; ok {
-		return val, true
 	}
 	return "", false
 }

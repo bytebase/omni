@@ -374,6 +374,8 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 			c.defaultTablespace = ""
 			c.defaultTableAccessMethod = ""
 			c.ResetRole()
+			clear(c.sessionSettings) // DISCARD ALL runs RESET ALL
+			c.settingsUnfollowed = false
 			c.discardTempObjects()
 		}
 		return nil
@@ -402,6 +404,8 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		if err := c.execCall(s.Funccall); !errors.Is(err, errNotRun) {
 			return err
 		}
+		// A procedure the catalog does not run may have set any parameter.
+		c.settingsUnfollowed = true
 		return nil
 	case *nodes.PrepareStmt:
 		if s.Name != "" && c.preparedStmts[s.Name] != nil {
@@ -758,6 +762,7 @@ func (c *Catalog) processVariableSet(s *nodes.VariableSetStmt) error {
 		c.defaultTablespace = ""
 		c.defaultTableAccessMethod = ""
 		clear(c.sessionSettings)
+		c.settingsUnfollowed = false
 		return nil
 	}
 	switch strings.ToLower(s.Name) {
@@ -770,21 +775,216 @@ func (c *Catalog) processVariableSet(s *nodes.VariableSetStmt) error {
 	case "role":
 		return c.processSetRole(s)
 	}
-	key := strings.ToLower(s.Name)
-	if key != "" {
-		if c.sessionSettings == nil {
-			c.sessionSettings = make(map[string]string)
+	return c.setSessionSetting(s)
+}
+
+// untrackedSetting is what sessionSettings holds for a parameter the session
+// set to a value the catalog cannot write as SHOW would, an interval of SET
+// TIME ZONE. No value of a parameter holds a NUL.
+const untrackedSetting = "\x00"
+
+// setSessionSetting runs SET, RESET or SET ... TO DEFAULT on a parameter the
+// catalog does not model otherwise, and records what SHOW then writes for it
+// in sessionSettings. A catalog that is not a snapshot refuses what a stock
+// server refuses (gucSettings): an unknown name without a dot, a parameter a
+// session cannot change, and a value of the wrong type or outside its range.
+// A snapshot's server may hold parameters and values the release's table
+// does not, so a snapshot refuses nothing and keeps a value it cannot read
+// as written. Every statement runs as a superuser.
+//
+// pg: src/backend/utils/misc/guc_funcs.c — ExecSetVariableStmt
+func (c *Catalog) setSessionSetting(s *nodes.VariableSetStmt) error {
+	if s.Kind == nodes.VAR_SET_MULTI {
+		return c.setTransactionCharacteristics(s)
+	}
+	if s.Name == "" {
+		return nil
+	}
+	if c.sessionSettings == nil {
+		c.sessionSettings = make(map[string]string)
+	}
+	g := c.release.gucSettings().lookup(s.Name)
+	value, tracked := "", true
+	if s.Kind == nodes.VAR_SET_VALUE {
+		v, ok, err := flattenGUCArgs(s.Name, g, s.Args)
+		if err != nil && !c.snapshot {
+			return err
 		}
-		switch s.Kind {
-		case nodes.VAR_SET_VALUE:
-			if val := formatFuncSetArgs(s.Args); val != "" {
-				c.sessionSettings[key] = val
+		value, tracked = v, ok && err == nil
+	}
+	key := gucKey(s.Name)
+	if g == nil {
+		if !c.snapshot && !strings.Contains(s.Name, ".") {
+			return errUnrecognizedSetting(s.Name)
+		}
+	} else {
+		if !c.snapshot {
+			if err := g.checkContext(); err != nil {
+				return err
 			}
-		case nodes.VAR_SET_DEFAULT, nodes.VAR_RESET:
-			delete(c.sessionSettings, key)
+		}
+		key = gucKey(g.name)
+		if s.Kind == nodes.VAR_SET_VALUE && tracked {
+			shown, err := g.parse(value)
+			switch {
+			case err == nil && gucShownAsStock[key]:
+				value = g.stock
+			case err == nil:
+				value = shown
+			case !c.snapshot:
+				return err
+			}
+		}
+	}
+	switch {
+	case gucTransactionDefaults[key] != "" && s.Kind != nodes.VAR_SET_CURRENT:
+		// Which transaction the setting holds for, the catalog does not see.
+		c.sessionSettings[key] = untrackedSetting
+	case s.Kind == nodes.VAR_SET_VALUE:
+		if !tracked {
+			value = untrackedSetting
+		}
+		c.sessionSettings[key] = value
+	case s.Kind == nodes.VAR_SET_DEFAULT, s.Kind == nodes.VAR_RESET:
+		delete(c.sessionSettings, key)
+	}
+	return nil
+}
+
+// setTransactionCharacteristics runs SET SESSION CHARACTERISTICS AS
+// TRANSACTION, which sets default_transaction_isolation, _read_only and
+// _deferrable, and SET TRANSACTION, which sets the current transaction's
+// transaction_isolation, _read_only and _deferrable.
+//
+// pg: src/backend/utils/misc/guc_funcs.c — ExecSetVariableStmt (VAR_SET_MULTI)
+func (c *Catalog) setTransactionCharacteristics(s *nodes.VariableSetStmt) error {
+	prefix := ""
+	switch s.Name {
+	case "SESSION CHARACTERISTICS":
+		prefix = "default_"
+	case "TRANSACTION":
+	default:
+		return nil // TRANSACTION SNAPSHOT sets no parameter
+	}
+	if s.Args == nil {
+		return nil
+	}
+	for _, item := range s.Args.Items {
+		de, ok := item.(*nodes.DefElem)
+		if !ok || de.Arg == nil {
+			continue
+		}
+		set := &nodes.VariableSetStmt{Kind: nodes.VAR_SET_VALUE, Name: prefix + de.Defname, Args: &nodes.List{Items: []nodes.Node{de.Arg}}, IsLocal: s.IsLocal}
+		if err := c.setSessionSetting(set); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+// followUnrunCode follows, after the catalog ran or skipped stmt, the
+// session's parameters through the code stmt may have run that the catalog
+// does not run. A statement that evaluates its expressions once, as a query
+// does, has its set_config calls noted (noteSetConfigCalls). Any other that
+// calls set_config may store the call, in a view, a default or a prepared
+// statement, to run on later statements (settingCode). Once the catalog
+// holds such code, a statement that may run it leaves every parameter the
+// session did not SET unknown.
+func (c *Catalog) followUnrunCode(stmt nodes.Node) {
+	switch stmt.(type) {
+	case *nodes.SelectStmt, *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt,
+		*nodes.CallStmt, *nodes.ExecuteStmt, *nodes.ExplainStmt, *nodes.CopyStmt:
+		c.noteSetConfigCalls(stmt)
+	default:
+		if callsSetConfig(stmt) {
+			c.settingCode = true
+		}
+	}
+	if c.settingCode && c.mayRunCode(stmt) {
+		c.settingsUnfollowed = true
+	}
+}
+
+// followEventTriggers leaves every parameter the session did not SET
+// unknown before a statement an event trigger may run on, as
+// ddl_command_start fires before the statement reads a parameter's value,
+// once the catalog holds code that may set one.
+//
+// pg: src/backend/commands/event_trigger.c — EventTriggerDDLCommandStart
+func (c *Catalog) followEventTriggers(stmt nodes.Node) {
+	if c.settingCode && len(c.eventTriggers) > 0 && c.mayRunCode(stmt) {
+		c.settingsUnfollowed = true
+	}
+}
+
+// mayRunCode reports whether stmt may run a routine or a stored expression:
+// every statement but those that set, show or discard session state, and,
+// while the catalog holds no event trigger, those that only define a
+// routine, a trigger, a view or a rule, or comment on or grant an object.
+func (c *Catalog) mayRunCode(stmt nodes.Node) bool {
+	switch stmt.(type) {
+	case *nodes.VariableSetStmt, *nodes.VariableShowStmt, *nodes.DiscardStmt:
+		return false
+	case *nodes.CreateFunctionStmt, *nodes.AlterFunctionStmt, *nodes.CreateTrigStmt,
+		*nodes.ViewStmt, *nodes.RuleStmt, *nodes.CommentStmt, *nodes.GrantStmt:
+		return len(c.eventTriggers) > 0
+	}
+	return true
+}
+
+// isSetConfigCall reports whether fc calls set_config.
+func isSetConfigCall(fc *nodes.FuncCall) bool {
+	if fc.Funcname == nil || len(fc.Funcname.Items) == 0 {
+		return false
+	}
+	last, ok := fc.Funcname.Items[len(fc.Funcname.Items)-1].(*nodes.String)
+	return ok && last.Str == "set_config"
+}
+
+// callsSetConfig reports whether stmt holds a call of set_config.
+func callsSetConfig(stmt nodes.Node) bool {
+	found := false
+	nodes.Inspect(stmt, func(n nodes.Node) bool {
+		if fc, ok := n.(*nodes.FuncCall); ok && isSetConfigCall(fc) {
+			found = true
+		}
+		return !found
+	})
+	return found
+}
+
+// noteSetConfigCalls follows a statement the catalog does not run (DML) as
+// far as its calls of set_config go: whether and how often one runs depends
+// on the rows, so a parameter it names loses the value the catalog knew, and
+// a name it computes leaves every parameter unknown.
+func (c *Catalog) noteSetConfigCalls(stmt nodes.Node) {
+	nodes.Inspect(stmt, func(n nodes.Node) bool {
+		fc, ok := n.(*nodes.FuncCall)
+		if !ok || !isSetConfigCall(fc) {
+			return true
+		}
+		name := ""
+		if fc.Args != nil && len(fc.Args.Items) > 0 {
+			if ac, ok := fc.Args.Items[0].(*nodes.A_Const); ok {
+				if str, ok := ac.Val.(*nodes.String); ok {
+					name = str.Str
+				}
+			}
+		}
+		if name == "" {
+			c.settingsUnfollowed = true
+			return true
+		}
+		key := gucKey(name)
+		if g := c.release.gucSettings().lookup(name); g != nil {
+			key = gucKey(g.name)
+		}
+		if c.sessionSettings == nil {
+			c.sessionSettings = make(map[string]string)
+		}
+		c.sessionSettings[key] = untrackedSetting
+		return true
+	})
 }
 
 // processSetSearchPath handles SET search_path = ...

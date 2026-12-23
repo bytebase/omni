@@ -744,6 +744,16 @@ type release struct {
 	// pg_publication_namespace. (12's pg_pltemplate is not held.)
 	systemRelations func() *systemRelations
 
+	// gucSettings are the release's configuration parameters
+	// (guc_settings.tsv): the names SET takes, when a session may set each,
+	// the values it takes and what SHOW writes for them, and the value of
+	// each on a stock server, which SET ... FROM CURRENT freezes. Releases
+	// add and drop parameters, and change their contexts (a superuser may
+	// set allow_system_table_mods from 13) and defaults (password_encryption
+	// is scram-sha-256 from 14); minor releases add some too (12.20's
+	// restrict_nonsystem_relation_kind).
+	gucSettings func() gucSettings
+
 	// refuseSyntax refuses a statement written in syntax a later release
 	// added, as this release's grammar does (pg18_syntax.go). It is nil for a
 	// release that takes all the syntax the parser reads.
@@ -827,6 +837,7 @@ func newRelease(v Version) release {
 		restrictedIndexSearchPath:         v >= PG17,
 		foldsNullIf:                       v >= PG14,
 		systemRelations:                   systemRelations17,
+		gucSettings:                       gucSettingsOf(int(v)),
 	}
 	if v < PG15 {
 		r.systemRelations = systemRelations14

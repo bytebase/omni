@@ -2886,12 +2886,26 @@ func TestApplyDiffToMetadataRound23Fixes(t *testing.T) {
 	require.Len(t, parentTbl.Partitions[0].Subpartitions, 1)
 	require.Equal(t, "leaf", parentTbl.Partitions[0].Subpartitions[0].Name)
 
-	// 2. Untracked SET ... FROM CURRENT is rejected instead of preserving symbolic FROM CURRENT.
+	// 2. SET ... FROM CURRENT freezes a value rather than keeping the symbolic
+	// FROM CURRENT: a fresh catalog's is the stock server's, and a snapshot,
+	// whose server's value the catalog does not know, refuses it.
+	const fromCurrent = `CREATE FUNCTION public.fn_untracked() RETURNS integer LANGUAGE sql SET work_mem FROM CURRENT AS $$ SELECT 1 $$;`
 	gucCat := New()
-	gucRes, err := gucCat.Exec(`CREATE FUNCTION public.fn_untracked() RETURNS integer LANGUAGE sql SET work_mem FROM CURRENT AS $$ SELECT 1 $$;`, nil)
+	gucRes, err := gucCat.Exec(fromCurrent, nil)
 	require.NoError(t, err)
 	require.Len(t, gucRes, 1)
-	require.Error(t, gucRes[0].Error)
+	require.NoError(t, gucRes[0].Error)
+	gucMeta := ApplyDiffToMetadata(&metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{Name: "public"}}}, New(), gucCat, Diff(New(), gucCat))
+	require.Contains(t, findSchema(gucMeta, "public").Functions[0].Definition, `SET "work_mem" = '4MB'`)
+	snapCat := New()
+	_, err = snapCat.LoadMetadata(context.Background(), &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{Name: "public"}}}, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	gucRes, err = snapCat.Exec(fromCurrent, nil)
+	require.NoError(t, err)
+	require.Len(t, gucRes, 1)
+	var gucErr *Error
+	require.ErrorAs(t, gucRes[0].Error, &gucErr)
+	require.Equal(t, CodeFeatureNotSupported, gucErr.Code)
 }
 
 func TestWalkThroughAppliesRowSecurity(t *testing.T) {

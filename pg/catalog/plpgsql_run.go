@@ -80,6 +80,7 @@ func (c *Catalog) runPLpgSQL(body string) error {
 				if _, err := c.analyzeSQLFunctionBody([]nodes.Node{stmt}, nil); err != nil && !c.snapshot {
 					return fail(err)
 				}
+				c.followUnrunCode(stmt)
 				continue
 			}
 			if err := plRefusedUtility(stmt); err != nil {
@@ -88,6 +89,7 @@ func (c *Catalog) runPLpgSQL(body string) error {
 			if saved == nil {
 				saved = c.Clone()
 			}
+			c.followEventTriggers(stmt)
 			switch s := stmt.(type) {
 			case *nodes.CallStmt:
 				err = c.execCall(s.Funccall)
@@ -99,6 +101,7 @@ func (c *Catalog) runPLpgSQL(body string) error {
 			if err != nil {
 				return fail(err)
 			}
+			c.followUnrunCode(stmt)
 		}
 	}
 	return nil

@@ -161,9 +161,26 @@ type Catalog struct {
 	// defaultTableAccessMethod is the session's default_table_access_method
 	// setting, "" for the server default (heap).
 	defaultTableAccessMethod string
-	// sessionSettings records non-built-in session GUC values set via SET/RESET
-	// so CREATE/ALTER FUNCTION ... SET var FROM CURRENT can freeze them.
+	// sessionSettings holds the parameters the session set that the catalog
+	// models nowhere else, by lowercased name, each as SHOW writes it
+	// (setSessionSetting), so CREATE/ALTER FUNCTION ... SET var FROM CURRENT
+	// can freeze them. A parameter the session did not set has its stock
+	// value (gucSettings).
 	sessionSettings map[string]string
+	// settingsUnfollowed marks a session that ran code the catalog does not
+	// follow which may have set any parameter (set_config with a name it
+	// computes, a DO block or CALL the catalog does not run, settingCode),
+	// so no parameter the session did not SET has its stock value any
+	// longer.
+	settingsUnfollowed bool
+	// settingCode marks a catalog that holds, or has held, code outside an
+	// extension that may set a parameter whenever it runs: a routine whose
+	// definition may (mayChangeSettings), or an expression a statement
+	// stored that calls set_config, such as a view's or a default. A
+	// trigger, a view or an event trigger runs such code on statements the
+	// catalog does not follow into, so after one of those no parameter the
+	// session did not SET has its stock value (followUnrunCode).
+	settingCode bool
 	// snapshot marks a catalog loaded from a live schema. A snapshot carries
 	// no tablespace or access-method objects, so a name it does not hold may
 	// still exist on the server the snapshot came from.
