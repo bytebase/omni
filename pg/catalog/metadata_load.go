@@ -724,6 +724,11 @@ func (o *metadataObject) dependencies(byKey map[string]*metadataObject, function
 		add("schema:" + o.schema)
 	}
 	switch o.kind {
+	case metadataExtension:
+		// An extension installs after those its control file requires.
+		for _, req := range extensionRequires[o.name] {
+			add("ext:" + req)
+		}
 	case metadataComposite:
 		for _, a := range o.composite.GetAttributes() {
 			addType(a.GetType())

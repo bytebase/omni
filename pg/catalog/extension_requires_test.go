@@ -1,9 +1,12 @@
 package catalog
 
 import (
+	"context"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/bytebase/omni/metadata"
 )
 
 // TestExtensionRequires holds CREATE and DROP EXTENSION of an extension that
@@ -208,6 +211,40 @@ func TestExtensionRequiresSDL(t *testing.T) {
 	for _, name := range []string{"cube", "earthdistance"} {
 		if c.extByName[name] == nil {
 			t.Errorf("extension %s not installed", name)
+		}
+	}
+}
+
+// TestExtensionRequiresSnapshot holds a synced database whose earthdistance
+// lives in another schema than the cube it requires, as PostgreSQL 12.22 to
+// 18.7 make it (CREATE EXTENSION cube SCHEMA ext_dest, then earthdistance
+// SCHEMA ext): the snapshot installs cube first, and earth is a domain over
+// ext_dest.cube.
+func TestExtensionRequiresSnapshot(t *testing.T) {
+	for _, v := range []Version{PG12, PG18} {
+		meta := &metadata.DatabaseSchemaMetadata{
+			Name:    "postgres",
+			Schemas: []*metadata.SchemaMetadata{{Name: "public"}, {Name: "ext"}, {Name: "ext_dest"}},
+			Extensions: []*metadata.ExtensionMetadata{
+				{Name: "earthdistance", Schema: "ext"},
+				{Name: "cube", Schema: "ext_dest"},
+			},
+		}
+		c := NewWithVersion(v)
+		report, err := c.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(report.Missing) > 0 || len(report.Degraded) > 0 {
+			t.Fatalf("on %d: missing %v, degraded %v", v, report.Missing, report.Degraded)
+		}
+		earth, _, err := c.ResolveType(TypeName{Schema: "ext", Name: "earth", TypeMod: -1})
+		if err != nil {
+			t.Fatalf("on %d: %v", v, err)
+		}
+		bt := c.typeByOID[c.typeByOID[earth].BaseType]
+		if got := c.schemas[bt.Namespace].Name + "." + bt.TypeName; got != "ext_dest.cube" {
+			t.Errorf("on %d: earth is a domain over %s, want ext_dest.cube", v, got)
 		}
 	}
 }
