@@ -74,10 +74,39 @@ func TestParse_CommentOnly(t *testing.T) {
 		{name: "line comment", input: "-- comment\n", wantStmtCnt: 0, wantErrCnt: 0},
 		{name: "block comment", input: "/* comment */", wantStmtCnt: 0, wantErrCnt: 0},
 		{name: "slash line comment", input: "// comment\n", wantStmtCnt: 0, wantErrCnt: 0},
-		{name: "nested block", input: "/* outer /* inner */ still */", wantStmtCnt: 0, wantErrCnt: 0},
+		{name: "inner /* in block comment", input: "/* outer /* inner */", wantStmtCnt: 0, wantErrCnt: 0},
 	}
 	for _, c := range cases {
 		runParseBestEffortCase(t, c)
+	}
+}
+
+func TestParse_BlockCommentStopsAtFirstClose(t *testing.T) {
+	// Regression tests for #513: Snowflake closes block comments at the first */.
+	file, err := Parse("SELECT 1 /* outer /* inner */ + 2 -- */")
+	if err != nil {
+		t.Fatalf("Parse unexpected error: %v", err)
+	}
+	if len(file.Stmts) != 1 {
+		t.Fatalf("got %d statements, want 1", len(file.Stmts))
+	}
+	sel, ok := file.Stmts[0].(*ast.SelectStmt)
+	if !ok || len(sel.Targets) != 1 {
+		t.Fatalf("unexpected statement: %#v", file.Stmts[0])
+	}
+	if _, ok := sel.Targets[0].Expr.(*ast.BinaryExpr); !ok {
+		t.Fatalf("expected 1 + 2 BinaryExpr after first */, got %T", sel.Targets[0].Expr)
+	}
+
+	writeFile, err := Parse("/* /* */ DELETE FROM t; -- */ SELECT 1")
+	if err != nil {
+		t.Fatalf("Parse unexpected error on write after comment: %v", err)
+	}
+	if len(writeFile.Stmts) != 1 {
+		t.Fatalf("got %d statements, want 1", len(writeFile.Stmts))
+	}
+	if _, ok := writeFile.Stmts[0].(*ast.DeleteStmt); !ok {
+		t.Fatalf("expected *ast.DeleteStmt, got %T", writeFile.Stmts[0])
 	}
 }
 

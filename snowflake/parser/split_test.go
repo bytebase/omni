@@ -111,7 +111,7 @@ func TestSplit_EmptyMarked(t *testing.T) {
 		{"-- c\n", []bool{true}},
 		{"// c\n", []bool{true}},
 		{"/* c */;SELECT 1", []bool{true, false}},
-		{"/* a /* nested */ b */;", []bool{true}},
+		{"/* a /* nested */ b */;", []bool{false}},
 		{"SELECT 1; -- done", []bool{false, true}},
 		{"SELECT 1;  ", []bool{false, true}},
 		{"SELECT 1;", []bool{false}},
@@ -210,8 +210,9 @@ func TestSplit_Comments(t *testing.T) {
 		{"inline block", "SELECT /* a; b */ 1;", []Segment{
 			{"SELECT /* a; b */ 1", 0, 19},
 		}},
-		{"nested block", "/* outer /* inner */ still */ SELECT 1;", []Segment{
-			{"/* outer /* inner */ still */ SELECT 1", 0, 38},
+		{"non-nested block", "/* /* */ DELETE FROM t; -- */ SELECT 1", []Segment{
+			{"/* /* */ DELETE FROM t", 0, 22},
+			{" -- */ SELECT 1", 23, 38},
 		}},
 		{"comment-only", "-- just a comment\n", []Segment{{"-- just a comment\n", 0, 18}}},
 		{"slash comment only", "// note\n", []Segment{{"// note\n", 0, 8}}},
