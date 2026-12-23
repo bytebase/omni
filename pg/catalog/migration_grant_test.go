@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -182,6 +183,48 @@ func TestMigrationGrant(t *testing.T) {
 		}
 		if grantIdx < createIdx {
 			t.Errorf("GRANT op (idx %d) should appear after CREATE TABLE (idx %d)", grantIdx, createIdx)
+		}
+	})
+
+	// A column privilege on a sequence is granted and revoked ON TABLE:
+	// PostgreSQL 12.22 and 18.7 refuse it ON SEQUENCE (0LP01) and run each
+	// statement below.
+	t.Run("sequence column privileges render ON TABLE", func(t *testing.T) {
+		base := `CREATE SCHEMA s; CREATE SEQUENCE s.seq;`
+		granted := base + ` GRANT SELECT (last_value) ON s.seq TO r; GRANT USAGE ON SEQUENCE s.seq TO r;`
+		for _, tc := range []struct {
+			name, fromSQL, toSQL string
+			want                 []string
+		}{
+			{"grant", base, granted, []string{
+				`GRANT SELECT ("last_value") ON TABLE "s"."seq" TO "r"`,
+				`GRANT USAGE ON SEQUENCE "s"."seq" TO "r"`,
+			}},
+			{"revoke", granted, base, []string{
+				`REVOKE SELECT ("last_value") ON TABLE "s"."seq" FROM "r"`,
+				`REVOKE USAGE ON SEQUENCE "s"."seq" FROM "r"`,
+			}},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				from, err := LoadSQL(tc.fromSQL)
+				if err != nil {
+					t.Fatal(err)
+				}
+				to, err := LoadSQL(tc.toSQL)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var got []string
+				for _, op := range GenerateMigration(from, to, Diff(from, to)).Ops {
+					if op.Type == OpGrant || op.Type == OpRevoke {
+						got = append(got, op.SQL)
+					}
+				}
+				slices.Sort(got)
+				if !slices.Equal(got, tc.want) {
+					t.Errorf("got %q, want %q", got, tc.want)
+				}
+			})
 		}
 	})
 }

@@ -11655,7 +11655,7 @@ own.language	12-18	ok	ok
 own.language.procedural	12-18	ok	ok
 own.language/missing:lang_pm_plain	12-18	42704	ok
 own.large_object	12-18	ok	ok
-own.large_object.acl	12-18	ok	setup:22023
+own.large_object.acl	12-18	ok	ok
 own.large_object.missing	12-18	42704	ok
 own.large_object.unchanged	12-18	ok	ok
 own.opclass	12-18	ok	ok
@@ -11726,7 +11726,7 @@ own.schema/missing:sch_pm_plain	12-18	3F000	3F000
 own.schema/system:sch_pm_plain=pg_catalog	12-18	ok	ok
 own.schema/system:sch_pm_plain=public	12-18	ok	ok
 own.server	12-18	ok	ok
-own.server.acl	12-18	ok	setup:0LP01
+own.server.acl	12-18	ok	ok
 own.server.missing_role	12-18	42704	42704
 own.server.public	12-18	42704	42704
 own.server.unchanged	12-18	ok	ok
