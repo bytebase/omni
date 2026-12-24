@@ -290,10 +290,10 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 			if err != nil {
 				return err
 			}
-			bt = c.typeByName[typeKey{ns: schema.OID, name: domainName}]
+			bt = c.namedType(schema.OID, domainName)
 		} else {
 			for _, nsOID := range c.searchPathWithCatalog() {
-				if found := c.typeByName[typeKey{ns: nsOID, name: domainName}]; found != nil {
+				if found := c.namedType(nsOID, domainName); found != nil {
 					bt = found
 					break
 				}
