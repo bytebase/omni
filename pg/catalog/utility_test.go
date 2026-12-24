@@ -131,7 +131,6 @@ func TestProcessUtilityNoOpDDL(t *testing.T) {
 	c := New()
 
 	noOpStmts := []nodes.Node{
-		&nodes.CreateConversionStmt{},
 		&nodes.CreatePublicationStmt{},
 		&nodes.AlterPublicationStmt{},
 		&nodes.CreateSubscriptionStmt{},

@@ -179,3 +179,29 @@ func TestQualifiedEventsAndTriggers(t *testing.T) {
 		})
 	}
 }
+
+// TestCreateEventNoDatabase holds an unqualified event name with no database
+// selected to 1046 whatever follows it, an event whose time has passed
+// included, though a passed one in a database that does not exist is taken
+// (mysql:8.0.46).
+func TestCreateEventNoDatabase(t *testing.T) {
+	for _, tc := range []struct {
+		statement string
+		want      int
+	}{
+		{"CREATE EVENT ev ON SCHEDULE AT '2020-01-01 00:00:00' DO COMMIT", 1046},
+		{"CREATE EVENT ev ON SCHEDULE EVERY 1 DAY ENDS '2020-01-01 00:00:00' DO COMMIT", 1046},
+		{"CREATE EVENT ev ON SCHEDULE AT '2020-01-01 00:00:00' ON COMPLETION PRESERVE DO COMMIT", 1046},
+		{"CREATE EVENT ev ON SCHEDULE EVERY 1 DAY DISABLE ON REPLICA DO COMMIT", 1046},
+		{"CREATE DATABASE d; USE d; DROP DATABASE d; CREATE EVENT ev ON SCHEDULE AT '2020-01-01 00:00:00' DO COMMIT", 1046},
+		{"CREATE EVENT nosuchdb.ev ON SCHEDULE AT '2020-01-01 00:00:00' DO COMMIT", 0},
+	} {
+		c := New()
+		if _, err := c.Exec("SET time_zone = '+00:00';", nil); err != nil {
+			t.Fatal(err)
+		}
+		if got := refusalCode(t, c, tc.statement); got != tc.want {
+			t.Errorf("%s answers %d, want %d", tc.statement, got, tc.want)
+		}
+	}
+}

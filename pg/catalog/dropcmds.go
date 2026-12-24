@@ -322,7 +322,7 @@ func (c *Catalog) removeTypeObjects(stmt *nodes.DropStmt) error {
 			return err
 		}
 
-		bt := c.typeByName[typeKey{ns: schema.OID, name: typeName}]
+		bt := c.namedType(schema.OID, typeName)
 		if bt == nil {
 			if stmt.Missing_ok {
 				c.addWarning(CodeWarningSkip, fmt.Sprintf("type %q does not exist, skipping", shownName))

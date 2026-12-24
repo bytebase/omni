@@ -28,6 +28,7 @@ import (
 // before q's.
 type fromScope struct {
 	*scopepkg.Scope
+	exact  bool // names compare as written (Resolver.ExactNames)
 	parent *fromScope
 	ctes   map[string]*ResolverTable
 	from   []ast.TableExpr
@@ -89,9 +90,14 @@ func (c joinColumn) key() colKey {
 	return colKey{table: c.table, name: strings.ToLower(c.name)}
 }
 
-func newFromScope(from []ast.TableExpr) *fromScope {
+func newFromScope(from []ast.TableExpr, exact bool) *fromScope {
+	base := scopepkg.New()
+	if exact {
+		base = scopepkg.NewExact()
+	}
 	return &fromScope{
-		Scope:   scopepkg.New(),
+		Scope:   base,
+		exact:   exact,
 		from:    from,
 		entries: make(map[ast.TableExpr]int),
 		spans:   make(map[ast.TableExpr][2]int),
@@ -131,12 +137,12 @@ func (sc *fromScope) schemaOf(e scopepkg.Entry) string {
 	return sc.schemaEntries[e]
 }
 
-// entriesNamed returns the scope's tables that the name, matched without
-// case, names.
+// entriesNamed returns the scope's tables that the name names, matched as
+// written in an exact scope and without case in another.
 func (sc *fromScope) entriesNamed(name string) []scopepkg.Entry {
 	var out []scopepkg.Entry
 	for _, e := range sc.tables {
-		if strings.EqualFold(e.Name, name) {
+		if e.Name == name || !sc.exact && strings.EqualFold(e.Name, name) {
 			out = append(out, e)
 		}
 	}
@@ -146,7 +152,11 @@ func (sc *fromScope) entriesNamed(name string) []scopepkg.Entry {
 // cteNamed reports whether a CTE of the name is in scope.
 func (sc *fromScope) cteNamed(name string) bool {
 	for cur := sc; cur != nil; cur = cur.parent {
-		if _, ok := cur.ctes[strings.ToLower(name)]; ok {
+		key := name
+		if !cur.exact {
+			key = strings.ToLower(name)
+		}
+		if _, ok := cur.ctes[key]; ok {
 			return true
 		}
 	}

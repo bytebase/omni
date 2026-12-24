@@ -50,6 +50,19 @@ func (c *Catalog) alterExtension(stmt *nodes.AlterExtensionStmt) error {
 		c.addWarning(CodeWarningSkip, fmt.Sprintf("version %q of extension %q is already installed", version, ext.Name))
 		return nil
 	}
+	// An update from a version the catalog knows to another runs a script,
+	// unless no update path reaches it, which is refused too. The script's
+	// search path names the extension's schema, which must be one a search
+	// path can name as itself. A version the catalog does not know may be
+	// the one asked for, which runs nothing.
+	// pg: src/backend/commands/extension.c — ApplyExtensionUpdates, execute_extension_script
+	if ext.Version != "" {
+		if s := c.schemas[ext.SchemaOID]; s != nil {
+			if err := c.checkExtensionSchemaName(s.Name); err != nil {
+				return err
+			}
+		}
+	}
 	ext.Version = version
 	return nil
 }

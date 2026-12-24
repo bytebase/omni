@@ -21,7 +21,7 @@ func (c *Catalog) createIndex(stmt *nodes.CreateIndexStmt) error {
 	}
 
 	tableName := stmt.Table.Name
-	tableKey := toLower(tableName)
+	tableKey := db.relationKey(tableName)
 	tbl := db.openTable(tableName)
 	if tbl == nil {
 		if db.Views[tableKey] != nil {
@@ -202,7 +202,7 @@ func (c *Catalog) dropIndex(stmt *nodes.DropIndexStmt) error {
 	}
 
 	tableName := stmt.Table.Name
-	tableKey := toLower(tableName)
+	tableKey := db.relationKey(tableName)
 	tbl := db.openTable(tableName)
 	if tbl == nil {
 		if db.Views[tableKey] != nil {
