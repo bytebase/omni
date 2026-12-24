@@ -1,0 +1,925 @@
+package catalog
+
+import (
+	"regexp"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// The change readout is what TestDDLCorpusExec compares, beside each
+// statement's verdict, with the rows the recording says the statement
+// changed: the objects it added and removed, and the dependencies it
+// recorded and took away. The recording reads every catalog; the readout
+// covers readoutCatalogs, which the catalog keeps, and names each row as the
+// recording does, with pg_identify_object's type and identity.
+//
+// pg: src/backend/catalog/objectaddress.c — pg_identify_object, getObjectIdentityParts
+
+// readoutCatalogs are the catalogs whose added and removed rows the readout
+// compares.
+var readoutCatalogs = map[string]bool{
+	"pg_namespace": true, "pg_class": true, "pg_type": true, "pg_proc": true,
+	"pg_constraint": true, "pg_index": true, "pg_attrdef": true, "pg_sequence": true,
+	"pg_attribute": true, "pg_trigger": true, "pg_rewrite": true, "pg_policy": true,
+	"pg_extension": true, "pg_inherits": true, "pg_language": true, "pg_depend": true,
+}
+
+// An rkey identifies a row of the readout whatever its name: the catalog,
+// an object (a code, an OID, a sub-object), and for a pg_depend row the
+// referenced object and the dependency's type. A rename leaves it as it is.
+type rkey struct {
+	cat  byte
+	typ  byte
+	oid  uint32
+	sub  int32
+	rtyp byte
+	roid uint32
+	rsub int32
+	dt   DepType
+}
+
+// An rrow is a row of the readout, as an answer's header writes it without
+// its mark: the catalog, then what the row is about.
+type rrow struct {
+	cat      string
+	obj, ref string // ref and dt are a pg_depend row's
+	dt       DepType
+}
+
+func (r rrow) header() string {
+	if r.cat == "pg_depend" {
+		return r.cat + "  " + r.obj + " → " + r.ref + " (" + string(r.dt) + ")"
+	}
+	return r.cat + "  " + r.obj
+}
+
+// A readout is the rows of readoutCatalogs a catalog holds.
+type readout map[rkey]rrow
+
+// A namer names a catalog's objects for one readout, each once.
+type namer struct {
+	c      *Catalog
+	types  map[uint32]string
+	procs  map[uint32]string
+	rels   map[uint32]string
+	consts map[uint32]string
+	dcons  map[uint32]*DomainConstraint
+	domOf  map[uint32]uint32
+}
+
+// changeReadout reads the catalog's rows.
+func (c *Catalog) changeReadout() readout {
+	n := &namer{c: c, types: map[uint32]string{}, procs: map[uint32]string{}, rels: map[uint32]string{},
+		consts: map[uint32]string{}, dcons: map[uint32]*DomainConstraint{}, domOf: map[uint32]uint32{}}
+	for _, dt := range c.domainTypes {
+		for _, dc := range dt.Constraints {
+			n.dcons[dc.OID] = dc
+			n.domOf[dc.OID] = dt.TypeOID
+		}
+	}
+	r := readout{}
+	put := func(cat byte, typ byte, oid uint32, sub int32, catalog, obj string) {
+		r[rkey{cat: cat, typ: typ, oid: oid, sub: sub}] = rrow{cat: catalog, obj: obj}
+	}
+	for _, s := range c.schemas {
+		if s.OID == PGCatalogNamespace || s.OID == PGToastNamespace || s.Name == "information_schema" {
+			continue
+		}
+		put('n', 'n', s.OID, 0, "pg_namespace", "schema "+quoteIdentifier(normalTempSchema(s.Name)))
+		// A session's temporary schema comes with its TOAST schema.
+		if tempSchemaNumber.MatchString(s.Name) || s.Name == "pg_temp" {
+			put('N', 'n', s.OID, 0, "pg_namespace", "schema pg_toast_temp")
+		}
+	}
+	for _, rel := range c.relationByOID {
+		if rel.OID < FirstNormalObjectId {
+			continue
+		}
+		kind, qn := relKindWord(rel.RelKind), n.rel(rel.OID)
+		put('r', 'r', rel.OID, 0, "pg_class", kind+" "+qn)
+		for _, col := range rel.Columns {
+			if col.AttNum <= 0 {
+				continue
+			}
+			put('a', 'r', rel.OID, int32(col.AttNum), "pg_attribute", kind+" "+qn+" column "+col.Name)
+			if hasAttrdef(col) {
+				put('d', 'r', rel.OID, int32(col.AttNum), "pg_attrdef", "default value for "+qn+"."+quoteIdentifier(col.Name))
+			}
+		}
+		if rel.RelKind == 'v' || rel.RelKind == 'm' {
+			put('W', 'r', rel.OID, 0, "pg_rewrite", `rule "_RETURN" on `+qn)
+		}
+	}
+	for _, idx := range c.indexes {
+		qn := n.rel(idx.OID)
+		put('r', 'i', idx.OID, 0, "pg_class", "index "+qn)
+		put('x', 'i', idx.OID, 0, "pg_index", "index "+qn)
+		for i, col := range idx.ColumnNames {
+			put('a', 'i', idx.OID, int32(i+1), "pg_attribute", "index "+qn+" column "+col)
+		}
+		// A partition's index inherits from the partitioned table's.
+		if idx.ParentIndexOID != 0 {
+			put('h', 'i', idx.OID, 1, "pg_inherits", "index "+qn+" 1")
+		}
+	}
+	for _, seq := range c.sequenceByOID {
+		qn := n.rel(seq.OID)
+		put('r', 's', seq.OID, 0, "pg_class", "sequence "+qn)
+		put('S', 's', seq.OID, 0, "pg_sequence", "sequence "+qn)
+		for i, col := range []string{"last_value", "log_cnt", "is_called"} {
+			put('a', 's', seq.OID, int32(i+1), "pg_attribute", "sequence "+qn+" column "+col)
+		}
+	}
+	for oid := range c.typeByOID {
+		if oid >= FirstNormalObjectId {
+			put('t', 't', oid, 0, "pg_type", "type "+n.typ(oid))
+		}
+	}
+	for oid := range c.userProcs {
+		if oid >= FirstNormalObjectId {
+			put('p', 'f', oid, 0, "pg_proc", n.proc(oid))
+		}
+	}
+	for oid := range c.constraints {
+		put('c', 'c', oid, 0, "pg_constraint", n.con(oid))
+	}
+	for oid := range n.dcons {
+		put('c', 'c', oid, 0, "pg_constraint", n.con(oid))
+	}
+	for _, trg := range c.triggers {
+		rel := c.relationByOID[trg.RelOID]
+		if rel == nil {
+			continue
+		}
+		// Before 15 a constraint trigger cloned to a partition is internal,
+		// and the recording names an internal trigger by its constraint.
+		if trg.IsConstraint && trg.ParentTriggerOID != 0 && c.Version() < 15 {
+			put('g', 'g', trg.OID, 0, "pg_trigger", "internal trigger of table constraint "+quoteIdentifier(trg.Name)+" on "+n.rel(rel.OID)+" "+strconv.Itoa(triggerType(trg)))
+			continue
+		}
+		put('g', 'g', trg.OID, 0, "pg_trigger", "trigger "+quoteIdentifier(trg.Name)+" on "+n.rel(rel.OID))
+	}
+	// A deferrable unique, primary key or exclusion constraint checks its
+	// rows with an internal trigger after each insert and update.
+	//
+	// pg: src/backend/catalog/index.c — index_constraint_create (CreateTrigger of unique_key_recheck)
+	for _, con := range c.constraints {
+		if con.Deferrable && (con.Type == ConstraintPK || con.Type == ConstraintUnique || con.Type == ConstraintExclude) && c.relationByOID[con.RelOID] != nil {
+			put('G', 'c', con.OID, 0, "pg_trigger", "internal trigger of "+n.con(con.OID)+" 21")
+		}
+	}
+	for _, rule := range c.rules {
+		if c.relationByOID[rule.OwnerRelOID] != nil {
+			put('w', 'R', rule.OID, 0, "pg_rewrite", "rule "+quoteIdentifier(rule.Name)+" on "+n.rel(rule.OwnerRelOID))
+		}
+	}
+	for _, pol := range c.policies {
+		if c.relationByOID[pol.RelOID] != nil {
+			put('P', 'p', pol.OID, 0, "pg_policy", "policy "+quoteIdentifier(pol.Name)+" on "+n.rel(pol.RelOID))
+		}
+	}
+	for _, ext := range c.extensions {
+		if ext.OID >= FirstNormalObjectId {
+			put('e', 'e', ext.OID, 0, "pg_extension", "extension "+quoteIdentifier(ext.Name))
+		}
+	}
+	for _, l := range c.languages {
+		if !c.pinnedForReadout('l', l.OID) {
+			put('l', 'l', l.OID, 0, "pg_language", "language "+quoteIdentifier(l.Name))
+		}
+	}
+	for _, inh := range c.inhEntries {
+		if c.relationByOID[inh.InhRelID] != nil {
+			put('h', 'r', inh.InhRelID, inh.InhSeqNo, "pg_inherits", n.object('r', inh.InhRelID, 0, false)+" "+strconv.Itoa(int(inh.InhSeqNo)))
+		}
+	}
+	n.depends(r)
+	return r
+}
+
+// hasAttrdef reports whether a column has a pg_attrdef row: a default, but
+// not an identity column's, or a generation expression.
+func hasAttrdef(col *Column) bool {
+	return col.HasDefault && col.Identity == 0 || col.Generated != 0
+}
+
+// changesBetween is what moved from before to after: "+ " and the header of
+// each row after has that before does not, "- " and the header of each
+// row before has that after does not. A row both hold under other names
+// (a rename) is not among them.
+func changesBetween(before, after readout) []string {
+	var out []string
+	for k, row := range after {
+		if _, ok := before[k]; !ok {
+			out = append(out, "+ "+row.header())
+		}
+	}
+	for k, row := range before {
+		if _, ok := after[k]; !ok {
+			out = append(out, "- "+row.header())
+		}
+	}
+	return withoutRebuilds(out)
+}
+
+// recordedChanges is the part of a recorded answer's changed rows the
+// readout compares: the added and removed rows of its catalogs, each once.
+func recordedChanges(headers []string) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, h := range headers {
+		mark, rest, _ := strings.Cut(h, " ")
+		if mark != "+" && mark != "-" {
+			continue
+		}
+		cat, row, _ := strings.Cut(rest, "  ")
+		if !readoutCatalogs[cat] || cat == "pg_depend" && !readoutDependency(row) {
+			continue
+		}
+		h = timesSuffix.ReplaceAllString(h, "")
+		if !seen[h] {
+			seen[h] = true
+			out = append(out, h)
+		}
+	}
+	return withoutRebuilds(out)
+}
+
+// withoutRebuilds leaves out the rows both added and removed under one
+// name: an object PostgreSQL made again (an index ALTER COLUMN TYPE
+// rebuilds) is there before and after, as the catalog keeps it.
+func withoutRebuilds(changes []string) []string {
+	has := map[string]bool{}
+	for _, h := range changes {
+		has[h] = true
+	}
+	var out []string
+	for _, h := range changes {
+		mark, rest, _ := strings.Cut(h, " ")
+		other := "- " + rest
+		if mark == "-" {
+			other = "+ " + rest
+		}
+		if !has[other] {
+			out = append(out, h)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// readoutDependency reports whether a recorded pg_depend row, "object →
+// referenced (type)", is between objects of kinds the readout covers.
+func readoutDependency(row string) bool {
+	obj, rest, ok := strings.Cut(row, " → ")
+	if !ok {
+		return false
+	}
+	i := strings.LastIndex(rest, " (")
+	if i < 0 {
+		return false
+	}
+	return readoutKind(obj) && readoutKind(rest[:i])
+}
+
+// readoutKinds are the pg_identify_object types the readout names, longest
+// first where one starts another.
+var readoutKinds = []string{
+	"materialized view column ", "composite type column ", "foreign table column ", "sequence column ",
+	"index column ", "table column ", "view column ", "table constraint ", "domain constraint ",
+	"default value for ", "materialized view ", "composite type ", "foreign table ", "schema ", "table ",
+	"view ", "index ", "sequence ", "type ", "function ", "procedure ", "aggregate ", "trigger ", "rule ",
+	"policy ", "extension ", "language ",
+}
+
+func readoutKind(name string) bool {
+	if strings.HasPrefix(name, "function of ") || strings.HasPrefix(name, "operator of ") {
+		return false
+	}
+	for _, k := range readoutKinds {
+		if strings.HasPrefix(name, k) {
+			return true
+		}
+	}
+	return false
+}
+
+// timesSuffix is how an answer counts identical rows of a catalog with no
+// key; the readout compares which rows there are, not how many.
+var timesSuffix = regexp.MustCompile(` ×[0-9]+$`)
+
+// relKindWord is how pg_identify_object names a relation of a relkind.
+func relKindWord(kind byte) string {
+	switch kind {
+	case 'v':
+		return "view"
+	case 'm':
+		return "materialized view"
+	case 'c':
+		return "composite type"
+	case 'f':
+		return "foreign table"
+	case 'S':
+		return "sequence"
+	case 'i', 'I':
+		return "index"
+	}
+	return "table"
+}
+
+// normalTempSchema writes a session's temporary schema as the recording
+// does, without the number that depends on the session.
+func normalTempSchema(name string) string {
+	if tempSchemaNumber.MatchString(name) {
+		return tempSchemaNumber.ReplaceAllString(name, "pg_${1}temp")
+	}
+	return name
+}
+
+var tempSchemaNumber = regexp.MustCompile(`^pg_(toast_)?temp_[0-9]+$`)
+
+func qualified(s *Schema, name string) string {
+	if s == nil {
+		return quoteIdentifier(name)
+	}
+	return quoteIdentifier(normalTempSchema(s.Name)) + "." + quoteIdentifier(name)
+}
+
+// rel is a relation's, an index's or a sequence's identity: its schema and
+// name, each quoted where it needs it.
+func (n *namer) rel(oid uint32) string {
+	if s, ok := n.rels[oid]; ok {
+		return s
+	}
+	s := ""
+	c := n.c
+	switch {
+	case c.relationByOID[oid] != nil:
+		s = qualified(c.relationByOID[oid].Schema, c.relationByOID[oid].Name)
+	case c.indexes[oid] != nil:
+		s = qualified(c.indexes[oid].Schema, c.indexes[oid].Name)
+	case c.sequenceByOID[oid] != nil:
+		s = qualified(c.sequenceByOID[oid].Schema, c.sequenceByOID[oid].Name)
+	}
+	n.rels[oid] = s
+	return s
+}
+
+// typ is format_type_be_qualified: a built-in type with a name of the
+// standard's spelled so, any other type qualified by its schema.
+//
+// pg: src/backend/utils/adt/format_type.c — format_type_extended (FORMAT_TYPE_FORCE_QUALIFY)
+func (n *namer) typ(oid uint32) string {
+	if s, ok := n.types[oid]; ok {
+		return s
+	}
+	s := n.typeName(oid)
+	n.types[oid] = s
+	return s
+}
+
+func (n *namer) typeName(oid uint32) string {
+	bt := n.c.typeByOID[oid]
+	if bt == nil {
+		return "#" + strconv.FormatUint(uint64(oid), 10)
+	}
+	if bt.Elem != 0 && bt.Category == 'A' && bt.Len == -1 {
+		return n.typ(bt.Elem) + "[]"
+	}
+	switch oid {
+	case BITOID:
+		return "bit"
+	case BOOLOID:
+		return "boolean"
+	case BPCHAROID:
+		return "character"
+	case FLOAT4OID:
+		return "real"
+	case FLOAT8OID:
+		return "double precision"
+	case INT2OID:
+		return "smallint"
+	case INT4OID:
+		return "integer"
+	case INT8OID:
+		return "bigint"
+	case NUMERICOID:
+		return "numeric"
+	case INTERVALOID:
+		return "interval"
+	case TIMEOID:
+		return "time without time zone"
+	case TIMETZOID:
+		return "time with time zone"
+	case TIMESTAMPOID:
+		return "timestamp without time zone"
+	case TIMESTAMPTZOID:
+		return "timestamp with time zone"
+	case VARBITOID:
+		return "bit varying"
+	case VARCHAROID:
+		return "character varying"
+	}
+	schema := "pg_catalog"
+	if s := n.c.schemas[bt.Namespace]; s != nil {
+		schema = normalTempSchema(s.Name)
+	}
+	return quoteIdentifier(schema) + "." + quoteIdentifier(bt.TypeName)
+}
+
+// proc is a routine's type and identity: its kind, then its name qualified
+// and its input arguments' types.
+//
+// pg: src/backend/utils/adt/regproc.c — format_procedure_extended (FORMAT_PROC_FORCE_QUALIFY)
+func (n *namer) proc(oid uint32) string {
+	if s, ok := n.procs[oid]; ok {
+		return s
+	}
+	up := n.c.userProcs[oid]
+	if up == nil {
+		return ""
+	}
+	kind := "function"
+	switch up.Kind {
+	case 'p':
+		kind = "procedure"
+	case 'a':
+		kind = "aggregate"
+	}
+	args := make([]string, len(up.ArgTypes))
+	for i, t := range up.ArgTypes {
+		args[i] = n.typ(t)
+	}
+	s := kind + " " + qualified(up.Schema, up.Name) + "(" + strings.Join(args, ",") + ")"
+	n.procs[oid] = s
+	return s
+}
+
+// con is a constraint's type and identity: a table's, or a domain's.
+func (n *namer) con(oid uint32) string {
+	if s, ok := n.consts[oid]; ok {
+		return s
+	}
+	s := ""
+	if con := n.c.constraints[oid]; con != nil {
+		if n.c.relationByOID[con.RelOID] != nil {
+			s = "table constraint " + quoteIdentifier(con.Name) + " on " + n.rel(con.RelOID)
+		}
+	} else if dc := n.dcons[oid]; dc != nil {
+		s = "domain constraint " + quoteIdentifier(dc.Name) + " on " + n.typ(n.domOf[oid])
+	}
+	n.consts[oid] = s
+	return s
+}
+
+// object is pg_identify_object's type and identity for an object the
+// catalog's dependency entries name, by their codes; "" for a kind the
+// readout leaves out. As the dependent of a dependency, a column with a
+// default is its default (the catalog keeps a default's dependencies on
+// its column), and a view is its rule.
+func (n *namer) object(typ byte, oid uint32, sub int32, dependent bool) string {
+	c := n.c
+	switch typ {
+	case 'r', 'i', 's':
+		if rel := c.relationByOID[oid]; rel != nil {
+			qn := n.rel(oid)
+			if sub > 0 {
+				for _, col := range rel.Columns {
+					if int32(col.AttNum) != sub {
+						continue
+					}
+					if dependent && hasAttrdef(col) {
+						return "default value for " + qn + "." + quoteIdentifier(col.Name)
+					}
+					return relKindWord(rel.RelKind) + " column " + qn + "." + quoteIdentifier(col.Name)
+				}
+				return ""
+			}
+			if dependent && (rel.RelKind == 'v' || rel.RelKind == 'm') {
+				return `rule "_RETURN" on ` + qn
+			}
+			return relKindWord(rel.RelKind) + " " + qn
+		}
+		if idx := c.indexes[oid]; idx != nil {
+			if sub > 0 {
+				if int(sub) <= len(idx.ColumnNames) {
+					return "index column " + n.rel(oid) + "." + quoteIdentifier(idx.ColumnNames[sub-1])
+				}
+				return ""
+			}
+			return "index " + n.rel(oid)
+		}
+		if c.sequenceByOID[oid] != nil {
+			return "sequence " + n.rel(oid)
+		}
+	case 't':
+		if c.typeByOID[oid] != nil {
+			return "type " + n.typ(oid)
+		}
+	case 'f':
+		return n.proc(oid)
+	case 'c':
+		return n.con(oid)
+	case 'g':
+		if trg := c.triggers[oid]; trg != nil && c.relationByOID[trg.RelOID] != nil {
+			return "trigger " + quoteIdentifier(trg.Name) + " on " + n.rel(trg.RelOID)
+		}
+	case 'p':
+		if pol := c.policies[oid]; pol != nil && c.relationByOID[pol.RelOID] != nil {
+			return "policy " + quoteIdentifier(pol.Name) + " on " + n.rel(pol.RelOID)
+		}
+	case 'R':
+		if rule := c.rules[oid]; rule != nil && c.relationByOID[rule.OwnerRelOID] != nil {
+			return "rule " + quoteIdentifier(rule.Name) + " on " + n.rel(rule.OwnerRelOID)
+		}
+	case 'l':
+		if l := c.languageByOID(oid); l != nil {
+			return "language " + quoteIdentifier(l.Name)
+		}
+	case 'n':
+		if s := c.schemas[oid]; s != nil {
+			return "schema " + quoteIdentifier(normalTempSchema(s.Name))
+		}
+	case 'e':
+		for _, ext := range c.extensions {
+			if ext.OID == oid {
+				return "extension " + quoteIdentifier(ext.Name)
+			}
+		}
+	}
+	return ""
+}
+
+// triggerType is pg_trigger.tgtype: row, before, the events, instead of.
+//
+// pg: src/include/catalog/pg_trigger.h — TRIGGER_TYPE_ROW and the rest
+func triggerType(trg *Trigger) int {
+	t := 0
+	if trg.ForEachRow {
+		t |= 1
+	}
+	switch trg.Timing {
+	case TriggerBefore:
+		t |= 2
+	case TriggerInsteadOf:
+		t |= 64
+	}
+	for _, e := range []struct {
+		ev  TriggerEvent
+		bit int
+	}{{TriggerEventInsert, 4}, {TriggerEventDelete, 8}, {TriggerEventUpdate, 16}, {TriggerEventTruncate, 32}} {
+		if trg.Events&e.ev != 0 {
+			t |= e.bit
+		}
+	}
+	return t
+}
+
+// pinnedForReadout reports whether PostgreSQL pins the object, so that
+// nothing records a dependency on it: what initdb made, but the public
+// schema and plpgsql's objects, which it made after pinning.
+//
+// pg: src/backend/catalog/pg_depend.c — recordMultipleDependencies (isObjectPinned)
+func (c *Catalog) pinnedForReadout(typ byte, oid uint32) bool {
+	if oid >= FirstNormalObjectId {
+		return false
+	}
+	switch oid {
+	case PublicNamespace, plpgsqlLanguageOID, plpgsqlCallHandlerOID, plpgsqlInlineHandlerOID, plpgsqlValidatorOID:
+		return false
+	}
+	if ext := c.extByName["plpgsql"]; ext != nil && ext.OID == oid && typ == 'e' {
+		return false
+	}
+	return true
+}
+
+// depends adds the pg_depend rows the catalog implies: the ones it records,
+// written as PostgreSQL's objects (readoutDeps), and the ones PostgreSQL
+// records for what the catalog holds as structure: an object's schema, a
+// row type's relation, a column's type. A row naming an object of a kind
+// the readout leaves out, or a pinned one, is not among them.
+func (n *namer) depends(r readout) {
+	c := n.c
+	add := func(typ byte, oid uint32, sub int32, obj string, rtyp byte, roid uint32, rsub int32, ref string, t DepType) {
+		if obj == "" || ref == "" {
+			return
+		}
+		r[rkey{cat: 'D', typ: typ, oid: oid, sub: sub, rtyp: rtyp, roid: roid, rsub: rsub, dt: t}] = rrow{cat: "pg_depend", obj: obj, ref: ref, dt: t}
+	}
+	for _, d := range c.readoutDeps() {
+		if c.pinnedForReadout(d.RefType, d.RefOID) {
+			continue
+		}
+		// ALTER ... DEPENDS ON EXTENSION marks the relation, not its rule.
+		dependent := d.DepType != DepAutoExtension
+		add(d.ObjType, d.ObjOID, d.ObjSubID, n.object(d.ObjType, d.ObjOID, d.ObjSubID, dependent),
+			d.RefType, d.RefOID, d.RefSubID, n.object(d.RefType, d.RefOID, d.RefSubID, false), d.DepType)
+	}
+	schema := func(s *Schema) (uint32, string) {
+		if s == nil || c.pinnedForReadout('n', s.OID) {
+			return 0, ""
+		}
+		return s.OID, "schema " + quoteIdentifier(normalTempSchema(s.Name))
+	}
+	userType := func(oid uint32) string {
+		if oid < FirstNormalObjectId || c.typeByOID[oid] == nil {
+			return ""
+		}
+		return "type " + n.typ(oid)
+	}
+	// Relations: the schema, the row type, each column's type.
+	for _, rel := range c.relationByOID {
+		if rel.OID < FirstNormalObjectId {
+			continue
+		}
+		self := n.object('r', rel.OID, 0, false)
+		sOID, sName := schema(rel.Schema)
+		if rel.RelKind == 'c' {
+			// A composite type's relation is the type's, not the other way.
+			if rel.RowTypeOID != 0 {
+				typ := "type " + n.typ(rel.RowTypeOID)
+				add('r', rel.OID, 0, self, 't', rel.RowTypeOID, 0, typ, DepInternal)
+				add('t', rel.RowTypeOID, 0, typ, 'n', sOID, 0, sName, DepNormal)
+			}
+		} else {
+			add('r', rel.OID, 0, self, 'n', sOID, 0, sName, DepNormal)
+			if rel.RowTypeOID != 0 {
+				add('t', rel.RowTypeOID, 0, "type "+n.typ(rel.RowTypeOID), 'r', rel.OID, 0, self, DepInternal)
+			}
+		}
+		if rel.OfTypeOID != 0 {
+			add('r', rel.OID, 0, self, 't', rel.OfTypeOID, 0, userType(rel.OfTypeOID), DepNormal)
+		}
+		// A partition key's columns are the table's own.
+		//
+		// pg: src/backend/catalog/heap.c — StorePartitionKey
+		if rel.PartitionInfo != nil {
+			for _, a := range rel.PartitionInfo.KeyAttNums {
+				if a > 0 {
+					add('r', rel.OID, int32(a), n.object('r', rel.OID, int32(a), false), 'r', rel.OID, 0, self, DepInternal)
+				}
+			}
+		}
+		for _, col := range rel.Columns {
+			if col.AttNum <= 0 {
+				continue
+			}
+			sub := int32(col.AttNum)
+			colName := n.object('r', rel.OID, sub, false)
+			if rel.RelKind != 'v' {
+				add('r', rel.OID, sub, colName, 't', col.TypeOID, 0, userType(col.TypeOID), DepNormal)
+			}
+			if hasAttrdef(col) {
+				// From 15 a generation expression is internal to its column.
+				//
+				// pg: src/backend/catalog/pg_attrdef.c — StoreAttrDefault
+				t := DepAuto
+				if col.Generated != 0 && c.Version() >= 15 {
+					t = DepInternal
+				}
+				add('d', rel.OID, sub, n.object('r', rel.OID, sub, true), 'r', rel.OID, sub, colName, t)
+			}
+		}
+		if rel.RelKind == 'v' || rel.RelKind == 'm' {
+			rule := `rule "_RETURN" on ` + n.rel(rel.OID)
+			add('W', rel.OID, 0, rule, 'r', rel.OID, 0, self, DepInternal)
+			// Before 16 a view's query holds OLD and NEW, which name the view.
+			if c.Version() < 16 {
+				add('W', rel.OID, 0, rule, 'r', rel.OID, 0, self, DepNormal)
+			}
+		}
+	}
+	for _, seq := range c.sequenceByOID {
+		self := "sequence " + n.rel(seq.OID)
+		sOID, sName := schema(seq.Schema)
+		add('s', seq.OID, 0, self, 'n', sOID, 0, sName, DepNormal)
+		if seq.OwnerRelOID != 0 && seq.OwnerAttNum > 0 {
+			t := DepAuto
+			if seq.Identity {
+				t = DepInternal
+			}
+			add('s', seq.OID, 0, self, 'r', seq.OwnerRelOID, int32(seq.OwnerAttNum), n.object('r', seq.OwnerRelOID, int32(seq.OwnerAttNum), false), t)
+		}
+	}
+	// Types: arrays on their element, a domain on its base, a base type on
+	// its support functions, every standalone type on its schema.
+	//
+	// pg: src/backend/catalog/pg_type.c — GenerateTypeDependencies
+	for oid, bt := range c.typeByOID {
+		if oid < FirstNormalObjectId {
+			continue
+		}
+		self := "type " + n.typ(oid)
+		if bt.Elem != 0 && bt.Category == 'A' && bt.Len == -1 {
+			add('t', oid, 0, self, 't', bt.Elem, 0, userType(bt.Elem), DepInternal)
+			continue
+		}
+		if bt.RelID != 0 {
+			continue
+		}
+		sOID, sName := schema(n.c.schemas[bt.Namespace])
+		add('t', oid, 0, self, 'n', sOID, 0, sName, DepNormal)
+		switch bt.Type {
+		case 'd':
+			add('t', oid, 0, self, 't', bt.BaseType, 0, userType(bt.BaseType), DepNormal)
+		case 'b':
+			for _, f := range []uint32{bt.Input, bt.Output, bt.Receive, bt.Send, bt.ModIn, bt.ModOut, bt.Analyze, bt.Subscript} {
+				add('t', oid, 0, self, 'f', f, 0, n.proc(f), DepNormal)
+			}
+		}
+	}
+	for oid, dc := range n.dcons {
+		add('c', oid, 0, n.con(oid), 't', dc.DomainOID, 0, "type "+n.typ(dc.DomainOID), DepAuto)
+	}
+	// A partition's constraint cloned from the partitioned table's.
+	//
+	// pg: src/backend/catalog/pg_constraint.c — ConstraintSetParentConstraint
+	for _, con := range c.constraints {
+		if con.ConParentID == 0 || c.constraints[con.ConParentID] == nil {
+			continue
+		}
+		self := n.con(con.OID)
+		add('c', con.OID, 0, self, 'c', con.ConParentID, 0, n.con(con.ConParentID), DepPartitionPri)
+		add('c', con.OID, 0, self, 'r', con.RelOID, 0, n.object('r', con.RelOID, 0, false), DepPartitionSec)
+	}
+	// Routines: the schema, the argument and result types, the language.
+	//
+	// pg: src/backend/catalog/pg_proc.c — ProcedureCreate
+	for oid, up := range c.userProcs {
+		if oid < FirstNormalObjectId {
+			continue
+		}
+		self := n.proc(oid)
+		sOID, sName := schema(up.Schema)
+		add('f', oid, 0, self, 'n', sOID, 0, sName, DepNormal)
+		types := up.AllArgTypes
+		if len(types) == 0 {
+			types = up.ArgTypes
+		}
+		for _, t := range append(slices.Clone(types), up.RetType) {
+			add('f', oid, 0, self, 't', t, 0, userType(t), DepNormal)
+		}
+		if l := c.languages[up.Language]; l != nil && !c.pinnedForReadout('l', l.OID) {
+			add('f', oid, 0, self, 'l', l.OID, 0, "language "+quoteIdentifier(l.Name), DepNormal)
+		}
+	}
+	// Indexes: on their constraint, a partition's on its parent's.
+	//
+	// pg: src/backend/catalog/index.c — index_create
+	for _, idx := range c.indexes {
+		self := "index " + n.rel(idx.OID)
+		if c.constraints[idx.ConstraintOID] != nil {
+			add('i', idx.OID, 0, self, 'c', idx.ConstraintOID, 0, n.con(idx.ConstraintOID), DepInternal)
+		}
+		if parent := c.indexes[idx.ParentIndexOID]; parent != nil {
+			add('i', idx.OID, 0, self, 'i', parent.OID, 0, "index "+n.rel(parent.OID), DepPartitionPri)
+			add('i', idx.OID, 0, self, 'r', idx.RelOID, 0, n.object('r', idx.RelOID, 0, false), DepPartitionSec)
+		}
+	}
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn
+	for _, trg := range c.triggers {
+		if c.relationByOID[trg.RelOID] == nil {
+			continue
+		}
+		self := n.object('g', trg.OID, 0, true)
+		add('g', trg.OID, 0, self, 'r', trg.RelOID, 0, n.object('r', trg.RelOID, 0, false), DepAuto)
+		add('g', trg.OID, 0, self, 'f', trg.FuncOID, 0, n.proc(trg.FuncOID), DepNormal)
+	}
+	for _, pol := range c.policies {
+		add('p', pol.OID, 0, n.object('p', pol.OID, 0, true), 'r', pol.RelOID, 0, n.object('r', pol.RelOID, 0, false), DepAuto)
+	}
+	// A rule on its table, and, through OLD and NEW in its actions, on the
+	// table again.
+	//
+	// pg: src/backend/rewrite/rewriteDefine.c — InsertRule
+	for _, rule := range c.rules {
+		self, ref := n.object('R', rule.OID, 0, true), n.object('r', rule.OwnerRelOID, 0, false)
+		add('R', rule.OID, 0, self, 'r', rule.OwnerRelOID, 0, ref, DepAuto)
+		if len(rule.actions) == 0 && rule.where == nil {
+			add('R', rule.OID, 0, self, 'r', rule.OwnerRelOID, 0, ref, DepNormal)
+		}
+	}
+	// Inheritance: a child on its parent, a partition automatically.
+	//
+	// pg: src/backend/commands/tablecmds.c — StoreCatalogInheritance1
+	for _, inh := range c.inhEntries {
+		child, parent := c.relationByOID[inh.InhRelID], c.relationByOID[inh.InhParent]
+		if child == nil || parent == nil {
+			continue
+		}
+		t := DepNormal
+		if child.PartitionOf != 0 {
+			t = DepAuto
+		}
+		add('r', child.OID, 0, n.object('r', child.OID, 0, false), 'r', parent.OID, 0, n.object('r', parent.OID, 0, false), t)
+	}
+	// Extensions: on their schema, and their members on them.
+	//
+	// pg: src/backend/commands/extension.c — InsertExtensionTuple, recordDependencyOnCurrentExtension
+	for _, ext := range c.extensions {
+		if ext.OID < FirstNormalObjectId {
+			continue
+		}
+		sOID, sName := schema(c.schemas[ext.SchemaOID])
+		add('e', ext.OID, 0, "extension "+quoteIdentifier(ext.Name), 'n', sOID, 0, sName, DepNormal)
+	}
+	for oid, extName := range c.extensionMembers {
+		ext := c.extByName[extName]
+		if ext == nil || ext.OID < FirstNormalObjectId {
+			continue
+		}
+		// An array type goes with its element type, not as a member.
+		if bt := c.typeByOID[oid]; bt != nil && bt.Elem != 0 && bt.Category == 'A' && bt.Len == -1 {
+			continue
+		}
+		typ, obj := n.member(oid)
+		add(typ, oid, 0, obj, 'e', ext.OID, 0, "extension "+quoteIdentifier(ext.Name), 'e')
+	}
+}
+
+// member is the readout's code and name for an extension member.
+func (n *namer) member(oid uint32) (byte, string) {
+	c := n.c
+	switch rel := c.relationByOID[oid]; {
+	case rel != nil && rel.RelKind == 'c':
+		// A composite type is a member as its type.
+		return 't', "type " + n.typ(rel.RowTypeOID)
+	case rel != nil:
+		return 'r', n.object('r', oid, 0, false)
+	case c.userProcs[oid] != nil:
+		return 'f', n.proc(oid)
+	case c.typeByOID[oid] != nil:
+		return 't', "type " + n.typ(oid)
+	case c.sequenceByOID[oid] != nil, c.indexes[oid] != nil:
+		return 'r', n.object('r', oid, 0, false)
+	case c.schemas[oid] != nil:
+		return 'n', n.object('n', oid, 0, false)
+	}
+	if l := c.languageByOID(oid); l != nil {
+		return 'l', "language " + quoteIdentifier(l.Name)
+	}
+	return 0, ""
+}
+
+// readoutDeps is the catalog's dependency entries as PostgreSQL records
+// them, where the catalog keeps one fact another way:
+//   - a whole-relation reference goes when the same object's same kind of
+//     reference names one of its columns (eliminate_duplicate_dependencies);
+//   - an index that implements a constraint depends on the constraint
+//     alone, and another index on its table only when no key is a plain
+//     column (index_create);
+//   - an identity sequence's tie to its column is internal, not automatic;
+//   - a constraint trigger's constraint depends on the trigger.
+//
+// pg: src/backend/catalog/dependency.c — eliminate_duplicate_dependencies
+// pg: src/backend/catalog/index.c — index_create
+func (c *Catalog) readoutDeps() []DepEntry {
+	type objKey struct {
+		typ byte
+		oid uint32
+		sub int32
+		dt  DepType
+		ref uint32
+	}
+	hasColumnRef := map[objKey]bool{}
+	for _, d := range c.deps {
+		if d.RefSubID != 0 {
+			hasColumnRef[objKey{d.ObjType, d.ObjOID, d.ObjSubID, d.DepType, d.RefOID}] = true
+		}
+	}
+	out := make([]DepEntry, 0, len(c.deps))
+	for _, d := range c.deps {
+		if d.RefSubID == 0 && hasColumnRef[objKey{d.ObjType, d.ObjOID, d.ObjSubID, d.DepType, d.RefOID}] {
+			continue
+		}
+		if d.ObjType == 'i' && d.RefType == 'r' {
+			if idx := c.indexes[d.ObjOID]; idx != nil && idx.RelOID == d.RefOID && d.DepType == DepAuto {
+				if idx.ConstraintOID != 0 {
+					continue
+				}
+				if d.RefSubID == 0 && slices.ContainsFunc(idx.Columns, func(a int16) bool { return a > 0 }) {
+					continue
+				}
+			}
+		}
+		// A partition's index is the parent's partition (P), not internal.
+		if d.ObjType == 'i' && d.RefType == 'i' && d.DepType == DepInternal {
+			if idx := c.indexes[d.ObjOID]; idx != nil && idx.ParentIndexOID == d.RefOID {
+				continue
+			}
+		}
+		if d.ObjType == 's' && d.RefType == 'r' && d.DepType == DepAuto {
+			if seq := c.sequenceByOID[d.ObjOID]; seq != nil && seq.Identity {
+				continue
+			}
+		}
+		if d.ObjType == 'g' && d.RefType == 'c' && d.DepType == DepInternal {
+			d = DepEntry{ObjType: 'c', ObjOID: d.RefOID, RefType: 'g', RefOID: d.ObjOID, DepType: DepInternal}
+		}
+		out = append(out, d)
+	}
+	return out
+}
