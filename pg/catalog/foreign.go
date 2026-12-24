@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"sort"
@@ -517,6 +518,51 @@ func (c *Catalog) checkUnknownGenericOptions(opts *nodes.List) error {
 	}
 	_, err := c.transformGenericOptions(held, opts)
 	return err
+}
+
+// checkUserMappingTarget checks what a CREATE, ALTER or DROP USER MAPPING
+// names that the catalog keeps: the role, unless PUBLIC, then the server.
+// The catalog keeps no user mapping, so whether one of the role and server
+// exists is not checked. DROP's IF EXISTS lets the role or the server be
+// missing, which skips the statement (skip is true), the server unread
+// after a missing role. A server a snapshot may hold though the catalog
+// does not, one an extension whose script it does not bundle made, is not
+// refused, nor one an SDL leaves out.
+//
+// pg: src/backend/commands/foreigncmds.c — CreateUserMapping, AlterUserMapping, RemoveUserMapping
+func (c *Catalog) checkUserMappingTarget(user *nodes.RoleSpec, server string, missingOK bool) (skip bool, err error) {
+	if user != nil && !isPublicRoleSpec(user) {
+		name := c.ownerRoleName(user)
+		if err := c.checkRole(name); err != nil {
+			if !missingOK {
+				return false, err
+			}
+			c.addWarning(CodeWarningSkip, fmt.Sprintf("role \"%s\" does not exist, skipping", name))
+			return true, nil
+		}
+	}
+	if c.foreignServers[server] == nil && !c.allowImplicitForeignServer && !c.snapshotMayHoldExtensionMember() {
+		if !missingOK {
+			return false, errUndefinedObject("server", server)
+		}
+		c.addWarning(CodeWarningSkip, fmt.Sprintf("server \"%s\" does not exist, skipping", server))
+		return true, nil
+	}
+	return false, nil
+}
+
+// isPublicRoleSpec reports whether a role specification is PUBLIC: the
+// name public, quoted or not, which gram.y's RoleSpec reads as PUBLIC.
+//
+// pg: src/backend/parser/gram.y — RoleSpec
+func isPublicRoleSpec(rs *nodes.RoleSpec) bool {
+	switch nodes.RoleSpecType(rs.Roletype) {
+	case nodes.ROLESPEC_PUBLIC:
+		return true
+	case nodes.ROLESPEC_CSTRING:
+		return rs.Rolename == "public"
+	}
+	return false
 }
 
 // CreateForeignServerStmt registers a foreign server in the catalog.
