@@ -32,6 +32,8 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -82,6 +84,7 @@ const (
 	dialTimeoutOption      = "CONNECTION TIMEOUT"
 	dialTimeoutOptionAlias = "CONNECT TIMEOUT"
 	programOption          = "PROGRAM"
+	serverOption           = "SERVER"
 	// defaultDialTimeoutSeconds bounds the wait for one address to accept a
 	// connection, DNS lookup included, so an unreachable address fails over in
 	// seconds. It does not limit how long a statement runs.
@@ -148,6 +151,9 @@ func Open(ctx context.Context, cfg omnidriver.Config) (*Driver, error) {
 	if strings.TrimSpace(cfg.Host) == "" && cfg.Dial == nil {
 		return nil, errors.New("host must be set")
 	}
+	if err := checkHosts(strings.TrimSpace(cfg.Host), cfg.Params); err != nil {
+		return nil, err
+	}
 	if cfg.User == "" {
 		return nil, errors.New("user must be set")
 	}
@@ -196,6 +202,42 @@ func Open(ctx context.Context, cfg omnidriver.Config) (*Driver, error) {
 		}
 	}
 	return d, nil
+}
+
+var (
+	hostName   = regexp.MustCompile(`^[\w.-]*$`)
+	portNumber = regexp.MustCompile(`^\d*$`)
+)
+
+// checkHosts refuses a host or SERVER address that is not a host name or an IP
+// address: go-ora writes both into its URL unescaped, so other text would be
+// read as client options.
+func checkHosts(host string, params map[string]string) error {
+	if !isHost(host) {
+		return fmt.Errorf("invalid host %q, use a host name or an IP address", host)
+	}
+	for key, value := range params {
+		if !strings.EqualFold(key, serverOption) {
+			continue
+		}
+		for address := range strings.SplitSeq(value, ",") {
+			address = strings.TrimSpace(address)
+			if address == "" {
+				continue
+			}
+			host, port, err := net.SplitHostPort(address)
+			if err != nil || !isHost(host) || !portNumber.MatchString(port) {
+				return fmt.Errorf("invalid %s address %q, use host:port", serverOption, address)
+			}
+		}
+	}
+	return nil
+}
+
+// isHost refuses an IPv6 zone, which can hold any text.
+func isHost(host string) bool {
+	addr, err := netip.ParseAddr(host)
+	return hostName.MatchString(host) || err == nil && addr.Zone() == ""
 }
 
 // connectionOptions returns the go-ora URL options: the caller's parameters as

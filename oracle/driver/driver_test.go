@@ -231,6 +231,56 @@ func TestOpenWithoutAnEndpoint(t *testing.T) {
 	}
 }
 
+// TestOpenChecksHosts pins that a host or SERVER address is dialed as written or
+// refused, never read as client options.
+func TestOpenChecksHosts(t *testing.T) {
+	open := func(host, server string) (dialed []string, err error) {
+		_, err = Open(context.Background(), omnidriver.Config{
+			Host:     host,
+			Port:     "1521",
+			User:     "scott",
+			Password: "tiger",
+			Database: "APP",
+			Params:   map[string]string{"SERVICE_NAME": "ORCLPDB1", "server": server},
+			Dial: func(_ context.Context, _, address string) (net.Conn, error) {
+				dialed = append(dialed, address)
+				return nil, errors.New("the test's dialer refuses")
+			},
+		})
+		return dialed, err
+	}
+	for _, tc := range []struct {
+		host, server string
+		want         []string
+	}{
+		{host: " db_1.example.com. ", want: []string{"db_1.example.com.:1521"}},
+		{host: "192.0.2.1", want: []string{"192.0.2.1:1521"}},
+		{host: "2001:db8::1", want: []string{"[2001:db8::1]:1521"}},
+		{
+			host:   "db1",
+			server: "db2:1522, [2001:db8::1]:1523,",
+			want:   []string{"db1:1521", "db2:1522", "[2001:db8::1]:1523"},
+		},
+	} {
+		if got, err := open(tc.host, tc.server); !slices.Equal(got, tc.want) {
+			t.Errorf("host %q, SERVER %q dialed %q, want %q: %v", tc.host, tc.server, got, tc.want, err)
+		}
+	}
+	for _, tc := range []struct{ host, server, want string }{
+		{host: "::1]:1521/?TRACE FILE=trace.log&CID=[", want: "invalid host"},
+		{host: "::1%25]:1521/?TRACE FILE=trace.log&CID=[", want: "invalid host"},
+		{host: "db1/?SID=OTHER", want: "invalid host"},
+		{host: "db1\ndb2", want: "invalid host"},
+		{host: "db1", server: "db2:1521&TRACE FILE=trace.log", want: "invalid SERVER address"},
+		{host: "db1", server: "db2:1521,db3&SID=OTHER:1521", want: "invalid SERVER address"},
+		{host: "db1", server: "db2", want: "invalid SERVER address"},
+	} {
+		if dialed, err := open(tc.host, tc.server); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("host %q, SERVER %q: error = %v, dialed %q, want %q", tc.host, tc.server, err, dialed, tc.want)
+		}
+	}
+}
+
 func TestServiceName(t *testing.T) {
 	for _, test := range []struct {
 		name   string

@@ -44,6 +44,33 @@ func TestKinit(t *testing.T) {
 	require.Equal(t, filepath.Join(dir, "krb5.conf"), os.Getenv("KRB5_CONFIG"))
 }
 
+func TestKinitChecksConfigValues(t *testing.T) {
+	record := fakeKinit(t, "0")
+	for _, tc := range []struct{ realm, host, port, want string }{
+		{realm: "EXAMPLE.COM", host: " kdc_1.example.com. ", port: " 88 ", want: "kdc = kdc_1.example.com.:88\n"},
+		{realm: "EXAMPLE.COM", host: "192.0.2.1", port: "88", want: "kdc = 192.0.2.1:88\n"},
+		{realm: "EXAMPLE.COM", host: "2001:db8::1", port: "88", want: "kdc = [2001:db8::1]:88\n"},
+		{realm: "EXAMPLE.COM", host: "[2001:db8::1]", port: "88", want: "kdc = [2001:db8::1]:88\n"},
+	} {
+		login := &Kerberos{Primary: "etl", Realm: tc.realm, KDCHost: tc.host, KDCPort: tc.port}
+		require.NoError(t, kinit(context.Background(), login, t.TempDir()))
+		got, err := os.ReadFile(record)
+		require.NoError(t, err)
+		require.Contains(t, string(got), tc.want)
+	}
+	for _, tc := range []struct{ realm, host, port, want string }{
+		{realm: "EXAMPLE.COM\n[plugins]", host: "kdc", port: "88", want: "invalid realm"},
+		{realm: "EXAMPLE.COM = {", host: "kdc", port: "88", want: "invalid realm"},
+		{realm: "EXAMPLE.COM", host: "kdc:88\n}\n[plugins]\nx", port: "88", want: "invalid KDC host"},
+		{realm: "EXAMPLE.COM", host: "kdc }", port: "88", want: "invalid KDC host"},
+		{realm: "EXAMPLE.COM", host: "fe80::1%x\n[plugins]", port: "88", want: "invalid KDC host"},
+		{realm: "EXAMPLE.COM", host: "kdc", port: "88\n}\n[plugins]", want: "invalid KDC port"},
+	} {
+		login := &Kerberos{Primary: "etl", Realm: tc.realm, KDCHost: tc.host, KDCPort: tc.port}
+		require.ErrorContains(t, kinit(context.Background(), login, t.TempDir()), tc.want)
+	}
+}
+
 func TestKinitFailure(t *testing.T) {
 	fakeKinit(t, "1")
 	err := kinit(context.Background(), &Kerberos{Primary: "etl", Realm: "EXAMPLE.COM"}, t.TempDir())
