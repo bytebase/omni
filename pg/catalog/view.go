@@ -176,6 +176,14 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 	_, held := relationNamespaceKind(schema, viewName)
 	replacing := stmt.Replace && held
 	if !replacing {
+		// pg: src/backend/commands/tablecmds.c — DefineRelation (pg_global)
+		persistence := byte('p')
+		if isTempView {
+			persistence = 't'
+		}
+		if err := c.checkDefaultRelationTablespace(persistence); err != nil {
+			return err
+		}
 		// DefineRelation takes WITH (oids = false) off a new view's
 		// parameters and refuses oids = true; AT_ReplaceRelOptions does not.
 		// pg: src/backend/commands/view.c:246 (REL_18_7) — DefineVirtualRelation
