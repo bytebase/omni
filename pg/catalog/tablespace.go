@@ -1017,12 +1017,9 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 				}
 			}
 			reached = append(reached, c.extensionsOfLanguageDependents(ownedExtNames, langs)...)
-			// So do the text search objects and conversions it takes.
-			if c.nsObjs != nil {
-				reached = append(reached, c.extensionsOfNsDependents(ownedExtNames, c.nsObjs.sorted(func(o *nsObject) bool {
-					return o.OwnerName != "" && owners[o.OwnerName] || inOwnedExt(o.OID)
-				}))...)
-			}
+			// So do the text search objects and conversions it takes,
+			// those of the routines it takes among them.
+			reached = append(reached, c.extensionsOfNsDependents(ownedExtNames, c.nsObjectsDropOwnedTakes(owners, inOwnedExt))...)
 			for _, name := range reached {
 				if ext := c.extByName[name]; ext != nil && !ownedExtNames[name] {
 					ownedExtNames[name] = true
@@ -1443,7 +1440,7 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 		ownedNsOIDs[o.OID] = true
 	}
 	if cascade {
-		if err := c.refusePinnedNsReached(ownedNs); err != nil {
+		if err := c.refusePinnedNsReached(c.nsObjectsDropOwnedTakes(owners, inOwnedExt)); err != nil {
 			return err
 		}
 	}

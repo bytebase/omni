@@ -2504,6 +2504,43 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH TEMPLATE tss.t
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE EXTENSION hstore SCHEMA tss2
 < ok 0 -
 > exec
@@ -5053,6 +5090,43 @@
 > exec
 | CREATE EXTENSION hstore
 < ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH TEMPLATE tss.t
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -
@@ -7620,6 +7694,43 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH TEMPLATE tss.t
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE EXTENSION hstore SCHEMA tss2
 < ok 0 -
 > exec
@@ -10173,6 +10284,43 @@
 > exec
 | CREATE EXTENSION hstore
 < ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH TEMPLATE tss.t
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -
@@ -12740,6 +12888,43 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH TEMPLATE tss.t
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE EXTENSION hstore SCHEMA tss2
 < ok 0 -
 > exec
@@ -15293,6 +15478,43 @@
 > exec
 | CREATE EXTENSION hstore
 < ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH TEMPLATE tss.t
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -
@@ -17857,6 +18079,43 @@
 > exec
 | CREATE EXTENSION hstore
 < ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH TEMPLATE tss.t
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER FUNCTION tss.ini(internal) OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -

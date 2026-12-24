@@ -680,6 +680,25 @@ func (c *Catalog) extensionsOfNsDependents(names map[string]bool, targets []*nsO
 	return out
 }
 
+// nsObjectsDropOwnedTakes returns, by OID, the objects of these kinds a
+// DROP OWNED ... CASCADE of owners takes first: those they own, those of
+// the extensions it drops (inOwnedExt), and those depending on a routine
+// they own.
+func (c *Catalog) nsObjectsDropOwnedTakes(owners map[string]bool, inOwnedExt func(uint32) bool) []*nsObject {
+	if c.nsObjs == nil {
+		return nil
+	}
+	return c.nsObjs.sorted(func(o *nsObject) bool {
+		if o.OwnerName != "" && owners[o.OwnerName] || inOwnedExt(o.OID) {
+			return true
+		}
+		return slices.ContainsFunc(o.funcs, func(fn uint32) bool {
+			up := c.userProcs[fn]
+			return up != nil && (owners[up.OwnerName] || inOwnedExt(fn))
+		})
+	})
+}
+
 // refusePinnedNsReached refuses a cascaded drop of targets that reaches an
 // object of these kinds initdb pinned, as a pinned configuration a user's
 // dictionary was mapped in: PostgreSQL checks every object it reaches.
