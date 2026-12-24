@@ -1408,6 +1408,12 @@ func (c *Catalog) extensionsReachedByDrop(names map[string]bool) []string {
 	for _, name := range c.extensionsOfLanguageDependents(names, langs) {
 		add(name)
 	}
+	// So does a text search object or conversion the drop takes.
+	if c.nsObjs != nil {
+		for _, name := range c.extensionsOfNsDependents(names, c.nsObjs.sorted(func(o *nsObject) bool { return inDrop(o.OID) })) {
+			add(name)
+		}
+	}
 	sort.Strings(out)
 	return out
 }

@@ -66,7 +66,8 @@ var tsParserMethods = map[string]struct {
 //
 // pg: src/backend/commands/tsearchcmds.c — DefineTSParser
 func (c *Catalog) defineTSParser(o *nsObject, params []*nodes.DefElem) error {
-	given := map[string]bool{}
+	// A method given twice is the last one's.
+	methods := map[string]uint32{}
 	for _, de := range params {
 		m, ok := tsParserMethods[de.Defname]
 		if !ok {
@@ -76,17 +77,17 @@ func (c *Catalog) defineTSParser(o *nsObject, params []*nodes.DefElem) error {
 		if err != nil {
 			return err
 		}
-		given[de.Defname] = true
-		o.funcs = append(o.funcs, fn)
-		if de.Defname == "lextypes" {
-			o.lextype = fn
-		}
+		methods[de.Defname] = fn
 	}
 	for _, method := range []string{"start", "gettoken", "end", "lextypes"} {
-		if !given[method] {
+		if _, ok := methods[method]; !ok {
 			return errInvalidObjectDefinition(fmt.Sprintf("text search parser %s method is required", method))
 		}
 	}
+	for _, method := range []string{"start", "gettoken", "end", "headline", "lextypes"} {
+		o.funcs = append(o.funcs, methods[method])
+	}
+	o.lextype = methods["lextypes"]
 	if sym := c.internalSymbol(o.lextype); sym != "" {
 		for _, p := range c.namedObjects().byOID {
 			if p.kind == nodes.OBJECT_TSPARSER && p.builtin && c.internalSymbol(p.lextype) == sym {
@@ -126,6 +127,8 @@ func (c *Catalog) internalSymbol(fn uint32) string {
 //
 // pg: src/backend/commands/tsearchcmds.c — DefineTSTemplate, get_ts_template_func
 func (c *Catalog) defineTSTemplate(o *nsObject, params []*nodes.DefElem) error {
+	// A method given twice is the last one's.
+	var lexize uint32
 	hasLexize := false
 	for _, de := range params {
 		var args []uint32
@@ -141,16 +144,16 @@ func (c *Catalog) defineTSTemplate(o *nsObject, params []*nodes.DefElem) error {
 		if err != nil {
 			return err
 		}
-		o.funcs = append(o.funcs, fn)
 		if de.Defname == "init" {
 			o.hasInit, o.initFunc = true, fn
 		} else {
-			hasLexize = true
+			hasLexize, lexize = true, fn
 		}
 	}
 	if !hasLexize {
 		return errInvalidObjectDefinition("text search template lexize method is required")
 	}
+	o.funcs = []uint32{o.initFunc, lexize}
 	return nil
 }
 

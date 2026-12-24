@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	nodes "github.com/bytebase/omni/pg/ast"
 )
@@ -156,10 +157,53 @@ func (r *nsObjectSet) clone() *nsObjectSet {
 }
 
 // builtinNsObjectBase is the first OID the catalog gives the text search
-// objects initdb makes, which it numbers in tsearch_builtins.tsv's order:
-// below FirstNormalObjectId, as a server's are, and clear of the OIDs the
-// catalog gives its other built-in objects.
+// objects initdb makes: below FirstNormalObjectId, as a server's are, and
+// clear of the OIDs the catalog gives its other built-in objects.
 const builtinNsObjectBase uint32 = 14000
+
+// builtinNsOIDs numbers the text search objects the initdb of any release
+// makes, in tsearch_builtins.tsv's order, so that one has the same OID in a
+// catalog of every release.
+var builtinNsOIDs = sync.OnceValue(func() map[nsKey]uint32 {
+	kinds := map[string]nodes.ObjectType{"parser": nodes.OBJECT_TSPARSER, "template": nodes.OBJECT_TSTEMPLATE,
+		"dictionary": nodes.OBJECT_TSDICTIONARY, "configuration": nodes.OBJECT_TSCONFIGURATION}
+	out := map[nsKey]uint32{}
+	oid := builtinNsObjectBase
+	for _, line := range strings.Split(tsearchBuiltinsTSV, "\n") {
+		f := strings.Split(line, "\t")
+		if len(f) < 3 {
+			continue
+		}
+		kind, ok := kinds[f[1]]
+		if !ok {
+			continue
+		}
+		if key := (nsKey{kind, PGCatalogNamespace, f[2]}); out[key] == 0 {
+			out[key] = oid
+			oid++
+		}
+	}
+	return out
+})
+
+// rebaseNsObjects moves the catalog's objects of these kinds to its
+// release, from the one whose built-in objects are old: one the old
+// release's initdb made that this release's does not is gone, one this
+// release's makes that the old one's did not is added, and any other keeps
+// what the catalog holds of it.
+func (c *Catalog) rebaseNsObjects(old *nsObjectSet) {
+	fresh := c.builtinNsObjects()
+	for _, o := range old.sorted(func(o *nsObject) bool { return fresh.byOID[o.OID] == nil }) {
+		if held := c.nsObjs.byOID[o.OID]; held != nil {
+			c.removeNsObject(held)
+		}
+	}
+	for _, o := range fresh.sorted(func(o *nsObject) bool { return old.byOID[o.OID] == nil }) {
+		if c.nsObjs.byName[nsKey{o.kind, o.Namespace, o.Name}] == nil {
+			c.nsObjs.add(o)
+		}
+	}
+}
 
 // namedObjects returns the catalog's nsObjects, which it makes on first
 // use from the built-in ones of its release.
@@ -178,10 +222,8 @@ func (c *Catalog) namedObjects() *nsObjectSet {
 func (c *Catalog) builtinNsObjects() *nsObjectSet {
 	r := &nsObjectSet{byOID: map[uint32]*nsObject{}, byName: map[nsKey]*nsObject{}}
 	b := c.release.tsBuiltins()
-	oid := builtinNsObjectBase
 	add := func(o *nsObject) {
-		o.OID, o.Namespace, o.builtin = oid, PGCatalogNamespace, true
-		oid++
+		o.OID, o.Namespace, o.builtin = builtinNsOIDs()[nsKey{o.kind, PGCatalogNamespace, o.Name}], PGCatalogNamespace, true
 		r.add(o)
 	}
 	internal := func(n int) []uint32 {
@@ -570,10 +612,70 @@ func (c *Catalog) removeNsObjects(stmt *nodes.DropStmt) error {
 			return errDependentObjects(o.desc(), o.Name)
 		}
 	}
+	if cascade {
+		if err := c.dropReachedExtensions(targets); err != nil {
+			return err
+		}
+	}
 	for _, o := range targets {
 		c.dropNsObject(o, cascade)
 	}
 	return nil
+}
+
+// extensionsOfNsDependents returns, sorted, the extensions outside names
+// that hold an object a cascaded drop of targets reaches: an object of
+// these kinds that depends on one, in turn, or another object depending on
+// one. PostgreSQL drops the extension holding a member it reaches instead
+// of the member.
+//
+// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_EXTENSION)
+func (c *Catalog) extensionsOfNsDependents(names map[string]bool, targets []*nsObject) []string {
+	seen := map[uint32]bool{}
+	var out []string
+	add := func(oid uint32) {
+		if name := c.extensionMembers[oid]; name != "" && !names[name] && !c.extensionsDropping[name] && !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	queue := slices.Clone(targets)
+	for _, o := range targets {
+		seen[o.OID] = true
+	}
+	for len(queue) > 0 {
+		o := queue[0]
+		queue = queue[1:]
+		for _, d := range c.nsDependents(o) {
+			if !seen[d.OID] {
+				seen[d.OID] = true
+				add(d.OID)
+				queue = append(queue, d)
+			}
+		}
+		for _, dep := range c.findNormalDependents(o.dep(), o.OID) {
+			add(dep.ObjOID)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// dropReachedExtensions drops, with CASCADE, the extensions a cascaded
+// drop of targets reaches (extensionsOfNsDependents).
+func (c *Catalog) dropReachedExtensions(targets []*nsObject) error {
+	exts := c.extensionsOfNsDependents(nil, targets)
+	if len(exts) == 0 {
+		return nil
+	}
+	names := &nodes.List{}
+	for _, name := range exts {
+		names.Items = append(names.Items, &nodes.String{Str: name})
+	}
+	return c.removeExtensionObjects(&nodes.DropStmt{
+		RemoveType: int(nodes.OBJECT_EXTENSION),
+		Objects:    names,
+		Behavior:   int(nodes.DROP_CASCADE),
+	})
 }
 
 // renameNsObject runs ALTER ... RENAME TO of a text search object: the new

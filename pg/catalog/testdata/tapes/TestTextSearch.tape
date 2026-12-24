@@ -183,6 +183,36 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = tss.ini, INIT = dsimple_init, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal)
+< error
+| 2BP01 cannot drop function tss.ini(internal) because other objects depend on it
+| detail: text search template tss.t depends on function tss.ini(internal)\ntext search dictionary tss.d2 depends on text search template tss.t
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH PARSER tss.pn (START = tss.st, START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.st(internal, integer)
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = dsnowball_lexize, LEXIZE = dsnowball_lexize)
 < error
 | 42883 function dsnowball_lexize(internal) does not exist
@@ -2157,6 +2187,112 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE TABLE tss.tab (b text)
+< ok 0 -
+> exec
+| CREATE INDEX tab_idx ON tss.tab (to_tsvector('tss.c'::regconfig, b))
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TABLE tss.tab
+< ok 0 -
+> exec
+| DROP TEXT SEARCH CONFIGURATION tss.c CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< error
+| 42710 extension "hstore" already exists
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE EXTENSION unaccent
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION tss.c ALTER MAPPING FOR word WITH unaccent
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP EXTENSION unaccent CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d OWNER TO tsr_r
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE EXTENSION hstore SCHEMA tss2
 < ok 0 -
 > exec
@@ -2381,6 +2517,36 @@
 < ok 0 -
 > exec
 | CREATE TEXT SEARCH TEMPLATE tss.tn (LEXIZE = pg_catalog.dsnowball_lexize)
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = tss.ini, INIT = dsimple_init, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal)
+< error
+| 2BP01 cannot drop function tss.ini(internal) because other objects depend on it
+| detail: text search template tss.t depends on function tss.ini(internal)\ntext search dictionary tss.d2 depends on text search template tss.t
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH PARSER tss.pn (START = tss.st, START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.st(internal, integer)
 < ok 0 -
 > exec
 | ROLLBACK
@@ -4366,6 +4532,112 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE TABLE tss.tab (b text)
+< ok 0 -
+> exec
+| CREATE INDEX tab_idx ON tss.tab (to_tsvector('tss.c'::regconfig, b))
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TABLE tss.tab
+< ok 0 -
+> exec
+| DROP TEXT SEARCH CONFIGURATION tss.c CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< error
+| 42710 extension "hstore" already exists
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE EXTENSION unaccent
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION tss.c ALTER MAPPING FOR word WITH unaccent
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP EXTENSION unaccent CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d OWNER TO tsr_r
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE EXTENSION hstore SCHEMA tss2
 < ok 0 -
 > exec
@@ -4590,6 +4862,36 @@
 < ok 0 -
 > exec
 | CREATE TEXT SEARCH TEMPLATE tss.tn (LEXIZE = pg_catalog.dsnowball_lexize)
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = tss.ini, INIT = dsimple_init, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal)
+< error
+| 2BP01 cannot drop function tss.ini(internal) because other objects depend on it
+| detail: text search template tss.t depends on function tss.ini(internal)\ntext search dictionary tss.d2 depends on text search template tss.t
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH PARSER tss.pn (START = tss.st, START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.st(internal, integer)
 < ok 0 -
 > exec
 | ROLLBACK
@@ -6572,6 +6874,112 @@
 | CREATE TEXT SEARCH DICTIONARY tss.dn (TEMPLATE = unaccent, Rules = 'unaccent')
 < error
 | 42704 text search template "unaccent" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE TABLE tss.tab (b text)
+< ok 0 -
+> exec
+| CREATE INDEX tab_idx ON tss.tab (to_tsvector('tss.c'::regconfig, b))
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TABLE tss.tab
+< ok 0 -
+> exec
+| DROP TEXT SEARCH CONFIGURATION tss.c CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< error
+| 42710 extension "hstore" already exists
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE EXTENSION unaccent
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION tss.c ALTER MAPPING FOR word WITH unaccent
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP EXTENSION unaccent CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d OWNER TO tsr_r
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
 > exec
 | ROLLBACK
 < ok 0 -
@@ -6811,6 +7219,36 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = tss.ini, INIT = dsimple_init, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal)
+< error
+| 2BP01 cannot drop function tss.ini(internal) because other objects depend on it
+| detail: text search template tss.t depends on function tss.ini(internal)\ntext search dictionary tss.d2 depends on text search template tss.t
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH PARSER tss.pn (START = tss.st, START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.st(internal, integer)
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = dsnowball_lexize, LEXIZE = dsnowball_lexize)
 < error
 | 42883 function dsnowball_lexize(internal) does not exist
@@ -8785,6 +9223,112 @@
 | CREATE TEXT SEARCH DICTIONARY tss.dn (TEMPLATE = unaccent, Rules = 'unaccent')
 < error
 | 42704 text search template "unaccent" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE TABLE tss.tab (b text)
+< ok 0 -
+> exec
+| CREATE INDEX tab_idx ON tss.tab (to_tsvector('tss.c'::regconfig, b))
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TABLE tss.tab
+< ok 0 -
+> exec
+| DROP TEXT SEARCH CONFIGURATION tss.c CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< error
+| 42710 extension "hstore" already exists
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE EXTENSION unaccent
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION tss.c ALTER MAPPING FOR word WITH unaccent
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP EXTENSION unaccent CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d OWNER TO tsr_r
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
 > exec
 | ROLLBACK
 < ok 0 -
@@ -9024,6 +9568,36 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = tss.ini, INIT = dsimple_init, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal)
+< error
+| 2BP01 cannot drop function tss.ini(internal) because other objects depend on it
+| detail: text search template tss.t depends on function tss.ini(internal)\ntext search dictionary tss.d2 depends on text search template tss.t
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH PARSER tss.pn (START = tss.st, START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.st(internal, integer)
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = dsnowball_lexize, LEXIZE = dsnowball_lexize)
 < error
 | 42883 function dsnowball_lexize(internal) does not exist
@@ -10998,6 +11572,112 @@
 | CREATE TEXT SEARCH DICTIONARY tss.dn (TEMPLATE = unaccent, Rules = 'unaccent')
 < error
 | 42704 text search template "unaccent" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE TABLE tss.tab (b text)
+< ok 0 -
+> exec
+| CREATE INDEX tab_idx ON tss.tab (to_tsvector('tss.c'::regconfig, b))
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TABLE tss.tab
+< ok 0 -
+> exec
+| DROP TEXT SEARCH CONFIGURATION tss.c CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< error
+| 42710 extension "hstore" already exists
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE EXTENSION unaccent
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION tss.c ALTER MAPPING FOR word WITH unaccent
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP EXTENSION unaccent CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d OWNER TO tsr_r
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
 > exec
 | ROLLBACK
 < ok 0 -
@@ -11237,6 +11917,36 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = tss.ini, INIT = dsimple_init, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal)
+< error
+| 2BP01 cannot drop function tss.ini(internal) because other objects depend on it
+| detail: text search template tss.t depends on function tss.ini(internal)\ntext search dictionary tss.d2 depends on text search template tss.t
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH PARSER tss.pn (START = tss.st, START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.st(internal, integer)
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = dsnowball_lexize, LEXIZE = dsnowball_lexize)
 < error
 | 42883 function dsnowball_lexize(internal) does not exist
@@ -13218,6 +13928,112 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE TABLE tss.tab (b text)
+< ok 0 -
+> exec
+| CREATE INDEX tab_idx ON tss.tab (to_tsvector('tss.c'::regconfig, b))
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TABLE tss.tab
+< ok 0 -
+> exec
+| DROP TEXT SEARCH CONFIGURATION tss.c CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< error
+| 42710 extension "hstore" already exists
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE EXTENSION unaccent
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION tss.c ALTER MAPPING FOR word WITH unaccent
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP EXTENSION unaccent CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d OWNER TO tsr_r
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE EXTENSION hstore SCHEMA tss2
 < ok 0 -
 > exec
@@ -13442,6 +14258,36 @@
 < ok 0 -
 > exec
 | CREATE TEXT SEARCH TEMPLATE tss.tn (LEXIZE = pg_catalog.dsnowball_lexize)
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = tss.ini, INIT = dsimple_init, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal)
+< error
+| 2BP01 cannot drop function tss.ini(internal) because other objects depend on it
+| detail: text search template tss.t depends on function tss.ini(internal)\ntext search dictionary tss.d2 depends on text search template tss.t
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH PARSER tss.pn (START = tss.st, START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)
+< ok 0 -
+> exec
+| DROP FUNCTION tss.st(internal, integer)
 < ok 0 -
 > exec
 | ROLLBACK
@@ -15428,6 +16274,112 @@
 | CREATE TEXT SEARCH DICTIONARY tss.dn (TEMPLATE = unaccent, Rules = 'unaccent')
 < error
 | 42704 text search template "unaccent" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP TEXT SEARCH PARSER tss.p CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE TABLE tss.tab (b text)
+< ok 0 -
+> exec
+| CREATE INDEX tab_idx ON tss.tab (to_tsvector('tss.c'::regconfig, b))
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TABLE tss.tab
+< ok 0 -
+> exec
+| DROP TEXT SEARCH CONFIGURATION tss.c CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< error
+| 42710 extension "hstore" already exists
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE EXTENSION unaccent
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION tss.c ALTER MAPPING FOR word WITH unaccent
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| DROP EXTENSION unaccent CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d OWNER TO tsr_r
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
 > exec
 | ROLLBACK
 < ok 0 -

@@ -1074,10 +1074,17 @@ func (c *Catalog) SetVersion(v Version) {
 	if v == 0 {
 		v = defaultVersion
 	}
+	// The text search objects the catalog holds keep what statements did
+	// to them, and the built-in ones become the new release's.
+	var oldBuiltins *nsObjectSet
+	if c.nsObjs != nil && v != c.version {
+		oldBuiltins = c.builtinNsObjects()
+	}
 	c.version = v
 	c.release = newRelease(v)
-	// The text search objects a catalog holds start as its release's.
-	c.nsObjs = nil
+	if oldBuiltins != nil {
+		c.rebaseNsObjects(oldBuiltins)
+	}
 }
 
 // ParseVersion returns the release a catalog simulates for a server whose

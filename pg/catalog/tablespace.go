@@ -1008,6 +1008,12 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 				}
 			}
 			reached = append(reached, c.extensionsOfLanguageDependents(ownedExtNames, langs)...)
+			// So do the text search objects and conversions it takes.
+			if c.nsObjs != nil {
+				reached = append(reached, c.extensionsOfNsDependents(ownedExtNames, c.nsObjs.sorted(func(o *nsObject) bool {
+					return o.OwnerName != "" && owners[o.OwnerName] || inOwnedExt(o.OID)
+				}))...)
+			}
 			for _, name := range reached {
 				if ext := c.extByName[name]; ext != nil && !ownedExtNames[name] {
 					ownedExtNames[name] = true

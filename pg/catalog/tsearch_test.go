@@ -71,6 +71,9 @@ var tsearchCases = []tsearchCase{
 	{name: "template.builtin", sql: `CREATE TEXT SEARCH TEMPLATE pg_catalog.simple (LEXIZE = dsimple_lexize)`},
 	{name: "template.snowball", sql: `CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = dsnowball_init, LEXIZE = dsnowball_lexize)`},
 	{name: "template.snowball_qualified", sql: `CREATE TEXT SEARCH TEMPLATE tss.tn (LEXIZE = pg_catalog.dsnowball_lexize)`},
+	{name: "template.method_twice", setup: []string{`CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = tss.ini, INIT = dsimple_init, LEXIZE = dsimple_lexize)`}, sql: `DROP FUNCTION tss.ini(internal)`},
+	{name: "parser.method_twice", setup: []string{`DROP TEXT SEARCH PARSER tss.p CASCADE`, `CREATE TEXT SEARCH PARSER tss.pn (START = tss.st, START = prsd_start, GETTOKEN = prsd_nexttoken, END = prsd_end, LEXTYPES = prsd_lextype)`},
+		sql: `DROP FUNCTION tss.st(internal, integer)`},
 	{name: "template.snowball_arguments", sql: `CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = dsnowball_lexize, LEXIZE = dsnowball_lexize)`},
 
 	// CREATE TEXT SEARCH DICTIONARY.
@@ -257,6 +260,11 @@ var tsearchCases = []tsearchCase{
 	{name: "extension.unaccent_mapped", setup: []string{`CREATE EXTENSION unaccent`, `ALTER TEXT SEARCH CONFIGURATION tss.c ALTER MAPPING FOR word WITH unaccent, simple`}, sql: `DROP EXTENSION unaccent`},
 	{name: "extension.unaccent_template", setup: []string{`CREATE EXTENSION unaccent`}, sql: `CREATE TEXT SEARCH DICTIONARY tss.dn (TEMPLATE = unaccent, Rules = 'unaccent')`},
 	{name: "extension.unaccent_dropped", setup: []string{`CREATE EXTENSION unaccent`, `DROP EXTENSION unaccent`}, sql: `CREATE TEXT SEARCH DICTIONARY tss.dn (TEMPLATE = unaccent, Rules = 'unaccent')`},
+	{name: "extension.cascade_member_dependent", setup: []string{`CREATE EXTENSION hstore`, `ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c`, `DROP TEXT SEARCH DICTIONARY tss.d CASCADE`}, sql: `CREATE EXTENSION hstore`},
+	{name: "extension.cascade_member_dependent_parser", setup: []string{`CREATE EXTENSION hstore`, `ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c`, `DROP TEXT SEARCH PARSER tss.p CASCADE`}, sql: `CREATE EXTENSION hstore`},
+	{name: "extension.cascade_member_index", setup: []string{`CREATE EXTENSION hstore`, `CREATE TABLE tss.tab (b text)`, `CREATE INDEX tab_idx ON tss.tab (to_tsvector('tss.c'::regconfig, b))`, `ALTER EXTENSION hstore ADD TABLE tss.tab`, `DROP TEXT SEARCH CONFIGURATION tss.c CASCADE`}, sql: `CREATE EXTENSION hstore`},
+	{name: "extension.drop_cascade_reaches", setup: []string{`CREATE EXTENSION hstore`, `CREATE EXTENSION unaccent`, `ALTER TEXT SEARCH CONFIGURATION tss.c ALTER MAPPING FOR word WITH unaccent`, `ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c`, `DROP EXTENSION unaccent CASCADE`}, sql: `CREATE EXTENSION hstore`},
+	{name: "extension.drop_owned_reaches", setup: []string{`CREATE EXTENSION hstore`, `ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c`, `ALTER TEXT SEARCH DICTIONARY tss.d OWNER TO tsr_r`, `DROP OWNED BY tsr_r CASCADE`}, sql: `CREATE EXTENSION hstore`},
 	{name: "extension.set_schema", setup: []string{`CREATE EXTENSION hstore SCHEMA tss2`, `CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)`, `ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss2.dn`}, sql: `ALTER EXTENSION hstore SET SCHEMA tss`},
 	{name: "extension.set_schema_moves", setup: []string{`CREATE EXTENSION hstore SCHEMA tss2`, `CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)`, `ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss2.dn`, `ALTER EXTENSION hstore SET SCHEMA tss`}, sql: `COMMENT ON TEXT SEARCH DICTIONARY tss.dn IS 'x'`},
 	{name: "extension.set_schema_collision", setup: []string{`CREATE EXTENSION hstore SCHEMA tss2`, `CREATE TEXT SEARCH DICTIONARY tss2.d (TEMPLATE = simple)`, `ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss2.d`}, sql: `ALTER EXTENSION hstore SET SCHEMA tss`},
@@ -358,6 +366,43 @@ func omniFixtureCase(v Version, fixture, setup []string, sql string) string {
 		return code
 	}
 	return "ok"
+}
+
+// TestTextSearchSetVersion holds that a catalog moved to another release
+// keeps the text search objects its statements made and what they did to
+// the built-in ones, which become the new release's.
+func TestTextSearchSetVersion(t *testing.T) {
+	c := NewWithVersion(PG18)
+	for _, stmt := range []string{
+		`CREATE TEXT SEARCH DICTIONARY public.d (TEMPLATE = simple)`,
+		`CREATE TEXT SEARCH CONFIGURATION public.c (COPY = english)`,
+		`ALTER TEXT SEARCH CONFIGURATION public.c ALTER MAPPING FOR word WITH public.d`,
+		`DROP TEXT SEARCH CONFIGURATION danish`,
+	} {
+		if err := execSQLErr(c, stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	check := func(sql, want string) {
+		t.Helper()
+		got := "ok"
+		if err := execSQLErr(c.Clone(), sql); err != nil {
+			got = errorVerdict(err)
+		}
+		if got != want {
+			t.Errorf("%d: %s: got %s, want %s", c.Version(), sql, got, want)
+		}
+	}
+	c.SetVersion(PG18)
+	check(`DROP TEXT SEARCH DICTIONARY public.d`, "2BP01")
+	c.SetVersion(PG12)
+	check(`DROP TEXT SEARCH DICTIONARY public.d`, "2BP01")
+	check(`ALTER TEXT SEARCH CONFIGURATION public.c ADD MAPPING FOR asciiword WITH simple`, "23505")
+	check(`COMMENT ON TEXT SEARCH CONFIGURATION estonian IS 'x'`, "42704")
+	check(`COMMENT ON TEXT SEARCH CONFIGURATION danish IS 'x'`, "42704")
+	c.SetVersion(PG18)
+	check(`COMMENT ON TEXT SEARCH CONFIGURATION estonian IS 'x'`, "ok")
+	check(`COMMENT ON TEXT SEARCH CONFIGURATION danish IS 'x'`, "42704")
 }
 
 // TestTextSearchUnknown holds what the catalog takes of text search
