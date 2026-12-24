@@ -2249,7 +2249,11 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 		}
 
 		// Copy identity if INCLUDING IDENTITY or INCLUDING ALL.
+		// pg: src/backend/parser/parse_utilcmd.c:1078 (REL_12_22) — transformTableLikeClause (getOwnedSequence)
 		if opts&tableLikeIdentity != 0 && col.Identity != 0 {
+			if err := c.checkOneOwnedSequence(srcRel, col.AttNum); err != nil {
+				return nil, nil, nil, 0, err
+			}
 			cd.Identity = col.Identity
 		}
 
