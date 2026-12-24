@@ -895,6 +895,13 @@ type release struct {
 	// pg: src/backend/commands/typecmds.c:1038 (REL_18_7) — DefineDomain
 	domainGeneratedRefused bool
 
+	// foreignKeyCollationsChecked (18): a foreign key refuses a pair of
+	// columns whose collations differ where either is nondeterministic
+	// (42P21). Before, any collations are taken.
+	//
+	// pg: src/backend/commands/tablecmds.c:11104 (REL_18_7) — ATAddForeignKeyConstraint
+	foreignKeyCollationsChecked bool
+
 	// absentTypes are the built-in types the release lacks, which a type
 	// name does not find (42704): 13 added xid8, pg_snapshot, regcollation,
 	// their arrays and the anycompatible family, and 14 the multirange types
@@ -955,6 +962,7 @@ func newRelease(v Version) release {
 		partitionCmdsCheckRelKind:         v >= PG18,
 		alterConstraintClauses:            v >= PG18,
 		notEnforcedConstraints:            v >= PG18,
+		foreignKeyCollationsChecked:       v >= PG18,
 		notValidPartitionedForeignKeys:    v >= PG18,
 		partitionForeignKeyNumberedNames:  v >= PG18,
 		returningOldNew:                   v >= PG18,
