@@ -860,6 +860,25 @@ type release struct {
 	// pg: src/backend/commands/collationcmds.c:112 (REL_14_25) — DefineCollation
 	collationOptionsOnce bool
 
+	// icuCollationLocale (15): CREATE COLLATION of the ICU provider takes its
+	// locale from LOCALE alone, which it must give. Before, ICU reads
+	// LC_COLLATE and LC_CTYPE as libc does, which LOCALE sets.
+	//
+	// pg: src/backend/commands/collationcmds.c:187 (REL_15_20) — DefineCollation
+	icuCollationLocale bool
+
+	// collationRules (16): CREATE COLLATION takes RULES, an ICU tailoring.
+	// Before, it is not a collation attribute (42601).
+	//
+	// pg: src/backend/commands/collationcmds.c:50 (REL_16_16) — DefineCollation
+	collationRules bool
+
+	// builtinCollationProvider (17): the builtin collation provider. Before,
+	// PROVIDER = builtin is unrecognized (42P17).
+	//
+	// pg: src/backend/commands/collationcmds.c:164 (REL_17_12) — DefineCollation
+	builtinCollationProvider bool
+
 	// genericOptionNamesChecked (13): the OPTIONS of a foreign-data wrapper,
 	// server, user mapping, foreign table or foreign table column refuse a
 	// name holding "=" (22023), which the stored "name=value" text could not
@@ -876,6 +895,13 @@ type release struct {
 	// pg: src/backend/commands/typecmds.c:1038 (REL_18_7) — DefineDomain
 	domainGeneratedRefused bool
 
+	// foreignKeyCollationsChecked (18): a foreign key refuses a pair of
+	// columns whose collations differ where either is nondeterministic
+	// (42P21). Before, any collations are taken.
+	//
+	// pg: src/backend/commands/tablecmds.c:11104 (REL_18_7) — ATAddForeignKeyConstraint
+	foreignKeyCollationsChecked bool
+
 	// absentTypes are the built-in types the release lacks, which a type
 	// name does not find (42704): 13 added xid8, pg_snapshot, regcollation,
 	// their arrays and the anycompatible family, and 14 the multirange types
@@ -885,6 +911,16 @@ type release struct {
 	//
 	// pg: src/include/catalog/pg_type.dat (REL_12_22, REL_13_23, REL_14_25)
 	absentTypes map[uint32]bool
+
+	// predefinedRole reports whether a role of this name is one of the
+	// release's predefined roles, which initdb makes and no statement can
+	// drop or rename: 12's eight; from 14 pg_database_owner,
+	// pg_read_all_data and pg_write_all_data; from 15 pg_checkpoint; from 16
+	// pg_use_reserved_connections and pg_create_subscription; from 17
+	// pg_maintain; from 18 pg_signal_autovacuum_worker.
+	//
+	// pg: src/include/catalog/pg_authid.dat
+	predefinedRole func(name string) bool
 
 	// extensionScripts are the scripts CREATE EXTENSION runs for the bundled
 	// extensions whose default version on the release makes other objects
@@ -930,6 +966,7 @@ func newRelease(v Version) release {
 		partitionCmdsCheckRelKind:         v >= PG18,
 		alterConstraintClauses:            v >= PG18,
 		notEnforcedConstraints:            v >= PG18,
+		foreignKeyCollationsChecked:       v >= PG18,
 		notValidPartitionedForeignKeys:    v >= PG18,
 		partitionForeignKeyNumberedNames:  v >= PG18,
 		returningOldNew:                   v >= PG18,
@@ -997,6 +1034,9 @@ func newRelease(v Version) release {
 		languageTemplates:                 v < PG13,
 		dictOptionNumbersKept:             v >= PG13,
 		collationOptionsOnce:              v >= PG15,
+		icuCollationLocale:                v >= PG15,
+		collationRules:                    v >= PG16,
+		builtinCollationProvider:          v >= PG17,
 		genericOptionNamesChecked:         v >= PG13,
 		indexColumnOptions:                v < PG13,
 		vacuumIndexCleanupAuto:            v >= PG14,
@@ -1084,6 +1124,24 @@ func newRelease(v Version) release {
 	r.indexAMs = map[string]indexAMRoutine{
 		"bthandler": bt, "hashhandler": hash, "gisthandler": gist,
 		"ginhandler": gin, "spghandler": spgist, "brinhandler": brin,
+	}
+	r.predefinedRole = func(name string) bool {
+		switch name {
+		case "pg_monitor", "pg_read_all_settings", "pg_read_all_stats", "pg_stat_scan_tables",
+			"pg_read_server_files", "pg_write_server_files", "pg_execute_server_program", "pg_signal_backend":
+			return true
+		case "pg_database_owner", "pg_read_all_data", "pg_write_all_data":
+			return v >= PG14
+		case "pg_checkpoint":
+			return v >= PG15
+		case "pg_use_reserved_connections", "pg_create_subscription":
+			return v >= PG16
+		case "pg_maintain":
+			return v >= PG17
+		case "pg_signal_autovacuum_worker":
+			return v >= PG18
+		}
+		return false
 	}
 	r.builtinOpFamily = func(am, name string) bool {
 		key := [2]string{am, name}

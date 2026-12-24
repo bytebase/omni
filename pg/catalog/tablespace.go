@@ -723,10 +723,11 @@ func (c *Catalog) recordTypeOwner(oid uint32) {
 	}
 }
 
-// checkRole refuses a role name the catalog does not hold. A snapshot
-// carries no roles, so an unobserved one may still exist on its server.
+// checkRole refuses a role name the catalog does not hold. The release's
+// predefined roles always exist. A snapshot carries no roles, so an
+// unobserved one may still exist on its server.
 func (c *Catalog) checkRole(name string) error {
-	if name == "" {
+	if name == "" || c.release.predefinedRole(name) {
 		return nil
 	}
 	if exists, known := c.roles[name]; known {
@@ -932,6 +933,9 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 	}
 	owners, err := c.checkedRoleSet(stmt.Roles)
 	if err != nil {
+		return err
+	}
+	if err := c.checkPinnedOwners(stmt.Roles, "drop objects"); err != nil {
 		return err
 	}
 	cascade := stmt.Behavior == nodes.DROP_CASCADE
@@ -2158,6 +2162,9 @@ func (c *Catalog) ReassignOwned(stmt *nodes.ReassignOwnedStmt) error {
 	if err != nil {
 		return err
 	}
+	if err := c.checkPinnedOwners(stmt.Roles, "reassign ownership of objects"); err != nil {
+		return err
+	}
 	for _, schema := range c.schemas {
 		if schema.OID != PGCatalogNamespace && schema.OID != PGToastNamespace {
 			if so := schema.effectiveOwner(); so != "" && owners[so] {
@@ -2258,6 +2265,28 @@ func (c *Catalog) ReassignOwned(stmt *nodes.ReassignOwnedStmt) error {
 
 // checkedRoleSet reads a RoleSpec list as role names, refusing one the
 // catalog does not hold before any object is touched.
+// checkPinnedOwners refuses a DROP OWNED or REASSIGN OWNED BY a predefined
+// role, which is pinned: what it owns the database system requires. what is
+// the action the message names.
+//
+// pg: src/backend/catalog/pg_shdepend.c — shdepDropOwned, shdepReassignOwned
+func (c *Catalog) checkPinnedOwners(roles *nodes.List, what string) error {
+	if roles == nil {
+		return nil
+	}
+	for _, item := range roles.Items {
+		rs, ok := item.(*nodes.RoleSpec)
+		if !ok {
+			continue
+		}
+		if name := c.ownerRoleName(rs); c.release.predefinedRole(name) {
+			return &Error{Code: CodeDependentObjects,
+				Message: fmt.Sprintf("cannot %s owned by role %s because they are required by the database system", what, name)}
+		}
+	}
+	return nil
+}
+
 func (c *Catalog) checkedRoleSet(roles *nodes.List) (map[string]bool, error) {
 	owners := map[string]bool{}
 	if roles == nil {
@@ -2433,6 +2462,12 @@ func (c *Catalog) RemoveRoles(stmt *nodes.DropRoleStmt) error {
 		}
 		if name == c.currentOwner() || name == c.currentSessionUser() {
 			return &Error{Code: CodeObjectNotInPrerequisiteState, Message: "current user cannot be dropped"}
+		}
+		// A predefined role is pinned.
+		// pg: src/backend/commands/user.c — DropRole (checkSharedDependencies)
+		if c.release.predefinedRole(name) {
+			return &Error{Code: CodeDependentObjects,
+				Message: fmt.Sprintf("cannot drop role %s because it is required by the database system", name)}
 		}
 		if c.roleInUse(name) {
 			return errDependentObjects("role", name)
