@@ -40,6 +40,7 @@ func catalogRefusal(ctx context.Context, sql string, stmts []statement, snap *my
 	}
 	c := catalog.New()
 	c.SetVersion(catalogVersion(t))
+	c.SetLowerCaseTableNames(t.LowerCaseTableNames)
 	report, err := c.LoadMetadata(ctx, schema)
 	if err != nil {
 		return nil
@@ -61,9 +62,6 @@ func catalogRefusal(ctx context.Context, sql string, stmts []statement, snap *my
 		code, ok = review.UnsupportedForm, true
 	}
 	if !ok || uncertainName(refusal, stmts[last.Index].node, snap) || code != review.UnsupportedForm && namesPartial(stmts[last.Index].node, snap) {
-		return nil
-	}
-	if t.LowerCaseTableNames == 0 && namesInTwoCases(stmts[:last.Index+1], schema) {
 		return nil
 	}
 	partly := partlyLoaded(report, schema)
@@ -314,42 +312,6 @@ func partlyLoaded(report *catalog.LoadMetadataReport, schema *metadata.DatabaseS
 		}
 	}
 	return tied
-}
-
-// namesInTwoCases reports whether the statements name a table or database whose
-// name the schema or another of them has in another case. A server whose
-// lower_case_table_names is 0 tells the two apart, which the catalog does not.
-// Tables of different databases count as one, since which database an
-// unqualified name is in depends on the USE before it.
-func namesInTwoCases(stmts []statement, schema *metadata.DatabaseSchemaMetadata) bool {
-	databases, relations := map[string]string{}, map[string]string{}
-	databases[strings.ToLower(schema.GetName())] = schema.GetName()
-	for _, s := range schema.GetSchemas() {
-		for _, table := range s.GetTables() {
-			relations[strings.ToLower(table.GetName())] = table.GetName()
-		}
-		for _, view := range s.GetViews() {
-			relations[strings.ToLower(view.GetName())] = view.GetName()
-		}
-	}
-	twice := false
-	see := func(spelled map[string]string, name string) {
-		key := strings.ToLower(name)
-		if other, seen := spelled[key]; seen && other != name {
-			twice = true
-		}
-		spelled[key] = name
-	}
-	for _, s := range stmts {
-		ast.Inspect(s.node, func(n ast.Node) bool {
-			if ref, ok := n.(*ast.TableRef); ok {
-				see(databases, ref.Schema)
-				see(relations, ref.Name)
-			}
-			return !twice
-		})
-	}
-	return twice
 }
 
 // namesAny reports whether a statement names one of relations.
