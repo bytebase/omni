@@ -8924,7 +8924,7 @@ ct.create.inherits_check_two_parents	12-18	42710	42710
 ct.create.inherits_check_two_parents_same	12-18	ok	ok
 ct.create.inherits_collation_conflict	12-18	42P21	ok
 ct.create.inherits_compression	14-18	ok	ok
-ct.create.inherits_compression_conflict	14-18	42804	ok
+ct.create.inherits_compression_conflict	14-18	42804	42804
 ct.create.inherits_foreign	12-18	ok	ok
 ct.create.inherits_generated	12-18	ok	ok
 ct.create.inherits_generated_default	12-18	42611	42611
@@ -8946,7 +8946,7 @@ ct.create.inherits_twice	12-18	42P07	42P07
 ct.create.inherits_twice_search_path	12-18	42P07	42P07
 ct.create.inherits_two	12-18	ok	ok
 ct.create.inherits_two_collation_conflict	12-18	42P21	ok
-ct.create.inherits_two_compression_conflict	14-18	42804	ok
+ct.create.inherits_two_compression_conflict	14-18	42804	42804
 ct.create.inherits_two_defaults	12-18	42611	42611
 ct.create.inherits_two_defaults_resolved	12-18	ok	ok
 ct.create.inherits_two_generated	12-18	42611	42611
