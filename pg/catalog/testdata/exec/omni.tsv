@@ -267,7 +267,7 @@ aext.update.downgrade	12-18	22023	ok
 aext.update.nested	12-18	0A000	ok
 aext.update.no_path	12-18	22023	ok
 aext.update.search_path_user	12-13	42883	ok
-aext.update.search_path_user	14-18	42939	ok
+aext.update.search_path_user	14-18	42939	42939
 aext.update.substitution_comment	16-18	22P02	ok
 aext.update.substitution_quote	16-18	22P02	ok
 aext.update.substitution_token	16-18	22P02	ok

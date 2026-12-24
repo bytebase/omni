@@ -759,8 +759,9 @@ type release struct {
 
 	// extensionSchemaNamesChecked (14): CREATE EXTENSION refuses a target
 	// schema, or a required extension's schema, that a search path cannot
-	// name as itself: "$user", pg_temp or a temporary schema (42939). Before,
-	// the script runs on such a search path.
+	// name as itself: "$user", pg_temp or a temporary schema (42939), and
+	// ALTER EXTENSION UPDATE the schema of an extension whose script it
+	// runs. Before, the script runs on such a search path.
 	//
 	// pg: src/backend/commands/extension.c:989 (REL_14_25) — extension_search_path_element_check
 	extensionSchemaNamesChecked bool
