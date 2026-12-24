@@ -57,6 +57,7 @@ const (
 	CodeDuplicateFunction            = "42723"
 	CodeInvalidObjectDefinition      = "42P17"
 	CodeInvalidName                  = "42602"
+	CodeNameTooLong                  = "42622"
 	CodeSyntaxError                  = "42601"
 	CodeInvalidFunctionDefinition    = "42P13"
 	CodeCheckViolation               = "23514"
