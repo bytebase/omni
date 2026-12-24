@@ -59,8 +59,7 @@ func TestExtensionRequires(t *testing.T) {
 			earthBase, "ext.cube"},
 		// Before 14 the script's search path reads "$user" as the user's
 		// schema, so its functions go to pg_temp and a later statement
-		// misses them (42883); the catalog runs the script as if it found
-		// them.
+		// misses them (42883): a routine lookup never searches pg_temp.
 		{"path.user_target", `CREATE SCHEMA "$user"`, `CREATE EXTENSION seg SCHEMA "$user"`, answers{{PG12, "42883"}, {PG14, "42939"}}, nil, ""},
 		{"drop.required", `CREATE EXTENSION earthdistance SCHEMA ext CASCADE`, `DROP EXTENSION cube`, answers{{PG12, "2BP01"}}, nil, ""},
 		{"drop.required_cascade", `CREATE EXTENSION earthdistance SCHEMA ext CASCADE`, `DROP EXTENSION cube CASCADE`, answers{{PG12, "ok"}},
@@ -95,9 +94,6 @@ func TestExtensionRequires(t *testing.T) {
 		{"file_fdw.server", `CREATE EXTENSION file_fdw SCHEMA ext`, `CREATE SERVER srv FOREIGN DATA WRAPPER file_fdw`, answers{{PG12, "ok"}}, nil, ""},
 		{"file_fdw.drop_member", `CREATE EXTENSION file_fdw SCHEMA ext`, `DROP FOREIGN DATA WRAPPER file_fdw`, answers{{PG12, "2BP01"}}, nil, ""},
 	}
-	known := map[string]answers{
-		"path.user_target": {{PG12, "ok"}, {PG14, ""}},
-	}
 	for _, tc := range cases {
 		for v := PG12; v <= PG18; v++ {
 			c := NewWithVersion(v)
@@ -117,9 +113,6 @@ func TestExtensionRequires(t *testing.T) {
 				}
 			}
 			want := tc.want.at(v)
-			if k := known[tc.name].at(v); k != "" {
-				want = k
-			}
 			if got != want {
 				t.Errorf("%s on %d: %s\n  got %s, want %s", tc.name, v, tc.sql, got, want)
 				continue
