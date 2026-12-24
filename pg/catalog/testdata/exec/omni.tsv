@@ -1653,8 +1653,8 @@ at.add_column.multiple_generated	12-18	42601	42601
 at.add_column.multiple_identity	12-18	42601	42601
 at.add_column.not_deferrable_then	12-18	42601	42601
 at.add_column.not_null	12-18	ok	ok
-at.add_column.not_null_merge_no_inherit	18	55000	0A000
-at.add_column.not_null_merge_not_valid	18	55000	ok
+at.add_column.not_null_merge_no_inherit	18	55000	55000
+at.add_column.not_null_merge_not_valid	18	55000	55000
 at.add_column.not_null_name_taken	12-17	ok	ok
 at.add_column.not_null_name_taken	18	42710	42710
 at.add_column.not_null_names	18	XX000	XX000
@@ -2768,7 +2768,7 @@ at.alter_constraint.index	12-18	42809	42809
 at.alter_constraint.index.not_index	12-18	42809	42809
 at.alter_constraint.inherit	18	ok	ok
 at.alter_constraint.inherit_child_merge	18	ok	ok
-at.alter_constraint.inherit_child_name_taken	18	42710	ok
+at.alter_constraint.inherit_child_name_taken	18	42710	42710
 at.alter_constraint.inherit_foreign_key	18	42809	42809
 at.alter_constraint.inherit_no_inherit_child	18	0A000	0A000
 at.alter_constraint.inherit_null_rows	18	23502	ok
@@ -6243,7 +6243,7 @@ at.set_logged.view.not_view	12-18	42809	42809
 at.set_not_null	12-18	ok	ok
 at.set_not_null.already	12-18	ok	ok
 at.set_not_null.child_name_taken	12-17	ok	ok
-at.set_not_null.child_name_taken	18	42710	ok
+at.set_not_null.child_name_taken	18	42710	42710
 at.set_not_null.foreign	12-18	ok	ok
 at.set_not_null.foreign.not_foreign	12-18	42809	42809
 at.set_not_null.foreign/clauses_on	12-18	ok	ok
