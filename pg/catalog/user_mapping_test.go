@@ -92,3 +92,47 @@ CREATE SERVER s FOREIGN DATA WRAPPER w;`
 		}
 	}
 }
+
+// TestDropPredefinedRole holds what a predefined role, which is pinned,
+// refuses to PostgreSQL 12.22's and 18.7's answers: DROP ROLE, with IF
+// EXISTS too, after skipping a missing role before it; RENAME; and DROP
+// OWNED and REASSIGN OWNED BY it, though one may take its objects and SET
+// ROLE may name it. A predefined role of a later release does not exist.
+func TestDropPredefinedRole(t *testing.T) {
+	const ok = "ok"
+	tests := []struct {
+		sql        string
+		pg12, pg18 string
+	}{
+		{"DROP ROLE pg_monitor", CodeDependentObjects, CodeDependentObjects},
+		{"DROP ROLE IF EXISTS pg_monitor", CodeDependentObjects, CodeDependentObjects},
+		{"DROP ROLE IF EXISTS pg_database_owner", ok, CodeDependentObjects},
+		{"DROP ROLE IF EXISTS no_such, pg_monitor", CodeDependentObjects, CodeDependentObjects},
+		{"ALTER ROLE pg_monitor RENAME TO x", CodeReservedName, CodeReservedName},
+		{"CREATE ROLE ru; REASSIGN OWNED BY pg_monitor TO ru", CodeDependentObjects, CodeDependentObjects},
+		{"CREATE ROLE ru; REASSIGN OWNED BY ru, pg_monitor TO ru", CodeDependentObjects, CodeDependentObjects},
+		{"CREATE ROLE ru; REASSIGN OWNED BY ru TO pg_monitor", ok, ok},
+		{"DROP OWNED BY pg_monitor", CodeDependentObjects, CodeDependentObjects},
+		{"CREATE ROLE ru; DROP OWNED BY ru, pg_monitor", CodeDependentObjects, CodeDependentObjects},
+		{"SET ROLE pg_monitor", ok, ok},
+	}
+	for _, tt := range tests {
+		for _, r := range []struct {
+			v    Version
+			want string
+		}{{PG12, tt.pg12}, {PG18, tt.pg18}} {
+			c := NewWithVersion(r.v)
+			err := execSQLErr(c, tt.sql)
+			got := sqlstate(err)
+			switch {
+			case err == nil:
+				got = ok
+			case got == "":
+				got = err.Error()
+			}
+			if got != r.want {
+				t.Errorf("%d %s: got %s, want %s", r.v, tt.sql, got, r.want)
+			}
+		}
+	}
+}
