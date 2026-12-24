@@ -7558,8 +7558,8 @@ cmt.aggregate.not_aggregate	12-18	42809	42809
 cmt.aggregate.procedure	12-18	42809	42809
 cmt.aggregate.star_missing	12-18	42883	42883
 cmt.cast	12-18	ok	ok
-cmt.cast.missing	12-18	42704	ok
-cmt.cast.missing_type	12-18	42704	ok
+cmt.cast.missing	12-18	42704	42704
+cmt.cast.missing_type	12-18	42704	42704
 cmt.collation	12-18	ok	ok
 cmt.collation.too_many_dots	12-18	42601	42601
 cmt.collation/missing:ts.coll_plain	12-18	42704	42704
@@ -10191,11 +10191,11 @@ dr.drop_aggregate.system	12-18	2BP01	2BP01
 dr.drop_aggregate.unqualified	12-18	ok	ok
 dr.drop_aggregate/clauses_on	12-18	ok	ok
 dr.drop_cast	12-18	ok	ok
-dr.drop_cast.missing	12-18	42704	ok
+dr.drop_cast.missing	12-18	42704	42704
 dr.drop_cast.missing_if_exists	12-18	ok	ok
-dr.drop_cast.missing_type	12-18	42704	ok
+dr.drop_cast.missing_type	12-18	42704	42704
 dr.drop_cast.missing_type_if_exists	12-18	ok	ok
-dr.drop_cast.shell	12-18	42704	ok
+dr.drop_cast.shell	12-18	42704	42704
 dr.drop_cast.system	12-18	2BP01	2BP01
 dr.drop_cast/clauses_on	12-18	ok	ok
 dr.drop_collation	12-18	ok	ok
