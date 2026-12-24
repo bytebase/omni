@@ -1622,7 +1622,7 @@ at.add_column.identity_redundant	12-18	42601	42601
 at.add_column.identity_restart_twice	12-18	42601	42601
 at.add_column.identity_sequence_catalog_schema	12-18	42501	42501
 at.add_column.identity_sequence_cross_database	12-18	ok	ok
-at.add_column.identity_sequence_dots	12-18	42601	3F000
+at.add_column.identity_sequence_dots	12-18	42601	42601
 at.add_column.identity_sequence_name_twice	12-18	42601	42601
 at.add_column.identity_sequence_no_schema	12-18	ok	ok
 at.add_column.identity_sequence_options	12-18	ok	ok
@@ -2335,7 +2335,7 @@ at.add_identity.sequence	12-18	42809	42809
 at.add_identity.sequence.not_sequence	12-18	42809	42809
 at.add_identity.sequence_catalog_schema	12-18	42501	42501
 at.add_identity.sequence_cross_database	12-18	ok	ok
-at.add_identity.sequence_dots	12-18	42601	3F000
+at.add_identity.sequence_dots	12-18	42601	42601
 at.add_identity.sequence_name_twice	12-18	42601	42601
 at.add_identity.sequence_no_schema	12-18	ok	ok
 at.add_identity.sequence_options	12-18	ok	ok
@@ -8867,7 +8867,7 @@ ct.create.identity_restart	12-18	ok	ok
 ct.create.identity_restart_bare	12-18	ok	ok
 ct.create.identity_sequence_catalog_schema	12-18	42501	42501
 ct.create.identity_sequence_cross_database	12-18	ok	ok
-ct.create.identity_sequence_dots	12-18	42601	3F000
+ct.create.identity_sequence_dots	12-18	42601	42601
 ct.create.identity_sequence_missing_schema	12-18	3F000	3F000
 ct.create.identity_sequence_name	12-18	ok	ok
 ct.create.identity_sequence_name/long:seq_ct_new	12-18	ok	ok
