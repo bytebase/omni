@@ -2028,7 +2028,7 @@ at.add_constraint.foreign_not_valid	12-18	ok	ok
 at.add_constraint.foreign_primary_key	12-18	0A000	0A000
 at.add_constraint.foreign_unique	12-18	0A000	0A000
 at.add_constraint.foreign_unnamed	12-18	ok	ok
-at.add_constraint.foreign_using_index	12-18	0A000	55000
+at.add_constraint.foreign_using_index	12-18	0A000	0A000
 at.add_constraint.index	12-18	42809	42809
 at.add_constraint.index.not_index	12-18	42809	42809
 at.add_constraint.matview	12-18	42809	42809
@@ -2212,7 +2212,7 @@ at.add_constraint.using_index_collation	13-18	42809	42809
 at.add_constraint.using_index_constraint	12-18	55000	55000
 at.add_constraint.using_index_descending	12-18	42809	42809
 at.add_constraint.using_index_expression	12-18	42809	42809
-at.add_constraint.using_index_invalid	12-18	55000	0A000
+at.add_constraint.using_index_invalid	12-18	55000	55000
 at.add_constraint.using_index_missing	12-18	42704	42704
 at.add_constraint.using_index_not_unique	12-18	42809	42809
 at.add_constraint.using_index_nulls_not_distinct	15	ok	ok
@@ -9094,7 +9094,7 @@ ct.create.primary_key_table	12-18	ok	ok
 ct.create.primary_key_table/long:pk_ct	12-18	ok	ok
 ct.create.primary_key_twice	12-18	42P16	42P16
 ct.create.primary_key_twice_table	12-18	42P16	42P16
-ct.create.primary_key_using_index	12-18	0A000	55000
+ct.create.primary_key_using_index	12-18	0A000	0A000
 ct.create.primary_key_without_overlaps	18	ok	ok
 ct.create.pseudo_type_record	12-18	42P16	42P16
 ct.create.search_path	12-18	ok	ok
@@ -9181,7 +9181,7 @@ ct.create.unlogged	12-18	ok	ok
 ct.create.unlogged_temp_schema	12-18	42P16	42P16
 ct.create.using	12-18	ok	ok
 ct.create.using_default_setting	12-18	ok	ok
-ct.create.using_index	12-18	0A000	55000
+ct.create.using_index	12-18	0A000	0A000
 ct.create.using_other	12-18	ok	ok
 ct.create.with	12-18	ok	ok
 ct.create.with/opts:out_of_range	12-18	22023	22023

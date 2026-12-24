@@ -662,6 +662,15 @@ type release struct {
 	// pg: src/backend/parser/parse_oper.c — make_op
 	internalCallsRefused bool
 
+	// alterTableForeignByRelkind (13): ALTER TABLE's parse analysis takes a
+	// foreign table as one, refusing a key, unique or exclusion constraint
+	// on it (0A000), whichever of ALTER TABLE and ALTER FOREIGN TABLE names
+	// it. Before, only ALTER FOREIGN TABLE does, and ALTER TABLE goes on to
+	// look at the index USING INDEX names.
+	//
+	// pg: src/backend/parser/parse_utilcmd.c — transformAlterTableStmt (cxt.isforeign)
+	alterTableForeignByRelkind bool
+
 	// enumLabelsMultiInsert (16): CREATE TYPE ... AS ENUM inserts its
 	// labels in batches, checking each batch's lengths before inserting
 	// it, so a label too long (42602) is refused ahead of a label written
@@ -963,6 +972,7 @@ func newRelease(v Version) release {
 		addColumnTransformedAtRun:         v >= PG13,
 		polymorphicFamilies:               v >= PG13,
 		internalCallsRefused:              v >= PG14,
+		alterTableForeignByRelkind:        v >= PG13,
 		enumLabelsMultiInsert:             v >= PG16,
 		returnShellPlainNameOnly:          v >= PG14,
 		aggregateCTEAsVar:                 v == PG13,

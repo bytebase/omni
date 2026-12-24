@@ -158,6 +158,25 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			}
 		}
 	}
+	// A key or unique constraint may name an existing index only in ALTER
+	// TABLE; parse analysis refuses it once the elements are read, reading
+	// the key constraints in order, where a second primary key is refused
+	// first.
+	// pg: src/backend/parser/parse_utilcmd.c — transformIndexConstraints, transformIndexConstraint (!cxt->isalter)
+	if slices.ContainsFunc(constraintDefs, func(d ConstraintDef) bool { return d.IndexName != "" }) {
+		sawPK := false
+		for _, cdef := range constraintDefs {
+			if cdef.Type == ConstraintPK {
+				if sawPK {
+					return errDuplicatePKey(relName)
+				}
+				sawPK = true
+			}
+			if cdef.IndexName != "" {
+				return &Error{Code: CodeFeatureNotSupported, Message: "cannot use an existing index in CREATE TABLE"}
+			}
+		}
+	}
 
 	// Build a name→index map for the child column defs (used by merge).
 	// Mark all columns from the CREATE statement as locally defined. A name

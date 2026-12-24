@@ -126,7 +126,7 @@ func atCmdPass(cmd *nodes.AlterTableCmd) int {
 //
 // pg: src/backend/commands/tablecmds.c — ATParseTransformCmd
 // pg: src/backend/parser/parse_utilcmd.c — transformIndexConstraint
-func (c *Catalog) transformAddConstraint(schema *Schema, rel *Relation, p pendingATCmd, recurse bool) ([]pendingATCmd, error) {
+func (c *Catalog) transformAddConstraint(schema *Schema, rel *Relation, p pendingATCmd, recurse, foreign bool) ([]pendingATCmd, error) {
 	con, ok := p.cmd.Def.(*nodes.Constraint)
 	if !ok {
 		p.pass = atPassAddOtherConstr
@@ -140,6 +140,20 @@ func (c *Catalog) transformAddConstraint(schema *Schema, rel *Relation, p pendin
 	default:
 		p.pass = atPassAddOtherConstr
 		return []pendingATCmd{p}, nil
+	}
+	// A foreign table takes no key, unique or exclusion constraint, which
+	// parse analysis refuses before it looks at an index USING INDEX names.
+	// foreign is the statement's cxt.isforeign (alterTableForeignByRelkind).
+	// pg: src/backend/parser/parse_utilcmd.c — transformTableConstraint (cxt->isforeign)
+	if foreign {
+		t := ConstraintExclude
+		switch con.Contype {
+		case nodes.CONSTR_PRIMARY:
+			t = ConstraintPK
+		case nodes.CONSTR_UNIQUE:
+			t = ConstraintUnique
+		}
+		return nil, validateForeignTableConstraintType(t)
 	}
 	// pg: src/backend/parser/parse_utilcmd.c:904 (REL_12_22) — transformTableConstraint
 	if con.Contype == nodes.CONSTR_EXCLUSION && rel.RelKind == 'p' && !c.release.partitionedExclusion {
@@ -802,7 +816,11 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 		for i := 0; i < len(queues[pass]); i++ {
 			p := queues[pass][i]
 			if pass == atPassAddConstr && nodes.AlterTableType(p.cmd.Subtype) == nodes.AT_AddConstraint {
-				queued, err := c.transformAddConstraint(schema, rel, p, recurse)
+				foreign := nodes.ObjectType(stmt.ObjType) == nodes.OBJECT_FOREIGN_TABLE
+				if c.release.alterTableForeignByRelkind {
+					foreign = rel.RelKind == 'f'
+				}
+				queued, err := c.transformAddConstraint(schema, rel, p, recurse, foreign)
 				if err != nil {
 					restore()
 					return err
