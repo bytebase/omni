@@ -216,7 +216,7 @@ aenum.add_value.neighbor_missing	12-18	22023	22023
 aenum.add_value.neighbor_missing_after	12-18	22023	22023
 aenum.add_value.not_enum	12-18	42809	42809
 aenum.add_value.shell	12-18	42704	42704
-aenum.add_value.too_long	12-18	42602	ok
+aenum.add_value.too_long	12-18	42602	42602
 aenum.add_value.too_many_dots	12-18	42601	42601
 aenum.add_value/clauses_on	12-18	ok	ok
 aenum.add_value/dependent:ty.e_plain:column	12-18	ok	ok
@@ -227,7 +227,7 @@ aenum.add_value/kind:ty.e_plain=ty.r_plain	12-18	42809	42809
 aenum.add_value/kind:ty.e_plain=ty.r_plain_multirange	14-18	42809	42809
 aenum.add_value/kind:ty.e_plain=ty.t_rowtype	12-18	42809	42809
 aenum.add_value/kind:ty.e_plain=ty.ty_comp	12-18	42809	42809
-aenum.add_value/long:c	12-18	42602	ok
+aenum.add_value/long:c	12-18	42602	42602
 aenum.add_value/missing:ty.e_plain	12-18	42704	42704
 aenum.add_value/missing_schema:ty.e_plain	12-18	3F000	3F000
 aenum.add_value/nameres:ty.e_plain=cross_database	12-18	0A000	0A000
@@ -240,7 +240,7 @@ aenum.rename_value.exists	12-18	42710	42710
 aenum.rename_value.missing	12-18	22023	22023
 aenum.rename_value.not_enum	12-18	42809	42809
 aenum.rename_value.same	12-18	42710	42710
-aenum.rename_value.too_long	12-18	42602	ok
+aenum.rename_value.too_long	12-18	42602	42602
 aenum.rename_value/dependent:ty.e_plain:column	12-18	ok	ok
 aenum.rename_value/dependent:ty.e_plain:domain	12-18	ok	ok
 aenum.rename_value/dependent:ty.e_plain:function_argument	12-18	ok	ok
@@ -249,7 +249,7 @@ aenum.rename_value/kind:ty.e_plain=ty.d_int	12-18	42809	42809
 aenum.rename_value/kind:ty.e_plain=ty.r_plain	12-18	42809	42809
 aenum.rename_value/kind:ty.e_plain=ty.r_plain_multirange	14-18	42809	42809
 aenum.rename_value/kind:ty.e_plain=ty.t_rowtype	12-18	42809	42809
-aenum.rename_value/long:c	12-18	42602	ok
+aenum.rename_value/long:c	12-18	42602	42602
 aenum.rename_value/missing:ty.e_plain	12-18	42704	42704
 aenum.rename_value/missing_schema:ty.e_plain	12-18	3F000	3F000
 aenum.rename_value/nameres:ty.e_plain=cross_database	12-18	0A000	0A000
@@ -10799,7 +10799,7 @@ enum.create.exists_composite	12-18	42710	42710
 enum.create.exists_relation	12-18	ok	ok
 enum.create.exists_rowtype	12-18	42710	42710
 enum.create.exists_shell	12-18	ok	ok
-enum.create.label_too_long	12-18	42602	ok
+enum.create.label_too_long	12-18	42602	42602
 enum.create.label_twice	12-18	23505	23505
 enum.create.long_name	12-18	ok	ok
 enum.create.long_name_truncated_equal	12-18	42710	42710
