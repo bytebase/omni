@@ -131,6 +131,15 @@ func TestDomainNotNullConstraintFromSync(t *testing.T) {
 		if err := execSQLErr(c, `ALTER DOMAIN d ADD CONSTRAINT d_not_null1 CHECK (VALUE < 9)`); err != nil {
 			t.Errorf("on %d: a name the guessed one holds: %v", v, err)
 		}
+		if v < PG17 {
+			continue
+		}
+		// A name a statement gives it is the server's, and holds.
+		nn := c.domainTypes[bt.OID].notNullConstraints[0].Name
+		execSQL(t, c, `ALTER DOMAIN d RENAME CONSTRAINT `+nn+` TO nn`)
+		if err := execSQLErr(c, `ALTER DOMAIN d ADD CONSTRAINT nn CHECK (VALUE > 1)`); errorVerdict(err) != "42710" {
+			t.Errorf("on %d: a CHECK of the renamed NOT NULL's name: %v, want 42710", v, err)
+		}
 	}
 }
 

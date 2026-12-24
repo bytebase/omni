@@ -3455,7 +3455,8 @@ func (c *Catalog) renameDomainConstraint(stmt *nodes.RenameStmt) error {
 	if dc, _ := dt.constraintNamed(newName); dc != nil {
 		return errDuplicateObject("constraint", newName)
 	}
-	target.Name = newName
+	// The name the statement gives is the server's.
+	target.Name, target.nameGuessed = newName, false
 	return nil
 }
 
