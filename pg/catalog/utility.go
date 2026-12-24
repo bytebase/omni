@@ -263,9 +263,13 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 	case *nodes.AlterForeignServerStmt:
 		return c.AlterForeignServerStmt(s)
 	case *nodes.CreateUserMappingStmt:
-		// The catalog keeps no user mapping. Its options are checked unless
-		// IF NOT EXISTS may find the mapping and skip them.
+		// The catalog keeps no user mapping. Its role and server are
+		// checked, then its options unless IF NOT EXISTS may find the
+		// mapping and skip them.
 		// pg: src/backend/commands/foreigncmds.c — CreateUserMapping
+		if _, err := c.checkUserMappingTarget(s.User, s.Servername, false); err != nil {
+			return err
+		}
 		if s.IfNotExists || s.Options == nil {
 			return nil
 		}
@@ -275,10 +279,14 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		// The catalog keeps no user mapping, so the options it holds are
 		// unknown.
 		// pg: src/backend/commands/foreigncmds.c — AlterUserMapping
+		if _, err := c.checkUserMappingTarget(s.User, s.Servername, false); err != nil {
+			return err
+		}
 		return c.checkUnknownGenericOptions(s.Options)
 	case *nodes.DropUserMappingStmt:
-		// DROP USER MAPPING: no-op for pgddl
-		return nil
+		// pg: src/backend/commands/foreigncmds.c — RemoveUserMapping
+		_, err := c.checkUserMappingTarget(s.User, s.Servername, s.MissingOk)
+		return err
 	case *nodes.ImportForeignSchemaStmt:
 		// The schema to import into, which PostgreSQL looks up after the
 		// server. The server is not checked: one of a wrapper an extension
@@ -290,8 +298,14 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 
 	// ---- Operators/Collations ----
 	case *nodes.AlterCollationStmt:
-		if _, _, err := c.resolveCollationList(s.Collname); err != nil {
+		// ALTER COLLATION ... REFRESH VERSION.
+		// pg: src/backend/commands/collationcmds.c — AlterCollation
+		name, userOID, err := c.resolveCollationList(s.Collname)
+		if err != nil {
 			return err
+		}
+		if userOID == 0 && name == "default" && c.release.defaultCollationRefreshRefused {
+			return &Error{Code: CodeInternalError, Message: "cannot refresh version of default collation"}
 		}
 		return nil
 	case *nodes.AlterOperatorStmt:

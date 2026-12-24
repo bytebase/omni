@@ -42,3 +42,36 @@ func TestCollationOptionsByRelease(t *testing.T) {
 		}
 	}
 }
+
+// TestRefreshDefaultCollation holds ALTER COLLATION "default" REFRESH
+// VERSION to what PostgreSQL 12.22, 14.25, 15.20, 16.16 and 18.7 answered:
+// before 15 the default collation's version has not changed; from 15 it is
+// refused (XX000). A built-in collation of a name refreshes.
+func TestRefreshDefaultCollation(t *testing.T) {
+	cases := []struct {
+		name, sql string
+		want      answers
+	}{
+		{"default", `ALTER COLLATION pg_catalog."default" REFRESH VERSION`, answers{{PG12, "ok"}, {PG15, "XX000"}}},
+		{"c", `ALTER COLLATION pg_catalog."C" REFRESH VERSION`, answers{{PG12, "ok"}}},
+	}
+	for _, tc := range cases {
+		for v := PG12; v <= PG18; v++ {
+			c := NewWithVersion(v)
+			got := "ok"
+			res, err := c.Exec(tc.sql, nil)
+			if err != nil {
+				t.Fatalf("%s on %d: %v", tc.name, v, err)
+			}
+			for _, r := range res {
+				if r.Error != nil {
+					got = errorVerdict(r.Error)
+					break
+				}
+			}
+			if want := tc.want.at(v); got != want {
+				t.Errorf("%s on %d: %s\n  got %s, want %s", tc.name, v, tc.sql, got, want)
+			}
+		}
+	}
+}

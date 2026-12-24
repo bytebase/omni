@@ -1168,10 +1168,12 @@ func (c *Catalog) nameInlineChecks(rel *Relation, beforeCons int, atc *nodes.Alt
 	return &cmd
 }
 
-// setNotNullDown makes the column NOT NULL on rel and its descendants.
-func (c *Catalog) setNotNullDown(rel *Relation, name string) error {
+// setNotNullDown makes the column NOT NULL on rel and its descendants, which
+// take a new not-null constraint named conName, or a name of their own when
+// it is empty.
+func (c *Catalog) setNotNullDown(rel *Relation, name, conName string) error {
 	if c.release.notNullConstraints {
-		return c.setNotNullTree(rel, name, true, true)
+		return c.setNotNullTreeNamed(rel, name, conName, true, true)
 	}
 	visited := make(map[uint32]bool)
 	var walk func(r *Relation) error
@@ -1807,9 +1809,27 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			}
 			existing.InhCount++
 			// The column's NOT NULL and CHECKs still reach the child and its
-			// descendants.
+			// descendants. From 18 the parent's not-null constraint merges
+			// with the child's, which must be inheritable and valid.
+			// pg: src/backend/catalog/pg_constraint.c — AdjustNotNullInheritance
 			if colDef.NotNull {
-				if err := c.setNotNullDown(rel, colDef.Name); err != nil {
+				if nn := c.findNotNullConstraint(rel, existing.AttNum); nn != nil && c.release.notNullConstraints {
+					if nn.ConNoInherit {
+						return &Error{Code: CodeObjectNotInPrerequisiteState,
+							Message: fmt.Sprintf("cannot change NO INHERIT status of NOT NULL constraint %q on relation %q", nn.Name, rel.Name)}
+					}
+					if !nn.Validated {
+						return &Error{Code: CodeObjectNotInPrerequisiteState,
+							Message: fmt.Sprintf("incompatible NOT VALID constraint %q on relation %q", nn.Name, rel.Name)}
+					}
+				}
+				// The child's new constraint takes the parent's name, as a
+				// column the child did not have does.
+				var parentName string
+				if name := c.inheritedNotNullConstraintName(rel, colDef.Name); name != "" && c.checkConstraintNameFree(rel.OID, name) == nil {
+					parentName = name
+				}
+				if err := c.setNotNullDown(rel, colDef.Name, parentName); err != nil {
 					return err
 				}
 			}
@@ -3230,16 +3250,17 @@ func (c *Catalog) renameConstraint(stmt *nodes.RenameStmt) error {
 		return err
 	}
 
+	// renameatt_check refuses a typed table before the constraint is
+	// looked up.
+	// pg: src/backend/commands/tablecmds.c — rename_constraint_internal (renameatt_check)
+	if rel.OfTypeOID != 0 {
+		return &Error{Code: CodeWrongObjectType, Message: "cannot rename column of typed table"}
+	}
+
 	oldName := stmt.Subname
 	newName := stmt.Newname
 
-	var target *Constraint
-	for _, con := range c.consByRel[rel.OID] {
-		if con.Name == oldName {
-			target = con
-			break
-		}
-	}
+	target := c.relationConstraintNamed(rel.OID, oldName)
 	if target == nil {
 		return &Error{
 			Code:    CodeUndefinedObject,
@@ -3256,65 +3277,98 @@ func (c *Catalog) renameConstraint(stmt *nodes.RenameStmt) error {
 		}
 	}
 
-	if target.Type == ConstraintNotNull && target.ConInhCount > 0 {
-		return &Error{
-			Code:    CodeInvalidTableDefinition,
-			Message: fmt.Sprintf("cannot rename inherited constraint %q", oldName),
+	// An inheritable CHECK constraint, or from 18 NOT NULL constraint, is
+	// renamed in every descendant too, each holding it from as many parents
+	// as it has in the tree, and the descendants first. Without recursion
+	// (ONLY) a table with children refuses it, and a table that inherits it
+	// refuses it either way.
+	// pg: src/backend/commands/tablecmds.c — rename_constraint_internal
+	toRename := []*Constraint{target}
+	if (target.Type == ConstraintCheck || target.Type == ConstraintNotNull) && !target.ConNoInherit {
+		recurse := stmt.Relation == nil || stmt.Relation.Inh
+		if recurse && target.Type == ConstraintCheck {
+			for _, inh := range c.findAllInheritors(rel) {
+				childCon := c.relationConstraintNamed(inh.rel.OID, oldName)
+				if childCon == nil {
+					return &Error{
+						Code:    CodeUndefinedObject,
+						Message: fmt.Sprintf("constraint %q of relation %q does not exist", oldName, inh.rel.Name),
+					}
+				}
+				if int(childCon.ConInhCount) > inh.numParents {
+					return &Error{Code: CodeInvalidTableDefinition, Message: fmt.Sprintf("cannot rename inherited constraint %q", oldName)}
+				}
+				if err := c.checkExplicitConstraintNameFree(inh.rel.OID, newName); err != nil {
+					return err
+				}
+				toRename = append(toRename, childCon)
+			}
+		} else if recurse {
+			// Inheritable NOT NULL constraints recurse to the children that
+			// carry the name; a snapshot guesses the names of the others.
+			visited := make(map[uint32]bool)
+			var collect func(parentRel *Relation) error
+			collect = func(parentRel *Relation) error {
+				for _, childOID := range c.findChildRelations(parentRel.OID) {
+					if visited[childOID] {
+						continue
+					}
+					visited[childOID] = true
+					child := c.relationByOID[childOID]
+					if child == nil {
+						continue
+					}
+					var childCon *Constraint
+					for _, con := range c.consByRel[child.OID] {
+						if con.Type == ConstraintNotNull && con.Name == oldName {
+							childCon = con
+							break
+						}
+					}
+					if childCon == nil {
+						continue
+					}
+					if err := c.checkExplicitConstraintNameFree(child.OID, newName); err != nil {
+						return err
+					}
+					toRename = append(toRename, childCon)
+					if err := collect(child); err != nil {
+						return err
+					}
+				}
+				return nil
+			}
+			if err := collect(rel); err != nil {
+				return err
+			}
+		} else if len(c.findChildRelations(rel.OID)) > 0 {
+			return &Error{Code: CodeInvalidTableDefinition,
+				Message: fmt.Sprintf("inherited constraint %q must be renamed in child tables too", oldName)}
+		}
+		if target.ConInhCount > 0 {
+			return &Error{Code: CodeInvalidTableDefinition, Message: fmt.Sprintf("cannot rename inherited constraint %q", oldName)}
 		}
 	}
 
 	if err := c.checkExplicitConstraintNameFree(rel.OID, newName); err != nil {
 		return err
 	}
-
-	// pg: src/backend/commands/tablecmds.c — rename_constraint_internal (PG 18)
-	// Inheritable NOT NULL constraints recurse to inheritance/partition children
-	// that carry the matching constraint name; validate all targets before mutating.
-	if target.Type == ConstraintNotNull && !target.ConNoInherit && len(target.Columns) == 1 {
-		var toRename []*Constraint
-		visited := make(map[uint32]bool)
-		var collect func(parentRel *Relation) error
-		collect = func(parentRel *Relation) error {
-			for _, childOID := range c.findChildRelations(parentRel.OID) {
-				if visited[childOID] {
-					continue
-				}
-				visited[childOID] = true
-				child := c.relationByOID[childOID]
-				if child == nil {
-					continue
-				}
-				var childCon *Constraint
-				for _, con := range c.consByRel[child.OID] {
-					if con.Type == ConstraintNotNull && con.Name == oldName {
-						childCon = con
-						break
-					}
-				}
-				if childCon == nil {
-					continue
-				}
-				if err := c.checkExplicitConstraintNameFree(child.OID, newName); err != nil {
-					return err
-				}
-				toRename = append(toRename, childCon)
-				if err := collect(child); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
-		if err := collect(rel); err != nil {
-			return err
-		}
-		target.Name, target.nameGuessed, target.nameChosen = newName, false, false
-		for _, childCon := range toRename {
-			childCon.Name, childCon.nameGuessed, childCon.nameChosen = newName, false, false
-		}
-		return nil
+	for _, con := range toRename {
+		con.Name, con.nameGuessed, con.nameChosen = newName, false, false
 	}
+	return nil
+}
 
-	target.Name, target.nameGuessed, target.nameChosen = newName, false, false
+// relationConstraintNamed returns the constraint of the relation named
+// name, or nil.
+//
+// pg: src/backend/catalog/pg_constraint.c — get_relation_constraint_oid
+func (c *Catalog) relationConstraintNamed(relOID uint32, name string) *Constraint {
+	for _, con := range c.consByRel[relOID] {
+		if con.Name == name {
+			return con
+		}
+	}
 	return nil
 }
 
@@ -4293,57 +4347,6 @@ func (c *Catalog) inheritedNotNullConstraintName(rel *Relation, colName string) 
 	return ""
 }
 
-// chooseNotNullConstraintNameForTree picks a PG 18 NOT NULL constraint name for
-// rel that does not collide with any constraint on rel or on descendants that
-// will receive a new inherited NOT NULL constraint for colName.
-//
-// pg: src/backend/commands/tablecmds.c — ATExecSetNotNull (ChooseConstraintName)
-func (c *Catalog) chooseNotNullConstraintNameForTree(rel *Relation, colName string) string {
-	visited := make(map[uint32]bool)
-	var targets []*Relation
-	var collect func(r *Relation, isRoot bool)
-	collect = func(r *Relation, isRoot bool) {
-		if r == nil || visited[r.OID] {
-			return
-		}
-		visited[r.OID] = true
-		if !isRoot {
-			if ci, ok := r.colByName[colName]; ok && r.Columns[ci].NotNull {
-				return
-			}
-		}
-		targets = append(targets, r)
-		for _, childOID := range c.findChildRelations(r.OID) {
-			collect(c.relationByOID[childOID], false)
-		}
-	}
-	collect(rel, true)
-
-	freeInAll := func(name string) bool {
-		checkedNS := make(map[uint32]bool)
-		for _, t := range targets {
-			if c.checkConstraintNameFree(t.OID, name) != nil {
-				return false
-			}
-			if t.Schema != nil && !checkedNS[t.Schema.OID] {
-				checkedNS[t.Schema.OID] = true
-				if c.constraintNameInNamespace(t.Schema.OID, name) {
-					return false
-				}
-			}
-		}
-		return true
-	}
-
-	name := makePGObjectName(rel.Name, colName, "not_null")
-	for i := 1; ; i++ {
-		if freeInAll(name) {
-			return name
-		}
-		name = makePGObjectName(rel.Name, colName, fmt.Sprintf("not_null%d", i))
-	}
-}
-
 // setNotNullTree marks colName NOT NULL on rel and propagates the PG 18
 // cataloged NOT NULL constraint down inheritance/partition children, tracking
 // ConIsLocal, ConInhCount, ConNoInherit, and inherited constraint name accurately.
@@ -4393,11 +4396,10 @@ func (c *Catalog) setNotNullTreeNamed(rel *Relation, colName, inheritedName stri
 			nnCon.ConIsLocal = true
 			conName = nnCon.Name
 		} else {
-			if propagate && hasChildren {
-				conName = c.chooseNotNullConstraintNameForTree(rel, col.Name)
-			} else {
-				conName = c.chooseNotNullConstraintName(rel, col.Name)
-			}
+			// ChooseConstraintName finds a name free in the table's schema;
+			// a child in another schema may hold it.
+			// pg: src/backend/commands/tablecmds.c — ATExecSetNotNull (ChooseConstraintName)
+			conName = c.chooseNotNullConstraintName(rel, col.Name)
 			_ = c.ensureNotNullConstraintWithInh(rel.Schema, rel, col, conName, true, 0)
 			if nn := c.findNotNullConstraint(rel, col.AttNum); nn != nil {
 				nn.nameChosen = !nn.nameGuessed
@@ -4420,11 +4422,16 @@ func (c *Catalog) setNotNullTreeNamed(rel *Relation, colName, inheritedName stri
 			nnCon.ConInhCount++
 			return nil
 		}
-		childName := ""
-		if conName != "" && c.checkConstraintNameFree(rel.OID, conName) == nil {
-			childName = conName
+		// The child's constraint takes the parent's name, which another of
+		// the child's constraints may hold: the parent chose it free in its
+		// own schema only.
+		// pg: src/backend/catalog/heap.c — AddRelationNewConstraints (ConstraintNameIsUsed)
+		if conName != "" {
+			if err := c.checkConstraintNameFree(rel.OID, conName); err != nil {
+				return err
+			}
 		}
-		_ = c.ensureNotNullConstraintWithInh(rel.Schema, rel, col, childName, false, 1)
+		_ = c.ensureNotNullConstraintWithInh(rel.Schema, rel, col, conName, false, 1)
 		if wasNotNull || !propagate {
 			return nil
 		}
