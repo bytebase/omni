@@ -8913,7 +8913,7 @@ ct.create.inherits/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 ct.create.inherits/nameres:rel.t_plain=found	12-18	ok	ok
 ct.create.inherits/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 ct.create.inherits/nameres:rel.t_plain=shadowed	12-18	ok	ok
-ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-18	ok	42P01
+ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-18	ok	ok
 ct.create.inherits_check	12-18	ok	ok
 ct.create.inherits_check_merge	12-18	ok	ok
 ct.create.inherits_check_no_inherit_name	12-18	42P17	42P17
@@ -8984,7 +8984,7 @@ ct.create.like/nameres:rel.t_plain=cross_database	12-18	0A000	0A000
 ct.create.like/nameres:rel.t_plain=found	12-18	ok	ok
 ct.create.like/nameres:rel.t_plain=not_found	12-18	42P01	42P01
 ct.create.like/nameres:rel.t_plain=shadowed	12-18	ok	ok
-ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-18	ok	42P01
+ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-18	ok	ok
 ct.create.like_and_inherits	12-18	ok	ok
 ct.create.like_check_name_taken	12-18	42710	42710
 ct.create.like_column_twice	12-18	42701	42701

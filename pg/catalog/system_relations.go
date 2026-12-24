@@ -26,6 +26,27 @@ import (
 //go:embed system_relations.tsv
 var systemRelationsTSV string
 
+// systemNotNullTSV lists the not-null columns of each system catalog of
+// pg_catalog, as CREATE TABLE ... LIKE and INHERITS copy them: on 17 the
+// columns that are attnotnull, which these queries on postgres:17.12-alpine
+// and postgres:18.7-alpine wrote, and on 18 those of the catalog's not-null
+// constraints, which only its primary key's columns have and which are
+// named <catalog>_<column>_not_null:
+//
+//	SELECT c.relname, string_agg(a.attname, ',' ORDER BY a.attnum)
+//	FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+//	JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND a.attnotnull
+//	WHERE n.nspname = 'pg_catalog' AND c.relkind = 'r' GROUP BY 1 ORDER BY 1
+//
+//	SELECT c.relname, string_agg(a.attname, ',' ORDER BY a.attnum)
+//	FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid
+//	JOIN pg_namespace n ON n.oid = c.relnamespace
+//	JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = k.conkey[1]
+//	WHERE n.nspname = 'pg_catalog' AND k.contype = 'n' GROUP BY 1 ORDER BY 1
+//
+//go:embed system_not_null.tsv
+var systemNotNullTSV string
+
 // systemRelations holds the relations PostgreSQL itself defines, which a
 // query may read and no statement changes, so they are in no schema of a
 // Catalog.
@@ -61,6 +82,19 @@ func readSystemRelations(pg18 bool, absent ...string) *systemRelations {
 	}
 	schemas := map[string]*Schema{}
 	out := &systemRelations{byName: map[[2]string]*Relation{}, byOID: map[uint32]*Relation{}}
+	release := "17"
+	if pg18 {
+		release = "18"
+	}
+	notNull := map[[2]string]bool{}
+	for _, line := range strings.Split(strings.TrimSpace(systemNotNullTSV), "\n") {
+		f := strings.Split(line, "\t")
+		if f[0] == release {
+			for _, col := range strings.Split(f[2], ",") {
+				notNull[[2]string{f[1], col}] = true
+			}
+		}
+	}
 	for i, line := range strings.Split(strings.TrimSpace(systemRelationsTSV), "\n") {
 		f := strings.Split(line, "\t")
 		if f[0] == "18" && !pg18 || f[1] == "pg_catalog" && slices.Contains(absent, f[2]) {
@@ -76,7 +110,8 @@ func readSystemRelations(pg18 bool, absent ...string) *systemRelations {
 			if typ == nil {
 				typ = types["record"] // _pg_statistic, an array of rows
 			}
-			rel.Columns = append(rel.Columns, &Column{AttNum: int16(j + 1), Name: name, TypeOID: typ.OID, TypeMod: -1, Collation: typ.Collation})
+			rel.Columns = append(rel.Columns, &Column{AttNum: int16(j + 1), Name: name, TypeOID: typ.OID, TypeMod: -1, Collation: typ.Collation,
+				NotNull: f[1] == "pg_catalog" && f[3] == "r" && notNull[[2]string{f[2], name}]})
 		}
 		out.byName[[2]string{f[1], f[2]}] = rel
 		out.byOID[rel.OID] = rel
@@ -103,6 +138,20 @@ func (c *Catalog) relationSchema(schema, name string) string {
 		}
 	}
 	return ""
+}
+
+// relationOrSystem returns the relation of oid, a user's or one PostgreSQL
+// itself defines, which a table may inherit from.
+func (c *Catalog) relationOrSystem(oid uint32) *Relation {
+	if rel := c.relationByOID[oid]; rel != nil {
+		return rel
+	}
+	return c.systemRelations().byOID[oid]
+}
+
+// isSystemRelation reports whether rel is one PostgreSQL itself defines.
+func (c *Catalog) isSystemRelation(rel *Relation) bool {
+	return rel != nil && c.systemRelations().byOID[rel.OID] == rel
 }
 
 // isSystemRelationName reports whether schema and name, as a statement
