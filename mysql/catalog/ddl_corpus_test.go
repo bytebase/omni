@@ -78,7 +78,7 @@ func TestDDLCorpus(t *testing.T) {
 					tg, on.Fixture, on.Readout, recordedOn(tg).Fixture, ddlcorpus.ReadoutRevision, tg)
 			}
 		}
-		for _, p := range ddlcorpus.CheckCases(c, ddlCorpus, old) {
+		for _, p := range ddlcorpus.CheckCases(c, old) {
 			t.Error(p)
 		}
 		checkDDLForms(t, answered)
