@@ -19,6 +19,7 @@ It answers for MySQL 5.7.16 (the oldest release Docker serves and Bytebase suppo
 | `answers/<family>.txt`, `setups/<family>.txt`, `index.tsv`, `objects/`, `baseline/`, `forms/` | The recorded answers, a target being a release and a profile (`8.0.46/lctn1`) | A recording |
 | `rewrites.tsv`, `changes.tsv`, `renamed.tsv` | What a release reads out or answers otherwise for every object or statement of a kind ("Differences") | Hand |
 | `differences.txt` | The differences between neighboring releases ("Differences") | `-update-differences`, a recording |
+| `omni.tsv` | What omni's `catalog.Exec` does with each case on each target, beside what MySQL did ("Holding omni to the answers") | `TestDDLCorpusExec` |
 
 Never edit a recorded file by hand. The `go.mod` here holds no code: it keeps the corpus out of the module zip.
 
@@ -93,3 +94,46 @@ go test ./mysql/catalog/ -run '^TestDDLCorpus$' -count=1 -update-differences
 ```
 
 The file compares the releases under `lctn0` alone; how `lctn1` and `lctn2` differ from it on one release is not classified yet.
+
+## Holding omni to the answers
+
+`TestDDLCorpusExec` runs every case on omni's catalog for each target. For each case it:
+
+1. loads the fixture the target's release builds into a new catalog, of version `MySQL84` for 8.4 and later and `MySQL80` otherwise (the catalog has no 5.7 and no 9.x);
+2. runs the case's setup and statement on it.
+
+Then it compares omni's result with the target's answer: whether the statement was taken, and the error number it was refused with. The catalog has no `lower_case_table_names`, so it judges every profile alike. Targets that run a case alike, on the same fixture and catalog version, share omni's result. It needs no server and takes about ten seconds.
+
+`omni.tsv` holds both results for every case. Each row is `id`, `targets`, `mysql`, `omni`. `targets` is a run of one profile's neighboring releases with the same results, written `8.0.46/lctn1` or `5.7.16-9.7.4/lctn0`, a range counting only the releases that profile records; profiles whose runs span the same releases with the same results share the row, as in `5.7.16-9.7.4/lctn0,lctn1,lctn2`. A statement of the fixture that omni refuses gets its own row, named `fixture/<file>:<line>`.
+
+`mysql` is `ok`, an error number or `crash`. `omni` is one of:
+
+- `ok`;
+- an error number, 1064 for a statement omni's parser refuses (as `TestSimulation` reads it);
+- `error`, for a refusal that carries no number;
+- `skip`, for a statement Exec does not run;
+- `panic`;
+- `setup:` followed by one of the above, when omni refuses the case's setup.
+
+A row whose two results differ is a known difference. The test logs how many cases agree on each target.
+
+A run fails when omni's result for a case moves:
+
+- **A row that agreed and no longer does** is a regression. It is never written.
+- **A known difference that closed, or turned into another one**, is committed with `-update-compat`:
+
+  ```bash
+  go test ./mysql/catalog/ -run '^TestDDLCorpusExec$' -count=1 -update-compat
+  ```
+
+- **A case with no row, a row for a case the corpus no longer runs, or a row whose `mysql` result is not the answer's** means a recording changed the answers. Judge again after the recording:
+
+  ```bash
+  OMNI_RECORD=1 go test ./mysql/catalog/ -run '^TestDDLCorpusExec$' -count=1
+  ```
+
+To read what omni gets wrong, filter the rows whose two results differ. For example, the statements MySQL refuses and omni takes, on the targets each row names:
+
+```bash
+awk -F'\t' '$4 == "ok" && $3 != "ok"' omni.tsv
+```
