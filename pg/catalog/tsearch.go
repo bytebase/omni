@@ -45,8 +45,9 @@ type nsObject struct {
 	template uint32
 	options  []tsOption
 	// parser is a configuration's parser, 0 when unknown, and mappings its
-	// map, in pg_ts_config_map's order. mapUnknown marks a map copied from
-	// one the catalog does not know.
+	// map, in pg_ts_config_map's order. mapUnknown marks a map the catalog
+	// does not know: one copied from such a map, or one a REPLACE of a
+	// dictionary it does not hold changed.
 	parser     uint32
 	mappings   []tsMapping
 	mapUnknown bool
