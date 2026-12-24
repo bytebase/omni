@@ -178,6 +178,17 @@ func TestLanguages(t *testing.T) {
 		{name: "extension.add_pinned", sql: `ALTER EXTENSION plpgsql ADD LANGUAGE sql`},
 		{name: "extension.drop_with_pinned", setup: []string{`ALTER EXTENSION plpgsql ADD LANGUAGE sql`}, sql: `DROP EXTENSION plpgsql CASCADE`},
 		{name: "extension.dropped_with", setup: []string{`ALTER EXTENSION plpgsql ADD LANGUAGE lang_a`, `DROP EXTENSION plpgsql CASCADE`}, sql: `CREATE LANGUAGE lang_a HANDLER lp.h`},
+		// What a drop takes that belongs to another extension takes that
+		// extension: CREATE EXTENSION hstore after succeeds.
+		{name: "extension.cascade_caller_member", setup: []string{`CREATE EXTENSION hstore`, `CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler`, `ALTER EXTENSION hstore ADD LANGUAGE lang_c`, `DROP EXTENSION plpgsql CASCADE`}, sql: `CREATE EXTENSION hstore`},
+		{name: "extension.cascade_caller_routine_member", setup: []string{`CREATE EXTENSION hstore`, `CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler`, `CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_c AS 'x'`, `ALTER EXTENSION hstore ADD FUNCTION lp.g()`, `DROP EXTENSION plpgsql CASCADE`}, sql: `CREATE EXTENSION hstore`},
+		{name: "extension.cascade_member_language_routine_member", setup: []string{`CREATE EXTENSION hstore`, `ALTER EXTENSION plpgsql ADD LANGUAGE lang_a`, `CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'`, `ALTER EXTENSION hstore ADD FUNCTION lp.g()`, `DROP EXTENSION plpgsql CASCADE`}, sql: `CREATE EXTENSION hstore`},
+		{name: "drop.cascade_routine_member", setup: []string{`CREATE EXTENSION hstore`, `CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'`, `ALTER EXTENSION hstore ADD FUNCTION lp.g()`, `DROP LANGUAGE lang_a CASCADE`}, sql: `CREATE EXTENSION hstore`},
+		{name: "drop.routine_member", setup: []string{`CREATE EXTENSION hstore`, `CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'`, `ALTER EXTENSION hstore ADD FUNCTION lp.g()`}, sql: `DROP LANGUAGE lang_a`},
+		{name: "owner.drop_owned_caller_member", setup: append(slices.Clone(languagePLpgSQLOwnedBy), `CREATE EXTENSION hstore`, `CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler`, `ALTER EXTENSION hstore ADD LANGUAGE lang_c`, `DROP OWNED BY lang_s CASCADE`), sql: `CREATE EXTENSION hstore`},
+		{name: "owner.drop_owned_language_routine_member", setup: []string{`CREATE EXTENSION hstore`, `ALTER LANGUAGE lang_a OWNER TO lang_r`, `CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'`, `ALTER EXTENSION hstore ADD FUNCTION lp.g()`, `DROP OWNED BY lang_r CASCADE`}, sql: `CREATE EXTENSION hstore`},
+		// A renamed plpgsql still runs a procedure CALL runs.
+		{name: "rename.plpgsql_call", setup: []string{`ALTER LANGUAGE plpgsql RENAME TO lang_pl`, `CREATE PROCEDURE lp.p() LANGUAGE lang_pl AS 'BEGIN CREATE TABLE lp.made (a int); END'`, `CALL lp.p()`}, sql: `CREATE TABLE lp.made (a int)`},
 
 		// One script drops a language and makes it again before a function
 		// in it: the function does not exist when the drop runs.

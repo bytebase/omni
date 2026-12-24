@@ -182,7 +182,7 @@ func (c *Catalog) execCall(fc *nodes.FuncCall) error {
 		return err
 	}
 	up := c.userProcs[oid]
-	if up == nil || up.Kind != 'p' || !strings.EqualFold(up.Language, "plpgsql") || len(up.ArgNames) > 0 || len(up.ArgTypes) > 0 || len(up.SetConfig) > 0 || up.SecDef {
+	if up == nil || up.Kind != 'p' || !c.runsPLpgSQL(up) || len(up.ArgNames) > 0 || len(up.ArgTypes) > 0 || len(up.SetConfig) > 0 || up.SecDef {
 		return errNotRun
 	}
 	err = c.runPLpgSQL(up.Body)

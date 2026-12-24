@@ -968,6 +968,36 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 				}
 			}
 		}
+		// Under CASCADE, a language the drop takes reaches the extensions
+		// holding what is written in it, and, when plpgsql goes, a
+		// language that calls PL/pgSQL's routines the extension it belongs
+		// to; each goes with the drop. Without CASCADE the drop refuses
+		// below.
+		if cascade {
+			plpgsqlGoes := ownedExtNames["plpgsql"] && !c.plpgsqlRoutinesFree
+			var langs []*procLanguage
+			var reached []string
+			for _, l := range c.sortedLanguages(func(l *procLanguage) bool { return !l.pinned() }) {
+				switch {
+				case l.OwnerName != "" && owners[l.OwnerName] || inOwnedExt(l.OID):
+					langs = append(langs, l)
+				case plpgsqlGoes && l.callsPLpgSQLRoutines():
+					langs = append(langs, l)
+					if name := c.extensionMembers[l.OID]; name != "" {
+						reached = append(reached, name)
+					}
+				}
+			}
+			reached = append(reached, c.extensionsOfLanguageDependents(ownedExtNames, langs)...)
+			for _, name := range reached {
+				if ext := c.extByName[name]; ext != nil && !ownedExtNames[name] {
+					ownedExtNames[name] = true
+					ownedExtOIDs[ext.OID] = true
+					ownedExts = append(ownedExts, ext)
+					changed = true
+				}
+			}
+		}
 	}
 	sort.Slice(ownedExts, func(i, j int) bool { return ownedExts[i].OID < ownedExts[j].OID })
 	// An owned extension that holds an object the system requires refuses,

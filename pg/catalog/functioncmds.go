@@ -841,7 +841,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			up.sqlBody = parsedBody
 			up.sqlStandIn = false
 			up.ArgNames, up.ArgModes, up.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes
-			if up.mayChangeSettings() {
+			if c.mayChangeSettings(up) {
 				c.settingCode = true
 			}
 		}
@@ -934,7 +934,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		c.removeFunction(procOID, name)
 		return err
 	}
-	if up.mayChangeSettings() {
+	if c.mayChangeSettings(up) {
 		c.settingCode = true
 	}
 	return nil
@@ -1223,7 +1223,7 @@ func createFunctionStmtIsProcedure(stmt *nodes.CreateFunctionStmt) bool {
 func (c *Catalog) bodyOrderingDeps() []DepEntry {
 	var out []DepEntry
 	for _, up := range c.userProcs {
-		if up.HasSqlBody || !strings.EqualFold(up.Language, "sql") || up.Body == "" {
+		if up.HasSqlBody || !c.writtenInSQL(up) || up.Body == "" {
 			continue
 		}
 		stmts, err := parser.Parse(up.Body)
@@ -2183,13 +2183,13 @@ var settingStatement = regexp.MustCompile(`(?i)\b(re)?set\b|set_config|\bexecute
 // named without a directory, which the stock dynamic_library_path finds
 // there, is a module the server ships, and none of those sets a parameter
 // but a dotted one of its own.
-func (up *UserProc) mayChangeSettings() bool {
-	switch strings.ToLower(up.Language) {
-	case "sql", "plpgsql":
+func (c *Catalog) mayChangeSettings(up *UserProc) bool {
+	switch {
+	case c.writtenInSQL(up), c.runsPLpgSQL(up):
 		return settingStatement.MatchString(up.Body)
-	case "internal":
+	case c.routineLanguageIs(up, internalLanguageOID, "internal"):
 		return strings.Contains(strings.ToLower(up.Body), "set_config")
-	case "c":
+	case c.routineLanguageIs(up, cLanguageOID, "c"):
 		return strings.Contains(up.Body, "/") && !strings.HasPrefix(up.Body, "$libdir/")
 	}
 	return true

@@ -1273,6 +1273,196 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_c AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE lang_a
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a
+< error
+| 2BP01 cannot drop language lang_a because other objects depend on it
+| detail: extension hstore depends on language lang_a
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER LANGUAGE lang_a OWNER TO lang_r
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP OWNED BY lang_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE plpgsql RENAME TO lang_pl
+< ok 0 -
+> exec
+| CREATE PROCEDURE lp.p() LANGUAGE lang_pl AS 'BEGIN CREATE TABLE lp.made (a int); END'
+< ok 0 -
+> exec
+| CALL lp.p()
+< ok 0 -
+> exec
+| CREATE TABLE lp.made (a int)
+< error
+| 42P07 relation "made" already exists
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | DROP EXTENSION plpgsql; CREATE EXTENSION plpgsql; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'
 < ok 0 -
 > exec
@@ -2600,6 +2790,196 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_c AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE lang_a
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a
+< error
+| 2BP01 cannot drop language lang_a because other objects depend on it
+| detail: extension hstore depends on language lang_a
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER LANGUAGE lang_a OWNER TO lang_r
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP OWNED BY lang_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE plpgsql RENAME TO lang_pl
+< ok 0 -
+> exec
+| CREATE PROCEDURE lp.p() LANGUAGE lang_pl AS 'BEGIN CREATE TABLE lp.made (a int); END'
+< ok 0 -
+> exec
+| CALL lp.p()
+< ok 0 -
+> exec
+| CREATE TABLE lp.made (a int)
+< error
+| 42P07 relation "made" already exists
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | DROP EXTENSION plpgsql; CREATE EXTENSION plpgsql; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'
 < ok 0 -
 > exec
@@ -3918,6 +4298,196 @@
 > exec
 | CREATE LANGUAGE lang_a HANDLER lp.h
 < ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_c AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE lang_a
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a
+< error
+| 2BP01 cannot drop language lang_a because other objects depend on it
+| detail: extension hstore depends on language lang_a
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER LANGUAGE lang_a OWNER TO lang_r
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP OWNED BY lang_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE plpgsql RENAME TO lang_pl
+< ok 0 -
+> exec
+| CREATE PROCEDURE lp.p() LANGUAGE lang_pl AS 'BEGIN CREATE TABLE lp.made (a int); END'
+< ok 0 -
+> exec
+| CALL lp.p()
+< ok 0 -
+> exec
+| CREATE TABLE lp.made (a int)
+< error
+| 42P07 relation "made" already exists
 > exec
 | ROLLBACK
 < ok 0 -
@@ -5254,6 +5824,196 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_c AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE lang_a
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a
+< error
+| 2BP01 cannot drop language lang_a because other objects depend on it
+| detail: extension hstore depends on language lang_a
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER LANGUAGE lang_a OWNER TO lang_r
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP OWNED BY lang_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE plpgsql RENAME TO lang_pl
+< ok 0 -
+> exec
+| CREATE PROCEDURE lp.p() LANGUAGE lang_pl AS 'BEGIN CREATE TABLE lp.made (a int); END'
+< ok 0 -
+> exec
+| CALL lp.p()
+< ok 0 -
+> exec
+| CREATE TABLE lp.made (a int)
+< error
+| 42P07 relation "made" already exists
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | DROP EXTENSION plpgsql; CREATE EXTENSION plpgsql; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'
 < ok 0 -
 > exec
@@ -6576,6 +7336,196 @@
 > exec
 | CREATE LANGUAGE lang_a HANDLER lp.h
 < ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_c AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE lang_a
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a
+< error
+| 2BP01 cannot drop language lang_a because other objects depend on it
+| detail: extension hstore depends on language lang_a
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER LANGUAGE lang_a OWNER TO lang_r
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP OWNED BY lang_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE plpgsql RENAME TO lang_pl
+< ok 0 -
+> exec
+| CREATE PROCEDURE lp.p() LANGUAGE lang_pl AS 'BEGIN CREATE TABLE lp.made (a int); END'
+< ok 0 -
+> exec
+| CALL lp.p()
+< ok 0 -
+> exec
+| CREATE TABLE lp.made (a int)
+< error
+| 42P07 relation "made" already exists
 > exec
 | ROLLBACK
 < ok 0 -
@@ -7912,6 +8862,196 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_c AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE lang_a
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a
+< error
+| 2BP01 cannot drop language lang_a because other objects depend on it
+| detail: extension hstore depends on language lang_a
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER LANGUAGE lang_a OWNER TO lang_r
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP OWNED BY lang_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE plpgsql RENAME TO lang_pl
+< ok 0 -
+> exec
+| CREATE PROCEDURE lp.p() LANGUAGE lang_pl AS 'BEGIN CREATE TABLE lp.made (a int); END'
+< ok 0 -
+> exec
+| CALL lp.p()
+< ok 0 -
+> exec
+| CREATE TABLE lp.made (a int)
+< error
+| 42P07 relation "made" already exists
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | DROP EXTENSION plpgsql; CREATE EXTENSION plpgsql; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'
 < ok 0 -
 > exec
@@ -9233,6 +10373,196 @@
 > exec
 | CREATE LANGUAGE lang_a HANDLER lp.h
 < ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_c AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE lang_a
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a
+< error
+| 2BP01 cannot drop language lang_a because other objects depend on it
+| detail: extension hstore depends on language lang_a
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD LANGUAGE lang_c
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER LANGUAGE lang_a OWNER TO lang_r
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DROP OWNED BY lang_r CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE plpgsql RENAME TO lang_pl
+< ok 0 -
+> exec
+| CREATE PROCEDURE lp.p() LANGUAGE lang_pl AS 'BEGIN CREATE TABLE lp.made (a int); END'
+< ok 0 -
+> exec
+| CALL lp.p()
+< ok 0 -
+> exec
+| CREATE TABLE lp.made (a int)
+< error
+| 42P07 relation "made" already exists
 > exec
 | ROLLBACK
 < ok 0 -
