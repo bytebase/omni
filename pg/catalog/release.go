@@ -740,6 +740,15 @@ type release struct {
 	// pg: src/backend/parser/gram.y:4333 (REL_13_23) — CreatePLangStmt
 	languageTemplates bool
 
+	// collationOptionsOnce (15): CREATE COLLATION refuses an option given
+	// twice (42601). Before, a later one replaces an earlier one, whose
+	// value is never read; FROM is still refused beside any other option,
+	// itself included.
+	//
+	// pg: src/backend/commands/collationcmds.c:112 (REL_15_20) — DefineCollation
+	// pg: src/backend/commands/collationcmds.c:112 (REL_14_25) — DefineCollation
+	collationOptionsOnce bool
+
 	// genericOptionNamesChecked (13): the OPTIONS of a foreign-data wrapper,
 	// server, user mapping, foreign table or foreign table column refuse a
 	// name holding "=" (22023), which the stored "name=value" text could not
@@ -842,6 +851,7 @@ func newRelease(v Version) release {
 		binaryCastRefusesRanges:           v >= PG17,
 		extensionSchemaNamesChecked:       v >= PG14,
 		languageTemplates:                 v < PG13,
+		collationOptionsOnce:              v >= PG15,
 		genericOptionNamesChecked:         v >= PG13,
 		indexColumnOptions:                v < PG13,
 		alterForeignTableByRelKind:        v >= PG13,
