@@ -406,6 +406,18 @@ func (dt *DomainType) writtenNotNullName() string {
 	return dt.notNullConstraints[0].Name
 }
 
+// customDomainNotNullName is the written name of the domain's not-null
+// constraint where it is not <domain>_not_null, which a NOT NULL that gives
+// none takes: a migration names it only then, and so writes no syntax 17
+// added for a name the server would give it anyway.
+func (c *Catalog) customDomainNotNullName(dt *DomainType) string {
+	name := dt.writtenNotNullName()
+	if bt := c.typeByOID[dt.TypeOID]; bt != nil && name == makePGObjectName(bt.TypeName, "", "not_null") {
+		return ""
+	}
+	return name
+}
+
 // allConstraints returns the domain's CHECK and NOT NULL constraints.
 func (dt *DomainType) allConstraints() []*DomainConstraint {
 	return append(slices.Clip(dt.Constraints), dt.notNullConstraints...)

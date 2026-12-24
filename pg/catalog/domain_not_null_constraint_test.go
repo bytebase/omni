@@ -158,9 +158,10 @@ func domainConstraintNames(c *Catalog, name string) []string {
 
 // TestDomainNotNullConstraintMigration holds what a migration writes for a
 // domain's NOT NULL on 17 and 18, where it is a named constraint: CREATE
-// DOMAIN and ADD CONSTRAINT give it its name, a rename renames it, and a
-// comment on it is migrated. Each migration, run on its source, leaves no
-// difference.
+// DOMAIN and ADD CONSTRAINT give it a name other than <domain>_not_null,
+// which a NOT NULL without one takes, and a comment on it is migrated. Each
+// migration, run on its source, leaves no difference. (A schema a sync
+// gives states no such name, so names alone make no difference.)
 func TestDomainNotNullConstraintMigration(t *testing.T) {
 	for _, v := range []Version{PG17, PG18} {
 		for _, tc := range []struct{ from, to, want string }{
@@ -168,8 +169,8 @@ func TestDomainNotNullConstraintMigration(t *testing.T) {
 				"CREATE DOMAIN \"public\".\"d\" AS integer CONSTRAINT \"nn\" NOT NULL;\nCOMMENT ON CONSTRAINT \"nn\" ON DOMAIN \"public\".\"d\" IS 'required'"},
 			{`CREATE DOMAIN d AS int`, `CREATE DOMAIN d AS int; ALTER DOMAIN d ADD CONSTRAINT nn NOT NULL`,
 				`ALTER DOMAIN "public"."d" ADD CONSTRAINT "nn" NOT NULL`},
-			{`CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL`, `CREATE DOMAIN d AS int CONSTRAINT nn2 NOT NULL`,
-				`ALTER DOMAIN "public"."d" RENAME CONSTRAINT "nn" TO "nn2"`},
+			{`CREATE DOMAIN d AS int`, `CREATE DOMAIN d AS int NOT NULL`, `ALTER DOMAIN "public"."d" SET NOT NULL`},
+			{"", `CREATE DOMAIN d AS int NOT NULL`, `CREATE DOMAIN "public"."d" AS integer NOT NULL`},
 			{`CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL`, `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL; COMMENT ON CONSTRAINT nn ON DOMAIN d IS 'y'`,
 				`COMMENT ON CONSTRAINT "nn" ON DOMAIN "public"."d" IS 'y'`},
 		} {

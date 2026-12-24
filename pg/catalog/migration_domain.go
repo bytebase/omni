@@ -163,7 +163,7 @@ func formatCreateDomain(cat *Catalog, schemaName, name string, d *DomainType) st
 
 	if d.NotNull {
 		// From 17 the NOT NULL is a constraint, created under its name.
-		if nn := d.writtenNotNullName(); nn != "" {
+		if nn := cat.customDomainNotNullName(d); nn != "" {
 			buf.WriteString(" CONSTRAINT " + quoteIdentAlways(nn))
 		}
 		buf.WriteString(" NOT NULL")
@@ -279,7 +279,7 @@ func generateDomainAlterOps(from, to *Catalog, entry DomainDiffEntry) []Migratio
 		if d1.NotNull {
 			// From 17, ADD CONSTRAINT gives the NOT NULL its name.
 			sql := fmt.Sprintf("ALTER DOMAIN %s SET NOT NULL", qn)
-			if nn := d1.writtenNotNullName(); nn != "" {
+			if nn := to.customDomainNotNullName(d1); nn != "" {
 				sql = fmt.Sprintf("ALTER DOMAIN %s ADD CONSTRAINT %s NOT NULL", qn, quoteIdentAlways(nn))
 			}
 			ops = append(ops, MigrationOp{
@@ -298,17 +298,6 @@ func generateDomainAlterOps(from, to *Catalog, entry DomainDiffEntry) []Migratio
 				Transactional: true,
 			})
 		}
-	}
-
-	// A not-null constraint whose name both sides know is renamed.
-	if from, to := d0.writtenNotNullName(), d1.writtenNotNullName(); from != "" && to != "" && from != to {
-		ops = append(ops, MigrationOp{
-			Type:          OpAlterType,
-			SchemaName:    entry.SchemaName,
-			ObjectName:    entry.Name,
-			SQL:           fmt.Sprintf("ALTER DOMAIN %s RENAME CONSTRAINT %s TO %s", qn, quoteIdentAlways(from), quoteIdentAlways(to)),
-			Transactional: true,
-		})
 	}
 
 	// Constraint changes.
