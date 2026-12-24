@@ -851,6 +851,25 @@ type release struct {
 	// pg: src/backend/commands/collationcmds.c:112 (REL_14_25) — DefineCollation
 	collationOptionsOnce bool
 
+	// icuCollationLocale (15): CREATE COLLATION of the ICU provider takes its
+	// locale from LOCALE alone, which it must give. Before, ICU reads
+	// LC_COLLATE and LC_CTYPE as libc does, which LOCALE sets.
+	//
+	// pg: src/backend/commands/collationcmds.c:187 (REL_15_20) — DefineCollation
+	icuCollationLocale bool
+
+	// collationRules (16): CREATE COLLATION takes RULES, an ICU tailoring.
+	// Before, it is not a collation attribute (42601).
+	//
+	// pg: src/backend/commands/collationcmds.c:50 (REL_16_16) — DefineCollation
+	collationRules bool
+
+	// builtinCollationProvider (17): the builtin collation provider. Before,
+	// PROVIDER = builtin is unrecognized (42P17).
+	//
+	// pg: src/backend/commands/collationcmds.c:164 (REL_17_12) — DefineCollation
+	builtinCollationProvider bool
+
 	// genericOptionNamesChecked (13): the OPTIONS of a foreign-data wrapper,
 	// server, user mapping, foreign table or foreign table column refuse a
 	// name holding "=" (22023), which the stored "name=value" text could not
@@ -982,6 +1001,9 @@ func newRelease(v Version) release {
 		extensionSchemaNamesChecked:       v >= PG14,
 		languageTemplates:                 v < PG13,
 		collationOptionsOnce:              v >= PG15,
+		icuCollationLocale:                v >= PG15,
+		collationRules:                    v >= PG16,
+		builtinCollationProvider:          v >= PG17,
 		genericOptionNamesChecked:         v >= PG13,
 		indexColumnOptions:                v < PG13,
 		vacuumIndexCleanupAuto:            v >= PG14,
