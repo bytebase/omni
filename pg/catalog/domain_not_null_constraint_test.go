@@ -155,3 +155,37 @@ func domainConstraintNames(c *Catalog, name string) []string {
 	slices.Sort(out)
 	return out
 }
+
+// TestDomainNotNullConstraintMigration holds what a migration writes for a
+// domain's NOT NULL on 17 and 18, where it is a named constraint: CREATE
+// DOMAIN and ADD CONSTRAINT give it its name, a rename renames it, and a
+// comment on it is migrated. Each migration, run on its source, leaves no
+// difference.
+func TestDomainNotNullConstraintMigration(t *testing.T) {
+	for _, v := range []Version{PG17, PG18} {
+		for _, tc := range []struct{ from, to, want string }{
+			{"", `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL; COMMENT ON CONSTRAINT nn ON DOMAIN d IS 'required'`,
+				"CREATE DOMAIN \"public\".\"d\" AS integer CONSTRAINT \"nn\" NOT NULL;\nCOMMENT ON CONSTRAINT \"nn\" ON DOMAIN \"public\".\"d\" IS 'required'"},
+			{`CREATE DOMAIN d AS int`, `CREATE DOMAIN d AS int; ALTER DOMAIN d ADD CONSTRAINT nn NOT NULL`,
+				`ALTER DOMAIN "public"."d" ADD CONSTRAINT "nn" NOT NULL`},
+			{`CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL`, `CREATE DOMAIN d AS int CONSTRAINT nn2 NOT NULL`,
+				`ALTER DOMAIN "public"."d" RENAME CONSTRAINT "nn" TO "nn2"`},
+			{`CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL`, `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL; COMMENT ON CONSTRAINT nn ON DOMAIN d IS 'y'`,
+				`COMMENT ON CONSTRAINT "nn" ON DOMAIN "public"."d" IS 'y'`},
+		} {
+			from, to := NewWithVersion(v), NewWithVersion(v)
+			if tc.from != "" {
+				execSQL(t, from, tc.from)
+			}
+			execSQL(t, to, tc.to)
+			sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+			if sql != tc.want {
+				t.Errorf("on %d, to %s: migration\n%s\nwant\n%s", v, tc.to, sql, tc.want)
+			}
+			execSQL(t, from, sql)
+			if again := GenerateMigration(from, to, Diff(from, to)).SQL(); again != "" {
+				t.Errorf("on %d, to %s: after the migration:\n%s", v, tc.to, again)
+			}
+		}
+	}
+}

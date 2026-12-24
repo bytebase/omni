@@ -118,6 +118,10 @@ func domainsChanged(a *DomainType, aCat *Catalog, b *DomainType, bCat *Catalog) 
 	if a.NotNull != b.NotNull {
 		return true
 	}
+	// From 17 the NOT NULL is a constraint whose name a rename changes.
+	if an, bn := a.writtenNotNullName(), b.writtenNotNullName(); an != "" && bn != "" && an != bn {
+		return true
+	}
 	if domainCollationKey(a, aCat) != domainCollationKey(b, bCat) {
 		return true
 	}

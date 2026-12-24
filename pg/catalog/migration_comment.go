@@ -148,7 +148,7 @@ func commentObjectExists(from, c *Catalog, entry CommentDiffEntry) bool {
 		if bt == nil || c.domainTypes[bt.OID] == nil {
 			return false
 		}
-		for _, dc := range c.domainTypes[bt.OID].Constraints {
+		for _, dc := range c.domainTypes[bt.OID].allConstraints() {
 			if dc.Name == sub {
 				return true
 			}

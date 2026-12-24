@@ -396,6 +396,16 @@ func (dt *DomainType) constraintNamed(name string) (*DomainConstraint, bool) {
 	return nil, false
 }
 
+// writtenNotNullName is the name of the domain's not-null constraint, from
+// 17, where a statement gave or chose it; "" before 17, without one, and
+// for one a sync named, whose name the server may not share.
+func (dt *DomainType) writtenNotNullName() string {
+	if !dt.NotNull || len(dt.notNullConstraints) == 0 || dt.notNullConstraints[0].nameGuessed {
+		return ""
+	}
+	return dt.notNullConstraints[0].Name
+}
+
 // allConstraints returns the domain's CHECK and NOT NULL constraints.
 func (dt *DomainType) allConstraints() []*DomainConstraint {
 	return append(slices.Clip(dt.Constraints), dt.notNullConstraints...)
