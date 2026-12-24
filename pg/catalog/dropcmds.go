@@ -102,8 +102,9 @@ func (c *Catalog) RemoveObjects(stmt *nodes.DropStmt) error {
 			}
 		}
 		return nil
-	case nodes.OBJECT_PUBLICATION,
-		nodes.OBJECT_CAST:
+	case nodes.OBJECT_CAST:
+		return c.removeCastObjects(stmt)
+	case nodes.OBJECT_PUBLICATION:
 		return nil
 
 	default:
@@ -149,6 +150,10 @@ func (c *Catalog) removeIndexObjects(stmt *nodes.DropStmt) error {
 
 		idx, err := c.findNamedIndex(schema, idxName)
 		if err != nil {
+			// pg: src/backend/commands/tablecmds.c — RangeVarCallbackForDropRelation, DropErrorMsgWrongType
+			if sys := c.systemRelationNamed(schemaName, idxName); sys != nil && missingObject(err) {
+				return dropKindRefusal(idxName, sys.RelKind, nodes.OBJECT_INDEX)
+			}
 			if stmt.Missing_ok && missingObject(err) {
 				c.addWarning(CodeWarningSkip, fmt.Sprintf("index %q does not exist, skipping", idxName))
 				continue
@@ -237,6 +242,10 @@ func (c *Catalog) removeSequenceObjects(stmt *nodes.DropStmt) error {
 
 		seq, err := c.findSequence(schemaName, seqName)
 		if err != nil {
+			// pg: src/backend/commands/tablecmds.c — RangeVarCallbackForDropRelation, DropErrorMsgWrongType
+			if sys := c.systemRelationNamed(schemaName, seqName); sys != nil && missingObject(err) {
+				return dropKindRefusal(seqName, sys.RelKind, nodes.OBJECT_SEQUENCE)
+			}
 			if stmt.Missing_ok && missingObject(err) {
 				c.addWarning(CodeWarningSkip, fmt.Sprintf("sequence %q does not exist, skipping", seqName))
 				continue
@@ -1507,4 +1516,91 @@ func (c *Catalog) removeOpFamilyObjects(stmt *nodes.DropStmt) error {
 		}
 	}
 	return nil
+}
+
+// removeCastObjects handles DROP CAST. Each cast is looked up as
+// get_object_address finds it (lookupCastObject); one that IF EXISTS finds
+// missing is skipped with a notice. An extension's cast is refused, as a
+// built-in one is. A snapshot holds no cast, so a cast it lacks is taken as
+// dropped.
+//
+// pg: src/backend/commands/dropcmds.c — RemoveObjects, does_not_exist_skipping (OBJECT_CAST)
+func (c *Catalog) removeCastObjects(stmt *nodes.DropStmt) error {
+	if stmt.Objects == nil {
+		return nil
+	}
+	var keys []castKey
+	for _, obj := range stmt.Objects.Items {
+		key, desc, err := c.lookupCastObject(obj, stmt.Missing_ok)
+		if err != nil {
+			return err
+		}
+		if desc == "" {
+			continue
+		}
+		if c.isBuiltinCast(key) {
+			return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf("cannot drop %s because it is required by the database system", desc)}
+		}
+		// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_EXTENSION)
+		if ext := c.extensionCasts[key]; ext != "" {
+			return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf("cannot drop %s because extension %s requires it", desc, ext)}
+		}
+		keys = append(keys, key)
+	}
+	for _, key := range keys {
+		delete(c.castIndex, key)
+		delete(c.extensionCasts, key)
+	}
+	return nil
+}
+
+// lookupCastObject finds the cast a DROP CAST or COMMENT ON CAST names,
+// (source AS target), as get_object_address does: each type by
+// LookupTypeNameOid, which takes a shell, and then the cast between them
+// (get_cast_oid), each refused with 42704 when missing. With missingOK a
+// missing type or cast is skipped with does_not_exist_skipping's notice. It
+// returns the cast's key and its description, "" when there is none to
+// act on: one skipped, or one a snapshot, which holds no casts, lacks.
+//
+// pg: src/backend/catalog/objectaddress.c — get_object_address (OBJECT_CAST)
+// pg: src/backend/commands/functioncmds.c — get_cast_oid
+func (c *Catalog) lookupCastObject(obj nodes.Node, missingOK bool) (castKey, string, error) {
+	list, ok := obj.(*nodes.List)
+	if !ok || len(list.Items) != 2 {
+		return castKey{}, "", errInvalidParameterValue("a cast names a source and a target type")
+	}
+	var types [2]uint32
+	for i, item := range list.Items {
+		tn, ok := item.(*nodes.TypeName)
+		if !ok {
+			return castKey{}, "", errInvalidParameterValue("a cast names a source and a target type")
+		}
+		oid, _, err := c.resolveTypeName(tn)
+		if err != nil {
+			schema, _ := typeNameParts(tn)
+			if c.snapshotLacks(err, schema) {
+				return castKey{}, "", nil
+			}
+			if missingOK && missingObject(err) {
+				c.addWarning(CodeWarningSkip, fmt.Sprintf("type %q does not exist, skipping", typeNameString(tn)))
+				return castKey{}, "", nil
+			}
+			return castKey{}, "", err
+		}
+		types[i] = oid
+	}
+	key := castKey{source: types[0], target: types[1]}
+	desc := fmt.Sprintf("cast from %s to %s", c.formatType(types[0], -1), c.formatType(types[1], -1))
+	if c.castIndex[key] == nil {
+		if c.snapshot {
+			return castKey{}, "", nil
+		}
+		if missingOK {
+			c.addWarning(CodeWarningSkip, fmt.Sprintf("cast from type %s to type %s does not exist, skipping", typeNameString(list.Items[0].(*nodes.TypeName)), typeNameString(list.Items[1].(*nodes.TypeName))))
+			return castKey{}, "", nil
+		}
+		return castKey{}, "", &Error{Code: CodeUndefinedObject,
+			Message: fmt.Sprintf("cast from type %s to type %s does not exist", c.formatType(types[0], -1), c.formatType(types[1], -1))}
+	}
+	return key, desc, nil
 }

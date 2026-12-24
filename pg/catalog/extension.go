@@ -1881,6 +1881,12 @@ func (c *Catalog) ExecAlterObjectDependsStmt(stmt *nodes.AlterObjectDependsStmt)
 		}
 		_, rel, err := c.findRelation(schemaName, relName)
 		if err != nil {
+			// A relation PostgreSQL defines is found, and is no
+			// materialized view.
+			// pg: src/backend/catalog/objectaddress.c — get_relation_by_qualified_name
+			if c.systemRelationNamed(schemaName, relName) != nil && missingObject(err) {
+				return errWrongObjectType(relName, "a materialized view")
+			}
 			return err
 		}
 		if rel.RelKind != 'm' {
@@ -1896,6 +1902,10 @@ func (c *Catalog) ExecAlterObjectDependsStmt(stmt *nodes.AlterObjectDependsStmt)
 		}
 		_, idx, err := c.findIndexRelation(schemaName, relName)
 		if err != nil {
+			// pg: src/backend/catalog/objectaddress.c — get_relation_by_qualified_name
+			if c.systemRelationNamed(schemaName, relName) != nil && missingObject(err) {
+				return errWrongObjectType(relName, "an index")
+			}
 			return err
 		}
 		objType, objOID = 'i', idx.OID

@@ -515,8 +515,11 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		return err
 	case nodes.OBJECT_TRANSFORM:
 		return c.checkTransformObject(stmt.Object, false)
+	case nodes.OBJECT_CAST:
+		// The catalog keeps casts and no comment on them.
+		_, _, err := c.lookupCastObject(stmt.Object, false)
+		return err
 	case nodes.OBJECT_EXTENSION,
-		nodes.OBJECT_CAST,
 		nodes.OBJECT_PUBLICATION,
 		nodes.OBJECT_DATABASE,
 		nodes.OBJECT_LARGEOBJECT:

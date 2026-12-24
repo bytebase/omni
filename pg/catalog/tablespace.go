@@ -243,6 +243,11 @@ func (c *Catalog) ExecAlterOwnerStmt(stmt *nodes.AlterOwnerStmt) error {
 			}
 		}
 		return c.checkUnkeptObjectSchema(stmt.Object)
+	case nodes.OBJECT_PUBLICATION, nodes.OBJECT_SUBSCRIPTION, nodes.OBJECT_LARGEOBJECT:
+		// The catalog keeps none of these; it checks the new owner, which
+		// PostgreSQL looks up before the object.
+		// pg: src/backend/commands/alter.c — ExecAlterOwnerStmt (get_rolespec_oid)
+		return c.checkNewOwner(stmt)
 	default:
 		return nil
 	}
