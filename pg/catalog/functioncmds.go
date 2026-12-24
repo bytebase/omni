@@ -740,8 +740,14 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			return nil
 		}
 		if lang.validatesPLpgSQL() {
+			// One returning opaque with no arguments is a trigger function.
+			// pg: src/pl/plpgsql/src/pl_handler.c — plpgsql_validator (REL_12_22)
+			plRet := retOID
+			if plRet == OPAQUEOID && len(allArgTypes) == 0 {
+				plRet = TRIGGEROID
+			}
 			return c.checkPLpgSQL(body, &plpgsqlRoutine{
-				name: name, kind: kind, retType: retOID, retSet: returnSet,
+				name: name, kind: kind, retType: plRet, retSet: returnSet,
 				hasOut: len(outTypes) > 0, params: append(allArgNames, make([]string, len(allArgTypes)-len(allArgNames))...),
 			})
 		}

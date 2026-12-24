@@ -67,6 +67,15 @@ type release struct {
 	// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition
 	notNullConstraints bool
 
+	// opaquePseudoType (before 13): the pseudo-type opaque exists, and a
+	// function that takes or returns it is given the type a type's input
+	// or output, a trigger or a language handler needs, with a warning.
+	//
+	// pg: src/include/catalog/pg_type.dat:550 (REL_12_22) — opaque
+	// pg: src/backend/commands/typecmds.c:1722 (REL_12_22) — findTypeInputFunction, findTypeOutputFunction
+	// pg: src/backend/commands/trigger.c:716 (REL_12_22) — CreateTrigger
+	opaquePseudoType bool
+
 	// domainNotNullOnce (18): CREATE DOMAIN refuses a second NOT NULL and a
 	// NOT NULL marked NO INHERIT.
 	//
@@ -912,6 +921,7 @@ func newRelease(v Version) release {
 	r := release{
 		notNullConstraints:                v >= PG18,
 		domainNotNullOnce:                 v >= PG18,
+		opaquePseudoType:                  v < PG13,
 		domainGeneratedRefused:            v >= PG18,
 		partitionCmdsCheckRelKind:         v >= PG18,
 		alterConstraintClauses:            v >= PG18,
@@ -1106,6 +1116,7 @@ func (c *Catalog) SetVersion(v Version) {
 	}
 	c.version = v
 	c.release = newRelease(v)
+	c.setOpaqueType()
 }
 
 // ParseVersion returns the release a catalog simulates for a server whose
