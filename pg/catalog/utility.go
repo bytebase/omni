@@ -15,6 +15,11 @@ import (
 // pg: src/backend/tcop/utility.c — standard_ProcessUtility
 func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
 	if c.inStatement {
+		// A statement a routine body runs (DO, CALL) cascades as one the
+		// client sends does.
+		if dropsCascading(stmt) {
+			return c.processCascading(stmt)
+		}
 		return c.processUtility(stmt)
 	}
 	// A statement PostgreSQL refuses changes nothing, being rolled back. The
