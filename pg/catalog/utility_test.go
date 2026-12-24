@@ -80,22 +80,6 @@ func TestAlterDefaultPrivilegesStmtNoOp(t *testing.T) {
 	}
 }
 
-func TestAlterTSDictionaryStmtNoOp(t *testing.T) {
-	c := New()
-	err := c.ProcessUtility(&nodes.AlterTSDictionaryStmt{})
-	if err != nil {
-		t.Fatalf("AlterTSDictionaryStmt should be no-op, got: %v", err)
-	}
-}
-
-func TestAlterTSConfigurationStmtNoOp(t *testing.T) {
-	c := New()
-	err := c.ProcessUtility(&nodes.AlterTSConfigurationStmt{})
-	if err != nil {
-		t.Fatalf("AlterTSConfigurationStmt should be no-op, got: %v", err)
-	}
-}
-
 func TestCreateForeignTableStmt(t *testing.T) {
 	c := New()
 	if err := c.CreateFdwStmt(&nodes.CreateFdwStmt{Fdwname: "dummy"}); err != nil {

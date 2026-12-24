@@ -87,14 +87,37 @@ func (c *Catalog) defineTSParser(o *nsObject, params []*nodes.DefElem) error {
 			return errInvalidObjectDefinition(fmt.Sprintf("text search parser %s method is required", method))
 		}
 	}
-	if o.lextype != 0 {
+	if sym := c.internalSymbol(o.lextype); sym != "" {
 		for _, p := range c.namedObjects().byOID {
-			if p.kind == nodes.OBJECT_TSPARSER && p.builtin && p.lextype == o.lextype {
+			if p.kind == nodes.OBJECT_TSPARSER && p.builtin && c.internalSymbol(p.lextype) == sym {
 				o.tokens = p.tokens
 			}
 		}
 	}
 	return nil
+}
+
+// internalSymbol returns the C function a routine of pg_catalog's, or one
+// in the language internal, runs: what a parser's lextype or a template's
+// init method does is the code's, whatever the routine is named. It
+// returns "" for another routine.
+func (c *Catalog) internalSymbol(fn uint32) string {
+	if fn == 0 {
+		return ""
+	}
+	if up := c.userProcs[fn]; up != nil {
+		if c.routineLanguageIs(up, internalLanguageOID, "internal") {
+			return up.Body
+		}
+		return ""
+	}
+	if p := c.procByOID[fn]; p != nil && fn < FirstNormalObjectId {
+		if src, ok := builtinProcSrc[fn]; ok {
+			return src
+		}
+		return p.Name
+	}
+	return ""
 }
 
 // defineTSTemplate reads a template's parameters: init, a function of one
@@ -200,12 +223,40 @@ func (c *Catalog) defineTSDictionary(o *nsObject, params []*nodes.DefElem) error
 			return err
 		}
 	}
+	options, err := c.keptDictOptions(o.options)
+	if err != nil {
+		return err
+	}
+	o.options = options
 	return nil
 }
 
-// dsimpleInitOID is pg_catalog's dsimple_init, the init method of the
-// template simple.
-const dsimpleInitOID uint32 = 3725
+// keptDictOptions returns options as a dictionary keeps them: each value
+// written as text, which every option needs (42601), and read back as a
+// string, or from 13 as the number it was given as.
+//
+// pg: src/backend/commands/tsearchcmds.c — serialize_deflist, deserialize_deflist
+func (c *Catalog) keptDictOptions(options []tsOption) ([]tsOption, error) {
+	out := make([]tsOption, 0, len(options))
+	for _, opt := range options {
+		switch opt.arg.(type) {
+		case *nodes.Integer, *nodes.Float:
+			if c.release.dictOptionNumbersKept {
+				out = append(out, opt)
+				continue
+			}
+		case *nodes.String:
+			out = append(out, opt)
+			continue
+		}
+		text, err := defGetStringValue(&nodes.DefElem{Defname: opt.name, Arg: opt.arg})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, tsOption{name: opt.name, arg: &nodes.String{Str: *text}})
+	}
+	return out, nil
+}
 
 // verifyDictOptions checks a dictionary's options as its template's init
 // method does: a template without one takes none. Of the init methods, the
@@ -225,7 +276,7 @@ func (c *Catalog) verifyDictOptions(tmpl *nsObject, options []tsOption) error {
 		}
 		return nil
 	}
-	if tmpl.initFunc != dsimpleInitOID {
+	if c.internalSymbol(tmpl.initFunc) != "dsimple_init" {
 		return nil
 	}
 	seen := map[string]bool{}
@@ -338,7 +389,9 @@ func (c *Catalog) alterTSDictionary(stmt *nodes.AlterTSDictionaryStmt) error {
 			return err
 		}
 	}
-	d.options = options
+	if d.options, err = c.keptDictOptions(options); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -404,10 +457,12 @@ func (c *Catalog) alterTSConfiguration(stmt *nodes.AlterTSConfigurationStmt) err
 		n := len(mappings)
 		mappings = slices.DeleteFunc(slices.Clone(mappings), func(m tsMapping) bool { return m.token == tok })
 		if len(mappings) == n {
-			if !stmt.MissingOk && c.mapKnown(cfg) {
+			switch {
+			case stmt.MissingOk:
+				c.addWarning(CodeWarningSkip, fmt.Sprintf("mapping for token type %q does not exist, skipping", tok))
+			case c.mapKnown(cfg):
 				return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("mapping for token type %q does not exist", tok)}
 			}
-			c.addWarning(CodeWarningSkip, fmt.Sprintf("mapping for token type %q does not exist, skipping", tok))
 		}
 	}
 	cfg.mappings = mappings
@@ -422,7 +477,7 @@ func (c *Catalog) alterTSConfiguration(stmt *nodes.AlterTSConfigurationStmt) err
 // pg: src/backend/commands/tsearchcmds.c — getTokenTypes
 func (c *Catalog) tsTokenTypes(cfg *nsObject, names *nodes.List) ([]string, error) {
 	var known []tsToken
-	if cfg != nil && !c.stateUncertain(cfg) {
+	if cfg != nil && !c.existenceUncertain(cfg) {
 		if prs := c.namedObjects().byOID[cfg.parser]; prs != nil && !c.existenceUncertain(prs) {
 			known = prs.tokens
 		}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
 )
@@ -425,13 +426,18 @@ func (c *Catalog) dropNsObject(o *nsObject, cascade bool) {
 		if !ok {
 			return
 		}
-		for _, d := range c.nsDependents(o) {
-			c.dropNsObject(d, true)
-		}
-		c.dropDependents(o.dep(), o.OID)
+		c.dropNsDependents(o)
 		done()
 	}
 	c.removeNsObject(o)
+}
+
+// dropNsDependents drops what depends on o, for a cascaded drop of o.
+func (c *Catalog) dropNsDependents(o *nsObject) {
+	for _, d := range c.nsDependents(o) {
+		c.dropNsObject(d, true)
+	}
+	c.dropDependents(o.dep(), o.OID)
 }
 
 // removeNsObject unregisters o.
@@ -453,6 +459,34 @@ func (c *Catalog) nsObjectByDep(dep byte, oid uint32) *nsObject {
 		return o
 	}
 	return nil
+}
+
+// searchObjectIn returns the text search configuration a regconfig
+// constant names, or the dictionary a regdictionary one does, which
+// regconfigin and regdictionaryin look up when the expression is parsed,
+// so that what stores the expression depends on it. It returns 0 for an
+// OID written as a number and for a name the catalog does not resolve,
+// which it leaves for the server to judge.
+//
+// pg: src/backend/utils/adt/regproc.c — regconfigin, regdictionaryin
+func (c *Catalog) searchObjectIn(typ uint32, text string) uint32 {
+	parts := regclassParts(text)
+	if len(parts) == 0 || len(parts) > 3 || strings.Trim(text, "0123456789") == "" {
+		return 0
+	}
+	names := &nodes.List{}
+	for _, p := range parts {
+		names.Items = append(names.Items, &nodes.String{Str: p})
+	}
+	kind := nodes.OBJECT_TSCONFIGURATION
+	if typ == REGDICTIONARYOID {
+		kind = nodes.OBJECT_TSDICTIONARY
+	}
+	o, err := c.lookupNsObject(kind, names)
+	if err != nil {
+		return 0
+	}
+	return o.OID
 }
 
 // nsObjectByOID returns the object of these kinds of an OID, nil for none.

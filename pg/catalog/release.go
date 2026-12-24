@@ -775,6 +775,15 @@ type release struct {
 	// pg: src/backend/parser/gram.y:4333 (REL_13_23) — CreatePLangStmt
 	languageTemplates bool
 
+	// dictOptionNumbersKept (from 13): a text search dictionary keeps an
+	// option given as a number as one, which ALTER TEXT SEARCH DICTIONARY
+	// then hands its template's init method; before 13 it keeps every
+	// option as a string, so an Accept = 0 it kept is no longer a Boolean.
+	//
+	// pg: src/backend/commands/tsearchcmds.c:1568 (REL_12_22) — serialize_deflist
+	// pg: src/backend/commands/tsearchcmds.c:1831 (REL_13_23) — buildDefItem
+	dictOptionNumbersKept bool
+
 	// collationOptionsOnce (15): CREATE COLLATION refuses an option given
 	// twice (42601). Before, a later one replaces an earlier one, whose
 	// value is never read; FROM is still refused beside any other option,
@@ -903,6 +912,7 @@ func newRelease(v Version) release {
 		binaryCastRefusesRanges:           v >= PG17,
 		extensionSchemaNamesChecked:       v >= PG14,
 		languageTemplates:                 v < PG13,
+		dictOptionNumbersKept:             v >= PG13,
 		collationOptionsOnce:              v >= PG15,
 		genericOptionNamesChecked:         v >= PG13,
 		indexColumnOptions:                v < PG13,
