@@ -5008,6 +5008,13 @@ func (c *Catalog) atAddIdentity(schema *Schema, rel *Relation, relName, colName 
 		return errUndefinedColumn(colName)
 	}
 	col := rel.Columns[idx]
+	// Parse analysis reads the sequence options once it finds the column.
+	// pg: src/backend/parser/parse_utilcmd.c — transformAlterTableStmt (AT_AddIdentity), generateSerialExtraStmts
+	if !recursing {
+		if _, err := readIdentitySequenceOptions(identityOptions); err != nil {
+			return err
+		}
+	}
 
 	// pg: src/backend/commands/tablecmds.c — ATExecAddIdentity
 	// Column type is checked before NOT NULL / existing identity / default.
