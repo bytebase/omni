@@ -242,6 +242,13 @@ var tsearchCases = []tsearchCase{
 	{name: "drop_schema", setup: []string{`CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)`}, sql: `DROP SCHEMA tss2`},
 	{name: "drop_schema.empty", sql: `DROP SCHEMA tss2`},
 	{name: "drop_schema.cascade", setup: []string{`DROP SCHEMA tss CASCADE`}, sql: `CREATE TEXT SEARCH CONFIGURATION public.c (PARSER = tss.p)`},
+	{name: "drop_schema.pinned", setup: []string{`ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple SET SCHEMA tss2`}, sql: `DROP SCHEMA tss2 CASCADE`},
+	{name: "drop_schema.pinned_restrict", setup: []string{`ALTER TEXT SEARCH DICTIONARY pg_catalog.simple SET SCHEMA tss2`}, sql: `DROP SCHEMA tss2`},
+	{name: "drop_schema.pinned_owned", setup: []string{`ALTER SCHEMA tss2 OWNER TO tsr_r`, `ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple SET SCHEMA tss2`}, sql: `DROP OWNED BY tsr_r CASCADE`},
+	{name: "drop_schema.unpinned_builtin", setup: []string{`ALTER TEXT SEARCH CONFIGURATION english SET SCHEMA tss2`, `DROP SCHEMA tss2 CASCADE`}, sql: `COMMENT ON TEXT SEARCH CONFIGURATION english IS 'x'`},
+	{name: "discard", setup: []string{`CREATE TEXT SEARCH DICTIONARY pg_temp.dt (TEMPLATE = simple)`, `DISCARD TEMP`}, sql: `CREATE TEXT SEARCH DICTIONARY pg_temp.dt (TEMPLATE = simple)`},
+	{name: "discard.dependent", setup: []string{`CREATE TEXT SEARCH DICTIONARY pg_temp.dt (TEMPLATE = simple)`, `ALTER TEXT SEARCH CONFIGURATION tss.c ALTER MAPPING FOR word WITH pg_temp.dt`, `DISCARD TEMP`},
+		sql: `COMMENT ON TEXT SEARCH CONFIGURATION tss.c IS 'x'`},
 	{name: "drop_schema.cascade_reaches", setup: []string{`CREATE TEXT SEARCH CONFIGURATION tss2.cn (PARSER = tss.p)`, `DROP SCHEMA tss CASCADE`}, sql: `COMMENT ON TEXT SEARCH CONFIGURATION tss2.cn IS 'x'`},
 
 	// ALTER EXTENSION and extensions' text search objects.
@@ -265,6 +272,9 @@ var tsearchCases = []tsearchCase{
 	{name: "extension.cascade_member_index", setup: []string{`CREATE EXTENSION hstore`, `CREATE TABLE tss.tab (b text)`, `CREATE INDEX tab_idx ON tss.tab (to_tsvector('tss.c'::regconfig, b))`, `ALTER EXTENSION hstore ADD TABLE tss.tab`, `DROP TEXT SEARCH CONFIGURATION tss.c CASCADE`}, sql: `CREATE EXTENSION hstore`},
 	{name: "extension.drop_cascade_reaches", setup: []string{`CREATE EXTENSION hstore`, `CREATE EXTENSION unaccent`, `ALTER TEXT SEARCH CONFIGURATION tss.c ALTER MAPPING FOR word WITH unaccent`, `ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c`, `DROP EXTENSION unaccent CASCADE`}, sql: `CREATE EXTENSION hstore`},
 	{name: "extension.drop_owned_reaches", setup: []string{`CREATE EXTENSION hstore`, `ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c`, `ALTER TEXT SEARCH DICTIONARY tss.d OWNER TO tsr_r`, `DROP OWNED BY tsr_r CASCADE`}, sql: `CREATE EXTENSION hstore`},
+	{name: "extension.function_cascade", setup: []string{`CREATE EXTENSION hstore`, `ALTER EXTENSION hstore ADD TEXT SEARCH TEMPLATE tss.t`, `DROP FUNCTION tss.ini(internal) CASCADE`}, sql: `CREATE EXTENSION hstore`},
+	{name: "extension.schema_cascade", setup: []string{`CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)`, `ALTER TEXT SEARCH CONFIGURATION tss.c ALTER MAPPING FOR word WITH tss2.dn`,
+		`CREATE EXTENSION hstore`, `ALTER EXTENSION hstore ADD TEXT SEARCH CONFIGURATION tss.c`, `DROP SCHEMA tss2 CASCADE`}, sql: `CREATE EXTENSION hstore`},
 	{name: "extension.set_schema", setup: []string{`CREATE EXTENSION hstore SCHEMA tss2`, `CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)`, `ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss2.dn`}, sql: `ALTER EXTENSION hstore SET SCHEMA tss`},
 	{name: "extension.set_schema_moves", setup: []string{`CREATE EXTENSION hstore SCHEMA tss2`, `CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)`, `ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss2.dn`, `ALTER EXTENSION hstore SET SCHEMA tss`}, sql: `COMMENT ON TEXT SEARCH DICTIONARY tss.dn IS 'x'`},
 	{name: "extension.set_schema_collision", setup: []string{`CREATE EXTENSION hstore SCHEMA tss2`, `CREATE TEXT SEARCH DICTIONARY tss2.d (TEMPLATE = simple)`, `ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss2.d`}, sql: `ALTER EXTENSION hstore SET SCHEMA tss`},
@@ -448,6 +458,12 @@ func TestTextSearchUnknown(t *testing.T) {
 		{setup: []string{`CREATE TEXT SEARCH CONFIGURATION public.c (PARSER = "default")`}, sql: `ALTER TEXT SEARCH CONFIGURATION public.c DROP MAPPING FOR word`, want: "42704"},
 		{setup: []string{`CREATE TEXT SEARCH CONFIGURATION public.c (PARSER = "default")`, `ALTER TEXT SEARCH CONFIGURATION public.c ADD MAPPING FOR word WITH english_stem`}, sql: `DROP TEXT SEARCH DICTIONARY english_stem`, want: "2BP01"},
 		{sql: `CREATE TEXT SEARCH DICTIONARY no_such_schema.d (TEMPLATE = simple)`, want: "3F000"},
+		// A row a statement made in a map the catalog does not know is
+		// there all the same.
+		{setup: []string{`CREATE TEXT SEARCH DICTIONARY public.d (TEMPLATE = simple)`, `ALTER TEXT SEARCH CONFIGURATION simple ALTER MAPPING FOR word WITH public.d`}, sql: `DROP TEXT SEARCH DICTIONARY public.d`, want: "2BP01"},
+		{setup: []string{`CREATE TEXT SEARCH DICTIONARY public.d (TEMPLATE = simple)`, `ALTER TEXT SEARCH CONFIGURATION english ALTER MAPPING REPLACE english_stem WITH public.d`}, sql: `DROP TEXT SEARCH DICTIONARY public.d`, want: "ok"},
+		{setup: []string{`ALTER TEXT SEARCH CONFIGURATION simple ADD MAPPING FOR word WITH simple`}, sql: `ALTER TEXT SEARCH CONFIGURATION simple ADD MAPPING FOR word WITH simple`, want: "23505"},
+		{setup: []string{`CREATE TEXT SEARCH DICTIONARY public.d (TEMPLATE = simple)`, `CREATE TEXT SEARCH CONFIGURATION public.c (COPY = simple)`, `ALTER TEXT SEARCH CONFIGURATION public.c ALTER MAPPING FOR word WITH public.d`}, sql: `DROP TEXT SEARCH DICTIONARY public.d`, want: "2BP01"},
 	}
 	for _, tc := range cases {
 		c, _ := loadSnapshot(t, true, &metadata.SchemaMetadata{Name: "public"})

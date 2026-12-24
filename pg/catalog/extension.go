@@ -777,6 +777,11 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 		return false
 	}
 	sort.Slice(extSchemas, func(i, j int) bool { return extSchemas[i].OID < extSchemas[j].OID })
+	for _, s := range extSchemas {
+		if err := c.refusePinnedNsObjectIn(s); err != nil {
+			return err
+		}
+	}
 	var memberNs []*nsObject
 	if c.nsObjs != nil {
 		memberNs = c.nsObjs.sorted(func(o *nsObject) bool { return inExtDrop(o.OID) })

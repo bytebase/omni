@@ -520,7 +520,7 @@ func (c *Catalog) makeConfigurationMapping(stmt *nodes.AlterTSConfigurationStmt,
 					cfg.mapUnknown = true
 					continue
 				}
-				mappings[i].dict = dicts[1]
+				mappings[i].dict, mappings[i].stated = dicts[1], true
 			}
 		}
 		cfg.mappings = mappings
@@ -531,13 +531,17 @@ func (c *Catalog) makeConfigurationMapping(stmt *nodes.AlterTSConfigurationStmt,
 	}
 	for _, tok := range tokens {
 		for j, dict := range dicts {
-			if slices.ContainsFunc(mappings, func(m tsMapping) bool { return m.token == tok && m.seq == j+1 }) {
-				if c.mapKnown(cfg) {
+			m := tsMapping{token: tok, seq: j + 1, dict: dict, stated: true}
+			if k := slices.IndexFunc(mappings, func(m tsMapping) bool { return m.token == tok && m.seq == j+1 }); k >= 0 {
+				if c.mapKnown(cfg) || mappings[k].stated {
 					return &Error{Code: CodeUniqueViolation, Message: `duplicate key value violates unique constraint "pg_ts_config_map_index"`}
 				}
+				// The row the catalog holds was gone, as the statement
+				// takes its place.
+				mappings[k] = m
 				continue
 			}
-			mappings = append(mappings, tsMapping{token: tok, seq: j + 1, dict: dict})
+			mappings = append(mappings, m)
 		}
 	}
 	cfg.mappings = mappings

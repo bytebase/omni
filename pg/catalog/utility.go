@@ -566,6 +566,7 @@ func (c *Catalog) discardTempObjects() {
 		if sc == nil || !isTempSchemaName(sc.Name) {
 			continue
 		}
+		c.dropNsObjectsIn(sc)
 		c.removeFunctionsInSchema(sc)
 		c.removeTypesInSchema(sc)
 		for name, idx := range sc.Indexes {

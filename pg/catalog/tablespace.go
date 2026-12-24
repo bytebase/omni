@@ -1429,7 +1429,7 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 	}
 	for _, o := range ownedNs {
 		if o.pinned {
-			return pinnedDropError(o.desc(), o.Name)
+			return pinnedDropError(o.desc(), quoteIdentifier(o.Name))
 		}
 		ownedNsOIDs[o.OID] = true
 	}
@@ -1522,6 +1522,9 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 	}
 	for _, s := range ownedSchemas {
 		if err := checkExtPin(s.OID); err != nil {
+			return err
+		}
+		if err := c.refusePinnedNsObjectIn(s); err != nil {
 			return err
 		}
 	}

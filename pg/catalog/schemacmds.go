@@ -141,6 +141,11 @@ func (c *Catalog) RemoveSchemas(stmt *nodes.DropStmt) error {
 		}
 	}
 
+	for _, s := range targets {
+		if err := c.refusePinnedNsObjectIn(s); err != nil {
+			return err
+		}
+	}
 	if !cascade {
 		for _, s := range targets {
 			if c.schemaHasObjects(s) {
@@ -156,6 +161,13 @@ func (c *Catalog) RemoveSchemas(stmt *nodes.DropStmt) error {
 	// in one drop, which refuses before it changes anything.
 	if cascade {
 		if err := c.dropSchemaExtensions(targets); err != nil {
+			return err
+		}
+		var held []*nsObject
+		for _, s := range targets {
+			held = append(held, c.nsObjectsIn(s)...)
+		}
+		if err := c.dropReachedExtensions(held); err != nil {
 			return err
 		}
 	}

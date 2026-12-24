@@ -687,6 +687,21 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 		}
 	}
 
+	// A text search object or conversion the drop takes reaches the
+	// extension it belongs to, and those holding what depends on it.
+	if cascade {
+		var reached []*nsObject
+		for _, t := range targets {
+			for _, dep := range c.findNormalDependents('f', t.bp.OID) {
+				if o := c.nsObjectByDep(dep.ObjType, dep.ObjOID); o != nil {
+					reached = append(reached, o)
+				}
+			}
+		}
+		if err := c.dropReachedExtensions(reached); err != nil {
+			return err
+		}
+	}
 	for _, t := range targets {
 		if c.userProcs[t.bp.OID] == nil {
 			continue

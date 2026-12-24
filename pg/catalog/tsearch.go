@@ -62,11 +62,14 @@ type tsOption struct {
 
 // tsMapping is a row of pg_ts_config_map: a dictionary a token type is
 // mapped to, at position seq of its list. dict is 0 for a dictionary the
-// catalog does not hold.
+// catalog does not hold. stated marks a row a statement of the catalog
+// made, which a configuration whose map the catalog does not know holds
+// all the same.
 type tsMapping struct {
-	token string
-	seq   int
-	dict  uint32
+	token  string
+	seq    int
+	dict   uint32
+	stated bool
 }
 
 // nsKind describes a kind of nsObject: how PostgreSQL names it, the code
@@ -441,13 +444,12 @@ func (c *Catalog) nsDependents(o *nsObject) []*nsObject {
 
 // nsObjectDependedOn reports whether something outside the drop, which
 // inDrop tells, depends on o: an object of these kinds the catalog knows
-// to (not one initdb made, on a snapshot, whose own state is uncertain), or
-// any other object.
+// to (dependsKnown), or any other object.
 //
 // pg: src/backend/catalog/dependency.c — findDependentObjects, reportDependentObjects
 func (c *Catalog) nsObjectDependedOn(o *nsObject, inDrop func(objType byte, oid uint32) bool) bool {
 	for _, d := range c.nsDependents(o) {
-		if !inDrop(d.dep(), d.OID) && !c.stateUncertain(d) {
+		if !inDrop(d.dep(), d.OID) && c.dependsKnown(d, o) {
 			return true
 		}
 	}
@@ -457,6 +459,20 @@ func (c *Catalog) nsObjectDependedOn(o *nsObject, inDrop func(objType byte, oid 
 		}
 	}
 	return false
+}
+
+// dependsKnown reports whether the catalog knows that d, which nsDependents
+// finds depending on o, does: d may be gone (existenceUncertain), and a
+// configuration whose map it does not know maps o for certain only through
+// a row a statement made.
+func (c *Catalog) dependsKnown(d, o *nsObject) bool {
+	if c.existenceUncertain(d) {
+		return false
+	}
+	if o.kind != nodes.OBJECT_TSDICTIONARY || c.mapKnown(d) {
+		return true
+	}
+	return slices.ContainsFunc(d.mappings, func(m tsMapping) bool { return m.dict == o.OID && m.stated })
 }
 
 // dropNsObject drops o, and under cascade what depends on it first.
@@ -556,7 +572,7 @@ func nsObjectNames(obj nodes.Node) *nodes.List {
 //
 // pg: src/backend/catalog/dependency.c — findDependentObjects (IsPinnedObject)
 func pinnedDropError(desc, name string) error {
-	return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf("cannot drop %s %s because it is required by the database system", desc, quoteIdentifier(name))}
+	return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf("cannot drop %s %s because it is required by the database system", desc, name)}
 }
 
 // removeNsObjects runs DROP of text search objects: each is looked up, a
@@ -602,7 +618,7 @@ func (c *Catalog) removeNsObjects(stmt *nodes.DropStmt) error {
 	}
 	for _, o := range targets {
 		if o.pinned {
-			return pinnedDropError(o.desc(), o.Name)
+			return pinnedDropError(o.desc(), quoteIdentifier(o.Name))
 		}
 		if ext, ok := c.extensionMembers[o.OID]; ok && !c.extensionsDropping[ext] {
 			return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf(
@@ -624,10 +640,10 @@ func (c *Catalog) removeNsObjects(stmt *nodes.DropStmt) error {
 }
 
 // extensionsOfNsDependents returns, sorted, the extensions outside names
-// that hold an object a cascaded drop of targets reaches: an object of
-// these kinds that depends on one, in turn, or another object depending on
-// one. PostgreSQL drops the extension holding a member it reaches instead
-// of the member.
+// that hold an object a cascaded drop of targets reaches: one of targets,
+// an object of these kinds that depends on one, in turn, or another object
+// depending on one. PostgreSQL drops the extension holding a member it
+// reaches instead of the member; a drop refuses a member it names before.
 //
 // pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_EXTENSION)
 func (c *Catalog) extensionsOfNsDependents(names map[string]bool, targets []*nsObject) []string {
@@ -641,6 +657,7 @@ func (c *Catalog) extensionsOfNsDependents(names map[string]bool, targets []*nsO
 	queue := slices.Clone(targets)
 	for _, o := range targets {
 		seen[o.OID] = true
+		add(o.OID)
 	}
 	for len(queue) > 0 {
 		o := queue[0]
@@ -786,6 +803,20 @@ func (c *Catalog) nsObjectsIn(s *Schema) []*nsObject {
 		return nil
 	}
 	return c.nsObjs.sorted(func(o *nsObject) bool { return o.Namespace == s.OID })
+}
+
+// refusePinnedNsObjectIn refuses a drop of schema s, which reaches what it
+// holds, when it holds an object initdb pinned that a superuser moved
+// there.
+//
+// pg: src/backend/catalog/dependency.c — findDependentObjects (IsPinnedObject)
+func (c *Catalog) refusePinnedNsObjectIn(s *Schema) error {
+	for _, o := range c.nsObjectsIn(s) {
+		if o.pinned {
+			return pinnedDropError(o.desc(), quoteIdentifier(s.Name)+"."+quoteIdentifier(o.Name))
+		}
+	}
+	return nil
 }
 
 // dropNsObjectsIn drops the objects of these kinds schema s holds, with
