@@ -740,6 +740,15 @@ type release struct {
 	// pg: src/backend/parser/gram.y:4333 (REL_13_23) — CreatePLangStmt
 	languageTemplates bool
 
+	// collationOptionsOnce (15): CREATE COLLATION refuses an option given
+	// twice (42601). Before, a later one replaces an earlier one, whose
+	// value is never read; FROM is still refused beside any other option,
+	// itself included.
+	//
+	// pg: src/backend/commands/collationcmds.c:112 (REL_15_20) — DefineCollation
+	// pg: src/backend/commands/collationcmds.c:112 (REL_14_25) — DefineCollation
+	collationOptionsOnce bool
+
 	// extensionScripts are the scripts CREATE EXTENSION runs for the bundled
 	// extensions whose default version on the release makes other objects
 	// than on 18 (extension_scripts.go); the package's extensionScripts
@@ -833,6 +842,7 @@ func newRelease(v Version) release {
 		binaryCastRefusesRanges:           v >= PG17,
 		extensionSchemaNamesChecked:       v >= PG14,
 		languageTemplates:                 v < PG13,
+		collationOptionsOnce:              v >= PG15,
 		indexColumnOptions:                v < PG13,
 		alterForeignTableByRelKind:        v >= PG13,
 		rowTypeUsesWidened:                v >= PG14,

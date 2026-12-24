@@ -8045,7 +8045,7 @@ coll.create.lc	12-18	ok	ok
 coll.create.libc	12-18	ok	ok
 coll.create.locale_and_lc_collate	12-18	42601	42P17
 coll.create.locale_no_value	12-18	42601	42601
-coll.create.locale_twice	12-14	ok	42601
+coll.create.locale_twice	12-14	ok	ok
 coll.create.locale_twice	15-18	42601	42601
 coll.create.missing_schema	12-18	3F000	3F000
 coll.create.no_lc_collate	12-18	42P17	42P17
