@@ -348,7 +348,7 @@ func checkDifferences(t *testing.T, write bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	eq, err := ddlcorpus.ReadEquivalences(ddlCorpus)
+	eq, err := enginecorpus.ReadEquivalences(ddlCorpus)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -356,7 +356,7 @@ func checkDifferences(t *testing.T, write bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range eq.StaleChanges(ds) {
+	for _, p := range eq.Stale(ds) {
 		t.Error(p)
 	}
 	text := ddlcorpus.DifferencesText(ds)

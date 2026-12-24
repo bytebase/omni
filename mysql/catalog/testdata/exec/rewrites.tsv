@@ -1,0 +1,51 @@
+# Values and row names MySQL writes otherwise from a release on, for every object of a kind
+# (README.md, "Differences"): a regular expression rewrites what the older release writes into
+# what the newer writes, and the classifier files a line a row accounts for as a release change,
+# counted under the row. Rows of one column apply in turn. A row whose column names a relation
+# alone rewrites the names of its rows (the header less its relation). A row that accounts for no
+# line fails. Each row cites why.
+# columns: first release, relation.column or relation, regular expression, replacement, note
+8.0.19	columns.COLUMN_TYPE	^(int|bigint|smallint|mediumint)\([0-9]+\)( unsigned)?$	${1}${2}	8.0.19 writes an integer type with no display width, but for TINYINT(1) and a ZEROFILL column (8.0.19 release notes: "Display width specification for integer data types was deprecated in MySQL 8.0.17, and now statements that include data type definitions in their output no longer show the display width"; ct.types.displaywidth)
+8.0.19	columns.COLUMN_TYPE	^tinyint\(([02-9]|[0-9][0-9]+)\)( unsigned)?$	tinyint${2}	the same, for a TINYINT other than TINYINT(1)
+8.0.19	routines.DTD_IDENTIFIER	^(int|bigint|smallint|mediumint)\([0-9]+\)( unsigned)?$	${1}${2}	the same, for a function's result type
+8.0.19	parameters.DTD_IDENTIFIER	^(int|bigint|smallint|mediumint)\([0-9]+\)( unsigned)?$	${1}${2}	the same, for a routine's parameter and a function's result
+8.0.19	show create table.text	\b(int|bigint|smallint|mediumint)\([0-9]+\)( unsigned)?( (?:NOT|NULL|DEFAULT|AUTO_INCREMENT|COMMENT|GENERATED|COLLATE|PRIMARY|UNIQUE|INVISIBLE|VISIBLE|STORAGE|COLUMN_FORMAT|SRID)\b|,|\n|$)	${1}${2}${3}	the same, for SHOW CREATE TABLE's column definitions; a ZEROFILL column keeps its width
+8.0.19	show create function.text	\bRETURNS (int|bigint|smallint|mediumint)\([0-9]+\)( unsigned)?(\n|$)	RETURNS ${1}${2}${3}	the same, for SHOW CREATE FUNCTION's result type
+8.0.19	innodb_tables	#SP#	#sp#	8.0.19 names a subpartition's InnoDB table with #sp# where earlier releases wrote #SP#, and a partition's with #p# where they wrote #P# (the baselines of 8.0.18 and 8.0.19: rel/t_part_sub#P#p0#SP#p0sp0 → rel/t_part_sub#p#p0#sp#p0sp0); a subpartition's #SP# is rewritten first, so its rows count under this row
+8.0.19	innodb_tables	#P#	#p#	the same, for a partition (rel/t_part#P#p0 → rel/t_part#p#p0)
+8.0.19	innodb_columns	#SP#	#sp#	the same, for a subpartition's columns
+8.0.19	innodb_columns	#P#	#p#	the same, for the partition's columns
+8.0.19	innodb_tablespaces	#SP#	#sp#	the same, for a subpartition's tablespace
+8.0.19	innodb_tablespaces	#P#	#p#	the same, for the partition's tablespace
+8.0.19	innodb_virtual	#P#	#p#	the same, for the virtual columns of a partition
+8.0.11	columns.COLLATION_NAME	^latin1_swedish_ci$	utf8mb4_0900_ai_ci	8.0's default character set is utf8mb4, collated utf8mb4_0900_ai_ci, where 5.7's was latin1, collated latin1_swedish_ci, so what takes the default is written otherwise (8.0.1 release notes, the defaults of character_set_server and collation_server; the baselines: other.t_plain.c)
+8.0.11	columns.CHARACTER_SET_NAME	^latin1$	utf8mb4	the same, for a column's character set
+8.0.11	tables.TABLE_COLLATION	^latin1_swedish_ci$	utf8mb4_0900_ai_ci	the same, for a table's collation
+8.0.11	schemata.DEFAULT_COLLATION_NAME	^latin1_swedish_ci$	utf8mb4_0900_ai_ci	the same, for a database's
+8.0.11	schemata.DEFAULT_CHARACTER_SET_NAME	^latin1$	utf8mb4	the same, for a database's character set
+8.0.11	triggers.DATABASE_COLLATION	^latin1_swedish_ci$	utf8mb4_0900_ai_ci	the same, for the collation of a trigger's database
+8.0.11	routines.DATABASE_COLLATION	^latin1_swedish_ci$	utf8mb4_0900_ai_ci	the same, for a routine's
+8.0.11	events.DATABASE_COLLATION	^latin1_swedish_ci$	utf8mb4_0900_ai_ci	the same, for an event's
+8.0.11	parameters.COLLATION_NAME	^latin1_swedish_ci$	utf8mb4_0900_ai_ci	the same, for a routine's string parameter
+8.0.11	parameters.CHARACTER_SET_NAME	^latin1$	utf8mb4	the same
+8.0.11	show create table.text	 DEFAULT CHARSET=latin1(\n|$)	 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci${1}	the same, for SHOW CREATE TABLE's table options
+8.0.11	show create database.text	/\*!40100 DEFAULT CHARACTER SET latin1 \*/	/*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */	the same, for SHOW CREATE DATABASE
+8.0.11	triggers.SQL_MODE	,NO_AUTO_CREATE_USER\b		8.0 removes the SQL mode NO_AUTO_CREATE_USER, which 5.7's default SQL mode holds (8.0.11 release notes), so a trigger's, routine's or event's recorded SQL mode lacks it
+8.0.11	routines.SQL_MODE	,NO_AUTO_CREATE_USER\b		the same, for a routine
+8.0.11	events.SQL_MODE	,NO_AUTO_CREATE_USER\b		the same, for an event
+8.0.11	referential_constraints.UPDATE_RULE	^RESTRICT$	NO ACTION	8.0 reports a foreign key with no ON UPDATE clause as NO ACTION, where 5.7 reported RESTRICT; InnoDB checks the two alike (the baselines: other.t_ref.fk_other)
+8.0.11	referential_constraints.DELETE_RULE	^RESTRICT$	NO ACTION	the same, with no ON DELETE clause
+8.0.11	routines.EXTERNAL_LANGUAGE	^∅$	SQL	8.0 reports a stored routine's language as SQL, where 5.7 left EXTERNAL_LANGUAGE NULL (the baselines: rel.FUNCTION.f_plain)
+8.0.11	events.ORIGINATOR	^0$	1	an event's ORIGINATOR is the server_id that made it, which defaults to 1 from 8.0 and to 0 before (8.0.3 release notes; the baselines: rel.ev_at)
+8.0.11	partitions.PARTITION_EXPRESSION	^(\w+)$	`${1}`	8.0 writes a partitioning expression as its parser prints it back, an identifier quoted, where 5.7 kept the text as written (the baselines: rel.t_part.p0 a → `a`)
+8.0.11	partitions.SUBPARTITION_EXPRESSION	^(\w+)$	`${1}`	the same, for a subpartitioning expression
+8.0.11	innodb_foreign_cols	\.1$	.2	8.0 numbers a foreign key's columns in INNODB_FOREIGN_COLS from 1, where 5.7's INNODB_SYS_FOREIGN_COLS numbered them from 0 (the baselines: other/fk_other.0 → other/fk_other.1); the second column's row is renamed first, so each row's name moves once
+8.0.11	innodb_foreign_cols	\.0$	.1	the same, for the first column
+8.0.29	columns.CHARACTER_SET_NAME	^utf8$	utf8mb3	8.0.29 names the character set utf8, an alias of utf8mb3, utf8mb3 (8.0.29 release notes; ct.charset.utf8)
+8.0.30	columns.COLLATION_NAME	^utf8_(\w+)$	utf8mb3_${1}	8.0.30 names the collations of utf8mb3 utf8mb3_, where earlier releases wrote utf8_ (8.0.30 release notes; ct.charset.utf8)
+8.0.30	tables.TABLE_COLLATION	^utf8_(\w+)$	utf8mb3_${1}	the same, for a table's collation
+8.0.30	tables.CREATE_OPTIONS	(^| )SECONDARY_ENGINE="([^"]*)"$	${1}SECONDARY_ENGINE="${2}" SECONDARY_LOAD="0"	8.0.30 lists a table's SECONDARY_LOAD beside its SECONDARY_ENGINE, 0 until the table is loaded (ct.options.secondary_engine)
+8.0.17	check_constraints.CHECK_CLAUSE	isnull\((`[^`]+`)\)	(${1} is null)	8.0.17 prints IS NULL as written, where earlier releases printed the function isnull() (con.check.add.twocolumns)
+8.0.11	partitions.PARTITION_EXPRESSION	^$	∅	8.0 stores no expression for PARTITION BY KEY () over the primary key, NULL, where 5.7 wrote it empty (the baselines: rel.t_part_key.p0)
+8.0.11	partitions.PARTITION_EXPRESSION	^(\w+) \* ([0-9]+)$	(`${1}` * ${2})	the same as the identifier's row above, for an expression, which 8.0 parenthesizes (part.by.range.expr: a * 2 → (`a` * 2))
+8.0.11	tables.CREATE_OPTIONS	^partitioned$		8.0 lists partitioned in a table's CREATE_OPTIONS only where its partitioning has an expression, so a table partitioned BY KEY () over its primary key shows none (the baselines: rel.t_part_key)
