@@ -1292,7 +1292,7 @@ ok:89dfe8890ac5	ok:89dfe8890ac5	engine	one_table@table	CreateStmt/CREATE_OptTemp
 42601	42601	engine	one_table@table	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
 42601	42601	engine	one_table@table	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
 42P16	42P16	engine	one_table@table	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options	ALTER TABLE a ADD a a OPTIONS(a 's')
-42P16	42601	engine	one_table@table	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options!drop-3	ALTER TABLE a ADD a a(a 's')
+42601	42601	engine	one_table@table	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options!drop-3	ALTER TABLE a ADD a a(a 's')
 42809	42809	engine	one_table@table	columnOptions/ColId_WITH_OPTIONS_ColQualList	CREATE TABLE a OF a(a WITH OPTIONS)
 22023	22023	engine	one_table@table	column_compression/COMPRESSION_ColId	ALTER TABLE a ADD a a COMPRESSION a
 42P16	42P16	engine	one_table@table	column_compression/COMPRESSION_DEFAULT	ALTER TABLE a ADD a a COMPRESSION DEFAULT
