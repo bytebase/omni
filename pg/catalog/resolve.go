@@ -198,7 +198,11 @@ func (c *Catalog) lookupType(schema, name, shown string, isArray bool, typmod in
 	// Validate typmod.
 	typmod = tn.TypeMod
 	if typmod != -1 && modTyp.ModIn == 0 && !c.snapshotShells[modTyp.OID] {
+		// A shell has no typmodin, and its own message.
 		// pg: src/backend/parser/parse_type.c — typenameTypeMod
+		if !modTyp.IsDefined {
+			return 0, -1, &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("type modifier cannot be specified for shell type %q", shown)}
+		}
 		return 0, -1, &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("type modifier is not allowed for type %q", modTyp.TypeName)}
 	}
 
