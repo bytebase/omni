@@ -492,6 +492,21 @@ type release struct {
 	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionBoundValue
 	partitionBoundCollationChecked bool
 
+	// absentRelOptions are the storage parameters the release does not
+	// recognize (22023), which a later one added: deduplicate_items and the
+	// insert autovacuum thresholds in 13, a view's security_invoker in 15,
+	// and autovacuum_vacuum_max_threshold and
+	// vacuum_max_eager_freeze_failure_rate in 18 (relOptionsAdded13...).
+	//
+	// pg: src/backend/access/common/reloptions.c — parseRelOptionsInternal
+	absentRelOptions map[string]bool
+
+	// vacuumIndexCleanupAuto (14): vacuum_index_cleanup is an enum taking
+	// auto as well as a boolean. Before, it is a boolean.
+	//
+	// pg: src/backend/access/common/reloptions.c:505 (REL_14_25) — enumRelOpts
+	vacuumIndexCleanupAuto bool
+
 	// indexColumnOptions (12): ALTER INDEX ... ALTER COLUMN SET and RESET
 	// set an index column's options as a table column's. From 13 ATPrepCmd
 	// takes them on no index (42809).
@@ -950,6 +965,7 @@ func newRelease(v Version) release {
 		collationOptionsOnce:              v >= PG15,
 		genericOptionNamesChecked:         v >= PG13,
 		indexColumnOptions:                v < PG13,
+		vacuumIndexCleanupAuto:            v >= PG14,
 		alterForeignTableByRelKind:        v >= PG13,
 		rowTypeUsesWidened:                v >= PG14,
 		partitionedIdentity:               v >= PG17,
@@ -968,6 +984,17 @@ func newRelease(v Version) release {
 	}
 	if v < PG15 {
 		r.systemRelations = systemRelations14
+	}
+	r.absentRelOptions = map[string]bool{}
+	for _, added := range []struct {
+		from  Version
+		names []string
+	}{{PG13, relOptionsAdded13}, {PG15, relOptionsAdded15}, {PG18, relOptionsAdded18}} {
+		if v < added.from {
+			for _, name := range added.names {
+				r.absentRelOptions[name] = true
+			}
+		}
 	}
 	if v < PG14 {
 		r.absentTypes = map[uint32]bool{}

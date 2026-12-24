@@ -6493,7 +6493,7 @@ at.set_options_rel.index/nameres:rel.i_plain=not_found	12-18	42P01	42P01
 at.set_options_rel.index/opts:out_of_range	12-18	22023	22023
 at.set_options_rel.index/opts:unknown	12-18	22023	22023
 at.set_options_rel.index/system:rel.i_plain=pg_catalog.pg_class	12-18	42501	42501
-at.set_options_rel.index_deduplicate	12	22023	ok
+at.set_options_rel.index_deduplicate	12	22023	22023
 at.set_options_rel.index_deduplicate	13-18	ok	ok
 at.set_options_rel.index_other_am	12-18	22023	22023
 at.set_options_rel.matview	12-18	ok	ok
@@ -6564,7 +6564,7 @@ at.set_options_rel.view/opts:unknown	12-18	22023	22023
 at.set_options_rel.view/system:rel.v_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_options_rel.view_check_option	12-18	ok	ok
 at.set_options_rel.view_check_option_value	12-18	22023	22023
-at.set_options_rel.view_invoker	12-14	22023	ok
+at.set_options_rel.view_invoker	12-14	22023	22023
 at.set_options_rel.view_invoker	15-18	ok	ok
 at.set_options_rel.view_not_updatable	12-18	0A000	0A000
 at.set_options_rel/clauses_on	12-18	ok	ok
@@ -9982,7 +9982,7 @@ cv.create.recursive_temporary	12-18	ok	ok
 cv.create.regclass_missing	12-15	42P01	42P01
 cv.create.regclass_missing_unqualified	12-15	42P01	42P01
 cv.create.regrole	12-18	0A000	0A000
-cv.create.security_invoker	12-14	22023	ok
+cv.create.security_invoker	12-14	22023	22023
 cv.create.security_invoker	15-18	ok	ok
 cv.create.system_column_name	12-18	ok	ok
 cv.create.temporary	12-18	ok	ok
