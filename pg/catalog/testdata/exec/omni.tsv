@@ -2550,7 +2550,7 @@ at.alter_column_type.foreign.rowtype_partition_key	14-18	0A000	0A000
 at.alter_column_type.foreign.using	12-18	42809	42809
 at.alter_column_type.foreign/clauses_on	12-18	ok	ok
 at.alter_column_type.foreign/dependent:rel.ft_plain.a:check	12-18	ok	ok
-at.alter_column_type.foreign/dependent:rel.ft_plain.a:generated	12-14	XX000	0A000
+at.alter_column_type.foreign/dependent:rel.ft_plain.a:generated	12-14	XX000	XX000
 at.alter_column_type.foreign/dependent:rel.ft_plain.a:generated	15-18	0A000	0A000
 at.alter_column_type.foreign/dependent:rel.ft_plain.a:owned_sequence	12-18	ok	ok
 at.alter_column_type.foreign/dependent:rel.ft_plain.a:statistics	12-18	ok	ok
@@ -2649,7 +2649,7 @@ at.alter_column_type.typmod_shell	12-18	42601	42601
 at.alter_column_type.using	12-18	ok	ok
 at.alter_column_type.using/dependent:rel.t_plain.a:check	12-18	ok	ok
 at.alter_column_type.using/dependent:rel.t_plain.a:foreign_key	12-18	ok	ok
-at.alter_column_type.using/dependent:rel.t_plain.a:generated	12-14	42601	0A000
+at.alter_column_type.using/dependent:rel.t_plain.a:generated	12-14	42601	42601
 at.alter_column_type.using/dependent:rel.t_plain.a:generated	15-18	0A000	0A000
 at.alter_column_type.using/dependent:rel.t_plain.a:index	12-18	ok	ok
 at.alter_column_type.using/dependent:rel.t_plain.a:owned_sequence	12-18	ok	ok
@@ -2708,7 +2708,7 @@ at.alter_column_type.whole_row	12-18	0A000	0A000
 at.alter_column_type/clauses_on	12-18	ok	ok
 at.alter_column_type/dependent:rel.t_plain.a:check	12-18	ok	ok
 at.alter_column_type/dependent:rel.t_plain.a:foreign_key	12-18	ok	ok
-at.alter_column_type/dependent:rel.t_plain.a:generated	12-14	42601	0A000
+at.alter_column_type/dependent:rel.t_plain.a:generated	12-14	42601	42601
 at.alter_column_type/dependent:rel.t_plain.a:generated	15-18	0A000	0A000
 at.alter_column_type/dependent:rel.t_plain.a:index	12-18	ok	ok
 at.alter_column_type/dependent:rel.t_plain.a:owned_sequence	12-18	ok	ok
@@ -3816,7 +3816,7 @@ at.drop_column.foreign	12-18	ok	ok
 at.drop_column.foreign/clauses_on	12-18	ok	ok
 at.drop_column.foreign/dependent:rel.ft_plain.b:check	12-18	ok	ok
 at.drop_column.foreign/dependent:rel.ft_plain.b:check+cascade	12-18	ok	ok
-at.drop_column.foreign/dependent:rel.ft_plain.b:generated	12-14	ok	2BP01
+at.drop_column.foreign/dependent:rel.ft_plain.b:generated	12-14	ok	ok
 at.drop_column.foreign/dependent:rel.ft_plain.b:generated	15-18	2BP01	2BP01
 at.drop_column.foreign/dependent:rel.ft_plain.b:generated+cascade	12-18	ok	ok
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence	12-18	ok	ok
@@ -3876,7 +3876,7 @@ at.drop_column/dependent:rel.t_plain.b:check	12-18	ok	ok
 at.drop_column/dependent:rel.t_plain.b:check+cascade	12-18	ok	ok
 at.drop_column/dependent:rel.t_plain.b:foreign_key	12-18	ok	ok
 at.drop_column/dependent:rel.t_plain.b:foreign_key+cascade	12-18	ok	ok
-at.drop_column/dependent:rel.t_plain.b:generated	12-14	ok	2BP01
+at.drop_column/dependent:rel.t_plain.b:generated	12-14	ok	ok
 at.drop_column/dependent:rel.t_plain.b:generated	15-18	2BP01	2BP01
 at.drop_column/dependent:rel.t_plain.b:generated+cascade	12-18	ok	ok
 at.drop_column/dependent:rel.t_plain.b:index	12-18	ok	ok

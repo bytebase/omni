@@ -1903,7 +1903,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 						rollbackAddedCol(nil)
 						return err
 					}
-					c.recordWrittenColumnDeps(rel, addedCol.AttNum, read)
+					c.recordGenerationDeps(rel, addedCol.AttNum, read...)
 					addedCol.GenerationExpr = c.writtenText(colDef.RawGenExpr)
 					addedCol.Default = addedCol.GenerationExpr
 				} else if !c.installingSnapshot {
@@ -1937,8 +1937,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 					return err
 				}
 				addedCol.DefaultAnalyzed = analyzed
-				c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(addedCol.AttNum), analyzed, rel.OID,
-					DepNormal, DepNormal)
+				c.recordGenerationDeps(rel, addedCol.AttNum, analyzed)
 				rte := c.buildRelationRTE(rel)
 				genExpr := c.DeparseExpr(analyzed, []*RangeTableEntry{rte}, false)
 				addedCol.GenerationExpr = genExpr
@@ -3682,6 +3681,27 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 // drop reaches an inheritance child or partition from its parent.
 //
 // pg: src/backend/commands/tablecmds.c — ATExecDropColumn
+// columnDropNeedsCascade reports whether dropping column attNum of rel
+// needs CASCADE: something depends normally on it, or on a generated column
+// of rel that an automatic entry takes along with it (before 15), which
+// reportDependentObjects reports before anything is dropped.
+//
+// pg: src/backend/catalog/dependency.c — findDependentObjects, reportDependentObjects
+func (c *Catalog) columnDropNeedsCascade(rel *Relation, attNum int16, seen map[int16]bool) bool {
+	seen[attNum] = true
+	deps := c.relationDependents(rel.OID, attNum)
+	if hasNormalDependent(deps) {
+		return true
+	}
+	for _, d := range deps {
+		if d.ObjType == 'r' && d.ObjOID == rel.OID && d.ObjSubID > 0 && !seen[int16(d.ObjSubID)] &&
+			c.columnDropNeedsCascade(rel, int16(d.ObjSubID), seen) {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *Catalog) atDropColumn(schema *Schema, rel *Relation, colName string, cascade, ifExists, recursing bool) error {
 	return c.atDropColumnWithParentNotNull(schema, rel, colName, cascade, ifExists, recursing, false)
 }
@@ -3734,7 +3754,7 @@ func (c *Catalog) atDropColumnWithParentNotNull(schema *Schema, rel *Relation, c
 	// pg: src/backend/commands/tablecmds.c — ATExecDropColumn (performDeletion
 	// of the column); src/backend/catalog/dependency.c — reportDependentObjects
 	deps := c.relationDependents(rel.OID, col.AttNum)
-	if hasNormalDependent(deps) && !cascade {
+	if !cascade && c.columnDropNeedsCascade(rel, col.AttNum, map[int16]bool{}) {
 		return errDependentObjects("column", colName)
 	}
 	// The column's default goes first, so the sequence it draws on (a
@@ -3755,8 +3775,10 @@ func (c *Catalog) atDropColumnWithParentNotNull(schema *Schema, rel *Relation, c
 		c.dropDependentObject(d.ObjType, d.ObjOID)
 	}
 	// Drop dependent columns by name: each drop renumbers the columns after it.
+	// One an automatic entry takes along (a generated column before 15)
+	// is refused, as the column is, for what depends on it normally.
 	for _, name := range depCols {
-		if err := c.atDropColumn(schema, rel, name, true, true, recursing); err != nil {
+		if err := c.atDropColumn(schema, rel, name, cascade, true, recursing); err != nil {
 			return err
 		}
 	}
@@ -4864,10 +4886,7 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 		switch d.ObjType {
 		case 'r':
 			if d.ObjOID == rel.OID {
-				return &Error{
-					Code:    CodeFeatureNotSupported,
-					Message: "cannot alter type of a column used by a generated column",
-				}
+				return c.errAlterTypeUsedByGenerated(rel, d.ObjSubID)
 			}
 			if dep := c.relationByOID[d.ObjOID]; dep != nil && (dep.RelKind == 'v' || dep.RelKind == 'm') {
 				return &Error{
@@ -7209,7 +7228,7 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 			if err != nil {
 				return err
 			}
-			c.recordWrittenColumnDeps(rel, col.AttNum, read)
+			c.recordGenerationDeps(rel, col.AttNum, read...)
 			col.DefaultAnalyzed = nil
 			col.GenerationExpr = c.writtenText(expr)
 			col.Default = col.GenerationExpr
@@ -7243,8 +7262,7 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 			return err
 		}
 		col.DefaultAnalyzed = analyzed
-		c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(col.AttNum), analyzed, rel.OID,
-			DepNormal, DepNormal)
+		c.recordGenerationDeps(rel, col.AttNum, analyzed)
 		rte := c.buildRelationRTE(rel)
 		col.GenerationExpr = c.DeparseExpr(analyzed, []*RangeTableEntry{rte}, false)
 		col.Default = col.GenerationExpr
@@ -7255,6 +7273,32 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 		c.noteRowRewrite(rel)
 	}
 	return nil
+}
+
+// errAlterTypeUsedByGenerated refuses ALTER COLUMN TYPE of a column that
+// generated column attNum of rel reads. From 15 the column's expression
+// depends on it, which is refused with 0A000. Before, the generated column
+// itself depends on it, which a plain table refuses with 42601, and any
+// other relation finds unexpected (XX000).
+//
+// pg: src/backend/commands/tablecmds.c:13020 (REL_14_25) — ATExecAlterColumnType
+func (c *Catalog) errAlterTypeUsedByGenerated(rel *Relation, attNum int32) error {
+	if c.release.generationExpressionsInternal {
+		return &Error{Code: CodeFeatureNotSupported, Message: "cannot alter type of a column used by a generated column"}
+	}
+	if rel.RelKind == 'r' {
+		return &Error{Code: CodeSyntaxError, Message: "cannot alter type of a column used by a generated column"}
+	}
+	name := ""
+	if attNum >= 1 && int(attNum) <= len(rel.Columns) {
+		name = rel.Columns[attNum-1].Name
+	}
+	kind := relKindDescription(rel.RelKind)
+	if rel.RelKind == 'p' {
+		kind = "table"
+	}
+	return &Error{Code: CodeInternalError, Message: fmt.Sprintf("unexpected object depending on column: column %s of %s %s",
+		name, kind, c.qualifiedIfHidden(rel.Schema.OID, rel.Name))}
 }
 
 // atDropExpression drops the generated column expression.
