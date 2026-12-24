@@ -560,16 +560,28 @@ func (c *Catalog) alterLanguageOwner(stmt *nodes.AlterOwnerStmt) error {
 	return nil
 }
 
-// checkTransformLanguage looks up the language a transform names, in a
-// DROP TRANSFORM, COMMENT or ALTER EXTENSION, which PostgreSQL looks up
-// after the type. The catalog holds no transform, so one of a language it
-// holds is taken to exist. A missing language is refused unless missingOK.
+// checkTransformObject looks up what the name of a transform gives, in a
+// DROP TRANSFORM, COMMENT or ALTER EXTENSION: its type, a shell too, then
+// its language. The catalog holds no transform, so one of a type and a
+// language it holds is taken to exist. A missing type or language is
+// refused unless missingOK; a type a snapshot does not hold is not.
 //
-// pg: src/backend/catalog/objectaddress.c — get_object_address_transform
-func (c *Catalog) checkTransformLanguage(obj nodes.Node, missingOK bool) error {
+// pg: src/backend/catalog/objectaddress.c — get_object_address (OBJECT_TRANSFORM: LookupTypeNameOid, get_language_oid)
+func (c *Catalog) checkTransformObject(obj nodes.Node, missingOK bool) error {
 	list, ok := obj.(*nodes.List)
 	if !ok || len(list.Items) != 2 {
 		return nil
+	}
+	if !missingOK {
+		if _, _, err := c.commentTypeOID(list.Items[0]); err != nil {
+			tn, ok := list.Items[0].(*nodes.TypeName)
+			if !ok {
+				return err
+			}
+			if schema, _ := typeNameParts(tn); !c.snapshotLacks(err, schema) {
+				return err
+			}
+		}
 	}
 	if _, err := c.lookupLanguage(stringVal(list.Items[1])); err != nil && !missingOK {
 		return err
