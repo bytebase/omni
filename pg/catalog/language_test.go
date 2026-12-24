@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,6 +28,16 @@ var languageFixture = []string{
 	`CREATE LANGUAGE lang_a HANDLER lp.h`,
 	`CREATE TRUSTED LANGUAGE lang_t HANDLER lp.h INLINE lp.i VALIDATOR lp.v`,
 	`CREATE LANGUAGE ` + languageLong + ` HANDLER lp.h`,
+}
+
+// languagePLpgSQLOwnedBy has superuser lang_s make plpgsql again, which it
+// then owns.
+var languagePLpgSQLOwnedBy = []string{
+	`CREATE ROLE lang_s SUPERUSER`,
+	`SET ROLE lang_s`,
+	`DROP EXTENSION plpgsql`,
+	`CREATE EXTENSION plpgsql`,
+	`RESET ROLE`,
 }
 
 // TestLanguages holds the statements that create, use, alter and drop a
@@ -141,6 +152,8 @@ func TestLanguages(t *testing.T) {
 		{name: "owner.role_missing", sql: `ALTER LANGUAGE lang_a OWNER TO no_such_role`},
 		{name: "owner.sql", sql: `ALTER LANGUAGE sql OWNER TO lang_r`},
 		{name: "owner.drop_owned", setup: []string{`ALTER LANGUAGE lang_a OWNER TO lang_r`, `DROP OWNED BY lang_r`}, sql: `CREATE LANGUAGE lang_a HANDLER lp.h`},
+		{name: "owner.drop_owned_plpgsql", setup: append(slices.Clone(languagePLpgSQLOwnedBy), `CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler`), sql: `DROP OWNED BY lang_s`},
+		{name: "owner.drop_owned_plpgsql_cascade", setup: append(slices.Clone(languagePLpgSQLOwnedBy), `CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler`, `DROP OWNED BY lang_s CASCADE`), sql: `CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_c AS 'x'`},
 		{name: "owner.reassign_owned", setup: []string{`ALTER LANGUAGE lang_a OWNER TO lang_r`, `REASSIGN OWNED BY lang_r TO CURRENT_USER`}, sql: `CREATE LANGUAGE lang_a HANDLER lp.h`},
 
 		// COMMENT, GRANT and ALTER EXTENSION.

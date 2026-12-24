@@ -1342,6 +1342,19 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 	for _, l := range ownedLangs {
 		ownedLangOIDs[l.OID] = true
 	}
+	// PL/pgSQL's routines go with an owned plpgsql, and a language that
+	// calls them with them under CASCADE; without, it refuses the drop.
+	if ownedExtNames["plpgsql"] && !c.plpgsqlRoutinesFree {
+		for _, l := range c.sortedLanguages(func(l *procLanguage) bool {
+			return !ownedLangOIDs[l.OID] && l.callsPLpgSQLRoutines()
+		}) {
+			if !cascade {
+				return errDependentObjects("extension", "plpgsql")
+			}
+			ownedLangs = append(ownedLangs, l)
+			ownedLangOIDs[l.OID] = true
+		}
+	}
 
 	type ownedColl struct {
 		schema *Schema

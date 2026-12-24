@@ -943,6 +943,67 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop desired object(s) because other objects depend on them
+| detail: language lang_c depends on function plpgsql_call_handler()
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_c AS 'x'
+< error
+| 42704 language "lang_c" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER LANGUAGE lang_a OWNER TO lang_r
 < ok 0 -
 > exec
@@ -2135,6 +2196,67 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop desired object(s) because other objects depend on them
+| detail: language lang_c depends on function plpgsql_call_handler()
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_c AS 'x'
+< error
+| 42704 language "lang_c" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER LANGUAGE lang_a OWNER TO lang_r
 < ok 0 -
 > exec
@@ -3318,6 +3440,67 @@
 > exec
 | CREATE LANGUAGE lang_a HANDLER lp.h
 < ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop desired object(s) because other objects depend on them
+| detail: language lang_c depends on function plpgsql_call_handler()
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_c AS 'x'
+< error
+| 42704 language "lang_c" does not exist
 > exec
 | ROLLBACK
 < ok 0 -
@@ -4519,6 +4702,67 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop desired object(s) because other objects depend on them
+| detail: language lang_c depends on function plpgsql_call_handler()
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_c AS 'x'
+< error
+| 42704 language "lang_c" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER LANGUAGE lang_a OWNER TO lang_r
 < ok 0 -
 > exec
@@ -5706,6 +5950,67 @@
 > exec
 | CREATE LANGUAGE lang_a HANDLER lp.h
 < ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop desired object(s) because other objects depend on them
+| detail: language lang_c depends on function plpgsql_call_handler()
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_c AS 'x'
+< error
+| 42704 language "lang_c" does not exist
 > exec
 | ROLLBACK
 < ok 0 -
@@ -6907,6 +7212,67 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop desired object(s) because other objects depend on them
+| detail: language lang_c depends on function plpgsql_call_handler()
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_c AS 'x'
+< error
+| 42704 language "lang_c" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER LANGUAGE lang_a OWNER TO lang_r
 < ok 0 -
 > exec
@@ -8093,6 +8459,67 @@
 > exec
 | CREATE LANGUAGE lang_a HANDLER lp.h
 < ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop desired object(s) because other objects depend on them
+| detail: language lang_c depends on function plpgsql_call_handler()
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_c AS 'x'
+< error
+| 42704 language "lang_c" does not exist
 > exec
 | ROLLBACK
 < ok 0 -
