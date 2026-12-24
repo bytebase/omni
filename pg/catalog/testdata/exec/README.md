@@ -164,8 +164,8 @@ omni keeps some facts in another form than pg_depend: a view's dependencies as t
 
 A run fails when a judged case's changes move:
 
-- **A difference a case judged before does not list** is a regression. It is never written.
-- **A listed difference that closed, a case newly judged (omni took it after refusing it), or a case no longer judged** is committed with `-update-compat`, as above.
+- **A judged case that changed the same rows and no longer does** is a regression. It is never written.
+- **A case whose differences closed or became others, a case newly judged (omni took it after refusing it), or a case no longer judged** is committed with `-update-compat`, as above.
 
 To read what a DROP ... CASCADE leaves behind or takes too far:
 

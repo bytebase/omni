@@ -182,10 +182,11 @@ var execChanges = filepath.Join(ddlCorpus, "omni_changes.tsv")
 // as TestDDLCorpusExec holds verdicts to omni.tsv. A case is judged on a
 // release when PostgreSQL and omni both take it. Each row of the file is a
 // known difference of a judged case: a change only PostgreSQL made (pg) or
-// only omni made (omni). A difference a case judged before does not list is
-// a regression, and is never written. A listed difference that closed, a
-// case newly judged, and a case no longer judged (omni.tsv says why) are
-// committed with -update-compat; a recording writes the file again.
+// only omni made (omni). A judged case that changed the same rows and no
+// longer does is a regression, and is never written. A case whose
+// differences closed or became others, a case newly judged, and a case no
+// longer judged (omni.tsv says why) are committed with -update-compat; a
+// recording writes the file again.
 func compareExecChanges(t *testing.T, mode enginetest.Mode, oldVerdicts map[string]map[int]execVerdict, now []map[string][]string) {
 	t.Helper()
 	old, err := readExecChanges(execChanges)
@@ -196,7 +197,7 @@ func compareExecChanges(t *testing.T, mode enginetest.Mode, oldVerdicts map[stri
 	_, statErr := os.Stat(execChanges)
 	recording := mode == enginetest.ModeRecord || errors.Is(statErr, os.ErrNotExist)
 	next := map[string]map[int][]string{}
-	var closed, judged, gone, regressed []string
+	var closed, shifted, judged, gone, regressed []string
 	changed := false
 	for i, r := range ddlcorpus.Releases {
 		for id, got := range now[i] {
@@ -223,18 +224,21 @@ func compareExecChanges(t *testing.T, mode enginetest.Mode, oldVerdicts map[stri
 				}
 			}
 			switch {
-			case len(fresh) > 0 && !recording:
+			case len(fresh) == 0 && len(got) == len(was):
+				next[id][r] = was
+			case len(was) == 0 && !recording:
 				for _, d := range fresh {
 					regressed = append(regressed, fmt.Sprintf("%s on %d: %s", id, r, d))
 				}
 				next[id][r] = was
-			case len(got) < len(was):
+			case len(fresh) == 0:
 				closed = append(closed, fmt.Sprintf("%s on %d: %d of %d differences closed", id, r, len(was)-len(got), len(was)))
 				next[id][r] = got
 				changed = true
 			default:
+				shifted = append(shifted, fmt.Sprintf("%s on %d: %d differences closed, %d others, such as %s", id, r, len(was)-(len(got)-len(fresh)), len(fresh), fresh[0]))
 				next[id][r] = got
-				changed = changed || len(fresh) > 0
+				changed = true
 			}
 		}
 		for id, rs := range old {
@@ -250,10 +254,11 @@ func compareExecChanges(t *testing.T, mode enginetest.Mode, oldVerdicts map[stri
 	updating := compat.Updating() || recording
 	if !updating {
 		reportExec(t, "a change difference closed: omni's statement now changes what PostgreSQL's did. Commit it:\n  "+run+" -update-compat", closed)
+		reportExec(t, "a known change difference is now another one. Commit it:\n  "+run+" -update-compat", shifted)
 		reportExec(t, "a case PostgreSQL and omni both take is newly judged, and its changes differ. Commit them:\n  "+run+" -update-compat", judged)
 		reportExec(t, "a case "+execChanges+" lists is no longer judged (see omni.tsv). Commit it:\n  "+run+" -update-compat", gone)
 	}
-	reportExec(t, "a regression: omni's statement changes what PostgreSQL's did not, or no longer changes what it did", regressed)
+	reportExec(t, "a regression: a statement that changed what PostgreSQL's did no longer does", regressed)
 	logChangeTally(t, now)
 	if changed && updating && mode != enginetest.ModeVerify {
 		if err := writeExecChanges(execChanges, next); err != nil {

@@ -88,8 +88,6 @@ aextc.drop_type	17-18	pg	- pg_depend  type ext.seg[] → extension seg (e)
 aseq.alter_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	omni	+ pg_depend  sequence rel.seq_plain → table rel.t_plain (a)
 aseq.alter_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	pg	+ pg_depend  sequence rel.seq_plain → table column rel.t_plain.ctid (a)
 at.add_column.deferrable_unique	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_plain → table constraint t_plain_c_key on rel.t_plain (i)
-at.add_column.foreign_generated	12-14	omni	+ pg_depend  default value for rel.ft_plain.c → foreign table column rel.ft_plain.a (n)
-at.add_column.foreign_generated	12-14	pg	+ pg_depend  foreign table column rel.ft_plain.c → foreign table column rel.ft_plain.a (a)
 at.add_column.foreign_identity	12-13	pg	+ pg_depend  type rel.ft_plain_c_seq → sequence rel.ft_plain_c_seq (i)
 at.add_column.foreign_identity	12-13	pg	+ pg_type  type rel.ft_plain_c_seq
 at.add_column.foreign_identity_owned_by	12-13	pg	+ pg_depend  type rel.ft_plain_c_seq → sequence rel.ft_plain_c_seq (i)
@@ -114,10 +112,6 @@ at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depen
 at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table column rel.t_partition.q (a)
 at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table constraint t_partitioned_q_fkey on rel.t_partitioned (P)
 at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table rel.t_partition (S)
-at.add_column.generated	12-14	omni	+ pg_depend  default value for rel.t_plain.c → table column rel.t_plain.a (n)
-at.add_column.generated	12-14	pg	+ pg_depend  table column rel.t_plain.c → table column rel.t_plain.a (a)
-at.add_column.generated/expr:column	12-14	omni	+ pg_depend  default value for rel.t_plain.c → table column rel.t_plain.a (n)
-at.add_column.generated/expr:column	12-14	pg	+ pg_depend  table column rel.t_plain.c → table column rel.t_plain.a (a)
 at.add_column.identity	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
 at.add_column.identity	12-13	pg	+ pg_type  type rel.t_plain_c_seq
 at.add_column.identity_owned_by	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
@@ -324,14 +318,10 @@ at.detach_partition.referenced	18	pg	- pg_depend  table constraint t_referencing
 at.detach_partition.referenced	18	pg	- pg_depend  table constraint t_referencing_a_k_fkey_1 on rel.t_referencing → table constraint t_referencing_a_k_fkey on rel.t_referencing (i)
 at.detach_partition.trigger	12-18	pg	- pg_depend  trigger trg_a on rel.t_partition → table rel.t_partition (S)
 at.detach_partition.trigger	12-18	pg	- pg_depend  trigger trg_a on rel.t_partition → trigger trg_a on rel.t_partitioned (P)
-at.drop_column.foreign/dependent:rel.ft_plain.b:generated+cascade	12-14	omni	- pg_depend  default value for rel.ft_plain.dep_generated → foreign table column rel.ft_plain.b (n)
-at.drop_column.foreign/dependent:rel.ft_plain.b:generated+cascade	12-14	pg	- pg_depend  foreign table column rel.ft_plain.dep_generated → foreign table column rel.ft_plain.b (a)
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence	12-13	pg	- pg_type  type rel.dep_sequence
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence+cascade	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence+cascade	12-13	pg	- pg_type  type rel.dep_sequence
-at.drop_column/dependent:rel.t_plain.b:generated+cascade	12-14	omni	- pg_depend  default value for rel.t_plain.dep_generated → table column rel.t_plain.b (n)
-at.drop_column/dependent:rel.t_plain.b:generated+cascade	12-14	pg	- pg_depend  table column rel.t_plain.dep_generated → table column rel.t_plain.b (a)
 at.drop_column/dependent:rel.t_plain.b:owned_sequence	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
 at.drop_column/dependent:rel.t_plain.b:owned_sequence	12-13	pg	- pg_type  type rel.dep_sequence
 at.drop_column/dependent:rel.t_plain.b:owned_sequence+cascade	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
@@ -346,51 +336,21 @@ at.drop_constraint.parent	12-18	pg	- pg_depend  table constraint ck_a on rel.t_c
 at.drop_constraint.partitioned	12-18	pg	- pg_depend  table constraint ck_a on rel.t_check_partition → table column rel.t_check_partition.a (n)
 at.drop_constraint/dependent:rel.t_check:child	12-18	pg	- pg_depend  table constraint ck_a on rel.dep_child → table column rel.dep_child.a (n)
 at.drop_constraint/dependent:rel.t_check:child+cascade	12-18	pg	- pg_depend  table constraint ck_a on rel.dep_child → table column rel.dep_child.a (n)
-at.drop_expression	13-14	omni	- pg_depend  default value for rel.t_plain.g → table column rel.t_plain.a (n)
-at.drop_expression	13-14	pg	- pg_depend  table column rel.t_plain.g → table column rel.t_plain.a (a)
-at.drop_expression.foreign	13-14	omni	- pg_depend  default value for rel.ft_plain.g → foreign table column rel.ft_plain.a (n)
-at.drop_expression.foreign	13-14	pg	- pg_depend  foreign table column rel.ft_plain.g → foreign table column rel.ft_plain.a (a)
-at.drop_expression.foreign/clauses_on	13-14	omni	- pg_depend  default value for rel.ft_plain.g → foreign table column rel.ft_plain.a (n)
-at.drop_expression.foreign/clauses_on	13-14	pg	- pg_depend  foreign table column rel.ft_plain.g → foreign table column rel.ft_plain.a (a)
-at.drop_expression.foreign/nameres:rel.ft_plain=found	13-14	omni	- pg_depend  default value for rel.ft_plain.g → foreign table column rel.ft_plain.a (n)
-at.drop_expression.foreign/nameres:rel.ft_plain=found	13-14	pg	- pg_depend  foreign table column rel.ft_plain.g → foreign table column rel.ft_plain.a (a)
-at.drop_expression.foreign_if_exists	13-14	omni	- pg_depend  default value for rel.ft_plain.g → foreign table column rel.ft_plain.a (n)
-at.drop_expression.foreign_if_exists	13-14	pg	- pg_depend  foreign table column rel.ft_plain.g → foreign table column rel.ft_plain.a (a)
-at.drop_expression.if_exists_generated	13-14	omni	- pg_depend  default value for rel.t_plain.g → table column rel.t_plain.a (n)
-at.drop_expression.if_exists_generated	13-14	pg	- pg_depend  table column rel.t_plain.g → table column rel.t_plain.a (a)
-at.drop_expression.parent	13-14	omni	- pg_depend  default value for rel.t_inh_parent.g → table column rel.t_inh_parent.a (n)
 at.drop_expression.parent	13-18	pg	- pg_attrdef  default value for rel.t_inh_child.g
 at.drop_expression.parent	15-18	pg	- pg_depend  default value for rel.t_inh_child.g → table column rel.t_inh_child.a (n)
 at.drop_expression.parent	13-14	pg	- pg_depend  default value for rel.t_inh_child.g → table column rel.t_inh_child.g (a)
 at.drop_expression.parent	15-18	pg	- pg_depend  default value for rel.t_inh_child.g → table column rel.t_inh_child.g (i)
 at.drop_expression.parent	13-14	pg	- pg_depend  table column rel.t_inh_child.g → table column rel.t_inh_child.a (a)
-at.drop_expression.parent	13-14	pg	- pg_depend  table column rel.t_inh_parent.g → table column rel.t_inh_parent.a (a)
-at.drop_expression.partitioned	13-14	omni	- pg_depend  default value for rel.t_partitioned.g → table column rel.t_partitioned.a (n)
 at.drop_expression.partitioned	13-18	pg	- pg_attrdef  default value for rel.t_partition.g
 at.drop_expression.partitioned	15-18	pg	- pg_depend  default value for rel.t_partition.g → table column rel.t_partition.a (n)
 at.drop_expression.partitioned	13-14	pg	- pg_depend  default value for rel.t_partition.g → table column rel.t_partition.g (a)
 at.drop_expression.partitioned	15-18	pg	- pg_depend  default value for rel.t_partition.g → table column rel.t_partition.g (i)
 at.drop_expression.partitioned	13-14	pg	- pg_depend  table column rel.t_partition.g → table column rel.t_partition.a (a)
-at.drop_expression.partitioned	13-14	pg	- pg_depend  table column rel.t_partitioned.g → table column rel.t_partitioned.a (a)
-at.drop_expression/clauses_on	13-14	omni	- pg_depend  default value for rel.t_plain.g → table column rel.t_plain.a (n)
-at.drop_expression/clauses_on	13-14	pg	- pg_depend  table column rel.t_plain.g → table column rel.t_plain.a (a)
-at.drop_expression/dependent:rel.t_plain:child	13-14	omni	- pg_depend  default value for rel.t_plain.g → table column rel.t_plain.a (n)
 at.drop_expression/dependent:rel.t_plain:child	13-18	pg	- pg_attrdef  default value for rel.dep_child.g
 at.drop_expression/dependent:rel.t_plain:child	15-18	pg	- pg_depend  default value for rel.dep_child.g → table column rel.dep_child.a (n)
 at.drop_expression/dependent:rel.t_plain:child	13-14	pg	- pg_depend  default value for rel.dep_child.g → table column rel.dep_child.g (a)
 at.drop_expression/dependent:rel.t_plain:child	15-18	pg	- pg_depend  default value for rel.dep_child.g → table column rel.dep_child.g (i)
 at.drop_expression/dependent:rel.t_plain:child	13-14	pg	- pg_depend  table column rel.dep_child.g → table column rel.dep_child.a (a)
-at.drop_expression/dependent:rel.t_plain:child	13-14	pg	- pg_depend  table column rel.t_plain.g → table column rel.t_plain.a (a)
-at.drop_expression/dependent:rel.t_plain:foreign_key	13-14	omni	- pg_depend  default value for rel.t_plain.g → table column rel.t_plain.a (n)
-at.drop_expression/dependent:rel.t_plain:foreign_key	13-14	pg	- pg_depend  table column rel.t_plain.g → table column rel.t_plain.a (a)
-at.drop_expression/dependent:rel.t_plain:publication	13-14	omni	- pg_depend  default value for rel.t_plain.g → table column rel.t_plain.a (n)
-at.drop_expression/dependent:rel.t_plain:publication	13-14	pg	- pg_depend  table column rel.t_plain.g → table column rel.t_plain.a (a)
-at.drop_expression/dependent:rel.t_plain:trigger	13-14	omni	- pg_depend  default value for rel.t_plain.g → table column rel.t_plain.a (n)
-at.drop_expression/dependent:rel.t_plain:trigger	13-14	pg	- pg_depend  table column rel.t_plain.g → table column rel.t_plain.a (a)
-at.drop_expression/dependent:rel.t_plain:view	13-14	omni	- pg_depend  default value for rel.t_plain.g → table column rel.t_plain.a (n)
-at.drop_expression/dependent:rel.t_plain:view	13-14	pg	- pg_depend  table column rel.t_plain.g → table column rel.t_plain.a (a)
-at.drop_expression/nameres:rel.t_plain=found	13-14	omni	- pg_depend  default value for rel.t_plain.g → table column rel.t_plain.a (n)
-at.drop_expression/nameres:rel.t_plain=found	13-14	pg	- pg_depend  table column rel.t_plain.g → table column rel.t_plain.a (a)
 at.drop_identity	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.drop_identity	12-13	pg	- pg_type  type rel.t_plain_a_seq
 at.drop_identity.foreign	12-13	pg	- pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
@@ -676,8 +636,6 @@ ct.create.exclude_expression	12-18	pg	+ pg_depend  table constraint t_ct_new_exp
 ct.create.exclude_expression	12-18	pg	+ pg_index  index rel.t_ct_new_expr_excl
 ct.create.exclude_options	12-18	pg	+ pg_depend  index rel.ex_ct → table column rel.t_ct_new.a (a)
 ct.create.exclude_options	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint ex_ct on rel.t_ct_new (i)
-ct.create.foreign_key_generated	12-14	omni	+ pg_depend  default value for rel.t_ct_new.c → table column rel.t_ct_new.a (n)
-ct.create.foreign_key_generated	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
 ct.create.foreign_key_to_partitioned	12-17	pg	+ pg_constraint  table constraint t_ct_new_a_fkey1 on rel.t_ct_new
 ct.create.foreign_key_to_partitioned	18	pg	+ pg_constraint  table constraint t_ct_new_a_fkey_1 on rel.t_ct_new
 ct.create.foreign_key_to_partitioned	12-17	pg	+ pg_depend  table constraint t_ct_new_a_fkey1 on rel.t_ct_new → index rel.t_partition_k_key (n)
@@ -688,10 +646,6 @@ ct.create.foreign_key_to_partitioned	18	pg	+ pg_depend  table constraint t_ct_ne
 ct.create.foreign_key_to_partitioned	18	pg	+ pg_depend  table constraint t_ct_new_a_fkey_1 on rel.t_ct_new → table column rel.t_ct_new.a (a)
 ct.create.foreign_key_to_partitioned	18	pg	+ pg_depend  table constraint t_ct_new_a_fkey_1 on rel.t_ct_new → table column rel.t_partition.k (n)
 ct.create.foreign_key_to_partitioned	18	pg	+ pg_depend  table constraint t_ct_new_a_fkey_1 on rel.t_ct_new → table constraint t_ct_new_a_fkey on rel.t_ct_new (i)
-ct.create.generated	12-14	omni	+ pg_depend  default value for rel.t_ct_new.c → table column rel.t_ct_new.a (n)
-ct.create.generated	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
-ct.create.generated/expr:column	12-14	omni	+ pg_depend  default value for rel.t_ct_new.c → table column rel.t_ct_new.a (n)
-ct.create.generated/expr:column	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
 ct.create.identity	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.identity	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.identity_by_default	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
@@ -773,8 +727,6 @@ ct.create.inherits_check_not_valid	12-18	pg	+ pg_depend  table constraint ck_a o
 ct.create.inherits_check_not_valid	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.inherits_check_two_parents_same	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.inherits_check_two_parents_same	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.inherits_generated	15-18	pg	+ pg_depend  default value for rel.t_ct_new.c → table column rel.t_ct_new.a (n)
-ct.create.inherits_generated	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
 ct.create.inherits_identity	12-18	omni	+ pg_attrdef  default value for rel.t_ct_new.a
 ct.create.inherits_identity	12-18	omni	+ pg_depend  default value for rel.t_ct_new.a → table column rel.t_ct_new.a (a)
 ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column a
@@ -819,20 +771,14 @@ ct.create.like_constraints	12-18	pg	+ pg_depend  table constraint ck_ct_like on 
 ct.create.like_default_inherits_generated	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
 ct.create.like_defaults	12-18	omni	+ pg_attrdef  default value for rel.t_ct_new.a
 ct.create.like_defaults	12-18	omni	+ pg_depend  default value for rel.t_ct_new.a → table column rel.t_ct_new.a (a)
-ct.create.like_excluding	15-18	pg	+ pg_depend  default value for rel.t_ct_new.c → table column rel.t_ct_new.a (n)
-ct.create.like_excluding	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
 ct.create.like_excluding	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_excluding	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.like_excluding	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_foreign	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_foreign	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.like_generated	15-18	pg	+ pg_depend  default value for rel.t_ct_new.c → table column rel.t_ct_new.a (n)
-ct.create.like_generated	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
 ct.create.like_identity	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.like_identity	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_identity_serial	12-18	pg	+ pg_depend  default value for rel.t_ct_new.a → sequence rel.t_ct_serial_a_seq (n)
-ct.create.like_including_all	15-18	pg	+ pg_depend  default value for rel.t_ct_new.c → table column rel.t_ct_new.a (n)
-ct.create.like_including_all	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
 ct.create.like_including_all	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_including_all	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.like_including_all	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
@@ -860,8 +806,6 @@ ct.create.serial_unlogged	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequ
 ct.create.serial_unlogged	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.unique_table	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint uq_ct on rel.t_ct_new (i)
 ct.create.unique_table/long:uq_ct	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint uq_ct_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx on rel.t_ct_new (i)
-ct.create_foreign_table.generated	12-14	omni	+ pg_depend  default value for rel.ft_ct_new.c → foreign table column rel.ft_ct_new.a (n)
-ct.create_foreign_table.generated	12-14	pg	+ pg_depend  foreign table column rel.ft_ct_new.c → foreign table column rel.ft_ct_new.a (a)
 ct.create_foreign_table.identity	12-13	pg	+ pg_depend  type rel.ft_ct_new_a_seq → sequence rel.ft_ct_new_a_seq (i)
 ct.create_foreign_table.identity	12-13	pg	+ pg_type  type rel.ft_ct_new_a_seq
 ct.create_foreign_table.identity_options	12-13	pg	+ pg_depend  type rel.seq_ct_new → sequence rel.seq_ct_new (i)
@@ -877,7 +821,6 @@ ct.create_foreign_table.like	18	omni	+ pg_depend  sequence rel.ft_ct_new_a_seq �
 ct.create_foreign_table.like	18	omni	+ pg_depend  sequence rel.ft_ct_new_a_seq → schema rel (n)
 ct.create_foreign_table.like	18	omni	+ pg_index  index rel.ft_ct_new_b_idx
 ct.create_foreign_table.like	18	omni	+ pg_sequence  sequence rel.ft_ct_new_a_seq
-ct.create_foreign_table.like	18	pg	+ pg_depend  default value for rel.ft_ct_new.c → foreign table column rel.ft_ct_new.a (n)
 ct.create_foreign_table.like	18	pg	+ pg_depend  table constraint ck_ct_like on rel.ft_ct_new → foreign table column rel.ft_ct_new.a (n)
 ct.create_foreign_table.serial	12-13	pg	+ pg_depend  type rel.ft_ct_new_a_seq → sequence rel.ft_ct_new_a_seq (i)
 ct.create_foreign_table.serial	12-13	pg	+ pg_type  type rel.ft_ct_new_a_seq
@@ -891,8 +834,6 @@ ctas.create_table_as.temp_drop	12-18	omni	+ pg_type  type pg_temp.t_ctas_temp
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_type  type pg_temp.t_ctas_temp[]
 ctp.foreign_partition_of.trigger	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.ft_cp_new → foreign table rel.ft_cp_new (S)
 ctp.foreign_partition_of.trigger	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.ft_cp_new → trigger trg_cp_cols on rel.t_cp_trg (P)
-ctp.foreign_table.columns	12-14	omni	+ pg_depend  default value for rel.ft_cp_new.c → foreign table column rel.ft_cp_new.a (n)
-ctp.foreign_table.columns	12-14	pg	+ pg_depend  foreign table column rel.ft_cp_new.c → foreign table column rel.ft_cp_new.a (a)
 ctp.on_commit_drop	12-18	omni	+ pg_attribute  table pg_temp.t_cp_on_commit column a
 ctp.on_commit_drop	12-18	omni	+ pg_class  table pg_temp.t_cp_on_commit
 ctp.on_commit_drop	12-18	omni	+ pg_depend  table pg_temp.t_cp_on_commit → schema pg_temp (n)
@@ -928,8 +869,6 @@ ctp.partition_of.constraint_trigger	12-14	pg	+ pg_trigger  internal trigger of t
 ctp.partition_of.constraint_trigger	15-18	pg	+ pg_trigger  trigger trg_cp_constraint on rel.t_cp_new
 ctp.partition_of.expression_index	12-18	pg	+ pg_depend  index rel.t_cp_new_expr_b_idx → table column rel.t_cp_new.a (a)
 ctp.partition_of.expression_index	12-18	pg	+ pg_depend  index rel.t_cp_new_expr_b_idx → table column rel.t_cp_new.k (a)
-ctp.partition_of.generated	15-18	pg	+ pg_depend  default value for rel.t_cp_new.b → table column rel.t_cp_new.a (n)
-ctp.partition_of.generated	12-14	pg	+ pg_depend  table column rel.t_cp_new.b → table column rel.t_cp_new.a (a)
 ctp.partition_of.identity_parent	12-16	omni	+ pg_attrdef  default value for rel.t_cp_new.a
 ctp.partition_of.identity_parent	17-18	omni	+ pg_attribute  sequence rel.t_cp_new_a_seq column is_called
 ctp.partition_of.identity_parent	17-18	omni	+ pg_attribute  sequence rel.t_cp_new_a_seq column last_value
