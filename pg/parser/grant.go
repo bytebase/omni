@@ -750,7 +750,17 @@ func (p *Parser) parseCreateGroupStmt() (nodes.Node, error) {
 }
 
 func (p *Parser) parseRoleId() (string, error) {
-	return p.parseNonReservedWord()
+	loc := p.pos()
+	name, err := p.parseNonReservedWord()
+	if err != nil {
+		return "", err
+	}
+	// RoleId is a RoleSpec, whose action refuses the name none.
+	// pg: src/backend/parser/gram.y — RoleId, RoleSpec
+	if name == "none" {
+		return "", &ParseError{Code: "42939", Message: `role name "none" is reserved`, Position: loc}
+	}
+	return name, nil
 }
 
 func (p *Parser) parseOptRoleList(isCreate bool) (*nodes.List, error) {

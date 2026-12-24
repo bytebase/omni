@@ -9855,7 +9855,7 @@ cum.create.option_equals	12	ok	ok
 cum.create.option_equals	13-18	22023	22023
 cum.create.option_twice	12-18	42710	42710
 cum.create.public	12-18	ok	ok
-cum.create.role_none	12-18	42939	42704
+cum.create.role_none	12-18	42939	42939
 cum.create.session_user	12-18	ok	ok
 cum.create.user	12-18	ok	ok
 cum.create.validated	12-18	ok	ok
