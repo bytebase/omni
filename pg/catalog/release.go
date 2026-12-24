@@ -264,6 +264,31 @@ type release struct {
 	// pg: src/backend/catalog/pg_operator.c — OperatorCreate, UpdateOperatorLinks
 	operatorLinkChecks bool
 
+	// conversionFuncReturnsInteger (14): CREATE CONVERSION looks its
+	// function up by six arguments, (integer, integer, cstring, internal,
+	// integer, boolean), and refuses one that does not return integer.
+	// Before, by the first five, and one that does not return void. The
+	// catalog holds the built-in conversion functions in 14's shape.
+	//
+	// pg: src/backend/commands/conversioncmds.c — CreateConversionCommand
+	conversionFuncReturnsInteger bool
+
+	// conversionRefusesSQLASCII (13): CREATE CONVERSION refuses SQL_ASCII
+	// as either encoding (42P17). Before, it takes it, and pg_catalog holds
+	// four conversion functions for it, which 13 dropped: ascii_to_mic,
+	// ascii_to_utf8, mic_to_ascii and utf8_to_ascii.
+	//
+	// pg: src/backend/commands/conversioncmds.c — CreateConversionCommand
+	// pg: src/include/catalog/pg_conversion.dat
+	conversionRefusesSQLASCII bool
+
+	// longEncodingNameRefused (before 13): an encoding name of NAMEDATALEN
+	// bytes or more is refused as too long (42622). From 13 it names no
+	// encoding.
+	//
+	// pg: src/backend/utils/mb/encnames.c:570 (REL_12_22) — pg_char_to_encoding
+	longEncodingNameRefused bool
+
 	// alterOperatorLinks (17): ALTER OPERATOR ... SET sets the commutator,
 	// the negator, MERGES and HASHES where they are not set yet. Before,
 	// only the estimators may change, and the others are refused (42601).
@@ -892,6 +917,9 @@ func newRelease(v Version) release {
 		generationExpressionsInternal:     v >= PG15,
 		postfixOperators:                  v < PG14,
 		operatorLinkChecks:                v >= PG14,
+		conversionFuncReturnsInteger:      v >= PG14,
+		conversionRefusesSQLASCII:         v >= PG13,
+		longEncodingNameRefused:           v < PG13,
 		alterOperatorLinks:                v >= PG17,
 		funcLookupByKind:                  v >= PG14,
 		procedureOutArgs:                  v >= PG14,

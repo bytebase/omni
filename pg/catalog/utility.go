@@ -221,8 +221,7 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 	case *nodes.AlterOpFamilyStmt:
 		return c.AlterOpFamily(s)
 	case *nodes.CreateConversionStmt:
-		// CREATE CONVERSION: no-op for pgddl
-		return nil
+		return c.checkConversion(s)
 	case *nodes.CreateAmStmt:
 		return c.CreateAccessMethod(s)
 	case *nodes.CreatePublicationStmt:
