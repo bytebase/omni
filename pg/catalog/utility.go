@@ -142,8 +142,9 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 				}
 			}
 			return nil
+		case nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSCONFIGURATION:
+			return c.defineTextSearchObject(s)
 		default:
-			// CREATE TEXT SEARCH/etc: no-op for pgddl
 			return nil
 		}
 	case *nodes.RuleStmt:

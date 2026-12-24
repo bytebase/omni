@@ -379,6 +379,24 @@ type release struct {
 	// pg: src/backend/rewrite/rewriteDefine.c — RenameRewriteRule
 	renameRuleRefusesReturn bool
 
+	// tablesBecomeViews (before 16): an ON SELECT rule may be given to a
+	// table, which then becomes a view, unless it is partitioned or a
+	// partition (42809) or has rows, triggers, indexes, inheritance children
+	// or parents, row security or policies (55000). From 16, only a view
+	// takes an ON SELECT rule (42809).
+	//
+	// pg: src/backend/rewrite/rewriteDefine.c:402 (REL_15_20) — DefineQueryRewrite
+	// pg: src/backend/rewrite/rewriteDefine.c:321 (REL_16_16) — DefineQueryRewrite
+	tablesBecomeViews bool
+
+	// oldViewRuleNames (before 14): an ON SELECT rule named "_RET" and its
+	// relation's name, as views' rules were named before 7.3, is taken as
+	// "_RETURN". A later minor release of 14 to 17 dropped it: the pinned
+	// 14.25 refuses the name (42P17), 14.20 and 15.14 do not.
+	//
+	// pg: src/backend/rewrite/rewriteDefine.c:403 (REL_13_23) — DefineQueryRewrite
+	oldViewRuleNames bool
+
 	// indexAMs are what the handlers of PostgreSQL's index access methods
 	// answer CREATE OPERATOR CLASS, ALTER OPERATOR FAMILY and the index
 	// build, by handler name: 13 added the options support function to
@@ -863,6 +881,8 @@ func newRelease(v Version) release {
 		multirangeOwnerFollowsRange:       v >= PG17,
 		multirangeConstructors:            v >= PG14,
 		renameRuleRefusesReturn:           v >= PG14,
+		tablesBecomeViews:                 v < PG16,
+		oldViewRuleNames:                  v < PG14,
 		baseTypeShellRequired:             v >= PG13,
 		rangeCanonicalShellRequired:       v >= PG13,
 		typeSubscripting:                  v >= PG14,
