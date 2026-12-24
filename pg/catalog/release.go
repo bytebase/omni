@@ -662,6 +662,15 @@ type release struct {
 	// pg: src/backend/parser/parse_oper.c — make_op
 	internalCallsRefused bool
 
+	// alterTableForeignByRelkind (13): ALTER TABLE's parse analysis takes a
+	// foreign table as one, refusing a key, unique or exclusion constraint
+	// on it (0A000), whichever of ALTER TABLE and ALTER FOREIGN TABLE names
+	// it. Before, only ALTER FOREIGN TABLE does, and ALTER TABLE goes on to
+	// look at the index USING INDEX names.
+	//
+	// pg: src/backend/parser/parse_utilcmd.c — transformAlterTableStmt (cxt.isforeign)
+	alterTableForeignByRelkind bool
+
 	// enumLabelsMultiInsert (16): CREATE TYPE ... AS ENUM inserts its
 	// labels in batches, checking each batch's lengths before inserting
 	// it, so a label too long (42602) is refused ahead of a label written
@@ -860,6 +869,15 @@ type release struct {
 	// pg: src/backend/commands/collationcmds.c:112 (REL_14_25) — DefineCollation
 	collationOptionsOnce bool
 
+	// defaultCollationRefreshRefused (15): ALTER COLLATION "default" REFRESH
+	// VERSION is refused (XX000): 16 says it cannot refresh the default
+	// collation, and 15 fails on the default collation's null locale. Before,
+	// the default collation has no version, which has not changed.
+	//
+	// pg: src/backend/commands/collationcmds.c:421 (REL_16_16) — AlterCollation
+	// pg: src/backend/commands/collationcmds.c:382 (REL_15_20) — AlterCollation
+	defaultCollationRefreshRefused bool
+
 	// icuCollationLocale (15): CREATE COLLATION of the ICU provider takes its
 	// locale from LOCALE alone, which it must give. Before, ICU reads
 	// LC_COLLATE and LC_CTYPE as libc does, which LOCALE sets.
@@ -977,6 +995,7 @@ func newRelease(v Version) release {
 		addColumnTransformedAtRun:         v >= PG13,
 		polymorphicFamilies:               v >= PG13,
 		internalCallsRefused:              v >= PG14,
+		alterTableForeignByRelkind:        v >= PG13,
 		enumLabelsMultiInsert:             v >= PG16,
 		returnShellPlainNameOnly:          v >= PG14,
 		aggregateCTEAsVar:                 v == PG13,
@@ -1035,6 +1054,7 @@ func newRelease(v Version) release {
 		dictOptionNumbersKept:             v >= PG13,
 		collationOptionsOnce:              v >= PG15,
 		icuCollationLocale:                v >= PG15,
+		defaultCollationRefreshRefused:    v >= PG15,
 		collationRules:                    v >= PG16,
 		builtinCollationProvider:          v >= PG17,
 		genericOptionNamesChecked:         v >= PG13,

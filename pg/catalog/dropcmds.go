@@ -696,8 +696,8 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 		}
 	}
 
-	// A text search object or conversion the drop takes reaches the
-	// extension it belongs to, and those holding what depends on it.
+	// A cascade that reaches a pinned text search object through one that
+	// depends on a routine the drop takes is refused.
 	if cascade {
 		var reached []*nsObject
 		for _, t := range targets {
@@ -708,9 +708,6 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 			}
 		}
 		if err := c.refusePinnedNsReached(reached); err != nil {
-			return err
-		}
-		if err := c.dropReachedExtensions(reached); err != nil {
 			return err
 		}
 	}

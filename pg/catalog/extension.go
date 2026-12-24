@@ -1405,25 +1405,6 @@ func (c *Catalog) extensionsReachedByDrop(names map[string]bool) []string {
 			add(c.extensionMembers[ownerRel.OID])
 		}
 	}
-	// A language the drop takes, a member or, when plpgsql goes, one that
-	// calls PL/pgSQL's routines, reaches the extension it belongs to and
-	// those holding what is written in it.
-	plpgsqlGoes := names["plpgsql"] && !c.plpgsqlRoutinesFree
-	langs := c.sortedLanguages(func(l *procLanguage) bool {
-		return inDrop(l.OID) || plpgsqlGoes && l.callsPLpgSQLRoutines()
-	})
-	for _, l := range langs {
-		add(c.extensionMembers[l.OID])
-	}
-	for _, name := range c.extensionsOfLanguageDependents(names, langs) {
-		add(name)
-	}
-	// So does a text search object or conversion the drop takes.
-	if c.nsObjs != nil {
-		for _, name := range c.extensionsOfNsDependents(names, c.nsObjs.sorted(func(o *nsObject) bool { return inDrop(o.OID) })) {
-			add(name)
-		}
-	}
 	sort.Strings(out)
 	return out
 }

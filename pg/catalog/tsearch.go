@@ -632,52 +632,11 @@ func (c *Catalog) removeNsObjects(stmt *nodes.DropStmt) error {
 		if err := c.refusePinnedNsReached(targets); err != nil {
 			return err
 		}
-		if err := c.dropReachedExtensions(targets); err != nil {
-			return err
-		}
 	}
 	for _, o := range targets {
 		c.dropNsObject(o, cascade)
 	}
 	return nil
-}
-
-// extensionsOfNsDependents returns, sorted, the extensions outside names
-// that hold an object a cascaded drop of targets reaches: one of targets,
-// an object of these kinds that depends on one, in turn, or another object
-// depending on one. PostgreSQL drops the extension holding a member it
-// reaches instead of the member; a drop refuses a member it names before.
-//
-// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_EXTENSION)
-func (c *Catalog) extensionsOfNsDependents(names map[string]bool, targets []*nsObject) []string {
-	seen := map[uint32]bool{}
-	var out []string
-	add := func(oid uint32) {
-		if name := c.extensionMembers[oid]; name != "" && !names[name] && !c.extensionsDropping[name] && !slices.Contains(out, name) {
-			out = append(out, name)
-		}
-	}
-	queue := slices.Clone(targets)
-	for _, o := range targets {
-		seen[o.OID] = true
-		add(o.OID)
-	}
-	for len(queue) > 0 {
-		o := queue[0]
-		queue = queue[1:]
-		for _, d := range c.nsDependents(o) {
-			if !seen[d.OID] {
-				seen[d.OID] = true
-				add(d.OID)
-				queue = append(queue, d)
-			}
-		}
-		for _, dep := range c.findNormalDependents(o.dep(), o.OID) {
-			add(dep.ObjOID)
-		}
-	}
-	sort.Strings(out)
-	return out
 }
 
 // nsObjectsDropOwnedTakes returns, by OID, the objects of these kinds a
@@ -725,24 +684,6 @@ func (c *Catalog) refusePinnedNsReached(targets []*nsObject) error {
 		}
 	}
 	return nil
-}
-
-// dropReachedExtensions drops, with CASCADE, the extensions a cascaded
-// drop of targets reaches (extensionsOfNsDependents).
-func (c *Catalog) dropReachedExtensions(targets []*nsObject) error {
-	exts := c.extensionsOfNsDependents(nil, targets)
-	if len(exts) == 0 {
-		return nil
-	}
-	names := &nodes.List{}
-	for _, name := range exts {
-		names.Items = append(names.Items, &nodes.String{Str: name})
-	}
-	return c.removeExtensionObjects(&nodes.DropStmt{
-		RemoveType: int(nodes.OBJECT_EXTENSION),
-		Objects:    names,
-		Behavior:   int(nodes.DROP_CASCADE),
-	})
 }
 
 // renameNsObject runs ALTER ... RENAME TO of a text search object: the new

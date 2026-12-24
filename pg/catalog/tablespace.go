@@ -996,39 +996,6 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 				}
 			}
 		}
-		// Under CASCADE, a language the drop takes reaches the extensions
-		// holding what is written in it, and, when plpgsql goes, a
-		// language that calls PL/pgSQL's routines the extension it belongs
-		// to; each goes with the drop. Without CASCADE the drop refuses
-		// below.
-		if cascade {
-			plpgsqlGoes := ownedExtNames["plpgsql"] && !c.plpgsqlRoutinesFree
-			var langs []*procLanguage
-			var reached []string
-			for _, l := range c.sortedLanguages(func(l *procLanguage) bool { return !l.pinned() }) {
-				switch {
-				case l.OwnerName != "" && owners[l.OwnerName] || inOwnedExt(l.OID):
-					langs = append(langs, l)
-				case plpgsqlGoes && l.callsPLpgSQLRoutines():
-					langs = append(langs, l)
-					if name := c.extensionMembers[l.OID]; name != "" {
-						reached = append(reached, name)
-					}
-				}
-			}
-			reached = append(reached, c.extensionsOfLanguageDependents(ownedExtNames, langs)...)
-			// So do the text search objects and conversions it takes,
-			// those of the routines it takes among them.
-			reached = append(reached, c.extensionsOfNsDependents(ownedExtNames, c.nsObjectsDropOwnedTakes(owners, inOwnedExt))...)
-			for _, name := range reached {
-				if ext := c.extByName[name]; ext != nil && !ownedExtNames[name] {
-					ownedExtNames[name] = true
-					ownedExtOIDs[ext.OID] = true
-					ownedExts = append(ownedExts, ext)
-					changed = true
-				}
-			}
-		}
 	}
 	sort.Slice(ownedExts, func(i, j int) bool { return ownedExts[i].OID < ownedExts[j].OID })
 	// An owned extension that holds an object the system requires refuses,
@@ -1409,7 +1376,10 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 		ownedLangOIDs[l.OID] = true
 	}
 	// PL/pgSQL's routines go with an owned plpgsql, and a language that
-	// calls them with them under CASCADE; without, it refuses the drop.
+	// calls them with them under CASCADE; without, it refuses the drop. Such
+	// a language is reached, not owned: if an extension holds it, the
+	// extension goes too (processCascading), rather than refusing.
+	reachedLangs := map[uint32]bool{}
 	if ownedExtNames["plpgsql"] && !c.plpgsqlRoutinesFree {
 		for _, l := range c.sortedLanguages(func(l *procLanguage) bool {
 			return !ownedLangOIDs[l.OID] && l.callsPLpgSQLRoutines()
@@ -1419,6 +1389,7 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 			}
 			ownedLangs = append(ownedLangs, l)
 			ownedLangOIDs[l.OID] = true
+			reachedLangs[l.OID] = true
 		}
 	}
 
@@ -1517,6 +1488,9 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 		}
 	}
 	for _, l := range ownedLangs {
+		if reachedLangs[l.OID] {
+			continue
+		}
 		if err := checkExtPin(l.OID); err != nil {
 			return err
 		}

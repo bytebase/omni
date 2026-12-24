@@ -166,13 +166,6 @@ func (c *Catalog) RemoveSchemas(stmt *nodes.DropStmt) error {
 		if err := c.dropSchemaExtensions(targets); err != nil {
 			return err
 		}
-		var held []*nsObject
-		for _, s := range targets {
-			held = append(held, c.nsObjectsIn(s)...)
-		}
-		if err := c.dropReachedExtensions(held); err != nil {
-			return err
-		}
 	}
 	for _, s := range targets {
 		if cascade {

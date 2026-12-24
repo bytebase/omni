@@ -835,12 +835,26 @@ func (n *namer) depends(r readout) {
 		if ext == nil || ext.OID < FirstNormalObjectId {
 			continue
 		}
-		// An array type goes with its element type, not as a member.
+		// An array type goes with its element type, not as a member; from
+		// 17 the array of a member type, or of a member relation's row
+		// type, is a member too.
+		//
+		// pg: src/backend/commands/extension.c — ExecAlterExtensionContentsRecurse
 		if bt := c.typeByOID[oid]; bt != nil && bt.Elem != 0 && bt.Category == 'A' && bt.Len == -1 {
 			continue
 		}
+		extName := "extension " + quoteIdentifier(ext.Name)
 		typ, obj := n.member(oid)
-		add(typ, oid, 0, obj, 'e', ext.OID, 0, "extension "+quoteIdentifier(ext.Name), 'e')
+		add(typ, oid, 0, obj, 'e', ext.OID, 0, extName, 'e')
+		if c.Version() >= 17 {
+			elem := oid
+			if rel := c.relationByOID[oid]; rel != nil {
+				elem = rel.RowTypeOID
+			}
+			if bt := c.typeByOID[elem]; bt != nil && bt.Array != 0 && c.typeByOID[bt.Array] != nil {
+				add('t', bt.Array, 0, "type "+n.typ(bt.Array), 'e', ext.OID, 0, extName, 'e')
+			}
+		}
 	}
 }
 
