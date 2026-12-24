@@ -680,11 +680,32 @@ func (ac *analyzeCtx) transformRangeVar(rv *nodes.RangeVar) (JoinNode, error) {
 		}
 	}
 
-	rel, err := ac.catalog.readRangeVar(rv)
+	rel, err := ac.openTable(rv)
 	if err != nil {
 		return nil, err
 	}
 	return ac.addTable(rel, rv)
+}
+
+// openTable finds the relation a FROM item or a statement's target names, as
+// parserOpenTable opens it: a schema that does not exist leaves the relation
+// not found (42P01), and a composite type is not a relation to open (42809).
+//
+// pg: src/backend/parser/parse_relation.c — parserOpenTable
+// pg: src/backend/access/table/table.c — table_openrv_extended (validate_relation_kind)
+func (ac *analyzeCtx) openTable(rv *nodes.RangeVar) (*Relation, error) {
+	rel, err := ac.catalog.readRangeVar(rv)
+	if err != nil {
+		var e *Error
+		if rv.Schemaname != "" && errors.As(err, &e) && e.Code == CodeUndefinedSchema {
+			return nil, &Error{Code: CodeUndefinedTable, Message: fmt.Sprintf("relation \"%s.%s\" does not exist", rv.Schemaname, rv.Relname)}
+		}
+		return nil, err
+	}
+	if rel.RelKind == 'c' && ac.strict() {
+		return nil, &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot open relation %q", rel.Name)}
+	}
+	return rel, nil
 }
 
 // addTable enters the relation rv names in the range table.
