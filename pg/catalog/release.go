@@ -749,6 +749,13 @@ type release struct {
 	// pg: src/backend/commands/foreigncmds.c:83 (REL_13_23) — optionListToArray
 	genericOptionNamesChecked bool
 
+	// domainGeneratedRefused (18): CREATE DOMAIN refuses a GENERATED or
+	// identity constraint as not supported (0A000). Before, the constraint
+	// falls through DefineDomain's switch to an internal error (XX000).
+	//
+	// pg: src/backend/commands/typecmds.c:1038 (REL_18_7) — DefineDomain
+	domainGeneratedRefused bool
+
 	// extensionScripts are the scripts CREATE EXTENSION runs for the bundled
 	// extensions whose default version on the release makes other objects
 	// than on 18 (extension_scripts.go); the package's extensionScripts
@@ -784,6 +791,7 @@ func newRelease(v Version) release {
 	r := release{
 		notNullConstraints:                v >= PG18,
 		domainNotNullOnce:                 v >= PG18,
+		domainGeneratedRefused:            v >= PG18,
 		partitionCmdsCheckRelKind:         v >= PG18,
 		alterConstraintClauses:            v >= PG18,
 		notEnforcedConstraints:            v >= PG18,
