@@ -491,6 +491,11 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 				return errInvalidObjectDefinition("specifying constraint enforceability not supported for domains")
 			case nodes.CONSTR_GENERATED, nodes.CONSTR_IDENTITY:
 				// pg: src/backend/commands/typecmds.c:1038 (REL_18_7) — DefineDomain
+				// pg: src/backend/commands/typecmds.c:1018 (REL_17_12) — DefineDomain
+				if !c.release.domainGeneratedRefused {
+					return &Error{Code: CodeInternalError,
+						Message: fmt.Sprintf("unrecognized constraint subtype: %d", int(con.Contype))}
+				}
 				return &Error{Code: CodeFeatureNotSupported,
 					Message: "specifying GENERATED not supported for domains"}
 			}
