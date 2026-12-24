@@ -73,12 +73,9 @@ func (ac *analyzeCtx) startDML(command nodes.CmdType, with *nodes.WithClause, rv
 	if moveRule {
 		ac.query.RangeTable = nil
 	}
-	rel, err := ac.catalog.readRangeVar(rv)
+	rel, err := ac.openTable(rv)
 	if err != nil {
 		return nil, nil, err
-	}
-	if rel.RelKind == 'c' && ac.strict() {
-		return nil, nil, errWrongObjectType(rel.Name, "a table")
 	}
 	target, err := ac.addTable(rel, rv)
 	if err != nil {
