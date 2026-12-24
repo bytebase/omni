@@ -6074,6 +6074,18 @@ func (c *Catalog) checkUnkeptObjectSchema(object nodes.Node) error {
 // checkSchemaMoveObject resolves the object a SET SCHEMA moves and checks
 // that its kind is the one the statement names. A missing object under IF
 // EXISTS skips the whole statement, before the target schema is read.
+// refuseOwnedSequenceMove refuses to move a sequence a column owns, by
+// OWNED BY, a serial or an identity, on its own: it moves with its table.
+// The check comes before the target schema is looked up.
+//
+// pg: src/backend/commands/tablecmds.c — AlterTableNamespace (sequenceIsOwned)
+func (c *Catalog) refuseOwnedSequenceMove(seq *Sequence) error {
+	if seq.OwnerRelOID == 0 {
+		return nil
+	}
+	return &Error{Code: CodeFeatureNotSupported, Message: "cannot move an owned sequence into another schema"}
+}
+
 func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip bool, err error) {
 	var schemaName, name string
 	if stmt.Relation != nil {
@@ -6082,13 +6094,14 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 	}
 	switch stmt.ObjectType {
 	case nodes.OBJECT_SEQUENCE:
-		_, err := c.findSequence(schemaName, name)
+		seq, err := c.findSequence(schemaName, name)
 		if err != nil {
 			if stmt.MissingOk && missingObject(err) {
 				return true, nil
 			}
 			return false, err
 		}
+		return false, c.refuseOwnedSequenceMove(seq)
 	case nodes.OBJECT_TABLE, nodes.OBJECT_VIEW, nodes.OBJECT_MATVIEW, nodes.OBJECT_FOREIGN_TABLE:
 		_, rel, err := c.findRelation(schemaName, name)
 		if err != nil {
@@ -6099,8 +6112,8 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 			if stmt.ObjectType == nodes.OBJECT_TABLE {
 				var refusal *Error
 				if errors.As(err, &refusal) && refusal.Code == CodeWrongObjectType {
-					if _, seqErr := c.findSequence(schemaName, name); seqErr == nil {
-						return false, nil
+					if seq, seqErr := c.findSequence(schemaName, name); seqErr == nil {
+						return false, c.refuseOwnedSequenceMove(seq)
 					}
 				}
 			}
