@@ -1491,7 +1491,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					rollbackRelation()
 					return err
 				}
-				c.recordWrittenColumnDeps(rel, columns[i].AttNum, read)
+				c.recordGenerationDeps(rel, columns[i].AttNum, read...)
 				columns[i].GenerationExpr = c.writtenText(cd.RawGenExpr)
 				columns[i].Default = columns[i].GenerationExpr
 			} else if err != nil && !c.installingSnapshot {
@@ -1524,13 +1524,14 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					return err
 				}
 				columns[i].DefaultAnalyzed = analyzed
-				c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(columns[i].AttNum), analyzed, rel.OID,
-					DepNormal, DepNormal)
+				c.recordGenerationDeps(rel, columns[i].AttNum, analyzed)
 				rte := c.buildRelationRTE(rel)
 				genExpr := c.DeparseExpr(analyzed, []*RangeTableEntry{rte}, false)
 				columns[i].GenerationExpr = genExpr
 				columns[i].Default = genExpr
 			}
+		} else if columns[i].Generated != 0 && columns[i].GenerationExpr != "" {
+			c.recordCopiedGenerationDeps(rel, columns[i])
 		}
 	}
 
