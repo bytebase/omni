@@ -1,8 +1,11 @@
 package catalog
 
 import (
+	"context"
 	"slices"
 	"testing"
+
+	"github.com/bytebase/omni/metadata"
 )
 
 // TestDomainNotNullConstraints holds a domain's NOT NULL, a constraint of
@@ -94,4 +97,52 @@ func TestDomainNotNullConstraints(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestDomainNotNullConstraintFromSync holds a synced domain whose CHECK
+// holds the name its NOT NULL would be given by default: the sync records
+// no not-null constraint's name, so the catalog guesses one past the
+// CHECKs' names, and moves it out of the way of a name a statement gives
+// another constraint, which the server's own name for it may well allow.
+func TestDomainNotNullConstraintFromSync(t *testing.T) {
+	m := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name: "public",
+		Domains: []*metadata.DomainMetadata{{
+			Name: "d", BaseType: "integer", NotNull: true,
+			CheckConstraints: []*metadata.CheckConstraintMetadata{{Name: "d_not_null", Expression: "(VALUE > 0)"}},
+		}},
+	}}}
+	for v := PG12; v <= PG18; v++ {
+		c := NewWithVersion(v)
+		if _, err := c.LoadMetadata(context.Background(), m, LoadMetadataOptions{Full: true}); err != nil {
+			t.Fatal(err)
+		}
+		bt := c.typeByName[typeKey{ns: c.schemaByName["public"].OID, name: "d"}]
+		if bt == nil || bt.BaseType != INT4OID || !bt.NotNull {
+			t.Fatalf("on %d: the domain did not load as written: %+v", v, bt)
+		}
+		want := []string{"d_not_null"}
+		if v >= PG17 {
+			want = []string{"d_not_null", "d_not_null1"}
+		}
+		if got := domainConstraintNames(c, "d"); !slices.Equal(got, want) {
+			t.Errorf("on %d: constraints %v, want %v", v, got, want)
+		}
+		if err := execSQLErr(c, `ALTER DOMAIN d ADD CONSTRAINT d_not_null1 CHECK (VALUE < 9)`); err != nil {
+			t.Errorf("on %d: a name the guessed one holds: %v", v, err)
+		}
+	}
+}
+
+func domainConstraintNames(c *Catalog, name string) []string {
+	bt := c.typeByName[typeKey{ns: c.schemaByName["public"].OID, name: name}]
+	if bt == nil || c.domainTypes[bt.OID] == nil {
+		return nil
+	}
+	var out []string
+	for _, dc := range c.domainTypes[bt.OID].allConstraints() {
+		out = append(out, dc.Name)
+	}
+	slices.Sort(out)
+	return out
 }
