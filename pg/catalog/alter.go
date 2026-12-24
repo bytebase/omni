@@ -12,29 +12,31 @@ import (
 	nodes "github.com/bytebase/omni/pg/ast"
 )
 
-func applyForeignOptionChanges(existing []string, opts *nodes.List) ([]string, error) {
+// transformGenericOptions applies an OPTIONS list to the "name=value"
+// options an object holds and returns the options it then holds. A held
+// option's name is its text up to the first "=", as PostgreSQL reads the
+// stored text back. Every change is applied before any name is checked.
+//
+// pg: src/backend/commands/foreigncmds.c — transformGenericOptions, optionListToArray
+func (c *Catalog) transformGenericOptions(existing []string, opts *nodes.List) ([]string, error) {
 	updated := slices.Clone(existing)
-	indexOf := func(name string) int {
-		prefix := name + "="
-		for i, entry := range updated {
-			if strings.HasPrefix(entry, prefix) {
-				return i
-			}
-		}
-		return -1
+	names := make([]string, len(updated))
+	for i, entry := range updated {
+		names[i], _, _ = strings.Cut(entry, "=")
 	}
 	for _, item := range opts.Items {
 		de, ok := item.(*nodes.DefElem)
 		if !ok || de.Defname == "" {
 			continue
 		}
-		idx := indexOf(de.Defname)
+		idx := slices.Index(names, de.Defname)
 		switch nodes.DefElemAction(de.Defaction) {
 		case nodes.DEFELEM_DROP:
 			if idx < 0 {
 				return nil, errUndefinedObject("option", de.Defname)
 			}
-			updated = append(updated[:idx], updated[idx+1:]...)
+			updated = slices.Delete(updated, idx, idx+1)
+			names = slices.Delete(names, idx, idx+1)
 		case nodes.DEFELEM_SET:
 			if idx < 0 {
 				return nil, errUndefinedObject("option", de.Defname)
@@ -45,6 +47,14 @@ func applyForeignOptionChanges(existing []string, opts *nodes.List) ([]string, e
 				return nil, errDuplicateObject("option", de.Defname)
 			}
 			updated = append(updated, de.Defname+"="+defElemString(de))
+			names = append(names, de.Defname)
+		}
+	}
+	if c.release.genericOptionNamesChecked {
+		for _, name := range names {
+			if strings.Contains(name, "=") {
+				return nil, errInvalidParameterValue(fmt.Sprintf(`invalid option name "%s": must not contain "="`, name))
+			}
 		}
 	}
 	return updated, nil
@@ -2441,7 +2451,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			return errWrongObjectType(relName, "a foreign table")
 		}
 		if opts, ok := atc.Def.(*nodes.List); ok && opts != nil {
-			updated, err := applyForeignOptionChanges(rel.ForeignOptions, opts)
+			updated, err := c.transformGenericOptions(rel.ForeignOptions, opts)
 			if err != nil {
 				return err
 			}
@@ -2458,7 +2468,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			return columnNotFound(rel, atc.Name, refuseAlterSystemColumn)
 		}
 		if opts, ok := atc.Def.(*nodes.List); ok && opts != nil {
-			updated, err := applyForeignOptionChanges(rel.Columns[idx].ForeignOptions, opts)
+			updated, err := c.transformGenericOptions(rel.Columns[idx].ForeignOptions, opts)
 			if err != nil {
 				return err
 			}

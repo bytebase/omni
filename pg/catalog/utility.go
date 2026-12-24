@@ -172,7 +172,7 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		var foreignOpts []string
 		if !existed && s.Options != nil {
 			var err error
-			foreignOpts, err = applyForeignOptionChanges(nil, s.Options)
+			foreignOpts, err = c.transformGenericOptions(nil, s.Options)
 			if err != nil {
 				return err
 			}
@@ -266,11 +266,19 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 	case *nodes.AlterForeignServerStmt:
 		return c.AlterForeignServerStmt(s)
 	case *nodes.CreateUserMappingStmt:
-		// CREATE USER MAPPING: no-op for pgddl
-		return nil
+		// The catalog keeps no user mapping. Its options are checked unless
+		// IF NOT EXISTS may find the mapping and skip them.
+		// pg: src/backend/commands/foreigncmds.c — CreateUserMapping
+		if s.IfNotExists || s.Options == nil {
+			return nil
+		}
+		_, err := c.transformGenericOptions(nil, s.Options)
+		return err
 	case *nodes.AlterUserMappingStmt:
-		// ALTER USER MAPPING: no-op for pgddl
-		return nil
+		// The catalog keeps no user mapping, so the options it holds are
+		// unknown.
+		// pg: src/backend/commands/foreigncmds.c — AlterUserMapping
+		return c.checkUnknownGenericOptions(s.Options)
 	case *nodes.DropUserMappingStmt:
 		// DROP USER MAPPING: no-op for pgddl
 		return nil
