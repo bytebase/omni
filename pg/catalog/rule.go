@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"slices"
+	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
 )
@@ -272,12 +273,19 @@ func checkRuleResultList(list []*TargetEntry, rel *Relation, isSelect bool) erro
 		return &Error{Code: CodeInvalidObjectDefinition, Message: fmt.Sprintf(format, args...)}
 	}
 	list = nonJunkTargetEntries(list)
-	columns := rel.Columns[:visibleColumns(rel)]
+	columns := physicalColumns(rel)
 	for i, te := range list {
 		if i >= len(columns) {
 			return refuse("%s has too many entries", what)
 		}
 		col := columns[i]
+		if col == nil {
+			msg := "cannot create a RETURNING list for a relation containing dropped columns"
+			if isSelect {
+				msg = "cannot convert relation containing dropped columns to view"
+			}
+			return &Error{Code: CodeFeatureNotSupported, Message: msg}
+		}
 		if isSelect && te.ResName != col.Name {
 			return refuse("%s %d has different column name from column %q", entry, i+1, col.Name)
 		}
@@ -292,6 +300,18 @@ func checkRuleResultList(list []*TargetEntry, rel *Relation, isSelect bool) erro
 		return refuse("%s has too few entries", what)
 	}
 	return nil
+}
+
+// physicalColumns returns rel's columns as pg_attribute numbers them, with
+// nil in the place of each dropped one, which PostgreSQL keeps where the
+// catalog numbers the rest again (Relation.droppedAttNums).
+func physicalColumns(rel *Relation) []*Column {
+	columns := slices.Clone(rel.Columns[:visibleColumns(rel)])
+	for i := len(rel.droppedAttNums) - 1; i >= 0; i-- {
+		at := min(max(int(rel.droppedAttNums[i])-1, 0), len(columns))
+		columns = slices.Insert(columns, at, nil)
+	}
+	return columns
 }
 
 func (c *Catalog) recordRuleDependencies(rule *Rule) {
@@ -374,27 +394,40 @@ func (c *Catalog) removeRulesForRelation(rel *Relation) {
 	rel.HasRules = false
 }
 
-// createOnSelectRule validates PostgreSQL 17's ON SELECT (_RETURN) rule
-// constraints and replaces the view's query definition.
+// createOnSelectRule defines a view's ON SELECT rule, which replaces the
+// view's query. Before 16, a table given one becomes a view.
 //
 // pg: src/backend/rewrite/rewriteDefine.c — DefineQueryRewrite (CMD_SELECT)
 func (c *Catalog) createOnSelectRule(rel *Relation, s *nodes.RuleStmt) error {
-	if rel.RelKind != 'v' {
+	// Parse analysis of the WHERE and the actions comes first.
+	// pg: src/backend/parser/parse_utilcmd.c — transformRuleStmt
+	if _, _, err := c.analyzeRule(rel, s); err != nil {
+		return err
+	}
+	// pg: src/backend/rewrite/rewriteDefine.c:321 (REL_16_16) — DefineQueryRewrite
+	if rel.RelKind != 'v' && !c.release.tablesBecomeViews {
 		return &Error{
 			Code:    CodeWrongObjectType,
 			Message: fmt.Sprintf("relation %q cannot have ON SELECT rules", rel.Name),
 		}
 	}
-	if !s.Replace {
+	// DO NOTHING is one action, a query of no command, as parse analysis
+	// makes it.
+	// pg: src/backend/parser/parse_utilcmd.c — transformRuleStmt
+	if s.Actions != nil && len(s.Actions.Items) > 1 {
 		return &Error{
-			Code:    CodeObjectNotInPrerequisiteState,
-			Message: fmt.Sprintf("%q is already a view", rel.Name),
+			Code:    CodeFeatureNotSupported,
+			Message: "multiple actions for rules on SELECT are not implemented",
 		}
 	}
-	if s.Rulename != "_RETURN" {
+	var selStmt *nodes.SelectStmt
+	if s.Actions != nil && len(s.Actions.Items) == 1 {
+		selStmt, _ = s.Actions.Items[0].(*nodes.SelectStmt)
+	}
+	if !s.Instead || selStmt == nil {
 		return &Error{
-			Code:    CodeInvalidObjectDefinition,
-			Message: fmt.Sprintf("view rule for %q must be named \"_RETURN\"", rel.Name),
+			Code:    CodeFeatureNotSupported,
+			Message: "rules on SELECT must have action INSTEAD SELECT",
 		}
 	}
 	if s.WhereClause != nil {
@@ -402,28 +435,6 @@ func (c *Catalog) createOnSelectRule(rel *Relation, s *nodes.RuleStmt) error {
 			Code:    CodeFeatureNotSupported,
 			Message: "event qualifications are not implemented for rules on SELECT",
 		}
-	}
-	if s.Actions != nil && len(s.Actions.Items) > 1 {
-		return &Error{
-			Code:    CodeFeatureNotSupported,
-			Message: "multiple actions for rules on SELECT are not implemented",
-		}
-	}
-	if !s.Instead || s.Actions == nil || len(s.Actions.Items) == 0 {
-		return &Error{
-			Code:    CodeFeatureNotSupported,
-			Message: "rules on SELECT must have action INSTEAD SELECT",
-		}
-	}
-	selStmt, ok := s.Actions.Items[0].(*nodes.SelectStmt)
-	if !ok || selStmt == nil {
-		return &Error{
-			Code:    CodeFeatureNotSupported,
-			Message: "rules on SELECT must have action INSTEAD SELECT",
-		}
-	}
-	if _, _, err := c.analyzeRule(rel, s); err != nil {
-		return err
 	}
 	q, err := c.analyzeSelectStmt(selStmt)
 	if err != nil {
@@ -437,14 +448,115 @@ func (c *Catalog) createOnSelectRule(rel *Relation, s *nodes.RuleStmt) error {
 			return err
 		}
 	}
+	if !s.Replace && rel.RelKind == 'v' {
+		return &Error{
+			Code:    CodeObjectNotInPrerequisiteState,
+			Message: fmt.Sprintf("%q is already a view", rel.Name),
+		}
+	}
+	// Before 14, the name views' rules had before 7.3, "_RET" and the
+	// relation's name, stands for "_RETURN", compared on 56 bytes.
+	// pg: src/backend/rewrite/rewriteDefine.c:403 (REL_13_23) — DefineQueryRewrite
+	if s.Rulename != "_RETURN" && !(c.release.oldViewRuleNames && isOldViewRuleName(s.Rulename, rel.Name)) {
+		return &Error{
+			Code:    CodeInvalidObjectDefinition,
+			Message: fmt.Sprintf("view rule for %q must be named \"_RETURN\"", rel.Name),
+		}
+	}
+	becomingView := rel.RelKind != 'v'
+	if becomingView {
+		if err := c.checkConvertibleToView(rel); err != nil {
+			return err
+		}
+	}
 	// pg: src/backend/rewrite/rewriteDefine.c — InsertRule (recordDependencyOnExpr)
 	if err := c.checkQueryReferences(q); err != nil {
 		return err
 	}
+	if becomingView {
+		c.convertTableToView(rel)
+	} else {
+		c.removeDepsOf('r', rel.OID)
+	}
 	rel.AnalyzedQuery = q
-	c.removeDepsOf('r', rel.OID)
 	c.recordQueryDeps('r', rel.OID, q)
 	return nil
+}
+
+// isOldViewRuleName reports whether a rule's name is "_RET" followed by the
+// relation's name, as strncmp compares them on NAMEDATALEN - 4 - 4 bytes.
+//
+// pg: src/backend/rewrite/rewriteDefine.c:403 (REL_13_23) — DefineQueryRewrite
+func isOldViewRuleName(rulename, relname string) bool {
+	rest, ok := strings.CutPrefix(rulename, "_RET")
+	if !ok {
+		return false
+	}
+	const n = 64 - 4 - 4
+	return rest[:min(len(rest), n)] == relname[:min(len(relname), n)]
+}
+
+// checkConvertibleToView refuses to make a view of a table, before 16, that
+// is partitioned or a partition, or that has triggers, indexes, inheritance
+// children or parents, row security or policies. PostgreSQL reads the
+// pg_class flags, which stay set after the last trigger, index or child is
+// gone until a VACUUM clears them, and it refuses a table that holds rows;
+// the catalog knows neither, so it refuses only what the table has now.
+//
+// pg: src/backend/rewrite/rewriteDefine.c:402 (REL_15_20) — DefineQueryRewrite
+func (c *Catalog) checkConvertibleToView(rel *Relation) error {
+	if rel.RelKind == 'p' {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot convert partitioned table %q to a view", rel.Name)}
+	}
+	if rel.PartitionOf != 0 || rel.IsPartition {
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("cannot convert partition %q to a view", rel.Name)}
+	}
+	refuse := func(because string) error {
+		return &Error{
+			Code:    CodeObjectNotInPrerequisiteState,
+			Message: fmt.Sprintf("could not convert table %q to a view because %s", rel.Name, because),
+		}
+	}
+	// A foreign key's triggers are on both of its tables.
+	hasTriggers := len(c.triggersByRel[rel.OID]) > 0
+	for _, cons := range c.consByRel {
+		for _, con := range cons {
+			if con.Type == ConstraintFK && (con.RelOID == rel.OID || con.FRelOID == rel.OID) {
+				hasTriggers = true
+			}
+		}
+	}
+	switch {
+	case hasTriggers:
+		return refuse("it has triggers")
+	case len(c.indexesByRel[rel.OID]) > 0:
+		return refuse("it has indexes")
+	case len(c.findChildRelations(rel.OID)) > 0:
+		return refuse("it has child tables")
+	case len(rel.InhParents) > 0:
+		return refuse("it has parent tables")
+	case rel.RowSecurity:
+		return refuse("it has row security enabled")
+	case len(c.policiesByRel[rel.OID]) > 0:
+		return refuse("it has row security policies")
+	}
+	return nil
+}
+
+// convertTableToView makes a view of a table, as a view CREATE VIEW makes
+// has none of a table's storage: its access method, tablespace and TOAST
+// table go. Its columns, with their defaults and constraints, and its other
+// rules and options stay.
+//
+// pg: src/backend/rewrite/rewriteDefine.c — DefineQueryRewrite (RelisBecomingView)
+func (c *Catalog) convertTableToView(rel *Relation) {
+	rel.RelKind = 'v'
+	rel.AccessMethod = ""
+	rel.Tablespace = ""
+	rel.ReplicaIdentity = 0
+	rel.Options = slices.DeleteFunc(slices.Clone(rel.Options), func(o string) bool {
+		return strings.HasPrefix(o, "toast.")
+	})
 }
 
 // renameRule handles ALTER RULE name ON table RENAME TO new_name.
