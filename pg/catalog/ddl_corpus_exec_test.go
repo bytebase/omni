@@ -65,13 +65,14 @@ func TestDDLCorpusExec(t *testing.T) {
 
 	// Each release runs on its own catalogs, so the releases run at once.
 	now := make([]map[string]execVerdict, len(ddlcorpus.Releases))
+	nowChanges := make([]map[string][]string, len(ddlcorpus.Releases))
 	errs := make([]error, len(ddlcorpus.Releases))
 	var wg sync.WaitGroup
 	for i, r := range ddlcorpus.Releases {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			now[i], errs[i] = judgeRelease(c, answers, r)
+			now[i], nowChanges[i], errs[i] = judgeRelease(c, answers, r)
 		}()
 	}
 	wg.Wait()
@@ -168,6 +169,218 @@ func TestDDLCorpusExec(t *testing.T) {
 		}
 		t.Logf("wrote %s", execVerdicts)
 	}
+	compareExecChanges(t, mode, old, nowChanges)
+}
+
+// execChanges is where TestDDLCorpusExec keeps, for each case PostgreSQL
+// and omni both take on a release, where the rows omni's statement changes
+// differ from the ones the recording says PostgreSQL's changed (see
+// ddl_corpus_changes_test.go for what the readout covers).
+var execChanges = filepath.Join(ddlCorpus, "omni_changes.tsv")
+
+// compareExecChanges holds what each statement changes to omni_changes.tsv,
+// as TestDDLCorpusExec holds verdicts to omni.tsv. A case is judged on a
+// release when PostgreSQL and omni both take it. Each row of the file is a
+// known difference of a judged case: a change only PostgreSQL made (pg) or
+// only omni made (omni). A judged case that changed the same rows and no
+// longer does is a regression, and is never written. A case whose
+// differences closed or became others, a case newly judged, and a case no
+// longer judged (omni.tsv says why) are committed with -update-compat; a
+// recording writes the file again.
+func compareExecChanges(t *testing.T, mode enginetest.Mode, oldVerdicts map[string]map[int]execVerdict, now []map[string][]string) {
+	t.Helper()
+	old, err := readExecChanges(execChanges)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// With no file yet, every case is judged anew, as a recording judges it.
+	_, statErr := os.Stat(execChanges)
+	recording := mode == enginetest.ModeRecord || errors.Is(statErr, os.ErrNotExist)
+	next := map[string]map[int][]string{}
+	var closed, shifted, judged, gone, regressed []string
+	changed := false
+	for i, r := range ddlcorpus.Releases {
+		for id, got := range now[i] {
+			if next[id] == nil {
+				next[id] = map[int][]string{}
+			}
+			was := old[id][r]
+			if v, ok := oldVerdicts[id][r]; !ok || v.engine != "ok" || v.omni != "ok" {
+				if len(got) > 0 {
+					judged = append(judged, fmt.Sprintf("%s on %d: %d differences", id, r, len(got)))
+				}
+				next[id][r] = got
+				changed = changed || len(got) > 0
+				continue
+			}
+			listed := map[string]bool{}
+			for _, d := range was {
+				listed[d] = true
+			}
+			var fresh []string
+			for _, d := range got {
+				if !listed[d] {
+					fresh = append(fresh, d)
+				}
+			}
+			switch {
+			case len(fresh) == 0 && len(got) == len(was):
+				next[id][r] = was
+			case len(was) == 0 && !recording:
+				for _, d := range fresh {
+					regressed = append(regressed, fmt.Sprintf("%s on %d: %s", id, r, d))
+				}
+				next[id][r] = was
+			case len(fresh) == 0:
+				closed = append(closed, fmt.Sprintf("%s on %d: %d of %d differences closed", id, r, len(was)-len(got), len(was)))
+				next[id][r] = got
+				changed = true
+			default:
+				shifted = append(shifted, fmt.Sprintf("%s on %d: %d differences closed, %d others, such as %s", id, r, len(was)-(len(got)-len(fresh)), len(fresh), fresh[0]))
+				next[id][r] = got
+				changed = true
+			}
+		}
+		for id, rs := range old {
+			if _, ok := rs[r]; ok {
+				if _, judgedNow := now[i][id]; !judgedNow {
+					gone = append(gone, fmt.Sprintf("%s on %d", id, r))
+					changed = true
+				}
+			}
+		}
+	}
+	run := enginetest.RunCommand(t)
+	updating := compat.Updating() || recording
+	if !updating {
+		reportExec(t, "a change difference closed: omni's statement now changes what PostgreSQL's did. Commit it:\n  "+run+" -update-compat", closed)
+		reportExec(t, "a known change difference is now another one. Commit it:\n  "+run+" -update-compat", shifted)
+		reportExec(t, "a case PostgreSQL and omni both take is newly judged, and its changes differ. Commit them:\n  "+run+" -update-compat", judged)
+		reportExec(t, "a case "+execChanges+" lists is no longer judged (see omni.tsv). Commit it:\n  "+run+" -update-compat", gone)
+	}
+	reportExec(t, "a regression: a statement that changed what PostgreSQL's did no longer does", regressed)
+	logChangeTally(t, now)
+	if changed && updating && mode != enginetest.ModeVerify {
+		if err := writeExecChanges(execChanges, next); err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("wrote %s", execChanges)
+	}
+}
+
+// execChangesHeader opens omni_changes.tsv.
+const execChangesHeader = "id\treleases\tside\tchange"
+
+// readExecChanges reads omni_changes.tsv: case id -> release -> its
+// differences, each "pg " or "omni " and the change. A file that does not
+// exist reads as empty.
+func readExecChanges(path string) (map[string]map[int][]string, error) {
+	out := map[string]map[int][]string{}
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return out, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	for n, line := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+		if n == 0 {
+			if line != execChangesHeader {
+				return nil, fmt.Errorf("%s:1: header %q, want %q", path, line, execChangesHeader)
+			}
+			continue
+		}
+		cols := strings.Split(line, "\t")
+		if len(cols) != 4 || cols[2] != "pg" && cols[2] != "omni" {
+			return nil, fmt.Errorf("%s:%d: want id, releases, pg or omni, change", path, n+1)
+		}
+		from, to, err := parseExecReleases(cols[1])
+		if err != nil {
+			return nil, fmt.Errorf("%s:%d: %w", path, n+1, err)
+		}
+		if out[cols[0]] == nil {
+			out[cols[0]] = map[int][]string{}
+		}
+		for r := from; r <= to; r++ {
+			out[cols[0]][r] = append(out[cols[0]][r], cols[2]+" "+cols[3])
+		}
+	}
+	for _, rs := range out {
+		for _, ds := range rs {
+			slices.Sort(ds)
+		}
+	}
+	return out, nil
+}
+
+// writeExecChanges writes omni_changes.tsv: a row for each difference of a
+// case on each run of neighboring releases that has it, by id and change.
+func writeExecChanges(path string, cs map[string]map[int][]string) error {
+	type diff struct{ id, d string }
+	on := map[diff][]int{}
+	for id, rs := range cs {
+		for r, ds := range rs {
+			for _, d := range ds {
+				on[diff{id, d}] = append(on[diff{id, d}], r)
+			}
+		}
+	}
+	keys := make([]diff, 0, len(on))
+	for k := range on {
+		keys = append(keys, k)
+	}
+	slices.SortFunc(keys, func(a, b diff) int {
+		if c := strings.Compare(a.id, b.id); c != 0 {
+			return c
+		}
+		return strings.Compare(a.d, b.d)
+	})
+	var b strings.Builder
+	b.WriteString(execChangesHeader + "\n")
+	for _, k := range keys {
+		rs := on[k]
+		slices.Sort(rs)
+		side, change, _ := strings.Cut(k.d, " ")
+		for i := 0; i < len(rs); {
+			j := i
+			for j+1 < len(rs) && rs[j+1] == rs[j]+1 {
+				j++
+			}
+			releases := strconv.Itoa(rs[i])
+			if j > i {
+				releases += "-" + strconv.Itoa(rs[j])
+			}
+			fmt.Fprintf(&b, "%s\t%s\t%s\t%s\n", k.id, releases, side, change)
+			i = j + 1
+		}
+	}
+	return os.WriteFile(path, []byte(b.String()), 0o644)
+}
+
+// logChangeTally logs, for each release, how many cases PostgreSQL and omni
+// both take, and how many of them change the same rows.
+func logChangeTally(t *testing.T, now []map[string][]string) {
+	t.Helper()
+	var b strings.Builder
+	b.WriteString("release  judged  same changes  only PG's  only omni's\n")
+	for i, r := range ddlcorpus.Releases {
+		var n, same, pg, omni int
+		for _, ds := range now[i] {
+			n++
+			if len(ds) == 0 {
+				same++
+			}
+			for _, d := range ds {
+				if strings.HasPrefix(d, "pg ") {
+					pg++
+				} else {
+					omni++
+				}
+			}
+		}
+		fmt.Fprintf(&b, "%7d  %6d  %11.1f%%  %9d  %11d\n", r, n, 100*float64(same)/float64(max(n, 1)), pg, omni)
+	}
+	t.Log("\n" + b.String())
 }
 
 // An execVerdict is what PostgreSQL did with a case and what omni does.
@@ -180,14 +393,14 @@ func (v execVerdict) agrees() bool {
 // judgeRelease runs the corpus on a catalog of release r, and returns the
 // verdicts of each case r answers, and of each statement of the fixture
 // omni refuses.
-func judgeRelease(c *ddlcorpus.Corpus, answers *ddlcorpus.Answers, r int) (map[string]execVerdict, error) {
+func judgeRelease(c *ddlcorpus.Corpus, answers *ddlcorpus.Answers, r int) (map[string]execVerdict, map[string][]string, error) {
 	objs, err := ddlcorpus.ReadObjects(ddlcorpus.ObjectsPath(ddlCorpus, r))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	cases, err := c.Generate(r, objs)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	out := map[string]execVerdict{}
 	base := NewWithVersion(Version(r))
@@ -196,12 +409,12 @@ func judgeRelease(c *ddlcorpus.Corpus, answers *ddlcorpus.Answers, r int) (map[s
 	// database's.
 	base.databaseName = "ddl_corpus_clone"
 	if v := execOmni(base, ddlcorpus.Roles); v != "ok" {
-		return nil, fmt.Errorf("PostgreSQL %d: omni refuses the fixture's roles: %s", r, v)
+		return nil, nil, fmt.Errorf("PostgreSQL %d: omni refuses the fixture's roles: %s", r, v)
 	}
 	for _, f := range c.FixtureFor(r) {
 		res, err := base.Exec(f.Text, &ExecOptions{ContinueOnError: true})
 		if err != nil {
-			return nil, fmt.Errorf("PostgreSQL %d: fixture %s: %w", r, f.Name, err)
+			return nil, nil, fmt.Errorf("PostgreSQL %d: fixture %s: %w", r, f.Name, err)
 		}
 		for _, x := range res {
 			if x.Error != nil {
@@ -209,15 +422,71 @@ func judgeRelease(c *ddlcorpus.Corpus, answers *ddlcorpus.Answers, r int) (map[s
 			}
 		}
 	}
+	baseReadout := base.changeReadout()
+	changes := map[string][]string{}
 	for _, g := range cases {
 		engine, ok := answers.Result(g.ID, r)
 		if !ok {
 			// TestDDLCorpus fails a case the answers do not answer.
 			continue
 		}
-		out[g.ID] = execVerdict{engine, judgeCase(base.Clone(), g)}
+		var omni string
+		var moved []string
+		if engine == "ok" {
+			omni, moved = judgeCaseChanges(base.Clone(), g, baseReadout)
+		} else {
+			omni = judgeCase(base.Clone(), g)
+		}
+		out[g.ID] = execVerdict{engine, omni}
+		if engine == "ok" && omni == "ok" {
+			pg, _ := answers.Changes(g.ID, r)
+			changes[g.ID] = changeDifferences(recordedChanges(pg), moved)
+		}
 	}
-	return out, nil
+	return out, changes, nil
+}
+
+// judgeCaseChanges is judgeCase that also reads what the statement changed,
+// when omni takes it. before is the fixture's readout, which a case with no
+// setup starts from.
+func judgeCaseChanges(cat *Catalog, g ddlcorpus.Generated, before readout) (string, []string) {
+	for _, s := range g.Setup {
+		if v := execOmni(cat, s); v != "ok" && v != "skip" {
+			return "setup:" + v, nil
+		}
+	}
+	if len(g.Setup) > 0 {
+		before = cat.changeReadout()
+	}
+	v := execOmni(cat, g.Statement)
+	if v != "ok" {
+		return v, nil
+	}
+	return v, changesBetween(before, cat.changeReadout())
+}
+
+// changeDifferences is where omni's changes and the recording's differ:
+// "pg " and each change only the recording holds, "omni " and each one
+// only omni's holds.
+func changeDifferences(pg, omni []string) []string {
+	in := map[string]int{}
+	for _, h := range pg {
+		in[h] |= 1
+	}
+	for _, h := range omni {
+		in[h] |= 2
+	}
+	var out []string
+	for h, m := range in {
+		switch m {
+		case 1:
+			out = append(out, "pg "+h)
+		case 2:
+			out = append(out, "omni "+h)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // judgeCase runs a case's setup and statement on cat, as the recording ran
