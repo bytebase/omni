@@ -805,13 +805,26 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		}
 	}
 
-	// Verify type compatibility.
+	// Verify type compatibility; checkPeriodFK compared a temporal key's
+	// pairs with the key's operator classes. From 18 a pair whose collations
+	// differ refuses a nondeterministic one, by which equality would not mean
+	// the same on both columns.
+	// pg: src/backend/commands/tablecmds.c:11104 (REL_18_7) — ATAddForeignKeyConstraint
 	for i := range localAttnums {
-		if withPeriod {
-			break // checkPeriodFK compared the pairs with the key's operator classes.
-		}
 		localCol := rel.Columns[localAttnums[i]-1]
 		refCol := refRel.Columns[refAttnums[i]-1]
+		if c.release.foreignKeyCollationsChecked && (withPeriod || c.findFKEqOp(refCol.TypeOID, localCol.TypeOID) != 0) &&
+			localCol.Collation != refCol.Collation && localCol.Collation != 0 && refCol.Collation != 0 &&
+			(c.nondeterministicCollation(localCol.Collation) || c.nondeterministicCollation(refCol.Collation)) {
+			name := def.Name
+			if name == "" {
+				name = c.chooseFKConstraintName(rel, def.Columns)
+			}
+			return &Error{Code: CodeCollationMismatch, Message: fmt.Sprintf("foreign key constraint %q cannot be implemented", name)}
+		}
+		if withPeriod {
+			continue
+		}
 		if c.findFKEqOp(refCol.TypeOID, localCol.TypeOID) == 0 {
 			localType := c.typeByOID[localCol.TypeOID]
 			refType := c.typeByOID[refCol.TypeOID]
@@ -1907,6 +1920,24 @@ func (c *Catalog) chooseNotNullConstraintName(rel *Relation, colName string) str
 		}
 		name = makePGObjectName(rel.Name, colName, fmt.Sprintf("not_null%d", i))
 	}
+}
+
+// nondeterministicCollation reports whether the collation oid is one a
+// statement made DETERMINISTIC = false. Every built-in collation is
+// deterministic, and so is taken one whose definition the catalog does not
+// know.
+func (c *Catalog) nondeterministicCollation(oid uint32) bool {
+	if oid < FirstNormalObjectId {
+		return false
+	}
+	for _, s := range c.schemas {
+		for _, uc := range s.Collations {
+			if uc != nil && uc.OID == oid {
+				return strings.Contains(uc.DefClause, "DETERMINISTIC = false")
+			}
+		}
+	}
+	return false
 }
 
 // chooseFKConstraintName picks a free generated foreign-key constraint name on
