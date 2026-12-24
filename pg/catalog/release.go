@@ -183,6 +183,23 @@ type release struct {
 	// pg: src/backend/catalog/pg_type.c — makeArrayTypeName
 	arrayNameSuffixes bool
 
+	// renameTriggerRecurses (15): ALTER TRIGGER ... RENAME on a partitioned
+	// table renames its partitions' clones of the trigger too, refuses to
+	// rename a clone, and takes the trigger's own name as nothing to do.
+	// Before, it renames the one trigger, a clone too, and looks for the new
+	// name first, the trigger's own included (42710), then for the trigger.
+	//
+	// pg: src/backend/commands/trigger.c:1580 (REL_15_20) — renametrig
+	// pg: src/backend/commands/trigger.c:1467 (REL_14_25) — renametrig
+	renameTriggerRecurses bool
+
+	// triggerCloneRenameNotSupported (18): the refusal to rename a
+	// partition's clone of a trigger carries 0A000; 15 to 17 raise it with
+	// no SQLSTATE (XX000).
+	//
+	// pg: src/backend/commands/trigger.c:1540 (REL_18_7) — renametrig
+	triggerCloneRenameNotSupported bool
+
 	// partitionedBeforeRowTriggers (13): a partitioned table may have a
 	// BEFORE ... FOR EACH ROW trigger. Before, it is refused (42809).
 	//
@@ -922,6 +939,8 @@ func newRelease(v Version) release {
 		viewColumnCollationChecked:        v >= PG15,
 		unloggedSequences:                 v >= PG15,
 		partitionedBeforeRowTriggers:      v >= PG13,
+		renameTriggerRecurses:             v >= PG15,
+		triggerCloneRenameNotSupported:    v >= PG18,
 		wholeRowTriggerWhenCloned:         v >= PG13,
 		sqlFunctionResultCoerced:          v >= PG13,
 		foreignTableTruncateTriggers:      v >= PG16,

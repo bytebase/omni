@@ -3142,28 +3142,47 @@ func (c *Catalog) renameTrigger(stmt *nodes.RenameStmt) error {
 
 	oldName := stmt.Subname
 	newName := stmt.Newname
+	errExists := &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("trigger %q for relation %q already exists", newName, rel.Name)}
 
-	var found *Trigger
+	var found, taken *Trigger
 	for _, trig := range c.triggersByRel[rel.OID] {
 		if trig.Name == oldName {
 			found = trig
-			break
 		}
+		if trig.Name == newName {
+			taken = trig
+		}
+	}
+	// Before 15, the new name is looked for first, the trigger's own
+	// included, and the one trigger is renamed, a partition's clone of its
+	// parent's too.
+	// pg: src/backend/commands/trigger.c:1467 (REL_14_25) — renametrig
+	if !c.release.renameTriggerRecurses {
+		if taken != nil {
+			return errExists
+		}
+		if found == nil {
+			return errUndefinedTrigger(oldName, relName)
+		}
+		found.Name = newName
+		return nil
 	}
 	if found == nil {
 		return errUndefinedTrigger(oldName, relName)
 	}
+	// pg: src/backend/commands/trigger.c:1580 (REL_15_20) — renametrig
 	if found.ParentTriggerOID != 0 {
-		return errInvalidObjectDefinition(fmt.Sprintf("cannot rename trigger %q on table %q because it is inherited", oldName, rel.Name))
+		code := CodeInternalError
+		if c.release.triggerCloneRenameNotSupported {
+			code = CodeFeatureNotSupported
+		}
+		return &Error{Code: code, Message: fmt.Sprintf("cannot rename trigger %q on table %q", oldName, rel.Name)}
 	}
 	if newName == oldName {
 		return nil
 	}
-
-	for _, trig := range c.triggersByRel[rel.OID] {
-		if trig.Name == newName {
-			return errDuplicateObject("trigger", newName)
-		}
+	if taken != nil {
+		return errExists
 	}
 	if rel.RelKind == 'p' && found.ForEachRow && !found.IsConstraint {
 		if err := c.checkPartitionTriggerName(rel, newName, false); err != nil {
