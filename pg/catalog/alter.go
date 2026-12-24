@@ -3427,20 +3427,14 @@ func (c *Catalog) renameDomainConstraint(stmt *nodes.RenameStmt) error {
 	}
 	oldName := stmt.Subname
 	newName := stmt.Newname
-	var target *DomainConstraint
-	for _, dc := range dt.Constraints {
-		if dc.Name == oldName {
-			target = dc
-			break
-		}
-	}
+	// From 17 a not-null constraint is found and holds its name too.
+	// pg: src/backend/catalog/pg_constraint.c — get_domain_constraint_oid
+	target, _ := dt.constraintNamed(oldName)
 	if target == nil {
 		return errUndefinedObject("constraint", oldName)
 	}
-	for _, dc := range dt.Constraints {
-		if dc.Name == newName {
-			return errDuplicateObject("constraint", newName)
-		}
+	if dc, _ := dt.constraintNamed(newName); dc != nil {
+		return errDuplicateObject("constraint", newName)
 	}
 	target.Name = newName
 	return nil

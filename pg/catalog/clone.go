@@ -270,6 +270,13 @@ func (c *Catalog) Clone() *Catalog {
 				cd.Constraints[i] = &cc
 			}
 		}
+		if dt.notNullConstraints != nil {
+			cd.notNullConstraints = make([]*DomainConstraint, len(dt.notNullConstraints))
+			for i, dc := range dt.notNullConstraints {
+				cc := *dc
+				cd.notNullConstraints[i] = &cc
+			}
+		}
 		clone.domainTypes[oid] = &cd
 	}
 

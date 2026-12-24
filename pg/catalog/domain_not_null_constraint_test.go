@@ -1,0 +1,97 @@
+package catalog
+
+import (
+	"slices"
+	"testing"
+)
+
+// TestDomainNotNullConstraints holds a domain's NOT NULL, a constraint of
+// its own from 17, and the names of its constraints, to what PostgreSQL
+// 12.22, 16.16, 17.12 and 18.7 do. From 17 the NOT NULL is found by name by
+// DROP, RENAME and VALIDATE CONSTRAINT and COMMENT ON CONSTRAINT, holds its
+// name against another of the domain's constraints, and is named, without
+// one, <domain>_not_null past every constraint of the schema. On every
+// release a CHECK of a name the domain holds is refused, and one without a
+// name is named <domain>_check, <domain>_check1, ... past every constraint
+// of the schema.
+func TestDomainNotNullConstraints(t *testing.T) {
+	names := func(c *Catalog) []string {
+		bt := c.typeByName[typeKey{ns: c.schemaByName["public"].OID, name: "d"}]
+		if bt == nil || c.domainTypes[bt.OID] == nil {
+			return nil
+		}
+		var out []string
+		for _, dc := range c.domainTypes[bt.OID].allConstraints() {
+			out = append(out, dc.Name)
+		}
+		slices.Sort(out)
+		return out
+	}
+	for _, tc := range []struct {
+		name, setup, sql string
+		from             Version // the first release the case runs on
+		want             answers
+		names, names17   []string // the domain's constraints where the statement is taken, before 17 and from 17
+	}{
+		{"create_not_null_then_check_of_its_name", "", `CREATE DOMAIN d AS int CONSTRAINT x NOT NULL CONSTRAINT x CHECK (VALUE > 0)`,
+			PG12, answers{{PG12, "ok"}, {PG17, "42710"}}, []string{"x"}, nil},
+		{"create_checks_of_one_name", "", `CREATE DOMAIN d AS int CONSTRAINT x CHECK (VALUE > 0) CONSTRAINT x CHECK (VALUE < 9)`,
+			PG12, answers{{PG12, "42710"}}, nil, nil},
+		{"create_unnamed_checks", "", `CREATE DOMAIN d AS int CHECK (VALUE > 0) CHECK (VALUE < 9) CONSTRAINT d_check2 CHECK (VALUE <> 5)`,
+			PG12, answers{{PG12, "ok"}}, []string{"d_check", "d_check1", "d_check2"}, []string{"d_check", "d_check1", "d_check2"}},
+		{"create_not_null_named_past_table_constraint", `CREATE TABLE t (a int CONSTRAINT d_not_null CHECK (a > 0));`, `CREATE DOMAIN d AS int NOT NULL`,
+			PG12, answers{{PG12, "ok"}}, nil, []string{"d_not_null1"}},
+		{"create_check_named_past_not_null", "", `CREATE DOMAIN d AS int CONSTRAINT d_check NOT NULL CHECK (VALUE > 0)`,
+			PG12, answers{{PG12, "ok"}}, []string{"d_check"}, []string{"d_check", "d_check1"}},
+		{"drop_constraint_set_not_null", `CREATE DOMAIN d AS int; ALTER DOMAIN d SET NOT NULL;`, `ALTER DOMAIN d DROP CONSTRAINT d_not_null`,
+			PG12, answers{{PG12, "42704"}, {PG17, "ok"}}, nil, nil},
+		{"rename_not_null", `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL;`, `ALTER DOMAIN d RENAME CONSTRAINT nn TO nn2`,
+			PG12, answers{{PG12, "42704"}, {PG17, "ok"}}, nil, []string{"nn2"}},
+		{"drop_not_null_renamed", `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL; ALTER DOMAIN d RENAME CONSTRAINT nn TO nn2;`, `ALTER DOMAIN d DROP NOT NULL`,
+			PG17, answers{{PG17, "ok"}}, nil, nil},
+		{"comment_not_null", `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL;`, `COMMENT ON CONSTRAINT nn ON DOMAIN d IS 'x'`,
+			PG12, answers{{PG12, "42704"}, {PG17, "ok"}}, nil, []string{"nn"}},
+		{"comment_dropped_not_null", `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL; ALTER DOMAIN d DROP NOT NULL;`, `COMMENT ON CONSTRAINT nn ON DOMAIN d IS 'y'`,
+			PG12, answers{{PG12, "42704"}}, nil, nil},
+		{"add_not_null_already_any_name", `CREATE DOMAIN d AS int CONSTRAINT ck CHECK (VALUE > 0) NOT NULL;`, `ALTER DOMAIN d ADD CONSTRAINT ck NOT NULL`,
+			PG17, answers{{PG17, "ok"}}, nil, []string{"ck", "d_not_null"}},
+		{"add_unnamed_check_twice", `CREATE DOMAIN d AS int; ALTER DOMAIN d ADD CHECK (VALUE > 0);`, `ALTER DOMAIN d ADD CHECK (VALUE < 9)`,
+			PG12, answers{{PG12, "ok"}}, []string{"d_check", "d_check1"}, []string{"d_check", "d_check1"}},
+		{"add_check_of_not_null_name", `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL;`, `ALTER DOMAIN d ADD CONSTRAINT nn CHECK (VALUE > 0)`,
+			PG12, answers{{PG12, "ok"}, {PG17, "42710"}}, []string{"nn"}, nil},
+		{"rename_check_to_not_null_name", `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL CONSTRAINT ck CHECK (VALUE > 0);`, `ALTER DOMAIN d RENAME CONSTRAINT ck TO nn`,
+			PG12, answers{{PG12, "ok"}, {PG17, "42710"}}, []string{"nn"}, nil},
+		{"validate_not_null", `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL;`, `ALTER DOMAIN d VALIDATE CONSTRAINT nn`,
+			PG12, answers{{PG12, "42704"}, {PG17, "42809"}}, nil, nil},
+		{"drop_not_null_written_twice", `CREATE DOMAIN d AS int NOT NULL NOT NULL;`, `ALTER DOMAIN d DROP NOT NULL`,
+			PG12, answers{{PG12, "ok"}}, nil, []string{"d_not_null1"}},
+	} {
+		for v := tc.from; v <= PG18; v++ {
+			if tc.name == "drop_not_null_written_twice" && v == PG18 {
+				continue // 18 refuses the second NOT NULL
+			}
+			c := NewWithVersion(v)
+			if tc.setup != "" {
+				execSQL(t, c, tc.setup)
+			}
+			got := "ok"
+			if err := execSQLErr(c, tc.sql); err != nil {
+				got = errorVerdict(err)
+			}
+			if want := tc.want.at(v); got != want {
+				t.Errorf("%s on %d: got %s, want %s", tc.name, v, got, want)
+				continue
+			}
+			if got != "ok" {
+				continue
+			}
+			want := tc.names
+			if v >= PG17 {
+				want = tc.names17
+			}
+			if got := names(c); !slices.Equal(got, want) {
+				t.Errorf("%s on %d: constraints %v, want %v", tc.name, v, got, want)
+			}
+		}
+	}
+}

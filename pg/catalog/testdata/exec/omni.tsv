@@ -29,7 +29,7 @@ adom.add_constraint.not_deferrable	12-18	ok	ok
 adom.add_constraint.not_enforced	18	0A000	0A000
 adom.add_constraint.not_null	17-18	ok	ok
 adom.add_constraint.not_null_already	17-18	ok	ok
-adom.add_constraint.not_null_name_taken	17-18	42710	ok
+adom.add_constraint.not_null_name_taken	17-18	42710	42710
 adom.add_constraint.not_null_no_inherit	17	ok	ok
 adom.add_constraint.not_null_no_inherit	18	0A000	0A000
 adom.add_constraint.not_null_not_valid	17-18	0A000	0A000
@@ -77,7 +77,7 @@ adom.drop_constraint	12-18	ok	ok
 adom.drop_constraint.missing_if_exists	12-18	ok	ok
 adom.drop_constraint.not_domain	12-18	42809	42809
 adom.drop_constraint.not_null	12-16	42704	42704
-adom.drop_constraint.not_null	17-18	ok	42704
+adom.drop_constraint.not_null	17-18	ok	ok
 adom.drop_constraint.restrict	12-18	ok	ok
 adom.drop_constraint.shell	12-18	42704	42704
 adom.drop_constraint.too_many_dots	12-18	42601	42601
@@ -185,7 +185,7 @@ adom.validate_constraint.array_domain_default	12-13	ok	ok
 adom.validate_constraint.array_domain_default	14-18	0A000	0A000
 adom.validate_constraint.not_domain	12-18	42809	42809
 adom.validate_constraint.not_null	12-16	42704	42704
-adom.validate_constraint.not_null	17-18	42809	42704
+adom.validate_constraint.not_null	17-18	42809	42809
 adom.validate_constraint.shell	12-18	42704	42704
 adom.validate_constraint.too_many_dots	12-18	42601	42601
 adom.validate_constraint.valid	12-18	ok	ok
@@ -7648,7 +7648,7 @@ cmt.domain/system:ty.d_int=pg_catalog.int4	12-18	42809	42809
 cmt.domain_constraint	12-18	ok	ok
 cmt.domain_constraint.not_domain	12-18	42809	42809
 cmt.domain_constraint.not_null	12-16	42704	42704
-cmt.domain_constraint.not_null	17-18	ok	42704
+cmt.domain_constraint.not_null	17-18	ok	ok
 cmt.domain_constraint/dependent:ty.d_dm_checked:column	12-18	ok	ok
 cmt.domain_constraint/dependent:ty.d_dm_checked:domain	12-18	ok	ok
 cmt.domain_constraint/dependent:ty.d_dm_checked:function_argument	12-18	ok	ok
@@ -10080,7 +10080,7 @@ dom.create.check/expr:system_column	12-18	42703	42703
 dom.create.check/expr:volatile	12-18	42804	42804
 dom.create.check/expr:window	12-18	42P20	42P20
 dom.create.check/long:ck_dm_new	12-18	ok	ok
-dom.create.check_name_twice	12-18	42710	ok
+dom.create.check_name_twice	12-18	42710	42710
 dom.create.check_no_inherit	12-18	42P17	42P17
 dom.create.check_not_boolean	12-18	42804	42804
 dom.create.check_unnamed	12-18	ok	ok
@@ -10125,7 +10125,7 @@ dom.create.not_deferrable	12-18	0A000	0A000
 dom.create.not_enforced	18	42P17	42P17
 dom.create.not_null	12-18	ok	ok
 dom.create.not_null_name_taken	12-16	ok	ok
-dom.create.not_null_name_taken	17-18	42710	ok
+dom.create.not_null_name_taken	17-18	42710	42710
 dom.create.not_null_named	12-18	ok	ok
 dom.create.not_null_no_inherit	18	42P17	42P17
 dom.create.not_null_null	12-18	42601	42601
@@ -11965,7 +11965,7 @@ rncon.domain.fixture	12-18	ok	ok
 rncon.domain.missing	12-18	42704	42704
 rncon.domain.not_domain	12-18	42809	42809
 rncon.domain.not_null	12-16	42704	42704
-rncon.domain.not_null	17-18	ok	42704
+rncon.domain.not_null	17-18	ok	ok
 rncon.domain.shell	12-18	42704	42704
 rncon.domain/dependent:ty.d_int:column	12-18	ok	ok
 rncon.domain/dependent:ty.d_int:domain	12-18	ok	ok

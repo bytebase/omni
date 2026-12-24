@@ -1881,7 +1881,7 @@ func (c *Catalog) constraintNameInNamespace(nsOID uint32, name string) bool {
 		if bt == nil || bt.Namespace != nsOID {
 			continue
 		}
-		for _, dc := range dt.Constraints {
+		for _, dc := range dt.allConstraints() {
 			if dc.Name == name {
 				return true
 			}

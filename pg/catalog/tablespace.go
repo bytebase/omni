@@ -1328,7 +1328,7 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 	ownedDomainConOIDs := map[uint32]bool{}
 	for oid := range ownedTypeOIDs {
 		if dt := c.domainTypes[oid]; dt != nil {
-			for _, dc := range dt.Constraints {
+			for _, dc := range dt.allConstraints() {
 				ownedDomainConOIDs[dc.OID] = true
 			}
 		}

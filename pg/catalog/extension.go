@@ -614,7 +614,7 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 	domConOIDs := map[uint32]bool{}
 	for oid := range typeOIDs {
 		if dt := c.domainTypes[oid]; dt != nil {
-			for _, dc := range dt.Constraints {
+			for _, dc := range dt.allConstraints() {
 				domConOIDs[dc.OID] = true
 			}
 		}

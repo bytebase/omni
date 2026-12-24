@@ -309,13 +309,7 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		if dt == nil {
 			return errUndefinedType(domainName)
 		}
-		var foundDC *DomainConstraint
-		for _, dc := range dt.Constraints {
-			if dc.Name == conName {
-				foundDC = dc
-				break
-			}
-		}
+		foundDC, _ := dt.constraintNamed(conName)
 		if foundDC == nil {
 			return errUndefinedObject("constraint", conName)
 		}

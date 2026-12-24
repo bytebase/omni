@@ -669,7 +669,7 @@ func notNullSetNameFree(from, to *Catalog, rel *Relation, colName, name string, 
 		}
 		for typeOID, dt := range c.domainTypes {
 			if bt := c.typeByOID[typeOID]; bt != nil && namespaces[bt.Namespace] {
-				for _, dc := range dt.Constraints {
+				for _, dc := range dt.allConstraints() {
 					if dc.Name == name {
 						return false
 					}
