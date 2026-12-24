@@ -1004,6 +1004,62 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER LANGUAGE lang_a OWNER TO lang_r
 < ok 0 -
 > exec
@@ -1209,6 +1265,24 @@
 < ok 0 -
 > exec
 | CREATE LANGUAGE lang_a HANDLER lp.h
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql; CREATE EXTENSION plpgsql; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a; CREATE LANGUAGE lang_a HANDLER lp.h; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < ok 0 -
 > exec
 | ROLLBACK
@@ -2257,6 +2331,62 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER LANGUAGE lang_a OWNER TO lang_r
 < ok 0 -
 > exec
@@ -2462,6 +2592,24 @@
 < ok 0 -
 > exec
 | CREATE LANGUAGE lang_a HANDLER lp.h
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql; CREATE EXTENSION plpgsql; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a; CREATE LANGUAGE lang_a HANDLER lp.h; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < ok 0 -
 > exec
 | ROLLBACK
@@ -3508,6 +3656,62 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER LANGUAGE lang_a OWNER TO lang_r
 < ok 0 -
 > exec
@@ -3713,6 +3917,24 @@
 < ok 0 -
 > exec
 | CREATE LANGUAGE lang_a HANDLER lp.h
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql; CREATE EXTENSION plpgsql; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a; CREATE LANGUAGE lang_a HANDLER lp.h; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < ok 0 -
 > exec
 | ROLLBACK
@@ -4763,6 +4985,62 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER LANGUAGE lang_a OWNER TO lang_r
 < ok 0 -
 > exec
@@ -4968,6 +5246,24 @@
 < ok 0 -
 > exec
 | CREATE LANGUAGE lang_a HANDLER lp.h
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql; CREATE EXTENSION plpgsql; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a; CREATE LANGUAGE lang_a HANDLER lp.h; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < ok 0 -
 > exec
 | ROLLBACK
@@ -6018,6 +6314,62 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER LANGUAGE lang_a OWNER TO lang_r
 < ok 0 -
 > exec
@@ -6223,6 +6575,24 @@
 < ok 0 -
 > exec
 | CREATE LANGUAGE lang_a HANDLER lp.h
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql; CREATE EXTENSION plpgsql; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a; CREATE LANGUAGE lang_a HANDLER lp.h; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < ok 0 -
 > exec
 | ROLLBACK
@@ -7273,6 +7643,62 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER LANGUAGE lang_a OWNER TO lang_r
 < ok 0 -
 > exec
@@ -7478,6 +7904,24 @@
 < ok 0 -
 > exec
 | CREATE LANGUAGE lang_a HANDLER lp.h
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql; CREATE EXTENSION plpgsql; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a; CREATE LANGUAGE lang_a HANDLER lp.h; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < ok 0 -
 > exec
 | ROLLBACK
@@ -8527,6 +8971,62 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE ROLE lang_s SUPERUSER
+< ok 0 -
+> exec
+| SET ROLE lang_s
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql
+< ok 0 -
+> exec
+| CREATE EXTENSION plpgsql
+< ok 0 -
+> exec
+| RESET ROLE
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP OWNED BY lang_s CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER LANGUAGE lang_a OWNER TO lang_r
 < ok 0 -
 > exec
@@ -8732,6 +9232,24 @@
 < ok 0 -
 > exec
 | CREATE LANGUAGE lang_a HANDLER lp.h
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql; CREATE EXTENSION plpgsql; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP LANGUAGE lang_a; CREATE LANGUAGE lang_a HANDLER lp.h; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < ok 0 -
 > exec
 | ROLLBACK

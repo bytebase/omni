@@ -970,6 +970,11 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 		}
 	}
 	sort.Slice(ownedExts, func(i, j int) bool { return ownedExts[i].OID < ownedExts[j].OID })
+	// An owned extension that holds an object the system requires refuses,
+	// as DROP EXTENSION of it does.
+	if err := c.checkPinnedExtensionMembers(ownedExtNames); err != nil {
+		return err
+	}
 	for _, schema := range c.schemas {
 		if schema.OID == PGCatalogNamespace || schema.OID == PGToastNamespace || ownedSchemaOIDs[schema.OID] {
 			continue

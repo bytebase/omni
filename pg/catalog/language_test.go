@@ -154,6 +154,8 @@ func TestLanguages(t *testing.T) {
 		{name: "owner.drop_owned", setup: []string{`ALTER LANGUAGE lang_a OWNER TO lang_r`, `DROP OWNED BY lang_r`}, sql: `CREATE LANGUAGE lang_a HANDLER lp.h`},
 		{name: "owner.drop_owned_plpgsql", setup: append(slices.Clone(languagePLpgSQLOwnedBy), `CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler`), sql: `DROP OWNED BY lang_s`},
 		{name: "owner.drop_owned_plpgsql_cascade", setup: append(slices.Clone(languagePLpgSQLOwnedBy), `CREATE LANGUAGE lang_c HANDLER plpgsql_call_handler`, `DROP OWNED BY lang_s CASCADE`), sql: `CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_c AS 'x'`},
+		{name: "owner.drop_owned_with_pinned", setup: append(slices.Clone(languagePLpgSQLOwnedBy), `ALTER EXTENSION plpgsql ADD LANGUAGE sql`), sql: `DROP OWNED BY lang_s`},
+		{name: "owner.drop_owned_with_pinned_cascade", setup: append(slices.Clone(languagePLpgSQLOwnedBy), `ALTER EXTENSION plpgsql ADD LANGUAGE sql`), sql: `DROP OWNED BY lang_s CASCADE`},
 		{name: "owner.reassign_owned", setup: []string{`ALTER LANGUAGE lang_a OWNER TO lang_r`, `REASSIGN OWNED BY lang_r TO CURRENT_USER`}, sql: `CREATE LANGUAGE lang_a HANDLER lp.h`},
 
 		// COMMENT, GRANT and ALTER EXTENSION.
@@ -176,6 +178,11 @@ func TestLanguages(t *testing.T) {
 		{name: "extension.add_pinned", sql: `ALTER EXTENSION plpgsql ADD LANGUAGE sql`},
 		{name: "extension.drop_with_pinned", setup: []string{`ALTER EXTENSION plpgsql ADD LANGUAGE sql`}, sql: `DROP EXTENSION plpgsql CASCADE`},
 		{name: "extension.dropped_with", setup: []string{`ALTER EXTENSION plpgsql ADD LANGUAGE lang_a`, `DROP EXTENSION plpgsql CASCADE`}, sql: `CREATE LANGUAGE lang_a HANDLER lp.h`},
+
+		// One script drops a language and makes it again before a function
+		// in it: the function does not exist when the drop runs.
+		{name: "script.drop_extension_then_function", sql: `DROP EXTENSION plpgsql; CREATE EXTENSION plpgsql; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END'`},
+		{name: "script.drop_language_then_function", sql: `DROP LANGUAGE lang_a; CREATE LANGUAGE lang_a HANDLER lp.h; CREATE OR REPLACE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'`},
 
 		// A transform names a language.
 		{name: "transform.create_missing", sql: `CREATE TRANSFORM FOR integer LANGUAGE no_such_language (FROM SQL WITH FUNCTION lp.i(internal))`},

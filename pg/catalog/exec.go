@@ -49,7 +49,7 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 	// CREATE OR REPLACE functions when possible so earlier views can resolve
 	// RETURNS TABLE/OUT columns during analysis. Errors are still surfaced
 	// during normal statement execution below.
-	pendingPredeclare := replaceableFunctionIndexes(list)
+	pendingPredeclare := replaceableFunctions(list)
 
 	continueOnError := false
 	if opts != nil {
@@ -63,7 +63,7 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 		c.DrainWarnings()
 
 		if len(pendingPredeclare) > 0 {
-			pendingPredeclare = c.predeclareReplaceableFunctions(list, pendingPredeclare)
+			pendingPredeclare = c.predeclareReplaceableFunctions(list, pendingPredeclare, i)
 		}
 
 		// Unwrap RawStmt if present.
@@ -113,37 +113,54 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 	return results, nil
 }
 
-// replaceableFunctionIndexes returns the statement indexes that are candidates
-// for pre-declaration: the first definition of each function identity, when
-// that first definition is CREATE OR REPLACE.
-func replaceableFunctionIndexes(list *nodes.List) []int {
+// replaceableFunction is a CREATE OR REPLACE FUNCTION that Exec may declare
+// ahead of its turn, from statement from on.
+type replaceableFunction struct {
+	stmt int
+	from int
+}
+
+// replaceableFunctions returns the candidates for pre-declaration: the first
+// definition of each function identity, when that first definition is
+// CREATE OR REPLACE. None is declared ahead of a DROP before it: PostgreSQL,
+// running the script in order, has not made the function when the DROP
+// runs, so the dependencies the declaration records would refuse a drop
+// PostgreSQL accepts.
+func replaceableFunctions(list *nodes.List) []replaceableFunction {
 	seen := make(map[string]bool)
-	var indexes []int
+	var candidates []replaceableFunction
+	from := 0
 	for i, item := range list.Items {
-		fn, ok := unwrapRawStmt(item).(*nodes.CreateFunctionStmt)
-		if !ok {
-			continue
-		}
-		identity := functionIdentity(fn)
-		if seen[identity] {
-			continue
-		}
-		seen[identity] = true
-		if fn.IsOrReplace {
-			indexes = append(indexes, i)
+		switch stmt := unwrapRawStmt(item).(type) {
+		case *nodes.DropStmt, *nodes.DropOwnedStmt:
+			from = i + 1
+		case *nodes.CreateFunctionStmt:
+			identity := functionIdentity(stmt)
+			if seen[identity] {
+				continue
+			}
+			seen[identity] = true
+			if stmt.IsOrReplace {
+				candidates = append(candidates, replaceableFunction{stmt: i, from: from})
+			}
 		}
 	}
-	return indexes
+	return candidates
 }
 
 // predeclareReplaceableFunctions attempts to pre-declare each pending
-// candidate and returns the indexes that still failed (e.g. because a
+// candidate that may be declared before statement next runs and returns
+// the rest: those that must wait, and those that failed (e.g. because a
 // dependency appears later in the script) so they can be retried before
 // the next statement.
-func (c *Catalog) predeclareReplaceableFunctions(list *nodes.List, pending []int) []int {
+func (c *Catalog) predeclareReplaceableFunctions(list *nodes.List, pending []replaceableFunction, next int) []replaceableFunction {
 	remaining := pending[:0]
-	for _, i := range pending {
-		fn := unwrapRawStmt(list.Items[i]).(*nodes.CreateFunctionStmt)
+	for _, cand := range pending {
+		if next < cand.from {
+			remaining = append(remaining, cand)
+			continue
+		}
+		fn := unwrapRawStmt(list.Items[cand.stmt]).(*nodes.CreateFunctionStmt)
 		// A function ProcessUtility refuses for a name of another
 		// database is never declared.
 		if c.checkDatabaseQualifiers(fn) != nil {
@@ -156,7 +173,7 @@ func (c *Catalog) predeclareReplaceableFunctions(list *nodes.List, pending []int
 			if !hadTempSchema {
 				c.dropUnusedTempSchema()
 			}
-			remaining = append(remaining, i)
+			remaining = append(remaining, cand)
 		}
 		c.DrainWarnings()
 	}
