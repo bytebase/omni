@@ -740,6 +740,15 @@ type release struct {
 	// pg: src/backend/parser/gram.y:4333 (REL_13_23) — CreatePLangStmt
 	languageTemplates bool
 
+	// genericOptionNamesChecked (13): the OPTIONS of a foreign-data wrapper,
+	// server, user mapping, foreign table or foreign table column refuse a
+	// name holding "=" (22023), which the stored "name=value" text could not
+	// tell from the value. Before, the name is stored as written and read
+	// back up to its first "=".
+	//
+	// pg: src/backend/commands/foreigncmds.c:83 (REL_13_23) — optionListToArray
+	genericOptionNamesChecked bool
+
 	// extensionScripts are the scripts CREATE EXTENSION runs for the bundled
 	// extensions whose default version on the release makes other objects
 	// than on 18 (extension_scripts.go); the package's extensionScripts
@@ -833,6 +842,7 @@ func newRelease(v Version) release {
 		binaryCastRefusesRanges:           v >= PG17,
 		extensionSchemaNamesChecked:       v >= PG14,
 		languageTemplates:                 v < PG13,
+		genericOptionNamesChecked:         v >= PG13,
 		indexColumnOptions:                v < PG13,
 		alterForeignTableByRelKind:        v >= PG13,
 		rowTypeUsesWidened:                v >= PG14,

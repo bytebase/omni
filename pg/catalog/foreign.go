@@ -431,7 +431,7 @@ func (c *Catalog) CreateFdwStmt(stmt *nodes.CreateFdwStmt) error {
 	}
 	var opts []string
 	if stmt.Options != nil {
-		opts, err = applyForeignOptionChanges(nil, stmt.Options)
+		opts, err = c.transformGenericOptions(nil, stmt.Options)
 		if err != nil {
 			return err
 		}
@@ -466,31 +466,12 @@ func (c *Catalog) AlterFdwStmt(stmt *nodes.AlterFdwStmt) error {
 	}
 	if fdw == nil {
 		// A wrapper an extension made, which a snapshot does not hold: its
-		// options are unknown, and nothing is kept. The changes are checked
-		// against each other: an option SET or DROP names before the
-		// statement adds it is taken to be held.
-		if stmt.Options != nil {
-			var held []string
-			named := map[string]bool{}
-			for _, item := range stmt.Options.Items {
-				de, ok := item.(*nodes.DefElem)
-				if !ok || named[de.Defname] {
-					continue
-				}
-				named[de.Defname] = true
-				if action := nodes.DefElemAction(de.Defaction); action == nodes.DEFELEM_SET || action == nodes.DEFELEM_DROP {
-					held = append(held, de.Defname+"=")
-				}
-			}
-			if _, err := applyForeignOptionChanges(held, stmt.Options); err != nil {
-				return err
-			}
-		}
-		return nil
+		// options are unknown, and nothing is kept.
+		return c.checkUnknownGenericOptions(stmt.Options)
 	}
 	opts := fdw.Options
 	if stmt.Options != nil {
-		opts, err = applyForeignOptionChanges(fdw.Options, stmt.Options)
+		opts, err = c.transformGenericOptions(fdw.Options, stmt.Options)
 		if err != nil {
 			return err
 		}
@@ -512,6 +493,32 @@ func (c *Catalog) AlterFdwStmt(stmt *nodes.AlterFdwStmt) error {
 	return nil
 }
 
+// checkUnknownGenericOptions checks an OPTIONS list that changes the options
+// of an object whose options the catalog does not know. The changes are
+// checked against each other: an option SET or DROP names before the
+// statement adds it is taken to be held.
+//
+// pg: src/backend/commands/foreigncmds.c — transformGenericOptions
+func (c *Catalog) checkUnknownGenericOptions(opts *nodes.List) error {
+	if opts == nil {
+		return nil
+	}
+	var held []string
+	named := map[string]bool{}
+	for _, item := range opts.Items {
+		de, ok := item.(*nodes.DefElem)
+		if !ok || named[de.Defname] {
+			continue
+		}
+		named[de.Defname] = true
+		if action := nodes.DefElemAction(de.Defaction); action == nodes.DEFELEM_SET || action == nodes.DEFELEM_DROP {
+			held = append(held, de.Defname+"=")
+		}
+	}
+	_, err := c.transformGenericOptions(held, opts)
+	return err
+}
+
 // CreateForeignServerStmt registers a foreign server in the catalog.
 func (c *Catalog) CreateForeignServerStmt(stmt *nodes.CreateForeignServerStmt) error {
 	if stmt == nil || stmt.Servername == "" {
@@ -531,7 +538,7 @@ func (c *Catalog) CreateForeignServerStmt(stmt *nodes.CreateForeignServerStmt) e
 	var opts []string
 	if stmt.Options != nil {
 		var err error
-		opts, err = applyForeignOptionChanges(nil, stmt.Options)
+		opts, err = c.transformGenericOptions(nil, stmt.Options)
 		if err != nil {
 			return err
 		}
@@ -569,7 +576,7 @@ func (c *Catalog) AlterForeignServerStmt(stmt *nodes.AlterForeignServerStmt) err
 	opts := srv.Options
 	if stmt.Options != nil {
 		var err error
-		opts, err = applyForeignOptionChanges(srv.Options, stmt.Options)
+		opts, err = c.transformGenericOptions(srv.Options, stmt.Options)
 		if err != nil {
 			return err
 		}
