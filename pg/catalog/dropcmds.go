@@ -707,6 +707,9 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 				}
 			}
 		}
+		if err := c.refusePinnedNsReached(reached); err != nil {
+			return err
+		}
 		if err := c.dropReachedExtensions(reached); err != nil {
 			return err
 		}

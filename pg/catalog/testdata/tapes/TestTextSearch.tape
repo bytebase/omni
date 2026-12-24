@@ -2030,6 +2030,83 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal) CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d2 OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss.d2
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP EXTENSION hstore CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE TEXT SEARCH CONFIGURATION tss2.cn (PARSER = tss.p)
 < ok 0 -
 > exec
@@ -4502,6 +4579,83 @@
 | COMMENT ON TEXT SEARCH CONFIGURATION tss.c IS 'x'
 < error
 | 42704 text search configuration "tss.c" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal) CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d2 OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss.d2
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP EXTENSION hstore CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -
@@ -6992,6 +7146,83 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal) CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d2 OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss.d2
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP EXTENSION hstore CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE TEXT SEARCH CONFIGURATION tss2.cn (PARSER = tss.p)
 < ok 0 -
 > exec
@@ -9468,6 +9699,83 @@
 | COMMENT ON TEXT SEARCH CONFIGURATION tss.c IS 'x'
 < error
 | 42704 text search configuration "tss.c" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal) CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d2 OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss.d2
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP EXTENSION hstore CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -
@@ -11958,6 +12266,83 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal) CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d2 OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss.d2
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP EXTENSION hstore CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE TEXT SEARCH CONFIGURATION tss2.cn (PARSER = tss.p)
 < ok 0 -
 > exec
@@ -14434,6 +14819,83 @@
 | COMMENT ON TEXT SEARCH CONFIGURATION tss.c IS 'x'
 < error
 | 42704 text search configuration "tss.c" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal) CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d2 OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss.d2
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP EXTENSION hstore CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -
@@ -16921,6 +17383,83 @@
 | COMMENT ON TEXT SEARCH CONFIGURATION tss.c IS 'x'
 < error
 | 42704 text search configuration "tss.c" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP TEXT SEARCH DICTIONARY tss.d2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP FUNCTION tss.ini(internal) CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH DICTIONARY tss.d2 OWNER TO tsr_r
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP OWNED BY tsr_r CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss.d2
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
+< ok 0 -
+> exec
+| DROP EXTENSION hstore CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -

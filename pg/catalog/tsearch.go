@@ -629,6 +629,9 @@ func (c *Catalog) removeNsObjects(stmt *nodes.DropStmt) error {
 		}
 	}
 	if cascade {
+		if err := c.refusePinnedNsReached(targets); err != nil {
+			return err
+		}
 		if err := c.dropReachedExtensions(targets); err != nil {
 			return err
 		}
@@ -675,6 +678,34 @@ func (c *Catalog) extensionsOfNsDependents(names map[string]bool, targets []*nsO
 	}
 	sort.Strings(out)
 	return out
+}
+
+// refusePinnedNsReached refuses a cascaded drop of targets that reaches an
+// object of these kinds initdb pinned, as a pinned configuration a user's
+// dictionary was mapped in: PostgreSQL checks every object it reaches.
+//
+// pg: src/backend/catalog/dependency.c — findDependentObjects (IsPinnedObject)
+func (c *Catalog) refusePinnedNsReached(targets []*nsObject) error {
+	seen := map[uint32]bool{}
+	queue := slices.Clone(targets)
+	for _, o := range targets {
+		seen[o.OID] = true
+	}
+	for len(queue) > 0 {
+		o := queue[0]
+		queue = queue[1:]
+		for _, d := range c.nsDependents(o) {
+			if seen[d.OID] || !c.dependsKnown(d, o) {
+				continue
+			}
+			if d.pinned {
+				return pinnedDropError(d.desc(), quoteIdentifier(d.Name))
+			}
+			seen[d.OID] = true
+			queue = append(queue, d)
+		}
+	}
+	return nil
 }
 
 // dropReachedExtensions drops, with CASCADE, the extensions a cascaded
