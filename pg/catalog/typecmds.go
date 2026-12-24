@@ -152,7 +152,7 @@ func (c *Catalog) AlterEnumStmt(stmt *nodes.AlterEnumStmt) error {
 		return err
 	}
 
-	bt := c.typeByName[typeKey{ns: schema.OID, name: name}]
+	bt := c.namedType(schema.OID, name)
 	if bt == nil {
 		return errUndefinedType(name)
 	}
@@ -746,7 +746,7 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 		return err
 	}
 
-	bt := c.typeByName[typeKey{ns: schema.OID, name: name}]
+	bt := c.namedType(schema.OID, name)
 	if bt == nil {
 		return errUndefinedType(name)
 	}
@@ -1988,10 +1988,10 @@ func (c *Catalog) AlterTypeStmt(stmt *nodes.AlterTypeStmt) error {
 		if err != nil {
 			return err
 		}
-		bt = c.typeByName[typeKey{ns: schema.OID, name: name}]
+		bt = c.namedType(schema.OID, name)
 	} else {
 		for _, nsOID := range c.searchPathWithCatalog() {
-			if found := c.typeByName[typeKey{ns: nsOID, name: name}]; found != nil {
+			if found := c.namedType(nsOID, name); found != nil {
 				bt = found
 				break
 			}

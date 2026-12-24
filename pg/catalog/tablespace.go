@@ -448,7 +448,7 @@ func (c *Catalog) alterTypeOwner(stmt *nodes.AlterOwnerStmt) error {
 	var bt *BuiltinType
 	if schemaName == "" {
 		for _, nsOID := range c.searchPathWithCatalog() {
-			if found := c.typeByName[typeKey{ns: nsOID, name: typeName}]; found != nil {
+			if found := c.namedType(nsOID, typeName); found != nil {
 				bt = found
 				break
 			}
@@ -458,7 +458,7 @@ func (c *Catalog) alterTypeOwner(stmt *nodes.AlterOwnerStmt) error {
 		if err != nil {
 			return err
 		}
-		bt = c.typeByName[typeKey{ns: schema.OID, name: typeName}]
+		bt = c.namedType(schema.OID, typeName)
 	}
 	if bt == nil {
 		return errUndefinedType(typeName)

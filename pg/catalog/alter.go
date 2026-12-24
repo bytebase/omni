@@ -2958,10 +2958,10 @@ func (c *Catalog) renameType(stmt *nodes.RenameStmt) error {
 		if err != nil {
 			return err
 		}
-		bt = c.typeByName[typeKey{ns: schema.OID, name: typeName}]
+		bt = c.namedType(schema.OID, typeName)
 	} else {
 		for _, nsOID := range c.searchPathWithCatalog() {
-			if found := c.typeByName[typeKey{ns: nsOID, name: typeName}]; found != nil {
+			if found := c.namedType(nsOID, typeName); found != nil {
 				bt = found
 				schema = c.schemas[nsOID]
 				break
@@ -3401,10 +3401,10 @@ func (c *Catalog) renameDomainConstraint(stmt *nodes.RenameStmt) error {
 		if err != nil {
 			return err
 		}
-		bt = c.typeByName[typeKey{ns: schema.OID, name: domainName}]
+		bt = c.namedType(schema.OID, domainName)
 	} else {
 		for _, nsOID := range c.searchPathWithCatalog() {
-			if found := c.typeByName[typeKey{ns: nsOID, name: domainName}]; found != nil {
+			if found := c.namedType(nsOID, domainName); found != nil {
 				bt = found
 				break
 			}
@@ -6106,10 +6106,10 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 				}
 				return false, err
 			}
-			bt = c.typeByName[typeKey{ns: s.OID, name: tName}]
+			bt = c.namedType(s.OID, tName)
 		} else {
 			for _, nsOID := range c.searchPathWithCatalog() {
-				if found := c.typeByName[typeKey{ns: nsOID, name: tName}]; found != nil {
+				if found := c.namedType(nsOID, tName); found != nil {
 					bt = found
 					break
 				}
@@ -6534,10 +6534,10 @@ func (c *Catalog) alterTypeNamespace(stmt *nodes.AlterObjectSchemaStmt, newSchem
 			}
 			return err
 		}
-		bt = c.typeByName[typeKey{ns: oldSchema.OID, name: typeName}]
+		bt = c.namedType(oldSchema.OID, typeName)
 	} else {
 		for _, nsOID := range c.searchPathWithCatalog() {
-			if found := c.typeByName[typeKey{ns: nsOID, name: typeName}]; found != nil {
+			if found := c.namedType(nsOID, typeName); found != nil {
 				bt = found
 				oldSchema = c.schemas[nsOID]
 				break

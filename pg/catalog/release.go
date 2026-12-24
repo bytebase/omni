@@ -800,6 +800,16 @@ type release struct {
 	// pg: src/backend/commands/typecmds.c:1038 (REL_18_7) — DefineDomain
 	domainGeneratedRefused bool
 
+	// absentTypes are the built-in types the release lacks, which a type
+	// name does not find (42704): 13 added xid8, pg_snapshot, regcollation,
+	// their arrays and the anycompatible family, and 14 the multirange types
+	// and their arrays, anymultirange, anycompatiblemultirange, the BRIN
+	// summary types and the arrays of the bootstrap catalogs' row types. The
+	// catalog keeps them, as it keeps the routines that take them.
+	//
+	// pg: src/include/catalog/pg_type.dat (REL_12_22, REL_13_23, REL_14_25)
+	absentTypes map[uint32]bool
+
 	// extensionScripts are the scripts CREATE EXTENSION runs for the bundled
 	// extensions whose default version on the release makes other objects
 	// than on 18 (extension_scripts.go); the package's extensionScripts
@@ -919,6 +929,17 @@ func newRelease(v Version) release {
 	}
 	if v < PG15 {
 		r.systemRelations = systemRelations14
+	}
+	if v < PG14 {
+		r.absentTypes = map[uint32]bool{}
+		for _, oid := range builtinTypesAdded14 {
+			r.absentTypes[oid] = true
+		}
+		if v < PG13 {
+			for _, oid := range builtinTypesAdded13 {
+				r.absentTypes[oid] = true
+			}
+		}
 	}
 	switch {
 	case v < PG14:

@@ -154,6 +154,18 @@ func (c *Catalog) indexColumnType(idx *Index, field string) (uint32, bool) {
 	return 0, false
 }
 
+// namedType is the type named name in namespace ns, as a name finds it:
+// none for a built-in type the release lacks.
+//
+// pg: src/backend/parser/parse_type.c — LookupTypeNameExtended
+func (c *Catalog) namedType(ns uint32, name string) *BuiltinType {
+	t := c.typeByName[typeKey{ns: ns, name: name}]
+	if t != nil && c.release.absentTypes[t.OID] {
+		return nil
+	}
+	return t
+}
+
 // lookupType finds the type named name, in schema or on the search path,
 // as written: no alias is applied and an explicit schema is kept. shown is
 // the name messages give.
@@ -167,11 +179,11 @@ func (c *Catalog) lookupType(schema, name, shown string, isArray bool, typmod in
 		if s == nil {
 			return 0, -1, errUndefinedSchema(tn.Schema)
 		}
-		typ = c.typeByName[typeKey{ns: s.OID, name: name}]
+		typ = c.namedType(s.OID, name)
 	} else {
 		// Unqualified: search path + implicit pg_catalog.
 		for _, nsOID := range c.searchPathWithCatalog() {
-			if t := c.typeByName[typeKey{ns: nsOID, name: name}]; t != nil {
+			if t := c.namedType(nsOID, name); t != nil {
 				typ = t
 				break
 			}
