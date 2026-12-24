@@ -13035,9 +13035,9 @@ ssch.routine/system:fn.f_plain=pg_catalog.now()	12-18	ok	ok
 ssch.routine/system:ssc_dest=pg_catalog	12-18	ok	ok
 ssch.routine/system:ssc_dest=public	12-18	ok	ok
 ssch.sequence	12-18	ok	ok
-ssch.sequence.identity	12-18	0A000	ok
+ssch.sequence.identity	12-18	0A000	0A000
 ssch.sequence.not_sequence	12-18	42809	42809
-ssch.sequence.owned	12-18	0A000	ok
+ssch.sequence.owned	12-18	0A000	0A000
 ssch.sequence/clauses_on	12-18	ok	ok
 ssch.sequence/kind:rel.seq_plain=rel.ft_plain	12-18	42809	42809
 ssch.sequence/kind:rel.seq_plain=rel.i_plain	12-18	42809	42809
