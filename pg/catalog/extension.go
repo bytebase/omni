@@ -777,6 +777,10 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 		return false
 	}
 	sort.Slice(extSchemas, func(i, j int) bool { return extSchemas[i].OID < extSchemas[j].OID })
+	var memberNs []*nsObject
+	if c.nsObjs != nil {
+		memberNs = c.nsObjs.sorted(func(o *nsObject) bool { return inExtDrop(o.OID) })
+	}
 
 	if !cascade {
 		extLabel := exts[0].Name
@@ -945,6 +949,18 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 				if fam.Schema == s.OID && !inDropSet('Q', oid) {
 					return errDependentObjects("extension", extLabel)
 				}
+			}
+			for _, o := range c.nsObjectsIn(s) {
+				if !inDropSet(o.dep(), o.OID) {
+					return errDependentObjects("extension", extLabel)
+				}
+			}
+		}
+		// A member text search object refuses the drop for an object of
+		// another depending on it.
+		for _, o := range memberNs {
+			if c.nsObjectDependedOn(o, inDropSet) {
+				return errDependentObjects("extension", extLabel)
 			}
 		}
 	}
@@ -1146,6 +1162,14 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 		for _, l := range memberLangs {
 			c.dropDependents('l', l.OID)
 		}
+		for _, o := range memberNs {
+			for _, d := range c.nsDependents(o) {
+				if !inExtDrop(d.OID) {
+					c.dropNsObject(d, true)
+				}
+			}
+			c.dropDependents(o.dep(), o.OID)
+		}
 	}
 	for _, ext := range exts {
 		c.removeExtensionMetadata(ext)
@@ -1209,6 +1233,11 @@ func (c *Catalog) removeExtensionMetadata(ext *Extension) {
 			if l := c.languageByOID(oid); l != nil {
 				c.removeLanguage(l)
 			}
+			if c.nsObjs != nil {
+				if o := c.nsObjs.byOID[oid]; o != nil {
+					c.removeNsObject(o)
+				}
+			}
 		}
 	}
 	if len(memberOIDs) > 0 {
@@ -1265,6 +1294,9 @@ func (c *Catalog) memberNamespace(oid uint32) (uint32, bool) {
 				return s.OID, true
 			}
 		}
+	}
+	if o := c.nsObjectByOID(oid); o != nil {
+		return o.Namespace, true
 	}
 	return 0, false
 }
@@ -1439,6 +1471,14 @@ func (c *Catalog) checkPinnedExtensionMembers(extNames map[string]bool) error {
 					continue
 				}
 				return pinned("language " + l.Name)
+			}
+			// So are the snowball template and its dictionaries and
+			// configurations.
+			if desc, ok := c.pinnedNsMember(oid); ok {
+				if desc == "" {
+					continue
+				}
+				return pinned(desc)
 			}
 			return pinned("system object")
 		}
@@ -1723,6 +1763,9 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 				}
 			}
 		}
+		if o := c.nsObjectByOID(oid); o != nil && o.Namespace == oldOID && c.nsCollision(o.kind, newSchema.OID, o.Name, o) != nil {
+			return errNamespaceConflict(o.desc(), o.Name, newSchema)
+		}
 		if op := c.operByOID[oid]; op != nil && c.operatorSchemas[oid] == oldOID {
 			for _, other := range c.operByKey[operKey{name: op.Name, left: op.Left, right: op.Right}] {
 				otherNS := uint32(PGCatalogNamespace)
@@ -1788,6 +1831,12 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 		}
 		if evt := c.eventTriggers[oid]; evt != nil {
 			_ = evt
+		}
+		if o := c.nsObjectByOID(oid); o != nil && o.Namespace == oldOID {
+			r := c.namedObjects()
+			r.remove(o)
+			o.Namespace = newSchema.OID
+			r.add(o)
 		}
 	}
 	ext.SchemaOID = newSchema.OID

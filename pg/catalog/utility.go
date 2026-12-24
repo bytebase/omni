@@ -142,8 +142,9 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 				}
 			}
 			return nil
+		case nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSCONFIGURATION:
+			return c.defineTextSearchObject(s)
 		default:
-			// CREATE TEXT SEARCH/etc: no-op for pgddl
 			return nil
 		}
 	case *nodes.RuleStmt:
@@ -201,10 +202,7 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 	case *nodes.AlterDefaultPrivilegesStmt:
 		return c.execAlterDefaultPrivileges(s)
 	case *nodes.AlterTSDictionaryStmt:
-		// The catalog keeps no text search dictionary; it checks the
-		// schema the name gives, which the lookup resolves first.
-		// pg: src/backend/commands/tsearchcmds.c — AlterTSDictionary
-		return c.checkUnkeptObjectSchema(s.Dictname)
+		return c.alterTSDictionary(s)
 	case *nodes.AlterTSConfigurationStmt:
 		return c.alterTSConfiguration(s)
 	case *nodes.CreateExtensionStmt:

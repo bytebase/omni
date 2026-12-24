@@ -782,6 +782,11 @@ type release struct {
 	// restrict_nonsystem_relation_kind).
 	gucSettings func() gucSettings
 
+	// tsBuiltins are the text search objects initdb makes in the release
+	// (tsearch_builtins.tsv): 13 added the configuration greek, 14 eight
+	// more, and 18 estonian, each with its snowball dictionary.
+	tsBuiltins func() *tsBuiltins
+
 	// refuseSyntax refuses a statement written in syntax a later release
 	// added, as this release's grammar does (pg18_syntax.go). It is nil for a
 	// release that takes all the syntax the parser reads.
@@ -869,6 +874,7 @@ func newRelease(v Version) release {
 		foldsNullIf:                       v >= PG14,
 		systemRelations:                   systemRelations17,
 		gucSettings:                       gucSettingsOf(int(v)),
+		tsBuiltins:                        tsBuiltinsOf(int(v)),
 	}
 	if v < PG15 {
 		r.systemRelations = systemRelations14
@@ -953,6 +959,8 @@ func (c *Catalog) SetVersion(v Version) {
 	}
 	c.version = v
 	c.release = newRelease(v)
+	// The text search objects a catalog holds start as its release's.
+	c.nsObjs = nil
 }
 
 // ParseVersion returns the release a catalog simulates for a server whose

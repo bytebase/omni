@@ -1054,6 +1054,8 @@ CREATE FUNCTION unaccent(regdictionary, text) RETURNS text AS 'unaccent_dict' LA
 CREATE FUNCTION unaccent(text) RETURNS text AS 'unaccent_dict' LANGUAGE C STRICT STABLE PARALLEL SAFE;
 CREATE FUNCTION unaccent_init(internal) RETURNS internal AS 'unaccent_init' LANGUAGE C PARALLEL SAFE;
 CREATE FUNCTION unaccent_lexize(internal, internal, internal, internal) RETURNS internal AS 'unaccent_lexize' LANGUAGE C PARALLEL SAFE;
+CREATE TEXT SEARCH TEMPLATE unaccent (INIT = unaccent_init, LEXIZE = unaccent_lexize);
+CREATE TEXT SEARCH DICTIONARY unaccent (TEMPLATE = unaccent, RULES = 'unaccent');
 `
 
 // fuzzystrmatchSQL is the DDL subset for the fuzzystrmatch extension.
