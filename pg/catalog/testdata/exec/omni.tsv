@@ -7558,8 +7558,8 @@ cmt.aggregate.not_aggregate	12-18	42809	42809
 cmt.aggregate.procedure	12-18	42809	42809
 cmt.aggregate.star_missing	12-18	42883	42883
 cmt.cast	12-18	ok	ok
-cmt.cast.missing	12-18	42704	ok
-cmt.cast.missing_type	12-18	42704	ok
+cmt.cast.missing	12-18	42704	42704
+cmt.cast.missing_type	12-18	42704	42704
 cmt.collation	12-18	ok	ok
 cmt.collation.too_many_dots	12-18	42601	42601
 cmt.collation/missing:ts.coll_plain	12-18	42704	42704
@@ -8924,7 +8924,7 @@ ct.create.inherits_check_two_parents	12-18	42710	42710
 ct.create.inherits_check_two_parents_same	12-18	ok	ok
 ct.create.inherits_collation_conflict	12-18	42P21	ok
 ct.create.inherits_compression	14-18	ok	ok
-ct.create.inherits_compression_conflict	14-18	42804	ok
+ct.create.inherits_compression_conflict	14-18	42804	42804
 ct.create.inherits_foreign	12-18	ok	ok
 ct.create.inherits_generated	12-18	ok	ok
 ct.create.inherits_generated_default	12-18	42611	42611
@@ -8946,7 +8946,7 @@ ct.create.inherits_twice	12-18	42P07	42P07
 ct.create.inherits_twice_search_path	12-18	42P07	42P07
 ct.create.inherits_two	12-18	ok	ok
 ct.create.inherits_two_collation_conflict	12-18	42P21	ok
-ct.create.inherits_two_compression_conflict	14-18	42804	ok
+ct.create.inherits_two_compression_conflict	14-18	42804	42804
 ct.create.inherits_two_defaults	12-18	42611	42611
 ct.create.inherits_two_defaults_resolved	12-18	ok	ok
 ct.create.inherits_two_generated	12-18	42611	42611
@@ -10191,11 +10191,11 @@ dr.drop_aggregate.system	12-18	2BP01	2BP01
 dr.drop_aggregate.unqualified	12-18	ok	ok
 dr.drop_aggregate/clauses_on	12-18	ok	ok
 dr.drop_cast	12-18	ok	ok
-dr.drop_cast.missing	12-18	42704	ok
+dr.drop_cast.missing	12-18	42704	42704
 dr.drop_cast.missing_if_exists	12-18	ok	ok
-dr.drop_cast.missing_type	12-18	42704	ok
+dr.drop_cast.missing_type	12-18	42704	42704
 dr.drop_cast.missing_type_if_exists	12-18	ok	ok
-dr.drop_cast.shell	12-18	42704	ok
+dr.drop_cast.shell	12-18	42704	42704
 dr.drop_cast.system	12-18	2BP01	2BP01
 dr.drop_cast/clauses_on	12-18	ok	ok
 dr.drop_collation	12-18	ok	ok
@@ -10278,15 +10278,15 @@ dr.drop_foreign_table/kind:rel.ft_plain=rel.t_plain	12-18	42809	42809
 dr.drop_foreign_table/kind:rel.ft_plain=rel.t_typed	12-18	42809	42809
 dr.drop_foreign_table/kind:rel.ft_plain=rel.v_plain	12-18	42809	42809
 dr.drop_foreign_table/kind:rel.ft_plain=ty.ty_comp	12-18	42809	42809
-dr.drop_foreign_table/missing:rel.ft_plain	12-18	42704	42P01
+dr.drop_foreign_table/missing:rel.ft_plain	12-18	42704	42704
 dr.drop_foreign_table/missing:rel.ft_plain+if_exists	12-18	ok	ok
 dr.drop_foreign_table/missing_schema:rel.ft_plain	12-18	3F000	3F000
 dr.drop_foreign_table/missing_schema:rel.ft_plain+if_exists	12-18	ok	ok
 dr.drop_foreign_table/nameres:rel.ft_plain=catalog_pg_class	12-18	42809	42809
 dr.drop_foreign_table/nameres:rel.ft_plain=cross_database	12-18	0A000	0A000
 dr.drop_foreign_table/nameres:rel.ft_plain=found	12-18	ok	ok
-dr.drop_foreign_table/nameres:rel.ft_plain=not_found	12-18	42704	42P01
-dr.drop_foreign_table/system:rel.ft_plain=pg_catalog.pg_class	12-18	42809	42P01
+dr.drop_foreign_table/nameres:rel.ft_plain=not_found	12-18	42704	42704
+dr.drop_foreign_table/system:rel.ft_plain=pg_catalog.pg_class	12-18	42809	42809
 dr.drop_function	12-18	ok	ok
 dr.drop_function.aggregate	12-18	42809	42809
 dr.drop_function.argument_name	12-18	ok	ok
@@ -10345,7 +10345,7 @@ dr.drop_index.concurrently/nameres:rel.i_plain=catalog_pg_class	12-18	42809	4280
 dr.drop_index.concurrently/nameres:rel.i_plain=cross_database	12-18	0A000	0A000
 dr.drop_index.concurrently/nameres:rel.i_plain=found	12-18	ok	ok
 dr.drop_index.concurrently/nameres:rel.i_plain=not_found	12-18	42704	42704
-dr.drop_index.concurrently/system:rel.i_plain=pg_catalog.pg_class	12-18	42809	42704
+dr.drop_index.concurrently/system:rel.i_plain=pg_catalog.pg_class	12-18	42809	42809
 dr.drop_index.concurrently_cascade	12-18	0A000	0A000
 dr.drop_index.concurrently_partitioned	12-18	0A000	ok
 dr.drop_index.concurrently_several	12-18	0A000	0A000
@@ -10379,7 +10379,7 @@ dr.drop_index/nameres:rel.i_plain=catalog_pg_class	12-18	42809	42809
 dr.drop_index/nameres:rel.i_plain=cross_database	12-18	0A000	0A000
 dr.drop_index/nameres:rel.i_plain=found	12-18	ok	ok
 dr.drop_index/nameres:rel.i_plain=not_found	12-18	42704	42704
-dr.drop_index/system:rel.i_plain=pg_catalog.pg_class	12-18	42809	42704
+dr.drop_index/system:rel.i_plain=pg_catalog.pg_class	12-18	42809	42809
 dr.drop_language	12-18	ok	ok
 dr.drop_language.dependent	12-18	2BP01	2BP01
 dr.drop_language.dependent_cascade	12-18	ok	ok
@@ -10413,7 +10413,7 @@ dr.drop_matview/nameres:rel.mv_plain=catalog_pg_class	12-18	42809	42809
 dr.drop_matview/nameres:rel.mv_plain=cross_database	12-18	0A000	0A000
 dr.drop_matview/nameres:rel.mv_plain=found	12-18	ok	ok
 dr.drop_matview/nameres:rel.mv_plain=not_found	12-18	42P01	42P01
-dr.drop_matview/system:rel.mv_plain=pg_catalog.pg_class	12-18	42809	42P01
+dr.drop_matview/system:rel.mv_plain=pg_catalog.pg_class	12-18	42809	42809
 dr.drop_opclass	12-18	ok	ok
 dr.drop_opclass.cross_database	12-18	0A000	0A000
 dr.drop_opclass.dependent	12-18	2BP01	2BP01
@@ -10575,7 +10575,7 @@ dr.drop_sequence/nameres:rel.seq_plain=catalog_pg_class	12-18	42809	42809
 dr.drop_sequence/nameres:rel.seq_plain=cross_database	12-18	0A000	0A000
 dr.drop_sequence/nameres:rel.seq_plain=found	12-18	ok	ok
 dr.drop_sequence/nameres:rel.seq_plain=not_found	12-18	42P01	42P01
-dr.drop_sequence/system:rel.seq_plain=pg_catalog.pg_class	12-18	42809	42P01
+dr.drop_sequence/system:rel.seq_plain=pg_catalog.pg_class	12-18	42809	42809
 dr.drop_server	12-18	ok	ok
 dr.drop_server.dependent	12-18	2BP01	2BP01
 dr.drop_server.dependent_cascade	12-18	ok	ok
@@ -10772,7 +10772,7 @@ dr.drop_view/nameres:rel.v_plain=catalog_pg_class	12-18	42809	42809
 dr.drop_view/nameres:rel.v_plain=cross_database	12-18	0A000	0A000
 dr.drop_view/nameres:rel.v_plain=found	12-18	ok	ok
 dr.drop_view/nameres:rel.v_plain=not_found	12-18	42P01	42P01
-dr.drop_view/system:rel.v_plain=pg_catalog.pg_class	12-18	42809	42P01
+dr.drop_view/system:rel.v_plain=pg_catalog.pg_class	12-18	42809	42809
 dum.drop	12-18	ok	ok
 dum.drop.current_role	14-18	ok	ok
 dum.drop.current_user	12-18	ok	ok
@@ -11500,7 +11500,7 @@ odep.index/nameres:rel.i_plain=catalog_pg_class	12-18	42809	42809
 odep.index/nameres:rel.i_plain=cross_database	12-18	0A000	0A000
 odep.index/nameres:rel.i_plain=found	12-18	ok	ok
 odep.index/nameres:rel.i_plain=not_found	12-18	42P01	42P01
-odep.index/system:rel.i_plain=pg_catalog.pg_class	12-18	42809	42P01
+odep.index/system:rel.i_plain=pg_catalog.pg_class	12-18	42809	42809
 odep.matview	12-18	ok	ok
 odep.matview.not_matview	12-18	42809	42809
 odep.matview/kind:rel.mv_plain=rel.ft_plain	12-18	42809	42809
@@ -11521,7 +11521,7 @@ odep.matview/nameres:rel.mv_plain=catalog_pg_class	12-18	42809	42809
 odep.matview/nameres:rel.mv_plain=cross_database	12-18	0A000	0A000
 odep.matview/nameres:rel.mv_plain=found	12-18	ok	ok
 odep.matview/nameres:rel.mv_plain=not_found	12-18	42P01	42P01
-odep.matview/system:rel.mv_plain=pg_catalog.pg_class	12-18	42809	42P01
+odep.matview/system:rel.mv_plain=pg_catalog.pg_class	12-18	42809	42809
 odep.procedure	12-18	ok	ok
 odep.procedure.no_args_missing	12-18	42883	42883
 odep.procedure.not_procedure	12-18	42809	42809
