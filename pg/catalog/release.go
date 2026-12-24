@@ -740,6 +740,14 @@ type release struct {
 	// pg: src/backend/parser/gram.y:4333 (REL_13_23) — CreatePLangStmt
 	languageTemplates bool
 
+	// viewColumnCollationChecked (15): CREATE OR REPLACE VIEW refuses to
+	// change an existing column's collation (42P16), as it refuses to change
+	// its type. Before, it takes the new query and leaves the column's
+	// collation as it was.
+	//
+	// pg: src/backend/commands/view.c:320 (REL_15_20) — checkViewTupleDesc
+	viewColumnCollationChecked bool
+
 	// extensionScripts are the scripts CREATE EXTENSION runs for the bundled
 	// extensions whose default version on the release makes other objects
 	// than on 18 (extension_scripts.go); the package's extensionScripts
@@ -833,6 +841,7 @@ func newRelease(v Version) release {
 		binaryCastRefusesRanges:           v >= PG17,
 		extensionSchemaNamesChecked:       v >= PG14,
 		languageTemplates:                 v < PG13,
+		viewColumnCollationChecked:        v >= PG15,
 		indexColumnOptions:                v < PG13,
 		alterForeignTableByRelKind:        v >= PG13,
 		rowTypeUsesWidened:                v >= PG14,
