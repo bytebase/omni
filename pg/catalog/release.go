@@ -845,6 +845,16 @@ type release struct {
 	// pg: src/include/catalog/pg_type.dat (REL_12_22, REL_13_23, REL_14_25)
 	absentTypes map[uint32]bool
 
+	// predefinedRole reports whether a role of this name is one of the
+	// release's predefined roles, which initdb makes and no statement can
+	// drop or rename: 12's eight; from 14 pg_database_owner,
+	// pg_read_all_data and pg_write_all_data; from 15 pg_checkpoint; from 16
+	// pg_use_reserved_connections and pg_create_subscription; from 17
+	// pg_maintain; from 18 pg_signal_autovacuum_worker.
+	//
+	// pg: src/include/catalog/pg_authid.dat
+	predefinedRole func(name string) bool
+
 	// extensionScripts are the scripts CREATE EXTENSION runs for the bundled
 	// extensions whose default version on the release makes other objects
 	// than on 18 (extension_scripts.go); the package's extensionScripts
@@ -1022,6 +1032,24 @@ func newRelease(v Version) release {
 	r.indexAMs = map[string]indexAMRoutine{
 		"bthandler": bt, "hashhandler": hash, "gisthandler": gist,
 		"ginhandler": gin, "spghandler": spgist, "brinhandler": brin,
+	}
+	r.predefinedRole = func(name string) bool {
+		switch name {
+		case "pg_monitor", "pg_read_all_settings", "pg_read_all_stats", "pg_stat_scan_tables",
+			"pg_read_server_files", "pg_write_server_files", "pg_execute_server_program", "pg_signal_backend":
+			return true
+		case "pg_database_owner", "pg_read_all_data", "pg_write_all_data":
+			return v >= PG14
+		case "pg_checkpoint":
+			return v >= PG15
+		case "pg_use_reserved_connections", "pg_create_subscription":
+			return v >= PG16
+		case "pg_maintain":
+			return v >= PG17
+		case "pg_signal_autovacuum_worker":
+			return v >= PG18
+		}
+		return false
 	}
 	r.builtinOpFamily = func(am, name string) bool {
 		key := [2]string{am, name}

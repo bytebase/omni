@@ -717,10 +717,11 @@ func (c *Catalog) recordTypeOwner(oid uint32) {
 	}
 }
 
-// checkRole refuses a role name the catalog does not hold. A snapshot
-// carries no roles, so an unobserved one may still exist on its server.
+// checkRole refuses a role name the catalog does not hold. The release's
+// predefined roles always exist. A snapshot carries no roles, so an
+// unobserved one may still exist on its server.
 func (c *Catalog) checkRole(name string) error {
-	if name == "" {
+	if name == "" || c.release.predefinedRole(name) {
 		return nil
 	}
 	if exists, known := c.roles[name]; known {
