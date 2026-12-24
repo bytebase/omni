@@ -95,6 +95,21 @@ func (c *Catalog) checkRelationTablespace(name string) error {
 	return nil
 }
 
+// checkDefaultRelationTablespace refuses a relation of the given persistence
+// that has no TABLESPACE clause when the session's default_tablespace is
+// pg_global: DefineRelation places every relation it creates, a view, a
+// composite type, a sequence and a foreign table among them, in the default
+// tablespace and refuses pg_global for any. A temporary relation goes to
+// temp_tablespaces instead.
+//
+// pg: src/backend/commands/tablecmds.c — DefineRelation, GetDefaultTablespace
+func (c *Catalog) checkDefaultRelationTablespace(persistence byte) error {
+	if persistence == 't' {
+		return nil
+	}
+	return c.checkRelationTablespace(c.effectiveTablespace(""))
+}
+
 // tablespaceMatches reports whether an object's stored tablespace is the one
 // a bulk move names. The empty value is the default, pg_default.
 func tablespaceMatches(stored, name string) bool {
