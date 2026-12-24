@@ -17,6 +17,8 @@ import (
 func TestAlterExtension(t *testing.T) {
 	const ext = "CREATE EXTENSION fuzzystrmatch; "
 	const hstore14 = "CREATE EXTENSION hstore VERSION '1.4'"
+	const trgmUser = "CREATE SCHEMA ext_user; CREATE EXTENSION pg_trgm SCHEMA ext_user"
+	const toUser = `ALTER SCHEMA ext_user RENAME TO "$user"`
 	tooManyArgs := "ALTER EXTENSION fuzzystrmatch ADD FUNCTION f(" + strings.TrimSuffix(strings.Repeat("int,", 101), ",") + ")"
 	releases := [3]Version{PG13, PG16, PG18}
 	for _, tc := range []struct {
@@ -147,6 +149,13 @@ func TestAlterExtension(t *testing.T) {
 		{name: "update_dashes", setup: hstore14, sql: "ALTER EXTENSION hstore UPDATE TO '-1'", want: [3]string{"22023", "22023", "22023"}},
 		{name: "update_same", setup: hstore14, sql: "ALTER EXTENSION hstore UPDATE TO '1.4'"},
 		{name: "update_conflicting", setup: hstore14, sql: "ALTER EXTENSION hstore UPDATE TO '1.5' TO '1.6'", want: [3]string{"42601", "42601", "42601"}},
+		// From 14 an update's script refuses an extension schema a search
+		// path reads as another (13.23 fails in pg_trgm's script instead,
+		// which the catalog does not run). The same version runs no script,
+		// and neither may the version an extension made without VERSION is.
+		{name: "update_user_schema", setup: trgmUser + " VERSION '1.3'; " + toUser, sql: "ALTER EXTENSION pg_trgm UPDATE TO '1.4'", want: [3]string{"-", "42939", "42939"}},
+		{name: "update_user_schema_same", setup: trgmUser + " VERSION '1.3'; " + toUser, sql: "ALTER EXTENSION pg_trgm UPDATE TO '1.3'"},
+		{name: "update_user_schema_default", setup: trgmUser + "; " + toUser, sql: "ALTER EXTENSION pg_trgm UPDATE TO '1.6'", want: [3]string{"-", "", ""}},
 	} {
 		for i, v := range releases {
 			if tc.want[i] == "-" {

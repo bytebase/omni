@@ -74,8 +74,10 @@ func buildTableMap(c *Catalog) map[tableKey]*Table {
 		return m
 	}
 	for _, db := range c.Databases() {
+		// Diff compares names without case whatever the catalog's
+		// lower_case_table_names, which keys its maps by name as written on 0.
 		for name, tbl := range db.Tables {
-			m[tableKey{db: toLower(db.Name), name: name}] = tbl
+			m[tableKey{db: toLower(db.Name), name: toLower(name)}] = tbl
 		}
 	}
 	return m

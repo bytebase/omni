@@ -107,13 +107,13 @@ func expandStar(schemaName, tableName string, q *Query, scope *analyzerScope, re
 		if schemaName != "" {
 			entries := scope.base.AllEntries()
 			for i, e := range entries {
-				if i < len(scope.dbNames) && toLower(scope.dbNames[i]) == toLower(schemaName) && toLower(e.Name) == toLower(tableName) {
+				if i < len(scope.dbNames) && scope.names.same(scope.dbNames[i], schemaName) && scope.names.same(e.Name, tableName) {
 					idx = i
 					break
 				}
 			}
 		} else {
-			idx = scope.entryIndex(toLower(tableName))
+			idx = scope.entryIndex(tableName)
 		}
 		if idx >= 0 {
 			result = expandScopeEntry(scope.entry(idx), q, resNo)

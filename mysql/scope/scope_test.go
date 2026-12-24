@@ -54,3 +54,35 @@ func TestLookupsMatchScans(t *testing.T) {
 		}
 	}
 }
+
+// TestExactNames holds a scope NewExact made to telling entry names apart by
+// case, and one New made to folding them; column names fold in both.
+func TestExactNames(t *testing.T) {
+	lower := &Table{Name: "t", Columns: []Column{{Name: "a", Position: 1}}}
+	upper := &Table{Name: "T", Columns: []Column{{Name: "b", Position: 1}}}
+
+	exact := NewExact()
+	exact.Add("t", lower)
+	exact.Add("T", upper)
+	if exact.GetTable("t") != lower || exact.GetTable("T") != upper {
+		t.Errorf("GetTable does not tell t and T apart")
+	}
+	if e, ok := exact.First("T"); !ok || e.Table != upper {
+		t.Errorf("First(T) = %v, %v; want T", e, ok)
+	}
+	if _, _, err := exact.ResolveQualifiedColumn("t", "A"); err != nil {
+		t.Errorf("t.A: %v", err)
+	}
+	if _, _, err := exact.ResolveQualifiedColumn("T", "a"); err == nil {
+		t.Errorf("T.a resolved; want T's own columns only")
+	}
+
+	folded := New()
+	folded.Add("t", lower)
+	if folded.GetTable("T") != lower {
+		t.Errorf("GetTable(T) in a folding scope does not find t")
+	}
+	if e, ok := folded.First("T"); !ok || e.Table != lower {
+		t.Errorf("First(T) in a folding scope = %v, %v; want t", e, ok)
+	}
+}

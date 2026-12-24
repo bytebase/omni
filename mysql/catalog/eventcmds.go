@@ -12,6 +12,13 @@ import (
 // statement a user runs, false for an event a snapshot already holds, whose
 // times MySQL judged when it was created.
 func (c *Catalog) createEvent(stmt *nodes.CreateEventStmt, authored bool) error {
+	// An unqualified name with no database selected is 1046 whatever follows
+	// it: the parser answers it at the name, so before the schedule or a
+	// status this release does not spell, and before an event whose time has
+	// passed is dropped (mysql:8.0.46).
+	if stmt.Schema == "" && c.currentDB == "" {
+		return errNoDatabaseSelected()
+	}
 	spelled := stmt.Enable
 	if !authored && spelled == "DISABLE ON REPLICA" && c.session.Version < MySQL84 {
 		// A snapshot synced from MySQL 8.4, whose SHOW CREATE EVENT spells
@@ -22,8 +29,25 @@ func (c *Catalog) createEvent(stmt *nodes.CreateEventStmt, authored bool) error 
 	if err != nil {
 		return err
 	}
+	// A one-time event whose time has passed, or one whose ENDS has, is
+	// dropped as soon as it is created unless it is ON COMPLETION PRESERVE,
+	// and 8.0 drops it before it looks the event's database or name up:
+	// mysql:8.0.11 to 9.7.4 take `CREATE EVENT nosuchdb.ev ON SCHEDULE AT
+	// '2020-01-01 00:00:00' DO ...`, and one of an existing event's name, with
+	// note 1588 (5.7 answers 1049 and 1537).
+	loc, knownZone := c.sessionTimeLocation()
+	schedule, at, timed := eventScheduleText(stmt.Schedule, loc)
+	now := time.Now()
+	judged := authored && !c.loadingSDL && knownZone
+	passed := judged && timed && at.Before(now)
+	ended := false
+	if judged && stmt.Schedule != nil && stmt.Schedule.Ends != nil {
+		end, ok := eventLiteralTime(stmt.Schedule.Ends, loc)
+		ended = ok && end.Before(now)
+	}
+	dropped := (passed || ended) && !strings.EqualFold(stmt.OnCompletion, "PRESERVE")
 	db, err := c.resolveDatabase(stmt.Schema)
-	if err != nil {
+	if err != nil && !dropped {
 		return err
 	}
 
@@ -33,11 +57,13 @@ func (c *Catalog) createEvent(stmt *nodes.CreateEventStmt, authored bool) error 
 	if err := c.validateEventSchedule(stmt.Schedule); err != nil {
 		return err
 	}
-	loc, knownZone := c.sessionTimeLocation()
 	if authored {
-		if err := validateEventTimes(stmt.Schedule, time.Now(), loc, knownZone); err != nil {
+		if err := validateEventTimes(stmt.Schedule, now, loc, knownZone); err != nil {
 			return err
 		}
+	}
+	if dropped {
+		return nil
 	}
 
 	name := stmt.Name
@@ -56,18 +82,11 @@ func (c *Catalog) createEvent(stmt *nodes.CreateEventStmt, authored bool) error 
 		definer = "`root`@`%`"
 	}
 
-	schedule, at, timed := eventScheduleText(stmt.Schedule, loc)
 	enable := status
-	// A one-time event whose time has passed is dropped as soon as it is
-	// created, or kept DISABLE ON COMPLETION PRESERVE (mysql:8.0.46: CREATE
-	// EVENT e ON SCHEDULE AT '2000-01-01 00:00:00' DO COMMIT leaves no event).
-	if authored && !c.loadingSDL && knownZone && timed && at.Before(time.Now()) {
-		if !strings.EqualFold(stmt.OnCompletion, "PRESERVE") {
-			return nil
-		}
-		if enable == "" || strings.EqualFold(enable, "ENABLE") {
-			enable = "DISABLE"
-		}
+	// A one-time event whose time has passed and that is ON COMPLETION
+	// PRESERVE is kept DISABLE (mysql:8.0.46).
+	if passed && (enable == "" || strings.EqualFold(enable, "ENABLE")) {
+		enable = "DISABLE"
 	}
 
 	event := &Event{
@@ -159,7 +178,7 @@ func (c *Catalog) alterEvent(stmt *nodes.AlterEventStmt) error {
 				renameSchema = cur.Name
 			}
 		}
-		if toLower(db.Name) == toLower(renameSchema) && toLower(stmt.Name) == toLower(stmt.RenameTo) {
+		if c.sameDatabase(db.Name, renameSchema) && toLower(stmt.Name) == toLower(stmt.RenameTo) {
 			return errEventSameName()
 		}
 	}

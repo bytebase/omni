@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -25,6 +26,14 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	}
 	db, err := c.resolveDatabase(dbName)
 	if err != nil {
+		// ANALYZE, CHECK, OPTIMIZE and REPAIR PARTITION alone answer a database
+		// that is not there with a status row, as they do a table that is not
+		// there (below): mysql:5.7.16 to 9.7.4 take `ALTER TABLE nosuchdb.t
+		// ANALYZE PARTITION p0`.
+		var refusal *Error
+		if errors.As(err, &refusal) && refusal.Code == ErrUnknownDatabase && alterIsPartitionMaintenanceOnly(stmt.Commands) {
+			return nil
+		}
 		return err
 	}
 	// EXCHANGE PARTITION naming the table being altered as the table to swap with
@@ -36,7 +45,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	}
 
 	tableName := stmt.Table.Name
-	key := toLower(tableName)
+	key := db.relationKey(tableName)
 	tbl := db.openTable(tableName)
 	if tbl == nil {
 		// ANALYZE, CHECK, OPTIMIZE and REPAIR PARTITION do not open the table
@@ -1097,8 +1106,8 @@ func alterConstraints(cmd *nodes.AlterTableCmd) []*nodes.Constraint {
 // in the statement may have moved the table to another database, under another name,
 // so its entry there goes first.
 func undoAlter(db *Database, key string, tbl *Table, snapshot Table) {
-	if cur := tbl.Database; cur != nil && cur.tables(tbl.Temporary)[toLower(tbl.Name)] == tbl {
-		delete(cur.tables(tbl.Temporary), toLower(tbl.Name))
+	if cur := tbl.Database; cur != nil && cur.tables(tbl.Temporary)[cur.relationKey(tbl.Name)] == tbl {
+		delete(cur.tables(tbl.Temporary), cur.relationKey(tbl.Name))
 	}
 	*tbl = snapshot
 	db.tables(tbl.Temporary)[key] = tbl
@@ -1831,8 +1840,8 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 		refDBName := ""
 		refTable := ""
 		if con.RefTable != nil {
-			refDBName = con.RefTable.Schema
-			refTable = con.RefTable.Name
+			refDBName = c.storedName(con.RefTable.Schema)
+			refTable = c.storedName(con.RefTable.Name)
 		}
 		fkCon := &Constraint{
 			Name:        conName,
@@ -2181,7 +2190,7 @@ func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTab
 	if err != nil {
 		return err
 	}
-	newName := newTable.Name
+	newName := c.storedName(newTable.Name)
 	// The table leaves the database it is in now, which an earlier rename in
 	// the same statement may already have changed: db is where the statement
 	// started. Deleting from db instead left the intermediate destination's
@@ -2192,8 +2201,8 @@ func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTab
 	if tbl.Database != nil {
 		oldDB = tbl.Database
 	}
-	newKey := toLower(newName)
-	oldKey := toLower(tbl.Name)
+	newKey := newDB.relationKey(newName)
+	oldKey := oldDB.relationKey(tbl.Name)
 
 	if (newDB != oldDB || newKey != oldKey) && (newDB.tables(tbl.Temporary)[newKey] != nil || !tbl.Temporary && newDB.Views[newKey] != nil) {
 		return errDupTable(newName)
@@ -2361,7 +2370,7 @@ func (c *Catalog) checkRedefinedForeignKeyColumns(tbl *Table, oldDB *Database, o
 		}
 		var parent *Table
 		switch {
-		case refDB == oldDB && toLower(con.RefTable) == toLower(oldName):
+		case refDB == oldDB && oldDB.relationKey(con.RefTable) == oldDB.relationKey(oldName):
 			parent = tbl
 		case refDB != nil:
 			parent = refDB.GetTable(con.RefTable)

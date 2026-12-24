@@ -3,8 +3,8 @@ package catalog
 import nodes "github.com/bytebase/omni/mysql/ast"
 
 func (c *Catalog) createDatabase(stmt *nodes.CreateDatabaseStmt) error {
-	name := stmt.Name
-	key := toLower(name)
+	name := c.storedName(stmt.Name)
+	key := c.databaseKey(name)
 	if c.databases[key] != nil {
 		if stmt.IfNotExists {
 			return nil
@@ -32,6 +32,7 @@ func (c *Catalog) createDatabase(stmt *nodes.CreateDatabaseStmt) error {
 		}
 	}
 	db := newDatabase(name, charset, collation)
+	db.exactNames = c.lowerCaseTableNames == 0
 	for k, tbl := range c.orphanedTemporary[key] {
 		tbl.Database = db
 		db.temporary[k] = tbl
@@ -43,7 +44,7 @@ func (c *Catalog) createDatabase(stmt *nodes.CreateDatabaseStmt) error {
 
 func (c *Catalog) dropDatabase(stmt *nodes.DropDatabaseStmt) error {
 	name := stmt.Name
-	key := toLower(name)
+	key := c.databaseKey(name)
 	db := c.databases[key]
 	if db == nil {
 		if stmt.IfExists {
@@ -58,7 +59,7 @@ func (c *Catalog) dropDatabase(stmt *nodes.DropDatabaseStmt) error {
 		c.orphanedTemporary[key] = db.temporary
 	}
 	delete(c.databases, key)
-	if toLower(c.currentDB) == key {
+	if c.databaseKey(c.currentDB) == key {
 		c.currentDB = ""
 	}
 	return nil
@@ -66,7 +67,7 @@ func (c *Catalog) dropDatabase(stmt *nodes.DropDatabaseStmt) error {
 
 func (c *Catalog) useDatabase(stmt *nodes.UseStmt) error {
 	name := stmt.Database
-	key := toLower(name)
+	key := c.databaseKey(name)
 	if c.databases[key] == nil {
 		return errUnknownDatabase(name)
 	}

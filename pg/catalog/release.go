@@ -264,6 +264,31 @@ type release struct {
 	// pg: src/backend/catalog/pg_operator.c — OperatorCreate, UpdateOperatorLinks
 	operatorLinkChecks bool
 
+	// conversionFuncReturnsInteger (14): CREATE CONVERSION looks its
+	// function up by six arguments, (integer, integer, cstring, internal,
+	// integer, boolean), and refuses one that does not return integer.
+	// Before, by the first five, and one that does not return void. The
+	// catalog holds the built-in conversion functions in 14's shape.
+	//
+	// pg: src/backend/commands/conversioncmds.c — CreateConversionCommand
+	conversionFuncReturnsInteger bool
+
+	// conversionRefusesSQLASCII (13): CREATE CONVERSION refuses SQL_ASCII
+	// as either encoding (42P17). Before, it takes it, and pg_catalog holds
+	// four conversion functions for it, which 13 dropped: ascii_to_mic,
+	// ascii_to_utf8, mic_to_ascii and utf8_to_ascii.
+	//
+	// pg: src/backend/commands/conversioncmds.c — CreateConversionCommand
+	// pg: src/include/catalog/pg_conversion.dat
+	conversionRefusesSQLASCII bool
+
+	// longEncodingNameRefused (before 13): an encoding name of NAMEDATALEN
+	// bytes or more is refused as too long (42622). From 13 it names no
+	// encoding.
+	//
+	// pg: src/backend/utils/mb/encnames.c:570 (REL_12_22) — pg_char_to_encoding
+	longEncodingNameRefused bool
+
 	// alterOperatorLinks (17): ALTER OPERATOR ... SET sets the commutator,
 	// the negator, MERGES and HASHES where they are not set yet. Before,
 	// only the estimators may change, and the others are refused (42601).
@@ -605,6 +630,15 @@ type release struct {
 	// pg: src/backend/parser/parse_oper.c — make_op
 	internalCallsRefused bool
 
+	// enumLabelsMultiInsert (16): CREATE TYPE ... AS ENUM inserts its
+	// labels in batches, checking each batch's lengths before inserting
+	// it, so a label too long (42602) is refused ahead of a label written
+	// twice before it (23505). Before, each label is checked and inserted
+	// in turn.
+	//
+	// pg: src/backend/catalog/pg_enum.c — EnumValuesCreate
+	enumLabelsMultiInsert bool
+
 	// returnShellPlainNameOnly (14): CREATE FUNCTION in C or internal makes
 	// a shell of a return type it does not find only when the name has no
 	// array bounds and no type modifier; else the type does not exist
@@ -759,8 +793,9 @@ type release struct {
 
 	// extensionSchemaNamesChecked (14): CREATE EXTENSION refuses a target
 	// schema, or a required extension's schema, that a search path cannot
-	// name as itself: "$user", pg_temp or a temporary schema (42939). Before,
-	// the script runs on such a search path.
+	// name as itself: "$user", pg_temp or a temporary schema (42939), and
+	// ALTER EXTENSION UPDATE the schema of an extension whose script it
+	// runs. Before, the script runs on such a search path.
 	//
 	// pg: src/backend/commands/extension.c:989 (REL_14_25) — extension_search_path_element_check
 	extensionSchemaNamesChecked bool
@@ -799,6 +834,16 @@ type release struct {
 	//
 	// pg: src/backend/commands/typecmds.c:1038 (REL_18_7) — DefineDomain
 	domainGeneratedRefused bool
+
+	// absentTypes are the built-in types the release lacks, which a type
+	// name does not find (42704): 13 added xid8, pg_snapshot, regcollation,
+	// their arrays and the anycompatible family, and 14 the multirange types
+	// and their arrays, anymultirange, anycompatiblemultirange, the BRIN
+	// summary types and the arrays of the bootstrap catalogs' row types. The
+	// catalog keeps them, as it keeps the routines that take them.
+	//
+	// pg: src/include/catalog/pg_type.dat (REL_12_22, REL_13_23, REL_14_25)
+	absentTypes map[uint32]bool
 
 	// extensionScripts are the scripts CREATE EXTENSION runs for the bundled
 	// extensions whose default version on the release makes other objects
@@ -849,6 +894,7 @@ func newRelease(v Version) release {
 		addColumnTransformedAtRun:         v >= PG13,
 		polymorphicFamilies:               v >= PG13,
 		internalCallsRefused:              v >= PG14,
+		enumLabelsMultiInsert:             v >= PG16,
 		returnShellPlainNameOnly:          v >= PG14,
 		aggregateCTEAsVar:                 v == PG13,
 		aggregateNestedCTERefused:         v >= PG14,
@@ -871,6 +917,9 @@ func newRelease(v Version) release {
 		generationExpressionsInternal:     v >= PG15,
 		postfixOperators:                  v < PG14,
 		operatorLinkChecks:                v >= PG14,
+		conversionFuncReturnsInteger:      v >= PG14,
+		conversionRefusesSQLASCII:         v >= PG13,
+		longEncodingNameRefused:           v < PG13,
 		alterOperatorLinks:                v >= PG17,
 		funcLookupByKind:                  v >= PG14,
 		procedureOutArgs:                  v >= PG14,
@@ -919,6 +968,17 @@ func newRelease(v Version) release {
 	}
 	if v < PG15 {
 		r.systemRelations = systemRelations14
+	}
+	if v < PG14 {
+		r.absentTypes = map[uint32]bool{}
+		for _, oid := range builtinTypesAdded14 {
+			r.absentTypes[oid] = true
+		}
+		if v < PG13 {
+			for _, oid := range builtinTypesAdded13 {
+				r.absentTypes[oid] = true
+			}
+		}
 	}
 	switch {
 	case v < PG14:

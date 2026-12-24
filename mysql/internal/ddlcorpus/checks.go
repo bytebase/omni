@@ -53,24 +53,29 @@ func intentProblem(want string, a *ddlcorpus.Answer) string {
 	return fmt.Sprintf("means %s, answered %s", want, got)
 }
 
+// TargetCases writes every case a target runs from its committed objects,
+// as its answers answer them.
+func (c *Corpus) TargetCases(t ddlcorpus.Target) ([]Generated, error) {
+	name := t.String()
+	text := ddlcorpus.ReadTargetFile(c.Dir, "objects", name)
+	if text == "" {
+		return nil, fmt.Errorf("no objects/%s.txt; record it", strings.ReplaceAll(name, "/", "-"))
+	}
+	objs, err := parseObjects(text)
+	if err != nil {
+		return nil, fmt.Errorf("objects: %w", err)
+	}
+	return c.Generate(t, objs)
+}
+
 // CheckCases holds the committed answers to the cases: on every target, the
 // committed objects write exactly the cases its answers answer, each
 // answer starting with what its case runs.
-func CheckCases(c *Corpus, dir string, ans *ddlcorpus.Answers) []string {
+func CheckCases(c *Corpus, ans *ddlcorpus.Answers) []string {
 	var out []string
 	for _, t := range Targets {
 		name := t.String()
-		text := ddlcorpus.ReadTargetFile(dir, "objects", name)
-		if text == "" {
-			out = append(out, fmt.Sprintf("%s: no objects/%s.txt; record it", name, strings.ReplaceAll(name, "/", "-")))
-			continue
-		}
-		objs, err := parseObjects(text)
-		if err != nil {
-			out = append(out, fmt.Sprintf("%s: objects: %v", name, err))
-			continue
-		}
-		cases, err := c.Generate(t, objs)
+		cases, err := c.TargetCases(t)
 		if err != nil {
 			out = append(out, fmt.Sprintf("%s: %v", name, err))
 			continue

@@ -40,7 +40,7 @@ func (c *Catalog) renameTable(stmt *nodes.RenameTableStmt) error {
 		if err != nil {
 			return rollback(err)
 		}
-		oldKey := toLower(pair.Old.Name)
+		oldKey := oldDB.relationKey(pair.Old.Name)
 		tbl := oldDB.Tables[oldKey]
 		view := oldDB.Views[oldKey]
 		if tbl == nil && view == nil {
@@ -54,7 +54,8 @@ func (c *Catalog) renameTable(stmt *nodes.RenameTableStmt) error {
 		if view != nil && newDB != oldDB {
 			return rollback(errForbidSchemaChange(oldDB.Name, newDB.Name))
 		}
-		newKey := toLower(pair.New.Name)
+		newName := c.storedName(pair.New.Name)
+		newKey := newDB.relationKey(newName)
 		if newDB.Tables[newKey] != nil || newDB.Views[newKey] != nil {
 			return rollback(errDupTable(pair.New.Name))
 		}
@@ -69,7 +70,7 @@ func (c *Catalog) renameTable(stmt *nodes.RenameTableStmt) error {
 				oldName: view.Name,
 			})
 			delete(oldDB.Views, oldKey)
-			view.Name = pair.New.Name
+			view.Name = newName
 			view.Database = newDB
 			newDB.Views[newKey] = view
 			continue
@@ -86,7 +87,7 @@ func (c *Catalog) renameTable(stmt *nodes.RenameTableStmt) error {
 		oldDBName := oldDB.Name
 		oldTableName := tbl.Name
 		delete(oldDB.Tables, oldKey)
-		tbl.rename(pair.New.Name)
+		tbl.rename(newName)
 		tbl.Database = newDB
 		newDB.Tables[newKey] = tbl
 		stripTableQualifiersFromTableExprs(tbl, oldDBName, oldTableName, true, nil)

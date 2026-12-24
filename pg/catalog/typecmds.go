@@ -47,17 +47,32 @@ func (c *Catalog) DefineEnum(stmt *nodes.CreateEnumStmt) error {
 		return err
 	}
 
-	// Check for duplicate labels.
+	// Each label is checked for length, then inserted, which the unique
+	// index refuses for a label given twice. From 16 the labels are
+	// inserted in batches, each checked whole before it is inserted.
 	// pg: src/backend/catalog/pg_enum.c — EnumValuesCreate (pg_enum_typid_label_index)
+	// pg: src/backend/catalog/pg_enum.c (REL_16_16) — EnumValuesCreate (CatalogTuplesMultiInsertWithInfo)
+	batch := 1
+	if c.release.enumLabelsMultiInsert {
+		batch = enumLabelsPerInsert
+	}
 	seen := make(map[string]bool, len(values))
-	for _, v := range values {
-		if seen[v] {
-			return &Error{
-				Code:    CodeUniqueViolation,
-				Message: fmt.Sprintf("duplicate key value violates unique constraint \"pg_enum_typid_label_index\" (enum label %q already exists)", v),
+	for start := 0; start < len(values); start += batch {
+		labels := values[start:min(start+batch, len(values))]
+		for _, v := range labels {
+			if err := checkEnumLabel(v); err != nil {
+				return err
 			}
 		}
-		seen[v] = true
+		for _, v := range labels {
+			if seen[v] {
+				return &Error{
+					Code:    CodeUniqueViolation,
+					Message: fmt.Sprintf("duplicate key value violates unique constraint \"pg_enum_typid_label_index\" (enum label %q already exists)", v),
+				}
+			}
+			seen[v] = true
+		}
 	}
 
 	// Allocate OIDs.
@@ -141,6 +156,25 @@ func (c *Catalog) DefineEnum(stmt *nodes.CreateEnumStmt) error {
 	return nil
 }
 
+// enumLabelsPerInsert is how many labels EnumValuesCreate inserts at once
+// from 16: MAX_CATALOG_MULTI_INSERT_BYTES over the size of a pg_enum row
+// (an oid, a type oid, a float4 sort order and a name).
+//
+// pg: src/include/catalog/indexing.h — MAX_CATALOG_MULTI_INSERT_BYTES
+const enumLabelsPerInsert = 65535 / (4 + 4 + 4 + 64)
+
+// checkEnumLabel refuses an enum label longer than a name holds: labels are
+// stored in a name column, NAMEDATALEN - 1 bytes ("Labels must be 63 bytes
+// or less.").
+//
+// pg: src/backend/catalog/pg_enum.c — EnumValuesCreate, AddEnumLabel, RenameEnumLabel
+func checkEnumLabel(label string) error {
+	if len(label) > maxPGIdentifierBytes {
+		return &Error{Code: CodeInvalidName, Message: fmt.Sprintf("invalid enum label %q", label)}
+	}
+	return nil
+}
+
 // AlterEnumStmt handles ALTER TYPE ... ADD VALUE and ALTER TYPE ... RENAME VALUE.
 //
 // pg: src/backend/commands/typecmds.c — AlterEnum
@@ -152,7 +186,7 @@ func (c *Catalog) AlterEnumStmt(stmt *nodes.AlterEnumStmt) error {
 		return err
 	}
 
-	bt := c.typeByName[typeKey{ns: schema.OID, name: name}]
+	bt := c.namedType(schema.OID, name)
 	if bt == nil {
 		return errUndefinedType(name)
 	}
@@ -170,8 +204,11 @@ func (c *Catalog) AlterEnumStmt(stmt *nodes.AlterEnumStmt) error {
 	}
 
 	// RENAME VALUE: oldval is set when renaming.
-	// pg: src/backend/commands/typecmds.c — RenameEnumLabel
+	// pg: src/backend/catalog/pg_enum.c — RenameEnumLabel
 	if stmt.Oldval != "" {
+		if err := checkEnumLabel(stmt.Newval); err != nil {
+			return err
+		}
 		ev, exists := et.labelMap[stmt.Oldval]
 		if !exists {
 			return &Error{Code: CodeInvalidParameterValue,
@@ -195,6 +232,12 @@ func (c *Catalog) AlterEnumStmt(stmt *nodes.AlterEnumStmt) error {
 		after = stmt.NewvalNeighbor
 	} else if stmt.NewvalNeighbor != "" {
 		before = stmt.NewvalNeighbor
+	}
+
+	// The new label's length is checked first, even with IF NOT EXISTS.
+	// pg: src/backend/catalog/pg_enum.c — AddEnumLabel
+	if err := checkEnumLabel(newValue); err != nil {
+		return err
 	}
 
 	// Check duplicate label.
@@ -746,7 +789,7 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 		return err
 	}
 
-	bt := c.typeByName[typeKey{ns: schema.OID, name: name}]
+	bt := c.namedType(schema.OID, name)
 	if bt == nil {
 		return errUndefinedType(name)
 	}
@@ -1988,10 +2031,10 @@ func (c *Catalog) AlterTypeStmt(stmt *nodes.AlterTypeStmt) error {
 		if err != nil {
 			return err
 		}
-		bt = c.typeByName[typeKey{ns: schema.OID, name: name}]
+		bt = c.namedType(schema.OID, name)
 	} else {
 		for _, nsOID := range c.searchPathWithCatalog() {
-			if found := c.typeByName[typeKey{ns: nsOID, name: name}]; found != nil {
+			if found := c.namedType(nsOID, name); found != nil {
 				bt = found
 				break
 			}

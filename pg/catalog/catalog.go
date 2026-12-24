@@ -897,7 +897,7 @@ func (c *Catalog) TypeIsVisible(typOID uint32) bool {
 			return true
 		}
 		// Check if a different type with the same name exists in this namespace.
-		if other := c.typeByName[typeKey{ns: nsOID, name: typName}]; other != nil {
+		if other := c.namedType(nsOID, typName); other != nil {
 			// Found something else first in path — hidden.
 			return false
 		}
