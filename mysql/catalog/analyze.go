@@ -264,7 +264,7 @@ func analyzeTableExpr(c *Catalog, te nodes.TableExpr, q *Query, scope *analyzerS
 		// single-row table, which contributes no columns to scope.
 		if ref.Schema == "" && strings.EqualFold(ref.Name, "dual") {
 			db := c.GetDatabase(c.CurrentDatabase())
-			if db == nil || (db.openTable(ref.Name) == nil && db.Views[toLower(ref.Name)] == nil) {
+			if db == nil || (db.openTable(ref.Name) == nil && db.Views[db.relationKey(ref.Name)] == nil) {
 				return nil, nil
 			}
 		}
@@ -621,7 +621,7 @@ func analyzeTableRef(c *Catalog, ref *nodes.TableRef) (*RangeTableEntryQ, []*Col
 	}
 
 	// Check views.
-	view := db.Views[toLower(ref.Name)]
+	view := db.Views[db.relationKey(ref.Name)]
 	if view != nil {
 		eref := ref.Name
 		if ref.Alias != "" {

@@ -26,7 +26,7 @@ func (c *Catalog) dropTable(stmt *nodes.DropTableStmt) error {
 			}
 			return err
 		}
-		key := toLower(ref.Name)
+		key := db.relationKey(ref.Name)
 		tbl := db.temporary[key]
 		if tbl == nil && !stmt.Temporary {
 			tbl = db.Tables[key]
@@ -67,12 +67,10 @@ func (c *Catalog) findReferencingFK(dbName, tableName string) (childTable, conNa
 // findReferencingFKExcept is findReferencingFK over the tables except the
 // ones skip holds.
 func (c *Catalog) findReferencingFKExcept(dbName, tableName string, skip map[*Table]bool) (childTable, conName string, found bool) {
-	dbKey := toLower(dbName)
-	tblKey := toLower(tableName)
 	for _, db := range c.databases {
 		for _, tbl := range db.Tables {
 			// Skip the table itself.
-			if toLower(db.Name) == dbKey && toLower(tbl.Name) == tblKey || skip[tbl] {
+			if c.sameDatabase(db.Name, dbName) && c.sameRelation(tbl.Name, tableName) || skip[tbl] {
 				continue
 			}
 			for _, con := range tbl.Constraints {
@@ -83,7 +81,7 @@ func (c *Catalog) findReferencingFKExcept(dbName, tableName string, skip map[*Ta
 				if refDB == "" {
 					refDB = db.Name
 				}
-				if toLower(refDB) == dbKey && toLower(con.RefTable) == tblKey {
+				if c.sameDatabase(refDB, dbName) && c.sameRelation(con.RefTable, tableName) {
 					return tbl.Name, con.Name, true
 				}
 			}

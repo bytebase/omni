@@ -73,8 +73,8 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 		return err
 	}
 
-	tableName := stmt.Table.Name
-	key := toLower(tableName)
+	tableName := c.storedName(stmt.Table.Name)
+	key := db.relationKey(tableName)
 
 	// A CREATE TABLE ... LIKE that names its own source is 1066, "Not unique
 	// table/alias", before the table it would create is looked up: mysql:8.0.46
@@ -86,7 +86,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 		if stmt.Like.Schema != "" {
 			srcDB = c.GetDatabase(stmt.Like.Schema)
 		}
-		if srcDB == db && toLower(stmt.Like.Name) == key {
+		if srcDB == db && db.relationKey(stmt.Like.Name) == key {
 			return errNonUniqueTable(stmt.Like.Name)
 		}
 	}
@@ -804,8 +804,8 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			refDB := ""
 			refTable := ""
 			if con.RefTable != nil {
-				refDB = con.RefTable.Schema
-				refTable = con.RefTable.Name
+				refDB = c.storedName(con.RefTable.Schema)
+				refTable = c.storedName(con.RefTable.Name)
 			}
 			tbl.Constraints = append(tbl.Constraints, &Constraint{
 				Name:        conName,
@@ -2209,7 +2209,7 @@ func (c *Catalog) validateSingleFK(db *Database, tbl *Table, con *Constraint) er
 	var refTbl *Table
 	if refDB != nil {
 		// Self-referencing FK: the table being created references itself.
-		if toLower(con.RefTable) == toLower(tbl.Name) && refDB == db {
+		if db.relationKey(con.RefTable) == db.relationKey(tbl.Name) && refDB == db {
 			refTbl = tbl
 		} else {
 			refTbl = refDB.GetTable(con.RefTable)
@@ -2683,7 +2683,7 @@ func (c *Catalog) validateSingleFKNonStandardOnly(db *Database, tbl *Table, con 
 	}
 	var refTbl *Table
 	if refDB != nil {
-		if toLower(con.RefTable) == toLower(tbl.Name) && refDB == db {
+		if db.relationKey(con.RefTable) == db.relationKey(tbl.Name) && refDB == db {
 			refTbl = tbl
 		} else {
 			refTbl = refDB.GetTable(con.RefTable)
@@ -2792,8 +2792,6 @@ func (c *Catalog) validateDroppedIndexesForFK(tbl, oldTbl *Table, dropped []*Ind
 	if tbl.Database == nil || tbl.Temporary {
 		return nil
 	}
-	dbKey := toLower(tbl.Database.Name)
-	tblKey := toLower(tbl.Name)
 	for _, db := range c.databases {
 		for _, other := range db.Tables {
 			for _, con := range other.Constraints {
@@ -2804,7 +2802,7 @@ func (c *Catalog) validateDroppedIndexesForFK(tbl, oldTbl *Table, dropped []*Ind
 				if refDB == "" {
 					refDB = db.Name
 				}
-				if toLower(refDB) != dbKey || toLower(con.RefTable) != tblKey {
+				if !c.sameDatabase(refDB, tbl.Database.Name) || !c.sameRelation(con.RefTable, tbl.Name) {
 					continue
 				}
 				if c.session.RestrictFKOnNonStandardKey {
@@ -4184,7 +4182,7 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 	}
 	srcTbl := srcDB.openTable(stmt.Like.Name)
 	if srcTbl == nil {
-		if srcDB.Views[toLower(stmt.Like.Name)] != nil {
+		if srcDB.Views[srcDB.relationKey(stmt.Like.Name)] != nil {
 			return errWrongObject(srcDB.Name, stmt.Like.Name, "BASE TABLE")
 		}
 		return errNoSuchTable(srcDB.Name, stmt.Like.Name)

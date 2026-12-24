@@ -28,7 +28,7 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 	if checkBody && bodyErr != nil {
 		return bodyErr
 	}
-	key := toLower(stmt.Name.Name)
+	key := db.relationKey(stmt.Name.Name)
 	// Tables and views share the same namespace in MySQL.
 	if _, exists := db.Tables[key]; exists {
 		return errDupTable(stmt.Name.Name)
@@ -86,7 +86,7 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 	}
 
 	db.Views[key] = &View{
-		Name:            stmt.Name.Name,
+		Name:            c.storedName(stmt.Name.Name),
 		Database:        db,
 		Definition:      definition,
 		Algorithm:       algorithm,
@@ -920,7 +920,7 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 	if err != nil {
 		return err
 	}
-	key := toLower(stmt.Name.Name)
+	key := db.relationKey(stmt.Name.Name)
 	// ALTER VIEW requires the view to exist, and answers by what holds the name:
 	// mysql:8.0.46 says 1347 "'db.a' is not VIEW" for a table and 1146 "Table
 	// 'db.a' doesn't exist" for nothing.
@@ -982,7 +982,7 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 	}
 
 	db.Views[key] = &View{
-		Name:            stmt.Name.Name,
+		Name:            c.storedName(stmt.Name.Name),
 		Database:        db,
 		Definition:      definition,
 		Algorithm:       algorithm,
@@ -1564,7 +1564,7 @@ func (c *Catalog) dropView(stmt *nodes.DropViewStmt) error {
 			}
 			return err
 		}
-		key := toLower(ref.Name)
+		key := db.relationKey(ref.Name)
 		if _, exists := db.Views[key]; !exists {
 			if stmt.IfExists {
 				continue
@@ -1679,7 +1679,7 @@ func extractViewColumns(sel *nodes.SelectStmt, lookup deparse.TableLookup, schem
 // and view names from the given database's Tables and Views maps.
 func tableLookupForDB(db *Database) deparse.TableLookup {
 	return func(tableName string) *deparse.ResolverTable {
-		key := toLower(tableName)
+		key := db.relationKey(tableName)
 		// Try tables first (excluding system-hidden columns such as functional-index backing columns).
 		tbl := db.Tables[key]
 		if tbl != nil {
@@ -1768,7 +1768,7 @@ func (c *Catalog) ShowCreateView(database, name string) string {
 	if db == nil {
 		return ""
 	}
-	v := db.Views[toLower(name)]
+	v := db.Views[db.relationKey(name)]
 	if v == nil {
 		return ""
 	}
