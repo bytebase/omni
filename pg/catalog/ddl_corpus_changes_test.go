@@ -74,7 +74,7 @@ func (c *Catalog) changeReadout() readout {
 	n := &namer{c: c, types: map[uint32]string{}, procs: map[uint32]string{}, rels: map[uint32]string{},
 		consts: map[uint32]string{}, dcons: map[uint32]*DomainConstraint{}, domOf: map[uint32]uint32{}}
 	for _, dt := range c.domainTypes {
-		for _, dc := range dt.Constraints {
+		for _, dc := range dt.allConstraints() {
 			n.dcons[dc.OID] = dc
 			n.domOf[dc.OID] = dt.TypeOID
 		}
