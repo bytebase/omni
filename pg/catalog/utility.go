@@ -172,7 +172,7 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		var foreignOpts []string
 		if !existed && s.Options != nil {
 			var err error
-			foreignOpts, err = applyForeignOptionChanges(nil, s.Options)
+			foreignOpts, err = c.transformGenericOptions(nil, s.Options)
 			if err != nil {
 				return err
 			}
@@ -238,10 +238,7 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		// DROP SUBSCRIPTION: no-op for pgddl
 		return nil
 	case *nodes.CreateTransformStmt:
-		// The catalog keeps no transform; it checks the language.
-		// pg: src/backend/commands/functioncmds.c — CreateTransform (get_language_oid)
-		_, err := c.lookupLanguage(s.Lang)
-		return err
+		return c.CreateTransform(s)
 	case *nodes.CreateEventTrigStmt:
 		return c.CreateEventTriggerStmt(s)
 	case *nodes.AlterEventTrigStmt:
@@ -266,11 +263,19 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 	case *nodes.AlterForeignServerStmt:
 		return c.AlterForeignServerStmt(s)
 	case *nodes.CreateUserMappingStmt:
-		// CREATE USER MAPPING: no-op for pgddl
-		return nil
+		// The catalog keeps no user mapping. Its options are checked unless
+		// IF NOT EXISTS may find the mapping and skip them.
+		// pg: src/backend/commands/foreigncmds.c — CreateUserMapping
+		if s.IfNotExists || s.Options == nil {
+			return nil
+		}
+		_, err := c.transformGenericOptions(nil, s.Options)
+		return err
 	case *nodes.AlterUserMappingStmt:
-		// ALTER USER MAPPING: no-op for pgddl
-		return nil
+		// The catalog keeps no user mapping, so the options it holds are
+		// unknown.
+		// pg: src/backend/commands/foreigncmds.c — AlterUserMapping
+		return c.checkUnknownGenericOptions(s.Options)
 	case *nodes.DropUserMappingStmt:
 		// DROP USER MAPPING: no-op for pgddl
 		return nil
@@ -636,12 +641,29 @@ func (c *Catalog) validateAndFormatCollationDef(def *nodes.List) (string, error)
 	var provider, localeVal string
 	var parts []string
 
-	for _, item := range def.Items {
+	// Before 15, an option given again replaces the earlier one, whose
+	// value is never read. FROM given twice is still refused below, as
+	// FROM beside any other option is.
+	//
+	// pg: src/backend/commands/collationcmds.c:112 (REL_14_25) — DefineCollation
+	last := map[string]int{}
+	if !c.release.collationOptionsOnce {
+		for i, item := range def.Items {
+			if d, ok := item.(*nodes.DefElem); ok {
+				last[strings.ToLower(d.Defname)] = i
+			}
+		}
+	}
+
+	for i, item := range def.Items {
 		d, ok := item.(*nodes.DefElem)
 		if !ok {
 			continue
 		}
 		opt := strings.ToLower(d.Defname)
+		if j, replaced := last[opt]; replaced && j != i && opt != "from" {
+			continue
+		}
 		if seen[opt] {
 			return "", &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
 		}

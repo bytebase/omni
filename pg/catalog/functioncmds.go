@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -89,6 +90,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	var costStr, rowsStr string
 	var setConfig []string
 	var hasAsClause, rowsSet, seenVolatility, seenStrict, seenSecurity, seenParallel, seenLeakproof, seenWindow, seenCost, seenRows, seenSupport, seenLanguage bool
+	var transformTypes *nodes.List
 
 	if stmt.Options != nil {
 		for _, item := range stmt.Options.Items {
@@ -103,6 +105,14 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 				}
 				seenLanguage = true
 				language = defElemString(de)
+			case "transform":
+				if transformTypes != nil {
+					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
+				}
+				transformTypes, _ = de.Arg.(*nodes.List)
+				if transformTypes == nil {
+					transformTypes = &nodes.List{}
+				}
 			case "as":
 				if hasAsClause {
 					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
@@ -282,6 +292,28 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	var langOID uint32
 	if lang != nil {
 		langOID = lang.OID
+	}
+
+	// Each type TRANSFORM FOR TYPE names, which must be no shell, and then
+	// the transform of it (of its element type, for an array) for the
+	// language. The catalog keeps no transform, so whether one exists is not
+	// checked; a missing transform of an earlier type refuses the statement
+	// as a missing later type does, as undefined_object. A type a snapshot
+	// does not hold is not refused.
+	// pg: src/backend/commands/functioncmds.c — CreateFunction (typenameTypeId, get_transform_oid)
+	if transformTypes != nil {
+		for _, item := range transformTypes.Items {
+			tn, ok := item.(*nodes.TypeName)
+			if !ok {
+				continue
+			}
+			if _, err := c.typenameTypeID(tn); err != nil {
+				if schema, _ := typeNameParts(tn); c.snapshotLacks(err, schema) {
+					continue
+				}
+				return err
+			}
+		}
 	}
 
 	// ---------------------------------------------------------------
@@ -550,13 +582,33 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			// pg: compute_return_type (line 113-153)
 			// Only C and internal language functions can auto-create shell
 			// types, and only for a type name that is not found: a %TYPE
-			// reference that fails raises its error.
-			if langOID != cLanguageOID && langOID != internalLanguageOID || stmt.ReturnType.PctType {
-				return err // preserve original "type does not exist" error
+			// reference raises its lookup's error, and so does a schema
+			// that does not exist. From 14 an array or a type modifier is
+			// not found either; before, a modifier is refused as a shell's
+			// and an array makes a shell of its element's name.
+			// pg: src/backend/commands/functioncmds.c:114 (REL_14_25) — compute_return_type (attempt_shell_creation)
+			// pg: src/backend/commands/functioncmds.c (REL_13_23) — compute_return_type
+			rt := stmt.ReturnType
+			hasArray := rt.ArrayBounds != nil && len(rt.ArrayBounds.Items) > 0
+			hasTypmods := rt.Typmods != nil && len(rt.Typmods.Items) > 0
+			var lookupErr *Error
+			if langOID != cLanguageOID && langOID != internalLanguageOID || rt.PctType ||
+				!errors.As(err, &lookupErr) || lookupErr.Code != CodeUndefinedObject ||
+				c.release.returnShellPlainNameOnly && (hasArray || hasTypmods) {
+				return err
 			}
-			// Auto-create shell type.
-			// pg: compute_return_type — TypeShellMake
-			retOID = c.typeShellMake(retType.Name, schema.OID)
+			if hasTypmods {
+				return &Error{Code: CodeSyntaxError,
+					Message: fmt.Sprintf("type modifier cannot be specified for shell type \"%s\"", nameListToString(rt.Names))}
+			}
+			// Auto-create shell type, in the namespace the type name
+			// creates in.
+			// pg: compute_return_type — QualifiedNameGetCreationNamespace, TypeShellMake
+			typeSchema, schemaErr := c.creationSchema(retType.Schema)
+			if schemaErr != nil {
+				return schemaErr
+			}
+			retOID = c.typeShellMake(retType.Name, typeSchema.OID)
 			c.addWarning(CodeUndefinedObject,
 				fmt.Sprintf("type \"%s\" is not yet defined", retType.Name))
 			err = nil
@@ -1395,6 +1447,88 @@ func (c *Catalog) CreateCast(stmt *nodes.CreateCastStmt) error {
 		Func:    funcOID,
 		Context: ctx,
 		Method:  method,
+	}
+	return nil
+}
+
+// CreateTransform checks CREATE TRANSFORM as PostgreSQL does, in its
+// order: the type, which may be neither a shell, a pseudo-type nor a
+// domain; the language; then each function, a normal function of one
+// argument of type internal that is not volatile and returns no set, the
+// FROM SQL one returning internal and the TO SQL one the type. The catalog
+// keeps no transform, so whether one of the type and language exists, which
+// refuses CREATE TRANSFORM without OR REPLACE, is not checked; nor are the
+// ownership and privilege checks, the catalog keeping no roles' privileges.
+// A type a snapshot does not hold is not refused, and with it the functions
+// are not judged.
+//
+// pg: src/backend/commands/functioncmds.c — CreateTransform, check_transform_function
+func (c *Catalog) CreateTransform(stmt *nodes.CreateTransformStmt) error {
+	typeID, err := c.typenameTypeID(stmt.TypeName)
+	if err != nil {
+		if schema, _ := typeNameParts(stmt.TypeName); c.snapshotLacks(err, schema) {
+			_, err := c.lookupLanguage(stmt.Lang)
+			return err
+		}
+		return err
+	}
+	if t := c.typeByOID[typeID]; t != nil {
+		switch t.Type {
+		case 'p':
+			return &Error{Code: CodeWrongObjectType,
+				Message: fmt.Sprintf("data type %s is a pseudo-type", typeNameAsWritten(stmt.TypeName))}
+		case 'd':
+			return &Error{Code: CodeWrongObjectType,
+				Message: fmt.Sprintf("data type %s is a domain", typeNameAsWritten(stmt.TypeName))}
+		}
+	}
+	if _, err := c.lookupLanguage(stmt.Lang); err != nil {
+		return err
+	}
+	if stmt.Fromsql != nil {
+		proc, err := c.lookupFuncWithArgs(nodes.OBJECT_FUNCTION, stmt.Fromsql)
+		if err != nil {
+			return err
+		}
+		if proc.RetType != INTERNALOID {
+			return errInvalidObjectDefinition("return data type of FROM SQL function must be internal")
+		}
+		if err := checkTransformFunction(proc); err != nil {
+			return err
+		}
+	}
+	if stmt.Tosql != nil {
+		proc, err := c.lookupFuncWithArgs(nodes.OBJECT_FUNCTION, stmt.Tosql)
+		if err != nil {
+			return err
+		}
+		if proc.RetType != typeID {
+			return errInvalidObjectDefinition("return data type of TO SQL function must be the transform data type")
+		}
+		if err := checkTransformFunction(proc); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkTransformFunction checks a transform's FROM SQL or TO SQL function:
+// not volatile, a normal function, returning no set, of one argument of
+// type internal.
+//
+// pg: src/backend/commands/functioncmds.c — check_transform_function
+func checkTransformFunction(proc *BuiltinProc) error {
+	switch {
+	case proc.Volatile == 'v':
+		return errInvalidObjectDefinition("transform function must not be volatile")
+	case proc.Kind != PROKIND_FUNCTION:
+		return errInvalidObjectDefinition("transform function must be a normal function")
+	case proc.RetSet:
+		return errInvalidObjectDefinition("transform function must not return a set")
+	case len(proc.ArgTypes) != 1:
+		return errInvalidObjectDefinition("transform function must take one argument")
+	case proc.ArgTypes[0] != INTERNALOID:
+		return errInvalidObjectDefinition("first argument of transform function must be type internal")
 	}
 	return nil
 }

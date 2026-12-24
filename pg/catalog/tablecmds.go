@@ -26,7 +26,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// CREATE TABLE a OF a on table a is 42809 ("a" is not a composite type),
 	// not a duplicate. IF NOT EXISTS skips the whole statement instead.
 	if stmt.OfTypename != nil && !stmt.IfNotExists {
-		oid, _, err := c.resolveTypeName(stmt.OfTypename)
+		oid, err := c.typenameTypeID(stmt.OfTypename)
 		if err != nil {
 			return err
 		}
@@ -70,7 +70,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// pg: src/backend/parser/parse_utilcmd.c:258 (REL_18_7) — transformCreateStmt
 	if stmt.OfTypename != nil && stmt.IfNotExists {
 		if _, held := relationNamespaceKind(schema, relName); !held {
-			oid, _, err := c.resolveTypeName(stmt.OfTypename)
+			oid, err := c.typenameTypeID(stmt.OfTypename)
 			if err != nil {
 				return err
 			}
@@ -198,7 +198,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// pg: src/backend/commands/tablecmds.c — DefineRelation (oncommit validation)
 	if stmt.OnCommit != nodes.ONCOMMIT_NOOP && rv.Relpersistence != 't' {
 		if stmt.OfTypename != nil && stmt.IfNotExists {
-			oid, _, err := c.resolveTypeName(stmt.OfTypename)
+			oid, err := c.typenameTypeID(stmt.OfTypename)
 			if err != nil {
 				return err
 			}
@@ -219,7 +219,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// pg: src/backend/commands/tablecmds.c — MergeAttributes (is_from_type handling)
 	var ofTypeOID uint32
 	if stmt.OfTypename != nil {
-		oid, _, err := c.resolveTypeName(stmt.OfTypename)
+		oid, err := c.typenameTypeID(stmt.OfTypename)
 		if err != nil {
 			return err
 		}
@@ -699,8 +699,12 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 		colByName[cd.Name] = i
 
+		// pg: src/backend/commands/tablecmds.c — BuildDescForRelation (typenameTypeIdAndMod)
 		typeOID, typmod, err := c.ResolveType(cd.Type)
 		if err != nil {
+			return err
+		}
+		if err := c.checkTypeDefined(typeOID); err != nil {
 			return err
 		}
 
@@ -1879,7 +1883,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 		result.Generated = cd.Generated
 	}
 	if cd.Fdwoptions != nil && len(cd.Fdwoptions.Items) > 0 {
-		fdwOpts, err := applyForeignOptionChanges(nil, cd.Fdwoptions)
+		fdwOpts, err := c.transformGenericOptions(nil, cd.Fdwoptions)
 		if err != nil {
 			return ColumnDef{}, nil, err
 		}

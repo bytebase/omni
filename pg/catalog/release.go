@@ -234,6 +234,14 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c — DefineRelation
 	matviewCreatedRestricted bool
 
+	// viewColumnCollationChecked (15): CREATE OR REPLACE VIEW refuses to
+	// change an existing column's collation (42P16), as it refuses to change
+	// its type. Before, it takes the new query and leaves the column's
+	// collation as it was.
+	//
+	// pg: src/backend/commands/view.c:320 (REL_15_20) — checkViewTupleDesc
+	viewColumnCollationChecked bool
+
 	// postfixOperators (12-13): an operator may take a left argument alone,
 	// a postfix operator (oprkind 'r'), and DefineOperator refuses one with
 	// no argument as "at least one of leftarg or rightarg must be
@@ -597,6 +605,15 @@ type release struct {
 	// pg: src/backend/parser/parse_oper.c — make_op
 	internalCallsRefused bool
 
+	// returnShellPlainNameOnly (14): CREATE FUNCTION in C or internal makes
+	// a shell of a return type it does not find only when the name has no
+	// array bounds and no type modifier; else the type does not exist
+	// (42704). Before, a modifier is refused as a shell's (42601), and an
+	// array makes a shell of its element's name.
+	//
+	// pg: src/backend/commands/functioncmds.c — compute_return_type
+	returnShellPlainNameOnly bool
+
 	// aggregateCTEAsVar (13 only): a reference, in a subquery of an
 	// aggregate's arguments, to a CTE of the aggregate's query or one
 	// above counts as a Var of the CTE's level, so it can lower the
@@ -758,6 +775,31 @@ type release struct {
 	// pg: src/backend/parser/gram.y:4333 (REL_13_23) — CreatePLangStmt
 	languageTemplates bool
 
+	// collationOptionsOnce (15): CREATE COLLATION refuses an option given
+	// twice (42601). Before, a later one replaces an earlier one, whose
+	// value is never read; FROM is still refused beside any other option,
+	// itself included.
+	//
+	// pg: src/backend/commands/collationcmds.c:112 (REL_15_20) — DefineCollation
+	// pg: src/backend/commands/collationcmds.c:112 (REL_14_25) — DefineCollation
+	collationOptionsOnce bool
+
+	// genericOptionNamesChecked (13): the OPTIONS of a foreign-data wrapper,
+	// server, user mapping, foreign table or foreign table column refuse a
+	// name holding "=" (22023), which the stored "name=value" text could not
+	// tell from the value. Before, the name is stored as written and read
+	// back up to its first "=".
+	//
+	// pg: src/backend/commands/foreigncmds.c:83 (REL_13_23) — optionListToArray
+	genericOptionNamesChecked bool
+
+	// domainGeneratedRefused (18): CREATE DOMAIN refuses a GENERATED or
+	// identity constraint as not supported (0A000). Before, the constraint
+	// falls through DefineDomain's switch to an internal error (XX000).
+	//
+	// pg: src/backend/commands/typecmds.c:1038 (REL_18_7) — DefineDomain
+	domainGeneratedRefused bool
+
 	// extensionScripts are the scripts CREATE EXTENSION runs for the bundled
 	// extensions whose default version on the release makes other objects
 	// than on 18 (extension_scripts.go); the package's extensionScripts
@@ -793,6 +835,7 @@ func newRelease(v Version) release {
 	r := release{
 		notNullConstraints:                v >= PG18,
 		domainNotNullOnce:                 v >= PG18,
+		domainGeneratedRefused:            v >= PG18,
 		partitionCmdsCheckRelKind:         v >= PG18,
 		alterConstraintClauses:            v >= PG18,
 		notEnforcedConstraints:            v >= PG18,
@@ -806,6 +849,7 @@ func newRelease(v Version) release {
 		addColumnTransformedAtRun:         v >= PG13,
 		polymorphicFamilies:               v >= PG13,
 		internalCallsRefused:              v >= PG14,
+		returnShellPlainNameOnly:          v >= PG14,
 		aggregateCTEAsVar:                 v == PG13,
 		aggregateNestedCTERefused:         v >= PG14,
 		aggregateArgLimit:                 v >= PG14,
@@ -814,6 +858,7 @@ func newRelease(v Version) release {
 		addColumnRefusesSetof:             v >= PG17,
 		arrayNameSuffixes:                 v >= PG16,
 		matviewCreatedRestricted:          v < PG17,
+		viewColumnCollationChecked:        v >= PG15,
 		unloggedSequences:                 v >= PG15,
 		partitionedBeforeRowTriggers:      v >= PG13,
 		wholeRowTriggerWhenCloned:         v >= PG13,
@@ -853,6 +898,8 @@ func newRelease(v Version) release {
 		binaryCastRefusesRanges:           v >= PG17,
 		extensionSchemaNamesChecked:       v >= PG14,
 		languageTemplates:                 v < PG13,
+		collationOptionsOnce:              v >= PG15,
+		genericOptionNamesChecked:         v >= PG13,
 		indexColumnOptions:                v < PG13,
 		alterForeignTableByRelKind:        v >= PG13,
 		rowTypeUsesWidened:                v >= PG14,

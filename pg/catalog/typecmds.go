@@ -156,6 +156,10 @@ func (c *Catalog) AlterEnumStmt(stmt *nodes.AlterEnumStmt) error {
 	if bt == nil {
 		return errUndefinedType(name)
 	}
+	// pg: src/backend/commands/typecmds.c — AlterEnum (typenameTypeId)
+	if err := c.checkTypeDefined(bt.OID); err != nil {
+		return err
+	}
 	if bt.Type != 'e' {
 		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is not an enum type", name)}
 	}
@@ -369,8 +373,12 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 
 	// Resolve base type, with its modifiers encoded as the type's typmodin
 	// would encode them.
+	// pg: src/backend/commands/typecmds.c — DefineDomain (typenameType)
 	baseOID, baseMod, err := c.resolveTypeName(stmt.Typname)
 	if err != nil {
+		return err
+	}
+	if err := c.checkTypeDefined(baseOID); err != nil {
 		return err
 	}
 
@@ -483,6 +491,11 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 				return errInvalidObjectDefinition("specifying constraint enforceability not supported for domains")
 			case nodes.CONSTR_GENERATED, nodes.CONSTR_IDENTITY:
 				// pg: src/backend/commands/typecmds.c:1038 (REL_18_7) — DefineDomain
+				// pg: src/backend/commands/typecmds.c:1018 (REL_17_12) — DefineDomain
+				if !c.release.domainGeneratedRefused {
+					return &Error{Code: CodeInternalError,
+						Message: fmt.Sprintf("unrecognized constraint subtype: %d", int(con.Contype))}
+				}
 				return &Error{Code: CodeFeatureNotSupported,
 					Message: "specifying GENERATED not supported for domains"}
 			}
@@ -1070,9 +1083,10 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 			seenParams[def.Defname] = true
 			switch def.Defname {
 			case "subtype":
-				// Resolve the subtype.
+				// Resolve the subtype, refusing a shell.
+				// pg: src/backend/commands/typecmds.c — DefineRange (typenameTypeId)
 				if tn, ok := def.Arg.(*nodes.TypeName); ok {
-					oid, _, err := c.resolveTypeName(tn)
+					oid, err := c.typenameTypeID(tn)
 					if err != nil {
 						return err
 					}
@@ -1081,6 +1095,9 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 					subtypeName := defElemString(def)
 					oid, _, err := c.ResolveType(TypeName{Name: resolveAlias(subtypeName), TypeMod: -1})
 					if err != nil {
+						return err
+					}
+					if err := c.checkTypeDefined(oid); err != nil {
 						return err
 					}
 					subtypeOID = oid

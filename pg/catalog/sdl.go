@@ -423,6 +423,12 @@ func (c *Catalog) createCompositeShellType(rv *nodes.RangeVar) {
 	}
 	c.typeByOID[shellOID] = shellType
 	c.typeByName[key] = shellType
+	// A column of the type, or of its array below, is not refused as a
+	// shell's while the composite type is not defined yet (refusedShell).
+	if c.snapshotShells == nil {
+		c.snapshotShells = make(map[uint32]bool)
+	}
+	c.snapshotShells[shellOID] = true
 
 	// Create array type (_name) so references like "name[]" resolve.
 	arrayOID := c.oidGen.Next()
@@ -443,6 +449,7 @@ func (c *Catalog) createCompositeShellType(rv *nodes.RangeVar) {
 		TypeMod:   -1,
 	}
 	shellType.Array = arrayOID
+	c.snapshotShells[arrayOID] = true
 	c.typeByOID[arrayOID] = arrayType
 	c.typeByName[typeKey{ns: schema.OID, name: arrayName}] = arrayType
 }
@@ -469,10 +476,12 @@ func (c *Catalog) removeShellType(rv *nodes.RangeVar) {
 		if at := c.typeByName[arrayKey]; at != nil && !at.IsDefined {
 			delete(c.typeByName, arrayKey)
 			delete(c.typeByOID, at.OID)
+			delete(c.snapshotShells, at.OID)
 		}
 	}
 	delete(c.typeByName, key)
 	delete(c.typeByOID, t.OID)
+	delete(c.snapshotShells, t.OID)
 }
 
 // RangeVar is an alias used in this file for convenience.
