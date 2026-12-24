@@ -10032,7 +10032,7 @@ cv.or_replace.add_system_column_name	12-18	ok	ok
 cv.or_replace.add_too_many_columns	12-18	54011	ok
 cv.or_replace.check_option	12-18	ok	ok
 cv.or_replace.check_option_not_updatable	12-18	0A000	0A000
-cv.or_replace.collation	12-14	ok	42P16
+cv.or_replace.collation	12-14	ok	ok
 cv.or_replace.collation	15-18	42P16	42P16
 cv.or_replace.drop_column	12-18	42P16	42P16
 cv.or_replace.not_view	12-18	42809	42809

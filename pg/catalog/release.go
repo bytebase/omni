@@ -234,6 +234,14 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c — DefineRelation
 	matviewCreatedRestricted bool
 
+	// viewColumnCollationChecked (15): CREATE OR REPLACE VIEW refuses to
+	// change an existing column's collation (42P16), as it refuses to change
+	// its type. Before, it takes the new query and leaves the column's
+	// collation as it was.
+	//
+	// pg: src/backend/commands/view.c:320 (REL_15_20) — checkViewTupleDesc
+	viewColumnCollationChecked bool
+
 	// postfixOperators (12-13): an operator may take a left argument alone,
 	// a postfix operator (oprkind 'r'), and DefineOperator refuses one with
 	// no argument as "at least one of leftarg or rightarg must be
@@ -832,6 +840,7 @@ func newRelease(v Version) release {
 		addColumnRefusesSetof:             v >= PG17,
 		arrayNameSuffixes:                 v >= PG16,
 		matviewCreatedRestricted:          v < PG17,
+		viewColumnCollationChecked:        v >= PG15,
 		unloggedSequences:                 v >= PG15,
 		partitionedBeforeRowTriggers:      v >= PG13,
 		wholeRowTriggerWhenCloned:         v >= PG13,
