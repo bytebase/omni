@@ -1628,6 +1628,33 @@ func (c *Catalog) checkRelationPlacement(stmt *nodes.CreateStmt, relkind byte, i
 	return tablespace, nil
 }
 
+// dropKindRefusal returns DROP's refusal (42809) of a relation of kind
+// relkind under the object type the statement drops, or nil when they
+// agree.
+//
+// pg: src/backend/commands/tablecmds.c — RangeVarCallbackForDropRelation, DropErrorMsgWrongType
+func dropKindRefusal(name string, relkind byte, removeType nodes.ObjectType) error {
+	var kinds, want string
+	switch removeType {
+	case nodes.OBJECT_VIEW:
+		kinds, want = "v", "a view"
+	case nodes.OBJECT_MATVIEW:
+		kinds, want = "m", "a materialized view"
+	case nodes.OBJECT_FOREIGN_TABLE:
+		kinds, want = "f", "a foreign table"
+	case nodes.OBJECT_INDEX:
+		kinds, want = "iI", "an index"
+	case nodes.OBJECT_SEQUENCE:
+		kinds, want = "S", "a sequence"
+	default: // OBJECT_TABLE
+		kinds, want = "rp", "a table"
+	}
+	if strings.IndexByte(kinds, relkind) >= 0 {
+		return nil
+	}
+	return errWrongObjectType(name, want)
+}
+
 // RemoveRelations handles DROP TABLE/VIEW/MATERIALIZED VIEW for one or more objects.
 //
 // pg: src/backend/commands/tablecmds.c — RemoveRelations
@@ -1657,44 +1684,29 @@ func (c *Catalog) RemoveRelations(stmt *nodes.DropStmt) error {
 		}
 		schema, rel, err := c.findRelation(schemaName, relName)
 		if err != nil {
+			// A relation PostgreSQL defines is found, and refused when it
+			// is of another kind, even with IF EXISTS.
+			if sys := c.systemRelationNamed(schemaName, relName); sys != nil && missingObject(err) {
+				if kindErr := dropKindRefusal(relName, sys.RelKind, removeType); kindErr != nil {
+					return kindErr
+				}
+			}
 			if stmt.Missing_ok && missingObject(err) {
 				c.addWarning(CodeWarningSkip, fmt.Sprintf("relation %q does not exist, skipping", relName))
 				continue
+			}
+			// A foreign table that does not exist is an undefined object.
+			// pg: src/backend/commands/tablecmds.c — DropErrorMsgNonExistent (dropmsgstringarray)
+			var missing *Error
+			if removeType == nodes.OBJECT_FOREIGN_TABLE && errors.As(err, &missing) && missing.Code == CodeUndefinedTable {
+				return errUndefinedObject("foreign table", relName)
 			}
 			return err
 		}
 
 		// Validate relkind matches the drop type.
-		switch removeType {
-		case nodes.OBJECT_VIEW:
-			if rel.RelKind != 'v' {
-				return &Error{
-					Code:    CodeWrongObjectType,
-					Message: fmt.Sprintf("%q is not a view", relName),
-				}
-			}
-		case nodes.OBJECT_MATVIEW:
-			if rel.RelKind != 'm' {
-				return &Error{
-					Code:    CodeWrongObjectType,
-					Message: fmt.Sprintf("%q is not a materialized view", relName),
-				}
-			}
-		case nodes.OBJECT_FOREIGN_TABLE:
-			// pg: src/backend/commands/tablecmds.c — RemoveRelations (OBJECT_FOREIGN_TABLE)
-			if rel.RelKind != 'f' {
-				return &Error{
-					Code:    CodeWrongObjectType,
-					Message: fmt.Sprintf("%q is not a foreign table", relName),
-				}
-			}
-		default: // OBJECT_TABLE
-			if rel.RelKind != 'r' && rel.RelKind != 'p' {
-				return &Error{
-					Code:    CodeWrongObjectType,
-					Message: fmt.Sprintf("%q is not a table", relName),
-				}
-			}
+		if err := dropKindRefusal(relName, rel.RelKind, removeType); err != nil {
+			return err
 		}
 		if c.isExtensionMember(rel.OID) {
 			return errDependentObjects("extension", c.extensionMembers[rel.OID])
