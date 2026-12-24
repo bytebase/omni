@@ -298,8 +298,14 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 
 	// ---- Operators/Collations ----
 	case *nodes.AlterCollationStmt:
-		if _, _, err := c.resolveCollationList(s.Collname); err != nil {
+		// ALTER COLLATION ... REFRESH VERSION.
+		// pg: src/backend/commands/collationcmds.c — AlterCollation
+		name, userOID, err := c.resolveCollationList(s.Collname)
+		if err != nil {
 			return err
+		}
+		if userOID == 0 && name == "default" && c.release.defaultCollationRefreshRefused {
+			return &Error{Code: CodeInternalError, Message: "cannot refresh version of default collation"}
 		}
 		return nil
 	case *nodes.AlterOperatorStmt:

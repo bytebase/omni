@@ -851,6 +851,15 @@ type release struct {
 	// pg: src/backend/commands/collationcmds.c:112 (REL_14_25) — DefineCollation
 	collationOptionsOnce bool
 
+	// defaultCollationRefreshRefused (15): ALTER COLLATION "default" REFRESH
+	// VERSION is refused (XX000): 16 says it cannot refresh the default
+	// collation, and 15 fails on the default collation's null locale. Before,
+	// the default collation has no version, which has not changed.
+	//
+	// pg: src/backend/commands/collationcmds.c:421 (REL_16_16) — AlterCollation
+	// pg: src/backend/commands/collationcmds.c:382 (REL_15_20) — AlterCollation
+	defaultCollationRefreshRefused bool
+
 	// icuCollationLocale (15): CREATE COLLATION of the ICU provider takes its
 	// locale from LOCALE alone, which it must give. Before, ICU reads
 	// LC_COLLATE and LC_CTYPE as libc does, which LOCALE sets.
@@ -1020,6 +1029,7 @@ func newRelease(v Version) release {
 		languageTemplates:                 v < PG13,
 		collationOptionsOnce:              v >= PG15,
 		icuCollationLocale:                v >= PG15,
+		defaultCollationRefreshRefused:    v >= PG15,
 		collationRules:                    v >= PG16,
 		builtinCollationProvider:          v >= PG17,
 		genericOptionNamesChecked:         v >= PG13,
