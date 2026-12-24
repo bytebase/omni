@@ -51,6 +51,8 @@ var heapRelOpts = map[string]relOptSpec{
 	"autovacuum_vacuum_insert_scale_factor": {typ: relOptReal, minReal: 0, maxReal: 100},
 	"autovacuum_analyze_scale_factor":       {typ: relOptReal, minReal: 0, maxReal: 100},
 	"vacuum_index_cleanup":                  {typ: relOptEnum, enumVals: []string{"auto", "on", "off", "true", "false", "yes", "no", "1", "0"}},
+	"autovacuum_vacuum_max_threshold":       {typ: relOptInt, minInt: -1, maxInt: math.MaxInt32},
+	"vacuum_max_eager_freeze_failure_rate":  {typ: relOptReal, minReal: 0, maxReal: 1},
 }
 
 var toastRelOpts = map[string]relOptSpec{
@@ -70,7 +72,20 @@ var toastRelOpts = map[string]relOptSpec{
 	"autovacuum_vacuum_scale_factor":        {typ: relOptReal, minReal: 0, maxReal: 100},
 	"autovacuum_vacuum_insert_scale_factor": {typ: relOptReal, minReal: 0, maxReal: 100},
 	"vacuum_index_cleanup":                  {typ: relOptEnum, enumVals: []string{"auto", "on", "off", "true", "false", "yes", "no", "1", "0"}},
+	"autovacuum_vacuum_max_threshold":       {typ: relOptInt, minInt: -1, maxInt: math.MaxInt32},
+	"vacuum_max_eager_freeze_failure_rate":  {typ: relOptReal, minReal: 0, maxReal: 1},
 }
+
+// The storage parameters each release added, which an earlier release
+// does not recognize. 14 made vacuum_index_cleanup an enum taking auto,
+// which before is a boolean (release.vacuumIndexCleanupAuto).
+//
+// pg: src/backend/access/common/reloptions.c (REL_12_22 .. REL_18_7) — boolRelOpts, intRelOpts, realRelOpts
+var (
+	relOptionsAdded13 = []string{"deduplicate_items", "autovacuum_vacuum_insert_threshold", "autovacuum_vacuum_insert_scale_factor"}
+	relOptionsAdded15 = []string{"security_invoker"}
+	relOptionsAdded18 = []string{"autovacuum_vacuum_max_threshold", "vacuum_max_eager_freeze_failure_rate"}
+)
 
 var viewRelOpts = map[string]relOptSpec{
 	"security_barrier": {typ: relOptBool},
@@ -315,8 +330,11 @@ func (c *Catalog) validateRelOptionsForCols(opts *nodes.List, relkind byte, acce
 		}
 
 		spec, exists := table[name]
-		if !exists {
+		if !exists || c.release.absentRelOptions[name] {
 			return errInvalidParameterValue(fmt.Sprintf("unrecognized parameter %q", d.Defname))
+		}
+		if name == "vacuum_index_cleanup" && !c.release.vacuumIndexCleanupAuto {
+			spec = relOptSpec{typ: relOptBool}
 		}
 		if err := validateRelOptValue(d, spec); err != nil {
 			return err

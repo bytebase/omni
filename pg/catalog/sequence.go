@@ -743,6 +743,8 @@ type identitySequenceSpec struct {
 	name         string
 	options      *nodes.List
 	explicitName bool
+	// sequenceNames is the name SEQUENCE NAME writes, as written.
+	sequenceNames []string
 	// logged is "logged" or "unlogged" when the options set the sequence's
 	// persistence.
 	logged string
@@ -842,10 +844,29 @@ func (c *Catalog) linkIdentitySequence(seq *Sequence, rel *Relation, attNum int1
 }
 
 func (c *Catalog) identitySequenceSpec(tableSchema *Schema, relName, colName string, seqOptions *nodes.List) (identitySequenceSpec, error) {
-	spec := identitySequenceSpec{
-		schemaName: tableSchema.Name,
-		name:       fmt.Sprintf("%s_%s_seq", relName, colName),
+	spec, err := readIdentitySequenceOptions(seqOptions)
+	if err != nil {
+		return identitySequenceSpec{}, err
 	}
+	if !spec.explicitName {
+		spec.name = fmt.Sprintf("%s_%s_seq", relName, colName)
+	}
+	if spec.schemaName == "" {
+		spec.schemaName = tableSchema.Name
+	}
+	return spec, nil
+}
+
+// readIdentitySequenceOptions reads an identity column's sequence options
+// as generateSerialExtraStmts does, at parse analysis: SEQUENCE NAME and
+// LOGGED or UNLOGGED may each be written once, and the name is a relation
+// name of at most three parts, whose catalog part is dropped. The spec it
+// returns names no schema or sequence the options do not.
+//
+// pg: src/backend/parser/parse_utilcmd.c — generateSerialExtraStmts
+// pg: src/backend/catalog/namespace.c — makeRangeVarFromNameList
+func readIdentitySequenceOptions(seqOptions *nodes.List) (identitySequenceSpec, error) {
+	var spec identitySequenceSpec
 	if seqOptions == nil {
 		return spec, nil
 	}
@@ -871,6 +892,7 @@ func (c *Catalog) identitySequenceSpec(tableSchema *Schema, relName, colName str
 				return identitySequenceSpec{}, &Error{Code: CodeSyntaxError, Message: "invalid sequence name option"}
 			}
 			spec.explicitName = true
+			spec.sequenceNames = names
 			spec.name = names[len(names)-1]
 			if len(names) >= 2 {
 				spec.schemaName = names[len(names)-2]
@@ -888,6 +910,11 @@ func (c *Catalog) identitySequenceSpec(tableSchema *Schema, relName, colName str
 	}
 	if len(filtered) > 0 {
 		spec.options = &nodes.List{Items: filtered}
+	}
+	// The name is read after every option.
+	if len(spec.sequenceNames) > 3 {
+		return identitySequenceSpec{}, &Error{Code: CodeSyntaxError,
+			Message: "improper relation name (too many dotted names): " + strings.Join(spec.sequenceNames, ".")}
 	}
 	return spec, nil
 }
