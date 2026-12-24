@@ -108,6 +108,45 @@ func (c *Catalog) recordWrittenColumnDeps(rel *Relation, attNum int16, read []An
 	}
 }
 
+// recordGenerationDeps records what generated column attNum of rel depends
+// on through its expression, analyzed or, kept as written, read in parts:
+// the columns of rel it reads and the objects it uses. From 15 the
+// expression is internal to the column and depends normally on those, so
+// dropping one needs CASCADE (2BP01). Before, the column itself depends
+// automatically on them, so dropping one takes the column along: a DROP
+// COLUMN of a column it reads does. (A DROP of a function or type it uses
+// is taken too, but the drop of such an object takes no column along for an
+// automatic entry yet, so the column stays.)
+//
+// pg: src/backend/catalog/heap.c:2756 (REL_14_25) — StoreAttrDefault
+// pg: src/backend/catalog/pg_attrdef.c:194 (REL_15_20) — StoreAttrDefault
+func (c *Catalog) recordGenerationDeps(rel *Relation, attNum int16, exprs ...AnalyzedExpr) {
+	dep := DepNormal
+	if !c.release.generationExpressionsInternal {
+		dep = DepAuto
+	}
+	for _, e := range exprs {
+		c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(attNum), e, rel.OID, dep, dep)
+	}
+}
+
+// recordCopiedGenerationDeps records the dependencies of a generated column
+// whose expression CREATE TABLE copied from a parent, a partitioned table or
+// a LIKE source, which PostgreSQL stores for the new table as its own. The
+// copy is read again on the new table, whose column numbers may differ; one
+// the analyzer cannot read records nothing, as PostgreSQL took it already.
+//
+// pg: src/backend/commands/tablecmds.c — MergeAttributes (cooked defaults), StoreAttrDefault
+func (c *Catalog) recordCopiedGenerationDeps(rel *Relation, col *Column) {
+	raw, err := parseScalar("SELECT " + col.GenerationExpr)
+	if err != nil {
+		return
+	}
+	if analyzed, err := c.analyzeGenerationExpr(raw, rel); err == nil && analyzed != nil {
+		c.recordGenerationDeps(rel, col.AttNum, analyzed)
+	}
+}
+
 func (c *Catalog) checkGenerationExpr(rel *Relation, expr AnalyzedExpr) error {
 	if err := checkNestedGenerated(rel, expr); err != nil {
 		return err
