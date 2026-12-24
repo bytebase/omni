@@ -579,6 +579,15 @@ type release struct {
 	// pg: src/backend/parser/parse_oper.c — make_op
 	internalCallsRefused bool
 
+	// returnShellPlainNameOnly (14): CREATE FUNCTION in C or internal makes
+	// a shell of a return type it does not find only when the name has no
+	// array bounds and no type modifier; else the type does not exist
+	// (42704). Before, a modifier is refused as a shell's (42601), and an
+	// array makes a shell of its element's name.
+	//
+	// pg: src/backend/commands/functioncmds.c — compute_return_type
+	returnShellPlainNameOnly bool
+
 	// aggregateCTEAsVar (13 only): a reference, in a subquery of an
 	// aggregate's arguments, to a CTE of the aggregate's query or one
 	// above counts as a Var of the CTE's level, so it can lower the
@@ -788,6 +797,7 @@ func newRelease(v Version) release {
 		addColumnTransformedAtRun:         v >= PG13,
 		polymorphicFamilies:               v >= PG13,
 		internalCallsRefused:              v >= PG14,
+		returnShellPlainNameOnly:          v >= PG14,
 		aggregateCTEAsVar:                 v == PG13,
 		aggregateNestedCTERefused:         v >= PG14,
 		aggregateArgLimit:                 v >= PG14,
