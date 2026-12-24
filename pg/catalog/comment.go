@@ -515,7 +515,7 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		_, err := c.lookupLanguage(extractSimpleObjectName(stmt.Object))
 		return err
 	case nodes.OBJECT_TRANSFORM:
-		return c.checkTransformLanguage(stmt.Object, false)
+		return c.checkTransformObject(stmt.Object, false)
 	case nodes.OBJECT_EXTENSION,
 		nodes.OBJECT_CAST,
 		nodes.OBJECT_PUBLICATION,
