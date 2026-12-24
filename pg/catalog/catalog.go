@@ -544,21 +544,25 @@ func (c *Catalog) searchPathWithCatalog() []uint32 {
 
 // routineSearchPathWithCatalog resolves the search path to namespace OIDs for
 // function, procedure, aggregate, and operator lookups. Unlike relation/type
-// lookup, PostgreSQL never searches the implicit pg_temp schema for routines
-// or operators unless pg_temp was explicitly listed in search_path.
+// lookup, PostgreSQL never searches the pg_temp schema for routines or
+// operators, even where search_path lists it: one there is found only by a
+// qualified name.
 //
 // pg: src/backend/catalog/namespace.c — FuncnameGetCandidates, OpernameGetCandidates
 func (c *Catalog) routineSearchPathWithCatalog() []uint32 {
 	return c.resolveSearchPath(false)
 }
 
-func (c *Catalog) resolveSearchPath(includeImplicitTemp bool) []uint32 {
-	expanded := c.searchPathNames(includeImplicitTemp)
+func (c *Catalog) resolveSearchPath(withTemp bool) []uint32 {
+	expanded := c.searchPathNames(withTemp)
 
 	// Resolve to OIDs, skipping non-existent schemas and duplicates.
 	seen := make(map[uint32]bool, len(expanded))
 	oids := make([]uint32, 0, len(expanded))
 	for _, name := range expanded {
+		if !withTemp && name == "pg_temp" {
+			continue
+		}
 		s := c.schemaByName[name]
 		if s == nil {
 			continue

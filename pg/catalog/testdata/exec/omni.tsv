@@ -1622,7 +1622,7 @@ at.add_column.identity_redundant	12-18	42601	42601
 at.add_column.identity_restart_twice	12-18	42601	42601
 at.add_column.identity_sequence_catalog_schema	12-18	42501	42501
 at.add_column.identity_sequence_cross_database	12-18	ok	ok
-at.add_column.identity_sequence_dots	12-18	42601	3F000
+at.add_column.identity_sequence_dots	12-18	42601	42601
 at.add_column.identity_sequence_name_twice	12-18	42601	42601
 at.add_column.identity_sequence_no_schema	12-18	ok	ok
 at.add_column.identity_sequence_options	12-18	ok	ok
@@ -2335,7 +2335,7 @@ at.add_identity.sequence	12-18	42809	42809
 at.add_identity.sequence.not_sequence	12-18	42809	42809
 at.add_identity.sequence_catalog_schema	12-18	42501	42501
 at.add_identity.sequence_cross_database	12-18	ok	ok
-at.add_identity.sequence_dots	12-18	42601	3F000
+at.add_identity.sequence_dots	12-18	42601	42601
 at.add_identity.sequence_name_twice	12-18	42601	42601
 at.add_identity.sequence_no_schema	12-18	ok	ok
 at.add_identity.sequence_options	12-18	ok	ok
@@ -2550,7 +2550,7 @@ at.alter_column_type.foreign.rowtype_partition_key	14-18	0A000	0A000
 at.alter_column_type.foreign.using	12-18	42809	42809
 at.alter_column_type.foreign/clauses_on	12-18	ok	ok
 at.alter_column_type.foreign/dependent:rel.ft_plain.a:check	12-18	ok	ok
-at.alter_column_type.foreign/dependent:rel.ft_plain.a:generated	12-14	XX000	0A000
+at.alter_column_type.foreign/dependent:rel.ft_plain.a:generated	12-14	XX000	XX000
 at.alter_column_type.foreign/dependent:rel.ft_plain.a:generated	15-18	0A000	0A000
 at.alter_column_type.foreign/dependent:rel.ft_plain.a:owned_sequence	12-18	ok	ok
 at.alter_column_type.foreign/dependent:rel.ft_plain.a:statistics	12-18	ok	ok
@@ -2649,7 +2649,7 @@ at.alter_column_type.typmod_shell	12-18	42601	42601
 at.alter_column_type.using	12-18	ok	ok
 at.alter_column_type.using/dependent:rel.t_plain.a:check	12-18	ok	ok
 at.alter_column_type.using/dependent:rel.t_plain.a:foreign_key	12-18	ok	ok
-at.alter_column_type.using/dependent:rel.t_plain.a:generated	12-14	42601	0A000
+at.alter_column_type.using/dependent:rel.t_plain.a:generated	12-14	42601	42601
 at.alter_column_type.using/dependent:rel.t_plain.a:generated	15-18	0A000	0A000
 at.alter_column_type.using/dependent:rel.t_plain.a:index	12-18	ok	ok
 at.alter_column_type.using/dependent:rel.t_plain.a:owned_sequence	12-18	ok	ok
@@ -2708,7 +2708,7 @@ at.alter_column_type.whole_row	12-18	0A000	0A000
 at.alter_column_type/clauses_on	12-18	ok	ok
 at.alter_column_type/dependent:rel.t_plain.a:check	12-18	ok	ok
 at.alter_column_type/dependent:rel.t_plain.a:foreign_key	12-18	ok	ok
-at.alter_column_type/dependent:rel.t_plain.a:generated	12-14	42601	0A000
+at.alter_column_type/dependent:rel.t_plain.a:generated	12-14	42601	42601
 at.alter_column_type/dependent:rel.t_plain.a:generated	15-18	0A000	0A000
 at.alter_column_type/dependent:rel.t_plain.a:index	12-18	ok	ok
 at.alter_column_type/dependent:rel.t_plain.a:owned_sequence	12-18	ok	ok
@@ -3816,7 +3816,7 @@ at.drop_column.foreign	12-18	ok	ok
 at.drop_column.foreign/clauses_on	12-18	ok	ok
 at.drop_column.foreign/dependent:rel.ft_plain.b:check	12-18	ok	ok
 at.drop_column.foreign/dependent:rel.ft_plain.b:check+cascade	12-18	ok	ok
-at.drop_column.foreign/dependent:rel.ft_plain.b:generated	12-14	ok	2BP01
+at.drop_column.foreign/dependent:rel.ft_plain.b:generated	12-14	ok	ok
 at.drop_column.foreign/dependent:rel.ft_plain.b:generated	15-18	2BP01	2BP01
 at.drop_column.foreign/dependent:rel.ft_plain.b:generated+cascade	12-18	ok	ok
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence	12-18	ok	ok
@@ -3876,7 +3876,7 @@ at.drop_column/dependent:rel.t_plain.b:check	12-18	ok	ok
 at.drop_column/dependent:rel.t_plain.b:check+cascade	12-18	ok	ok
 at.drop_column/dependent:rel.t_plain.b:foreign_key	12-18	ok	ok
 at.drop_column/dependent:rel.t_plain.b:foreign_key+cascade	12-18	ok	ok
-at.drop_column/dependent:rel.t_plain.b:generated	12-14	ok	2BP01
+at.drop_column/dependent:rel.t_plain.b:generated	12-14	ok	ok
 at.drop_column/dependent:rel.t_plain.b:generated	15-18	2BP01	2BP01
 at.drop_column/dependent:rel.t_plain.b:generated+cascade	12-18	ok	ok
 at.drop_column/dependent:rel.t_plain.b:index	12-18	ok	ok
@@ -6493,7 +6493,7 @@ at.set_options_rel.index/nameres:rel.i_plain=not_found	12-18	42P01	42P01
 at.set_options_rel.index/opts:out_of_range	12-18	22023	22023
 at.set_options_rel.index/opts:unknown	12-18	22023	22023
 at.set_options_rel.index/system:rel.i_plain=pg_catalog.pg_class	12-18	42501	42501
-at.set_options_rel.index_deduplicate	12	22023	ok
+at.set_options_rel.index_deduplicate	12	22023	22023
 at.set_options_rel.index_deduplicate	13-18	ok	ok
 at.set_options_rel.index_other_am	12-18	22023	22023
 at.set_options_rel.matview	12-18	ok	ok
@@ -6564,7 +6564,7 @@ at.set_options_rel.view/opts:unknown	12-18	22023	22023
 at.set_options_rel.view/system:rel.v_plain=pg_catalog.pg_class	12-18	42501	42501
 at.set_options_rel.view_check_option	12-18	ok	ok
 at.set_options_rel.view_check_option_value	12-18	22023	22023
-at.set_options_rel.view_invoker	12-14	22023	ok
+at.set_options_rel.view_invoker	12-14	22023	22023
 at.set_options_rel.view_invoker	15-18	ok	ok
 at.set_options_rel.view_not_updatable	12-18	0A000	0A000
 at.set_options_rel/clauses_on	12-18	ok	ok
@@ -7453,7 +7453,7 @@ cext.create.no_schema	12-18	3F000	3F000
 cext.create.not_available	12-14	58P01	ok
 cext.create.not_available	15-18	0A000	ok
 cext.create.required_missing	12-18	42704	42704
-cext.create.search_path_user	12-13	42883	ok
+cext.create.search_path_user	12-13	42883	42883
 cext.create.search_path_user	14-18	42939	42939
 cext.create.substitution_comment	16-18	22P02	22P02
 cext.create.substitution_quote	16-18	22P02	22P02
@@ -8867,7 +8867,7 @@ ct.create.identity_restart	12-18	ok	ok
 ct.create.identity_restart_bare	12-18	ok	ok
 ct.create.identity_sequence_catalog_schema	12-18	42501	42501
 ct.create.identity_sequence_cross_database	12-18	ok	ok
-ct.create.identity_sequence_dots	12-18	42601	3F000
+ct.create.identity_sequence_dots	12-18	42601	42601
 ct.create.identity_sequence_missing_schema	12-18	3F000	3F000
 ct.create.identity_sequence_name	12-18	ok	ok
 ct.create.identity_sequence_name/long:seq_ct_new	12-18	ok	ok
@@ -9982,7 +9982,7 @@ cv.create.recursive_temporary	12-18	ok	ok
 cv.create.regclass_missing	12-15	42P01	42P01
 cv.create.regclass_missing_unqualified	12-15	42P01	42P01
 cv.create.regrole	12-18	0A000	0A000
-cv.create.security_invoker	12-14	22023	ok
+cv.create.security_invoker	12-14	22023	22023
 cv.create.security_invoker	15-18	ok	ok
 cv.create.system_column_name	12-18	ok	ok
 cv.create.temporary	12-18	ok	ok
@@ -12506,13 +12506,13 @@ rntrg.rename.constraint	12-18	ok	ok
 rntrg.rename.exists	12-18	42710	42710
 rntrg.rename.foreign	12-18	ok	ok
 rntrg.rename.missing	12-18	42704	42704
-rntrg.rename.partition_clone	12-14	ok	42P17
-rntrg.rename.partition_clone	15-17	XX000	42P17
-rntrg.rename.partition_clone	18	0A000	42P17
+rntrg.rename.partition_clone	12-14	ok	ok
+rntrg.rename.partition_clone	15-17	XX000	XX000
+rntrg.rename.partition_clone	18	0A000	0A000
 rntrg.rename.partitioned	12-18	ok	ok
-rntrg.rename.partitioned_exists_on_partition	12-14	ok	42710
+rntrg.rename.partitioned_exists_on_partition	12-14	ok	ok
 rntrg.rename.partitioned_exists_on_partition	15-18	42710	42710
-rntrg.rename.same_name	12-14	42710	ok
+rntrg.rename.same_name	12-14	42710	42710
 rntrg.rename.same_name	15-18	ok	ok
 rntrg.rename.sequence	12-18	42809	42809
 rntrg.rename.system	12-18	42501	42501
