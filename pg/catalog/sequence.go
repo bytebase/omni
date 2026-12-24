@@ -130,6 +130,10 @@ func (c *Catalog) defineSequenceWithOwner(stmt *nodes.CreateSeqStmt, ownerName s
 	if err != nil {
 		return err
 	}
+	// pg: src/backend/commands/sequence.c — DefineSequence (DefineRelation)
+	if err := c.checkDefaultRelationTablespace(rv.Relpersistence); err != nil {
+		return err
+	}
 
 	// Check name conflicts in the relation and type namespaces.
 	// pg: src/backend/commands/sequence.c — DefineSequence → DefineRelation → heap_create_with_catalog
@@ -886,6 +890,20 @@ func (c *Catalog) identitySequenceSpec(tableSchema *Schema, relName, colName str
 		spec.options = &nodes.List{Items: filtered}
 	}
 	return spec, nil
+}
+
+// identityNamesSequence reports whether an identity column's sequence
+// options name its sequence (SEQUENCE NAME).
+func identityNamesSequence(seqOptions *nodes.List) bool {
+	if seqOptions == nil {
+		return false
+	}
+	for _, item := range seqOptions.Items {
+		if d, ok := item.(*nodes.DefElem); ok && d.Defname == "sequence_name" {
+			return true
+		}
+	}
+	return false
 }
 
 func identitySequenceTypeOID(colTypeOID uint32) (uint32, error) {

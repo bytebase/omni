@@ -290,6 +290,22 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 	}
 
+	// The sequences of serial and identity columns are created before the
+	// table, in the default tablespace, with the table's persistence; an
+	// identity sequence named elsewhere is checked as it is created.
+	// pg: src/backend/parser/parse_utilcmd.c — generateSerialExtraStmts
+	// pg: src/backend/tcop/utility.c — ProcessUtilitySlow (the statements before CREATE TABLE)
+	if relkind != 'c' {
+		for _, cd := range colDefs {
+			if cd.IsSerial != 0 || cd.Identity != 0 && !identityNamesSequence(cd.IdentityOptions) {
+				if err := c.checkDefaultRelationTablespace(rv.Relpersistence); err != nil {
+					return err
+				}
+				break
+			}
+		}
+	}
+
 	isPartition := (stmt.Partbound != nil)
 	effectiveTablespace, err := c.checkRelationPlacement(stmt, relkind, isPartition)
 	if err != nil {
@@ -1591,10 +1607,11 @@ func (c *Catalog) checkRelationPlacement(stmt *nodes.CreateStmt, relkind byte, i
 		return "", &Error{Code: CodeFeatureNotSupported,
 			Message: "cannot specify default tablespace for partitioned relations"}
 	}
-	if relkind == 'r' || relkind == 'p' || relkind == 'm' {
-		if err := c.checkRelationTablespace(tablespace); err != nil {
-			return "", err
-		}
+	// Every relation kind is refused pg_global; only a table, a partitioned
+	// table and a materialized view write a TABLESPACE clause.
+	// pg: src/backend/commands/tablecmds.c — DefineRelation
+	if err := c.checkRelationTablespace(tablespace); err != nil {
+		return "", err
 	}
 
 	// DefineRelation calls toast_reloptions(toastOptions, true) unconditionally
