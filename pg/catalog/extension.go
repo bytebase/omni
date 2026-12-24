@@ -79,6 +79,12 @@ func (c *Catalog) CreateExtension(stmt *nodes.CreateExtensionStmt) error {
 		}
 	}
 
+	// The control file is read first.
+	// pg: src/backend/commands/extension.c — CreateExtensionInternal (read_extension_control_file)
+	if err := c.checkExtensionControlPath(); err != nil {
+		return err
+	}
+
 	// The version to install, and one to update from, must name a script
 	// file, and differ. One left out is the control file's default, which
 	// the catalog does not read.
@@ -294,6 +300,29 @@ func (c *Catalog) checkExtensionSchemaName(name string) error {
 		return &Error{Code: CodeReservedName, Message: fmt.Sprintf("unacceptable extension schema name %q", name)}
 	}
 	return nil
+}
+
+// checkExtensionControlPath refuses, from 18, an extension_control_path the
+// session set whose control file search meets a directory that is not
+// absolute (42602) before one that may hold the file: the directories are
+// tried in turn, each as written with /extension appended, and $system names
+// the installation's. A path the session did not set is the server's, which
+// the catalog does not know.
+//
+// pg: src/backend/commands/extension.c:4169 (REL_18_7) — find_in_paths, get_extension_control_directories
+func (c *Catalog) checkExtensionControlPath() error {
+	if !c.release.extensionControlPath {
+		return nil
+	}
+	path, ok := c.sessionSettings[gucKey("extension_control_path")]
+	if !ok || path == "" || path == untrackedSetting {
+		return nil
+	}
+	// The first directory may hold the file unless it is not absolute.
+	if first, _, _ := strings.Cut(path, ":"); first == "$system" || strings.HasPrefix(first+"/extension", "/") {
+		return nil
+	}
+	return &Error{Code: CodeInvalidName, Message: `component in parameter "extension_control_path" is not an absolute path`}
 }
 
 // checkSubstitutionName refuses a schema name an extension script cannot
@@ -1544,6 +1573,17 @@ func (c *Catalog) alterExtensionNamespace(stmt *nodes.AlterObjectSchemaStmt) err
 	oldOID := ext.SchemaOID
 	if oldOID == newSchema.OID {
 		return nil
+	}
+	// The move reads the control file of each extension that requires this
+	// one, for its no_relocate list.
+	// pg: src/backend/commands/extension.c — AlterExtensionNamespace (read_extension_control_file)
+	for _, other := range c.extensions {
+		if slices.Contains(extensionRequires[other.Name], ext.Name) {
+			if err := c.checkExtensionControlPath(); err != nil {
+				return err
+			}
+			break
+		}
 	}
 	oldSchema := c.schemas[oldOID]
 	// Moving the first member checks the move.
