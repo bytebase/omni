@@ -8033,7 +8033,7 @@ coll.create.icu/long:coll_icu_new	12-18	ok	ok
 coll.create.icu/long:coll_icu_new=truncated_equal	12-18	42710	42710
 coll.create.icu_canonical	12-18	ok	ok
 coll.create.icu_lc	12-14	ok	ok
-coll.create.icu_lc	15-18	42P17	ok
+coll.create.icu_lc	15-18	42P17	42P17
 coll.create.icu_no_locale	12-18	42P17	42P17
 coll.create.icu_nondeterministic	12-18	ok	ok
 coll.create.icu_rules	16-18	ok	ok
@@ -8043,7 +8043,7 @@ coll.create.latin1_collate	12-18	ok	ok
 coll.create.latin1_ctype	12-18	ok	ok
 coll.create.lc	12-18	ok	ok
 coll.create.libc	12-18	ok	ok
-coll.create.locale_and_lc_collate	12-18	42601	42P17
+coll.create.locale_and_lc_collate	12-18	42601	42601
 coll.create.locale_no_value	12-18	42601	42601
 coll.create.locale_twice	12-14	ok	ok
 coll.create.locale_twice	15-18	42601	42601
@@ -8053,7 +8053,7 @@ coll.create.no_lc_ctype	12-18	42P17	42P17
 coll.create.no_schema	12-18	3F000	3F000
 coll.create.nondeterministic_libc	12-18	0A000	0A000
 coll.create.not_boolean	12-18	42601	42601
-coll.create.rules_libc	12-15	42601	42P17
+coll.create.rules_libc	12-15	42601	42601
 coll.create.rules_libc	16-18	42P17	42P17
 coll.create.too_many_dots	12-18	42601	42601
 coll.create.unknown_attribute	12-18	42601	42601

@@ -687,7 +687,14 @@ func (c *Catalog) validateAndFormatCollationDef(def *nodes.List) (string, error)
 			} else {
 				parts = append(parts, "DETERMINISTIC = false")
 			}
-		case "locale", "lc_collate", "lc_ctype", "provider", "rules", "version":
+		case "rules":
+			// RULES is 16's.
+			// pg: src/backend/commands/collationcmds.c:50 (REL_16_16) — DefineCollation
+			if !c.release.collationRules {
+				return "", &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("collation attribute %q not recognized", d.Defname)}
+			}
+			fallthrough
+		case "locale", "lc_collate", "lc_ctype", "provider", "version":
 			val, ok := parseDefElemStringStrict(d)
 			if !ok {
 				return "", &Error{Code: CodeSyntaxError, Message: fmt.Sprintf("%s requires a string value", opt)}
@@ -712,10 +719,13 @@ func (c *Catalog) validateAndFormatCollationDef(def *nodes.List) (string, error)
 		}
 	}
 
+	// LOCALE beside LC_COLLATE or LC_CTYPE, and FROM beside anything, are
+	// refused before any option is read.
+	// pg: src/backend/commands/collationcmds.c:68 (REL_18_7) — DefineCollation
+	if hasLocale && (hasLCCollate || hasLCCtype) || fromList != nil && len(seen) > 1 {
+		return "", &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
+	}
 	if fromList != nil {
-		if len(seen) > 1 {
-			return "", &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
-		}
 		srcName, srcUserOID, err := c.resolveCollationList(fromList)
 		if err != nil {
 			return "", err
@@ -739,38 +749,48 @@ func (c *Catalog) validateAndFormatCollationDef(def *nodes.List) (string, error)
 		return "FROM " + strings.Join(qParts, "."), nil
 	}
 
+	// The builtin provider is 17's.
+	// pg: src/backend/commands/collationcmds.c:164 (REL_17_12) — DefineCollation
 	switch provider {
-	case "", "libc", "icu", "builtin":
+	case "", "libc", "icu":
+	case "builtin":
+		if !c.release.builtinCollationProvider {
+			return "", errInvalidObjectDefinition(fmt.Sprintf("unrecognized collation provider: %s", provider))
+		}
 	default:
 		return "", errInvalidObjectDefinition(fmt.Sprintf("unrecognized collation provider: %s", provider))
 	}
-	if !deterministic && provider != "icu" {
-		return "", &Error{
-			Code:    CodeFeatureNotSupported,
-			Message: "nondeterministic collations are not supported with this provider",
-		}
-	}
-	if hasRules && provider != "icu" {
-		return "", errInvalidObjectDefinition("ICU rules cannot be specified unless locale provider is ICU")
-	}
-	if hasLocale && (hasLCCollate || hasLCCtype) {
-		return "", errInvalidObjectDefinition("conflicting or redundant options")
-	}
-	if !hasLocale && !(hasLCCollate && hasLCCtype) {
-		if hasLCCollate || hasLCCtype {
-			return "", errInvalidObjectDefinition("parameters \"lc_collate\" and \"lc_ctype\" must both be specified")
-		}
-		return "", errInvalidObjectDefinition("parameter \"locale\" must be specified")
-	}
-	if provider == "builtin" {
+	// The locale the provider reads must be given: the builtin provider's
+	// and, from 15, ICU's is LOCALE; libc's, and before 15 ICU's too, are
+	// LC_COLLATE and LC_CTYPE, which LOCALE sets both of.
+	// pg: src/backend/commands/collationcmds.c:196 (REL_18_7) — DefineCollation
+	// pg: src/backend/commands/collationcmds.c:187 (REL_15_20) — DefineCollation
+	// pg: src/backend/commands/collationcmds.c:136 (REL_14_25) — DefineCollation
+	switch {
+	case provider == "builtin" || provider == "icu" && c.release.icuCollationLocale:
 		if !hasLocale {
 			return "", errInvalidObjectDefinition("parameter \"locale\" must be specified")
 		}
+	case !hasLocale && !hasLCCollate:
+		return "", errInvalidObjectDefinition("parameter \"lc_collate\" must be specified")
+	case !hasLocale && !hasLCCtype:
+		return "", errInvalidObjectDefinition("parameter \"lc_ctype\" must be specified")
+	}
+	if provider == "builtin" {
 		switch localeVal {
 		case "C", "C.UTF-8", "PG_UNICODE_FAST":
 		default:
 			return "", errInvalidParameterValue(fmt.Sprintf("invalid locale name %q for builtin provider", localeVal))
 		}
+	}
+	if !deterministic && provider != "icu" {
+		return "", &Error{
+			Code:    CodeFeatureNotSupported,
+			Message: "nondeterministic collations not supported with this provider",
+		}
+	}
+	if hasRules && provider != "icu" {
+		return "", errInvalidObjectDefinition("ICU rules cannot be specified unless locale provider is ICU")
 	}
 	sort.Strings(parts)
 	return "(" + strings.Join(parts, ", ") + ")", nil
