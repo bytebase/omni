@@ -3681,6 +3681,27 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 // drop reaches an inheritance child or partition from its parent.
 //
 // pg: src/backend/commands/tablecmds.c — ATExecDropColumn
+// columnDropNeedsCascade reports whether dropping column attNum of rel
+// needs CASCADE: something depends normally on it, or on a generated column
+// of rel that an automatic entry takes along with it (before 15), which
+// reportDependentObjects reports before anything is dropped.
+//
+// pg: src/backend/catalog/dependency.c — findDependentObjects, reportDependentObjects
+func (c *Catalog) columnDropNeedsCascade(rel *Relation, attNum int16, seen map[int16]bool) bool {
+	seen[attNum] = true
+	deps := c.relationDependents(rel.OID, attNum)
+	if hasNormalDependent(deps) {
+		return true
+	}
+	for _, d := range deps {
+		if d.ObjType == 'r' && d.ObjOID == rel.OID && d.ObjSubID > 0 && !seen[int16(d.ObjSubID)] &&
+			c.columnDropNeedsCascade(rel, int16(d.ObjSubID), seen) {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *Catalog) atDropColumn(schema *Schema, rel *Relation, colName string, cascade, ifExists, recursing bool) error {
 	return c.atDropColumnWithParentNotNull(schema, rel, colName, cascade, ifExists, recursing, false)
 }
@@ -3733,7 +3754,7 @@ func (c *Catalog) atDropColumnWithParentNotNull(schema *Schema, rel *Relation, c
 	// pg: src/backend/commands/tablecmds.c — ATExecDropColumn (performDeletion
 	// of the column); src/backend/catalog/dependency.c — reportDependentObjects
 	deps := c.relationDependents(rel.OID, col.AttNum)
-	if hasNormalDependent(deps) && !cascade {
+	if !cascade && c.columnDropNeedsCascade(rel, col.AttNum, map[int16]bool{}) {
 		return errDependentObjects("column", colName)
 	}
 	// The column's default goes first, so the sequence it draws on (a

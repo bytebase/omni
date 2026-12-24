@@ -112,29 +112,41 @@ func (c *Catalog) recordWrittenColumnDeps(rel *Relation, attNum int16, read []An
 // on through its expression, analyzed or, kept as written, read in parts:
 // the columns of rel it reads and the objects it uses. From 15 the
 // expression is internal to the column and depends normally on those, so
-// dropping one needs CASCADE (2BP01). Before, the column itself depends
-// automatically on them, so dropping one takes the column along: a DROP
-// COLUMN of a column it reads does. (A DROP of a function or type it uses
-// is taken too, but the drop of such an object takes no column along for an
-// automatic entry yet, so the column stays.)
+// dropping a column it reads needs CASCADE (2BP01). Before, the column
+// itself depends automatically on them, so a DROP COLUMN of one takes the
+// generated column along.
+//
+// PostgreSQL 12 to 14 take a DROP of a function, type or collation the
+// expression uses the same way, dropping the column. The catalog records
+// those normally, as the drop of such an object follows only normal entries
+// to a column: it refuses the drop without CASCADE, rather than take it and
+// keep the column.
 //
 // pg: src/backend/catalog/heap.c:2756 (REL_14_25) — StoreAttrDefault
 // pg: src/backend/catalog/pg_attrdef.c:194 (REL_15_20) — StoreAttrDefault
 func (c *Catalog) recordGenerationDeps(rel *Relation, attNum int16, exprs ...AnalyzedExpr) {
-	dep := DepNormal
-	if !c.release.generationExpressionsInternal {
-		dep = DepAuto
-	}
 	for _, e := range exprs {
-		c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(attNum), e, rel.OID, dep, dep)
+		c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(attNum), e, rel.OID, DepNormal, c.generationColumnDep())
 	}
 }
 
-// recordCopiedGenerationDeps records the dependencies of a generated column
-// whose expression CREATE TABLE copied from a parent, a partitioned table or
-// a LIKE source, which PostgreSQL stores for the new table as its own. The
-// copy is read again on the new table, whose column numbers may differ; one
-// the analyzer cannot read records nothing, as PostgreSQL took it already.
+// generationColumnDep is the kind of a generated column's dependency on a
+// column of its table its expression reads (recordGenerationDeps).
+func (c *Catalog) generationColumnDep() DepType {
+	if c.release.generationExpressionsInternal {
+		return DepNormal
+	}
+	return DepAuto
+}
+
+// recordCopiedGenerationDeps records a generated column's dependencies on
+// the columns of rel its expression reads, where CREATE TABLE copied the
+// expression from a parent, a partitioned table or a LIKE source:
+// PostgreSQL stores the copy as the new table's own. The copy's text is
+// read again on the new table, whose column numbers may differ, for the
+// columns alone: what else it names may resolve otherwise on the search
+// path now, where PostgreSQL copies the source's objects, so those are not
+// recorded. A copy the analyzer cannot read records nothing.
 //
 // pg: src/backend/commands/tablecmds.c — MergeAttributes (cooked defaults), StoreAttrDefault
 func (c *Catalog) recordCopiedGenerationDeps(rel *Relation, col *Column) {
@@ -142,8 +154,12 @@ func (c *Catalog) recordCopiedGenerationDeps(rel *Relation, col *Column) {
 	if err != nil {
 		return
 	}
-	if analyzed, err := c.analyzeGenerationExpr(raw, rel); err == nil && analyzed != nil {
-		c.recordGenerationDeps(rel, col.AttNum, analyzed)
+	analyzed, err := c.analyzeGenerationExpr(raw, rel)
+	if err != nil || analyzed == nil {
+		return
+	}
+	for _, attNum := range c.exprColumns(analyzed, rel.OID) {
+		c.recordDependency('r', rel.OID, int32(col.AttNum), 'r', rel.OID, int32(attNum), c.generationColumnDep())
 	}
 }
 
