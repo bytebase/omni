@@ -603,14 +603,7 @@ func (c *Catalog) extensionMemberAddress(objtype nodes.ObjectType, object nodes.
 		return memberAddress{desc: desc, cast: &key}, nil
 
 	case nodes.OBJECT_TRANSFORM:
-		// The type is looked up, then the language; the catalog holds no
-		// transform.
-		if list, ok := object.(*nodes.List); ok && len(list.Items) == 2 {
-			if _, _, err := c.commentTypeOID(list.Items[0]); err != nil {
-				return none, err
-			}
-		}
-		return none, c.checkTransformLanguage(object, false)
+		return none, c.checkTransformObject(object, false)
 
 	case nodes.OBJECT_LANGUAGE:
 		l, err := c.lookupLanguage(extractSimpleObjectName(object))
