@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -581,13 +582,33 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			// pg: compute_return_type (line 113-153)
 			// Only C and internal language functions can auto-create shell
 			// types, and only for a type name that is not found: a %TYPE
-			// reference that fails raises its error.
-			if langOID != cLanguageOID && langOID != internalLanguageOID || stmt.ReturnType.PctType {
-				return err // preserve original "type does not exist" error
+			// reference raises its lookup's error, and so does a schema
+			// that does not exist. From 14 an array or a type modifier is
+			// not found either; before, a modifier is refused as a shell's
+			// and an array makes a shell of its element's name.
+			// pg: src/backend/commands/functioncmds.c:114 (REL_14_25) — compute_return_type (attempt_shell_creation)
+			// pg: src/backend/commands/functioncmds.c (REL_13_23) — compute_return_type
+			rt := stmt.ReturnType
+			hasArray := rt.ArrayBounds != nil && len(rt.ArrayBounds.Items) > 0
+			hasTypmods := rt.Typmods != nil && len(rt.Typmods.Items) > 0
+			var lookupErr *Error
+			if langOID != cLanguageOID && langOID != internalLanguageOID || rt.PctType ||
+				!errors.As(err, &lookupErr) || lookupErr.Code != CodeUndefinedObject ||
+				c.release.returnShellPlainNameOnly && (hasArray || hasTypmods) {
+				return err
 			}
-			// Auto-create shell type.
-			// pg: compute_return_type — TypeShellMake
-			retOID = c.typeShellMake(retType.Name, schema.OID)
+			if hasTypmods {
+				return &Error{Code: CodeSyntaxError,
+					Message: fmt.Sprintf("type modifier cannot be specified for shell type \"%s\"", nameListToString(rt.Names))}
+			}
+			// Auto-create shell type, in the namespace the type name
+			// creates in.
+			// pg: compute_return_type — QualifiedNameGetCreationNamespace, TypeShellMake
+			typeSchema, schemaErr := c.creationSchema(retType.Schema)
+			if schemaErr != nil {
+				return schemaErr
+			}
+			retOID = c.typeShellMake(retType.Name, typeSchema.OID)
 			c.addWarning(CodeUndefinedObject,
 				fmt.Sprintf("type \"%s\" is not yet defined", retType.Name))
 			err = nil
