@@ -1372,6 +1372,27 @@
 | ALTER EXTENSION hstore ADD FUNCTION lp.g()
 < ok 0 -
 > exec
+| DO $$BEGIN DROP LANGUAGE lang_a CASCADE; END$$
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
 | DROP LANGUAGE lang_a
 < error
 | 2BP01 cannot drop language lang_a because other objects depend on it
@@ -2889,6 +2910,27 @@
 | ALTER EXTENSION hstore ADD FUNCTION lp.g()
 < ok 0 -
 > exec
+| DO $$BEGIN DROP LANGUAGE lang_a CASCADE; END$$
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
 | DROP LANGUAGE lang_a
 < error
 | 2BP01 cannot drop language lang_a because other objects depend on it
@@ -4384,6 +4426,27 @@
 < ok 0 -
 > exec
 | DROP LANGUAGE lang_a CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DO $$BEGIN DROP LANGUAGE lang_a CASCADE; END$$
 < ok 0 -
 > exec
 | CREATE EXTENSION hstore
@@ -5923,6 +5986,27 @@
 | ALTER EXTENSION hstore ADD FUNCTION lp.g()
 < ok 0 -
 > exec
+| DO $$BEGIN DROP LANGUAGE lang_a CASCADE; END$$
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
 | DROP LANGUAGE lang_a
 < error
 | 2BP01 cannot drop language lang_a because other objects depend on it
@@ -7422,6 +7506,27 @@
 < ok 0 -
 > exec
 | DROP LANGUAGE lang_a CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DO $$BEGIN DROP LANGUAGE lang_a CASCADE; END$$
 < ok 0 -
 > exec
 | CREATE EXTENSION hstore
@@ -8961,6 +9066,27 @@
 | ALTER EXTENSION hstore ADD FUNCTION lp.g()
 < ok 0 -
 > exec
+| DO $$BEGIN DROP LANGUAGE lang_a CASCADE; END$$
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
 | DROP LANGUAGE lang_a
 < error
 | 2BP01 cannot drop language lang_a because other objects depend on it
@@ -10459,6 +10585,27 @@
 < ok 0 -
 > exec
 | DROP LANGUAGE lang_a CASCADE
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE EXTENSION hstore
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.g() RETURNS int LANGUAGE lang_a AS 'x'
+< ok 0 -
+> exec
+| ALTER EXTENSION hstore ADD FUNCTION lp.g()
+< ok 0 -
+> exec
+| DO $$BEGIN DROP LANGUAGE lang_a CASCADE; END$$
 < ok 0 -
 > exec
 | CREATE EXTENSION hstore

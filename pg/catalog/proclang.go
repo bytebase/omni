@@ -161,29 +161,6 @@ func (c *Catalog) runsPLpgSQL(up *UserProc) bool {
 	return strings.EqualFold(up.Language, "plpgsql")
 }
 
-// extensionsOfLanguageDependents returns, sorted, the extensions outside
-// names that hold something written in one of langs, a routine or a
-// transform. A cascaded drop of the language reaches it, and PostgreSQL
-// drops the extension holding a member it reaches instead of the member.
-//
-// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_EXTENSION)
-func (c *Catalog) extensionsOfLanguageDependents(names map[string]bool, langs []*procLanguage) []string {
-	seen := map[string]bool{}
-	var out []string
-	for _, l := range langs {
-		for _, dep := range c.findNormalDependents('l', l.OID) {
-			name := c.extensionMembers[dep.ObjOID]
-			if name == "" || names[name] || seen[name] || c.extensionsDropping[name] {
-				continue
-			}
-			seen[name] = true
-			out = append(out, name)
-		}
-	}
-	sort.Strings(out)
-	return out
-}
-
 // languagesUnknown reports whether a language the catalog does not hold may
 // exist all the same: on a snapshot, which carries none; while an extension
 // whose script the catalog does not bundle is installed, which may have
@@ -467,21 +444,6 @@ func (c *Catalog) removeLanguageObjects(stmt *nodes.DropStmt) error {
 		}
 		if !cascade && len(c.findNormalDependents('l', l.OID)) > 0 {
 			return errDependentObjects("language", l.Name)
-		}
-	}
-	if cascade {
-		if exts := c.extensionsOfLanguageDependents(nil, targets); len(exts) > 0 {
-			names := &nodes.List{}
-			for _, name := range exts {
-				names.Items = append(names.Items, &nodes.String{Str: name})
-			}
-			if err := c.removeExtensionObjects(&nodes.DropStmt{
-				RemoveType: int(nodes.OBJECT_EXTENSION),
-				Objects:    names,
-				Behavior:   int(nodes.DROP_CASCADE),
-			}); err != nil {
-				return err
-			}
 		}
 	}
 	for _, l := range targets {
