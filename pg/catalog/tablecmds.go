@@ -444,6 +444,17 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 						existCD.CollationName = pcol.CollationName
 						existCD.UserCollationOID = pcol.UserCollationOID
 					}
+					// A compression method the column is given, by a parent or
+					// as declared, is the one every other must give.
+					// pg: src/backend/commands/tablecmds.c:3343 (REL_18_7) — MergeChildAttribute
+					// pg: src/backend/commands/tablecmds.c:3503 (REL_18_7) — MergeInheritedAttribute
+					if comp := columnExplicitCompression(pcol); comp != "" {
+						if existCD.Compression == "" {
+							existCD.Compression = comp
+						} else if existCD.Compression != comp {
+							return errDatatypeMismatch(fmt.Sprintf("column %q has a compression method conflict", pcol.Name))
+						}
+					}
 					// Every parent's column is generated, of one kind, or none is.
 					// pg: src/backend/commands/tablecmds.c:3515 (REL_18_7) — MergeInheritedAttribute
 					if existCD.InhCount > 0 && inhGenerated[pcol.Name] != pcol.Generated && !c.installingSnapshot {
@@ -507,6 +518,8 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 						CollationSchema:  columnCollationSchema(c, pcol),
 						CollationName:    pcol.CollationName,
 						UserCollationOID: pcol.UserCollationOID,
+						// pg: src/backend/commands/tablecmds.c:2807 (REL_18_7) — MergeAttributes
+						Compression: columnExplicitCompression(pcol),
 					}
 					// Partitions inherit identity from 17; regular inheritance
 					// does not.
