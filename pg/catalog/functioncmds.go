@@ -272,16 +272,16 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		return errInvalidFunctionDefinition("no language specified")
 	}
 
-	// Validate language name.
-	// pg: src/backend/commands/functioncmds.c — CreateFunction (line 1095-1101)
-	validLanguages := map[string]bool{
-		"sql": true, "plpgsql": true, "c": true, "internal": true,
-		"plperl": true, "plperlu": true, "pltcl": true, "pltclu": true,
-		"plpythonu": true, "plpython2u": true, "plpython3u": true,
+	// The language, by its exact name. What a built-in language does is
+	// its OID's, whatever it is named now.
+	// pg: src/backend/commands/functioncmds.c — CreateFunction (SearchSysCache1(LANGNAME))
+	lang, err := c.lookupLanguage(language)
+	if err != nil {
+		return err
 	}
-	if language != "" && !validLanguages[strings.ToLower(language)] {
-		return &Error{Code: CodeUndefinedObject,
-			Message: fmt.Sprintf("language \"%s\" does not exist", language)}
+	var langOID uint32
+	if lang != nil {
+		langOID = lang.OID
 	}
 
 	// ---------------------------------------------------------------
@@ -304,7 +304,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	var requiredResultType uint32 // 0 = InvalidOid
 	var hasTableParams bool
 	haveDefaults := false
-	langIsSQL := strings.ToLower(language) == "sql"
+	langIsSQL := langOID == sqlLanguageOID
 
 	// Collectors for proargnames, proargmodes, proallargtypes, pronargdefaults.
 	var allArgNames []string
@@ -551,8 +551,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			// Only C and internal language functions can auto-create shell
 			// types, and only for a type name that is not found: a %TYPE
 			// reference that fails raises its error.
-			langLower := strings.ToLower(language)
-			if langLower != "c" && langLower != "internal" || stmt.ReturnType.PctType {
+			if langOID != cLanguageOID && langOID != internalLanguageOID || stmt.ReturnType.PctType {
 				return err // preserve original "type does not exist" error
 			}
 			// Auto-create shell type.
@@ -680,7 +679,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	// exists, so the body may call it.
 	// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (OidFunctionCall1 of the validator)
 	validateBody := func() error {
-		if strings.EqualFold(language, "internal") && !c.installingSnapshot {
+		if langOID == internalLanguageOID && !c.installingSnapshot {
 			if err := checkInternalSymbol(body, name); err != nil {
 				return err
 			}
@@ -688,7 +687,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		if !c.checkFunctionBodies() {
 			return nil
 		}
-		if strings.EqualFold(language, "plpgsql") {
+		if lang.validatesPLpgSQL() {
 			return c.checkPLpgSQL(body, &plpgsqlRoutine{
 				name: name, kind: kind, retType: retOID, retSet: returnSet,
 				hasOut: len(outTypes) > 0, params: append(allArgNames, make([]string, len(allArgTypes)-len(allArgNames))...),
@@ -842,7 +841,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			up.sqlBody = parsedBody
 			up.sqlStandIn = false
 			up.ArgNames, up.ArgModes, up.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes
-			if up.mayChangeSettings() {
+			if c.mayChangeSettings(up) {
 				c.settingCode = true
 			}
 		}
@@ -856,6 +855,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		// so dropped helpers/tables from replaced defaults or bodies are detached.
 		c.removeDepsOf('f', existing.OID)
 		c.recordFunctionDependencies(existing.OID, argOIDs, retOID, supportOID, stmt.Parameters, parsedBody)
+		c.recordLanguageDependency(existing.OID, language)
 		return nil
 	}
 
@@ -928,12 +928,13 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	c.userProcs[procOID] = up
 
 	c.recordFunctionDependencies(procOID, argOIDs, retOID, supportOID, stmt.Parameters, parsedBody)
+	c.recordLanguageDependency(procOID, language)
 
 	if err := validateBody(); err != nil {
 		c.removeFunction(procOID, name)
 		return err
 	}
-	if up.mayChangeSettings() {
+	if c.mayChangeSettings(up) {
 		c.settingCode = true
 	}
 	return nil
@@ -1222,7 +1223,7 @@ func createFunctionStmtIsProcedure(stmt *nodes.CreateFunctionStmt) bool {
 func (c *Catalog) bodyOrderingDeps() []DepEntry {
 	var out []DepEntry
 	for _, up := range c.userProcs {
-		if up.HasSqlBody || !strings.EqualFold(up.Language, "sql") || up.Body == "" {
+		if up.HasSqlBody || !c.writtenInSQL(up) || up.Body == "" {
 			continue
 		}
 		stmts, err := parser.Parse(up.Body)
@@ -2182,13 +2183,13 @@ var settingStatement = regexp.MustCompile(`(?i)\b(re)?set\b|set_config|\bexecute
 // named without a directory, which the stock dynamic_library_path finds
 // there, is a module the server ships, and none of those sets a parameter
 // but a dotted one of its own.
-func (up *UserProc) mayChangeSettings() bool {
-	switch strings.ToLower(up.Language) {
-	case "sql", "plpgsql":
+func (c *Catalog) mayChangeSettings(up *UserProc) bool {
+	switch {
+	case c.writtenInSQL(up), c.runsPLpgSQL(up):
 		return settingStatement.MatchString(up.Body)
-	case "internal":
+	case c.routineLanguageIs(up, internalLanguageOID, "internal"):
 		return strings.Contains(strings.ToLower(up.Body), "set_config")
-	case "c":
+	case c.routineLanguageIs(up, cLanguageOID, "c"):
 		return strings.Contains(up.Body, "/") && !strings.HasPrefix(up.Body, "$libdir/")
 	}
 	return true

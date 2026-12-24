@@ -2619,6 +2619,11 @@ func (c *Catalog) dropDependentObject(objType byte, objOID uint32) {
 		}
 	case 'm':
 		c.cascadeDropAccessMethod(objOID)
+	case 'l':
+		if l := c.languageByOID(objOID); l != nil {
+			c.dropDependents('l', l.OID)
+			c.removeLanguage(l)
+		}
 	case 'q':
 		c.cascadeDropOpClass(objOID)
 	case 'Q':

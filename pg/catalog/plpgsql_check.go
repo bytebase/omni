@@ -494,24 +494,27 @@ func (c *Catalog) execDo(s *nodes.DoStmt) error {
 			}
 			switch de.Defname {
 			case "language":
-				language = strings.ToLower(defElemString(de))
+				language = defElemString(de)
 			case "as":
 				body = defElemString(de)
 			}
 		}
 	}
-	switch language {
-	case "plpgsql":
-		if err := c.checkPLpgSQL(body, &plpgsqlRoutine{kind: 'f', retType: VOIDOID}); err != nil {
-			return err
-		}
-		return c.runPLpgSQL(body)
-	case "sql", "c", "internal":
-		return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("language %q does not support inline code execution", language)}
-	case "plperl", "plperlu", "pltcl", "pltclu", "plpythonu", "plpython2u", "plpython3u":
+	lang, err := c.lookupLanguage(language)
+	switch {
+	case err != nil:
+		return err
+	case lang == nil:
+		return errNotRun
+	case !lang.HasInline:
+		return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("language %q does not support inline code execution", lang.Name)}
+	case lang.Inline != plpgsqlInlineHandlerOID:
 		return errNotRun
 	}
-	return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("language %q does not exist", language)}
+	if err := c.checkPLpgSQL(body, &plpgsqlRoutine{kind: 'f', retType: VOIDOID}); err != nil {
+		return err
+	}
+	return c.runPLpgSQL(body)
 }
 
 // plpgsqlSQLTexts returns, in order, the SQL texts of a PL/pgSQL body that

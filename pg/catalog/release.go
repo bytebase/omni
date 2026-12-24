@@ -730,6 +730,16 @@ type release struct {
 	// pg: src/backend/commands/extension.c:989 (REL_14_25) — extension_search_path_element_check
 	extensionSchemaNamesChecked bool
 
+	// languageTemplates (before 13): CREATE LANGUAGE of a name pg_pltemplate
+	// holds makes that template's language, ignoring what the statement
+	// says, and one without HANDLER of any other name is refused (42704).
+	// From 13, pg_pltemplate is gone and the grammar reads CREATE LANGUAGE
+	// without HANDLER as CREATE EXTENSION.
+	//
+	// pg: src/backend/commands/proclang.c:76 (REL_12_22) — CreateProceduralLanguage
+	// pg: src/backend/parser/gram.y:4333 (REL_13_23) — CreatePLangStmt
+	languageTemplates bool
+
 	// extensionScripts are the scripts CREATE EXTENSION runs for the bundled
 	// extensions whose default version on the release makes other objects
 	// than on 18 (extension_scripts.go); the package's extensionScripts
@@ -822,6 +832,7 @@ func newRelease(v Version) release {
 		partitionedRelOptionsRefused:      v >= PG16,
 		binaryCastRefusesRanges:           v >= PG17,
 		extensionSchemaNamesChecked:       v >= PG14,
+		languageTemplates:                 v < PG13,
 		indexColumnOptions:                v < PG13,
 		alterForeignTableByRelKind:        v >= PG13,
 		rowTypeUsesWidened:                v >= PG14,

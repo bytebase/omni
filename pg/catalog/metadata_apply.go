@@ -2810,7 +2810,7 @@ func isTempSequenceDiff(seq SequenceDiffEntry, canonicalSchema func(string) stri
 }
 
 func extractFunctionDependencyTables(cat *Catalog, up *UserProc) []*metadatapb.DependencyTable {
-	if cat == nil || up == nil || (!up.HasSqlBody && !strings.EqualFold(up.Language, "sql")) {
+	if cat == nil || up == nil || (!up.HasSqlBody && !cat.writtenInSQL(up)) {
 		return nil
 	}
 	sqlText := functionSQLBodyForDeps(up)

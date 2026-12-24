@@ -566,7 +566,7 @@ func mayInline(up *UserProc) bool {
 func (m *mutability) inlineBody(fn uint32, args []AnalyzedExpr, retType uint32) inlining {
 	c := m.c
 	up := c.userProcs[fn]
-	if !strings.EqualFold(up.Language, "sql") || !mayInline(up) {
+	if !c.writtenInSQL(up) || !mayInline(up) {
 		return inlining{}
 	}
 	params, ok := c.expandedArgs(up, args)

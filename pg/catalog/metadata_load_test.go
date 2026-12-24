@@ -374,7 +374,8 @@ func TestLoadMetadataStandsInForFailedObjects(t *testing.T) {
 			},
 		},
 		Functions: []*metadata.FunctionMetadata{
-			// Parses, but omni does not know the language.
+			// In a language the snapshot does not carry, which its server
+			// holds: it installs as defined.
 			{Name: "js_fn", Signature: "js_fn(integer)", Definition: "CREATE FUNCTION public.js_fn(x integer) RETURNS integer LANGUAGE plv8 AS $$ return x $$;"},
 			// No definition; the signature names a table that sorts after it.
 			{Name: "a_sig", Signature: "a_sig(public.unknown_type)"},
@@ -391,7 +392,7 @@ func TestLoadMetadataStandsInForFailedObjects(t *testing.T) {
 		}},
 	})
 
-	for _, key := range []string{"type:public.dup_status", "rel:public.unknown_type", "rel:public.bad_body", "rel:public.mv_alias", "func:public.js_fn|js_fn(integer)", "func:public.a_sig|a_sig(public.unknown_type)"} {
+	for _, key := range []string{"type:public.dup_status", "rel:public.unknown_type", "rel:public.bad_body", "rel:public.mv_alias", "func:public.a_sig|a_sig(public.unknown_type)"} {
 		if report.Degraded[key] == nil {
 			t.Errorf("%s: want degraded to a stand-in, report %v", key, report.Degraded)
 		}
@@ -414,9 +415,12 @@ func TestLoadMetadataStandsInForFailedObjects(t *testing.T) {
 		t.Errorf("materialized view stand-in columns = %v, want the names its body outputs", got)
 	}
 	requireRelation(t, c, "public", "over_stand_in")
+	if report.Degraded["func:public.js_fn|js_fn(integer)"] != nil {
+		t.Errorf("js_fn: want it installed as defined, report %v", report.Degraded)
+	}
 	for _, fn := range []string{"js_fn", "a_sig"} {
 		if len(c.LookupProcByName(fn)) != 1 {
-			t.Errorf("%s: want its signature stand-in installed", fn)
+			t.Errorf("%s: want it installed", fn)
 		}
 	}
 }
@@ -591,7 +595,8 @@ func TestLoadMetadataFull(t *testing.T) {
 		// PostgreSQL sync lists procedures among the functions.
 		Functions: []*metadata.FunctionMetadata{
 			{Name: "sweep", Signature: "sweep()", Definition: "CREATE PROCEDURE public.sweep() LANGUAGE sql AS $$ SELECT 1 $$;"},
-			// Parses, but omni does not know the language.
+			// In a language the snapshot does not carry: it installs as
+			// defined.
 			{Name: "js_proc", Signature: "js_proc(integer)", Definition: "CREATE PROCEDURE public.js_proc(x integer) LANGUAGE plv8 AS $$ return $$;"},
 			// Does not parse, but still reads as a procedure.
 			{Name: "cut_proc", Signature: "cut_proc(integer)", Definition: "CREATE OR REPLACE PROCEDURE public.cut_proc(x integer)\n LANGUAGE sql\nAS"},
@@ -599,7 +604,7 @@ func TestLoadMetadataFull(t *testing.T) {
 	}
 
 	c, report := loadSnapshot(t, true, schema)
-	requireDegraded(t, report, "func:public.touch_by|touch_by(integer)", "func:public.js_proc|js_proc(integer)", "func:public.cut_proc|cut_proc(integer)", "rel:public.broken")
+	requireDegraded(t, report, "func:public.touch_by|touch_by(integer)", "func:public.cut_proc|cut_proc(integer)", "rel:public.broken")
 
 	users := requireRelation(t, c, "public", "users")
 	byName := make(map[string]*Column, len(users.Columns))

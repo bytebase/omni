@@ -2739,7 +2739,9 @@ func (c *Catalog) ExecRenameStmt(stmt *nodes.RenameStmt) error {
 		// Nor can it tell whether the new name is free.
 		// pg: src/backend/commands/alter.c — ExecRenameStmt, AlterObjectRename_internal
 		return c.checkUnkeptObjectSchema(stmt.Object)
-	case nodes.OBJECT_LANGUAGE, nodes.OBJECT_PUBLICATION, nodes.OBJECT_SUBSCRIPTION:
+	case nodes.OBJECT_LANGUAGE:
+		return c.renameLanguage(stmt)
+	case nodes.OBJECT_PUBLICATION, nodes.OBJECT_SUBSCRIPTION:
 		// The catalog keeps none of these, so it cannot check the rename.
 		// pg: src/backend/commands/alter.c — ExecRenameStmt
 		return nil

@@ -214,6 +214,8 @@ func (c *Catalog) ExecAlterOwnerStmt(stmt *nodes.AlterOwnerStmt) error {
 		return c.alterFdwOwner(stmt)
 	case nodes.OBJECT_FOREIGN_SERVER:
 		return c.alterForeignServerOwner(stmt)
+	case nodes.OBJECT_LANGUAGE:
+		return c.alterLanguageOwner(stmt)
 	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT, nodes.OBJECT_TSDICTIONARY,
 		nodes.OBJECT_TSCONFIGURATION:
 		// The catalog keeps none of these; it checks the new owner, then
@@ -830,6 +832,11 @@ func (c *Catalog) roleInUse(name string) bool {
 			return true
 		}
 	}
+	for _, l := range c.languages {
+		if l.OwnerName == name {
+			return true
+		}
+	}
 	for _, opc := range c.opClasses {
 		if opc.OwnerName == name {
 			return true
@@ -961,8 +968,43 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 				}
 			}
 		}
+		// Under CASCADE, a language the drop takes reaches the extensions
+		// holding what is written in it, and, when plpgsql goes, a
+		// language that calls PL/pgSQL's routines the extension it belongs
+		// to; each goes with the drop. Without CASCADE the drop refuses
+		// below.
+		if cascade {
+			plpgsqlGoes := ownedExtNames["plpgsql"] && !c.plpgsqlRoutinesFree
+			var langs []*procLanguage
+			var reached []string
+			for _, l := range c.sortedLanguages(func(l *procLanguage) bool { return !l.pinned() }) {
+				switch {
+				case l.OwnerName != "" && owners[l.OwnerName] || inOwnedExt(l.OID):
+					langs = append(langs, l)
+				case plpgsqlGoes && l.callsPLpgSQLRoutines():
+					langs = append(langs, l)
+					if name := c.extensionMembers[l.OID]; name != "" {
+						reached = append(reached, name)
+					}
+				}
+			}
+			reached = append(reached, c.extensionsOfLanguageDependents(ownedExtNames, langs)...)
+			for _, name := range reached {
+				if ext := c.extByName[name]; ext != nil && !ownedExtNames[name] {
+					ownedExtNames[name] = true
+					ownedExtOIDs[ext.OID] = true
+					ownedExts = append(ownedExts, ext)
+					changed = true
+				}
+			}
+		}
 	}
 	sort.Slice(ownedExts, func(i, j int) bool { return ownedExts[i].OID < ownedExts[j].OID })
+	// An owned extension that holds an object the system requires refuses,
+	// as DROP EXTENSION of it does.
+	if err := c.checkPinnedExtensionMembers(ownedExtNames); err != nil {
+		return err
+	}
 	for _, schema := range c.schemas {
 		if schema.OID == PGCatalogNamespace || schema.OID == PGToastNamespace || ownedSchemaOIDs[schema.OID] {
 			continue
@@ -1327,6 +1369,28 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 	}
 	sort.Slice(ownedEventTriggers, func(i, j int) bool { return ownedEventTriggers[i].OID < ownedEventTriggers[j].OID })
 
+	// Languages, but those initdb pinned, which the drop leaves.
+	ownedLangs := c.sortedLanguages(func(l *procLanguage) bool {
+		return !l.pinned() && (l.OwnerName != "" && owners[l.OwnerName] || inOwnedExt(l.OID))
+	})
+	ownedLangOIDs := map[uint32]bool{}
+	for _, l := range ownedLangs {
+		ownedLangOIDs[l.OID] = true
+	}
+	// PL/pgSQL's routines go with an owned plpgsql, and a language that
+	// calls them with them under CASCADE; without, it refuses the drop.
+	if ownedExtNames["plpgsql"] && !c.plpgsqlRoutinesFree {
+		for _, l := range c.sortedLanguages(func(l *procLanguage) bool {
+			return !ownedLangOIDs[l.OID] && l.callsPLpgSQLRoutines()
+		}) {
+			if !cascade {
+				return errDependentObjects("extension", "plpgsql")
+			}
+			ownedLangs = append(ownedLangs, l)
+			ownedLangOIDs[l.OID] = true
+		}
+	}
+
 	type ownedColl struct {
 		schema *Schema
 		uc     *UserCollation
@@ -1395,6 +1459,11 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 	}
 	for _, evt := range ownedEventTriggers {
 		if err := checkExtPin(evt.OID); err != nil {
+			return err
+		}
+	}
+	for _, l := range ownedLangs {
+		if err := checkExtPin(l.OID); err != nil {
 			return err
 		}
 	}
@@ -1476,12 +1545,21 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 			return ownedOpFamilyOIDs[objOID]
 		case 'L':
 			return ownedCollationOIDs[objOID]
+		case 'l':
+			return ownedLangOIDs[objOID]
 		}
 		return false
 	}
 
 	// Preflight all external dependencies before mutating any catalog state.
 	if !cascade {
+		for _, l := range ownedLangs {
+			for _, dep := range c.findNormalDependents('l', l.OID) {
+				if !inDropSet(dep.ObjType, dep.ObjOID) {
+					return errDependentObjects("language", l.Name)
+				}
+			}
+		}
 		for _, s := range ownedSchemas {
 			for _, rel := range s.Relations {
 				if !ownedRelOIDs[rel.OID] {
@@ -1699,6 +1777,9 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 	}
 
 	// Execute the drop set now that all checks passed.
+	for _, l := range ownedLangs {
+		c.dropLanguage(l, cascade)
+	}
 	for _, x := range rels {
 		if c.relationByOID[x.rel.OID] == nil {
 			continue
@@ -2090,6 +2171,11 @@ func (c *Catalog) ReassignOwned(stmt *nodes.ReassignOwnedStmt) error {
 			evt.OwnerName = newOwner
 		}
 	}
+	for _, l := range c.languages {
+		if owners[l.OwnerName] {
+			l.OwnerName = newOwner
+		}
+	}
 	return nil
 }
 
@@ -2205,6 +2291,11 @@ func (c *Catalog) RenameRole(stmt *nodes.RenameStmt) error {
 	for _, evt := range c.eventTriggers {
 		if evt.OwnerName == oldName {
 			evt.OwnerName = stmt.Newname
+		}
+	}
+	for _, l := range c.languages {
+		if l.OwnerName == oldName {
+			l.OwnerName = stmt.Newname
 		}
 	}
 	for _, opc := range c.opClasses {

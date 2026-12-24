@@ -438,6 +438,12 @@ func (c *Catalog) Clone() *Catalog {
 	for name, owner := range c.databaseOwners {
 		clone.databaseOwners[name] = owner
 	}
+	clone.languages = make(map[string]*procLanguage, len(c.languages))
+	for name, l := range c.languages {
+		cl := *l
+		clone.languages[name] = &cl
+	}
+	clone.plpgsqlRoutinesFree = c.plpgsqlRoutinesFree
 	clone.fdws = make(map[string]*ForeignDataWrapper, len(c.fdws))
 	for name, fdw := range c.fdws {
 		if fdw == nil {

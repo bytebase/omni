@@ -43,9 +43,9 @@ func (a answers) at(v Version) string {
 // privileges releases add or drop to what PostgreSQL does: the answers are
 // PostgreSQL 12.22's and 18.7's, and 13.23's, 16.16's and 17.12's where
 // they change between releases. A row with holdsNone names a database,
-// language, large object, tablespace or parameter that does not exist,
-// which PostgreSQL refuses with that code: the catalog holds none of these,
-// so it takes any name.
+// large object, tablespace or parameter that does not exist, which
+// PostgreSQL refuses with that code: the catalog holds none of these, so it
+// takes any name.
 func TestGrantObjectKinds(t *testing.T) {
 	cases := []struct {
 		name      string
@@ -72,7 +72,7 @@ func TestGrantObjectKinds(t *testing.T) {
 		{"lang.c", `GRANT USAGE ON LANGUAGE c TO r`, answers{{PG12, "42809"}}, ""},
 		{"lang.internal", `GRANT USAGE ON LANGUAGE internal TO r`, answers{{PG12, "42809"}}, ""},
 		{"lang.revoke_c", `REVOKE USAGE ON LANGUAGE c FROM r`, answers{{PG12, "42809"}}, ""},
-		{"lang.missing", `GRANT USAGE ON LANGUAGE no_such_lang TO r`, answers{{PG12, "ok"}}, "42704"},
+		{"lang.missing", `GRANT USAGE ON LANGUAGE no_such_lang TO r`, answers{{PG12, "42704"}}, ""},
 		{"lang.execute", `GRANT EXECUTE ON LANGUAGE plpgsql TO r`, answers{{PG12, "0LP01"}}, ""},
 		{"lo.grant", `GRANT SELECT, UPDATE ON LARGE OBJECT 4242001 TO r`, answers{{PG12, "ok"}}, ""},
 		{"lo.missing", `GRANT SELECT ON LARGE OBJECT 4242002 TO r`, answers{{PG12, "ok"}}, "42704"},
@@ -132,7 +132,7 @@ func TestGrantObjectKinds(t *testing.T) {
 		{"priv.rule_select", `GRANT RULE, SELECT ON TABLE s.t TO r`, answers{{PG12, "ok"}, {PG18, "42601"}}, ""},
 		{"priv.alter_system_table", `GRANT ALTER SYSTEM ON TABLE s.t TO r`, answers{{PG12, "42601"}, {PG15, "0LP01"}}, ""},
 		{"obj_first", `GRANT FOO ON TABLE s.no_such_table TO r`, answers{{PG12, "42P01"}}, ""},
-		{"lang.plperlu_missing", `GRANT USAGE ON LANGUAGE plperlu TO r`, answers{{PG12, "ok"}}, "42704"},
+		{"lang.plperlu_missing", `GRANT USAGE ON LANGUAGE plperlu TO r`, answers{{PG12, "42704"}}, ""},
 		{"all_functions.missing_schema", `GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA no_such_schema TO r`, answers{{PG12, "3F000"}}, ""},
 		{"revoke.lo", `REVOKE SELECT ON LARGE OBJECT 4242001 FROM r`, answers{{PG12, "ok"}}, ""},
 		{"revoke.param_unknown", `REVOKE SET ON PARAMETER no_such_param FROM r`, answers{{PG12, "42601"}, {PG15, "ok"}}, ""},

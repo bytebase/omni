@@ -117,11 +117,11 @@ func syntaxErrorAt(token string) error {
 
 // A grantTarget is an object a GRANT or REVOKE names.
 type grantTarget struct {
-	code byte      // what the catalog records grants on it under; 0 for none
-	oid  uint32    // 0 for an object whose grants the catalog does not record
-	rel  *Relation // a relation a TABLE grant names, checked as ExecGrant_Relation checks it
-	seq  *Sequence // a sequence a TABLE grant names, likewise
-	lang string    // a language, checked as ExecGrant_Language checks it
+	code byte          // what the catalog records grants on it under; 0 for none
+	oid  uint32        // 0 for an object whose grants the catalog does not record
+	rel  *Relation     // a relation a TABLE grant names, checked as ExecGrant_Relation checks it
+	seq  *Sequence     // a sequence a TABLE grant names, likewise
+	lang *procLanguage // a language, checked as ExecGrant_Language checks it
 	// privs is what is granted on it: the statement's privileges, less those
 	// a sequence that a TABLE grant names does not take.
 	privs []grantPriv
@@ -466,7 +466,8 @@ func (c *Catalog) grantTarget(objType nodes.ObjectType, obj nodes.Node) (grantTa
 		}
 		return grantTarget{}, nil
 	case nodes.OBJECT_LANGUAGE:
-		return grantTarget{lang: grantObjectName(obj)}, nil
+		lang, err := c.lookupLanguage(grantObjectName(obj))
+		return grantTarget{lang: lang}, err
 	case nodes.OBJECT_DATABASE, nodes.OBJECT_TABLESPACE, nodes.OBJECT_LARGEOBJECT, nodes.OBJECT_PARAMETER_ACL:
 		return grantTarget{}, nil
 	}
@@ -558,10 +559,9 @@ func (c *Catalog) checkGrantTarget(stmt *nodes.GrantStmt, t *grantTarget, privs 
 			return err
 		}
 		t.privs = kept
-	case t.lang == "c" || t.lang == "internal":
-		// Of the languages every database holds, these two are untrusted;
-		// any other the catalog does not know.
-		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("language %q is not trusted", t.lang)}
+	case t.lang != nil && !t.lang.Trusted:
+		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(
+			"language %q is not trusted\nDetail: GRANT and REVOKE are not allowed on untrusted languages, because only superusers can use untrusted languages.", t.lang.Name)}
 	}
 	return nil
 }

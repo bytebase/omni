@@ -8,8 +8,9 @@ import (
 )
 
 // standInFunctionsSnapshot holds functions LoadMetadata cannot install as
-// defined: plv8 is a language the catalog does not know, and a planner
-// support function the snapshot lacks does not resolve.
+// defined: a planner support function the snapshot lacks does not resolve.
+// The plv8 ones are in a language the snapshot does not carry, which its
+// server has.
 func standInFunctionsSnapshot() *metadata.DatabaseSchemaMetadata {
 	fn := func(name, signature, definition string) *metadata.FunctionMetadata {
 		return &metadata.FunctionMetadata{Name: name, Signature: signature, Definition: definition}
@@ -19,11 +20,11 @@ func standInFunctionsSnapshot() *metadata.DatabaseSchemaMetadata {
 		EnumTypes: []*metadata.EnumTypeMetadata{{Name: "mood", Values: []string{"a", "b"}}},
 		Tables:    []*metadata.TableMetadata{{Name: "u", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "integer", Nullable: true}}}},
 		Functions: []*metadata.FunctionMetadata{
-			fn("js_eq", "js_eq(a integer, b integer)", "CREATE OR REPLACE FUNCTION public.js_eq(a integer, b integer)\n RETURNS boolean\n LANGUAGE plv8\n IMMUTABLE STRICT\nAS $function$ return a === b $function$\n"),
-			fn("js_text", "js_text(a integer, b integer)", "CREATE OR REPLACE FUNCTION public.js_text(a integer, b integer)\n RETURNS text\n LANGUAGE plv8\n IMMUTABLE STRICT\nAS $function$ return 'x' $function$\n"),
-			fn("js_cast", "js_cast(m mood)", "CREATE OR REPLACE FUNCTION public.js_cast(m mood)\n RETURNS integer\n LANGUAGE plv8\n IMMUTABLE STRICT\nAS $function$ return 1 $function$\n"),
-			fn("plv8_fn", "plv8_fn(x integer)", "CREATE OR REPLACE FUNCTION public.plv8_fn(x integer)\n RETURNS integer\n LANGUAGE plv8\nAS $function$ return x $function$\n"),
-			fn("js_trg", "js_trg()", "CREATE OR REPLACE FUNCTION public.js_trg()\n RETURNS trigger\n LANGUAGE plv8\nAS $function$ return NEW $function$\n"),
+			fn("js_eq", "js_eq(a integer, b integer)", "CREATE OR REPLACE FUNCTION public.js_eq(a integer, b integer)\n RETURNS boolean\n LANGUAGE plv8\n SUPPORT not_in_snapshot\n IMMUTABLE STRICT\nAS $function$ return a === b $function$\n"),
+			fn("js_text", "js_text(a integer, b integer)", "CREATE OR REPLACE FUNCTION public.js_text(a integer, b integer)\n RETURNS text\n LANGUAGE plv8\n SUPPORT not_in_snapshot\n IMMUTABLE STRICT\nAS $function$ return 'x' $function$\n"),
+			fn("js_cast", "js_cast(m mood)", "CREATE OR REPLACE FUNCTION public.js_cast(m mood)\n RETURNS integer\n LANGUAGE plv8\n SUPPORT not_in_snapshot\n IMMUTABLE STRICT\nAS $function$ return 1 $function$\n"),
+			fn("plv8_fn", "plv8_fn(x integer)", "CREATE OR REPLACE FUNCTION public.plv8_fn(x integer)\n RETURNS integer\n LANGUAGE plv8\n SUPPORT not_in_snapshot\nAS $function$ return x $function$\n"),
+			fn("js_trg", "js_trg()", "CREATE OR REPLACE FUNCTION public.js_trg()\n RETURNS trigger\n LANGUAGE plv8\n SUPPORT not_in_snapshot\nAS $function$ return NEW $function$\n"),
 			fn("sql_fn", "sql_fn(x integer)", "CREATE OR REPLACE FUNCTION public.sql_fn(x integer)\n RETURNS integer\n LANGUAGE sql\n SUPPORT not_in_snapshot\nAS $function$select x + 1$function$\n"),
 			fn("sd_fn", "sd_fn(x integer)", "CREATE OR REPLACE FUNCTION public.sd_fn(x integer)\n RETURNS integer\n LANGUAGE sql\n SECURITY DEFINER\n SUPPORT not_in_snapshot\nAS $function$select x + 1$function$\n"),
 			fn("set_fn", "set_fn(x integer)", "CREATE OR REPLACE FUNCTION public.set_fn(x integer)\n RETURNS integer\n LANGUAGE sql\n SUPPORT not_in_snapshot\n SET work_mem TO '64MB'\nAS $function$select x + 1$function$\n"),

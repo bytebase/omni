@@ -7,10 +7,10 @@ import (
 
 // TestRenameUnkeptObjects holds renames to the DDL corpus's answers
 // (rnobj.*, rnrel.index/kind:*) on PostgreSQL 12 to 18. The catalog keeps no
-// conversion, language, publication, subscription, extended statistics or
-// text search object, so it accepts their renames, refusing only a schema
-// that does not exist; ALTER INDEX renames any relation but a composite
-// type, as ALTER TABLE does.
+// conversion, publication, subscription, extended statistics or text search
+// object, so it accepts their renames, refusing only a schema that does not
+// exist; it refuses a language it does not hold (proclang.go); ALTER INDEX
+// renames any relation but a composite type, as ALTER TABLE does.
 func TestRenameUnkeptObjects(t *testing.T) {
 	const setup = `CREATE SCHEMA s;
 CREATE TABLE s.t (a int);
@@ -23,8 +23,8 @@ CREATE TYPE s.comp AS (a int);`
 	}{
 		{sql: "ALTER CONVERSION s.conv RENAME TO conv2"},
 		{sql: "ALTER CONVERSION nosuch.conv RENAME TO conv2", code: CodeUndefinedSchema},
-		{sql: "ALTER LANGUAGE lang RENAME TO lang2"},
-		{sql: "ALTER PROCEDURAL LANGUAGE lang RENAME TO lang2"},
+		{sql: "ALTER LANGUAGE lang RENAME TO lang2", code: CodeUndefinedObject},
+		{sql: "ALTER PROCEDURAL LANGUAGE lang RENAME TO lang2", code: CodeUndefinedObject},
 		{sql: "ALTER PUBLICATION pub RENAME TO pub2"},
 		{sql: "ALTER SUBSCRIPTION sub RENAME TO sub2"},
 		{sql: "ALTER STATISTICS s.st RENAME TO st2"},

@@ -121,8 +121,10 @@ func (c *Catalog) alterExtensionContents(stmt *nodes.AlterExtensionContentsStmt)
 	m, err := c.extensionMemberAddress(stmt.Objtype, stmt.Object)
 	if err != nil {
 		// A member the catalog cannot see, such as an object of an extension
-		// whose script it does not hold, may still be the one DROP names.
-		if !adding && missingObject(err) {
+		// whose script it does not hold, may still be the one DROP names. A
+		// missing language is one where languages are known
+		// (lookupLanguage).
+		if !adding && missingObject(err) && stmt.Objtype != nodes.OBJECT_LANGUAGE {
 			return nil
 		}
 		return err
@@ -601,15 +603,23 @@ func (c *Catalog) extensionMemberAddress(objtype nodes.ObjectType, object nodes.
 		return memberAddress{desc: desc, cast: &key}, nil
 
 	case nodes.OBJECT_TRANSFORM:
-		// The type is looked up; the catalog holds no language or transform.
+		// The type is looked up, then the language; the catalog holds no
+		// transform.
 		if list, ok := object.(*nodes.List); ok && len(list.Items) == 2 {
 			if _, _, err := c.commentTypeOID(list.Items[0]); err != nil {
 				return none, err
 			}
 		}
-		return none, nil
+		return none, c.checkTransformLanguage(object, false)
+
+	case nodes.OBJECT_LANGUAGE:
+		l, err := c.lookupLanguage(extractSimpleObjectName(object))
+		if err != nil || l == nil {
+			return none, err
+		}
+		return memberAddress{desc: "language " + l.Name, oids: []uint32{l.OID}}, nil
 	}
-	// Languages, conversions and text search objects are not tracked.
+	// Conversions and text search objects are not tracked.
 	return none, nil
 }
 

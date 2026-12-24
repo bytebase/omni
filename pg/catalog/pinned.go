@@ -8,17 +8,16 @@ import (
 	nodes "github.com/bytebase/omni/pg/ast"
 )
 
-// refusePinnedDrop refuses a DROP of a cast, conversion, text search object,
-// procedural language or system catalog that initdb made and pinned:
-// PostgreSQL finds the object, and findDependentObjects then refuses to
-// delete it, with or without CASCADE. A procedural language an extension
-// holds is refused as its member is. Only a statement that names one object
-// is judged here, because PostgreSQL looks every object up before it
-// deletes any, and the catalog does not look these up. Objects the catalog
-// does not keep (conversions, text search objects, languages) are judged by
-// the names initdb gives them in pg_catalog, so a name the search path could
-// find in another schema first is left alone. Routines, operators, operator
-// classes and families are judged where their DROP looks them up.
+// refusePinnedDrop refuses a DROP of a cast, conversion, text search object
+// or system catalog that initdb made and pinned: PostgreSQL finds the
+// object, and findDependentObjects then refuses to delete it, with or
+// without CASCADE. Only a statement that names one object is judged here,
+// because PostgreSQL looks every object up before it deletes any, and the
+// catalog does not look these up. Objects the catalog does not keep
+// (conversions, text search objects) are judged by the names initdb gives
+// them in pg_catalog, so a name the search path could find in another
+// schema first is left alone. Routines, operators, operator classes and
+// families, and languages are judged where their DROP looks them up.
 //
 // pg: src/backend/catalog/dependency.c — findDependentObjects (IsPinnedObject)
 // pg: src/backend/catalog/catalog.c — IsPinnedObject
@@ -34,18 +33,6 @@ func (c *Catalog) refusePinnedDrop(stmt *nodes.DropStmt) error {
 	case nodes.OBJECT_CONVERSION, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE,
 		nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSCONFIGURATION:
 		desc = c.pinnedCatalogName(objType, obj)
-	case nodes.OBJECT_LANGUAGE:
-		_, name := extractDropObjectName(obj)
-		switch name {
-		case "internal", "c", "sql":
-			desc = "language " + name
-		case "plpgsql":
-			// pg: src/bin/initdb/initdb.c — load_plpgsql (CREATE EXTENSION plpgsql)
-			if ext := c.extByName["plpgsql"]; ext != nil {
-				return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf(
-					"cannot drop language plpgsql because extension %s requires it\nHint: You can drop extension %s instead.", ext.Name, ext.Name)}
-			}
-		}
 	case nodes.OBJECT_TABLE:
 		// A system catalog is refused as one until allow_system_table_mods,
 		// and then as pinned.
