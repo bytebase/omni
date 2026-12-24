@@ -1278,6 +1278,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 			"CREATE TABLE c_from_default PARTITION OF p_no_ts FOR VALUES FROM (0) TO (10)",
 			"SET default_tablespace = pg_global",
 			"CREATE TABLE c_parent_beats_global PARTITION OF p_with_ts FOR VALUES FROM (10) TO (20)",
+			// A composite type is placed in the default tablespace too,
+			// and refused pg_global (22023 on postgres:17.12).
 			"CREATE TYPE ct AS (a int)",
 			"SET default_tablespace = temp_ts",
 			"DROP TABLESPACE temp_ts",
@@ -1285,8 +1287,12 @@ func TestSimulationCausesOracle(t *testing.T) {
 			"CREATE TEMP TABLE tt (a int) TABLESPACE child_ts",
 			"CREATE INDEX tt_a_idx ON tt (a)",
 		} {
-			if code := simulationCatalogCode(t, c, stmt); code != "0" {
-				t.Fatalf("catalog refused %s with %s", stmt, code)
+			want := "0"
+			if stmt == "CREATE TYPE ct AS (a int)" {
+				want = CodeInvalidParameterValue
+			}
+			if code := simulationCatalogCode(t, c, stmt); code != want {
+				t.Fatalf("%s answered %s, want %s", stmt, code, want)
 			}
 		}
 		if got := c.schemaByName["public"].Relations["c_from_parent"].Tablespace; got != "parent_ts" {
@@ -1455,10 +1461,13 @@ func TestSimulationCausesOracle(t *testing.T) {
 		}
 
 		// #125: non-index CHECK constraints on storage-free foreign tables do
-		// not validate default_tablespace.
+		// not validate default_tablespace as an index would. The foreign
+		// table itself is placed in it, and refused pg_global as every
+		// relation DefineRelation creates is (22023 on postgres:17.12).
 		c6 := NewWithVersion(PG17)
 		for _, stmt := range []string{
-			"SET default_tablespace = pg_global",
+			"CREATE TABLESPACE ft_ts LOCATION '/tmp/ft_ts'",
+			"SET default_tablespace = ft_ts",
 			"CREATE FOREIGN DATA WRAPPER dummy",
 			"CREATE SERVER srv FOREIGN DATA WRAPPER dummy",
 			"CREATE FOREIGN TABLE ft_chk (a int CHECK (a > 0)) SERVER srv",
@@ -1466,6 +1475,12 @@ func TestSimulationCausesOracle(t *testing.T) {
 			if code := simulationCatalogCode(t, c6, stmt); code != "0" {
 				t.Fatalf("catalog refused %s with %s", stmt, code)
 			}
+		}
+		if code := simulationCatalogCode(t, c6, "SET default_tablespace = pg_global"); code != "0" {
+			t.Fatalf("SET default_tablespace = pg_global answered %s", code)
+		}
+		if code := simulationCatalogCode(t, c6, "CREATE FOREIGN TABLE ft_global (a int CHECK (a > 0)) SERVER srv"); code != CodeInvalidParameterValue {
+			t.Fatalf("CREATE FOREIGN TABLE under pg_global answered %s, want %s", code, CodeInvalidParameterValue)
 		}
 
 		// #126: DROP TABLE ... CASCADE takes the columns of its row type,

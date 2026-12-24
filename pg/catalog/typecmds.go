@@ -979,6 +979,12 @@ func (c *Catalog) DefineCompositeType(stmt *nodes.CompositeTypeStmt) error {
 	if _, err := c.claimTypeName(schema.OID, rv.Relname); err != nil {
 		return err
 	}
+	// DefineRelation refuses pg_global before MergeAttributes reads the
+	// attributes.
+	// pg: src/backend/commands/tablecmds.c — DefineRelation
+	if err := c.checkDefaultRelationTablespace(rv.Relpersistence); err != nil {
+		return err
+	}
 
 	// Check duplicate attribute names before resolving attribute types, matching
 	// PostgreSQL's MergeAttributes check order.
