@@ -1,5 +1,7 @@
 package catalog
 
+import "strings"
+
 // lower_case_table_names decides how a MySQL server compares and stores the
 // names of databases, tables and views, temporary tables among them, and the
 // aliases a query gives its tables:
@@ -83,6 +85,35 @@ func (c *Catalog) sameDatabase(a, b string) bool { return c.databaseKey(a) == c.
 // sameRelation reports whether two table or view names, or table aliases,
 // name one relation of a database.
 func (c *Catalog) sameRelation(a, b string) bool { return c.relationKey(a) == c.relationKey(b) }
+
+// queryNames compares the names a query gives its relations: an alias, a
+// table or database qualifier, a CTE's name. MySQL compares them as written
+// under lower_case_table_names 0 and without case under 1 and 2: on
+// mysql:8.0.46 with 0, `SELECT T.a FROM t`, `SELECT x.a FROM t AS X` and
+// `SELECT C.a FROM c` over a CTE c are 1054 and `SELECT t.a, T.b FROM t JOIN
+// T` reads two tables, and with 1 the first three are taken. The names of a
+// locking clause's OF compare as written on every setting: `SELECT a FROM t
+// FOR UPDATE OF T` is 3568 on 0 and on 1.
+type queryNames struct{ exact bool }
+
+// queryNames returns how the catalog's queries compare their relations' names.
+func (c *Catalog) queryNames() queryNames { return queryNames{exact: c.lowerCaseTableNames == 0} }
+
+// key is the key a query looks a relation's name up by.
+func (n queryNames) key(name string) string {
+	if n.exact {
+		return name
+	}
+	return toLower(name)
+}
+
+// same reports whether two names a query gives name one relation.
+func (n queryNames) same(a, b string) bool {
+	if n.exact {
+		return a == b
+	}
+	return strings.EqualFold(a, b)
+}
 
 // storedName is a database, table or view name as the server stores it: in
 // lower case under lower_case_table_names 1, else as written.

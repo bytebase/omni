@@ -71,7 +71,7 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 			return err
 		}
 	}
-	columnMetadata, err := inferViewColumnMetadata(stmt.Select, viewCols, db)
+	columnMetadata, err := inferViewColumnMetadata(stmt.Select, viewCols, db, c.queryNames())
 	if err != nil {
 		return err
 	}
@@ -115,13 +115,13 @@ func (c *Catalog) analyzeViewBodyFor(sel *nodes.SelectStmt, source string, viewD
 	if sel == nil {
 		return nil, nil
 	}
-	body := collectViewBody(sel, source)
+	body := collectViewBody(sel, source, c.queryNames())
 	blocks := body.reachableBlocks()
 	if err := c.validateViewBodyPreAnalysis(blocks, viewDB); err != nil {
 		return nil, err
 	}
 	for _, block := range blocks {
-		if err := viewBlockStar(block, source); err != nil {
+		if err := viewBlockStar(block, source, c.queryNames()); err != nil {
 			return nil, err
 		}
 	}
@@ -183,8 +183,8 @@ func checkDuplicateViewColumns(cols []string) error {
 }
 
 // collectViewBody walks sel and computes the CTEs reachable from the view body.
-func collectViewBody(sel *nodes.SelectStmt, source string) *viewBody {
-	body := &viewBody{edges: map[*nodes.CommonTableExpr]map[*nodes.CommonTableExpr]bool{}}
+func collectViewBody(sel *nodes.SelectStmt, source string, names queryNames) *viewBody {
+	body := &viewBody{names: names, edges: map[*nodes.CommonTableExpr]map[*nodes.CommonTableExpr]bool{}}
 	body.walk(sel, nil, nil, source)
 	body.reach()
 	return body
@@ -620,6 +620,7 @@ func isIntervalExpr(expr nodes.ExprNode) bool {
 // so the walk resolves each reference against the block's own scope and follows
 // the reads from the body rather than from every CTE.
 type viewBody struct {
+	names  queryNames // how the body compares CTE names
 	blocks []viewBlock
 	// roots are the CTEs the body itself reads, which is where resolution
 	// starts.
@@ -668,7 +669,7 @@ func (v *viewBody) walk(block *nodes.SelectStmt, ctes []*nodes.CommonTableExpr, 
 		return true
 	})
 	for _, name := range names {
-		cte := visibleCte(visible, name)
+		cte := visibleCte(visible, name, v.names)
 		if cte == nil {
 			continue
 		}
@@ -723,9 +724,9 @@ func (v *viewBody) reach() {
 }
 
 // visibleCte is the CTE a name reads: the innermost declaration of it wins.
-func visibleCte(ctes []*nodes.CommonTableExpr, name string) *nodes.CommonTableExpr {
+func visibleCte(ctes []*nodes.CommonTableExpr, name string, names queryNames) *nodes.CommonTableExpr {
 	for i := len(ctes) - 1; i >= 0; i-- {
-		if strings.EqualFold(ctes[i].Name, name) {
+		if names.same(ctes[i].Name, name) {
 			return ctes[i]
 		}
 	}
@@ -735,7 +736,7 @@ func visibleCte(ctes []*nodes.CommonTableExpr, name string) *nodes.CommonTableEx
 // viewBlockStar reports the star of one query block that names no relation it
 // can expand from: a block with no table, or a qualified star whose qualifier is
 // not one of the block's relations.
-func viewBlockStar(sel *nodes.SelectStmt, source string) error {
+func viewBlockStar(sel *nodes.SelectStmt, source string, names queryNames) error {
 	if readsOnlyNoTable(sel, source) {
 		for _, item := range sel.TargetList {
 			expr := item
@@ -753,14 +754,17 @@ func viewBlockStar(sel *nodes.SelectStmt, source string) error {
 		}
 		return nil
 	}
-	relations := blockRelationNames(sel)
+	relations := map[string]bool{}
+	for name := range blockRelationNames(sel) {
+		relations[names.key(name)] = true
+	}
 	for _, item := range sel.TargetList {
 		expr := item
 		if target, ok := item.(*nodes.ResTarget); ok {
 			expr = target.Val
 		}
 		if e, ok := expr.(*nodes.ColumnRef); ok && e.Star {
-			if qualifier := starQualifier(e); !relations[qualifier] {
+			if qualifier := starQualifier(e); !relations[names.key(qualifier)] {
 				return errUnknownTableName(qualifier)
 			}
 		}
@@ -769,9 +773,9 @@ func viewBlockStar(sel *nodes.SelectStmt, source string) error {
 }
 
 // starQualifier is the name a qualified star asks for: its table, qualified by
-// its schema when the star wrote one. A relation's name and alias are compared
-// as written: the pinned server runs with lower_case_table_names=0, where
-// `SELECT T.* FROM a AS t` is 1051 (mysql:8.0.46).
+// its schema when the star wrote one. It is compared as the query compares
+// its relations' names: under lower_case_table_names=0 `SELECT T.* FROM a AS
+// t` is 1051, under 1 `SELECT X.* FROM t AS x` is taken (mysql:8.0.46).
 func starQualifier(e *nodes.ColumnRef) string {
 	if e.Schema == "" {
 		return e.Table
@@ -967,7 +971,7 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 	if err := checkDuplicateViewColumns(viewCols); err != nil {
 		return err
 	}
-	columnMetadata, err := inferViewColumnMetadata(stmt.Select, viewCols, db)
+	columnMetadata, err := inferViewColumnMetadata(stmt.Select, viewCols, db, c.queryNames())
 	if err != nil {
 		return err
 	}
@@ -1003,6 +1007,19 @@ type viewRelationInfo struct {
 	optional bool
 }
 
+// viewRelations is the base tables a view's select list reads, by the name
+// the query gives each, compared as the query compares them.
+type viewRelations struct {
+	names  queryNames
+	byName map[string]viewRelationInfo
+}
+
+// get returns the relation a select list's qualifier names.
+func (r viewRelations) get(name string) (viewRelationInfo, bool) {
+	rel, ok := r.byName[r.names.key(name)]
+	return rel, ok
+}
+
 type viewCollationDerivation int
 
 const (
@@ -1018,15 +1035,15 @@ type viewCollationInfo struct {
 	valid      bool
 }
 
-func inferViewColumnMetadata(sel *nodes.SelectStmt, names []string, db *Database) ([]ViewColumn, error) {
-	cols := make([]ViewColumn, len(names))
-	for i, name := range names {
+func inferViewColumnMetadata(sel *nodes.SelectStmt, columns []string, db *Database, names queryNames) ([]ViewColumn, error) {
+	cols := make([]ViewColumn, len(columns))
+	for i, name := range columns {
 		cols[i].Name = name
 	}
 	if sel == nil {
 		return cols, nil
 	}
-	relations := map[string]viewRelationInfo{}
+	relations := viewRelations{names: names, byName: map[string]viewRelationInfo{}}
 	for _, from := range sel.From {
 		collectViewRelations(from, db, false, relations)
 	}
@@ -1052,7 +1069,7 @@ func inferViewColumnMetadata(sel *nodes.SelectStmt, names []string, db *Database
 	return cols, nil
 }
 
-func collectViewRelations(te nodes.TableExpr, db *Database, optional bool, out map[string]viewRelationInfo) {
+func collectViewRelations(te nodes.TableExpr, db *Database, optional bool, out viewRelations) {
 	switch n := te.(type) {
 	case *nodes.TableRef:
 		if db == nil {
@@ -1066,7 +1083,7 @@ func collectViewRelations(te nodes.TableExpr, db *Database, optional bool, out m
 		if n.Alias != "" {
 			key = n.Alias
 		}
-		out[toLower(key)] = viewRelationInfo{table: tbl, optional: optional}
+		out.byName[out.names.key(key)] = viewRelationInfo{table: tbl, optional: optional}
 	case *nodes.JoinClause:
 		leftOptional := optional
 		rightOptional := optional
@@ -1081,7 +1098,7 @@ func collectViewRelations(te nodes.TableExpr, db *Database, optional bool, out m
 	}
 }
 
-func inferViewExprNullable(expr nodes.ExprNode, relations map[string]viewRelationInfo) bool {
+func inferViewExprNullable(expr nodes.ExprNode, relations viewRelations) bool {
 	switch e := expr.(type) {
 	case *nodes.ColumnRef:
 		return inferViewColumnRefNullable(e, relations)
@@ -1192,12 +1209,12 @@ func inferViewExprNullable(expr nodes.ExprNode, relations map[string]viewRelatio
 	}
 }
 
-func inferViewColumnRefNullable(cr *nodes.ColumnRef, relations map[string]viewRelationInfo) bool {
+func inferViewColumnRefNullable(cr *nodes.ColumnRef, relations viewRelations) bool {
 	if cr == nil || cr.Star {
 		return true
 	}
 	if cr.Table != "" {
-		if rel, ok := relations[toLower(cr.Table)]; ok {
+		if rel, ok := relations.get(cr.Table); ok {
 			if col := rel.table.GetColumn(cr.Column); col != nil {
 				return rel.optional || col.Nullable
 			}
@@ -1206,7 +1223,7 @@ func inferViewColumnRefNullable(cr *nodes.ColumnRef, relations map[string]viewRe
 	}
 	found := false
 	nullable := true
-	for _, rel := range relations {
+	for _, rel := range relations.byName {
 		col := rel.table.GetColumn(cr.Column)
 		if col == nil {
 			continue
@@ -1220,7 +1237,7 @@ func inferViewColumnRefNullable(cr *nodes.ColumnRef, relations map[string]viewRe
 	return nullable
 }
 
-func validateViewSelectCollations(sel *nodes.SelectStmt, relations map[string]viewRelationInfo) error {
+func validateViewSelectCollations(sel *nodes.SelectStmt, relations viewRelations) error {
 	if sel == nil {
 		return nil
 	}
@@ -1248,7 +1265,7 @@ func validateViewSelectCollations(sel *nodes.SelectStmt, relations map[string]vi
 	return nil
 }
 
-func inferViewExprCollation(expr nodes.ExprNode, relations map[string]viewRelationInfo) (viewCollationInfo, error) {
+func inferViewExprCollation(expr nodes.ExprNode, relations viewRelations) (viewCollationInfo, error) {
 	switch e := expr.(type) {
 	case *nodes.ColumnRef:
 		return inferViewColumnRefCollation(e, relations), nil
@@ -1287,7 +1304,7 @@ func inferViewExprCollation(expr nodes.ExprNode, relations map[string]viewRelati
 	}
 }
 
-func inferViewFuncCollation(fn *nodes.FuncCallExpr, relations map[string]viewRelationInfo) (viewCollationInfo, error) {
+func inferViewFuncCollation(fn *nodes.FuncCallExpr, relations viewRelations) (viewCollationInfo, error) {
 	if fn.JSONValueArm {
 		for _, arg := range fn.Args {
 			if _, err := inferViewExprCollation(arg, relations); err != nil {
@@ -1334,7 +1351,7 @@ func inferViewFuncCollation(fn *nodes.FuncCallExpr, relations map[string]viewRel
 	}
 }
 
-func inferViewBinaryCollation(expr *nodes.BinaryExpr, relations map[string]viewRelationInfo) (viewCollationInfo, error) {
+func inferViewBinaryCollation(expr *nodes.BinaryExpr, relations viewRelations) (viewCollationInfo, error) {
 	left, err := inferViewExprCollation(expr.Left, relations)
 	if err != nil {
 		return viewCollationInfo{}, err
@@ -1353,19 +1370,19 @@ func inferViewBinaryCollation(expr *nodes.BinaryExpr, relations map[string]viewR
 	return aggregateViewCollations(left, right, op)
 }
 
-func inferViewColumnRefCollation(cr *nodes.ColumnRef, relations map[string]viewRelationInfo) viewCollationInfo {
+func inferViewColumnRefCollation(cr *nodes.ColumnRef, relations viewRelations) viewCollationInfo {
 	if cr == nil || cr.Star {
 		return viewCollationInfo{}
 	}
 	if cr.Table != "" {
-		if rel, ok := relations[toLower(cr.Table)]; ok {
+		if rel, ok := relations.get(cr.Table); ok {
 			return viewColumnCollation(rel.table.GetColumn(cr.Column))
 		}
 		return viewCollationInfo{}
 	}
 	var out viewCollationInfo
 	found := false
-	for _, rel := range relations {
+	for _, rel := range relations.byName {
 		ci := viewColumnCollation(rel.table.GetColumn(cr.Column))
 		if !ci.valid {
 			continue
@@ -1616,6 +1633,7 @@ func (c *Catalog) deparseViewSelect(sel *nodes.SelectStmt, rawText, source strin
 		NormalizeCastAsYear: !c.hasStoredFunction(db, "cast_as_year"),
 		Source:              source,
 		DefaultSchema:       db.Name,
+		ExactNames:          c.queryNames().exact,
 	}
 	resolver.Resolve(sel)
 

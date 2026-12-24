@@ -12,6 +12,13 @@ import (
 // statement a user runs, false for an event a snapshot already holds, whose
 // times MySQL judged when it was created.
 func (c *Catalog) createEvent(stmt *nodes.CreateEventStmt, authored bool) error {
+	// An unqualified name with no database selected is 1046 whatever follows
+	// it: the parser answers it at the name, so before the schedule or a
+	// status this release does not spell, and before an event whose time has
+	// passed is dropped (mysql:8.0.46).
+	if stmt.Schema == "" && c.currentDB == "" {
+		return errNoDatabaseSelected()
+	}
 	spelled := stmt.Enable
 	if !authored && spelled == "DISABLE ON REPLICA" && c.session.Version < MySQL84 {
 		// A snapshot synced from MySQL 8.4, whose SHOW CREATE EVENT spells

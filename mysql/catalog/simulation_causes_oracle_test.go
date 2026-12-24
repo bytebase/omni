@@ -5956,7 +5956,9 @@ func TestSimulationCausesOracle(t *testing.T) {
 				t.Fatalf("mysql: %s answered %d (%s), want %d", tc.stmt, engineCode, engineMessage, tc.code)
 			}
 
+			// The pinned server runs with lower_case_table_names=0.
 			c := New()
+			c.SetLowerCaseTableNames(0)
 			execAlterClauses(t, c, "CREATE DATABASE d; USE d;")
 			for _, stmt := range tc.setup {
 				execAlterClauses(t, c, stmt)
