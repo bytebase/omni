@@ -227,6 +227,34 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| SET search_path = public, pg_catalog
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< error
+| 42809 function plpgsql_call_handler must return type language_handler
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE LANGUAGE lang_n
 < error
 | 42704 unsupported language "lang_n"
@@ -493,6 +521,85 @@
 | CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < error
 | 42704 language "lang_a" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 57
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_h HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_h AS 'not valid'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_v HANDLER lp.h VALIDATOR plpgsql_validator
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_v AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 56
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 AS 'SELECT ''x''::text'
+< error
+| 42P13 return type mismatch in function declared to return integer
+| detail: Actual return type is text.
+| where: SQL function "f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 RETURN 1
+< error
+| 42601 syntax error at or near "RETURN"
+| position: 50
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE internal RENAME TO internal2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE internal2 AS 'no_such_symbol'
+< error
+| 42883 there is no built-in function named "no_such_symbol"
 > exec
 | ROLLBACK
 < ok 0 -
@@ -1005,6 +1112,28 @@
 | ALTER EXTENSION plpgsql DROP LANGUAGE no_such_language
 < error
 | 42704 language "no_such_language" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -
@@ -1294,6 +1423,34 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| SET search_path = public, pg_catalog
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< error
+| 42809 function plpgsql_call_handler must return type language_handler
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE LANGUAGE lang_n
 < error
 | 58P01 could not open extension control file "/usr/local/share/postgresql/extension/lang_n.control": No such file or directory
@@ -1556,6 +1713,85 @@
 | CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < error
 | 42704 language "lang_a" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 57
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_h HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_h AS 'not valid'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_v HANDLER lp.h VALIDATOR plpgsql_validator
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_v AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 56
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 AS 'SELECT ''x''::text'
+< error
+| 42P13 return type mismatch in function declared to return integer
+| detail: Actual return type is text.
+| where: SQL function "f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 RETURN 1
+< error
+| 42601 syntax error at or near "RETURN"
+| position: 50
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE internal RENAME TO internal2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE internal2 AS 'no_such_symbol'
+< error
+| 42883 there is no built-in function named "no_such_symbol"
 > exec
 | ROLLBACK
 < ok 0 -
@@ -2068,6 +2304,28 @@
 | ALTER EXTENSION plpgsql DROP LANGUAGE no_such_language
 < error
 | 42704 language "no_such_language" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -
@@ -2357,6 +2615,34 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| SET search_path = public, pg_catalog
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< error
+| 42809 function plpgsql_call_handler must return type language_handler
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE LANGUAGE lang_n
 < error
 | 58P01 could not open extension control file "/usr/local/share/postgresql/extension/lang_n.control": No such file or directory
@@ -2619,6 +2905,83 @@
 | CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < error
 | 42704 language "lang_a" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 57
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_h HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_h AS 'not valid'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_v HANDLER lp.h VALIDATOR plpgsql_validator
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_v AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 56
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 AS 'SELECT ''x''::text'
+< error
+| 42P13 return type mismatch in function declared to return integer
+| detail: Actual return type is text.
+| where: SQL function "f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 RETURN 1
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE internal RENAME TO internal2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE internal2 AS 'no_such_symbol'
+< error
+| 42883 there is no built-in function named "no_such_symbol"
 > exec
 | ROLLBACK
 < ok 0 -
@@ -3131,6 +3494,28 @@
 | ALTER EXTENSION plpgsql DROP LANGUAGE no_such_language
 < error
 | 42704 language "no_such_language" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -
@@ -3420,6 +3805,34 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| SET search_path = public, pg_catalog
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< error
+| 42809 function plpgsql_call_handler must return type language_handler
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE LANGUAGE lang_n
 < error
 | 0A000 extension "lang_n" is not available
@@ -3686,6 +4099,83 @@
 | CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < error
 | 42704 language "lang_a" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 57
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_h HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_h AS 'not valid'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_v HANDLER lp.h VALIDATOR plpgsql_validator
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_v AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 56
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 AS 'SELECT ''x''::text'
+< error
+| 42P13 return type mismatch in function declared to return integer
+| detail: Actual return type is text.
+| where: SQL function "f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 RETURN 1
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE internal RENAME TO internal2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE internal2 AS 'no_such_symbol'
+< error
+| 42883 there is no built-in function named "no_such_symbol"
 > exec
 | ROLLBACK
 < ok 0 -
@@ -4198,6 +4688,28 @@
 | ALTER EXTENSION plpgsql DROP LANGUAGE no_such_language
 < error
 | 42704 language "no_such_language" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -
@@ -4487,6 +4999,34 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| SET search_path = public, pg_catalog
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< error
+| 42809 function plpgsql_call_handler must return type language_handler
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE LANGUAGE lang_n
 < error
 | 0A000 extension "lang_n" is not available
@@ -4753,6 +5293,83 @@
 | CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < error
 | 42704 language "lang_a" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 57
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_h HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_h AS 'not valid'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_v HANDLER lp.h VALIDATOR plpgsql_validator
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_v AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 56
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 AS 'SELECT ''x''::text'
+< error
+| 42P13 return type mismatch in function declared to return integer
+| detail: Actual return type is text.
+| where: SQL function "f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 RETURN 1
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE internal RENAME TO internal2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE internal2 AS 'no_such_symbol'
+< error
+| 42883 there is no built-in function named "no_such_symbol"
 > exec
 | ROLLBACK
 < ok 0 -
@@ -5265,6 +5882,28 @@
 | ALTER EXTENSION plpgsql DROP LANGUAGE no_such_language
 < error
 | 42704 language "no_such_language" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -
@@ -5554,6 +6193,34 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| SET search_path = public, pg_catalog
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< error
+| 42809 function plpgsql_call_handler must return type language_handler
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE LANGUAGE lang_n
 < error
 | 0A000 extension "lang_n" is not available
@@ -5820,6 +6487,83 @@
 | CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < error
 | 42704 language "lang_a" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 57
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_h HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_h AS 'not valid'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_v HANDLER lp.h VALIDATOR plpgsql_validator
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_v AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 56
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 AS 'SELECT ''x''::text'
+< error
+| 42P13 return type mismatch in function declared to return integer
+| detail: Actual return type is text.
+| where: SQL function "f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 RETURN 1
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE internal RENAME TO internal2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE internal2 AS 'no_such_symbol'
+< error
+| 42883 there is no built-in function named "no_such_symbol"
 > exec
 | ROLLBACK
 < ok 0 -
@@ -6332,6 +7076,28 @@
 | ALTER EXTENSION plpgsql DROP LANGUAGE no_such_language
 < error
 | 42704 language "no_such_language" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -
@@ -6621,6 +7387,34 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION public.plpgsql_call_handler() RETURNS int LANGUAGE sql AS 'SELECT 1'
+< ok 0 -
+> exec
+| SET search_path = public, pg_catalog
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_n HANDLER plpgsql_call_handler
+< error
+| 42809 function plpgsql_call_handler must return type language_handler
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE LANGUAGE lang_n
 < error
 | 0A000 extension "lang_n" is not available
@@ -6886,6 +7680,83 @@
 | CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_a AS 'x'
 < error
 | 42704 language "lang_a" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE plpgsql AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 57
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_h HANDLER plpgsql_call_handler
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_h AS 'not valid'
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE LANGUAGE lang_v HANDLER lp.h VALIDATOR plpgsql_validator
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE lang_v AS 'not valid'
+< error
+| 42601 syntax error at or near "not"
+| position: 56
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 AS 'SELECT ''x''::text'
+< error
+| 42P13 return type mismatch in function declared to return integer
+| detail: Actual return type is text.
+| where: SQL function "f"
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE sql RENAME TO sql2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE sql2 RETURN 1
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER LANGUAGE internal RENAME TO internal2
+< ok 0 -
+> exec
+| CREATE FUNCTION lp.f() RETURNS int LANGUAGE internal2 AS 'no_such_symbol'
+< error
+| 42883 there is no built-in function named "no_such_symbol"
 > exec
 | ROLLBACK
 < ok 0 -
@@ -7398,6 +8269,28 @@
 | ALTER EXTENSION plpgsql DROP LANGUAGE no_such_language
 < error
 | 42704 language "no_such_language" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| ALTER EXTENSION plpgsql ADD LANGUAGE sql
+< ok 0 -
+> exec
+| DROP EXTENSION plpgsql CASCADE
+< error
+| 2BP01 cannot drop language sql because it is required by the database system
 > exec
 | ROLLBACK
 < ok 0 -

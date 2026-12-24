@@ -1416,9 +1416,16 @@ func (c *Catalog) checkPinnedExtensionMembers(extNames map[string]bool) error {
 		return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf("cannot drop %s because it is required by the database system", what)}
 	}
 	for oid, extName := range c.extensionMembers {
-		if extNames[extName] && oid < FirstNormalObjectId && oid != PublicNamespace && c.languageByOID(oid) == nil {
+		if extNames[extName] && oid < FirstNormalObjectId && oid != PublicNamespace {
 			if c.typeByOID[oid] != nil {
 				return pinned("type " + c.FormatType(oid, -1))
+			}
+			// The language plpgsql is initdb's but not pinned.
+			if l := c.languageByOID(oid); l != nil {
+				if !l.pinned() {
+					continue
+				}
+				return pinned("language " + l.Name)
 			}
 			return pinned("system object")
 		}

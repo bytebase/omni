@@ -110,10 +110,11 @@ func (l *procLanguage) pinned() bool {
 	return l.OID == internalLanguageOID || l.OID == cLanguageOID || l.OID == sqlLanguageOID
 }
 
-// isPLpgSQL reports whether the language runs a body as PL/pgSQL through
-// plpgsql's own routines, as the language plpgsql does under any name.
-func (l *procLanguage) isPLpgSQL() bool {
-	return l != nil && l.Handler == plpgsqlCallHandlerOID
+// validatesPLpgSQL reports whether the language's validator is PL/pgSQL's
+// own, which compiles a routine's body when it is created, as it does for
+// the language plpgsql under any name.
+func (l *procLanguage) validatesPLpgSQL() bool {
+	return l != nil && l.Validator == plpgsqlValidatorOID
 }
 
 // callsPLpgSQLRoutines reports whether the language names one of
@@ -291,7 +292,7 @@ func (c *Catalog) createTemplateLanguage(stmt *nodes.CreatePLangStmt, tmpl plTem
 	if err := c.storeLanguage(l, stmt.Replace); err != nil {
 		return err
 	}
-	if l.isPLpgSQL() && !c.hasPLpgSQLRoutines() {
+	if l.Handler == plpgsqlCallHandlerOID && !c.hasPLpgSQLRoutines() {
 		c.plpgsqlRoutinesFree = true
 	}
 	return nil
@@ -299,25 +300,43 @@ func (c *Catalog) createTemplateLanguage(stmt *nodes.CreatePLangStmt, tmpl plTem
 
 // languageRoutine finds the routine of a name taking argTypes that a CREATE
 // LANGUAGE clause names, as LookupFuncName does, returning its OID and
-// result type. pg_catalog's PL/pgSQL routines are among those it finds. One
-// that is missing is refused unless languages are unknown
-// (languagesUnknown), when an extension may have made it: the result is 0.
+// result type. pg_catalog's PL/pgSQL routines are among those it finds, in
+// pg_catalog's place on the search path. One that is missing is refused
+// unless languages are unknown (languagesUnknown), when an extension may
+// have made it: the result is 0.
 //
 // pg: src/backend/commands/proclang.c — CreateProceduralLanguage (LookupFuncName)
 func (c *Catalog) languageRoutine(names *nodes.List, argTypes []uint32) (uint32, uint32, error) {
 	schemaName, name := qualifiedName(names)
-	if r, ok := plpgsqlRoutines[name]; ok && (schemaName == "" || schemaName == "pg_catalog") &&
-		slices.Equal(r.args, argTypes) && c.hasPLpgSQLRoutines() {
+	proc, err := c.lookupFuncName(names, argTypes, true)
+	if err != nil {
+		return 0, 0, err
+	}
+	if r, ok := plpgsqlRoutines[name]; ok && slices.Equal(r.args, argTypes) && c.hasPLpgSQLRoutines() &&
+		(schemaName == "pg_catalog" || schemaName == "" && (proc == nil || !c.searchedBeforeCatalog(c.procNamespace(proc.OID)))) {
 		return r.oid, r.retType, nil
 	}
-	proc, err := c.lookupFuncName(names, argTypes, false)
-	if err != nil {
-		if missingObject(err) && c.languagesUnknown() {
+	if proc == nil {
+		if _, err = c.lookupFuncName(names, argTypes, false); missingObject(err) && c.languagesUnknown() {
 			return 0, 0, nil
 		}
 		return 0, 0, err
 	}
 	return proc.OID, proc.RetType, nil
+}
+
+// searchedBeforeCatalog reports whether the search path reaches schema ns
+// before pg_catalog.
+func (c *Catalog) searchedBeforeCatalog(ns uint32) bool {
+	for _, oid := range c.routineSearchPathWithCatalog() {
+		switch oid {
+		case ns:
+			return true
+		case PGCatalogNamespace:
+			return false
+		}
+	}
+	return false
 }
 
 // storeLanguage records a language CREATE LANGUAGE made, or with replace

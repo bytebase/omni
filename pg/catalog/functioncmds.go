@@ -272,10 +272,16 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		return errInvalidFunctionDefinition("no language specified")
 	}
 
-	// The language, by its exact name.
+	// The language, by its exact name. What a built-in language does is
+	// its OID's, whatever it is named now.
 	// pg: src/backend/commands/functioncmds.c — CreateFunction (SearchSysCache1(LANGNAME))
-	if _, err := c.lookupLanguage(language); err != nil {
+	lang, err := c.lookupLanguage(language)
+	if err != nil {
 		return err
+	}
+	var langOID uint32
+	if lang != nil {
+		langOID = lang.OID
 	}
 
 	// ---------------------------------------------------------------
@@ -298,7 +304,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	var requiredResultType uint32 // 0 = InvalidOid
 	var hasTableParams bool
 	haveDefaults := false
-	langIsSQL := strings.ToLower(language) == "sql"
+	langIsSQL := langOID == sqlLanguageOID
 
 	// Collectors for proargnames, proargmodes, proallargtypes, pronargdefaults.
 	var allArgNames []string
@@ -545,8 +551,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			// Only C and internal language functions can auto-create shell
 			// types, and only for a type name that is not found: a %TYPE
 			// reference that fails raises its error.
-			langLower := strings.ToLower(language)
-			if langLower != "c" && langLower != "internal" || stmt.ReturnType.PctType {
+			if langOID != cLanguageOID && langOID != internalLanguageOID || stmt.ReturnType.PctType {
 				return err // preserve original "type does not exist" error
 			}
 			// Auto-create shell type.
@@ -674,7 +679,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	// exists, so the body may call it.
 	// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (OidFunctionCall1 of the validator)
 	validateBody := func() error {
-		if strings.EqualFold(language, "internal") && !c.installingSnapshot {
+		if langOID == internalLanguageOID && !c.installingSnapshot {
 			if err := checkInternalSymbol(body, name); err != nil {
 				return err
 			}
@@ -682,7 +687,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		if !c.checkFunctionBodies() {
 			return nil
 		}
-		if c.languages[language].isPLpgSQL() {
+		if lang.validatesPLpgSQL() {
 			return c.checkPLpgSQL(body, &plpgsqlRoutine{
 				name: name, kind: kind, retType: retOID, retSet: returnSet,
 				hasOut: len(outTypes) > 0, params: append(allArgNames, make([]string, len(allArgTypes)-len(allArgNames))...),
