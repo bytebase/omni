@@ -605,6 +605,15 @@ type release struct {
 	// pg: src/backend/parser/parse_oper.c — make_op
 	internalCallsRefused bool
 
+	// enumLabelsMultiInsert (16): CREATE TYPE ... AS ENUM inserts its
+	// labels in batches, checking each batch's lengths before inserting
+	// it, so a label too long (42602) is refused ahead of a label written
+	// twice before it (23505). Before, each label is checked and inserted
+	// in turn.
+	//
+	// pg: src/backend/catalog/pg_enum.c — EnumValuesCreate
+	enumLabelsMultiInsert bool
+
 	// returnShellPlainNameOnly (14): CREATE FUNCTION in C or internal makes
 	// a shell of a return type it does not find only when the name has no
 	// array bounds and no type modifier; else the type does not exist
@@ -849,6 +858,7 @@ func newRelease(v Version) release {
 		addColumnTransformedAtRun:         v >= PG13,
 		polymorphicFamilies:               v >= PG13,
 		internalCallsRefused:              v >= PG14,
+		enumLabelsMultiInsert:             v >= PG16,
 		returnShellPlainNameOnly:          v >= PG14,
 		aggregateCTEAsVar:                 v == PG13,
 		aggregateNestedCTERefused:         v >= PG14,
