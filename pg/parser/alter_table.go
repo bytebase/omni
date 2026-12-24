@@ -1961,6 +1961,12 @@ func (p *Parser) parseRoleSpec() (*nodes.RoleSpec, error) {
 		if err != nil {
 			return nil, err
 		}
+		// The name none, quoted or not, names no role: the grammar's
+		// action refuses it.
+		// pg: src/backend/parser/gram.y — RoleSpec
+		if name == "none" {
+			return nil, &ParseError{Code: "42939", Message: `role name "none" is reserved`, Position: loc}
+		}
 		rs = &nodes.RoleSpec{
 			Roletype: int(nodes.ROLESPEC_CSTRING),
 			Rolename: name,
