@@ -613,8 +613,12 @@ func (n *namer) depends(r readout) {
 		if c.pinnedForReadout(d.RefType, d.RefOID) {
 			continue
 		}
-		// ALTER ... DEPENDS ON EXTENSION marks the relation, not its rule.
-		dependent := d.DepType != DepAutoExtension
+		// ALTER ... DEPENDS ON EXTENSION marks the relation, not its rule;
+		// before 15 a generated column itself depends, automatically, on
+		// what its expression reads, and from 15 its default does.
+		//
+		// pg: src/backend/catalog/heap.c — StoreAttrDefault's caller, AddRelationNewConstraints
+		dependent := d.DepType != DepAutoExtension && !(d.DepType == DepAuto && c.generatedColumn(d.ObjType, d.ObjOID, d.ObjSubID))
 		add(d.ObjType, d.ObjOID, d.ObjSubID, n.object(d.ObjType, d.ObjOID, d.ObjSubID, dependent),
 			d.RefType, d.RefOID, d.RefSubID, n.object(d.RefType, d.RefOID, d.RefSubID, false), d.DepType)
 	}
@@ -922,4 +926,19 @@ func (c *Catalog) readoutDeps() []DepEntry {
 		out = append(out, d)
 	}
 	return out
+}
+
+// generatedColumn reports whether a dependency entry's object is a
+// generated column.
+func (c *Catalog) generatedColumn(typ byte, oid uint32, sub int32) bool {
+	rel := c.relationByOID[oid]
+	if typ != 'r' || sub <= 0 || rel == nil {
+		return false
+	}
+	for _, col := range rel.Columns {
+		if int32(col.AttNum) == sub {
+			return col.Generated != 0
+		}
+	}
+	return false
 }
