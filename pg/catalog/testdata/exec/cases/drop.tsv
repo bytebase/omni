@@ -22,6 +22,9 @@ dr.drop_table.owned_sequence	Drop TABLE	success		CREATE TABLE rel.t_dr_serial (a
 dr.drop_table.referenced_partition	Drop TABLE	cannot drop %s because other objects depend on it		CREATE TABLE rel.t_dr_pk (a integer PRIMARY KEY) PARTITION BY RANGE (a); CREATE TABLE rel.t_dr_pk_1 PARTITION OF rel.t_dr_pk FOR VALUES FROM (0) TO (10); CREATE TABLE rel.t_dr_fk (a integer REFERENCES rel.t_dr_pk)	DROP TABLE rel.t_dr_pk_1
 dr.drop_table.several_dependents	Drop TABLE	cannot drop desired object(s) because other objects depend on them		CREATE VIEW rel.v_dr_several AS SELECT a FROM rel.t_plain	DROP TABLE rel.t_plain, rel.t_fk_target
 dr.drop_table.several_dependents_cascade	Drop TABLE	success		CREATE VIEW rel.v_dr_several AS SELECT a FROM rel.t_plain	DROP TABLE rel.t_plain, rel.t_fk_target CASCADE
+dr.drop_table.cascade_extension_member	Drop TABLE	success		CREATE VIEW rel.v_dr_ext AS SELECT a FROM rel.t_plain; ALTER EXTENSION hstore ADD VIEW rel.v_dr_ext	DROP TABLE rel.t_plain CASCADE
+dr.drop_table.restrict_extension_member	Drop TABLE	cannot drop %s because other objects depend on it		CREATE VIEW rel.v_dr_ext AS SELECT a FROM rel.t_plain; ALTER EXTENSION hstore ADD VIEW rel.v_dr_ext	DROP TABLE rel.t_plain
+dr.drop_table.cascade_extension_pinned_member	Drop TABLE	cannot drop %s because it is required by the database system		CREATE VIEW rel.v_dr_ext AS SELECT a FROM rel.t_plain; ALTER EXTENSION hstore ADD VIEW rel.v_dr_ext; ALTER EXTENSION hstore ADD LANGUAGE sql	DROP TABLE rel.t_plain CASCADE
 dr.drop_table.too_many_names	Drop TABLE	improper relation name (too many dotted names): %s			DROP TABLE a.b.rel.t_plain
 dr.drop_table.extension_member	Drop TABLE	findDependentObjects: cannot drop %s because %s requires it		ALTER EXTENSION tablefunc ADD TABLE rel.t_plain	DROP TABLE rel.t_plain
 dr.drop_table.pinned	Drop TABLE	cannot drop %s because it is required by the database system	13+	SET allow_system_table_mods = on	DROP TABLE pg_catalog.pg_class
@@ -60,6 +63,7 @@ dr.drop_type	Drop default	success			DROP TYPE [IF EXISTS] {ty.e_plain} [CASCADE]
 dr.drop_type.shell	Drop default	success			DROP TYPE ty.ty_shell
 dr.drop_type.several	Drop default	success			DROP TYPE ty.e_plain, ty.ty_shell
 dr.drop_type.several_dependents	Drop default	cannot drop desired object(s) because other objects depend on them		CREATE TABLE ty.t_dr_enum_user (c ty.e_plain)	DROP TYPE ty.e_plain, ty.ty_shell
+dr.drop_type.cascade_extension_member	Drop default	success		CREATE TYPE ty.ty_dr_ext AS (a integer); CREATE FUNCTION fn.f_dr_ext(ty.ty_dr_ext) RETURNS integer LANGUAGE sql AS 'SELECT 1'; ALTER EXTENSION hstore ADD FUNCTION fn.f_dr_ext(ty.ty_dr_ext)	DROP TYPE ty.ty_dr_ext CASCADE
 dr.drop_type.array	Drop default	findDependentObjects: cannot drop %s because %s requires it			DROP TYPE ty._e_plain
 dr.drop_type.array_syntax	Drop default	findDependentObjects: cannot drop %s because %s requires it			DROP TYPE ty.e_plain[]
 dr.drop_type.row_type	Drop default	findDependentObjects: cannot drop %s because %s requires it			DROP TYPE ty.t_rowtype
@@ -94,6 +98,7 @@ dr.drop_function.too_many_arguments	Drop default	functions cannot have more than
 dr.drop_function.unqualified	Drop default	success		SET search_path = fn	DROP FUNCTION f_plain(integer)
 dr.drop_function.trigger_function	Drop default	cannot drop %s because other objects depend on it			DROP FUNCTION drp.f_dr_trigger()
 dr.drop_function.trigger_function_cascade	Drop default	success			DROP FUNCTION drp.f_dr_trigger() CASCADE
+dr.drop_function.cascade_extension_member	Drop default	success		CREATE FUNCTION fn.f_dr_handler() RETURNS language_handler LANGUAGE c AS '$libdir/plpgsql', 'plpgsql_call_handler'; CREATE LANGUAGE lang_dr_ext HANDLER fn.f_dr_handler; ALTER EXTENSION hstore ADD LANGUAGE lang_dr_ext	DROP FUNCTION fn.f_dr_handler() CASCADE
 dr.drop_procedure	Drop default	success			DROP PROCEDURE [IF EXISTS] {fn.p_plain:sig} [CASCADE]
 dr.drop_procedure.no_args	Drop default	success			DROP PROCEDURE fn.p_plain
 dr.drop_procedure.no_args_ambiguous	Drop default	procedure name "%s" is not unique		CREATE PROCEDURE fn.p_plain(text) LANGUAGE sql AS 'SELECT 1'	DROP PROCEDURE fn.p_plain
@@ -203,6 +208,7 @@ dr.drop_schema	Drop default	success			DROP SCHEMA [IF EXISTS] {sch_pm_plain} [CA
 dr.drop_schema.several	Drop default	success			DROP SCHEMA sch_pm_plain, sch_pm_taken
 dr.drop_schema.not_empty	Drop default	cannot drop %s because other objects depend on it		CREATE SCHEMA sch_dr_full; CREATE TABLE sch_dr_full.t_dr_member (a integer)	DROP SCHEMA sch_dr_full
 dr.drop_schema.not_empty_cascade	Drop default	success		CREATE SCHEMA sch_dr_full; CREATE TABLE sch_dr_full.t_dr_member (a integer)	DROP SCHEMA sch_dr_full CASCADE
+dr.drop_schema.cascade_extension_member	Drop default	success		CREATE SCHEMA sch_dr_ext; CREATE TABLE sch_dr_ext.t_dr_ext (a integer); ALTER EXTENSION hstore ADD TABLE sch_dr_ext.t_dr_ext	DROP SCHEMA sch_dr_ext CASCADE
 dr.drop_schema.several_not_empty	Drop default	cannot drop desired object(s) because other objects depend on them		CREATE SCHEMA sch_dr_full; CREATE TABLE sch_dr_full.t_dr_member (a integer)	DROP SCHEMA sch_dr_full, sch_pm_plain
 dr.drop_extension	Drop default	success			DROP EXTENSION [IF EXISTS] {tablefunc} [CASCADE]
 dr.drop_extension.dependent	Drop default	cannot drop %s because other objects depend on it		CREATE VIEW drp.v_dr_extension AS SELECT ext.normal_rand(1, 0, 1) AS c	DROP EXTENSION tablefunc

@@ -10290,6 +10290,7 @@ dr.drop_foreign_table/system:rel.ft_plain=pg_catalog.pg_class	12-18	42809	42P01
 dr.drop_function	12-18	ok	ok
 dr.drop_function.aggregate	12-18	42809	42809
 dr.drop_function.argument_name	12-18	ok	ok
+dr.drop_function.cascade_extension_member	12-18	ok	ok
 dr.drop_function.cross_database	12-18	0A000	0A000
 dr.drop_function.extension_member	12-18	2BP01	2BP01
 dr.drop_function.missing_type	12-18	42704	42704
@@ -10539,6 +10540,7 @@ dr.drop_rule/nameres:drp.t_dr_hold=cross_database	12-18	0A000	0A000
 dr.drop_rule/nameres:drp.t_dr_hold=found	12-18	ok	ok
 dr.drop_rule/nameres:drp.t_dr_hold=not_found	12-18	42P01	42P01
 dr.drop_schema	12-18	ok	ok
+dr.drop_schema.cascade_extension_member	12-18	ok	ok
 dr.drop_schema.not_empty	12-18	2BP01	2BP01
 dr.drop_schema.not_empty_cascade	12-18	ok	ok
 dr.drop_schema.several	12-18	ok	ok
@@ -10594,12 +10596,15 @@ dr.drop_statistics/nameres:rel.st_vs_plain=found	12-18	ok	ok
 dr.drop_statistics/nameres:rel.st_vs_plain=not_found	12-18	42704	ok
 dr.drop_statistics/nameres:rel.st_vs_plain=shadowed	12-18	ok	ok
 dr.drop_table	12-18	ok	ok
+dr.drop_table.cascade_extension_member	12-18	ok	ok
+dr.drop_table.cascade_extension_pinned_member	12-18	2BP01	ok
 dr.drop_table.extension_member	12-18	2BP01	2BP01
 dr.drop_table.owned_sequence	12-18	ok	ok
 dr.drop_table.parent_and_child	12-18	ok	ok
 dr.drop_table.pinned	13-18	2BP01	2BP01
 dr.drop_table.referenced_partition	12-18	2BP01	2BP01
 dr.drop_table.restrict	12-18	ok	ok
+dr.drop_table.restrict_extension_member	12-18	2BP01	2BP01
 dr.drop_table.several	12-18	ok	ok
 dr.drop_table.several_dependents	12-18	2BP01	2BP01
 dr.drop_table.several_dependents_cascade	12-18	ok	ok
@@ -10720,6 +10725,7 @@ dr.drop_ts_template/nameres:ts.tst_plain=not_found	12-18	42704	ok
 dr.drop_type	12-18	ok	ok
 dr.drop_type.array	12-18	2BP01	2BP01
 dr.drop_type.array_syntax	12-18	2BP01	2BP01
+dr.drop_type.cascade_extension_member	12-18	ok	ok
 dr.drop_type.row_type	12-18	2BP01	2BP01
 dr.drop_type.several	12-18	ok	ok
 dr.drop_type.several_dependents	12-18	2BP01	2BP01

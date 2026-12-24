@@ -7738,6 +7738,7 @@ dr.drop_foreign_table/system:rel.ft_plain=pg_catalog.pg_class	42809 A	42809 A	42
 dr.drop_function	ok A	ok A	ok A	ok A	ok A	ok A	ok A
 dr.drop_function.aggregate	42809 A	42809 A	42809 A	42809 A	42809 A	42809 A	42809 A
 dr.drop_function.argument_name	ok A	ok A	ok A	ok A	ok A	ok A	ok A
+dr.drop_function.cascade_extension_member	ok A	ok B	ok C	ok C	ok C	ok D	ok D
 dr.drop_function.cross_database	0A000 A	0A000 A	0A000 A	0A000 A	0A000 A	0A000 A	0A000 A
 dr.drop_function.extension_member	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A
 dr.drop_function.missing_type	42704 A	42704 A	42704 A	42704 A	42704 A	42704 A	42704 A
@@ -7986,6 +7987,7 @@ dr.drop_rule/nameres:drp.t_dr_hold=cross_database	0A000 A	0A000 A	0A000 A	0A000 
 dr.drop_rule/nameres:drp.t_dr_hold=found	ok A	ok A	ok A	ok A	ok A	ok A	ok A
 dr.drop_rule/nameres:drp.t_dr_hold=not_found	42P01 A	42P01 A	42P01 A	42P01 A	42P01 A	42P01 A	42P01 A
 dr.drop_schema	ok A	ok A	ok A	ok A	ok A	ok A	ok A
+dr.drop_schema.cascade_extension_member	ok A	ok B	ok C	ok C	ok C	ok D	ok D
 dr.drop_schema.not_empty	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A
 dr.drop_schema.not_empty_cascade	ok A	ok A	ok A	ok A	ok A	ok A	ok A
 dr.drop_schema.several	ok A	ok A	ok A	ok A	ok A	ok A	ok A
@@ -8041,12 +8043,15 @@ dr.drop_statistics/nameres:rel.st_vs_plain=found	ok A	ok A	ok A	ok A	ok A	ok A	o
 dr.drop_statistics/nameres:rel.st_vs_plain=not_found	42704 A	42704 A	42704 A	42704 A	42704 A	42704 A	42704 A
 dr.drop_statistics/nameres:rel.st_vs_plain=shadowed	ok A	ok A	ok A	ok A	ok A	ok A	ok A
 dr.drop_table	ok A	ok A	ok A	ok A	ok A	ok A	ok A
+dr.drop_table.cascade_extension_member	ok A	ok B	ok C	ok C	ok D	ok E	ok E
+dr.drop_table.cascade_extension_pinned_member	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A
 dr.drop_table.extension_member	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A
 dr.drop_table.owned_sequence	ok A	ok A	ok B	ok B	ok B	ok B	ok C
 dr.drop_table.parent_and_child	ok A	ok A	ok A	ok A	ok A	ok A	ok A
 dr.drop_table.pinned		2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A
 dr.drop_table.referenced_partition	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A
 dr.drop_table.restrict	ok A	ok A	ok A	ok A	ok A	ok A	ok A
+dr.drop_table.restrict_extension_member	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A
 dr.drop_table.several	ok A	ok A	ok A	ok A	ok A	ok A	ok A
 dr.drop_table.several_dependents	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A
 dr.drop_table.several_dependents_cascade	ok A	ok A	ok A	ok A	ok B	ok B	ok B
@@ -8167,6 +8172,7 @@ dr.drop_ts_template/nameres:ts.tst_plain=not_found	42704 A	42704 A	42704 A	42704
 dr.drop_type	ok A	ok A	ok A	ok A	ok A	ok A	ok A
 dr.drop_type.array	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A
 dr.drop_type.array_syntax	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A
+dr.drop_type.cascade_extension_member	ok A	ok B	ok C	ok C	ok C	ok D	ok D
 dr.drop_type.row_type	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A
 dr.drop_type.several	ok A	ok A	ok A	ok A	ok A	ok A	ok A
 dr.drop_type.several_dependents	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A	2BP01 A
