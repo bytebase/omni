@@ -183,6 +183,23 @@ type release struct {
 	// pg: src/backend/catalog/pg_type.c — makeArrayTypeName
 	arrayNameSuffixes bool
 
+	// renameTriggerRecurses (15): ALTER TRIGGER ... RENAME on a partitioned
+	// table renames its partitions' clones of the trigger too, refuses to
+	// rename a clone, and takes the trigger's own name as nothing to do.
+	// Before, it renames the one trigger, a clone too, and looks for the new
+	// name first, the trigger's own included (42710), then for the trigger.
+	//
+	// pg: src/backend/commands/trigger.c:1580 (REL_15_20) — renametrig
+	// pg: src/backend/commands/trigger.c:1467 (REL_14_25) — renametrig
+	renameTriggerRecurses bool
+
+	// triggerCloneRenameNotSupported (18): the refusal to rename a
+	// partition's clone of a trigger carries 0A000; 15 to 17 raise it with
+	// no SQLSTATE (XX000).
+	//
+	// pg: src/backend/commands/trigger.c:1540 (REL_18_7) — renametrig
+	triggerCloneRenameNotSupported bool
+
 	// partitionedBeforeRowTriggers (13): a partitioned table may have a
 	// BEFORE ... FOR EACH ROW trigger. Before, it is refused (42809).
 	//
@@ -491,6 +508,21 @@ type release struct {
 	//
 	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionBoundValue
 	partitionBoundCollationChecked bool
+
+	// absentRelOptions are the storage parameters the release does not
+	// recognize (22023), which a later one added: deduplicate_items and the
+	// insert autovacuum thresholds in 13, a view's security_invoker in 15,
+	// and autovacuum_vacuum_max_threshold and
+	// vacuum_max_eager_freeze_failure_rate in 18 (relOptionsAdded13...).
+	//
+	// pg: src/backend/access/common/reloptions.c — parseRelOptionsInternal
+	absentRelOptions map[string]bool
+
+	// vacuumIndexCleanupAuto (14): vacuum_index_cleanup is an enum taking
+	// auto as well as a boolean. Before, it is a boolean.
+	//
+	// pg: src/backend/access/common/reloptions.c:505 (REL_14_25) — enumRelOpts
+	vacuumIndexCleanupAuto bool
 
 	// indexColumnOptions (12): ALTER INDEX ... ALTER COLUMN SET and RESET
 	// set an index column's options as a table column's. From 13 ATPrepCmd
@@ -917,6 +949,8 @@ func newRelease(v Version) release {
 		viewColumnCollationChecked:        v >= PG15,
 		unloggedSequences:                 v >= PG15,
 		partitionedBeforeRowTriggers:      v >= PG13,
+		renameTriggerRecurses:             v >= PG15,
+		triggerCloneRenameNotSupported:    v >= PG18,
 		wholeRowTriggerWhenCloned:         v >= PG13,
 		sqlFunctionResultCoerced:          v >= PG13,
 		foreignTableTruncateTriggers:      v >= PG16,
@@ -960,6 +994,7 @@ func newRelease(v Version) release {
 		collationOptionsOnce:              v >= PG15,
 		genericOptionNamesChecked:         v >= PG13,
 		indexColumnOptions:                v < PG13,
+		vacuumIndexCleanupAuto:            v >= PG14,
 		alterForeignTableByRelKind:        v >= PG13,
 		rowTypeUsesWidened:                v >= PG14,
 		partitionedIdentity:               v >= PG17,
@@ -978,6 +1013,17 @@ func newRelease(v Version) release {
 	}
 	if v < PG15 {
 		r.systemRelations = systemRelations14
+	}
+	r.absentRelOptions = map[string]bool{}
+	for _, added := range []struct {
+		from  Version
+		names []string
+	}{{PG13, relOptionsAdded13}, {PG15, relOptionsAdded15}, {PG18, relOptionsAdded18}} {
+		if v < added.from {
+			for _, name := range added.names {
+				r.absentRelOptions[name] = true
+			}
+		}
 	}
 	if v < PG14 {
 		r.absentTypes = map[uint32]bool{}
