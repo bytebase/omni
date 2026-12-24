@@ -152,6 +152,10 @@ func (c *Catalog) removeIndexObjects(stmt *nodes.DropStmt) error {
 
 		idx, err := c.findNamedIndex(schema, idxName)
 		if err != nil {
+			// pg: src/backend/commands/tablecmds.c — RangeVarCallbackForDropRelation, DropErrorMsgWrongType
+			if sys := c.systemRelationNamed(schemaName, idxName); sys != nil && missingObject(err) {
+				return dropKindRefusal(idxName, sys.RelKind, nodes.OBJECT_INDEX)
+			}
 			if stmt.Missing_ok && missingObject(err) {
 				c.addWarning(CodeWarningSkip, fmt.Sprintf("index %q does not exist, skipping", idxName))
 				continue
@@ -240,6 +244,10 @@ func (c *Catalog) removeSequenceObjects(stmt *nodes.DropStmt) error {
 
 		seq, err := c.findSequence(schemaName, seqName)
 		if err != nil {
+			// pg: src/backend/commands/tablecmds.c — RangeVarCallbackForDropRelation, DropErrorMsgWrongType
+			if sys := c.systemRelationNamed(schemaName, seqName); sys != nil && missingObject(err) {
+				return dropKindRefusal(seqName, sys.RelKind, nodes.OBJECT_SEQUENCE)
+			}
 			if stmt.Missing_ok && missingObject(err) {
 				c.addWarning(CodeWarningSkip, fmt.Sprintf("sequence %q does not exist, skipping", seqName))
 				continue
