@@ -66,7 +66,7 @@ func (c *Catalog) analyzeSelectStmtIn(stmt *nodes.SelectStmt, parentScope *analy
 		JoinTree:    &JoinTreeQ{},
 	}
 
-	scope := newScopeWithParent(parentScope)
+	scope := newScopeWithParent(parentScope, c.queryNames())
 	scope.reachableCTEs = reachableCTEs
 	scope.source = source
 
@@ -255,8 +255,7 @@ func analyzeTableExpr(c *Catalog, te nodes.TableExpr, q *Query, scope *analyzerS
 	case *nodes.TableRef:
 		// Check if this references a CTE before looking up catalog tables.
 		if cteMap != nil && ref.Schema == "" {
-			lower := strings.ToLower(ref.Name)
-			if cteQ, ok := cteMap[lower]; ok {
+			if cteQ, ok := cteMap[c.queryNames().key(ref.Name)]; ok {
 				return analyzeCTERef(ref, cteQ, q, scope)
 			}
 		}
@@ -264,7 +263,7 @@ func analyzeTableExpr(c *Catalog, te nodes.TableExpr, q *Query, scope *analyzerS
 		// single-row table, which contributes no columns to scope.
 		if ref.Schema == "" && strings.EqualFold(ref.Name, "dual") {
 			db := c.GetDatabase(c.CurrentDatabase())
-			if db == nil || (db.openTable(ref.Name) == nil && db.Views[toLower(ref.Name)] == nil) {
+			if db == nil || (db.openTable(ref.Name) == nil && db.Views[db.relationKey(ref.Name)] == nil) {
 				return nil, nil
 			}
 		}
@@ -621,7 +620,7 @@ func analyzeTableRef(c *Catalog, ref *nodes.TableRef) (*RangeTableEntryQ, []*Col
 	}
 
 	// Check views.
-	view := db.Views[toLower(ref.Name)]
+	view := db.Views[db.relationKey(ref.Name)]
 	if view != nil {
 		eref := ref.Name
 		if ref.Alias != "" {
@@ -976,7 +975,7 @@ func (c *Catalog) analyzeCTEs(ctes []*nodes.CommonTableExpr, q *Query, parentSco
 			Recursive:   cte.Recursive,
 		}
 		q.CTEList = append(q.CTEList, cteQ)
-		cteMap[strings.ToLower(cte.Name)] = cteQ
+		cteMap[c.queryNames().key(cte.Name)] = cteQ
 		_ = i
 	}
 	return cteMap, nil
@@ -1061,7 +1060,7 @@ func (c *Catalog) analyzeRecursiveSetOp(cte *nodes.CommonTableExpr, stmt *nodes.
 				}
 			}
 		}
-		bodyCTEMap[strings.ToLower(cte.Name)] = &CommonTableExprQ{
+		bodyCTEMap[c.queryNames().key(cte.Name)] = &CommonTableExprQ{
 			Name:        cte.Name,
 			ColumnNames: colNames,
 			Query:       larg, // temporary — replaced by analyzeCTEs
@@ -1116,7 +1115,7 @@ func analyzeCTERef(ref *nodes.TableRef, cteQ *CommonTableExprQ, q *Query, scope 
 	// Find the CTE's index in the current query's CTEList.
 	cteIndex := -1
 	for i, c := range q.CTEList {
-		if strings.EqualFold(c.Name, cteQ.Name) {
+		if scope.names.same(c.Name, cteQ.Name) {
 			cteIndex = i
 			break
 		}
@@ -1208,7 +1207,7 @@ func (c *Catalog) analyzeSetOpIn(stmt *nodes.SelectStmt, parentScope *analyzerSc
 	// Handle ORDER BY / LIMIT on the outer set-op query using a
 	// scope built from result columns.
 	if len(stmt.OrderBy) > 0 || stmt.Limit != nil {
-		setScope := newScope()
+		setScope := newScope(c.queryNames())
 		// Build stub columns from target list for ORDER BY resolution.
 		cols := make([]*Column, len(targetList))
 		colNames := make([]string, len(targetList))

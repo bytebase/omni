@@ -116,11 +116,11 @@ func applyObjectSkipDump(db *Database, o *metadataObject) {
 	key := toLower(o.name)
 	switch o.kind {
 	case metadataTable:
-		if tbl := db.Tables[key]; tbl != nil && o.table != nil {
+		if tbl := db.Tables[db.relationKey(o.name)]; tbl != nil && o.table != nil {
 			tbl.SkipDump = o.table.GetSkipDump()
 		}
 	case metadataView:
-		if v := db.Views[key]; v != nil && o.view != nil {
+		if v := db.Views[db.relationKey(o.name)]; v != nil && o.view != nil {
 			v.SkipDump = o.view.GetSkipDump()
 		}
 	case metadataFunction:
@@ -231,7 +231,7 @@ func (c *Catalog) installedView(name string) *View {
 	if db == nil {
 		return nil
 	}
-	return db.Views[toLower(name)]
+	return db.Views[db.relationKey(name)]
 }
 
 func (c *Catalog) installedTable(name string) *Table {

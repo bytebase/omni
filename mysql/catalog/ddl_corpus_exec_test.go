@@ -28,8 +28,9 @@ var execVerdicts = filepath.Join(ddlCorpus, "omni.tsv")
 // what that target did with each case: whether it took the statement, and
 // the error number it refused it with. Each case loads the fixture its
 // release builds into a new catalog of the version that release is judged
-// at (execConfigOf), and runs the case's setup and statement on it, as the
-// recording ran them on a fixture built again for the case.
+// at and the profile's lower_case_table_names (execConfigOf), and runs the
+// case's setup and statement on it, as the recording ran them on a fixture
+// built again for the case.
 //
 // omni.tsv records both verdicts of every case, with the targets they hold
 // on. omni's is "ok", an error number (1064 for a statement omni's parser
@@ -153,21 +154,24 @@ type execVerdict struct{ engine, omni string }
 func (v execVerdict) agrees() bool { return v.engine == v.omni }
 
 // An execConfig is the catalog a target's cases run on: the version it is
-// judged at and the fixture its release builds.
+// judged at, its profile's lower_case_table_names and the fixture its
+// release builds.
 type execConfig struct {
-	version Version
-	fixture string // the fixture's hash
+	version             Version
+	lowerCaseTableNames int
+	fixture             string // the fixture's hash
 }
 
 // execConfigOf is the catalog a target's cases run on. The catalog has no
 // version older than 8.0, which judges 5.7, nor newer than 8.4, which judges
 // 9.7.
-func execConfigOf(c *ddlcorpus.Corpus, tg enginecorpus.Target) execConfig {
+func execConfigOf(c *ddlcorpus.Corpus, tg enginecorpus.Target) (execConfig, error) {
 	v := MySQL80
 	if tg.Release.Compare(enginecorpus.MustVersion("8.4")) >= 0 {
 		v = MySQL84
 	}
-	return execConfig{version: v, fixture: c.FixtureHash(tg.Release)}
+	lctn, err := ddlcorpus.LowerCaseTableNames(tg.Profile)
+	return execConfig{version: v, lowerCaseTableNames: lctn, fixture: c.FixtureHash(tg.Release)}, err
 }
 
 // An execRun is one case as omni runs it: a statement after a setup, on a
@@ -190,7 +194,10 @@ func judgeCorpus(c *ddlcorpus.Corpus, answers *enginecorpus.Answers) (map[string
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", tg, err)
 		}
-		cfg := execConfigOf(c, tg)
+		cfg, err := execConfigOf(c, tg)
+		if err != nil {
+			return nil, err
+		}
 		fixtures[cfg.fixture] = enginecorpus.FixtureFor(c.Fixture, tg.Release)
 		byID := map[string]execRun{}
 		for _, g := range cases {
@@ -234,9 +241,12 @@ func judgeCorpus(c *ddlcorpus.Corpus, answers *enginecorpus.Answers) (map[string
 	out := map[string]map[string]execVerdict{}
 	for _, tg := range ddlcorpus.Targets {
 		name := tg.String()
-		cfg := execConfigOf(c, tg)
+		cfg, err := execConfigOf(c, tg)
+		if err != nil {
+			return nil, err
+		}
 		if refused[cfg] == nil {
-			refused[cfg] = fixtureRefusals(cfg.version, fixtures[cfg.fixture])
+			refused[cfg] = fixtureRefusals(cfg, fixtures[cfg.fixture])
 		}
 		vs := map[string]execVerdict{}
 		for id, v := range refused[cfg] {
@@ -250,10 +260,12 @@ func judgeCorpus(c *ddlcorpus.Corpus, answers *enginecorpus.Answers) (map[string
 	return out, nil
 }
 
-// newCorpusCatalog is a catalog of version v holding the fixture.
-func newCorpusCatalog(v Version, fixture []enginecorpus.FixtureFile) *Catalog {
+// newCorpusCatalog is a catalog of cfg's version and
+// lower_case_table_names holding the fixture.
+func newCorpusCatalog(cfg execConfig, fixture []enginecorpus.FixtureFile) *Catalog {
 	c := New()
-	c.SetVersion(v)
+	c.SetVersion(cfg.version)
+	c.SetLowerCaseTableNames(cfg.lowerCaseTableNames)
 	for _, f := range fixture {
 		_, _ = c.Exec(f.Text, &ExecOptions{ContinueOnError: true})
 	}
@@ -262,10 +274,11 @@ func newCorpusCatalog(v Version, fixture []enginecorpus.FixtureFile) *Catalog {
 
 // fixtureRefusals returns omni's verdict on each statement of the fixture it
 // refuses, by file and line.
-func fixtureRefusals(v Version, fixture []enginecorpus.FixtureFile) map[string]string {
+func fixtureRefusals(cfg execConfig, fixture []enginecorpus.FixtureFile) map[string]string {
 	out := map[string]string{}
 	c := New()
-	c.SetVersion(v)
+	c.SetVersion(cfg.version)
+	c.SetLowerCaseTableNames(cfg.lowerCaseTableNames)
 	for _, f := range fixture {
 		res, err := c.Exec(f.Text, &ExecOptions{ContinueOnError: true})
 		if err != nil {
@@ -284,7 +297,7 @@ func fixtureRefusals(v Version, fixture []enginecorpus.FixtureFile) map[string]s
 // judgeRun runs a case's setup and statement on a catalog holding the
 // fixture, as the recording ran them on a fixture built again for the case.
 func judgeRun(fixture []enginecorpus.FixtureFile, r execRun) string {
-	c := newCorpusCatalog(r.config.version, fixture)
+	c := newCorpusCatalog(r.config, fixture)
 	if r.setup != "" {
 		for _, s := range strings.Split(r.setup, "\x00") {
 			if v := execOmni(c, s); v != "ok" && v != "skip" {

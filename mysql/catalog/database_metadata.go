@@ -38,15 +38,15 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 		Name: "",
 	}
 
-	// tableProtoByLowerName lets the trigger pass below attach each trigger to its
-	// owning table's metadata. The catalog keys tables case-insensitively, and a
-	// trigger records its table via Trigger.Table, so the lookup is lower-cased.
-	tableProtoByLowerName := make(map[string]*metadata.TableMetadata, len(db.Tables))
+	// tableProtoByKey lets the trigger pass below attach each trigger to its
+	// owning table's metadata. A trigger records its table via Trigger.Table,
+	// which the database keys as it keys its tables.
+	tableProtoByKey := make(map[string]*metadata.TableMetadata, len(db.Tables))
 	for _, tName := range sortedMapKeys(db.Tables) {
 		t := db.Tables[tName]
 		tableProto := tableToProto(db.Name, t, c.resolveEffectiveTimeZone())
 		schemaMeta.Tables = append(schemaMeta.Tables, tableProto)
-		tableProtoByLowerName[strings.ToLower(t.Name)] = tableProto
+		tableProtoByKey[db.relationKey(t.Name)] = tableProto
 	}
 
 	// Triggers are database-level in MySQL (db.Triggers), each bound to a table via
@@ -66,7 +66,7 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 		)
 	})
 	for _, tr := range triggers {
-		tableProto := tableProtoByLowerName[strings.ToLower(tr.Table)]
+		tableProto := tableProtoByKey[db.relationKey(tr.Table)]
 		if tableProto == nil {
 			continue
 		}
@@ -411,7 +411,7 @@ func isAnalyzedExprNullable(c *Catalog, db *Database, q *Query, opt map[int]bool
 							return col.Nullable
 						}
 					}
-					if sv := origDB.Views[strings.ToLower(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
+					if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
 						if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, e.AttNum-1, widenOptionalJoin); ok {
 							return meta.nullable
 						}
@@ -945,7 +945,7 @@ func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, optionalRT 
 				return srcCol.ColumnType, srcCol.Nullable || opt, ci.charset, ci.collation, true
 			}
 		}
-		if sv := origDB.Views[strings.ToLower(rte.TableName)]; sv != nil {
+		if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil {
 			if sv.AnalyzedQuery != nil {
 				if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, ve.AttNum-1, widenOptionalJoin); ok {
 					return meta.colType, meta.nullable || opt, meta.charset, meta.collation, true
@@ -982,7 +982,7 @@ func resolveVarExprColumnType(c *Catalog, db *Database, q *Query, e *VarExprQ) s
 					return col.ColumnType
 				}
 			}
-			if sv := origDB.Views[strings.ToLower(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
+			if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
 				if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, e.AttNum-1, true); ok && meta.colType != "" {
 					return meta.colType
 				}
@@ -1141,7 +1141,7 @@ func resolveExprResolvedType(c *Catalog, db *Database, q *Query, expr AnalyzedEx
 							return parseColumnResolvedType(col.ColumnType)
 						}
 					}
-					if sv := origDB.Views[strings.ToLower(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
+					if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
 						if subTE := nthNonJunkTarget(sv.AnalyzedQuery, e.AttNum-1); subTE != nil {
 							return resolveExprResolvedType(c, origDB, sv.AnalyzedQuery, subTE.Expr)
 						}

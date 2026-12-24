@@ -99,10 +99,10 @@ The file compares the releases under `lctn0` alone; how `lctn1` and `lctn2` diff
 
 `TestDDLCorpusExec` runs every case on omni's catalog for each target. For each case it:
 
-1. loads the fixture the target's release builds into a new catalog, of version `MySQL84` for 8.4 and later and `MySQL80` otherwise (the catalog has no 5.7 and no 9.x);
+1. loads the fixture the target's release builds into a new catalog, of version `MySQL84` for 8.4 and later and `MySQL80` otherwise (the catalog has no 5.7 and no 9.x), set to the profile's `lower_case_table_names` (`SetLowerCaseTableNames`);
 2. runs the case's setup and statement on it.
 
-Then it compares omni's result with the target's answer: whether the statement was taken, and the error number it was refused with. The catalog has no `lower_case_table_names`, so it judges every profile alike. Targets that run a case alike, on the same fixture and catalog version, share omni's result. It needs no server and takes about ten seconds.
+Then it compares omni's result with the target's answer: whether the statement was taken, and the error number it was refused with. Targets that run a case alike, on the same fixture, catalog version and profile, share omni's result. It needs no server and takes about fifteen seconds.
 
 `omni.tsv` holds both results for every case. Each row is `id`, `targets`, `mysql`, `omni`. `targets` is a run of one profile's neighboring releases with the same results, written `8.0.46/lctn1` or `5.7.16-9.7.4/lctn0`, a range counting only the releases that profile records; profiles whose runs span the same releases with the same results share the row, as in `5.7.16-9.7.4/lctn0,lctn1,lctn2`. A statement of the fixture that omni refuses gets its own row, named `fixture/<file>:<line>`.
 

@@ -13,6 +13,7 @@ import (
 // parent chain for correlated subqueries, and rteIdx mapping.
 type analyzerScope struct {
 	base          *scope.Scope
+	names         queryNames  // how the query compares its relations' names
 	rteMap        []int       // parallel to base entries: entry index -> RTE index in Query.RangeTable
 	cols          [][]*Column // parallel to base entries: entry index -> catalog Column pointers
 	dbNames       []string    // parallel to base entries: database name for base tables/views (empty for CTEs/derived)
@@ -37,16 +38,19 @@ type analyzerScope struct {
 	hasInvisible bool
 }
 
-func newScope() *analyzerScope {
-	return &analyzerScope{
-		base: scope.New(),
-	}
+func newScope(names queryNames) *analyzerScope {
+	return newScopeWithParent(nil, names)
 }
 
 // newScopeWithParent creates a new scope with a parent scope for correlated subquery resolution.
-func newScopeWithParent(parent *analyzerScope) *analyzerScope {
+func newScopeWithParent(parent *analyzerScope, names queryNames) *analyzerScope {
+	base := scope.New()
+	if names.exact {
+		base = scope.NewExact()
+	}
 	return &analyzerScope{
-		base:   scope.New(),
+		base:   base,
+		names:  names,
 		parent: parent,
 	}
 }
@@ -233,10 +237,10 @@ func (s *analyzerScope) resolveSchemaQualifiedColumnFull(schemaName, tableName, 
 	if schemaName != "" {
 		entries := s.base.AllEntries()
 		for i, e := range entries {
-			if i >= len(s.dbNames) || !strings.EqualFold(s.dbNames[i], schemaName) {
+			if i >= len(s.dbNames) || !s.names.same(s.dbNames[i], schemaName) {
 				continue
 			}
-			if !strings.EqualFold(e.Name, tableName) {
+			if !s.names.same(e.Name, tableName) {
 				continue
 			}
 			for j, col := range s.cols[i] {
@@ -267,8 +271,8 @@ func (s *analyzerScope) resolveSchemaQualifiedColumnFull(schemaName, tableName, 
 	return 0, 0, 0, err
 }
 
-// entryIndex returns the index of the first entry registered under exactly
-// name, or -1. `SELECT t1.*, t2.*, ...` looks up one entry per item, and
+// entryIndex returns the index of the first entry registered under name, as
+// the query compares its relations' names, or -1. `SELECT t1.*, t2.*, ...` looks up one entry per item, and
 // scanning (or copying, as allEntries does) every entry for each made a
 // select list over a long join chain quadratic: 4.6 GB allocated at 10,000.
 func (s *analyzerScope) entryIndex(name string) int {
@@ -277,11 +281,11 @@ func (s *analyzerScope) entryIndex(name string) int {
 		s.firstByName = make(map[string]int, len(entries))
 	}
 	for ; s.indexed < len(entries); s.indexed++ {
-		if _, ok := s.firstByName[entries[s.indexed].Name]; !ok {
-			s.firstByName[entries[s.indexed].Name] = s.indexed
+		if _, ok := s.firstByName[s.names.key(entries[s.indexed].Name)]; !ok {
+			s.firstByName[s.names.key(entries[s.indexed].Name)] = s.indexed
 		}
 	}
-	if i, ok := s.firstByName[name]; ok {
+	if i, ok := s.firstByName[s.names.key(name)]; ok {
 		return i
 	}
 	return -1

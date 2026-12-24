@@ -106,7 +106,8 @@ func buildViewMap(c *Catalog) map[tableKey]*View {
 			if v == nil {
 				continue
 			}
-			m[tableKey{db: toLower(db.Name), name: name}] = v
+			// As buildTableMap, without case whatever the setting.
+			m[tableKey{db: toLower(db.Name), name: toLower(name)}] = v
 		}
 	}
 	return m

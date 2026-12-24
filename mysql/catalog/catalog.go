@@ -39,11 +39,12 @@ type userVarValue struct {
 
 // Catalog is the in-memory MySQL catalog.
 type Catalog struct {
-	// orphanedTemporary holds the session's temporary tables by the lowered name
-	// of their database, once that is dropped: they outlive it.
+	// orphanedTemporary holds the session's temporary tables by the key of
+	// their database's name, once that is dropped: they outlive it.
 	orphanedTemporary map[string]map[string]*Table
 
-	databases                        map[string]*Database      // lowered name -> Database
+	databases                        map[string]*Database      // databaseKey -> Database
+	lowerCaseTableNames              int                       // the server's lower_case_table_names (names.go)
 	tablespaces                      map[string]bool           // exact general tablespace names
 	droppedTablespaces               map[string]bool           // tablespaces explicitly dropped in session
 	tablespacesPartial               bool                      // true when seeded via LoadMetadata without full tablespace inventory
@@ -117,6 +118,7 @@ func New() *Catalog {
 	session := defaultSessionState()
 	return &Catalog{
 		databases:                make(map[string]*Database),
+		lowerCaseTableNames:      2,
 		tablespaces:              make(map[string]bool),
 		tablespaceBlockSizes:     make(map[string]uint64),
 		tablespaceEncrypted:      make(map[string]bool),
@@ -330,7 +332,7 @@ func (c *Catalog) SetCurrentDatabase(name string) { c.currentDB = name }
 func (c *Catalog) CurrentDatabase() string        { return c.currentDB }
 
 func (c *Catalog) GetDatabase(name string) *Database {
-	return c.databases[toLower(name)]
+	return c.databases[c.databaseKey(name)]
 }
 
 func (c *Catalog) Databases() []*Database {

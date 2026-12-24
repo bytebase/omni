@@ -48,10 +48,10 @@ func (c *Catalog) retargetReferences(tbl *Table, oldDB *Database, oldName string
 				if refDB == "" && owner != nil {
 					refDB = owner.Name
 				}
-				if toLower(refDB) != toLower(oldDB.Name) {
+				if !c.sameDatabase(refDB, oldDB.Name) {
 					continue
 				}
-				if toLower(con.RefTable) != toLower(oldName) {
+				if !c.sameRelation(con.RefTable, oldName) {
 					// A table that moved keeps the parents of oldDB it names.
 					if child == tbl && moved && con.RefDatabase == "" {
 						save(con)
@@ -119,7 +119,7 @@ func (c *Catalog) referencingForeignKeysOf(dbName, name string) []fkRef {
 				if refDB == "" && child.Database != nil {
 					refDB = child.Database.Name
 				}
-				if toLower(refDB) == toLower(dbName) && toLower(con.RefTable) == toLower(name) {
+				if c.sameDatabase(refDB, dbName) && c.sameRelation(con.RefTable, name) {
 					refs = append(refs, fkRef{child, con})
 				}
 			}
