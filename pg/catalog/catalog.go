@@ -200,7 +200,8 @@ type Catalog struct {
 	// a synced C function returns that the snapshot does not carry. Bytebase
 	// syncs no base type, an extension's (PostGIS's geometry, isn's isbn13)
 	// among them, so a type the server defines is a shell here; it is not
-	// refused as one (refusedShell).
+	// refused as one (refusedShell). It holds too the shells LoadSDL makes
+	// for the composite types an SDL declares, until each is defined.
 	snapshotShells map[uint32]bool
 	// inStatement is set while ProcessUtility runs a statement, through the
 	// statements it runs inside it, and typeRenames lists the types the

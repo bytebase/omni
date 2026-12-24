@@ -22,7 +22,8 @@ type columnDefinitionContext struct {
 //
 // A type is a serial when it is written as one unqualified name, so
 // pg_catalog.serial is a type that does not exist; serial[] is refused, and
-// so is serial(n), the integer type taking no modifier. A serial appends a
+// so is serial(n), the integer type taking no modifier. Any other type is
+// looked up, and a shell refused, before a constraint is read. A serial appends a
 // DEFAULT drawing on its sequence to the constraints the column writes, so a
 // DEFAULT or IDENTITY of its own conflicts with it, and makes the column NOT
 // NULL: from PostgreSQL 18 a NULL anywhere beside it conflicts, before 18 a
@@ -47,6 +48,13 @@ func (c *Catalog) transformColumnDefinition(cd *nodes.ColumnDef, cxt columnDefin
 		if cd.TypeName.Typmods != nil && len(cd.TypeName.Typmods.Items) > 0 {
 			return 0, &Error{Code: CodeSyntaxError,
 				Message: fmt.Sprintf("type modifier is not allowed for type %q", serialTypeName(serial))}
+		}
+	} else if cd.TypeName != nil {
+		// transformColumnType looks the type up, refusing a shell, before
+		// any constraint is read.
+		// pg: src/backend/parser/parse_utilcmd.c — transformColumnType
+		if _, err := c.typenameTypeID(cd.TypeName); err != nil {
+			return 0, err
 		}
 	}
 

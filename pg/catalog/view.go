@@ -425,8 +425,9 @@ func (c *Catalog) checkViewColumns(newCols []*ResultColumn, existing *Relation) 
 				Message: fmt.Sprintf("cannot change data type of view column %q", oldCol.Name),
 			}
 		}
-		// pg: src/backend/commands/view.c — checkViewColumns (collation check)
-		if nc.Collation != oldCol.Collation {
+		// Before 15 the column keeps its collation, whatever the query's.
+		// pg: src/backend/commands/view.c:320 (REL_15_20) — checkViewTupleDesc
+		if c.release.viewColumnCollationChecked && nc.Collation != oldCol.Collation {
 			return &Error{
 				Code: CodeInvalidTableDefinition,
 				Message: fmt.Sprintf("cannot change collation of view column %q from %q to %q",
