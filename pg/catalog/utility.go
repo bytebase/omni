@@ -238,10 +238,7 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		// DROP SUBSCRIPTION: no-op for pgddl
 		return nil
 	case *nodes.CreateTransformStmt:
-		// The catalog keeps no transform; it checks the language.
-		// pg: src/backend/commands/functioncmds.c — CreateTransform (get_language_oid)
-		_, err := c.lookupLanguage(s.Lang)
-		return err
+		return c.CreateTransform(s)
 	case *nodes.CreateEventTrigStmt:
 		return c.CreateEventTriggerStmt(s)
 	case *nodes.AlterEventTrigStmt:

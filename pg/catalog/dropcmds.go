@@ -94,12 +94,12 @@ func (c *Catalog) RemoveObjects(stmt *nodes.DropStmt) error {
 	case nodes.OBJECT_LANGUAGE:
 		return c.removeLanguageObjects(stmt)
 	case nodes.OBJECT_TRANSFORM:
-		// The catalog keeps no transform; it checks the language each
-		// names, which IF EXISTS lets be missing.
+		// The catalog keeps no transform; it checks the type and language
+		// each names, which IF EXISTS lets be missing.
 		// pg: src/backend/commands/dropcmds.c — RemoveObjects, does_not_exist_skipping
 		if stmt.Objects != nil {
 			for _, obj := range stmt.Objects.Items {
-				if err := c.checkTransformLanguage(obj, stmt.Missing_ok); err != nil {
+				if err := c.checkTransformObject(obj, stmt.Missing_ok); err != nil {
 					return err
 				}
 			}
