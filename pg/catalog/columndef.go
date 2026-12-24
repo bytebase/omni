@@ -153,6 +153,10 @@ func (c *Catalog) transformColumnDefinition(cd *nodes.ColumnDef, cxt columnDefin
 			if sawIdentity {
 				return 0, refuse("multiple identity specifications for column %q of table %q")
 			}
+			// pg: src/backend/parser/parse_utilcmd.c — generateSerialExtraStmts
+			if _, err := readIdentitySequenceOptions(con.Options); err != nil {
+				return 0, err
+			}
 			sawIdentity = true
 			if notNullConstraints {
 				if !sawNullable {

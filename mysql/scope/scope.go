@@ -60,7 +60,10 @@ type Scope struct {
 	// over a long join chain does not scan every entry.
 	firstByFold   map[string]int // foldKey(name) -> first entry with that name
 	firstByColumn map[string]int // lowered column name -> first entry holding it
+	firstExact    map[string]int // name as written -> first entry with it (NewExact)
 	indexed       int
+
+	exact bool // entry names compare as written (NewExact)
 }
 
 // New creates an empty scope.
@@ -71,10 +74,26 @@ func New() *Scope {
 	}
 }
 
+// NewExact creates an empty scope whose entry names compare as written, as
+// MySQL compares table aliases under lower_case_table_names 0; New's compare
+// without case. FirstEqualFold folds in either.
+func NewExact() *Scope {
+	s := New()
+	s.exact = true
+	return s
+}
+
+// nameKey is the key an entry name is registered and looked up by.
+func (s *Scope) nameKey(name string) string {
+	if s.exact {
+		return name
+	}
+	return strings.ToLower(name)
+}
+
 // Add registers a table reference in the scope.
 func (s *Scope) Add(name string, table *Table) {
-	lower := strings.ToLower(name)
-	s.byName[lower] = len(s.entries)
+	s.byName[s.nameKey(name)] = len(s.entries)
 	s.entries = append(s.entries, Entry{Name: name, Table: table})
 }
 
@@ -107,8 +126,7 @@ func (s *Scope) ResolveColumn(colName string) (int, int, error) {
 // ResolveQualifiedColumn finds a column qualified by table name.
 // Returns (entry index, 1-based column position, error).
 func (s *Scope) ResolveQualifiedColumn(tableName, colName string) (int, int, error) {
-	lowerTable := strings.ToLower(tableName)
-	idx, ok := s.byName[lowerTable]
+	idx, ok := s.byName[s.nameKey(tableName)]
 	if !ok {
 		return 0, 0, fmt.Errorf("unknown table '%s'", tableName)
 	}
@@ -124,7 +142,7 @@ func (s *Scope) ResolveQualifiedColumn(tableName, colName string) (int, int, err
 
 // GetTable returns the table for a named entry, or nil.
 func (s *Scope) GetTable(name string) *Table {
-	idx, ok := s.byName[strings.ToLower(name)]
+	idx, ok := s.byName[s.nameKey(name)]
 	if !ok {
 		return nil
 	}
@@ -146,6 +164,19 @@ func (s *Scope) FirstEqualFold(name string) (Entry, bool) {
 	return Entry{}, false
 }
 
+// First returns the first entry, in registration order, that name names: as
+// written in a scope NewExact made, else as FirstEqualFold matches it.
+func (s *Scope) First(name string) (Entry, bool) {
+	if !s.exact {
+		return s.FirstEqualFold(name)
+	}
+	s.index()
+	if i, ok := s.firstExact[name]; ok {
+		return s.entries[i], true
+	}
+	return Entry{}, false
+}
+
 // FirstWithColumn returns the first entry, in registration order, holding a
 // column named col as Table.GetColumn matches it. Entries' columns must not
 // change after Add.
@@ -162,11 +193,15 @@ func (s *Scope) index() {
 	if s.firstByFold == nil {
 		s.firstByFold = make(map[string]int, len(s.entries))
 		s.firstByColumn = make(map[string]int)
+		s.firstExact = make(map[string]int)
 	}
 	for ; s.indexed < len(s.entries); s.indexed++ {
 		e := s.entries[s.indexed]
 		if k := foldKey(e.Name); !hasKey(s.firstByFold, k) {
 			s.firstByFold[k] = s.indexed
+		}
+		if s.exact && !hasKey(s.firstExact, e.Name) {
+			s.firstExact[e.Name] = s.indexed
 		}
 		for _, c := range e.Table.Columns {
 			if k := strings.ToLower(c.Name); !hasKey(s.firstByColumn, k) {

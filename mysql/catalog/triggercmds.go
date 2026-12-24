@@ -38,7 +38,7 @@ func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt) error {
 	if tableName != "" && db.GetTable(tableName) == nil {
 		return errNoSuchTable(db.Name, tableName)
 	}
-	if toLower(tableSchema) != toLower(triggerSchema) {
+	if !c.sameDatabase(tableSchema, triggerSchema) {
 		return errTriggerInWrongSchema()
 	}
 
@@ -152,7 +152,7 @@ func triggerGroupPeers(db *Database, tableName, timing, event string) []*Trigger
 		if tr == nil {
 			continue
 		}
-		if strings.EqualFold(tr.Table, tableName) && strings.EqualFold(tr.Timing, timing) && strings.EqualFold(tr.Event, event) {
+		if db.relationKey(tr.Table) == db.relationKey(tableName) && strings.EqualFold(tr.Timing, timing) && strings.EqualFold(tr.Event, event) {
 			peers = append(peers, tr)
 		}
 	}

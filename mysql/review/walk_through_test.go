@@ -486,13 +486,17 @@ func TestWalkThroughMySQLCatalog(t *testing.T) {
 		}
 	}
 
-	// The catalog cannot keep apart two names that differ in case.
+	// The catalog keeps apart two names that differ in case where the server
+	// does, on lower_case_table_names 0.
 	cased := walkSchema()
 	tables := &cased.Schemas[0].Tables
 	*tables = append(*tables, &metadata.TableMetadata{Name: "T", Columns: []*metadata.ColumnMetadata{{Name: "s", Type: "text"}}})
-	noFinding(t, "ALTER TABLE t ADD INDEX j (id, a), ADD COLUMN b text, ADD INDEX k (b);", review.Target{Schema: cased})
+	oneFinding(t, "ALTER TABLE t ADD INDEX j (id, a), ADD COLUMN b text, ADD INDEX k (b);", 0,
+		"MySQL refuses this statement: BLOB/TEXT column 'b' used in key specification without a key length (error 1170).", review.Target{Schema: cased})
+	oneFinding(t, "ALTER TABLE T ADD INDEX k (s);", 0, longer, review.Target{Schema: cased})
+	noFinding(t, "ALTER TABLE T ADD INDEX k (s(10));", review.Target{Schema: cased})
 
-	// Nor two names of the change's own, where the server does.
+	// And two names of the change's own.
 	for _, change := range []string{
 		"CREATE TEMPORARY TABLE T (b int);\nALTER TABLE t ADD COLUMN b int;",
 		"CREATE TABLE x (c int);\nCREATE TEMPORARY TABLE X (b int);\nALTER TABLE x ADD COLUMN b int;",

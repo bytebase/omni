@@ -61,10 +61,31 @@ type Resolver struct {
 	// and a column of an unaliased table of another schema is qualified by
 	// that schema as well (`o`.`x`.`id`).
 	DefaultSchema string
+	// ExactNames compares the names a query gives its relations (aliases,
+	// table and schema qualifiers, CTE names) as written, as MySQL does under
+	// lower_case_table_names 0; otherwise they compare without case.
+	ExactNames bool
 
 	// shadowing holds the CTEs in scope while a FROM clause is read, keyed
-	// by lowered name.
+	// by nameKey.
 	shadowing map[string]*ResolverTable
+}
+
+// nameKey is the key a relation's name is looked up by (ExactNames).
+func (r *Resolver) nameKey(name string) string {
+	if r.ExactNames {
+		return name
+	}
+	return strings.ToLower(name)
+}
+
+// sameName reports whether two names a query gives name one relation or
+// schema (ExactNames).
+func (r *Resolver) sameName(a, b string) bool {
+	if r.ExactNames {
+		return a == b
+	}
+	return strings.EqualFold(a, b)
 }
 
 // Resolve takes a SelectStmt and returns a new SelectStmt with all column
@@ -128,11 +149,12 @@ func (r *Resolver) resolveParenSource(stmt *ast.SelectStmt, cteTables map[string
 				NormalizeCastAsYear: r.NormalizeCastAsYear,
 				Source:              r.Source,
 				DefaultSchema:       r.DefaultSchema,
+				ExactNames:          r.ExactNames,
 				shadowing:           r.shadowing,
 			}
 			cteResolver.resolveWithCTEs(cte.Select, mergedCTETables)
 			if vt := buildCTEVirtualTable(cte, cteResolver.Lookup, r.SchemaLookup); vt != nil {
-				mergedCTETables[strings.ToLower(cte.Name)] = vt
+				mergedCTETables[r.nameKey(cte.Name)] = vt
 			}
 		}
 	}
@@ -176,12 +198,13 @@ func (r *Resolver) resolveWithScope(stmt *ast.SelectStmt, cteTables map[string]*
 					NormalizeCastAsYear: r.NormalizeCastAsYear,
 					Source:              r.Source,
 					DefaultSchema:       r.DefaultSchema,
+					ExactNames:          r.ExactNames,
 					shadowing:           r.shadowing,
 				}
 				cteResolver.resolveWithCTEs(cte.Select, mergedCTETables)
 				vt := buildCTEVirtualTable(cte, cteResolver.Lookup, r.SchemaLookup)
 				if vt != nil {
-					mergedCTETables[strings.ToLower(cte.Name)] = vt
+					mergedCTETables[r.nameKey(cte.Name)] = vt
 				}
 			}
 		}
@@ -230,6 +253,7 @@ func (r *Resolver) resolveWithScope(stmt *ast.SelectStmt, cteTables map[string]*
 				NormalizeCastAsYear: r.NormalizeCastAsYear,
 				Source:              r.Source,
 				DefaultSchema:       r.DefaultSchema,
+				ExactNames:          r.ExactNames,
 				shadowing:           r.shadowing,
 			}
 			leftResolver.resolveWithCTEs(sel.Left, localCTETables)
@@ -237,7 +261,7 @@ func (r *Resolver) resolveWithScope(stmt *ast.SelectStmt, cteTables map[string]*
 			// Step 2: Build virtual table from left branch's target list and add CTE to scope
 			vt := buildCTEVirtualTableFromSelect(cte.Name, cte.Columns, sel.Left, leftResolver.Lookup, r.SchemaLookup)
 			if vt != nil {
-				localCTETables[strings.ToLower(cte.Name)] = vt
+				localCTETables[r.nameKey(cte.Name)] = vt
 			}
 
 			// Step 3: Resolve the recursive (right) branch — CTE is now in scope
@@ -249,6 +273,7 @@ func (r *Resolver) resolveWithScope(stmt *ast.SelectStmt, cteTables map[string]*
 				NormalizeCastAsYear: r.NormalizeCastAsYear,
 				Source:              r.Source,
 				DefaultSchema:       r.DefaultSchema,
+				ExactNames:          r.ExactNames,
 				shadowing:           r.shadowing,
 			}
 			rightResolver.resolveWithCTEs(sel.Right, localCTETables)
@@ -262,13 +287,14 @@ func (r *Resolver) resolveWithScope(stmt *ast.SelectStmt, cteTables map[string]*
 				NormalizeCastAsYear: r.NormalizeCastAsYear,
 				Source:              r.Source,
 				DefaultSchema:       r.DefaultSchema,
+				ExactNames:          r.ExactNames,
 				shadowing:           r.shadowing,
 			}
 			cteResolver.resolveWithCTEs(cte.Select, localCTETables)
 
 			vt := buildCTEVirtualTable(cte, cteResolver.Lookup, r.SchemaLookup)
 			if vt != nil {
-				localCTETables[strings.ToLower(cte.Name)] = vt
+				localCTETables[r.nameKey(cte.Name)] = vt
 			}
 		}
 	}
@@ -366,7 +392,7 @@ func (r *Resolver) resolveWithScope(stmt *ast.SelectStmt, cteTables map[string]*
 // baseLookup (when non-nil) resolves schema-qualified table references without
 // shadowing by local CTEs.
 func (r *Resolver) buildScope(from []ast.TableExpr, baseLookup TableLookup) *fromScope {
-	sc := newFromScope(from)
+	sc := newFromScope(from, r.ExactNames)
 	for _, tbl := range from {
 		r.addTableExprToScope(tbl, sc, baseLookup)
 	}
@@ -415,7 +441,7 @@ func (r *Resolver) addTableExprToScope(tbl ast.TableExpr, sc *fromScope, baseLoo
 		}
 		// A table of the view's own schema under its own name, which no CTE
 		// takes, is the one db.t names; an alias or a CTE is not.
-		if _, shadowed := r.shadowing[strings.ToLower(t.Name)]; r.DefaultSchema != "" && t.Alias == "" && t.Schema == "" && !shadowed {
+		if _, shadowed := r.shadowing[r.nameKey(t.Name)]; r.DefaultSchema != "" && t.Alias == "" && t.Schema == "" && !shadowed {
 			sc.markOwnSchema(len(sc.tables) - 1)
 		}
 	case *ast.JoinClause:
@@ -445,7 +471,7 @@ func (r *Resolver) viewTableSchema(t *ast.TableRef) string {
 	// take the reference: MySQL drops an unreferenced CTE from a stored view
 	// (WITH t AS (SELECT 2 AS id) SELECT a.t.id FROM a.t is stored as
 	// select `t`.`id` AS `id` from `t`), which the catalog keeps.
-	if _, shadowed := r.shadowing[strings.ToLower(t.Name)]; t.Schema != "" && !shadowed && strings.EqualFold(t.Schema, r.DefaultSchema) {
+	if _, shadowed := r.shadowing[r.nameKey(t.Name)]; t.Schema != "" && !shadowed && r.sameName(t.Schema, r.DefaultSchema) {
 		t.Schema = ""
 	}
 	if t.Alias == t.Name {
@@ -555,7 +581,7 @@ func (r *Resolver) expandQualifiedStar(tableName string, sc *fromScope) []ast.Ex
 	// Find the effective name from scope entries (preserves alias casing)
 	effectiveName := tableName
 	schema := ""
-	if entry, ok := sc.FirstEqualFold(tableName); ok {
+	if entry, ok := sc.First(tableName); ok {
 		effectiveName = entry.Name
 		schema = sc.schemaOf(entry)
 	}
@@ -758,7 +784,7 @@ func (r *Resolver) resolveColumnRef(col *ast.ColumnRef, sc *fromScope) ast.ExprN
 		for cur := sc; cur != nil; cur = cur.parent {
 			if cur.GetTable(col.Table) != nil {
 				// Find the effective name from scope (preserves case)
-				if entry, ok := cur.FirstEqualFold(col.Table); ok {
+				if entry, ok := cur.First(col.Table); ok {
 					col.Table = entry.Name
 					// A schema the column names stays, since two schemas
 					// may each give the FROM clause a table of its name,
@@ -803,7 +829,7 @@ func (r *Resolver) resolveColumnRef(col *ast.ColumnRef, sc *fromScope) ast.ExprN
 // view, and kept where it would not, so SELECT (SELECT a.t.id FROM o.t ...)
 // FROM a.t keeps reading the outer a.t.
 func (r *Resolver) resolveSchemaQualifiedColumn(col *ast.ColumnRef, sc *fromScope) ast.ExprNode {
-	own := strings.EqualFold(col.Schema, r.DefaultSchema)
+	own := r.sameName(col.Schema, r.DefaultSchema)
 	nearest := true // no nearer query has a table of the name
 	for cur := sc; cur != nil; cur = cur.parent {
 		named := cur.entriesNamed(col.Table)
@@ -814,7 +840,7 @@ func (r *Resolver) resolveSchemaQualifiedColumn(col *ast.ColumnRef, sc *fromScop
 			}
 		}
 		for _, e := range named {
-			if strings.EqualFold(cur.schemaOf(e), col.Schema) || (own && cur.ownSchema[e]) {
+			if r.sameName(cur.schemaOf(e), col.Schema) || (own && cur.ownSchema[e]) {
 				col.Table = e.Name
 				if own && nearest && unqualified == 1 && !cur.cteNamed(col.Table) {
 					col.Schema = ""
@@ -832,7 +858,7 @@ func (r *Resolver) resolveSchemaQualifiedColumn(col *ast.ColumnRef, sc *fromScop
 	// `stmt`); it binds the nearest one.
 	if own {
 		for cur := sc; cur != nil; cur = cur.parent {
-			if e, ok := cur.FirstEqualFold(col.Table); ok {
+			if e, ok := cur.First(col.Table); ok {
 				col.Table = e.Name
 				if !cur.cteNamed(col.Table) {
 					col.Schema = ""
@@ -1057,8 +1083,7 @@ func (r *Resolver) resolveCastCharset(dt *ast.DataType) {
 func (r *Resolver) withCTELookup(cteTables map[string]*ResolverTable) TableLookup {
 	fallback := r.Lookup // capture current value, not a reference to r.Lookup
 	return func(tableName string) *ResolverTable {
-		key := strings.ToLower(tableName)
-		if vt, ok := cteTables[key]; ok {
+		if vt, ok := cteTables[r.nameKey(tableName)]; ok {
 			return vt
 		}
 		if fallback != nil {
