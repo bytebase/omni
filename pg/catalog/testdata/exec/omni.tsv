@@ -10597,7 +10597,7 @@ dr.drop_statistics/nameres:rel.st_vs_plain=not_found	12-18	42704	ok
 dr.drop_statistics/nameres:rel.st_vs_plain=shadowed	12-18	ok	ok
 dr.drop_table	12-18	ok	ok
 dr.drop_table.cascade_extension_member	12-18	ok	ok
-dr.drop_table.cascade_extension_pinned_member	12-18	2BP01	ok
+dr.drop_table.cascade_extension_pinned_member	12-18	2BP01	2BP01
 dr.drop_table.extension_member	12-18	2BP01	2BP01
 dr.drop_table.owned_sequence	12-18	ok	ok
 dr.drop_table.parent_and_child	12-18	ok	ok
