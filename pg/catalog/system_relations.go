@@ -103,13 +103,15 @@ func readSystemRelations(pg18 bool, absent ...string) *systemRelations {
 		if schemas[f[1]] == nil {
 			schemas[f[1]] = &Schema{Name: f[1]}
 		}
-		rel := &Relation{OID: firstSystemRelationOID + uint32(i), Name: f[2], Schema: schemas[f[1]], RelKind: f[3][0], Persistence: 'p'}
+		rel := &Relation{OID: firstSystemRelationOID + uint32(i), Name: f[2], Schema: schemas[f[1]], RelKind: f[3][0], Persistence: 'p',
+			colByName: map[string]int{}}
 		for j, col := range strings.Split(f[4], ",") {
 			name, typeName, _ := strings.Cut(col, " ")
 			typ := types[typeName]
 			if typ == nil {
 				typ = types["record"] // _pg_statistic, an array of rows
 			}
+			rel.colByName[name] = len(rel.Columns)
 			rel.Columns = append(rel.Columns, &Column{AttNum: int16(j + 1), Name: name, TypeOID: typ.OID, TypeMod: -1, Collation: typ.Collation,
 				NotNull: f[1] == "pg_catalog" && f[3] == "r" && notNull[[2]string{f[2], name}]})
 		}

@@ -95,3 +95,34 @@ func TestLikeInheritsSystemRelation(t *testing.T) {
 		}
 	}
 }
+
+// TestSystemParentMigration holds a migration of a table that inherits from
+// a system catalog: CREATE TABLE writes the INHERITS clause and no column it
+// inherits, and dropping the parent is NO INHERIT. A LIKE that copies a
+// system catalog's indexes, which the catalog does not hold, is still
+// refused rather than copying none.
+func TestSystemParentMigration(t *testing.T) {
+	for _, v := range []Version{PG12, PG18} {
+		to := NewWithVersion(v)
+		execSQL(t, to, `CREATE TABLE t (c int) INHERITS (pg_catalog.pg_class)`)
+		from := NewWithVersion(v)
+		sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+		if want := "CREATE TABLE \"public\".\"t\" (\n    \"c\" integer\n) INHERITS (\"pg_catalog\".\"pg_class\")"; sql != want {
+			t.Errorf("on %d: migration\n%s\nwant\n%s", v, sql, want)
+		}
+		execSQL(t, from, sql)
+		if again := GenerateMigration(from, to, Diff(from, to)).SQL(); again != "" {
+			t.Errorf("on %d: after the migration:\n%s", v, again)
+		}
+		dropped := NewWithVersion(v)
+		execSQL(t, dropped, `CREATE TABLE t (c int) INHERITS (pg_catalog.pg_class); ALTER TABLE t NO INHERIT pg_catalog.pg_class`)
+		if sql := GenerateMigration(to, dropped, Diff(to, dropped)).SQL(); sql != `ALTER TABLE "public"."t" NO INHERIT "pg_catalog"."pg_class"` {
+			t.Errorf("on %d: NO INHERIT migration\n%s", v, sql)
+		}
+		for _, like := range []string{`CREATE TABLE l (LIKE pg_catalog.pg_class INCLUDING INDEXES)`, `CREATE TABLE l (LIKE pg_catalog.pg_class INCLUDING ALL)`} {
+			if err := execSQLErr(NewWithVersion(v), like); errorVerdict(err) != "42P01" {
+				t.Errorf("on %d: %s: %v, want 42P01 as before", v, like, err)
+			}
+		}
+	}
+}

@@ -2210,6 +2210,12 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 	// those that are not null, as the release has them.
 	// pg: src/backend/parser/parse_utilcmd.c — transformTableLikeClause
 	srcRel := c.systemRelationNamed(clause.Relation.Schemaname, clause.Relation.Relname)
+	// The catalog holds no system catalog's indexes, which INCLUDING
+	// INDEXES copies, so that LIKE is refused as before rather than copying
+	// none.
+	if srcRel != nil && uint32(clause.Options)&tableLikeIndexes != 0 {
+		srcRel = nil
+	}
 	if srcRel == nil {
 		var err error
 		if _, srcRel, err = c.findRelation(clause.Relation.Schemaname, clause.Relation.Relname); err != nil {
