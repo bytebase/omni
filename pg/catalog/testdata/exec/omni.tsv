@@ -563,7 +563,7 @@ afdw.alter.no_handler/missing:fdw_fd_handled	12-18	42704	42704
 afdw.alter.no_validator	12-18	ok	ok
 afdw.alter.option	12-18	ok	ok
 afdw.alter.option_equals	12	ok	ok
-afdw.alter.option_equals	13-18	22023	ok
+afdw.alter.option_equals	13-18	22023	22023
 afdw.alter.set_missing_option	12-18	42704	42704
 afdw.alter.set_option	12-18	ok	ok
 afdw.alter.validator	12-18	ok	ok
@@ -1322,7 +1322,7 @@ asrv.alter.drop_missing_option	12-18	42704	42704
 asrv.alter.drop_option	12-18	ok	ok
 asrv.alter.option	12-18	ok	ok
 asrv.alter.option_equals	12	ok	ok
-asrv.alter.option_equals	13-18	22023	ok
+asrv.alter.option_equals	13-18	22023	22023
 asrv.alter.set_missing_option	12-18	42704	42704
 asrv.alter.set_option	12-18	ok	ok
 asrv.alter.validated	12-18	ok	ok
@@ -1452,7 +1452,7 @@ at.add_column.enforced_twice_reversed	18	42601	42601
 at.add_column.foreign	12-18	ok	ok
 at.add_column.foreign.foreign_key	12-18	0A000	0A000
 at.add_column.foreign.option_name	12	ok	ok
-at.add_column.foreign.option_name	13-18	22023	ok
+at.add_column.foreign.option_name	13-18	22023	22023
 at.add_column.foreign.options_twice	12-18	42710	42710
 at.add_column.foreign/clauses_on	12-18	ok	ok
 at.add_column.foreign/collision:c=sibling	12-18	42701	42701
@@ -2445,7 +2445,7 @@ at.alter_column_options	12-18	ok	ok
 at.alter_column_options.add_twice	12-18	42710	42710
 at.alter_column_options.drop_missing	12-18	42704	42704
 at.alter_column_options.equals	12	ok	ok
-at.alter_column_options.equals	13-18	22023	ok
+at.alter_column_options.equals	13-18	22023	22023
 at.alter_column_options.foreign.not_foreign	12-18	42809	42809
 at.alter_column_options.index	12-18	42809	42809
 at.alter_column_options.index.not_index	12-18	42809	42809
@@ -4795,7 +4795,7 @@ at.generic_options.add_twice	12-18	42710	42710
 at.generic_options.drop	12-18	ok	ok
 at.generic_options.drop_missing	12-18	42704	42704
 at.generic_options.equals	12	ok	ok
-at.generic_options.equals	13-18	22023	ok
+at.generic_options.equals	13-18	22023	22023
 at.generic_options.foreign.not_foreign	12-18	42809	42809
 at.generic_options.index	12-18	42809	42809
 at.generic_options.index.not_index	12-18	42809	42809
@@ -7205,7 +7205,7 @@ aum.alter.missing_public	12-18	42704	ok
 aum.alter.no_role	12-18	42704	ok
 aum.alter.option	12-18	ok	ok
 aum.alter.option_equals	12	ok	ok
-aum.alter.option_equals	13-18	22023	ok
+aum.alter.option_equals	13-18	22023	22023
 aum.alter.public	12-18	ok	ok
 aum.alter.session_user	12-18	ok	ok
 aum.alter.set_missing_option	12-18	42704	ok
@@ -7488,7 +7488,7 @@ cfdw.create.handler_twice	12-18	42601	42601
 cfdw.create.handler_validator	12-18	ok	ok
 cfdw.create.no_handler_no_validator	12-18	ok	ok
 cfdw.create.option_equals	12	ok	ok
-cfdw.create.option_equals	13-18	22023	ok
+cfdw.create.option_equals	13-18	22023	22023
 cfdw.create.option_twice	12-18	42710	42710
 cfdw.create.validator	12-18	ok	ok
 cfdw.create.validator/missing:fdw.postgres_fdw_validator	12-18	42883	42883
@@ -8477,7 +8477,7 @@ csch.create/long:sch_pm_new	12-18	ok	ok
 csch.create/long:sch_pm_new=truncated_equal	12-18	42P06	42P06
 csrv.create	12-18	ok	ok
 csrv.create.option_equals	12	ok	ok
-csrv.create.option_equals	13-18	22023	ok
+csrv.create.option_equals	13-18	22023	22023
 csrv.create.option_twice	12-18	42710	42710
 csrv.create.type_version_options	12-18	ok	ok
 csrv.create.validated	12-18	ok	ok
@@ -9213,7 +9213,7 @@ ct.create_foreign_table	12-18	ok	ok
 ct.create_foreign_table.catalog_schema	12-18	42501	42501
 ct.create_foreign_table.check_enforced	18	ok	ok
 ct.create_foreign_table.check_not_enforced	18	ok	ok
-ct.create_foreign_table.column_options_equals	13-18	22023	ok
+ct.create_foreign_table.column_options_equals	13-18	22023	22023
 ct.create_foreign_table.compression	14-18	ok	ok
 ct.create_foreign_table.constraints	12-18	ok	ok
 ct.create_foreign_table.exclude	12-18	0A000	0A000
@@ -9240,7 +9240,7 @@ ct.create_foreign_table.like	12-17	0A000	0A000
 ct.create_foreign_table.like	18	ok	ok
 ct.create_foreign_table.not_null_table	18	ok	ok
 ct.create_foreign_table.options	12-18	ok	ok
-ct.create_foreign_table.options_equals	13-18	22023	ok
+ct.create_foreign_table.options_equals	13-18	22023	22023
 ct.create_foreign_table.options_twice	12-18	42710	42710
 ct.create_foreign_table.primary_key	12-18	0A000	0A000
 ct.create_foreign_table.serial	12-18	ok	ok
@@ -9852,8 +9852,8 @@ cum.create.exists_if_not_exists	12-18	ok	ok
 cum.create.exists_public	12-18	42710	ok
 cum.create.no_role	12-18	42704	ok
 cum.create.option_equals	12	ok	ok
-cum.create.option_equals	13-18	22023	ok
-cum.create.option_twice	12-18	42710	ok
+cum.create.option_equals	13-18	22023	22023
+cum.create.option_twice	12-18	42710	42710
 cum.create.public	12-18	ok	ok
 cum.create.role_none	12-18	42939	ok
 cum.create.session_user	12-18	ok	ok

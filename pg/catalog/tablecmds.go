@@ -1879,7 +1879,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 		result.Generated = cd.Generated
 	}
 	if cd.Fdwoptions != nil && len(cd.Fdwoptions.Items) > 0 {
-		fdwOpts, err := applyForeignOptionChanges(nil, cd.Fdwoptions)
+		fdwOpts, err := c.transformGenericOptions(nil, cd.Fdwoptions)
 		if err != nil {
 			return ColumnDef{}, nil, err
 		}
