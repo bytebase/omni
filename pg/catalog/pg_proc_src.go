@@ -42,9 +42,6 @@ var internalSymbols = sync.OnceValue(func() map[string]bool {
 	return syms
 })
 
-// internalLanguageOID is pg_language's internal.
-const internalLanguageOID = 12
-
 // builtinProcSrc is pg_proc.prosrc for each built-in internal function whose
 // C symbol is not its name; every other one's prosrc is its proname, which
 // is what pg_proc.dat leaves out. TestBuiltinProcExtrasMatchPostgres checks

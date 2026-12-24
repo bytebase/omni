@@ -121,6 +121,12 @@ type Catalog struct {
 	// Extensions.
 	extensions map[uint32]*Extension
 	extByName  map[string]*Extension
+	// languages are the procedural languages, by name (proclang.go).
+	languages map[string]*procLanguage
+	// plpgsqlRoutinesFree marks pg_catalog's PL/pgSQL routines that a
+	// release before 13 made from pg_pltemplate, outside the extension
+	// plpgsql, which a DROP EXTENSION plpgsql leaves (hasPLpgSQLRoutines).
+	plpgsqlRoutinesFree bool
 	// extensionMembers maps the OIDs of the objects that belong to an
 	// extension to its name, "" when unknown (isExtensionMember).
 	extensionMembers map[uint32]string
@@ -356,6 +362,7 @@ func New() *Catalog {
 	}
 	c.extensions[plpgsqlExt.OID] = plpgsqlExt
 	c.extByName[plpgsqlExt.Name] = plpgsqlExt
+	c.addBuiltinLanguages()
 
 	// Register built-in access methods using PG's real OIDs.
 	// pg: src/include/catalog/pg_am.dat

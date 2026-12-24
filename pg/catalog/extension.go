@@ -153,9 +153,10 @@ func (c *Catalog) createExtension(name, schemaName, version string, cascade bool
 		requiredSchemas = append(requiredSchemas, s)
 	}
 
-	// An extension without a bundled script is registered with no objects.
+	// An extension without a bundled script is registered with no objects;
+	// plpgsql's are made below (installPLpgSQL).
 	sql, ok := c.extensionScript(name)
-	if !ok {
+	if !ok && name != "plpgsql" {
 		c.addWarning(CodeWarning,
 			fmt.Sprintf("extension %q is not bundled; its objects are unknown", name))
 	}
@@ -226,6 +227,11 @@ func (c *Catalog) createExtension(name, schemaName, version string, cascade bool
 			if err := c.ProcessUtility(node); err != nil {
 				return fmt.Errorf("extension %q: %w", name, err)
 			}
+		}
+	}
+	if name == "plpgsql" {
+		if err := c.installPLpgSQL(); err != nil {
+			return err
 		}
 	}
 
@@ -765,6 +771,8 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 			return inExtDrop(objOID)
 		case 'n':
 			return extSchemaOIDs[objOID]
+		case 'l':
+			return inExtDrop(objOID)
 		}
 		return false
 	}
@@ -941,6 +949,29 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 		}
 	}
 
+	// A member language takes the routines written in it, and PL/pgSQL's
+	// routines, plpgsql's members, the languages that call them, under
+	// CASCADE; without, either refuses the drop.
+	memberLangs := c.sortedLanguages(func(l *procLanguage) bool { return inExtDrop(l.OID) })
+	var callerLangs []*procLanguage
+	if dropExtNames["plpgsql"] && !c.plpgsqlRoutinesFree {
+		callerLangs = c.sortedLanguages(func(l *procLanguage) bool {
+			return !inExtDrop(l.OID) && l.callsPLpgSQLRoutines()
+		})
+	}
+	if !cascade {
+		if len(callerLangs) > 0 {
+			return errDependentObjects("extension", exts[0].Name)
+		}
+		for _, l := range memberLangs {
+			for _, dep := range c.findNormalDependents('l', l.OID) {
+				if !inDropSet(dep.ObjType, dep.ObjOID) {
+					return errDependentObjects("extension", exts[0].Name)
+				}
+			}
+		}
+	}
+
 	// Operator classes belong to the extension, so an index that references
 	// one goes with a CASCADE drop too.
 	if cascade {
@@ -1108,6 +1139,14 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 		}
 		c.removeComments('L', x.coll.OID)
 	}
+	if cascade {
+		for _, l := range callerLangs {
+			c.dropLanguage(l, true)
+		}
+		for _, l := range memberLangs {
+			c.dropDependents('l', l.OID)
+		}
+	}
 	for _, ext := range exts {
 		c.removeExtensionMetadata(ext)
 	}
@@ -1166,6 +1205,9 @@ func (c *Catalog) removeExtensionMetadata(ext *Extension) {
 			}
 			if s := c.schemas[oid]; s != nil && oid != PGCatalogNamespace && oid != PGToastNamespace {
 				c.deleteSchemaRecord(s)
+			}
+			if l := c.languageByOID(oid); l != nil {
+				c.removeLanguage(l)
 			}
 		}
 	}
@@ -1374,7 +1416,7 @@ func (c *Catalog) checkPinnedExtensionMembers(extNames map[string]bool) error {
 		return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf("cannot drop %s because it is required by the database system", what)}
 	}
 	for oid, extName := range c.extensionMembers {
-		if extNames[extName] && oid < FirstNormalObjectId && oid != PublicNamespace {
+		if extNames[extName] && oid < FirstNormalObjectId && oid != PublicNamespace && c.languageByOID(oid) == nil {
 			if c.typeByOID[oid] != nil {
 				return pinned("type " + c.FormatType(oid, -1))
 			}

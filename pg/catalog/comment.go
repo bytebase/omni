@@ -509,10 +509,15 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		}
 		return nil
 
+	case nodes.OBJECT_LANGUAGE:
+		// The catalog keeps languages and no comment on them.
+		// pg: src/backend/catalog/objectaddress.c — get_object_address_unqualified
+		_, err := c.lookupLanguage(extractSimpleObjectName(stmt.Object))
+		return err
+	case nodes.OBJECT_TRANSFORM:
+		return c.checkTransformLanguage(stmt.Object, false)
 	case nodes.OBJECT_EXTENSION,
-		nodes.OBJECT_LANGUAGE,
 		nodes.OBJECT_CAST,
-		nodes.OBJECT_TRANSFORM,
 		nodes.OBJECT_PUBLICATION,
 		nodes.OBJECT_DATABASE,
 		nodes.OBJECT_LARGEOBJECT:

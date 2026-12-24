@@ -153,7 +153,6 @@ func TestProcessUtilityNoOpDDL(t *testing.T) {
 		&nodes.CreateSubscriptionStmt{},
 		&nodes.AlterSubscriptionStmt{},
 		&nodes.DropSubscriptionStmt{},
-		&nodes.CreateTransformStmt{},
 	}
 
 	for _, stmt := range noOpStmts {
@@ -218,7 +217,7 @@ func TestNewNoOpDispatch(t *testing.T) {
 		{"DropdbStmt", "DROP DATABASE test_db"},
 
 		// Misc DDL
-		{"CreatePLangStmt", "CREATE LANGUAGE plpgsql"},
+		{"CreatePLangStmt", "CREATE LANGUAGE test_lang HANDLER plpgsql_call_handler"},
 		{"AlterSystemStmt", "ALTER SYSTEM SET max_connections = 200"},
 		{"DropOwnedStmt", "DROP OWNED BY postgres"},
 		{"ReassignOwnedStmt", "REASSIGN OWNED BY postgres TO CURRENT_USER"},

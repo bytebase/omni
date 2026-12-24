@@ -272,16 +272,10 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		return errInvalidFunctionDefinition("no language specified")
 	}
 
-	// Validate language name.
-	// pg: src/backend/commands/functioncmds.c — CreateFunction (line 1095-1101)
-	validLanguages := map[string]bool{
-		"sql": true, "plpgsql": true, "c": true, "internal": true,
-		"plperl": true, "plperlu": true, "pltcl": true, "pltclu": true,
-		"plpythonu": true, "plpython2u": true, "plpython3u": true,
-	}
-	if language != "" && !validLanguages[strings.ToLower(language)] {
-		return &Error{Code: CodeUndefinedObject,
-			Message: fmt.Sprintf("language \"%s\" does not exist", language)}
+	// The language, by its exact name.
+	// pg: src/backend/commands/functioncmds.c — CreateFunction (SearchSysCache1(LANGNAME))
+	if _, err := c.lookupLanguage(language); err != nil {
+		return err
 	}
 
 	// ---------------------------------------------------------------
@@ -688,7 +682,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		if !c.checkFunctionBodies() {
 			return nil
 		}
-		if strings.EqualFold(language, "plpgsql") {
+		if c.languages[language].isPLpgSQL() {
 			return c.checkPLpgSQL(body, &plpgsqlRoutine{
 				name: name, kind: kind, retType: retOID, retSet: returnSet,
 				hasOut: len(outTypes) > 0, params: append(allArgNames, make([]string, len(allArgTypes)-len(allArgNames))...),
@@ -856,6 +850,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		// so dropped helpers/tables from replaced defaults or bodies are detached.
 		c.removeDepsOf('f', existing.OID)
 		c.recordFunctionDependencies(existing.OID, argOIDs, retOID, supportOID, stmt.Parameters, parsedBody)
+		c.recordLanguageDependency(existing.OID, language)
 		return nil
 	}
 
@@ -928,6 +923,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 	c.userProcs[procOID] = up
 
 	c.recordFunctionDependencies(procOID, argOIDs, retOID, supportOID, stmt.Parameters, parsedBody)
+	c.recordLanguageDependency(procOID, language)
 
 	if err := validateBody(); err != nil {
 		c.removeFunction(procOID, name)
