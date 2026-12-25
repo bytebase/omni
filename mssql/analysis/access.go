@@ -31,8 +31,8 @@ func resolveAccess(statement string, opts ResolveOptions) (*analysis.StatementAc
 	}
 	access := &analysis.StatementAccess{Type: analysis.Select, Tables: analysis.ColumnSet{}}
 	if root != nil {
-		if sel, ok := root.(*ast.SelectStmt); ok && classifyQueryType(sel, false) == analysis.Select {
-			if err := linkedServerRead(sel); err != nil {
+		if classifyQueryType(root, false) == analysis.Select {
+			if err := linkedServerRead(root); err != nil {
 				return nil, "", err
 			}
 		}
