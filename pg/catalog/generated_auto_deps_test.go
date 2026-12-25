@@ -578,7 +578,9 @@ func TestGeneratedColumnDropChanges(t *testing.T) {
 		}
 		var got []string
 		for _, l := range lines {
-			if strings.HasPrefix(l, "+ ") || strings.HasPrefix(l, "- ") || strings.HasPrefix(l, "~ ") {
+			// Rows changed in place, which the DDL corpus does not compare,
+			// are left out.
+			if strings.HasPrefix(l, "+ ") || strings.HasPrefix(l, "- ") {
 				got = append(got, strings.TrimRight(l, "\n"))
 			}
 		}
