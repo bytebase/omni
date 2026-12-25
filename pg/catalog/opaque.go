@@ -50,6 +50,21 @@ func (c *Catalog) retypeOpaqueResult(proc *BuiltinProc, name string, to uint32) 
 	}
 }
 
+// opaqueRetypes are the changes CREATE TYPE makes to functions of opaque
+// once it can no longer be refused, and the functions whose first argument
+// they retype, which a later lookup of the statement no longer finds taking
+// opaque, as PostgreSQL 12, which retypes each as it finds it, does not.
+type opaqueRetypes struct {
+	fns  []func()
+	args map[*BuiltinProc]bool
+}
+
+// argument stages the retype of proc's first argument, opaque, to to.
+func (r *opaqueRetypes) argument(c *Catalog, proc *BuiltinProc, name, shown string, to uint32) {
+	r.fns = append(r.fns, c.retypeOpaqueArgument(proc, name, shown, to))
+	r.args[proc] = true
+}
+
 // retypeOpaqueArgument returns what gives a function's first argument,
 // opaque, the type what calls it needs, with the warning PostgreSQL 12
 // gives. The statement runs it once nothing it does is refused.

@@ -48,6 +48,19 @@ CREATE FUNCTION s_out(opaque) RETURNS opaque LANGUAGE internal IMMUTABLE STRICT 
 CREATE FUNCTION s_in(opaque) RETURNS opaque LANGUAGE internal IMMUTABLE STRICT AS 'int4in';
 CREATE FUNCTION s_out(s) RETURNS cstring LANGUAGE internal IMMUTABLE STRICT AS 'int4out';`,
 			`CREATE TYPE s (INPUT = s_in, OUTPUT = s_out, LIKE = integer)`, answers{{PG12, "42725"}}, nil, 0},
+		{"type_input_ambiguous_three", `CREATE TYPE s; CREATE FUNCTION s_in(cstring) RETURNS s LANGUAGE internal IMMUTABLE STRICT AS 'int4in';
+CREATE FUNCTION s_in(cstring, oid, int4) RETURNS s LANGUAGE internal IMMUTABLE STRICT AS 'int4in';
+CREATE FUNCTION s_in(opaque) RETURNS opaque LANGUAGE internal IMMUTABLE STRICT AS 'int4in';
+CREATE FUNCTION s_out(s) RETURNS cstring LANGUAGE internal IMMUTABLE STRICT AS 'int4out';`,
+			`CREATE TYPE s (INPUT = s_in, OUTPUT = s_out, LIKE = integer)`, answers{{PG12, "42725"}}, nil, 0},
+		{"type_input_ambiguous_opaque_pair", `CREATE TYPE s; CREATE FUNCTION s_in(opaque) RETURNS opaque LANGUAGE internal IMMUTABLE STRICT AS 'int4in';
+CREATE FUNCTION s_in(opaque, oid, int4) RETURNS opaque LANGUAGE internal IMMUTABLE STRICT AS 'int4in';
+CREATE FUNCTION s_out(s) RETURNS cstring LANGUAGE internal IMMUTABLE STRICT AS 'int4out';`,
+			`CREATE TYPE s (INPUT = s_in, OUTPUT = s_out, LIKE = integer)`, answers{{PG12, "42725"}}, nil, 0},
+		// The input function's lookup makes it take cstring, so the
+		// output function's finds none taking opaque.
+		{"type_same_io", `CREATE TYPE s; CREATE FUNCTION io(opaque) RETURNS opaque LANGUAGE internal IMMUTABLE STRICT AS 'int4in';`,
+			`CREATE TYPE s (INPUT = io, OUTPUT = io, LIKE = integer)`, answers{{PG12, "42883"}}, []string{"io(opaque) opaque"}, 0},
 		{"drop_retyped", `CREATE TYPE s; ` + shellFns + ` CREATE TYPE s (INPUT = s_in, OUTPUT = s_out, LIKE = integer);`,
 			`DROP FUNCTION s_in(opaque)`, answers{{PG12, "42883"}}, nil, 0},
 		{"language_handler", `CREATE FUNCTION h() RETURNS opaque LANGUAGE c AS 'plpgsql', 'plpgsql_call_handler';`,
