@@ -23,7 +23,9 @@ const ReadoutRevision = 3
 
 // A relation is what the readout reads of one INFORMATION_SCHEMA table: every
 // column the server has, less those that change with no statement (times,
-// ids, statistics), keyed by the columns that name a row.
+// ids, statistics, and a table's AUTO_INCREMENT, which is what this server
+// holds in memory; SHOW CREATE writes the stored one), keyed by the columns
+// that name a row.
 type relation struct {
 	name     string
 	table    string
@@ -40,7 +42,7 @@ var statsColumns = []string{"TABLE_ROWS", "AVG_ROW_LENGTH", "DATA_LENGTH", "MAX_
 // reading them for every object takes about 0.4 s.
 var relations = []relation{
 	{name: "tables", table: "TABLES", schema: "TABLE_SCHEMA", object: "TABLE_NAME",
-		key: []string{"TABLE_SCHEMA", "TABLE_NAME"}, excluded: append([]string{"TABLE_CATALOG", "VERSION", "TIDB_TABLE_ID"}, statsColumns...)},
+		key: []string{"TABLE_SCHEMA", "TABLE_NAME"}, excluded: append([]string{"TABLE_CATALOG", "VERSION", "TIDB_TABLE_ID", "AUTO_INCREMENT"}, statsColumns...)},
 	{name: "columns", table: "COLUMNS", schema: "TABLE_SCHEMA", object: "TABLE_NAME",
 		key: []string{"TABLE_SCHEMA", "TABLE_NAME", "COLUMN_NAME"}, excluded: []string{"TABLE_CATALOG"}},
 	{name: "statistics", table: "STATISTICS", schema: "TABLE_SCHEMA", object: "TABLE_NAME",

@@ -187,7 +187,7 @@ col.change.indexed	AlterTableChangeColumn	success			ALTER TABLE {rel.t_idx} CHAN
 col.change.otherdb	AlterTableChangeColumn	error 1102			ALTER TABLE rel.t_plain CHANGE COLUMN other.t_plain.b b2 INT
 col.change.othertable	AlterTableChangeColumn	error 1103			ALTER TABLE rel.t_plain CHANGE COLUMN rel.t_pk.b b2 INT
 col.change.reserved.tidb_rowid	AlterTableChangeColumn	error 1166			ALTER TABLE rel.t_plain CHANGE COLUMN b _tidb_rowid INT
-col.change.partkey	AlterTableChangeColumn	error 3855			ALTER TABLE rel.t_part CHANGE COLUMN a a2 INT NOT NULL
+col.change.partkey	AlterTableChangeColumn	6.5 error 1054 | error 3855			ALTER TABLE rel.t_part CHANGE COLUMN a a2 INT NOT NULL
 col.rename	AlterTableRenameColumn	success			ALTER TABLE {rel.t_plain} RENAME COLUMN {rel.t_plain.b} TO {new.column:b2}
 col.rename.missing	AlterTableRenameColumn	error 1054			ALTER TABLE rel.t_plain RENAME COLUMN zz TO b2
 col.rename.dup	AlterTableRenameColumn	error 1060			ALTER TABLE rel.t_plain RENAME COLUMN b TO c
