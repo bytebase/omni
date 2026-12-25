@@ -1,0 +1,11 @@
+# Sites on two releases that check one precondition (README.md, "Differences"), where the function
+# that raises the error changed. Each row cites both releases' source.
+# columns: older site, newer site, first release of the newer, note
+ha_create_table	ha_create_table_from_share	11.7	the call that has the engine make the table, and its 1005, moved to a function the hidden table of a VECTOR index shares (10.7.8 sql/handler.cc:5966; 11.8.10 sql/handler.cc:6550)
+mysql_prepare_create_table	mysql_prepare_create_table_finalize	10.11.3	the checks of a new table's columns, keys and constraints moved to a function of their own (10.7.8 sql/sql_table.cc:2678; 11.8.10 sql/sql_table.cc:3308)
+mysql_prepare_create_table	init_key_part_spec	10.11.11	the checks of one column of a key moved to a function of their own (10.7.8 sql/sql_table.cc:3224; 11.8.10 sql/sql_table.cc:2982)
+ha_innobase::prepare_inplace_alter_table	mysql_prepare_alter_table	10.11.7	that the foreign key to drop exists is checked before the engine is asked (10.7.8 storage/innobase/handler/handler0alter.cc:8110; 11.8.10 sql/sql_table.cc:9688)
+handler::print_error	ha_innobase::prepare_inplace_alter_table	11.8	InnoDB finds the index a foreign key needs, and handler::print_error raises it (10.7.8 storage/innobase/handler/handler0alter.cc:8232 and sql/handler.cc:4533; 11.8.10 handler0alter.cc:8425 and handler.cc:5076). 11.8.10's build jumps from there to my_error, which takes print_error off the stack
+THD::copy_db_to	THD::check_if_current_db_is_set_with_error	11.5	the check that a default database is set is a function of its own (10.7.8 sql/sql_class.h:4740; 11.8.10 sql/sql_class.h:5241; 11.5.2 has it, 11.4.14 does not)
+check_fk_parent_table_access	Lex_ident_db::check_name_with_error	11.5	the check of a database's name, and its 1102, are the name's own (10.7.8 sql/sql_parse.cc:7353; 11.8.10 sql/table.cc:5602; 11.5.2 has it, 11.4.14 does not)
+Item_row::check_cols	Item_field_row::check_cols	11.8	two functions of the same code, of which 11.8.10's build keeps one (10.7.8 sql/item_row.cc:149; 11.8.10 sql/item_row.cc:152 and sql/item.h:4022)

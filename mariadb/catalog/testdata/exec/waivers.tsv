@@ -1,0 +1,45 @@
+# Sites in scope no case need reach (README.md, "Error sites"): file, function
+# (* any), errno (* any), releases ("" all), class, why.
+sql/discover.cc	writefile	1005		fault	creating the table definition file fails otherwise than for a missing directory, which is 1049
+sql/ha_sequence.cc	ha_sequence::print_error	0		internal	no function returns ER_WRONG_INSERT_INTO_SEQUENCE
+sql/ha_sequence.cc	ha_sequence::print_error	4084		internal	no function returns HA_ERR_SEQUENCE_RUN_OUT: SEQUENCE::next_value raises the error itself
+sql/ha_sequence.cc	ha_sequence::print_error	4085	10.7	later	a table whose one row is no sequence's, made one with ALGORITHM = COPY; 11.8.10 copies it without being asked
+sql/ha_sequence.cc	ha_sequence::repair	1815		scope	REPAIR TABLE on a sequence that does not hold one row
+sql/handler.cc	handler::print_error	*		later	what a storage engine refuses: columns, indexes, options and partitions bring the rest
+sql/sql_base.cc	find_field_in_tables	*		later	a name in a query of several tables, which a view holds
+sql/sql_base.cc	open_table	*		later	every statement on a table opens it: tables, views, partitions and locks bring the rest
+sql/sql_parse.cc	check_fk_parent_table_access	1142		privilege	a foreign key needs the REFERENCES privilege on its parent table; the corpus runs as root
+sql/sql_parse.cc	st_select_lex::add_table_to_list	*		later	a table named twice, a derived table with no alias, and a table of INFORMATION_SCHEMA
+sql/sql_partition.cc	prep_alter_part_table	*		later	ALTER TABLE on partitions
+sql/sql_table.cc	copy_data_between_tables	1834		later	ALTER IGNORE TABLE that drops a row a foreign key refers to
+sql/sql_table.cc	init_key_part_spec	*		later	an index's columns
+sql/sql_table.cc	mysql_alter_table	*		later	ALTER TABLE on columns, indexes, options and partitions, and its RENAME
+sql/sql_table.cc	mysql_prepare_alter_table	*		later	ALTER TABLE on columns, indexes and periods
+sql/sql_table.cc	mysql_prepare_create_table	*		later	a table's columns, indexes and options, which later releases check in mysql_prepare_create_table_finalize and init_key_part_spec
+sql/sql_table.cc	mysql_prepare_create_table_finalize	*		later	a table's columns, indexes and options
+sql/sql_table.cc	mysql_rename_table	*		later	RENAME TABLE
+sql/sql_table.cc	mysql_rm_table_no_locks	*		later	DROP TABLE
+sql/sql_trigger.cc	mysql_create_or_drop_trigger	*		later	CREATE and DROP TRIGGER
+sql/sql_view.cc	mysql_drop_view	*		later	DROP VIEW
+sql/sql_view.cc	mysql_make_view	*		later	opening a view
+sql/sql_yacc.yy	rule:alter	1357		later	ALTER PROCEDURE and ALTER FUNCTION in a routine's body
+sql/sql_yacc.yy	rule:create_table_option	1742		later	a table's option an engine defines
+sql/sql_yacc.yy	rule:flush_option	1221		scope	FLUSH
+sql/sql_yacc.yy	rule:handler_tail	1314		scope	HANDLER
+sql/sql_yacc.yy	rule:olap_opt	1221		later	a query's WITH CUBE and WITH ROLLUP, which a view holds
+sql/sql_yacc.yy	rule:option_value_no_option_type	1253		scope	SET NAMES with the collation of another character set
+sql/sql_yacc.yy	rule:option_value_no_option_type	1453		scope	SET NAMES in a routine that declares a variable of that name
+sql/sql_yacc.yy	rule:part_defs	1492		later	a table's partitions
+sql/sql_yacc.yy	rule:table_ref	1116		later	a query that joins more tables than MariaDB takes, which a view holds
+sql/table.cc	Virtual_column_info::fix_and_check_expr	1241		internal	check_expression refuses a row in a CHECK or a default first, when it is written
+sql/table.cc	open_table_error	1016		fault	a table definition file that cannot be opened or read
+sql/table.cc	open_table_error	1017		fault	a table definition file that cannot be opened or read
+sql/table.cc	open_table_error	1024		fault	a table definition file that cannot be opened or read
+sql/table.cc	open_table_error	1033		fault	a table definition file that cannot be opened or read
+sql/table.cc	open_table_error	1347		later	a view named where a table is asked for, and a table where a view is
+sql/table.cc	open_table_error	1707		upgrade	a table definition file an older release wrote
+storage/innobase/handler/handler0alter.cc	ha_innobase::prepare_inplace_alter_table	*		later	InnoDB's ALTER TABLE in place on columns, indexes and options
+storage/innobase/handler/handler0alter.cc	innobase_get_foreign_key_info	1215		internal	the server gives a foreign key that names no referenced columns its own columns' names (mysql_prepare_create_table_finalize), so InnoDB always gets some
+storage/innobase/handler/handler0alter.cc	innobase_get_foreign_key_info	1821		internal	the server adds an index on a foreign key's columns to the same statement, so InnoDB always finds one
+storage/innobase/handler/handler0alter.cc	innobase_get_foreign_key_info	1824		internal	a foreign key is added in place only with foreign_key_checks off, which allows a parent that does not exist
+storage/innobase/handler/handler0alter.cc	innobase_update_foreign_try	1059		internal	innobase_check_identifier_length raises the same error just before, and the statement answers the first

@@ -76,6 +76,11 @@ var raisers = map[string]int{
 	"set_warning":        1,
 	// An error handler's own report of the error it raises instead.
 	"report_error": 1,
+	// MariaDB's, in a grammar action, of my_error's arguments in parentheses
+	// of their own.
+	"my_yyabort_error": 0,
+	// MariaDB's, whose argument is the text of the syntax error.
+	"parse_error": 0,
 }
 
 // warners are the calls that push a warning, and which argument holds its
@@ -261,7 +266,14 @@ func Inventory(root string, files func(string) bool) ([]Site, error) {
 				if lv, ok := errorLevel[f.body[k].text]; ok && !strings.Contains(argument(f.body[k+1:], lv.arg), lv.text) {
 					continue
 				}
-				code := argument(f.body[k+1:], arg)
+				args := f.body[k+1:]
+				if f.body[k].text == "my_yyabort_error" && args[1].text == "(" {
+					args = args[1:]
+				}
+				code := argument(args, arg)
+				if f.body[k].text == "parse_error" {
+					code = "ER_PARSE_ERROR"
+				}
 				if code == "" {
 					continue // another overload, as push_warning(thd, condition)
 				}
@@ -359,7 +371,13 @@ func generated(rel string) bool {
 			return true
 		}
 	}
-	return rel == "sql/sql_yacc.cc" || rel == "sql/sql_yacc.h"
+	switch rel {
+	case "sql/sql_yacc.cc", "sql/sql_yacc.h",
+		// MariaDB's, one for each of the two grammars sql_yacc.yy holds.
+		"sql/yy_mariadb.cc", "sql/yy_mariadb.hh", "sql/yy_oracle.cc", "sql/yy_oracle.hh":
+		return true
+	}
+	return false
 }
 
 // FrameKey is a site as a recording writes it, "bool
@@ -543,8 +561,8 @@ func grammarActions(toks []token) []function {
 }
 
 // errorCodes maps each error's name to its number, from the release's
-// message file: share/messages_to_clients.txt from 8.0 on, else 5.7's
-// sql/share/errmsg-utf8.txt.
+// message file: share/messages_to_clients.txt from 8.0 on, else 5.7's and
+// MariaDB's sql/share/errmsg-utf8.txt.
 func errorCodes(root string) (map[string]int, error) {
 	file := filepath.Join(root, "share", "messages_to_clients.txt")
 	if _, err := os.Stat(file); err != nil {
@@ -564,7 +582,11 @@ func errorCodes(root string) (map[string]int, error) {
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
 	for sc.Scan() {
 		line := sc.Text()
-		if rest, ok := strings.CutPrefix(line, "start-error-number "); ok {
+		rest, ok := strings.CutPrefix(line, "start-error-number ")
+		if !ok {
+			rest, ok = strings.CutPrefix(line, "skip-to-error-number ") // MariaDB's
+		}
+		if ok {
 			n, err := strconv.Atoi(strings.TrimSpace(rest))
 			if err != nil {
 				return nil, fmt.Errorf("%s: %q", file, line)

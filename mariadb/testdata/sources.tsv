@@ -4,5 +4,18 @@
 # names the commit of the source tag in pins.tsv, mariadb-11.8.8.
 # sql_yacc.yy holds the default grammar and the sql_mode=ORACLE one, between
 # %ifdef MARIADB and %ifdef ORACLE lines: there is no sql_yacc_ora.yy since 10.5.
+# sql_yacc-<release>.yy is the grammar of each release the DDL corpus records
+# (catalog/testdata/exec), at the commit of its source tag, and
+# mariadb-server-core-dbgsym-<release>.deb the symbols of its server, from
+# MariaDB's archive for the image's Ubuntu release: gdb names error sites and
+# grammar forms with them (mariadb/internal/ddlcorpus). mariadb-<release>.tar.gz
+# is the release's source, read for the places that raise an error
+# (enginetest/mysqlsource).
 # columns: name, sha256, url
 sql_yacc.yy	8713634bc0906fb51888afadc85df4d409f1aee9015859ca5f81c859fe05de77	https://raw.githubusercontent.com/MariaDB/server/46a8eb42a520193686d9a16d4cea4b3e002917e4/sql/sql_yacc.yy
+sql_yacc-10.7.8.yy	8c699fc5ea8043f8d362175096a51c09ac7a7b0b46f729f72dcc0eb26bc25805	https://raw.githubusercontent.com/MariaDB/server/bc656c4fa54c12ceabd857e8ae134f8979d82944/sql/sql_yacc.yy
+sql_yacc-11.8.10.yy	807b845914c5cbfdb74e4193db4d9fd3f4509cddb06ecdb64b348d5633d737cc	https://raw.githubusercontent.com/MariaDB/server/d04ba7c69bc7fa1719cfc4b8c6393a6d8529b755/sql/sql_yacc.yy
+mariadb-server-core-dbgsym-10.7.8.deb	1588e4d432d541cdb274e81e854c8e8d64421d794c6e5d13be035be1b5d6670a	https://archive.mariadb.org/mariadb-10.7.8/repo/ubuntu/pool/main/m/mariadb-10.7/mariadb-server-core-10.7-dbgsym_10.7.8%2Bmaria~ubu2004_amd64.ddeb
+mariadb-server-core-dbgsym-11.8.10.deb	f00512bc3bcefdff9cd2008317e6e223880f5b06e0ea12a1492b970d482131da	https://archive.mariadb.org/mariadb-11.8.10/repo/ubuntu/pool/main/debug/m/mariadb/mariadb-server-core-dbgsym_11.8.10%2Bmaria~ubu2404_amd64.ddeb
+mariadb-10.7.8.tar.gz	f8c69d9080d85eafb3e3a84837bfa566a7f5527a8af6f9a081429d4de0de4778	https://archive.mariadb.org/mariadb-10.7.8/source/mariadb-10.7.8.tar.gz
+mariadb-11.8.10.tar.gz	77d62a86477d5b836da960f5228eb4e13458692ab775f2ad95d55fd4a4d3b117	https://archive.mariadb.org/mariadb-11.8.10/source/mariadb-11.8.10.tar.gz

@@ -1,0 +1,6 @@
+# Release changes (README.md, "Differences"): from a release on, MariaDB stores or reports rows of
+# some shape otherwise for every object of a kind, or answers statements of a kind otherwise. A line
+# a row accounts for is counted under it, and any other stays real. A row that accounts for no line
+# fails. The columns are those of mysql/catalog/testdata/exec/changes.tsv.
+# columns: first release, relation, header, where, column, note
+11.5	sequences	.			INFORMATION_SCHEMA lists sequences in a table of their own, SEQUENCES, from 11.5 (11.5.2 sql/sql_show.cc has the table, 11.4.14 does not), so what a statement does to a sequence shows there too (seq.create)
