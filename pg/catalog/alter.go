@@ -2808,10 +2808,12 @@ func (c *Catalog) ExecRenameStmt(stmt *nodes.RenameStmt) error {
 		return c.renameDomainConstraint(stmt)
 	case nodes.OBJECT_ATTRIBUTE:
 		return c.renameAttribute(stmt)
-	case nodes.OBJECT_TSCONFIGURATION, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE:
+	case nodes.OBJECT_TSCONFIGURATION, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE,
+		nodes.OBJECT_CONVERSION:
 		return c.renameNsObject(stmt)
-	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT:
-		// Nor can it tell whether the new name is free.
+	case nodes.OBJECT_STATISTIC_EXT:
+		// The catalog keeps no extended statistics; it checks the schema
+		// the name gives, and cannot tell whether the new name is free.
 		// pg: src/backend/commands/alter.c — ExecRenameStmt, AlterObjectRename_internal
 		return c.checkUnkeptObjectSchema(stmt.Object)
 	case nodes.OBJECT_LANGUAGE:
@@ -6095,7 +6097,8 @@ func (c *Catalog) ExecAlterObjectSchemaStmt(stmt *nodes.AlterObjectSchemaStmt) e
 		return c.alterOpFamilyNamespace(stmt, newSchema)
 	case nodes.OBJECT_COLLATION:
 		return c.alterCollationNamespace(stmt, newSchema)
-	case nodes.OBJECT_TSCONFIGURATION, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE:
+	case nodes.OBJECT_TSCONFIGURATION, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE,
+		nodes.OBJECT_CONVERSION:
 		return c.alterNsObjectNamespace(stmt, newSchema)
 	default:
 		// The catalog keeps no object of the other kinds, so it checks only
@@ -6107,27 +6110,13 @@ func (c *Catalog) ExecAlterObjectSchemaStmt(stmt *nodes.AlterObjectSchemaStmt) e
 	}
 }
 
-// unkeptObjectKind reports whether the catalog keeps no object of a kind
-// that a statement names by a qualified name: a conversion, extended
-// statistics, or a text search parser, dictionary, template or
-// configuration.
-func unkeptObjectKind(objtype nodes.ObjectType) bool {
-	switch objtype {
-	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT, nodes.OBJECT_TSCONFIGURATION,
-		nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE:
-		return true
-	}
-	return false
-}
-
-// checkUnkeptObjectSchema refuses the qualified name of an object of a kind
-// the catalog keeps none of (unkeptObjectKind) when the schema it gives
-// does not exist. The lookup of such an object resolves that schema before
-// anything else, and it is the one part of the name the catalog can judge:
-// whether the object exists it cannot tell, as Bytebase's metadata may not
-// hold it.
+// checkUnkeptObjectSchema refuses the qualified name of extended statistics,
+// which the catalog does not keep, when the schema it gives does not exist.
+// The lookup resolves that schema before anything else, and it is the one
+// part of the name the catalog can judge: whether the object exists it
+// cannot tell, as Bytebase's metadata may not hold it.
 //
-// pg: src/backend/catalog/namespace.c — get_conversion_oid, get_statistics_object_oid, get_ts_parser_oid, get_ts_dict_oid, get_ts_template_oid, get_ts_config_oid, LookupExplicitNamespace
+// pg: src/backend/catalog/namespace.c — get_statistics_object_oid, LookupExplicitNamespace
 func (c *Catalog) checkUnkeptObjectSchema(object nodes.Node) error {
 	names, ok := object.(*nodes.List)
 	if !ok {
@@ -6310,11 +6299,12 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 			}
 			return false, err
 		}
-	case nodes.OBJECT_TSCONFIGURATION, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE:
+	case nodes.OBJECT_TSCONFIGURATION, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE,
+		nodes.OBJECT_CONVERSION:
 		// The grammar takes no IF EXISTS here.
 		_, err := c.lookupNsObjectOrUnknown(stmt.ObjectType, nsObjectNames(stmt.Object))
 		return false, err
-	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT:
+	case nodes.OBJECT_STATISTIC_EXT:
 		// The grammar takes no IF EXISTS here.
 		// pg: src/backend/commands/alter.c — ExecAlterObjectSchemaStmt
 		return false, c.checkUnkeptObjectSchema(stmt.Object)

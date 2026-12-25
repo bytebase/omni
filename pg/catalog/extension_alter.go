@@ -627,10 +627,10 @@ func (c *Catalog) extensionMemberAddress(objtype nodes.ObjectType, object nodes.
 			return none, err
 		}
 		return memberAddress{desc: "language " + l.Name, oids: []uint32{l.OID}}, nil
-	case nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSCONFIGURATION:
+	case nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSCONFIGURATION,
+		nodes.OBJECT_CONVERSION:
 		return c.nsObjectMember(objtype, object)
 	}
-	// Conversions are not tracked.
 	return none, nil
 }
 

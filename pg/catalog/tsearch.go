@@ -12,26 +12,27 @@ import (
 	nodes "github.com/bytebase/omni/pg/ast"
 )
 
-// nsObject is a text search parser, template, dictionary or configuration:
-// a row of pg_ts_parser, pg_ts_template, pg_ts_dict or pg_ts_config, which
-// a schema holds by name. The catalog keeps them to look them up: Diff,
-// SDL and migrations leave them out, as Bytebase's metadata carries none.
+// nsObject is a text search parser, template, dictionary or configuration,
+// or a conversion: a row of pg_ts_parser, pg_ts_template, pg_ts_dict,
+// pg_ts_config or pg_conversion, which a schema holds by name. The catalog
+// keeps them to look them up: Diff, SDL and migrations leave them out, as
+// Bytebase's metadata carries none.
 //
-// pg: src/include/catalog/pg_ts_parser.h, pg_ts_template.h, pg_ts_dict.h, pg_ts_config.h
+// pg: src/include/catalog/pg_ts_parser.h, pg_ts_template.h, pg_ts_dict.h, pg_ts_config.h, pg_conversion.h
 type nsObject struct {
 	kind      nodes.ObjectType
 	OID       uint32
 	Namespace uint32
 	Name      string
-	// OwnerName is a dictionary's or configuration's owner, "" for one
-	// initdb made. Parsers and templates have no owner.
+	// OwnerName is a dictionary's, configuration's or conversion's owner,
+	// "" for one initdb made. Parsers and templates have no owner.
 	OwnerName string
 	// builtin marks an object initdb made, and pinned one it pinned, which
 	// nothing drops.
 	builtin, pinned bool
 
-	// funcs are a parser's or template's support functions that the
-	// catalog keeps as routines, which it depends on.
+	// funcs are a parser's or template's support functions, or a
+	// conversion's function, which it depends on.
 	funcs []uint32
 	// tokens are the token types a parser's lextype function lists, nil
 	// when the catalog does not know them.
@@ -53,6 +54,11 @@ type nsObject struct {
 	parser     uint32
 	mappings   []tsMapping
 	mapUnknown bool
+	// from and to are a conversion's source and destination encodings, by
+	// their canonical names, and isDefault marks the default conversion
+	// between them in its schema.
+	from, to  string
+	isDefault bool
 }
 
 // tsOption is a dictionary option, as pg_ts_dict.dictinitoption keeps it.
@@ -75,7 +81,8 @@ type tsMapping struct {
 
 // nsKind describes a kind of nsObject: how PostgreSQL names it, the code
 // of its pg_depend entries here, and its catalog's unique index on name
-// and schema.
+// and schema, which refuses a taken name where no check before it does
+// ("" for a conversion's, which ConversionCreate checks).
 type nsKind struct {
 	desc  string
 	dep   byte
@@ -87,6 +94,7 @@ var nsKinds = map[nodes.ObjectType]nsKind{
 	nodes.OBJECT_TSTEMPLATE:      {"text search template", 'M', "pg_ts_template_tmplname_index"},
 	nodes.OBJECT_TSDICTIONARY:    {"text search dictionary", 'D', "pg_ts_dict_dictname_index"},
 	nodes.OBJECT_TSCONFIGURATION: {"text search configuration", 'C', "pg_ts_config_cfgname_index"},
+	nodes.OBJECT_CONVERSION:      {"conversion", 'V', ""},
 }
 
 // isNsObjectKind reports whether the catalog keeps objects of kind as
@@ -161,13 +169,15 @@ func (r *nsObjectSet) clone() *nsObjectSet {
 }
 
 // builtinNsObjectBase is the first OID the catalog gives the text search
-// objects initdb makes: below FirstNormalObjectId, as a server's are, and
-// clear of the OIDs the catalog gives its other built-in objects.
+// objects and conversions initdb makes: below FirstNormalObjectId, as a
+// server's are, and clear of the OIDs the catalog gives its other built-in
+// objects.
 const builtinNsObjectBase uint32 = 14000
 
-// builtinNsOIDs numbers the text search objects the initdb of any release
-// makes, in tsearch_builtins.tsv's order, so that one has the same OID in a
-// catalog of every release.
+// builtinNsOIDs numbers the text search objects and conversions the initdb
+// of any release makes, in tsearch_builtins.tsv's order, then
+// conversion_builtins.tsv's, so that one has the same OID in a catalog of
+// every release.
 var builtinNsOIDs = sync.OnceValue(func() map[nsKey]uint32 {
 	kinds := map[string]nodes.ObjectType{"parser": nodes.OBJECT_TSPARSER, "template": nodes.OBJECT_TSTEMPLATE,
 		"dictionary": nodes.OBJECT_TSDICTIONARY, "configuration": nodes.OBJECT_TSCONFIGURATION}
@@ -183,6 +193,16 @@ var builtinNsOIDs = sync.OnceValue(func() map[nsKey]uint32 {
 			continue
 		}
 		if key := (nsKey{kind, PGCatalogNamespace, f[2]}); out[key] == 0 {
+			out[key] = oid
+			oid++
+		}
+	}
+	for _, line := range strings.Split(conversionBuiltinsTSV, "\n") {
+		f := strings.Split(line, "\t")
+		if len(f) < 2 {
+			continue
+		}
+		if key := (nsKey{nodes.OBJECT_CONVERSION, PGCatalogNamespace, f[1]}); out[key] == 0 {
 			out[key] = oid
 			oid++
 		}
@@ -218,10 +238,11 @@ func (c *Catalog) namedObjects() *nsObjectSet {
 	return c.nsObjs
 }
 
-// builtinNsObjects makes the text search objects initdb makes in the
-// catalog's release (tsearch_builtins.tsv).
+// builtinNsObjects makes the text search objects and conversions initdb
+// makes in the catalog's release (tsearch_builtins.tsv,
+// conversion_builtins.tsv).
 //
-// pg: src/include/catalog/pg_ts_parser.dat, pg_ts_template.dat, pg_ts_dict.dat, pg_ts_config.dat, pg_ts_config_map.dat
+// pg: src/include/catalog/pg_ts_parser.dat, pg_ts_template.dat, pg_ts_dict.dat, pg_ts_config.dat, pg_ts_config_map.dat, pg_conversion.dat
 // pg: src/backend/snowball/snowball_create.pl
 func (c *Catalog) builtinNsObjects() *nsObjectSet {
 	r := &nsObjectSet{byOID: map[uint32]*nsObject{}, byName: map[nsKey]*nsObject{}}
@@ -269,6 +290,10 @@ func (c *Catalog) builtinNsObjects() *nsObjectSet {
 	for _, m := range b.mappings {
 		cfg := r.byName[nsKey{nodes.OBJECT_TSCONFIGURATION, PGCatalogNamespace, m.config}]
 		cfg.mappings = append(cfg.mappings, tsMapping{token: m.token, seq: m.seq, dict: byName(nodes.OBJECT_TSDICTIONARY, m.dict)})
+	}
+	for _, conv := range c.release.conversionBuiltins() {
+		add(&nsObject{kind: nodes.OBJECT_CONVERSION, Name: conv.name, pinned: conv.pinned,
+			from: conv.from, to: conv.to, isDefault: conv.isDefault})
 	}
 	return r
 }
@@ -401,18 +426,22 @@ func (c *Catalog) nsCollision(kind nodes.ObjectType, ns uint32, name string, sel
 }
 
 // storeNsObject records an object a CREATE statement made in its schema,
-// which the unique index on name and schema refuses when one of its kind
-// holds the name already (23505), with its OID and owner and its
-// dependencies on the routines it names.
+// which is refused when one of its kind holds the name already: by the
+// unique index on name and schema (23505), or for a conversion by
+// ConversionCreate's check (42710). It records the object's OID and owner
+// and its dependencies on the routines it names.
 //
 // pg: src/backend/commands/tsearchcmds.c — DefineTSParser, DefineTSTemplate, DefineTSDictionary, DefineTSConfiguration (CatalogTupleInsert)
+// pg: src/backend/catalog/pg_conversion.c — ConversionCreate
 func (c *Catalog) storeNsObject(o *nsObject) error {
 	if c.nsCollision(o.kind, o.Namespace, o.Name, nil) != nil {
-		k := nsKinds[o.kind]
-		return &Error{Code: CodeUniqueViolation, Message: fmt.Sprintf("duplicate key value violates unique constraint %q", k.index)}
+		if k := nsKinds[o.kind]; k.index != "" {
+			return &Error{Code: CodeUniqueViolation, Message: fmt.Sprintf("duplicate key value violates unique constraint %q", k.index)}
+		}
+		return errDuplicateObject(o.desc(), o.Name)
 	}
 	o.OID = c.oidGen.Next()
-	if o.kind == nodes.OBJECT_TSDICTIONARY || o.kind == nodes.OBJECT_TSCONFIGURATION {
+	if o.kind != nodes.OBJECT_TSPARSER && o.kind != nodes.OBJECT_TSTEMPLATE {
 		o.OwnerName = c.currentOwner()
 	}
 	c.namedObjects().add(o)

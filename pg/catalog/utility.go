@@ -319,7 +319,7 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 	case *nodes.AlterOpFamilyStmt:
 		return c.AlterOpFamily(s)
 	case *nodes.CreateConversionStmt:
-		return c.checkConversion(s)
+		return c.createConversion(s)
 	case *nodes.CreateAmStmt:
 		return c.CreateAccessMethod(s)
 	case *nodes.CreatePublicationStmt:
