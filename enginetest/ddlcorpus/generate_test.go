@@ -1,6 +1,7 @@
 package ddlcorpus
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -45,7 +46,11 @@ func generate(t *testing.T, d *Dialect, cs Case) []string {
 	target := Target{Release: MustVersion("8.5")}
 	c := &Corpus{Dialect: func(Target) *Dialect { return d }, Families: []*Family{{Name: "f", Cases: []Case{cs}}},
 		Kinds: []Representative{{Object: "rel.other", Label: "other"}}}
-	cases, err := c.Generate(target, NewObjects(d, testObjects))
+	objs, err := NewObjects(d, slices.Clone(testObjects))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases, err := c.Generate(target, objs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,6 +125,25 @@ func TestGenerate(t *testing.T) {
 			"x/long10:n: CREATE TABLE rel.nxxxxxxxxx (a INT)",
 			"x/long11:n: CREATE TABLE rel.nxxxxxxxxxx (a INT)",
 		}},
+		// Each name turns on the clause of its own item, not the others'.
+		{"clauses at an ALTER's items", "ALTER TABLE {rel.t} DROP COLUMN [IF EXISTS] {rel.t.b}, ADD COLUMN [IF NOT EXISTS] {new.column:n} INT, DROP COLUMN [IF EXISTS] {rel.t.a}", []string{
+			"x: ALTER TABLE rel.t DROP COLUMN b, ADD COLUMN n INT, DROP COLUMN a",
+			"x/case:rel.t: ALTER TABLE rel.T DROP COLUMN b, ADD COLUMN n INT, DROP COLUMN a",
+			"x/case-db:rel.t: ALTER TABLE REL.t DROP COLUMN b, ADD COLUMN n INT, DROP COLUMN a",
+			"x/missing:rel.t: ALTER TABLE rel.t_missing DROP COLUMN b, ADD COLUMN n INT, DROP COLUMN a",
+			"x/missing-db:rel.t: ALTER TABLE db_missing.t DROP COLUMN b, ADD COLUMN n INT, DROP COLUMN a",
+			"x/case:rel.t.b: ALTER TABLE rel.t DROP COLUMN B, ADD COLUMN n INT, DROP COLUMN a",
+			"x/missing:rel.t.b: ALTER TABLE rel.t DROP COLUMN zz_missing, ADD COLUMN n INT, DROP COLUMN a",
+			"x/missing:rel.t.b+if-exists: ALTER TABLE rel.t DROP COLUMN IF EXISTS zz_missing, ADD COLUMN n INT, DROP COLUMN a",
+			"x/case:rel.t.a: ALTER TABLE rel.t DROP COLUMN b, ADD COLUMN n INT, DROP COLUMN A",
+			"x/missing:rel.t.a: ALTER TABLE rel.t DROP COLUMN b, ADD COLUMN n INT, DROP COLUMN zz_missing",
+			"x/missing:rel.t.a+if-exists: ALTER TABLE rel.t DROP COLUMN b, ADD COLUMN n INT, DROP COLUMN IF EXISTS zz_missing",
+			"x/clauses-on: ALTER TABLE rel.t DROP COLUMN IF EXISTS b, ADD COLUMN IF NOT EXISTS n INT, DROP COLUMN IF EXISTS a",
+			"x/collision:n=a: ALTER TABLE rel.t DROP COLUMN b, ADD COLUMN a INT, DROP COLUMN a",
+			"x/collision:n=a+if-not-exists: ALTER TABLE rel.t DROP COLUMN b, ADD COLUMN IF NOT EXISTS a INT, DROP COLUMN a",
+			"x/long10:n: ALTER TABLE rel.t DROP COLUMN b, ADD COLUMN nxxxxxxxxx INT, DROP COLUMN a",
+			"x/long11:n: ALTER TABLE rel.t DROP COLUMN b, ADD COLUMN nxxxxxxxxxx INT, DROP COLUMN a",
+		}},
 		{"no marker", "DROP TABLE rel.t", []string{"x: DROP TABLE rel.t"}},
 	} {
 		if diff := cmp.Diff(tc.want, generate(t, testDialect(), success(t, tc.statement))); diff != "" {
@@ -166,7 +190,10 @@ func TestGenerateOwnMutations(t *testing.T) {
 }
 
 func TestObjectsMarkers(t *testing.T) {
-	objs := NewObjects(testDialect(), testObjects)
+	objs, err := NewObjects(testDialect(), slices.Clone(testObjects))
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct{ statement, want string }{
 		{"DROP TABLE {rel.gone}", "the fixture has no object rel.gone (database, policy, table, sequence)"},
 		{"ALTER TABLE {rel.t} DROP COLUMN {rel.t.gone}", "the fixture has no part rel.t.gone of an object (column)"},
@@ -182,5 +209,37 @@ func TestObjectsMarkers(t *testing.T) {
 	}
 	if back.Text() != objs.Text() || !strings.HasPrefix(objs.Text(), "database\trel\t\npolicy\tpol\t\ntable\trel.other\t\n") {
 		t.Errorf("objects read back as\n%s\nnot\n%s", back.Text(), objs.Text())
+	}
+}
+
+// TestObjectsCase: two paths a marker cannot tell apart fail, whatever
+// their kinds, and one path twice does not.
+func TestObjectsCase(t *testing.T) {
+	_, err := NewObjects(testDialect(), []FixtureObject{{Kind: "table", Path: "rel.T"}, {Kind: "sequence", Path: "rel.t"}})
+	if err == nil || !strings.Contains(err.Error(), "table rel.T and sequence rel.t, which differ in letter case alone") {
+		t.Errorf("two paths of one name in two cases: %v", err)
+	}
+	if _, err := NewObjects(testDialect(), []FixtureObject{{Kind: "table", Path: "rel.t"}, {Kind: "sequence", Path: "rel.t"}}); err != nil {
+		t.Error(err)
+	}
+}
+
+// TestSplitSetup: a dialect that splits a setup gives the case each part,
+// with its markers written.
+func TestSplitSetup(t *testing.T) {
+	d := testDialect()
+	d.SplitSetup = func(s string) []string { return strings.Split(s, " GO ") }
+	objs, err := NewObjects(d, slices.Clone(testObjects))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &Corpus{Dialect: func(Target) *Dialect { return d }, Families: []*Family{{Cases: []Case{
+		{ID: "x", Setup: "CREATE TABLE {rel}.u (a INT) GO CREATE VIEW rel.v AS SELECT * FROM {rel.t}", Statement: "DROP TABLE rel.u"}}}}}
+	cases, err := c.Generate(fakeTarget, objs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]string{"CREATE TABLE rel.u (a INT)", "CREATE VIEW rel.v AS SELECT * FROM rel.t"}, cases[0].Setup); diff != "" {
+		t.Errorf("setup (-want +got):\n%s", diff)
 	}
 }

@@ -32,6 +32,9 @@ type Dialect struct {
 	// it is created in ("" for a kind none holds), or on table, the case's
 	// first object with parts ("" for none).
 	Taken func(objs *Objects, kind, container, table string) []string
+	// SplitSetup splits a case's setup into the statements the engine runs
+	// one at a time, as the batches of a script; nil for a setup run whole.
+	SplitSetup func(setup string) []string
 	// Mutate adds the engine's own mutations of a case as written, before
 	// those every engine has; nil for none.
 	Mutate func(s *Subject) ([]Generated, error)
@@ -92,7 +95,11 @@ type Corpus struct {
 	Targets []Target
 	// Dialect is a target's, since a release may take longer names or have
 	// kinds another lacks.
-	Dialect  func(Target) *Dialect
+	Dialect func(Target) *Dialect
+	// Against names, for a target that answers part of the cases, the one it
+	// is held to (Answers.Against). Such a target runs the cases as written
+	// and no mutation.
+	Against  map[string]string
 	Fixture  []FixtureFile
 	Families []*Family
 	Kinds    []Representative

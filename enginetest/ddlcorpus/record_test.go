@@ -12,7 +12,9 @@ import (
 
 // A fakeEngine records on fakeServers, whose schema is a set of tables and
 // whose statements are "add x", "drop x", "die", "flaky" (which answers with
-// how many statements the server ran) and "leak x" (an add no reset undoes).
+// how many statements the server ran), "leak x" (an add no reset undoes),
+// "ruin" (after which no reset works) and "abort x" (an add refused with two
+// errors, which rolls the case back).
 type fakeEngine struct {
 	every  int
 	mu     sync.Mutex
@@ -24,6 +26,7 @@ type fakeServer struct {
 	run    Run
 	rows   map[string]bool
 	leaked map[string]bool
+	ruined bool
 	builds int
 	ran    int
 	dead   bool
@@ -60,6 +63,9 @@ func (s *fakeServer) build() {
 func (s *fakeServer) Reset(context.Context) error {
 	if s.open {
 		return errors.New("reset with a case open")
+	}
+	if s.ruined {
+		return fmt.Errorf("%w: no reset", ErrRuined)
 	}
 	s.build()
 	return nil
@@ -106,6 +112,12 @@ func (s *fakeServer) do(stmt string, a *Answer) error {
 		return errors.New("connection lost")
 	case verb == "flaky":
 		a.Notes = append(a.Notes, fmt.Sprintf("warning: 1 ran %d", s.ran))
+	case verb == "ruin":
+		s.ruined = true
+	case verb == "abort":
+		s.rows = map[string]bool{"t": true}
+		a.Code, a.Message, a.Lines, a.Ended = "2714", name+" exists", []string{"state: 6"}, true
+		a.More = []Error{{Code: "1750", Message: "Could not create it.", Lines: []string{"state: 1"}}}
 	case verb == "leak":
 		s.leaked[name], s.rows[name] = true, true
 	case verb == "add" && s.rows[name]:
@@ -146,7 +158,7 @@ func (s *fakeServer) Site(ctx context.Context, g Generated) (*Answer, []string, 
 	if err := s.do(g.Statement, a); err != nil {
 		return nil, nil, err
 	}
-	a.Site, a.File = "check", "a.cc"
+	a.Site, a.File, a.Line = "check", "a.cc", 12
 	return a, []string{"main (a.cc)", "check (a.cc)"}, nil
 }
 
@@ -231,5 +243,92 @@ func TestRecordProblems(t *testing.T) {
 	_, err = Record(context.Background(), fakeCorpus("a: leak x", "b: add y", "c: add z"), fakeTarget, &fakeEngine{every: 2}, Options{})
 	if err == nil || !strings.Contains(err.Error(), "the reset left the fixture otherwise") {
 		t.Errorf("a leak: %v", err)
+	}
+}
+
+// TestRecordRuined: a server a case ruins is replaced, and the next case
+// answers as if nothing had been. The server says so itself, or a fixture
+// checked before each case shows it.
+func TestRecordRuined(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		every int
+		first string
+	}{
+		{"the server says so", 5, "a: ruin"},
+		{"the check shows it", 1, "a: leak x"},
+	} {
+		e := &fakeEngine{every: tc.every}
+		// The second run meets the cases in reverse, the ruin last.
+		rec, err := Record(context.Background(), fakeCorpus(tc.first, "b: add y", "c: add z"), fakeTarget, e, Options{})
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if len(rec.Problems) > 0 {
+			t.Errorf("%s: problems: %q", tc.name, rec.Problems)
+		}
+		if got, want := rec.Answers["b"].Text(), "   add y\nresult: ok\nchanges: 1 rows\n+ tables  y\n"; got != want {
+			t.Errorf("%s: b: %q, want %q", tc.name, got, want)
+		}
+		if e.starts != 3 {
+			t.Errorf("%s: %d servers started, want 3", tc.name, e.starts)
+		}
+	}
+}
+
+// TestRecordEnded: a refusal that ended its transaction undid the setup,
+// so what it changed starts from the fixture and is nothing.
+func TestRecordEnded(t *testing.T) {
+	rec, err := Record(context.Background(), fakeCorpus("a: add x; abort t"), fakeTarget, &fakeEngine{every: 5}, Options{Trace: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rec.Problems) > 0 {
+		t.Errorf("problems: %q", rec.Problems)
+	}
+	want := `   setup: add x
+   abort t
+result: ERROR 2714
+site: check (a.cc)
+message: t exists
+state: 6
+then: ERROR 1750
+  message: Could not create it.
+  state: 1
+transaction: ended
+changes: none
+`
+	if got := rec.Answers["a"].Text(); got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+	if got := rec.Answers["a"].SetupText(); got != "changes: 1 rows\n+ tables  x\n" {
+		t.Errorf("the setup: %q", got)
+	}
+	if got := rec.Answers["a"].Line; got != 12 {
+		t.Errorf("line %d, want 12", got)
+	}
+}
+
+// offlineEngine reads forms itself, with no server.
+type offlineEngine struct{ *fakeEngine }
+
+func (offlineEngine) Forms(_ context.Context, g Generated) ([]string, error) {
+	return []string{fmt.Sprintf("%d setups, then %s", len(g.Setup), g.Statement)}, nil
+}
+
+func TestRecordFormsOffline(t *testing.T) {
+	c := fakeCorpus("a: add x", "b: add y; add z")
+	for _, trace := range []bool{false, true} {
+		e := &fakeEngine{every: 5}
+		rec, err := Record(context.Background(), c, fakeTarget, offlineEngine{e}, Options{Trace: trace})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := FormsText(rec), "0 setups, then add x\ta\n1 setups, then add z\tb\n"; got != want {
+			t.Errorf("trace %v: forms %q, want %q", trace, got, want)
+		}
+		if want := map[bool]int{false: 2, true: 3}[trace]; e.starts != want {
+			t.Errorf("trace %v: %d servers started, want %d", trace, e.starts, want)
+		}
 	}
 }

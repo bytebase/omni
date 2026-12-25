@@ -21,7 +21,10 @@ type Engine interface {
 	Objects(baseline *Snapshot) []FixtureObject
 	// CheckEvery is how often a server's fixture is read back whole after a
 	// reset and held to the baseline: before its first case and every so
-	// many after. Between two checks a leak still shows as the second run
+	// many after. A fixture a reset left otherwise fails the recording, since
+	// cases ran on it since the last check; checked before each case (1),
+	// none did, and another server takes the place of the one its last case
+	// ruined. Between two checks a leak still shows as the second run
 	// answering otherwise.
 	CheckEvery() int
 }
@@ -47,7 +50,9 @@ type Server interface {
 	// Reset puts the fixture back as Start built it, whatever the case before
 	// did, whether that was refused or not. How is the engine's: building the
 	// fixture again, rolling a transaction back, or repairing what the case
-	// changed, which the server saw run and read.
+	// changed, which the server saw run and read. It returns ErrRuined where
+	// the case left a server no reset puts right, and another takes its
+	// place.
 	Reset(ctx context.Context) error
 	// Facts reads the relations whose rows hold facts a reset changes with
 	// the schema the same, as a table's id is; nil when a reset changes none.
@@ -76,6 +81,10 @@ type Server interface {
 	Close()
 }
 
+// ErrRuined is a Server's, of a case that left it such that no reset puts
+// the fixture back: MariaDB runs DROP DATABASE mysql.
+var ErrRuined = errors.New("the case before ruined the server")
+
 // A Death is how a server died running a case.
 type Death struct {
 	What string // the signal or the assertion, the Message of a crash's answer
@@ -84,9 +93,11 @@ type Death struct {
 	Site, File string
 }
 
-// A FormReader is a Server of the trace run that names the forms of the
-// engine's grammar a case's statement takes, running nothing that changes the
-// fixture.
+// A FormReader names the forms of the engine's grammar a case's statement
+// takes, given its setup too, which may set how the statement is read. An
+// Engine that is one reads them with no server, from a parser of the
+// release's; else the trace run's servers may be, and run nothing that
+// changes the fixture.
 type FormReader interface {
 	Forms(ctx context.Context, g Generated) ([]string, error)
 }
@@ -105,7 +116,9 @@ type Options struct {
 	// Workers is how many servers each run uses, each running one case at a
 	// time.
 	Workers int
-	// Trace has a third run read forms and sites (TraceRun).
+	// Trace has a third run read sites, and forms unless the Engine does
+	// (TraceRun). An engine whose Execute names the site, and that reads
+	// forms with no server, needs none.
 	Trace bool
 	// Sweep runs the first run only: the answers, with no check and no
 	// sites, for a trial that surveys releases.
@@ -123,8 +136,8 @@ type Recording struct {
 	Objects  *Objects
 	Cases    []Generated
 	Answers  map[string]*Answer
-	// Stacks are the stack of each refusal a site was read for, outermost
-	// first.
+	// Stacks are the stack of each refusal the trace run read a site for,
+	// outermost first.
 	Stacks map[string][]string
 	// Forms are the grammar forms each case's statement took.
 	Forms map[string][]string
@@ -223,7 +236,9 @@ func Record(ctx context.Context, c *Corpus, t Target, eng Engine, opts Options) 
 			}
 		}
 	}
-	rec.Objects = NewObjects(c.Dialect(t), eng.Objects(ref))
+	if rec.Objects, err = NewObjects(c.Dialect(t), eng.Objects(ref)); err != nil {
+		return nil, fmt.Errorf("%s: %w", t, err)
+	}
 	cases, err := c.Generate(t, rec.Objects)
 	if err != nil {
 		return nil, err
@@ -262,7 +277,8 @@ func Record(ctx context.Context, c *Corpus, t Target, eng Engine, opts Options) 
 			caseErrs[r], runErrs[r] = each(runs[r], order, func(w **worker, i int) error {
 				g := rec.Cases[i]
 				start := time.Now()
-				a, err := (*w).run(ctx, g)
+				var a *Answer
+				err := unruined(ctx, w, opts.Log, func(w *worker) (err error) { a, err = w.run(ctx, g); return })
 				if r == FirstRun {
 					took[i] = time.Since(start)
 				}
@@ -290,7 +306,19 @@ func Record(ctx context.Context, c *Corpus, t Target, eng Engine, opts Options) 
 			})
 		}()
 	}
-	if len(runs[TraceRun]) > 0 {
+	if fr, ok := eng.(FormReader); ok && !opts.Sweep {
+		all.Add(1)
+		go func() {
+			defer all.Done()
+			for i, g := range rec.Cases {
+				var err error
+				if forms[i], err = fr.Forms(ctx, g); err != nil {
+					runErrs[TraceRun] = fmt.Errorf("%s: read its forms: %w", g.ID, err)
+					return
+				}
+			}
+		}()
+	} else if len(runs[TraceRun]) > 0 {
 		all.Add(1)
 		go func() {
 			defer all.Done()
@@ -388,7 +416,10 @@ func (rec *Recording) readSites(ctx context.Context, ws []*worker, log func(stri
 			dirty := false
 			for _, i := range refused[lo:hi] {
 				g := rec.Cases[i]
-				a, stack, err := w.site(ctx, g, dirty)
+				var a *Answer
+				var stack []string
+				err := unruined(ctx, &w, log, func(w *worker) (err error) { a, stack, err = w.site(ctx, g, dirty); return })
+				ws[k] = w
 				if err != nil {
 					cr := w.srv.Crashed()
 					if cr == nil {
@@ -425,7 +456,10 @@ func (rec *Recording) readSites(ctx context.Context, ws []*worker, log func(stri
 		if rt, dt := resultText(a), resultText(s.a); rt != dt {
 			rec.Problems = append(rec.Problems, fmt.Sprintf("%s: %s: the trace run answered otherwise:\n%s", rec.Target, g.ID, LineDiff(rt, dt)))
 		}
-		a.Site, a.File = s.a.Site, s.a.File
+		a.Site, a.File, a.Line = s.a.Site, s.a.File, s.a.Line
+		if len(a.More) == len(s.a.More) {
+			a.More = s.a.More // the same errors, with their sites
+		}
 		if a.Site == "" {
 			rec.Problems = append(rec.Problems, fmt.Sprintf("%s: %s: the trace run shows nothing raise error %s", rec.Target, g.ID, a.Code))
 			a.Site = "?"
@@ -433,6 +467,22 @@ func (rec *Recording) readSites(ctx context.Context, ws []*worker, log func(stri
 		rec.Stacks[g.ID] = s.stack
 	}
 	return nil
+}
+
+// unruined runs fn on a worker and, where a reset finds that the case
+// before ruined its server, once more on another that takes its place.
+func unruined(ctx context.Context, w **worker, log func(string, ...any), fn func(w *worker) error) error {
+	err := fn(*w)
+	if !errors.Is(err, ErrRuined) {
+		return err
+	}
+	log("another server takes the place of one: %v", err)
+	nw, err := (*w).restart(ctx)
+	if err != nil {
+		return fmt.Errorf("start another server in a ruined one's place: %w", err)
+	}
+	*w = nw
+	return fn(nw)
 }
 
 // each runs fn on every case of order, each worker running one at a time.
@@ -488,10 +538,10 @@ func (e SetupError) Unwrap() error { return e.Err }
 const setupFailed = "setup failed"
 
 // resultText is what the trace run's answer must share with the first
-// run's: the result, the message and the warnings.
+// run's: the errors less their sites, and the warnings.
 func resultText(a *Answer) string {
-	b := Answer{Code: a.Code, Message: a.Message, Lines: a.Lines, Notes: a.Notes}
-	return b.Text()
+	b := Answer{Code: a.Code, Message: a.Message, Lines: a.Lines, More: a.More, Ended: a.Ended, Notes: a.Notes}
+	return WithoutSite(b.Text())
 }
 
 // A worker runs cases on one server, one at a time.
@@ -558,7 +608,11 @@ func (w *worker) reset(ctx context.Context) (*Snapshot, error) {
 			return nil, err
 		}
 		if delta, err := Differences(w.baseline, s); err != nil || len(delta) > 0 {
-			return nil, fmt.Errorf("the reset left the fixture otherwise (%v):\n%s", err, strings.Join(delta, ""))
+			err := fmt.Errorf("the reset left the fixture otherwise (%v):\n%s", err, strings.Join(delta, ""))
+			if w.checkEvery == 1 && w.resets > 0 {
+				err = fmt.Errorf("%w: %w", ErrRuined, err)
+			}
+			return nil, err
 		}
 		w.resets++
 		return s, nil
@@ -585,10 +639,11 @@ func (w *worker) reset(ctx context.Context) (*Snapshot, error) {
 func (w *worker) run(ctx context.Context, g Generated) (*Answer, error) {
 	ctx, cancel := context.WithTimeout(ctx, caseTimeout)
 	defer cancel()
-	before, err := w.reset(ctx)
+	fixture, err := w.reset(ctx)
 	if err != nil {
 		return nil, err
 	}
+	before := fixture
 	if err := w.srv.Begin(ctx, g); err != nil {
 		return nil, err
 	}
@@ -624,6 +679,10 @@ func (w *worker) run(ctx context.Context, g Generated) (*Answer, error) {
 	after, err := w.read(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if a.Ended {
+		// The setup went with the transaction it ran in.
+		before = fixture
 	}
 	if a.Changes, err = Delta(before, after); err != nil {
 		return nil, err

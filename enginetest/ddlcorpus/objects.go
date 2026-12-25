@@ -28,8 +28,9 @@ type FixtureObject struct {
 // NewObjects is the objects of a list, in the order of the dialect's kinds
 // and then of their paths. Of two objects one path names, the first holds the
 // path: a unique key is an index and a constraint of one name, and is listed
-// as the index.
-func NewObjects(d *Dialect, list []FixtureObject) *Objects {
+// as the index. It fails on two paths that differ in letter case alone, which
+// a marker, found in any case, could not tell apart.
+func NewObjects(d *Dialect, list []FixtureObject) (*Objects, error) {
 	rank := func(k string) int {
 		if i := slices.IndexFunc(d.Kinds, func(x Kind) bool { return x.Name == k }); i >= 0 {
 			return i
@@ -45,7 +46,10 @@ func NewObjects(d *Dialect, list []FixtureObject) *Objects {
 	o := &Objects{dialect: d, byPath: map[string]*FixtureObject{}}
 	for _, x := range list {
 		key := strings.ToLower(x.Path)
-		if _, ok := o.byPath[key]; ok {
+		if prev, ok := o.byPath[key]; ok {
+			if prev.Path != x.Path {
+				return nil, fmt.Errorf("the fixture holds %s %s and %s %s, which differ in letter case alone: a marker cannot tell them apart", prev.Kind, prev.Path, x.Kind, x.Path)
+			}
 			continue
 		}
 		o.list = append(o.list, x)
@@ -55,7 +59,7 @@ func NewObjects(d *Dialect, list []FixtureObject) *Objects {
 	for i := range o.list {
 		o.byPath[strings.ToLower(o.list[i].Path)] = &o.list[i]
 	}
-	return o
+	return o, nil
 }
 
 // Text is the objects as objects/<target>.txt holds them, after a header
@@ -81,7 +85,7 @@ func ParseObjects(d *Dialect, text string) (*Objects, error) {
 		}
 		list = append(list, FixtureObject{Kind: f[0], Path: f[1], Detail: f[2]})
 	}
-	return NewObjects(d, list), nil
+	return NewObjects(d, list)
 }
 
 // Get is the object at a path, in any letter case; nil for none.

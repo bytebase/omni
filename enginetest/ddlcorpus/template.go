@@ -255,6 +255,26 @@ func (t Template) ClauseIndexes(text string) []int {
 	return idx
 }
 
+// clausesOf lists, for each place a marker of a kind writes a name (a
+// path, or a new name), the last token of the clause written before it.
+func (t Template) clausesOf(clause string, kind TokKind, name string) []int {
+	var out []int
+	last := -1
+	for i, tok := range t.Toks {
+		written := tok.Path
+		if kind == New {
+			written = tok.Text
+		}
+		switch {
+		case tok.Kind == Clause && tok.Text == clause:
+			last = i
+		case tok.Kind == kind && written == name && last >= 0:
+			out = append(out, last)
+		}
+	}
+	return out
+}
+
 // Distinct lists the paths of a kind of marker, in order of appearance; for
 // New, the names.
 func (t Template) Distinct(kind TokKind) []string {

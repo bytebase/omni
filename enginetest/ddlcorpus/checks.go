@@ -2,6 +2,7 @@ package ddlcorpus
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -21,8 +22,8 @@ func CheckRecording(rec *Recording) []string {
 	return out
 }
 
-// intentProblem says how an answer misses an intent: "success", "crash",
-// or "error <number>".
+// intentProblem says how an answer misses an intent: "success", "crash", or
+// "error <number>", and a warning.
 func intentProblem(want string, a *Answer) string {
 	got := "success"
 	switch {
@@ -31,24 +32,41 @@ func intentProblem(want string, a *Answer) string {
 	case !a.OK():
 		got = "error " + a.Code + " (" + a.Message + ")"
 	}
+	outcome, code, words := splitIntent(want)
+	met := false
 	switch {
-	case want == "success":
-		if a.OK() {
-			return ""
-		}
-	case want == Crash:
+	case outcome == "success":
+		met = a.OK()
+	case outcome == Crash:
 		// A release whose server dies on the case.
-		if a.Code == Crash {
-			return ""
-		}
-	case strings.HasPrefix(want, "error "):
-		if !a.OK() && a.Code == strings.TrimPrefix(want, "error ") {
-			return ""
-		}
+		met = a.Code == Crash
+	case strings.HasPrefix(outcome, "error "):
+		met = !a.OK() && a.Code == strings.TrimPrefix(outcome, "error ")
 	default:
-		return fmt.Sprintf("intent %q is none of success, crash and error <number>", want)
+		return fmt.Sprintf("intent %q is none of success, crash and error <number>, each with or without warning <number> <words>", want)
 	}
-	return fmt.Sprintf("means %s, answered %s", want, got)
+	if !met {
+		return fmt.Sprintf("means %s, answered %s", want, got)
+	}
+	if code == "" || slices.ContainsFunc(a.Notes, func(n string) bool {
+		text, ok := strings.CutPrefix(n, warningPrefix+code)
+		return ok && (text == "" || text[0] == ' ') && strings.Contains(text, words)
+	}) {
+		return ""
+	}
+	return fmt.Sprintf("means %s, answered %s without the warning", want, got)
+}
+
+// warningPrefix starts a warning among an answer's notes: its code follows,
+// then its text.
+const warningPrefix = "warning: "
+
+// splitIntent splits an intent on a target into its outcome and the code
+// and words of the warning it names, "" for none.
+func splitIntent(want string) (outcome, code, words string) {
+	outcome, warning, _ := strings.Cut(want, " warning ")
+	code, words, _ = strings.Cut(warning, " ")
+	return outcome, code, words
 }
 
 // TargetCases writes every case a target runs from its committed objects,
@@ -81,7 +99,7 @@ func CheckCases(c *Corpus, ans *Answers) []string {
 		want := map[string]bool{}
 		for _, g := range cases {
 			want[g.ID] = true
-			a, ok := ans.Text[g.ID][name]
+			a, ok := ans.Answer(g.ID, name)
 			switch {
 			case !ok:
 				out = append(out, fmt.Sprintf("%s: %s has no answer; record it", name, g.ID))
@@ -94,8 +112,8 @@ func CheckCases(c *Corpus, ans *Answers) []string {
 			}
 		}
 		var stale []string
-		for id, byTarget := range ans.Text {
-			if _, ok := byTarget[name]; ok && !want[id] {
+		for id := range ans.Family {
+			if _, ok := ans.Answer(id, name); ok && !want[id] {
 				stale = append(stale, id)
 			}
 		}
@@ -120,9 +138,9 @@ func VerifyRecording(dir string, old *Answers, rec *Recording, asked func(id str
 	for _, g := range rec.Cases {
 		ran[g.ID] = true
 		ans := rec.Answers[g.ID]
-		if want, ok := old.Text[g.ID][name]; !ok {
+		if want, ok := old.Answer(g.ID, name); !ok {
 			out = append(out, fmt.Sprintf("%s: %s is answered, but the answer files hold no answer of it", name, g.ID))
-		} else if got := ans.Text(); got != want {
+		} else if got := ans.Text(); got != want && !(old.Same[g.ID][name] && WithoutSite(got) == want) {
 			out = append(out, fmt.Sprintf("%s: %s is answered otherwise than the answer files hold:\n%s", name, g.ID, LineDiff(want, got)))
 		}
 		if len(g.Setup) == 0 {
@@ -133,7 +151,11 @@ func VerifyRecording(dir string, old *Answers, rec *Recording, asked func(id str
 			continue
 		}
 		setups[g.Family+key] = true
-		if want, ok := old.Setups[g.Family][key][name]; !ok {
+		at := name
+		if old.Same[g.ID][name] {
+			at = old.Against[name]
+		}
+		if want, ok := old.Setups[g.Family][key][at]; !ok {
 			out = append(out, fmt.Sprintf("%s: the setup of %s runs, but setups/%s.txt does not hold it", name, g.ID, g.Family))
 		} else if got := ans.SetupText(); got != want {
 			out = append(out, fmt.Sprintf("%s: the setup of %s changes the schema otherwise than setups/%s.txt holds:\n%s", name, g.ID, g.Family, LineDiff(want, got)))
@@ -143,8 +165,8 @@ func VerifyRecording(dir string, old *Answers, rec *Recording, asked func(id str
 		return out
 	}
 	var stale []string
-	for id, byTarget := range old.Text {
-		if _, ok := byTarget[name]; ok && !ran[id] {
+	for id := range old.Family {
+		if _, ok := old.Answer(id, name); ok && !ran[id] {
 			stale = append(stale, fmt.Sprintf("%s: the answer files hold an answer of %s, which the target no longer runs", name, id))
 		}
 	}
@@ -174,10 +196,11 @@ func VerifyRecording(dir string, old *Answers, rec *Recording, asked func(id str
 	return out
 }
 
-// answerOf reads back what an intent asks of an answer's text: its result
-// and message.
+// answerOf reads back what an intent asks of an answer's text: its result,
+// message and warnings.
 func answerOf(text string) *Answer {
 	a := &Answer{}
+	warning := false // in the lines of one
 	for _, l := range strings.Split(text, "\n") {
 		if r, ok := strings.CutPrefix(l, "result: ERROR "); ok {
 			a.Code = r
@@ -187,6 +210,15 @@ func answerOf(text string) *Answer {
 		}
 		if m, ok := strings.CutPrefix(l, "message: "); ok {
 			a.Message = m
+		}
+		switch {
+		case strings.HasPrefix(l, warningPrefix):
+			a.Notes = append(a.Notes, l)
+			warning = true
+		case warning && strings.HasPrefix(l, " "):
+			a.Notes[len(a.Notes)-1] += "\n" + l
+		default:
+			warning = false
 		}
 	}
 	return a

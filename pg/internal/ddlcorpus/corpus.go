@@ -115,7 +115,7 @@ func Load(dir string) (*Corpus, error) {
 		ff := ddlcorpus.FixtureFile{Name: filepath.Base(f), Text: string(b)}
 		if m := releaseSuffix.FindStringSubmatch(ff.Name); m != nil {
 			n, _ := strconv.Atoi(m[1])
-			ff.Releases = ddlcorpus.Range{From: versionOf(n)}
+			ff.Releases = ddlcorpus.Range{{From: versionOf(n)}}
 			from[ff.Name] = n
 		}
 		c.Fixture = append(c.Fixture, ff)

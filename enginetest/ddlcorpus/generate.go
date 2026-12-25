@@ -36,7 +36,10 @@ type Subject struct {
 // Mutable reports whether the generator varies the case: only a success
 // asks what a change of one marker does, and only what is marked varies, so
 // that a success case written without markers is fixed text.
-func (s *Subject) Mutable() bool { return s.Written.Intent == "success" && s.Template.Marked() }
+func (s *Subject) Mutable() bool {
+	outcome, _, _ := splitIntent(s.Written.Intent)
+	return outcome == "success" && s.Template.Marked()
+}
 
 // Mutation is the subject running another statement, with an id of its own
 // under the subject's.
@@ -51,6 +54,7 @@ func (s *Subject) Mutation(id, statement string) Generated {
 // intent.
 func (c *Corpus) Generate(t Target, objs *Objects) ([]Generated, error) {
 	d := c.Dialect(t)
+	part := c.Against[t.String()] != ""
 	var written, mutations []Generated
 	for _, fam := range c.Families {
 		for _, cs := range fam.Cases {
@@ -69,10 +73,16 @@ func (c *Corpus) Generate(t Target, objs *Objects) ([]Generated, error) {
 					return nil, fmt.Errorf("%s: setup: %w", cs.ID, err)
 				}
 				setup = []string{s}
+				if d.SplitSetup != nil {
+					setup = d.SplitSetup(s)
+				}
 			}
 			s := &Subject{Target: t, Objects: objs, Template: tpl,
 				Written: Generated{ID: cs.ID, Family: fam.Name, Op: cs.Op, Intent: cs.Intent.At(t), Setup: setup, Statement: stmt}}
 			written = append(written, s.Written)
+			if part {
+				continue
+			}
 			if d.Mutate != nil {
 				ms, err := d.Mutate(s)
 				if err != nil {
@@ -115,7 +125,7 @@ func (c *Corpus) Generate(t Target, objs *Objects) ([]Generated, error) {
 //   - case, case-<container>: an object's name, and its container's, in
 //     upper case;
 //   - missing, missing-<container>: an object, a part or a container the
-//     fixture does not hold; with every clause that excuses it on too;
+//     fixture does not hold; with the clause that excuses it on too;
 //   - kind: each object of kinds.tsv in place of one with parts, when it has
 //     the parts the case names;
 //   - clauses-on: every clause marker on;
@@ -136,13 +146,15 @@ func (c *Corpus) mutate(d *Dialect, s *Subject) ([]Generated, error) {
 		out = append(out, s.Mutation(id, stmt))
 		return nil
 	}
-	// withClauses adds a mutation, then the same with each of clauses on.
-	withClauses := func(id string, r Rendering, clauses []string) error {
+	// withClauses adds a mutation of a name, then the same with each of
+	// clauses that is written before the name on: the nearest, since an
+	// ALTER may hold one at each of its items.
+	withClauses := func(id string, r Rendering, clauses []string, kind TokKind, name string) error {
 		if err := add(id, r); err != nil {
 			return err
 		}
 		for _, clause := range clauses {
-			if idx := tpl.ClauseIndexes(clause); len(idx) > 0 {
+			if idx := tpl.clausesOf(clause, kind, name); len(idx) > 0 {
 				if err := add(id+"+"+strings.ToLower(strings.ReplaceAll(clause, " ", "-")), r.On(idx...)); err != nil {
 					return err
 				}
@@ -172,7 +184,7 @@ func (c *Corpus) mutate(d *Dialect, s *Subject) ([]Generated, error) {
 			if err := add("case:"+path, base.With(key, strings.ToUpper(path))); err != nil {
 				return nil, err
 			}
-			if err := withClauses("missing:"+path, base.With(key, kind.Missing), d.IfMissing); err != nil {
+			if err := withClauses("missing:"+path, base.With(key, kind.Missing), d.IfMissing, Object, path); err != nil {
 				return nil, err
 			}
 			continue
@@ -183,10 +195,10 @@ func (c *Corpus) mutate(d *Dialect, s *Subject) ([]Generated, error) {
 		if err := add("case-"+d.ContainerID+":"+path, base.With(key, strings.ToUpper(holder)+"."+name)); err != nil {
 			return nil, err
 		}
-		if err := withClauses("missing:"+path, base.With(key, holder+"."+kind.Missing), d.IfMissing); err != nil {
+		if err := withClauses("missing:"+path, base.With(key, holder+"."+kind.Missing), d.IfMissing, Object, path); err != nil {
 			return nil, err
 		}
-		if err := withClauses("missing-"+d.ContainerID+":"+path, base.With(key, container.Missing+"."+name), d.IfMissing); err != nil {
+		if err := withClauses("missing-"+d.ContainerID+":"+path, base.With(key, container.Missing+"."+name), d.IfMissing, Object, path); err != nil {
 			return nil, err
 		}
 		if !kind.HasParts {
@@ -220,7 +232,7 @@ func (c *Corpus) mutate(d *Dialect, s *Subject) ([]Generated, error) {
 		if err := add("case:"+path, base.With(key, strings.ToUpper(LastPart(path)))); err != nil {
 			return nil, err
 		}
-		if err := withClauses("missing:"+path, base.With(key, kind.Missing), d.IfMissing); err != nil {
+		if err := withClauses("missing:"+path, base.With(key, kind.Missing), d.IfMissing, Child, path); err != nil {
 			return nil, err
 		}
 	}
@@ -249,7 +261,7 @@ func (c *Corpus) mutate(d *Dialect, s *Subject) ([]Generated, error) {
 			in = newNameContainer(d, tpl, i, objs)
 		}
 		for _, taken := range d.Taken(objs, kind.Name, in, firstWithParts) {
-			if err := withClauses("collision:"+name+"="+taken, base.With(key, taken), d.IfTaken); err != nil {
+			if err := withClauses("collision:"+name+"="+taken, base.With(key, taken), d.IfTaken, New, name); err != nil {
 				return nil, err
 			}
 		}
