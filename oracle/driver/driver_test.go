@@ -231,6 +231,22 @@ func TestOpenWithoutAnEndpoint(t *testing.T) {
 	}
 }
 
+func TestOpenRefusesURLSyntaxInAddresses(t *testing.T) {
+	for _, tc := range []struct{ host, server string }{
+		{host: "::1]:1521/?SID=OTHER&CID=["},
+		{host: "::1]:1521?SID=OTHER&CID=["},
+		{host: "db1#"},
+		{host: "db1", server: "db2:1521&SID=OTHER"},
+	} {
+		_, err := Open(context.Background(), omnidriver.Config{
+			Host: tc.host, User: "scott", Params: map[string]string{"SERVICE_NAME": "ORCLPDB1", "server": tc.server},
+		})
+		if err == nil || !strings.Contains(err.Error(), "must not contain") {
+			t.Errorf("host %q, SERVER %q: error = %v", tc.host, tc.server, err)
+		}
+	}
+}
+
 func TestServiceName(t *testing.T) {
 	for _, test := range []struct {
 		name   string

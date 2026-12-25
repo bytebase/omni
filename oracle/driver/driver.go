@@ -148,6 +148,16 @@ func Open(ctx context.Context, cfg omnidriver.Config) (*Driver, error) {
 	if strings.TrimSpace(cfg.Host) == "" && cfg.Dial == nil {
 		return nil, errors.New("host must be set")
 	}
+	// go-ora writes the host and SERVER into its URL unescaped.
+	addresses := cfg.Host
+	for key, value := range cfg.Params {
+		if strings.EqualFold(key, "SERVER") {
+			addresses += value
+		}
+	}
+	if strings.ContainsAny(addresses, "/?#&") {
+		return nil, errors.New("host and SERVER must not contain /, ?, # or &")
+	}
 	if cfg.User == "" {
 		return nil, errors.New("user must be set")
 	}

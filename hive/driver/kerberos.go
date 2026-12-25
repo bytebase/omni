@@ -3,10 +3,12 @@ package driver
 import (
 	"context"
 	sqldriver "database/sql/driver"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 
 	gohive "github.com/beltran/gohive/v2"
@@ -90,10 +92,16 @@ func keepEnv(name string) func() {
 	}
 }
 
+// krb5Value matches text that is safe in krb5.conf, which has no escaping.
+var krb5Value = regexp.MustCompile(`^[\w.:\[\]-]*$`)
+
 // kinit writes the realm's krb5.conf into dir, points KRB5_CONFIG and a
 // credential cache in dir at it, and obtains the principal's ticket from its
 // keytab. The caller holds kerberosLogin.
 func kinit(ctx context.Context, k *Kerberos, dir string) error {
+	if !krb5Value.MatchString(k.Realm + k.KDCHost + k.KDCPort) {
+		return errors.New("realm, KDC host and KDC port must contain only letters, digits and . - _ : [ ]")
+	}
 	protocol := ""
 	if k.KDCTransportProtocol == "tcp" && runtime.GOOS == "darwin" {
 		protocol = "tcp/"
