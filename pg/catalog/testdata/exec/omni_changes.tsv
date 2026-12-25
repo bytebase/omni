@@ -897,34 +897,6 @@ ct.create.serial_unlogged	12-14	omni	+ pg_class  sequence rel.t_ct_new_a_seq  re
 ct.create.serial_unlogged	12-14	pg	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = p
 ct.create.serial_unlogged	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.serial_unlogged	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.typed	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attislocal = false
-ct.create.typed	12-18	omni	+ pg_attribute  table rel.t_ct_new column b  attislocal = false
-ct.create.typed	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attislocal = true
-ct.create.typed	12-18	pg	+ pg_attribute  table rel.t_ct_new column b  attislocal = true
-ct.create.typed/dependent:ty.ty_comp:column	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attislocal = false
-ct.create.typed/dependent:ty.ty_comp:column	12-18	omni	+ pg_attribute  table rel.t_ct_new column b  attislocal = false
-ct.create.typed/dependent:ty.ty_comp:column	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attislocal = true
-ct.create.typed/dependent:ty.ty_comp:column	12-18	pg	+ pg_attribute  table rel.t_ct_new column b  attislocal = true
-ct.create.typed/dependent:ty.ty_comp:domain	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attislocal = false
-ct.create.typed/dependent:ty.ty_comp:domain	12-18	omni	+ pg_attribute  table rel.t_ct_new column b  attislocal = false
-ct.create.typed/dependent:ty.ty_comp:domain	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attislocal = true
-ct.create.typed/dependent:ty.ty_comp:domain	12-18	pg	+ pg_attribute  table rel.t_ct_new column b  attislocal = true
-ct.create.typed/dependent:ty.ty_comp:function_argument	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attislocal = false
-ct.create.typed/dependent:ty.ty_comp:function_argument	12-18	omni	+ pg_attribute  table rel.t_ct_new column b  attislocal = false
-ct.create.typed/dependent:ty.ty_comp:function_argument	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attislocal = true
-ct.create.typed/dependent:ty.ty_comp:function_argument	12-18	pg	+ pg_attribute  table rel.t_ct_new column b  attislocal = true
-ct.create.typed/nameres:ty.ty_comp=found	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attislocal = false
-ct.create.typed/nameres:ty.ty_comp=found	12-18	omni	+ pg_attribute  table rel.t_ct_new column b  attislocal = false
-ct.create.typed/nameres:ty.ty_comp=found	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attislocal = true
-ct.create.typed/nameres:ty.ty_comp=found	12-18	pg	+ pg_attribute  table rel.t_ct_new column b  attislocal = true
-ct.create.typed_temp	12-18	omni	+ pg_attribute  table pg_temp.t_ct_new column a  attislocal = false
-ct.create.typed_temp	12-18	omni	+ pg_attribute  table pg_temp.t_ct_new column b  attislocal = false
-ct.create.typed_temp	12-18	pg	+ pg_attribute  table pg_temp.t_ct_new column a  attislocal = true
-ct.create.typed_temp	12-18	pg	+ pg_attribute  table pg_temp.t_ct_new column b  attislocal = true
-ct.create.typed_with	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attislocal = false
-ct.create.typed_with	12-18	omni	+ pg_attribute  table rel.t_ct_new column b  attislocal = false
-ct.create.typed_with	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attislocal = true
-ct.create.typed_with	12-18	pg	+ pg_attribute  table rel.t_ct_new column b  attislocal = true
 ct.create.unique_table	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint uq_ct on rel.t_ct_new (i)
 ct.create.unique_table/long:uq_ct	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint uq_ct_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx on rel.t_ct_new (i)
 ct.create/type:array	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attndims = 0
@@ -978,10 +950,6 @@ ctp.partition_by	12-18	pg	+ pg_depend  table column rel.t_cp_new.a → table rel
 ctp.partition_by	12-18	pg	+ pg_depend  table column rel.t_cp_new.k → table rel.t_cp_new (i)
 ctp.partition_by.function	12-18	pg	+ pg_depend  table column rel.t_cp_new.b → table rel.t_cp_new (i)
 ctp.partition_by.like	12-18	pg	+ pg_depend  table constraint ck_cp_b on rel.t_cp_new → table column rel.t_cp_new.b (n)
-ctp.partition_by.of_type	12-18	omni	+ pg_attribute  table rel.t_cp_new column a  attislocal = false
-ctp.partition_by.of_type	12-18	omni	+ pg_attribute  table rel.t_cp_new column b  attislocal = false
-ctp.partition_by.of_type	12-18	pg	+ pg_attribute  table rel.t_cp_new column a  attislocal = true
-ctp.partition_by.of_type	12-18	pg	+ pg_attribute  table rel.t_cp_new column b  attislocal = true
 ctp.partition_by.pseudo_column	12-18	pg	+ pg_depend  table column rel.t_cp_new.a → table rel.t_cp_new (i)
 ctp.partition_by.pseudo_column	12-18	pg	+ pg_depend  table column rel.t_cp_new.b → table rel.t_cp_new (i)
 ctp.partition_by.pseudo_column	12-18	pg	+ pg_depend  table rel.t_cp_new → type ty.ty_comp_other (n)

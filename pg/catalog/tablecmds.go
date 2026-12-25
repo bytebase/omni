@@ -255,13 +255,15 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		constraintDefs = nil
 		childColMap = make(map[string]int)
 
-		// First, add all columns from the type.
+		// First, add all columns from the type. A typed table's columns
+		// are its own, as transformOfType makes them: attislocal is true.
+		// pg: src/backend/parser/parse_utilcmd.c — transformOfType (n->is_local = true)
 		for _, pcol := range typeRel.Columns {
 			childColMap[pcol.Name] = len(colDefs)
 			colDefs = append(colDefs, ColumnDef{
 				Name:       pcol.Name,
 				Type:       c.typeNameForOID(pcol.TypeOID, pcol.TypeMod),
-				IsLocal:    false,
+				IsLocal:    true,
 				IsFromType: true,
 			})
 		}
@@ -293,7 +295,6 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			tcd.GenerationExpr = ucd.GenerationExpr
 			tcd.RawGenExpr = ucd.RawGenExpr
 			tcd.IsFromType = false
-			tcd.IsLocal = true
 		}
 		// Restore user-level constraints.
 		constraintDefs = userConstraints
