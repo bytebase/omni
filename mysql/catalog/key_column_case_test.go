@@ -27,7 +27,17 @@ func TestKeyColumnCase(t *testing.T) {
 		CREATE TABLE a1 (a INT NOT NULL, b INT);
 		ALTER TABLE a1 ADD PRIMARY KEY (A), ADD UNIQUE KEY (B), ADD INDEX ((A * 2));
 		CREATE INDEX ci ON a1 (B);
-		CREATE TABLE g1 (a INT, CHECK (A > 0));`)
+		CREATE TABLE g1 (a INT, CHECK (A > 0));
+		CREATE TABLE mt (a INT, b INT, KEY k (a)) PARTITION BY HASH (a + b) PARTITIONS 2;
+		ALTER TABLE mt MODIFY A INT;
+		CREATE TABLE mf (a INT, b INT, KEY kf ((a + b)));
+		ALTER TABLE mf MODIFY A INT;
+		CREATE TABLE mp (a INT PRIMARY KEY);
+		CREATE TABLE mc (x INT, FOREIGN KEY (x) REFERENCES mp (a));
+		ALTER TABLE mp MODIFY A INT;
+		ALTER TABLE mc MODIFY X INT;
+		CREATE TABLE ms (a INT, b INT) PARTITION BY RANGE (a) SUBPARTITION BY HASH (b) SUBPARTITIONS 2 (PARTITION p0 VALUES LESS THAN (10));
+		ALTER TABLE ms CHANGE b B INT;`)
 	for table, want := range map[string][]string{
 		"c1": {"  KEY `x` (`x`),", "  KEY `f2` (`y`),", "  KEY `f3` (`z`),",
 			"  CONSTRAINT `c1_ibfk_1` FOREIGN KEY (`x`) REFERENCES `p` (`a`),",
@@ -42,6 +52,12 @@ func TestKeyColumnCase(t *testing.T) {
 		"psh": {"/*!50100 PARTITION BY RANGE (`a`)", "SUBPARTITION BY HASH (`b`)"},
 		"a1":  {"  PRIMARY KEY (`a`),", "  UNIQUE KEY `b` (`b`),", "  KEY `ci` (`b`),", "  KEY `functional_index` (((`a` * 2)))"},
 		"g1":  {"  CONSTRAINT `g1_chk_1` CHECK ((`A` > 0))"},
+		// A change of case alone renames the column, and every key and
+		// expression follows it.
+		"mt": {"  KEY `k` (`A`)", "/*!50100 PARTITION BY HASH ((`A` + `b`))"},
+		"mf": {"  KEY `kf` (((`A` + `b`)))"},
+		"mc": {"  KEY `x` (`X`),", "  CONSTRAINT `mc_ibfk_1` FOREIGN KEY (`X`) REFERENCES `mp` (`A`)"},
+		"ms": {"SUBPARTITION BY HASH (`B`)"},
 	} {
 		text := c.ShowCreateTable("rel", table)
 		lines := strings.Split(text, "\n")
@@ -68,5 +84,31 @@ func TestKeyColumnCase(t *testing.T) {
 	}
 	if got := rel.GetTable("kx").Indexes[0].Columns[0].Expr; got != "(`A` + `B`)" {
 		t.Errorf("kx: key part Expr = %q, want the statement's (`A` + `B`)", got)
+	}
+	// They keep the text the statement wrote after a column changes case:
+	// (`a` + `b`) after MODIFY A INT.
+	if got := rel.GetTable("mt").Partitioning.Expr; got != "(`a` + `b`)" {
+		t.Errorf("mt: Partitioning.Expr = %q, want (`a` + `b`)", got)
+	}
+	if got := rel.GetTable("mf").Indexes[0].Columns[0].Expr; got != "(`a` + `b`)" {
+		t.Errorf("mf: key part Expr = %q, want (`a` + `b`)", got)
+	}
+
+	// A functional key part whose column is written in another case shows as
+	// the same part written in the column's case, JSON path and all:
+	// mysql:8.0.46 shows `payload` for CAST(PAYLOAD->'$.age' AS UNSIGNED) and
+	// keeps `PAYLOAD` as STATISTICS.EXPRESSION.
+	mustExec(t, c, `CREATE TABLE j1 (payload JSON, KEY k ((CAST(PAYLOAD->'$.age' AS UNSIGNED))));
+		CREATE TABLE j2 (payload JSON, KEY k ((CAST(payload->'$.age' AS UNSIGNED))));`)
+	keyLine := func(table string) string {
+		for _, l := range strings.Split(c.ShowCreateTable("rel", table), "\n") {
+			if strings.HasPrefix(l, "  KEY ") {
+				return l
+			}
+		}
+		return ""
+	}
+	if j1, j2 := keyLine("j1"), keyLine("j2"); j1 != j2 || !strings.Contains(j1, "`payload`") {
+		t.Errorf("j1 key %q, want j2's %q", j1, j2)
 	}
 }

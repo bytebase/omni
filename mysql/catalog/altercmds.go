@@ -166,6 +166,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	// the statement; a key the statement adds already names the columns as
 	// they end.
 	origDB, origName := db, tbl.Name
+	renames := alterColumnRenames(tbl, stmt.Commands)
 	existing := make(map[*Constraint]bool, len(tbl.Constraints))
 	for _, con := range tbl.Constraints {
 		existing[con] = true
@@ -174,7 +175,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		if tbl.Temporary {
 			return
 		}
-		if renames := alterColumnRenames(stmt.Commands); len(renames) > 0 || tbl.Database != origDB || tbl.Name != origName {
+		if len(renames) > 0 || tbl.Database != origDB || tbl.Name != origName {
 			c.retargetReferences(tbl, origDB, origName, renames, existing)
 		}
 		if tbl.Name != origName {
@@ -617,7 +618,7 @@ func (c *Catalog) alterTableCommands(db *Database, tbl *Table, key string, stmt 
 		}
 	}
 	dropChecksOfDroppedColumns(tbl, stmt.Commands, beforeConstraints)
-	if err := c.checkRedefinedForeignKeyColumns(tbl, db, origTableName, beforeColumns, alterColumnRenames(stmt.Commands), beforeConstraints); err != nil {
+	if err := c.checkRedefinedForeignKeyColumns(tbl, db, origTableName, beforeColumns, alterColumnRenames(&snapshot, stmt.Commands), beforeConstraints); err != nil {
 		undoAlter(db, origKey, tbl, snapshot)
 		return err
 	}
@@ -1631,9 +1632,10 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 	col.Position = idx + 1
 	tbl.Columns[idx] = col
 
-	// Update index/constraint column references if name changed.
-	if newKey != oldKey {
-		updateColumnRefsInIndexes(tbl, oldName, colDef.Name)
+	// Keys name the column as it is now spelled, a change of case alone too:
+	// MODIFY A INT on `a` with KEY k (a) shows KEY `k` (`A`) (mysql:8.0.46).
+	if oldCol.Name != colDef.Name {
+		updateColumnRefsInIndexes(tbl, oldCol.Name, colDef.Name)
 	}
 	rebuildColIndex(tbl)
 	dropNeedlessPrefixes(tbl, col)

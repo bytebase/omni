@@ -1221,7 +1221,7 @@ func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *P
 		} else {
 			pi.Type = "RANGE"
 			pi.Expr = nodeToSQL(pc.Expr)
-			pi.shownExpr = shownExprText(tbl, pc.Expr)
+			pi.exprNode = pc.Expr
 		}
 	case nodes.PartitionList:
 		if len(pc.Columns) > 0 {
@@ -1230,12 +1230,12 @@ func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *P
 		} else {
 			pi.Type = "LIST"
 			pi.Expr = nodeToSQL(pc.Expr)
-			pi.shownExpr = shownExprText(tbl, pc.Expr)
+			pi.exprNode = pc.Expr
 		}
 	case nodes.PartitionHash:
 		pi.Type = "HASH"
 		pi.Expr = nodeToSQL(pc.Expr)
-		pi.shownExpr = shownExprText(tbl, pc.Expr)
+		pi.exprNode = pc.Expr
 	case nodes.PartitionKey:
 		pi.Type = "KEY"
 		pi.Columns = pc.Columns
@@ -1253,7 +1253,7 @@ func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *P
 		case nodes.PartitionHash:
 			pi.SubType = "HASH"
 			pi.SubExpr = nodeToSQL(pc.SubPartExpr)
-			pi.shownSubExpr = shownExprText(tbl, pc.SubPartExpr)
+			pi.subExprNode = pc.SubPartExpr
 		case nodes.PartitionKey:
 			pi.SubType = "KEY"
 			pi.SubColumns = pc.SubPartColumns
@@ -2435,12 +2435,13 @@ func (t *Table) storedColumnNames(names []string) []string {
 	return out
 }
 
-// resolveColumnRefs is expr with each column it names spelled as tbl spells
-// it, as SHOW CREATE TABLE prints an expression MySQL has resolved against
-// the table: the functional key part ((A + B)) shows as ((`a` + `b`)), and
-// PARTITION BY HASH (A + B) as HASH ((`a` + `b`)), where
-// information_schema keeps (`A` + `B`) for both (mysql:8.0.46). expr is not
-// changed; a copy is returned, and changed is true, where a name differs.
+// resolveColumnRefs is expr with each column it names spelled as tbl now
+// spells it, as SHOW CREATE TABLE prints an expression MySQL has resolved
+// against the table: the functional key part ((A + B)) shows as
+// ((`a` + `b`)), and PARTITION BY HASH (A + B) as HASH ((`a` + `b`)), where
+// information_schema keeps the statement's (`A` + `B`) for both; after
+// MODIFY A INT they show `A` (mysql:8.0.46). expr is not changed: where a
+// name differs, a copy is returned and changed is true.
 func resolveColumnRefs(tbl *Table, expr nodes.ExprNode) (resolved nodes.ExprNode, changed bool) {
 	if expr == nil || tbl == nil {
 		return expr, false
@@ -2459,10 +2460,7 @@ func resolveColumnRefs(tbl *Table, expr nodes.ExprNode) (resolved nodes.ExprNode
 	if !found {
 		return expr, false
 	}
-	cloned, err := parseExpr(nodeToSQL(expr))
-	if err != nil || cloned == nil {
-		return expr, false
-	}
+	cloned := cloneExpr(expr)
 	nodes.Inspect(cloned, func(n nodes.Node) bool {
 		if differs(n) {
 			cr := n.(*nodes.ColumnRef)
@@ -2471,13 +2469,6 @@ func resolveColumnRefs(tbl *Table, expr nodes.ExprNode) (resolved nodes.ExprNode
 		return true
 	})
 	return cloned, true
-}
-
-// shownExprText is expr as SHOW CREATE TABLE writes it, each column named as
-// tbl names it (resolveColumnRefs).
-func shownExprText(tbl *Table, expr nodes.ExprNode) string {
-	resolved, _ := resolveColumnRefs(tbl, expr)
-	return nodeToSQL(resolved)
 }
 
 // allocIndexName generates a unique index name based on the first column,

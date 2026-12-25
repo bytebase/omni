@@ -1226,12 +1226,6 @@ col.change.case/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  re
 col.change.case/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create view  other.v_cross  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `other`.`v_cross` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`B` AS `b` from `rel`.`t_plain`
 col.change.case/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create view  rel.v_check  text = CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `rel`.`v_check` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`B` AS `b`,`rel`.`t_plain`.`c` AS `c` from `rel`.`t_plain` where (`rel`.`t_plain`.`B` > 0) WITH CASCADED CHECK OPTION
 col.change.case/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create view  rel.v_plain  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_plain` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`B` AS `b`,`rel`.`t_plain`.`c` AS `c` from `rel`.`t_plain`
-col.change.case/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ key_column_usage  rel.t_child.fk_child.1  COLUMN_NAME = B
-col.change.case/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`)
-col.change.case/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_child  text +   KEY `k_b` (`B`)
-col.change.case/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.change.case/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_child  text -   KEY `k_b` (`b`)
-col.change.case/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ statistics  rel.t_child.k_b.1  COLUMN_NAME = B
 col.change.case/lock=exclusive	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create view  other.v_cross  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `other`.`v_cross` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`B` AS `b` from `rel`.`t_plain`
 col.change.case/lock=exclusive	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create view  rel.v_check  text = CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `rel`.`v_check` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`B` AS `b`,`rel`.`t_plain`.`c` AS `c` from `rel`.`t_plain` where (`rel`.`t_plain`.`B` > 0) WITH CASCADED CHECK OPTION
 col.change.case/lock=exclusive	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create view  rel.v_plain  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_plain` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`B` AS `b`,`rel`.`t_plain`.`c` AS `c` from `rel`.`t_plain`
@@ -2214,11 +2208,7 @@ col.modify.autoinc/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_pk.a  
 col.modify.autoinc/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_pk  text +   `a` int NOT NULL AUTO_INCREMENT
 col.modify.autoinc/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_pk  text -   `a` int NOT NULL
 col.modify.autoinc/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ columns  rel.v_star.a  COLUMN_DEFAULT = 0
-col.modify.autoinc/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ key_column_usage  rel.t_pk.PRIMARY.1  COLUMN_NAME = A
-col.modify.autoinc/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text +   PRIMARY KEY (`A`)
-col.modify.autoinc/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text -   PRIMARY KEY (`a`)
 col.modify.autoinc/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create view  rel.v_star  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_star` AS select `rel`.`t_pk`.`A` AS `a`,`rel`.`t_pk`.`b` AS `b`,`rel`.`t_pk`.`c` AS `c` from `rel`.`t_pk`
-col.modify.autoinc/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ statistics  rel.t_pk.PRIMARY.1  COLUMN_NAME = A
 col.modify.autoinc/lock=exclusive	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ columns  rel.v_star.a  COLUMN_DEFAULT = 0
 col.modify.autoinc/lock=shared	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ columns  rel.v_star.a  COLUMN_DEFAULT = 0
 col.modify.charset	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ columns  rel.t_plain.c  CHARACTER_OCTET_LENGTH = 20
@@ -2369,9 +2359,6 @@ col.modify.gen/case:rel.t_gen	5.7.16-9.7.4/lctn2	mysql	- tables  rel.t_gen
 col.modify.gen/case:rel.t_gen	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_gen.g  GENERATION_EXPRESSION = (`a` + 2)
 col.modify.gen/case:rel.t_gen	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_gen  text +   `g` int GENERATED ALWAYS AS ((`a` + 2)) VIRTUAL
 col.modify.gen/case:rel.t_gen	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_gen  text -   `g` int GENERATED ALWAYS AS ((`a` + 1)) VIRTUAL
-col.modify.gen/case:rel.t_gen.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_gen  text +   KEY `k_g` (`G`)
-col.modify.gen/case:rel.t_gen.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_gen  text -   KEY `k_g` (`g`)
-col.modify.gen/case:rel.t_gen.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ statistics  rel.t_gen.k_g.1  COLUMN_NAME = G
 col.modify.invisible/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 col.modify.invisible/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 col.modify.invisible/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -2458,14 +2445,8 @@ col.modify.partkey/case:rel.t_part	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_part
 col.modify.partkey/case:rel.t_part	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_part.a  NUMERIC_PRECISION = 19
 col.modify.partkey/case:rel.t_part	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_part  text +   `a` bigint NOT NULL
 col.modify.partkey/case:rel.t_part	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_part  text -   `a` int NOT NULL
-col.modify.partkey/case:rel.t_part.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ key_column_usage  rel.t_part.PRIMARY.1  COLUMN_NAME = A
-col.modify.partkey/case:rel.t_part.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_part  text +   PRIMARY KEY (`A`)
-col.modify.partkey/case:rel.t_part.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_part  text + /*!50100 PARTITION BY RANGE (`A`)
-col.modify.partkey/case:rel.t_part.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_part  text + /*!50100 PARTITION BY RANGE (`A`)
-col.modify.partkey/case:rel.t_part.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_part  text -   PRIMARY KEY (`a`)
-col.modify.partkey/case:rel.t_part.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_part  text - /*!50100 PARTITION BY RANGE (`a`)
-col.modify.partkey/case:rel.t_part.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_part  text - /*!50100 PARTITION BY RANGE (`a`)
-col.modify.partkey/case:rel.t_part.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ statistics  rel.t_part.PRIMARY.1  COLUMN_NAME = A
+col.modify.partkey/case:rel.t_part.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_part  text + /*!50100 PARTITION BY RANGE (`A`)
+col.modify.partkey/case:rel.t_part.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_part  text - /*!50100 PARTITION BY RANGE (`a`)
 col.modify.widen	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ columns  rel.t_plain.c  CHARACTER_OCTET_LENGTH = 50
 col.modify.widen	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ columns  rel.v_check.c  CHARACTER_OCTET_LENGTH = 50
 col.modify.widen	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ columns  rel.v_plain.c  CHARACTER_OCTET_LENGTH = 50
