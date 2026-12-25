@@ -338,7 +338,7 @@ func (p *Parser) parseAExprInfix(left nodes.Node, prec int) (nodes.Node, error) 
 		if right == nil {
 			return nil, p.syntaxErrorAtCur()
 		}
-		return makeBoolExpr(nodes.OR_EXPR, left, right), nil
+		return makeAndOrExpr(nodes.OR_EXPR, left, right), nil
 	case AND:
 		p.advance()
 		right, err := p.parseAExpr(prec + 1)
@@ -348,7 +348,7 @@ func (p *Parser) parseAExprInfix(left nodes.Node, prec int) (nodes.Node, error) 
 		if right == nil {
 			return nil, p.syntaxErrorAtCur()
 		}
-		return makeBoolExpr(nodes.AND_EXPR, left, right), nil
+		return makeAndOrExpr(nodes.AND_EXPR, left, right), nil
 
 	// --- IS / ISNULL / NOTNULL ---
 	case IS:
@@ -3857,6 +3857,19 @@ func makeSimpleAExpr(kind nodes.A_Expr_Kind, op string, lexpr, rexpr nodes.Node)
 }
 
 // makeBoolExpr creates a BoolExpr node.
+// makeAndOrExpr joins left and right with AND or OR. A chain is one
+// BoolExpr, as gram.y's makeAndExpr and makeOrExpr flatten "a AND b AND c"
+// on sight: a left operand that is a BoolExpr of the same operator, written
+// in parentheses or not, takes right as one more argument (gram.y:19191,
+// REL_18_7; the same on every release from 12).
+func makeAndOrExpr(boolop nodes.BoolExprType, left, right nodes.Node) nodes.Node {
+	if be, ok := left.(*nodes.BoolExpr); ok && be.Boolop == boolop && be.Args != nil {
+		be.Args.Items = append(be.Args.Items, right)
+		return be
+	}
+	return makeBoolExpr(boolop, left, right)
+}
+
 func makeBoolExpr(boolop nodes.BoolExprType, arg1, arg2 nodes.Node) nodes.Node {
 	be := &nodes.BoolExpr{
 		Boolop: boolop,

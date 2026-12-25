@@ -20,6 +20,7 @@ It answers for MySQL 5.7.16 (the oldest release Docker serves and Bytebase suppo
 | `rewrites.tsv`, `changes.tsv`, `renamed.tsv` | What a release reads out or answers otherwise for every object or statement of a kind ("Differences") | Hand |
 | `differences.txt` | The differences between neighboring releases ("Differences") | `-update-differences`, a recording |
 | `omni.tsv` | What omni's `catalog.Exec` does with each case on each target, beside what MySQL did ("Holding omni to the answers") | `TestDDLCorpusExec` |
+| `omni_changes.tsv` | Where the rows omni's statement changes differ from the ones MySQL's changed ("What each statement changes") | `TestDDLCorpusExec` |
 
 Never edit a recorded file by hand. The `go.mod` here holds no code: it keeps the corpus out of the module zip.
 
@@ -102,7 +103,7 @@ The file compares the releases under `lctn0` alone; how `lctn1` and `lctn2` diff
 1. loads the fixture the target's release builds into a new catalog, of version `MySQL84` for 8.4 and later and `MySQL80` otherwise (the catalog has no 5.7 and no 9.x), set to the profile's `lower_case_table_names` (`SetLowerCaseTableNames`);
 2. runs the case's setup and statement on it.
 
-Then it compares omni's result with the target's answer: whether the statement was taken, and the error number it was refused with. Targets that run a case alike, on the same fixture, catalog version and profile, share omni's result. It needs no server and takes about fifteen seconds.
+Then it compares omni's result with the target's answer: whether the statement was taken, and the error number it was refused with, and, where both took it, what it changed ("What each statement changes"). Targets that run a case alike, on the same fixture, catalog version and profile, share omni's result. It needs no server.
 
 `omni.tsv` holds both results for every case. Each row is `id`, `targets`, `mysql`, `omni`. `targets` is a run of one profile's neighboring releases with the same results, written `8.0.46/lctn1` or `5.7.16-9.7.4/lctn0`, a range counting only the releases that profile records; profiles whose runs span the same releases with the same results share the row, as in `5.7.16-9.7.4/lctn0,lctn1,lctn2`. A statement of the fixture that omni refuses gets its own row, named `fixture/<file>:<line>`.
 
@@ -136,4 +137,33 @@ To read what omni gets wrong, filter the rows whose two results differ. For exam
 
 ```bash
 awk -F'\t' '$4 == "ok" && $3 != "ok"' omni.tsv
+```
+
+### What each statement changes
+
+For a case that MySQL and omni both take on a target, the test also compares what the statement changed. The recorded answer lists the rows the readout read that the statement added (`+`), removed (`-`) and changed in place (`~`, with each column's old and new value). omni reads the same rows from its catalog before and after the statement (`ddl_corpus_changes_test.go`), named and keyed as the readout names them (`columns  rel.t_plain.b`), and the test compares the two sides' changes:
+
+- what SHOW CREATE writes for each database, table, view, trigger, function, procedure and event, line by line: the lines a statement adds and removes, so a line the two sides already write otherwise shows only where a statement changes it;
+- the INFORMATION_SCHEMA rows of `SCHEMATA`, `TABLES`, `COLUMNS` (a view's too), `STATISTICS`, `TABLE_CONSTRAINTS`, `KEY_COLUMN_USAGE`, `REFERENTIAL_CONSTRAINTS`, `CHECK_CONSTRAINTS`, `VIEWS`, `TRIGGERS`, `ROUTINES`, `PARAMETERS`, `EVENTS` and `PARTITIONS`, in the columns the catalog keeps (`changeColumns`).
+
+It leaves out, of both sides:
+
+- InnoDB's own tables (`innodb_*`), which hold the storage engine's state (table ids, rebuilds, instant columns), and the `*_extensions` tables;
+- a table's `AUTO_INCREMENT`, in `TABLES` and in SHOW CREATE TABLE, which the rows the fixture inserts move and the catalog, holding no rows, cannot know;
+- the columns the catalog does not keep: a session's character set and SQL mode beside a view, trigger, routine or event, a routine's and an event's database collation, an event's schedule times, a database's encryption;
+- a relation or column a release does not read yet (`changeSince`: `CHECK_CONSTRAINTS` before 8.0.16, `COLUMNS.SRS_ID` before 8.0).
+
+The catalog writes what 8.0 or 8.4 writes. A target's values are first written as the newest release writes them (`rewrites.tsv`), on both sides, and a table's options in `CREATE_OPTIONS` in order, which releases list in orders of their own.
+
+`omni_changes.tsv` lists every difference of a judged case. Each row is `id`, `targets`, `side` and `change`. The side is `mysql` for a change only MySQL made, or `omni` for one only omni made. The change is the answer's header line, with its mark, and for a column the value that side wrote (`~ columns  rel.v_plain.b  COLUMN_TYPE = bigint`), or for a SHOW CREATE text the line that side added (`+`) or removed (`-`), or wrote at another place (`~`). A judged case with no row changes the same rows on both. The test logs, for each target, how many cases it judged and how many of them changed the same rows.
+
+A run fails when a judged case's changes move:
+
+- **A judged case that changed the same rows and no longer does** is a regression. It is never written.
+- **A case whose differences closed or became others, a case newly judged (omni took it after refusing it), or a case no longer judged** is committed with `-update-compat`, as above.
+
+To read what omni writes otherwise in SHOW CREATE TABLE, on the targets each row names:
+
+```bash
+awk -F'\t' '$4 ~ /^~ show create table/' omni_changes.tsv
 ```

@@ -3,6 +3,7 @@ package catalog
 import (
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // Warning represents a non-fatal notice emitted during DDL processing,
@@ -175,8 +176,16 @@ func errDependentObjects(kind, name string) error {
 	return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf("cannot drop %s %q because other objects depend on it", kind, name)}
 }
 
-func errUndefinedFunction(name string, argTypes []uint32) error {
-	return &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("function %s(%s) does not exist", name, oidListString(argTypes))}
+// errUndefinedFunction refuses a function of a name and argument types that
+// does not exist, naming the types as func_signature_string does.
+//
+// pg: src/backend/parser/parse_func.c — func_signature_string
+func (c *Catalog) errUndefinedFunction(name string, argTypes []uint32) error {
+	names := make([]string, len(argTypes))
+	for i, t := range argTypes {
+		names[i] = c.formatType(t, -1)
+	}
+	return &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("function %s(%s) does not exist", name, strings.Join(names, ", "))}
 }
 
 func errAmbiguousColumn(name string) error {

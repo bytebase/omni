@@ -94,7 +94,7 @@ func (c *Catalog) resolveAMHandlerOID(handlerName *nodes.List, amType byte) (uin
 	schemaName, funcName := qualifiedName(handlerName)
 	want := []uint32{INTERNALOID}
 	if funcName == "" {
-		return 0, errUndefinedFunction("", want)
+		return 0, c.errUndefinedFunction("", want)
 	}
 	findInNamespace := func(nsOID uint32) *BuiltinProc {
 		if ns := c.schemas[nsOID]; ns != nil {
@@ -127,7 +127,7 @@ func (c *Catalog) resolveAMHandlerOID(handlerName *nodes.List, amType byte) (uin
 		}
 	}
 	if bp == nil {
-		return 0, errUndefinedFunction(funcName, want)
+		return 0, c.errUndefinedFunction(funcName, want)
 	}
 	switch amType {
 	case 't':
