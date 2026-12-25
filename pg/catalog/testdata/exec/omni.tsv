@@ -11097,7 +11097,7 @@ func.create.default_row_column_type	12-18	42846	42846
 func.create.default_row_long	12-18	42846	42846
 func.create.default_row_short	12-18	42846	42846
 func.create.default_type	12-18	42804	42804
-func.create.duplicate_body	14-18	42P13	ok
+func.create.duplicate_body	14-18	42P13	42P13
 func.create.duplicate_parameter	12-18	42P13	42P13
 func.create.exists	12-18	42723	42723
 func.create.inline_body_language	14-18	42P13	42P13
