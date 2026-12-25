@@ -1053,3 +1053,37 @@ func effectiveForeignOwner(owner string) string {
 	}
 	return owner
 }
+
+// importForeignSchema checks IMPORT FOREIGN SCHEMA as ImportForeignSchema
+// does before it asks the server: the server, then the schema to import
+// into, then that the server's wrapper has a handler (55000) whose routine
+// imports (HV00P), which file_fdw's does not. What the server answers is
+// not known, so nothing is created. A snapshot, which may lack a server or
+// a wrapper's handler, is not judged past the schema.
+//
+// pg: src/backend/commands/foreigncmds.c — ImportForeignSchema
+func (c *Catalog) importForeignSchema(s *nodes.ImportForeignSchemaStmt) error {
+	srv := c.foreignServers[s.ServerName]
+	if srv == nil && !c.snapshot && !c.allowImplicitForeignServer {
+		return errUndefinedObject("server", s.ServerName)
+	}
+	if _, err := c.creationSchema(s.LocalSchema); err != nil {
+		return err
+	}
+	if srv == nil || c.snapshot {
+		return nil
+	}
+	fdw := c.fdws[srv.FdwName]
+	if fdw == nil {
+		return nil
+	}
+	if fdw.Handler == "" {
+		return &Error{Code: CodeObjectNotInPrerequisiteState, Message: fmt.Sprintf("foreign-data wrapper %q has no handler", fdw.Name)}
+	}
+	// file_fdw's FdwRoutine sets no ImportForeignSchema.
+	// pg: contrib/file_fdw/file_fdw.c — file_fdw_handler
+	if _, name := parseRoutineRefName(fdw.Handler); name == "file_fdw_handler" && fdw.HandlerOID != 0 && c.extensionMembers[fdw.HandlerOID] == "file_fdw" {
+		return &Error{Code: CodeFDWNoSchemas, Message: fmt.Sprintf("foreign-data wrapper %q does not support IMPORT FOREIGN SCHEMA", fdw.Name)}
+	}
+	return nil
+}
