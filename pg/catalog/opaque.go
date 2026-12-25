@@ -113,7 +113,7 @@ func (c *Catalog) makeShellType(schema *Schema, name string) *BuiltinType {
 		Len:       4,
 		ByVal:     true,
 		Type:      'p', // pseudo until fully defined
-		Category:  'U', // TYPCATEGORY_USER
+		Category:  'P', // TYPCATEGORY_PSEUDOTYPE
 		IsDefined: false,
 		Delim:     ',',
 		Align:     'i',
