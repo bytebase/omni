@@ -2,6 +2,7 @@
 package parser
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -1592,13 +1593,51 @@ func (p *Parser) parsePrimaryTableSource() (nodes.TableExpr, error) {
 		return nil, nil
 	}
 
-	// Check if this is a function call (table-valued function)
+	// Check for legacy table hint syntax: table (hint) without WITH.
+	// This must be checked before function call parsing because both start with '('.
+	// Save parser state to allow fallback to function call parsing if not a valid hint.
 	if p.cur.Type == '(' {
-		tvf, err := p.parseTableValuedFunction(ref)
-		if err != nil {
+		savedLexerPos := p.lexer.pos
+		savedCur := p.cur
+		savedPrev := p.prev
+		savedNextBuf := p.nextBuf
+		savedHasNext := p.hasNext
+		savedCollecting := p.collecting
+
+		hints, err := p.parseOldStyleTableHint()
+		if err == nil {
+			// Valid legacy table hint parsed successfully.
+			ref.Hints = hints
+			ref.Loc.End = p.prevEnd()
+		} else {
+			// Check if the error indicates "not a recognized table hints option"
+			// (error code 321) or a plain syntax error (Code == 0) - these mean it's not a legacy hint.
+			isNotHint := false
+			var parseErr *ParseError
+			if errors.As(err, &parseErr) {
+				if parseErr.Code == 321 || parseErr.Code == 0 {
+					isNotHint = true
+				}
+			}
+
+			if isNotHint {
+				// Not a legacy hint - restore state and parse as function call.
+				p.lexer.pos = savedLexerPos
+				p.cur = savedCur
+				p.prev = savedPrev
+				p.nextBuf = savedNextBuf
+				p.hasNext = savedHasNext
+				p.collecting = savedCollecting
+
+				tvf, err := p.parseTableValuedFunction(ref)
+				if err != nil {
+					return nil, err
+				}
+				return tvf, nil
+			}
+			// Some other parse error - return it.
 			return nil, err
 		}
-		return tvf, nil
 	}
 
 	// FOR SYSTEM_TIME follows the table name and precedes the alias, as in
@@ -1650,12 +1689,15 @@ func (p *Parser) parsePrimaryTableSource() (nodes.TableExpr, error) {
 		return result, nil
 	}
 
-	// Table hints: WITH (NOLOCK), WITH (INDEX(idx1)), or t s (NOLOCK)
-	if ref.Hints, err = p.parseNamedTableHints(alias != ""); err != nil {
-		return nil, err
-	}
-	if ref.Hints != nil {
-		ref.Loc.End = p.prevEnd()
+	// Table hints: WITH (NOLOCK), WITH (INDEX(idx1)), or t s (NOLOCK).
+	// Only parse if we don't already have hints from legacy syntax.
+	if ref.Hints == nil {
+		if hints, err := p.parseNamedTableHints(alias != ""); err != nil {
+			return nil, err
+		} else if hints != nil {
+			ref.Hints = hints
+			ref.Loc.End = p.prevEnd()
+		}
 	}
 
 	return ref, nil
