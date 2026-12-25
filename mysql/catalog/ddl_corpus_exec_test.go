@@ -15,20 +15,21 @@ import (
 )
 
 // TestDDLCorpusExec holds catalog.Exec, on each target of the DDL corpus, to
-// what that target did with each case: whether it took the statement, and
-// the error number it refused it with. Each case loads the fixture its
-// release builds into a new catalog of the version that release is judged
-// at and the profile's lower_case_table_names (execConfigOf), and runs the
-// case's setup and statement on it, as the recording ran them on a fixture
-// built again for the case.
+// what that target did with each case: whether it took the statement, the
+// error number it refused it with, and, where both take it, the rows the
+// statement changed (ddl_corpus_changes_test.go). Each case loads the
+// fixture its release builds into a new catalog of the version that release
+// is judged at and the profile's lower_case_table_names (execConfigOf), and
+// runs the case's setup and statement on it, as the recording ran them on a
+// fixture built again for the case.
 //
-// omni.tsv keeps both results of every case (enginecorpus.Judge says how,
-// and what writes it). omni's is "ok", an error number (1064 for a statement
-// omni's parser refuses, as TestSimulation reads it), "error" for a refusal
-// with no number, "skip" for one Exec does not run, "panic", or "setup:" and
-// one of those for a setup omni refuses, which leaves the case unjudged. A
-// statement of the fixture that omni refuses is a row too, named for its
-// file and line.
+// omni.tsv and omni_changes.tsv keep both sides (enginecorpus.Judge says
+// how, and what writes them). omni's result is "ok", an error number (1064
+// for a statement omni's parser refuses, as TestSimulation reads it),
+// "error" for a refusal with no number, "skip" for one Exec does not run,
+// "panic", or "setup:" and one of those for a setup omni refuses, which
+// leaves the case unjudged. A statement of the fixture that omni refuses is
+// a row too, named for its file and line.
 func TestDDLCorpusExec(t *testing.T) {
 	c, err := ddlcorpus.Load(ddlCorpus)
 	if err != nil {
@@ -38,7 +39,12 @@ func TestDDLCorpusExec(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	judge := &enginecorpus.Judge{Dir: ddlCorpus, Answers: answers, Targets: ddlcorpus.Targets, Engine: "MySQL", Name: "mysql"}
+	eq, err := enginecorpus.ReadEquivalences(ddlCorpus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	judge := &enginecorpus.Judge{Dir: ddlCorpus, Answers: answers, Targets: ddlcorpus.Targets, Engine: "MySQL", Name: "mysql",
+		Compare: comparedChanges(eq)}
 	judge.Check(t, func() ([]*enginecorpus.Judged, error) { return judgeCorpus(c, judge) })
 }
 
@@ -78,6 +84,7 @@ func judgeCorpus(c *enginecorpus.Corpus, judge *enginecorpus.Judge) ([]*engineco
 	runOf := map[string]map[string]execRun{}
 	var runs []execRun
 	seen := map[execRun]bool{}
+	reads := map[execRun]bool{} // a run whose changes some target compares
 	for _, tg := range ddlcorpus.Targets {
 		cases, err := c.TargetCases(tg)
 		if err != nil {
@@ -90,18 +97,29 @@ func judgeCorpus(c *enginecorpus.Corpus, judge *enginecorpus.Judge) ([]*engineco
 		fixtures[cfg.fixture] = enginecorpus.FixtureFor(c.Fixture, tg.Release)
 		byID := map[string]execRun{}
 		for _, g := range cases {
-			if _, ok := judge.Answers.Text[g.ID][tg.String()]; !ok {
+			text, ok := judge.Answers.Text[g.ID][tg.String()]
+			if !ok {
 				// TestDDLCorpus fails a case the answers do not answer.
 				continue
 			}
 			r := execRun{config: cfg, setup: strings.Join(g.Setup, "\x00"), statement: g.Statement}
 			byID[g.ID] = r
+			reads[r] = reads[r] || enginecorpus.ResultOf(text) == "ok"
 			if !seen[r] {
 				seen[r] = true
 				runs = append(runs, r)
 			}
 		}
 		runOf[tg.String()] = byID
+	}
+
+	// What each catalog holds before a case, which every case of it starts
+	// from.
+	before := map[execConfig]*enginecorpus.Snapshot{}
+	for _, r := range runs {
+		if reads[r] && before[r.config] == nil {
+			before[r.config] = newCorpusCatalog(r.config, fixtures[r.config.fixture]).changeReadout()
+		}
 	}
 
 	did := make([]enginecorpus.Did, len(runs))
@@ -112,7 +130,12 @@ func judgeCorpus(c *enginecorpus.Corpus, judge *enginecorpus.Judge) ([]*engineco
 		go func() {
 			defer wg.Done()
 			for i := range next {
-				did[i] = judgeRun(judge, fixtures[runs[i].config.fixture], runs[i])
+				r := runs[i]
+				var fixture *enginecorpus.Snapshot
+				if reads[r] {
+					fixture = before[r.config]
+				}
+				did[i] = judgeRun(judge, fixtures[r.config.fixture], r, fixture)
 			}
 		}()
 	}
@@ -184,19 +207,20 @@ func fixtureRefusals(cfg execConfig, fixture []enginecorpus.FixtureFile) map[str
 
 // judgeRun runs a case's setup and statement on a catalog holding the
 // fixture, as the recording ran them on a fixture built again for the case.
-func judgeRun(judge *enginecorpus.Judge, fixture []enginecorpus.FixtureFile, r execRun) enginecorpus.Did {
+// before is what the catalog holds before the case, for a case whose
+// changes are compared, else nil.
+func judgeRun(judge *enginecorpus.Judge, fixture []enginecorpus.FixtureFile, r execRun, before *enginecorpus.Snapshot) enginecorpus.Did {
 	var setup []string
 	if r.setup != "" {
 		setup = strings.Split(r.setup, "\x00")
 	}
-	return judge.Run(judgedCatalog{newCorpusCatalog(r.config, fixture)}, setup, r.statement, nil)
+	return judge.Run(judgedCatalog{newCorpusCatalog(r.config, fixture)}, setup, r.statement, before)
 }
 
 // A judgedCatalog is the catalog a case runs on.
 type judgedCatalog struct{ c *Catalog }
 
-// Read is not asked for: the corpus compares results alone.
-func (judgedCatalog) Read() *enginecorpus.Snapshot { return nil }
+func (j judgedCatalog) Read() *enginecorpus.Snapshot { return j.c.changeReadout() }
 
 // Exec is omni's verdict on sql: the first statement Exec refuses, else
 // "skip" when it runs none of them, else "ok".
