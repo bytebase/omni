@@ -9326,7 +9326,7 @@ ctas.create_table_as.recursive_search	14-18	ok	ok
 ctas.create_table_as.recursive_view	12-18	42P17	ok
 ctas.create_table_as.restricted_view	12-18	55000	ok
 ctas.create_table_as.rows	12-18	ok	ok
-ctas.create_table_as.search_subquery	14-18	0A000	ok
+ctas.create_table_as.search_subquery	14-18	0A000	0A000
 ctas.create_table_as.system_column_list	12-18	42701	42701
 ctas.create_table_as.system_column_name	12-18	42701	42701
 ctas.create_table_as.system_schema	12-18	42501	42501
