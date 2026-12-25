@@ -2784,9 +2784,14 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			c.noteHeapRewrite(rel)
 		}
 		rel.Persistence = 'p'
-		for _, seq := range c.sequenceByOID {
-			if seq != nil && seq.OwnerRelOID == rel.OID {
-				seq.Persistence = 'p'
+		// From 15 the table's sequences change with it; before, a
+		// sequence is always permanent.
+		// pg: src/backend/commands/tablecmds.c:5700 (REL_15_20) — ATRewriteTables (SequenceChangePersistence)
+		if c.release.unloggedSequences {
+			for _, seq := range c.sequenceByOID {
+				if seq != nil && seq.OwnerRelOID == rel.OID {
+					seq.Persistence = 'p'
+				}
 			}
 		}
 		return nil
@@ -2802,9 +2807,14 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			c.noteHeapRewrite(rel)
 		}
 		rel.Persistence = 'u'
-		for _, seq := range c.sequenceByOID {
-			if seq != nil && seq.OwnerRelOID == rel.OID {
-				seq.Persistence = 'u'
+		// From 15 the table's sequences change with it; before, a
+		// sequence is always permanent.
+		// pg: src/backend/commands/tablecmds.c:5700 (REL_15_20) — ATRewriteTables (SequenceChangePersistence)
+		if c.release.unloggedSequences {
+			for _, seq := range c.sequenceByOID {
+				if seq != nil && seq.OwnerRelOID == rel.OID {
+					seq.Persistence = 'u'
+				}
 			}
 		}
 		return nil
@@ -3881,9 +3891,6 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 			seq, seqRV, explicitName, err := c.createIdentitySequence(schema, relName, colDef.Name, rel.OwnerName, typeOID, colDef.IdentityOptions, rel.Persistence)
 			if err != nil {
 				return err
-			}
-			if rel.Persistence != 0 {
-				seq.Persistence = rel.Persistence
 			}
 			colDef.IdentitySequence = seqRV
 			identitySeq = seq
@@ -5318,9 +5325,6 @@ func (c *Catalog) atAddIdentity(schema *Schema, rel *Relation, relName, colName 
 		seq, seqRV, explicitName, err := c.createIdentitySequence(schema, relName, colName, rel.OwnerName, col.TypeOID, identityOptions, rel.Persistence)
 		if err != nil {
 			return err
-		}
-		if rel.Persistence != 0 {
-			seq.Persistence = rel.Persistence
 		}
 		cd.IdentitySequence = seqRV
 		c.linkIdentitySequence(seq, rel, col.AttNum)

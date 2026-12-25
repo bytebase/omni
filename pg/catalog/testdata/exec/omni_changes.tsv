@@ -35,8 +35,6 @@ at.add_column.foreign_identity_owned_by	12-13	pg	+ pg_depend  type rel.ft_plain_
 at.add_column.foreign_identity_owned_by	12-13	pg	+ pg_type  type rel.ft_plain_c_seq
 at.add_column.foreign_identity_sequence_name	12-13	pg	+ pg_depend  type rel.seq_ft_identity_name → sequence rel.seq_ft_identity_name (i)
 at.add_column.foreign_identity_sequence_name	12-13	pg	+ pg_type  type rel.seq_ft_identity_name
-at.add_column.foreign_identity_unlogged	15-18	omni	+ pg_class  sequence rel.ft_plain_c_seq  relpersistence = p
-at.add_column.foreign_identity_unlogged	15-18	pg	+ pg_class  sequence rel.ft_plain_c_seq  relpersistence = u
 at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_constraint  table constraint dep_child_q_fkey on rel.dep_child
 at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_depend  table constraint dep_child_q_fkey on rel.dep_child → index rel.t_fk_target_a_key (n)
 at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_depend  table constraint dep_child_q_fkey on rel.dep_child → table column rel.dep_child.q (a)
@@ -67,8 +65,6 @@ at.add_column.identity_sequence_no_schema	12-13	pg	+ pg_depend  type rel.s → s
 at.add_column.identity_sequence_no_schema	12-13	pg	+ pg_type  type rel.s
 at.add_column.identity_sequence_options	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
 at.add_column.identity_sequence_options	12-13	pg	+ pg_type  type rel.t_plain_c_seq
-at.add_column.identity_unlogged	15-18	omni	+ pg_class  sequence rel.t_plain_c_seq  relpersistence = p
-at.add_column.identity_unlogged	15-18	pg	+ pg_class  sequence rel.t_plain_c_seq  relpersistence = u
 at.add_column.serial	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
 at.add_column.serial	12-13	pg	+ pg_type  type rel.t_plain_c_seq
 at.add_column.serial_type_taken	12-13	pg	+ pg_depend  type rel.t_plain_c_seq1 → sequence rel.t_plain_c_seq1 (i)
@@ -145,8 +141,6 @@ at.add_identity.foreign_owned_by	12-13	pg	+ pg_depend  type rel.ft_plain_a_seq �
 at.add_identity.foreign_owned_by	12-13	pg	+ pg_type  type rel.ft_plain_a_seq
 at.add_identity.foreign_sequence_name	12-13	pg	+ pg_depend  type rel.seq_ft_add_identity_name → sequence rel.seq_ft_add_identity_name (i)
 at.add_identity.foreign_sequence_name	12-13	pg	+ pg_type  type rel.seq_ft_add_identity_name
-at.add_identity.foreign_unlogged	15-18	omni	+ pg_class  sequence rel.ft_plain_a_seq  relpersistence = p
-at.add_identity.foreign_unlogged	15-18	pg	+ pg_class  sequence rel.ft_plain_a_seq  relpersistence = u
 at.add_identity.inherited	12-13	pg	+ pg_depend  type rel.t_inh_parent_a_seq → sequence rel.t_inh_parent_a_seq (i)
 at.add_identity.inherited	12-13	pg	+ pg_type  type rel.t_inh_parent_a_seq
 at.add_identity.options	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
@@ -163,8 +157,6 @@ at.add_identity.sequence_no_schema	12-13	pg	+ pg_depend  type rel.s → sequence
 at.add_identity.sequence_no_schema	12-13	pg	+ pg_type  type rel.s
 at.add_identity.sequence_options	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.add_identity.sequence_options	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity.unlogged	15-18	omni	+ pg_class  sequence rel.t_plain_a_seq  relpersistence = p
-at.add_identity.unlogged	15-18	pg	+ pg_class  sequence rel.t_plain_a_seq  relpersistence = u
 at.add_identity/clauses_on	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.add_identity/clauses_on	12-13	pg	+ pg_type  type rel.t_plain_a_seq
 at.add_identity/dependent:rel.t_plain.a:check	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
@@ -766,8 +758,6 @@ ct.create.identity	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence re
 ct.create.identity	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.identity_by_default	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.identity_by_default	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.identity_logged	15-18	omni	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = u
-ct.create.identity_logged	15-18	pg	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = p
 ct.create.identity_no_options	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.identity_no_options	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.identity_options	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
@@ -796,10 +786,6 @@ ct.create.identity_sequence_temp_schema	12-13	pg	+ pg_depend  type pg_temp.seq_c
 ct.create.identity_sequence_temp_schema	12-13	pg	+ pg_type  type pg_temp.seq_ct_new
 ct.create.identity_temp	12-13	pg	+ pg_depend  type pg_temp.t_ct_new_a_seq → sequence pg_temp.t_ct_new_a_seq (i)
 ct.create.identity_temp	12-13	pg	+ pg_type  type pg_temp.t_ct_new_a_seq
-ct.create.identity_unlogged	15-18	omni	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = p
-ct.create.identity_unlogged	15-18	pg	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = u
-ct.create.identity_unlogged_table	12-14	omni	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = u
-ct.create.identity_unlogged_table	12-14	pg	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = p
 ct.create.identity_unlogged_table	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.identity_unlogged_table	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-15	omni	+ pg_attribute  table rel.t_ct_new column relacl  attalign = d
@@ -893,8 +879,6 @@ ct.create.serial_sequence_taken	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq1 �
 ct.create.serial_sequence_taken	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq1
 ct.create.serial_temp	12-13	pg	+ pg_depend  type pg_temp.t_ct_new_a_seq → sequence pg_temp.t_ct_new_a_seq (i)
 ct.create.serial_temp	12-13	pg	+ pg_type  type pg_temp.t_ct_new_a_seq
-ct.create.serial_unlogged	12-14	omni	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = u
-ct.create.serial_unlogged	12-14	pg	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = p
 ct.create.serial_unlogged	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.serial_unlogged	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.typed	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attislocal = false
@@ -933,8 +917,6 @@ ct.create_foreign_table.identity	12-13	pg	+ pg_depend  type rel.ft_ct_new_a_seq 
 ct.create_foreign_table.identity	12-13	pg	+ pg_type  type rel.ft_ct_new_a_seq
 ct.create_foreign_table.identity_options	12-13	pg	+ pg_depend  type rel.seq_ct_new → sequence rel.seq_ct_new (i)
 ct.create_foreign_table.identity_options	12-13	pg	+ pg_type  type rel.seq_ct_new
-ct.create_foreign_table.identity_unlogged	15-18	omni	+ pg_class  sequence rel.ft_ct_new_a_seq  relpersistence = p
-ct.create_foreign_table.identity_unlogged	15-18	pg	+ pg_class  sequence rel.ft_ct_new_a_seq  relpersistence = u
 ct.create_foreign_table.like	18	omni	+ pg_attribute  foreign table rel.ft_ct_new column a  attidentity = d
 ct.create_foreign_table.like	18	omni	+ pg_attribute  foreign table rel.ft_ct_new column d  attstorage = e
 ct.create_foreign_table.like	18	omni	+ pg_attribute  index rel.ft_ct_new_b_idx column b
@@ -965,8 +947,6 @@ ctas.create_table_as.temp_drop	12-18	omni	+ pg_type  type pg_temp.t_ctas_temp
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_type  type pg_temp.t_ctas_temp[]
 ctp.foreign_partition_of.trigger	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.ft_cp_new → foreign table rel.ft_cp_new (S)
 ctp.foreign_partition_of.trigger	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.ft_cp_new → trigger trg_cp_cols on rel.t_cp_trg (P)
-ctp.foreign_table.identity_unlogged	15-18	omni	+ pg_class  sequence rel.ft_cp_new_a_seq  relpersistence = p
-ctp.foreign_table.identity_unlogged	15-18	pg	+ pg_class  sequence rel.ft_cp_new_a_seq  relpersistence = u
 ctp.on_commit_drop	12-18	omni	+ pg_attribute  table pg_temp.t_cp_on_commit column a
 ctp.on_commit_drop	12-18	omni	+ pg_class  table pg_temp.t_cp_on_commit
 ctp.on_commit_drop	12-18	omni	+ pg_depend  table pg_temp.t_cp_on_commit → schema pg_temp (n)
