@@ -70,11 +70,12 @@ func diffFunctions(from, to *Catalog) []FunctionDiffEntry {
 }
 
 // buildFuncIdentityMap builds a map from identity string to UserProc,
-// leaving out those skip names.
+// leaving out those skip names and a type's constructors, which the type's
+// CREATE makes.
 func buildFuncIdentityMap(c *Catalog, skip func(uint32) bool) map[string]*UserProc {
 	m := make(map[string]*UserProc, len(c.userProcs))
 	for _, up := range c.userProcs {
-		if skip(up.OID) {
+		if skip(up.OID) || up.constructorOf != 0 {
 			continue
 		}
 		id := funcIdentity(c, up)

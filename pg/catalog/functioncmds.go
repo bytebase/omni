@@ -70,6 +70,10 @@ type UserProc struct {
 	// WINDOW, SETOF) are the stand-in's, so nothing is refused for them
 	// (isSignatureStandIn).
 	signatureStandIn bool
+	// constructorOf is the range or multirange type the routine is a
+	// constructor of, which CREATE TYPE AS RANGE made and which it depends
+	// on internally; 0 for any other routine.
+	constructorOf uint32
 	// alteredVolatility and alteredStrictness mark a signature stand-in
 	// whose volatility or strictness ALTER FUNCTION has set since, which
 	// the catalog then knows (volatilityUnknown, strictnessUnknown).

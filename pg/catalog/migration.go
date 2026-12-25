@@ -3357,7 +3357,7 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 			}
 		case 'f':
 			up := from.userProcs[d.ObjOID]
-			if up == nil || up.Schema == nil || preDroppedFunc[up.OID] {
+			if up == nil || up.Schema == nil || preDroppedFunc[up.OID] || up.constructorOf != 0 {
 				continue
 			}
 			scName := up.Schema.Name
