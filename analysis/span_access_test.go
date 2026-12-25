@@ -264,6 +264,7 @@ func TestAccessesAllowSystemTables(t *testing.T) {
 		{all, "SELECT * FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
 		{all, "SELECT * FROM mixedv", analysis.Select},
 		{[]string{"mysql", "mariadb", "oceanbase"}, "SELECT COUNT(*) INTO @n FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
+		{[]string{"mssql"}, "DECLARE @n INT = (SELECT COUNT(*) FROM sys.objects)", analysis.SelectInfoSchema},
 	} {
 		for _, name := range tc.engines {
 			t.Run(name+"/"+tc.statement, func(t *testing.T) {
@@ -276,17 +277,30 @@ func TestAccessesAllowSystemTables(t *testing.T) {
 	}
 }
 
-// TestAccessesNameTablesInAnExpression holds the MySQL family to naming a
-// table that only an expression reads, one its span models or not.
-func TestAccessesNameTablesInAnExpression(t *testing.T) {
-	for _, statement := range []string{
-		"SELECT POSITION('a' IN (SELECT name FROM u)) FROM t",
-		"SELECT id FROM t WHERE POSITION((SELECT name FROM u) IN name) > 0",
-		"SELECT CASE WHEN id = 1 THEN (SELECT name FROM u) END FROM t",
+// TestAccessesNameTablesInAnyClause holds the MySQL family to naming a table
+// that only a subquery reads, wherever the statement holds the subquery and
+// whether or not its span models the clause.
+func TestAccessesNameTablesInAnyClause(t *testing.T) {
+	all := []string{"mysql", "mariadb", "oceanbase", "tidb"}
+	for _, tc := range []struct {
+		engines   []string
+		statement string
+	}{
+		{all, "SELECT POSITION('a' IN (SELECT name FROM u)) FROM t"},
+		{all, "SELECT id FROM t WHERE POSITION((SELECT name FROM u) IN name) > 0"},
+		{all, "SELECT CASE WHEN id = 1 THEN (SELECT name FROM u) END FROM t"},
+		{all, "SELECT RANK() OVER w FROM t WINDOW w AS (ORDER BY (SELECT MAX(id) FROM u))"},
+		{all, "SELECT RANK() OVER (w ORDER BY id) FROM t WINDOW w AS (PARTITION BY (SELECT MAX(id) FROM u))"},
+		{[]string{"mariadb"}, "SELECT id FROM t FOR SYSTEM_TIME AS OF (SELECT NOW() FROM u)"},
+		{[]string{"mariadb"}, "SELECT id FROM t FOR SYSTEM_TIME BETWEEN (SELECT MIN(name) FROM u) AND NOW()"},
+		// The tables a locking clause names are the query's own.
+		{[]string{"mysql", "tidb"}, "SELECT x.id FROM t AS x JOIN u ON x.id = u.id FOR UPDATE OF x"},
+		// A sequence is no table.
+		{[]string{"mariadb"}, "SELECT NEXT VALUE FOR s, PREVIOUS VALUE FOR s FROM t, u"},
 	} {
-		for _, name := range []string{"mysql", "mariadb", "oceanbase", "tidb"} {
-			t.Run(name+"/"+statement, func(t *testing.T) {
-				accesses, err := accessResolvers[name].resolver.Accesses(context.Background(), accessRequest(""), accessStatements(statement))
+		for _, name := range tc.engines {
+			t.Run(name+"/"+tc.statement, func(t *testing.T) {
+				accesses, err := accessResolvers[name].resolver.Accesses(context.Background(), accessRequest(""), accessStatements(tc.statement))
 				require.NoError(t, err)
 				require.Equal(t, []string{"db.t", "db.u"}, sortedTables(accesses[0].Tables))
 			})

@@ -599,8 +599,11 @@ type DataType struct {
 	Name   string // INT, VARCHAR, DECIMAL, etc.
 	Length int    // type length (e.g., VARCHAR(255))
 	// HasLength records that a length was written, since CHAR(0) is no CHAR: Length is 0 for both.
-	HasLength  bool
-	Scale      int // decimal scale (e.g., DECIMAL(10,2))
+	HasLength bool
+	Scale     int // decimal scale (e.g., DECIMAL(10,2))
+	// HasScale records that a scale was written, since FLOAT(30,0) is no FLOAT(30): Scale is
+	// 0 for both, and MySQL keeps the first a float(30,0) and makes the second a double.
+	HasScale   bool
 	Unsigned   bool
 	Zerofill   bool
 	Charset    string   // CHARACTER SET

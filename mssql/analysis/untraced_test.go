@@ -34,6 +34,11 @@ func TestResolveQuerySpanLinkedServer(t *testing.T) {
 		{"SELECT * FROM OPENROWSET('SQLNCLI', 'x', 'SELECT 1')", &linkedServerError{}},
 		{"SELECT * FROM OPENQUERY(srv, 'SELECT 1')", &linkedServerError{Server: "srv", PassThrough: true}},
 		{"SELECT * FROM OPENDATASOURCE('SQLNCLI', 'x').db.dbo.t", &linkedServerError{}},
+		// It is refused beside system tables, and as the value of a variable.
+		{"SELECT s.name FROM sys.objects AS s, OPENQUERY(srv, 'SELECT a FROM t') AS o", &linkedServerError{Server: "srv", PassThrough: true}},
+		{"SELECT name FROM srv.master.sys.databases", &linkedServerError{Server: "srv", Table: "master.sys.databases"}},
+		{"DECLARE @v INT = (SELECT MAX(a) FROM srv.db.dbo.t)", &linkedServerError{Server: "srv", Table: "db.dbo.t"}},
+		{"SET @v = (SELECT MAX(a) FROM srv.db.dbo.t)", &linkedServerError{Server: "srv", Table: "db.dbo.t"}},
 	}
 	for _, tc := range tests {
 		_, err := ResolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})

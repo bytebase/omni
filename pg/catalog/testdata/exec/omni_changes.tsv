@@ -798,28 +798,28 @@ ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-18	omni	+ pg_attribute 
 ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
 ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."C"
 ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."C"
-ct.create.like_compression	14-18	omni	+ pg_attribute  table rel.t_ct_new column d  attcompression = 
-ct.create.like_compression	14-18	pg	+ pg_attribute  table rel.t_ct_new column d  attcompression = p
 ct.create.like_constraints	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_default_inherits_generated	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
 ct.create.like_defaults	12-18	omni	+ pg_attrdef  default value for rel.t_ct_new.a
 ct.create.like_defaults	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  atthasdef = true
 ct.create.like_defaults	12-18	omni	+ pg_depend  default value for rel.t_ct_new.a → table column rel.t_ct_new.a (a)
 ct.create.like_defaults	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  atthasdef = false
-ct.create.like_excluding	14-18	omni	+ pg_attribute  table rel.t_ct_new column d  attcompression = 
-ct.create.like_excluding	14-18	pg	+ pg_attribute  table rel.t_ct_new column d  attcompression = p
+ct.create.like_excluding	12-18	omni	+ pg_sequence  sequence rel.t_ct_new_a_seq  seqtypid = type integer
 ct.create.like_excluding	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_excluding	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
+ct.create.like_excluding	12-18	pg	+ pg_sequence  sequence rel.t_ct_new_a_seq  seqtypid = type bigint
 ct.create.like_excluding	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_foreign	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_foreign	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
+ct.create.like_identity	12-18	omni	+ pg_sequence  sequence rel.t_ct_new_a_seq  seqtypid = type integer
 ct.create.like_identity	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
+ct.create.like_identity	12-18	pg	+ pg_sequence  sequence rel.t_ct_new_a_seq  seqtypid = type bigint
 ct.create.like_identity	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_identity_serial	12-18	pg	+ pg_depend  default value for rel.t_ct_new.a → sequence rel.t_ct_serial_a_seq (n)
-ct.create.like_including_all	14-18	omni	+ pg_attribute  table rel.t_ct_new column d  attcompression = 
-ct.create.like_including_all	14-18	pg	+ pg_attribute  table rel.t_ct_new column d  attcompression = p
+ct.create.like_including_all	12-18	omni	+ pg_sequence  sequence rel.t_ct_new_a_seq  seqtypid = type integer
 ct.create.like_including_all	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_including_all	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
+ct.create.like_including_all	12-18	pg	+ pg_sequence  sequence rel.t_ct_new_a_seq  seqtypid = type bigint
 ct.create.like_including_all	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_partitioned	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.primary_key_options	12-18	pg	+ pg_depend  trigger "PK_ConstraintTrigger_#" on rel.t_ct_new → table constraint pk_ct on rel.t_ct_new (i)
