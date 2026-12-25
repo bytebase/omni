@@ -833,13 +833,16 @@ func (c *Catalog) cloneForeignKeyToPartition(parent *Relation, pcon *Constraint,
 		Deferrable:  pcon.Deferrable,
 		Deferred:    pcon.Deferred,
 		// CloneFkReferencing copies conenforced and convalidated.
-		Validated:    pcon.Validated,
-		NotEnforced:  pcon.NotEnforced,
-		Period:       pcon.Period,
-		PFEqOp:       slices.Clone(pcon.PFEqOp),
-		PPEqOp:       slices.Clone(pcon.PPEqOp),
-		FFEqOp:       slices.Clone(pcon.FFEqOp),
-		FKDelSetCols: c.mapColumnAttnums(parent, part, pcon.FKDelSetCols),
+		Validated:   pcon.Validated,
+		NotEnforced: pcon.NotEnforced,
+		Period:      pcon.Period,
+		PFEqOp:      slices.Clone(pcon.PFEqOp),
+		PPEqOp:      slices.Clone(pcon.PPEqOp),
+		FFEqOp:      slices.Clone(pcon.FFEqOp),
+		// The ON DELETE SET column list is the parent's numbers, which
+		// addFkRecurseReferencing passes on unmapped.
+		// pg: src/backend/commands/tablecmds.c:11624 (REL_18_7) — addFkRecurseReferencing (fkdelsetcols)
+		FKDelSetCols: slices.Clone(pcon.FKDelSetCols),
 	}
 	setParentConstraint(partCon, pcon)
 
