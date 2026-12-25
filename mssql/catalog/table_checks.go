@@ -209,10 +209,11 @@ func listItems(list *ast.List) []ast.Node {
 	return list.Items
 }
 
-// bodyFilestreamError is keyFilestreamError of the keys of a table's body.
-func bodyFilestreamError(tableName string, keys []bodyKey) error {
-	hasClustered := slices.ContainsFunc(keys, func(k bodyKey) bool { return k.Clustered != nil && *k.Clustered })
-	for _, k := range keys {
+// bodyFilestreamError is keyFilestreamError of the keys in the items of a
+// table's body, where any other item, an INDEX too, may be the clustered one.
+func bodyFilestreamError(tableName string, items []ast.Node) error {
+	hasClustered := slices.ContainsFunc(items, bodyItemClustered)
+	for _, k := range bodyKeys(items...) {
 		if k.Type != ast.ConstraintPrimaryKey && k.Type != ast.ConstraintUnique {
 			continue
 		}
@@ -221,6 +222,21 @@ func bodyFilestreamError(tableName string, keys []bodyKey) error {
 		}
 	}
 	return nil
+}
+
+// bodyItemClustered reports whether an item of a table's body states a
+// CLUSTERED key or index, a column's among them.
+func bodyItemClustered(item ast.Node) bool {
+	switch item := item.(type) {
+	case *ast.ColumnDef:
+		return slices.ContainsFunc(listItems(item.Constraints), bodyItemClustered) ||
+			slices.ContainsFunc(listItems(item.Indexes), bodyItemClustered)
+	case *ast.ConstraintDef:
+		return item.Clustered != nil && *item.Clustered
+	case *ast.InlineIndexDef:
+		return item.Clustered != nil && *item.Clustered
+	}
+	return false
 }
 
 // createTableCheckError is the first error these checks find in a CREATE
@@ -239,12 +255,12 @@ func createTableCheckError(n *ast.CreateTableStmt, tableName string) error {
 	if n.FilestreamOn != "" && !filestream {
 		return mssqlErr(ErrDropIndexFilestreamOn, "FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns.")
 	}
-	keys := append(bodyKeys(columns...), bodyKeys(listItems(n.Constraints)...)...)
-	if err := bodyFilestreamError(tableName, keys); err != nil {
+	items := slices.Concat(columns, listItems(n.Constraints), listItems(n.Indexes))
+	if err := bodyFilestreamError(tableName, items); err != nil {
 		return err
 	}
 	computed := computedColumns(nil, columns...)
-	for _, k := range keys {
+	for _, k := range bodyKeys(items...) {
 		if k.Type != ast.ConstraintForeignKey {
 			continue
 		}

@@ -2104,7 +2104,7 @@ func (c *Catalog) execCreateOrAlterFunction(n *ast.CreateFunctionStmt, source st
 		return mssqlErr(ErrSelectStarWithoutFrom, "Must specify table to select from.")
 	}
 	if n.ReturnsTable != nil && !c.lenientMetadataLoad {
-		if err := bodyFilestreamError(n.ReturnsTable.Variable, bodyKeys(listItems(n.ReturnsTable.Columns)...)); err != nil {
+		if err := bodyFilestreamError(n.ReturnsTable.Variable, listItems(n.ReturnsTable.Columns)); err != nil {
 			return err
 		}
 	}
