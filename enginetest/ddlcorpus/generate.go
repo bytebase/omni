@@ -61,14 +61,21 @@ func (c *Corpus) Generate(t Target, objs *Objects) ([]Generated, error) {
 			if !cs.Releases.Has(t.Release) {
 				continue
 			}
-			tpl := ParseTemplate(cs.Statement, d.clauses())
+			tpl, err := d.template(cs.Statement)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", cs.ID, err)
+			}
 			stmt, err := tpl.Write(objs, Rendering{})
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", cs.ID, err)
 			}
 			var setup []string
 			if strings.TrimSpace(cs.Setup) != "" {
-				s, err := ParseTemplate(cs.Setup, d.clauses()).Write(objs, Rendering{})
+				tpl, err := d.template(cs.Setup)
+				if err != nil {
+					return nil, fmt.Errorf("%s: setup: %w", cs.ID, err)
+				}
+				s, err := tpl.Write(objs, Rendering{})
 				if err != nil {
 					return nil, fmt.Errorf("%s: setup: %w", cs.ID, err)
 				}

@@ -15,7 +15,7 @@ import (
 //	{fn.f_plain:sig}     a function, written with its signature
 //
 // and its clauses are Clauses.
-func parseTemplate(s string) ddlcorpus.Template { return ddlcorpus.ParseTemplate(s, Clauses) }
+func parseTemplate(s string) ddlcorpus.Template { return ddlcorpus.ParseTemplate(s, Clauses, nil) }
 
 // writeTemplate writes a template, resolving each marker against the
 // fixture's objects.

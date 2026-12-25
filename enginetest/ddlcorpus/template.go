@@ -14,8 +14,8 @@ import (
 //	                     a trigger, by name
 //	{fn.f_plain:sig}     a routine, written with its signature
 //	{new.column:a2}      a name the statement creates, and the kind it creates
-//	{type:integer}       a value: a type, an expression (expr:), an option
-//	                     list (opts:) or a collation (coll:)
+//	{type:integer}       a value, after its kind: which kinds there are is the
+//	                     engine's (Dialect.Values); it may hold anything but a }
 //	[IF EXISTS]          a clause, written only when a mutation turns it on;
 //	                     which clauses a template may hold is the engine's
 //
@@ -44,31 +44,41 @@ type Token struct {
 	lead  bool   // Clause: the space goes before it
 }
 
-var marker = regexp.MustCompile(`\{(?:new\.([a-z_]+):([A-Za-z0-9_]+)|(type|expr|opts|coll):([^}]*)|([A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)(:sig)?|([a-z_][a-z0-9_]*))\}`)
+// valueKinds are the kinds of value of an engine that lists none: a type, an
+// expression, an option list and a collation.
+var valueKinds = []string{"type", "expr", "opts", "coll"}
 
-// clauseMarkers is the expression of each list of clauses ParseTemplate was
-// given, compiled once.
-var clauseMarkers sync.Map // the clauses joined by NUL -> *regexp.Regexp
+// markers is the expression of each list of words ParseTemplate was given,
+// compiled once.
+var markers sync.Map // expression -> *regexp.Regexp
 
-func clauseMarker(clauses []string) *regexp.Regexp {
-	if len(clauses) == 0 {
-		return nil
+// markerOf is an expression that holds one of words between two parts.
+func markerOf(before string, words []string, after string) *regexp.Regexp {
+	quoted := make([]string, len(words))
+	for i, w := range words {
+		quoted[i] = regexp.QuoteMeta(w)
 	}
-	key := strings.Join(clauses, "\x00")
-	if re, ok := clauseMarkers.Load(key); ok {
+	expr := before + strings.Join(quoted, "|") + after
+	if re, ok := markers.Load(expr); ok {
 		return re.(*regexp.Regexp)
 	}
-	quoted := make([]string, len(clauses))
-	for i, c := range clauses {
-		quoted[i] = regexp.QuoteMeta(c)
-	}
-	re, _ := clauseMarkers.LoadOrStore(key, regexp.MustCompile(`\[(`+strings.Join(quoted, "|")+`)\]`))
+	re, _ := markers.LoadOrStore(expr, regexp.MustCompile(expr))
 	return re.(*regexp.Regexp)
 }
 
-// ParseTemplate reads a template whose clause markers are clauses.
-func ParseTemplate(s string, clauses []string) Template {
-	clause := clauseMarker(clauses)
+// ParseTemplate reads a template whose clause markers are clauses, and whose
+// values are of the kinds of values; nil for a type, an expression (expr), an
+// option list (opts) and a collation (coll). A marker it does not know stays
+// text.
+func ParseTemplate(s string, clauses, values []string) Template {
+	if len(values) == 0 {
+		values = valueKinds
+	}
+	marker := markerOf(`\{(?:new\.([a-z_]+):([A-Za-z0-9_]+)|(`, values, `):([^}]*)|([A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)(:sig)?|([a-z_][a-z0-9_]*))\}`)
+	var clause *regexp.Regexp
+	if len(clauses) > 0 {
+		clause = markerOf(`\[(`, clauses, `)\]`)
+	}
 	var t Template
 	for s != "" {
 		mi := marker.FindStringSubmatchIndex(s)
@@ -124,6 +134,19 @@ func ParseTemplate(s string, clauses []string) Template {
 		}
 	}
 	return t
+}
+
+var unreadValue = regexp.MustCompile(`\{([A-Za-z_][A-Za-z0-9_]*):`)
+
+// unread is the kind of a value marker the template holds as text, since
+// ParseTemplate was not given its kind; "" for none.
+func (t Template) unread() string {
+	for _, tok := range t.Toks {
+		if m := unreadValue.FindStringSubmatch(tok.Text); tok.Kind == Text && m != nil {
+			return m[1]
+		}
+	}
+	return ""
 }
 
 // A Resolver says what a template's markers name: it fails on a reference

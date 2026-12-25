@@ -25,6 +25,10 @@ type Dialect struct {
 	// EXISTS), and IfTaken those that excuse a name already taken (IF NOT
 	// EXISTS, OR REPLACE). A template may hold these.
 	IfMissing, IfTaken []string
+	// Values are the kinds of value a template may mark, as {column:z INT};
+	// nil for type, expr, opts and coll. The generator varies no value: Mutate
+	// may, by the tokens of the subject's template.
+	Values []string
 	// MaxName is the longest name the target takes, in characters.
 	MaxName int
 	// Taken are the names a new name of a kind is written as to collide:
@@ -86,6 +90,16 @@ func (d *Dialect) kind(name string) (Kind, error) {
 // clauses are the clause markers a template may hold.
 func (d *Dialect) clauses() []string {
 	return append(append([]string(nil), d.IfMissing...), d.IfTaken...)
+}
+
+// template reads a statement or a setup. A value of a kind the dialect does
+// not list fails, or the engine would be given the marker as text.
+func (d *Dialect) template(s string) (Template, error) {
+	t := ParseTemplate(s, d.clauses(), d.Values)
+	if kind := t.unread(); kind != "" {
+		return t, fmt.Errorf("{%s:...} is a value of a kind the dialect does not list", kind)
+	}
+	return t, nil
 }
 
 // A Corpus is a corpus's inputs, as the generator and the checks read them.
