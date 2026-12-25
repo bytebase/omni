@@ -203,6 +203,30 @@ func TestDomainNotNullConstraintMigration(t *testing.T) {
 			t.Errorf("on 18, a domain's NOT NULL kept: migration renames a name SET NOT NULL does not give:\n%s", sql)
 		}
 	}
+	// A target's NOT NULL name the migration does not give holds nothing.
+	{
+		from, to := NewWithVersion(PG18), NewWithVersion(PG18)
+		execSQL(t, from, `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL; CREATE TABLE t (a int);`)
+		execSQL(t, to, `CREATE DOMAIN d AS int DEFAULT 1 CONSTRAINT t_a_not_null NOT NULL; CREATE TABLE t (a int CONSTRAINT x NOT NULL);`)
+		sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+		if strings.Contains(sql, "RENAME CONSTRAINT t_a_not_null1") {
+			t.Errorf("on 18, a target's NOT NULL name: migration renames a name SET NOT NULL does not give:\n%s", sql)
+		}
+	}
+	// A domain made again for its collation gets its NOT NULL's comment back.
+	{
+		from, to := NewWithVersion(PG18), NewWithVersion(PG18)
+		execSQL(t, from, `CREATE DOMAIN d AS text COLLATE "C" CONSTRAINT nn NOT NULL; COMMENT ON CONSTRAINT nn ON DOMAIN d IS 'required'`)
+		execSQL(t, to, `CREATE DOMAIN d AS text COLLATE "POSIX" CONSTRAINT nn NOT NULL; COMMENT ON CONSTRAINT nn ON DOMAIN d IS 'required'`)
+		sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+		if !strings.Contains(sql, `COMMENT ON CONSTRAINT "nn" ON DOMAIN`) {
+			t.Errorf("on 18, a domain made again: migration loses the NOT NULL's comment:\n%s", sql)
+		}
+		execSQL(t, from, sql)
+		if again := GenerateMigration(from, to, Diff(from, to)).SQL(); again != "" {
+			t.Errorf("on 18, a domain made again: after the migration:\n%s", again)
+		}
+	}
 	// 17 makes both NOT NULLs, and a migration does too.
 	{
 		from, to := NewWithVersion(PG17), NewWithVersion(PG17)

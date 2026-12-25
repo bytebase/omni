@@ -1362,9 +1362,19 @@ func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigration
 						had[dc.Name] = true
 					}
 				}
-				for _, dc := range de.To.allConstraints() {
+				for _, dc := range de.To.Constraints {
 					if !had[dc.Name] {
 						t.add(nsOID, dc.Name)
+					}
+				}
+				// A not-null constraint comes in under the target's name
+				// only where the migration adds the NOT NULL or renames it
+				// for a CHECK; for its name alone it does nothing.
+				if de.From != nil && de.To.NotNull && (!de.From.NotNull || domainNotNullRenamedForCheck(de.From, de.To)) {
+					for _, dc := range de.To.notNullConstraints {
+						if !had[dc.Name] {
+							t.add(nsOID, dc.Name)
+						}
 					}
 				}
 			}
