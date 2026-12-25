@@ -440,10 +440,22 @@ func TestViewReadsDroppedDatabase(t *testing.T) {
 		}
 	}
 
+	// A temporary table outlives its database, and the session still reads
+	// it (mysql:8.0.46).
+	mustExec(t, c, "CREATE DATABASE tmpdb; CREATE TEMPORARY TABLE tmpdb.t (a INT); CREATE TABLE tmpdb.p (a INT); DROP DATABASE tmpdb;")
+	mustExec(t, c, "CREATE TABLE z AS SELECT a FROM tmpdb.t; CREATE TABLE z2 (a INT) AS SELECT a FROM tmpdb.t;")
+	results, err := c.Exec("CREATE TABLE z3 AS SELECT a FROM tmpdb.p", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := results[0].Error; !isCatalogError(got, ErrUnknownDatabase) {
+		t.Errorf("CREATE TABLE z3 over a dropped table: got %v, want error %d", got, ErrUnknownDatabase)
+	}
+
 	// Created again, the database is one the session holds: a missing table
 	// of it is 1146.
 	mustExec(t, c, "CREATE DATABASE rel;")
-	results, err := c.Exec("CREATE VIEW v3 AS SELECT a FROM rel.t", nil)
+	results, err = c.Exec("CREATE VIEW v3 AS SELECT a FROM rel.t", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
