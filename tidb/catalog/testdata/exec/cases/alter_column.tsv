@@ -74,6 +74,7 @@ col.add.type.enumtoolong	AlterTableAddColumns	error 3505			ALTER TABLE rel.t_pla
 col.add.virtual.badargs	AlterTableAddColumns	error 1582			ALTER TABLE rel.t_plain ADD COLUMN x INT AS (LOWER(a, 2))
 col.add.virtual.later	AlterTableAddColumns	success			ALTER TABLE rel.t_gen ADD COLUMN x INT AS (g + 1) VIRTUAL
 col.add.virtual.first	AlterTableAddColumns	error 3107			ALTER TABLE rel.t_gen ADD COLUMN x INT AS (g + 1) VIRTUAL FIRST
+col.add.default.jsonarray	AlterTableAddColumns	error 1674			ALTER TABLE rel.t_plain ADD COLUMN x JSON DEFAULT (JSON_ARRAY(1))
 col.drop	AlterTableDropColumn	success			ALTER TABLE {rel.t_plain} DROP COLUMN [IF EXISTS] {rel.t_plain.c}
 col.drop.nokeyword	AlterTableDropColumn	success			ALTER TABLE {rel.t_plain} DROP {rel.t_plain.c}
 col.drop.cascade	AlterTableDropColumn	success			ALTER TABLE {rel.t_plain} DROP COLUMN {rel.t_plain.c} CASCADE
@@ -102,6 +103,7 @@ col.drop.autoinc	AlterTableDropColumn	error 8200		CREATE TABLE rel.t_one (a INT 
 col.drop.autoinc.allowed	AlterTableDropColumn	success		CREATE TABLE rel.t_one (a INT AUTO_INCREMENT, b INT, KEY k (a)); SET SESSION tidb_allow_remove_auto_inc = ON	ALTER TABLE rel.t_one DROP COLUMN a
 col.drop.partialindex	AlterTableDropColumn	error 8272	8.5+		ALTER TABLE rel.t_partial DROP COLUMN b
 col.drop.vector	AlterTableDropColumn	success	8.5+		ALTER TABLE {rel.t_vec} DROP COLUMN {rel.t_vec.v}
+col.drop.onlyvisible	AlterTableDropColumn	error 1113		CREATE TABLE rel.t_one (a INT, KEY k ((LOWER('x'))))	ALTER TABLE rel.t_one DROP COLUMN a
 col.modify	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN [IF EXISTS] {rel.t_plain.b} BIGINT
 col.modify.nokeyword	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY {rel.t_plain.b} BIGINT
 col.modify.first	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN {rel.t_plain.b} INT FIRST
@@ -169,6 +171,10 @@ col.modify.partkey.width	AlterTableModifyColumn	error 8200			ALTER TABLE rel.t_p
 col.modify.partkey.longer	AlterTableModifyColumn	success			ALTER TABLE {rel.t_part_cols} MODIFY COLUMN {rel.t_part_cols.c} VARCHAR(30) NOT NULL
 col.modify.partialindex	AlterTableModifyColumn	error 8272	8.5+		ALTER TABLE rel.t_partial MODIFY COLUMN b BIGINT
 col.modify.autorandom.used	AlterTableModifyColumn	error 8216		INSERT INTO rel.t_random (b) VALUES (1); ALTER TABLE rel.t_random AUTO_RANDOM_BASE = 288230376151711743	ALTER TABLE rel.t_random MODIFY COLUMN a BIGINT NOT NULL AUTO_RANDOM(15)
+col.modify.genbase.type	AlterTableModifyColumn	error 8200			ALTER TABLE rel.t_gen MODIFY COLUMN b TINYINT
+col.modify.type.invalidbytes	AlterTableModifyColumn	error 1366		CREATE TABLE rel.t_one (a BLOB); INSERT INTO rel.t_one VALUES (X'FF')	ALTER TABLE rel.t_one MODIFY COLUMN a VARCHAR(5)
+col.modify.type.baddate	AlterTableModifyColumn	error 1292			ALTER TABLE rel.t_plain MODIFY COLUMN c DATE
+col.modify.type.numberprefix	AlterTableModifyColumn	error 1292		CREATE TABLE rel.t_one (a VARCHAR(20)); INSERT INTO rel.t_one VALUES ('1x')	ALTER TABLE rel.t_one MODIFY COLUMN a DECIMAL(10, 2)
 col.change	AlterTableChangeColumn	success			ALTER TABLE {rel.t_plain} CHANGE COLUMN [IF EXISTS] {rel.t_plain.b} {new.column:b2} INT
 col.change.nokeyword	AlterTableChangeColumn	success			ALTER TABLE {rel.t_plain} CHANGE {rel.t_plain.b} {new.column:b2} INT
 col.change.4byte	AlterTableChangeColumn	success			ALTER TABLE rel.t_plain CHANGE b 😲 INT
