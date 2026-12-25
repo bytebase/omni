@@ -982,13 +982,16 @@ func (c *Catalog) domainHasConstraints(typeOID uint32) bool {
 }
 
 // typeChangeRewrites reports whether ALTER COLUMN TYPE from oldOID to newOID
-// with no USING certainly rewrites the rows: a domain with constraints
-// checks each value, and a cast function between two base types computes
+// with no USING certainly rewrites the rows: a column that keeps its type
+// keeps its values, a domain with constraints checks each value, and a cast function between two base types computes
 // each, but one between timestamp and timestamp with time zone, which the
 // TimeZone setting may make a relabeling.
 //
 // pg: src/backend/commands/tablecmds.c — ATColumnChangeRequiresRewrite
 func (c *Catalog) typeChangeRewrites(oldOID, newOID uint32) bool {
+	if oldOID == newOID {
+		return false
+	}
 	if c.domainHasConstraints(newOID) {
 		return true
 	}

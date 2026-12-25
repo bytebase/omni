@@ -25,6 +25,8 @@ CREATE TABLE f (a int, b text) WITH (user_catalog_table = false);`
 		{"add_stored", `ALTER TABLE t ADD COLUMN c int GENERATED ALWAYS AS (a * 2) STORED`, answers{{PG12, "0A000"}}},
 		{"alter_type_function", `ALTER TABLE t ALTER COLUMN a TYPE bigint`, answers{{PG12, "0A000"}}},
 		{"alter_type_relabel", `ALTER TABLE t ALTER COLUMN b TYPE varchar`, answers{{PG12, "ok"}}},
+		{"alter_type_same_domain", `CREATE DOMAIN positive AS int CHECK (VALUE > 0); CREATE TABLE td (a positive) WITH (user_catalog_table = true); ALTER TABLE td ALTER COLUMN a TYPE positive`, answers{{PG12, "ok"}}},
+		{"alter_type_into_domain", `CREATE DOMAIN positive AS int CHECK (VALUE > 0); ALTER TABLE t ALTER COLUMN a TYPE positive`, answers{{PG12, "0A000"}}},
 		{"set_unlogged", `ALTER TABLE t SET UNLOGGED`, answers{{PG12, "0A000"}}},
 		{"set_logged_same", `ALTER TABLE t SET LOGGED`, answers{{PG12, "ok"}}},
 		{"not_catalog_alter_type", `ALTER TABLE f ALTER COLUMN a TYPE bigint`, answers{{PG12, "ok"}}},
