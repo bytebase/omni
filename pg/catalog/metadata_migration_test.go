@@ -5992,8 +5992,9 @@ func TestRound25Fixes(t *testing.T) {
 	// + FDW/Server ownership changes + range type support functions.
 	setupR25 := func(ddl string) *Catalog {
 		c := NewWithVersion(PG17)
+		// A wrapper's owner must be a superuser.
 		_, err := c.Exec(`
-			CREATE ROLE alice;
+			CREATE ROLE alice SUPERUSER;
 			CREATE FOREIGN DATA WRAPPER w_own;
 			CREATE SERVER s_own FOREIGN DATA WRAPPER w_own;
 			CREATE TABLE public.part_parent (id integer) PARTITION BY RANGE (id);

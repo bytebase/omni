@@ -123,6 +123,22 @@ var _ analysis.QuerySpanResolver = Engine
 // out the *untracedError a statement's span comes with, which
 // analysis.ResolvedSpan has no field for.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
+	return resolveStatements(ctx, request, statements, func(statement string, opts ResolveOptions) (*analysis.ResolvedSpan, string, error) {
+		span, use, _, err := resolveQuerySpan(statement, opts)
+		return span, use, err
+	}, func(span *analysis.ResolvedSpan, database string) { span.Database = database })
+}
+
+// resolveStatements resolves the statements of one batch in order, carrying
+// what each leaves for the next. setDatabase records the database an earlier
+// USE switched to on the result of a statement that runs in it.
+func resolveStatements[T any](
+	ctx context.Context,
+	request analysis.QuerySpanRequest,
+	statements []analysis.QuerySpanStatement,
+	resolve func(statement string, opts ResolveOptions) (result T, use string, err error),
+	setDatabase func(result T, database string),
+) ([]T, error) {
 	opts := ResolveOptions{
 		DefaultSchema:       request.DefaultSchema,
 		IgnoreCaseSensitive: request.IgnoreCaseSensitive,
@@ -134,14 +150,14 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	if err := useDatabase(ctx, request.Catalog, &opts, request.DefaultDatabase); err != nil {
 		return nil, err
 	}
-	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
+	results := make([]T, 0, len(statements))
 	for _, statement := range statements {
-		span, use, _, err := resolveQuerySpan(statement.Text, opts)
+		result, use, err := resolve(statement.Text, opts)
 		if err != nil {
 			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
 		if opts.DefaultDatabase != request.DefaultDatabase {
-			span.Database = opts.DefaultDatabase
+			setDatabase(result, opts.DefaultDatabase)
 		}
 		if use != "" {
 			name, err := request.Catalog.DatabaseName(ctx, use)
@@ -152,9 +168,9 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 				return nil, err
 			}
 		}
-		spans = append(spans, span)
+		results = append(results, result)
 	}
-	return spans, nil
+	return results, nil
 }
 
 // useDatabase makes database the one opts resolves unqualified names in, with
